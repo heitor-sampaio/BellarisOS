@@ -16,6 +16,29 @@ export function ehAnexoClinico(categoria: string | null | undefined): boolean {
   return !!categoria && CATEGORIAS_CLINICAS.has(categoria)
 }
 
+/**
+ * As categorias do anexo, numa lista só: a da aba Documentos (o comum), a dos
+ * Anexos clínicos do Prontuário e a do pacote da LGPD. O comum é RG,
+ * comprovante, contrato e outro (atendimento:PT-06): faltavam RG e
+ * comprovante, e o RG ficava gravado como "Contrato", o primeiro da lista.
+ */
+export const CATEGORIAS_DE_ANEXO: readonly { value: string; label: string }[] = [
+  { value: 'termo_consentimento', label: 'Termo de consentimento' },
+  { value: 'exame',               label: 'Exame' },
+  { value: 'laudo',               label: 'Laudo médico' },
+  { value: 'foto_clinica',        label: 'Foto clínica' },
+  { value: 'receita',             label: 'Receita' },
+  { value: 'rg',                  label: 'RG' },
+  { value: 'comprovante',         label: 'Comprovante' },
+  { value: 'contrato',            label: 'Contrato' },
+  { value: 'outro',               label: 'Outro' },
+]
+
+/** O nome da categoria; a que não está na lista é "Outro". */
+export function rotuloDaCategoria(categoria: string | null | undefined): string {
+  return CATEGORIAS_DE_ANEXO.find(c => c.value === categoria)?.label ?? 'Outro'
+}
+
 /** O atendimento de onde o anexo veio (a foto pela tela do atendimento). */
 export interface AtendimentoDoAnexo { id: string; rotulo: string }
 

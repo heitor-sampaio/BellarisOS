@@ -1,3 +1,4 @@
+import { SeloUnidadeDesativada } from '@/components/shared/selo-unidade-desativada'
 import { DesativarUnidade } from '@/components/admin/desativar-unidade'
 import { oQueFicaNaUnidade, resumoDoQueFica, temOQueFicou, NADA_FICA, type OQueFicaNaUnidade } from '@/lib/unidades/desativar'
 import { CaminhosDoQueFicou } from '@/components/admin/o-que-ficou'
@@ -90,7 +91,7 @@ export async function SettingsBranches() {
         {[
           { label: 'Total',    value: total,    chip: 'chip chip-muted'    },
           { label: 'Ativas',   value: active,   chip: 'chip chip-success'  },
-          { label: 'Inativas', value: inactive, chip: 'chip chip-muted'    },
+          { label: 'Desativadas', value: inactive, chip: 'chip chip-muted' },
         ].map(k => (
           <div key={k.label} className="card-sm" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px' }}>
             <span style={{ fontSize: 'var(--text-kpi)', fontWeight: 'var(--weight-extrabold)', letterSpacing: 'var(--tracking-tight)' }}>
@@ -145,8 +146,9 @@ export async function SettingsBranches() {
                       </p>
                     )}
                   </div>
-                  <span className={branch.is_active ? 'chip chip-success' : 'chip chip-muted'} style={{ flexShrink: 0, marginLeft: 10 }}>
-                    {branch.is_active ? 'Ativa' : 'Inativa'}
+                  {/* A4 da 44ª (UN-13): a desativada leva o selo de todo o sistema. */}
+                  <span style={{ flexShrink: 0, marginLeft: 10 }}>
+                    {branch.is_active ? <span className="chip chip-success">Ativa</span> : <SeloUnidadeDesativada />}
                   </span>
                 </div>
 

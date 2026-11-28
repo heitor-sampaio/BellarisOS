@@ -50,6 +50,16 @@ export function fusoPeloEstado(uf: string | null | undefined, cidade?: string | 
   return POR_ESTADO[(uf ?? '').trim().toUpperCase()] ?? FUSO_PADRAO
 }
 
+/**
+ * O que decidiu a sugestão de `fusoPeloEstado`, para a nota do campo (A3 da 44ª,
+ * princípio 3; decisão do Claude, 28/11): "pela cidade (Fernando de Noronha)"
+ * ou "pelo estado (MT)".
+ */
+export function origemDaSugestaoDoFuso(uf: string | null | undefined, cidade?: string | null): string {
+  if (cidade && semAcento(cidade) === 'fernando de noronha') return 'pela cidade (Fernando de Noronha)'
+  return `pelo estado (${(uf ?? '').trim().toUpperCase()})`
+}
+
 /** O fuso gravado, se é um da lista; senão, o padrão. */
 export function fusoValido(fuso: string | null | undefined): string {
   return FUSOS.some(f => f.valor === fuso) ? fuso! : FUSO_PADRAO

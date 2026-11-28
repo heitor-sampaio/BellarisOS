@@ -70,3 +70,36 @@ describe('o PDV da unidade desativada não oferece a "Nova venda"', () => {
     expect(daUnidade).toMatch(/ativa: unidade\.is_active !== false/)
   })
 })
+
+/**
+ * D8 da 44ª simulação (plataforma:UN-14, "para criar, só as unidades ativas: os
+ * seletores … de vender"; UN-10, o PDV da desativada "recebe"): acrescentar
+ * produto na comanda é vender o produto — na desativada, a tela esconde o
+ * "Acrescentar produto" e o "+", e a action recusa com a mesma frase das outras
+ * vendas. Tirar e diminuir o que já está nela continuam (é resolver), e o
+ * receber também.
+ */
+describe('a comanda da unidade desativada não ganha produto', () => {
+  it('acrescentarProdutoNaComanda lê a unidade da comanda com is_active e recusa a desativada', () => {
+    const texto = ler('actions/pdv.ts')
+    expect(texto).toContain("from '@/lib/vendas/unidade-da-venda'")
+    const corpo = corpoDe(texto, 'acrescentarProdutoNaComanda')
+    expect(corpo).toMatch(/from\('branches'\)\.select\('id, is_active'\)/)
+    expect(corpo).toMatch(/recusaDaVendaNaUnidade\(unidade\)/)
+  })
+  it('tirar da comanda não recusa a desativada', () => {
+    const texto = ler('actions/pdv.ts')
+    expect(corpoDe(texto, 'tirarUmProdutoDaComanda')).not.toMatch(/recusaDaVendaNaUnidade/)
+    expect(corpoDe(texto, 'tirarProdutoDaComanda')).not.toMatch(/recusaDaVendaNaUnidade/)
+  })
+  it('a tela passa o "vende" à comanda, e os produtos escondem o "Acrescentar produto" e o "+" sem ele', () => {
+    const tela = ler('components/shared/pdv/pdv-tela.tsx')
+    const elemento = (nome: string) => { const i = tela.indexOf(`<${nome} `); return i < 0 ? '' : tela.slice(i, tela.indexOf('/>', i)) }
+    expect(elemento('ComandaNaTela')).toContain('vende={vende}')
+    expect(elemento('ProdutosDaComanda')).toContain('vende={vende}')
+    const produtos = ler('components/shared/pdv/produtos-da-comanda.tsx')
+    expect(produtos).toMatch(/\{produtos && vende && !aberto && \(/)
+    expect(produtos).toMatch(/\{produtos && vende && aberto && \(/)
+    expect(produtos).toMatch(/\{vende && \(\s*<button[^>]*data-mais-um/)
+  })
+})

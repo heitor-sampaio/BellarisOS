@@ -24,15 +24,19 @@ export default async function ComissoesDaRedePage({
   // O movimento conta nos períodos que a tela oferece (os 12 últimos): a comissão
   // já paga de lá entra no total da rede (C45).
   const agora = new Date()
-  const unidades = (await unidadesParaLer(ctx.tenantId!, {
+  const lidas = await unidadesParaLer(ctx.tenantId!, {
     periodo: { de: new Date(agora.getTime() - 400 * 86_400_000), ate: agora },
-  })).map(u => ({ id: u.id, name: nomeNaTela(u), ativa: u.ativa }))
+  })
+  const unidades = lidas.map(u => ({ id: u.id, name: nomeNaTela(u), ativa: u.ativa }))
+  // O drill-down da rede é `?unidade=<id|slug>` (CLAUDE.md §6; D7 da 44ª): o
+  // endereço vira o id, como no Financeiro, no PDV e no estoque da rede.
+  const unidadeAtual = lidas.find(u => u.id === sp.unidade || u.slug === sp.unidade)?.id
 
   return (
     <ComissoesDaEquipe
       ctx={ctx}
       unidades={unidades}
-      unidadeAtual={sp.unidade}
+      unidadeAtual={unidadeAtual}
       basePath="/admin/financeiro/comissoes"
       // Na vista pessoal volta para o início: o financeiro da rede a manda para cá.
       voltarPara={minhas ? '/admin/dashboard' : '/admin/financeiro'}

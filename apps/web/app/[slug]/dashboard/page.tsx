@@ -7,6 +7,7 @@ import { aindaHojeNaAgenda, agendaDoPeriodo } from '@/lib/metrics/agenda-do-dia'
 import { podemOcuparDesde } from '@/lib/appointments/core'
 import { lerEmAndamento } from '@/lib/agenda/ler-em-andamento'
 import { EmAndamentoAgora } from '@/components/shared/em-andamento-agora'
+import { NotaDoFuso } from '@/components/shared/fuso'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 import { notFound, redirect } from 'next/navigation'
 import { capacidadeEmMinutos, normalizarHorario, type BlocoOcupado } from '@/lib/agenda/horario'
@@ -36,6 +37,7 @@ import { recortePessoal, unidadesDoQueEDela, nomesDasUnidades } from '@/lib/metr
 import { totaisDoResumoDasComissoes } from '@/lib/metrics/comissoes'
 import { variacaoDoSemestre } from '@/lib/metrics/evolucao'
 import { configDeComissaoDaRede, resumoDasComissoes } from '@/lib/comissoes/leitura'
+import { unidadesDasMinhasComissoes } from '@/lib/comissoes/unidades-das-minhas'
 import { periodosRecentes } from '@/lib/comissoes/periodo'
 import { getCoreDosModulos } from '@/lib/metrics/dos-modulos'
 import { ChevronRight, ClipboardList } from 'lucide-react'
@@ -250,11 +252,17 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
     ? await (async () => {
         const config = await configDeComissaoDaRede(ctx.tenantId!)
         const periodo = periodosRecentes(config.periodo, now, 1, await fusoDaRede(ctx.tenantId))[0]!
+        // As mesmas unidades das Minhas comissões (D1 da 44ª): toda unidade de
+        // leitura da rede com comissão dela, inclusive a desativada de onde saiu.
+        const unidadesDasComissoes = (await unidadesDasMinhasComissoes({
+          tenantId: ctx.tenantId!, profissionalId: dinheiroDela, lidas: ativasDaRede,
+          jaDela: id => unidadesDoDinheiro.includes(id), primeira: branchId,
+        })).map(u => u.id)
         const linhas = await resumoDasComissoes({
-          tenantId: ctx.tenantId!, branchIds: unidadesDoDinheiro, inicio: periodo.inicio, fim: periodo.fim, profissionalId: dinheiroDela,
+          tenantId: ctx.tenantId!, branchIds: unidadesDasComissoes, inicio: periodo.inicio, fim: periodo.fim, profissionalId: dinheiroDela,
         })
         const totais = totaisDoResumoDasComissoes(linhas)
-        return { periodo: periodo.rotulo, aPagar: totais.aPagar, lancado: totais.liberado }
+        return { periodo: periodo.rotulo, aPagar: totais.aPagar, lancado: totais.liberado, unidades: unidadesDasComissoes }
       })()
     : null
 
@@ -445,6 +453,8 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', marginTop: 3 }}>
           {branch.name} · {format(naParede(now, fuso), "EEE, dd 'de' MMM yyyy", { locale: ptBR })}
+          {/* A1 da 44ª (FU-04): fora de Brasília, o relógio das horas da tela. */}
+          <NotaDoFuso fuso={fuso} prefixo=" · " />
         </p>
       </div>
 
@@ -504,7 +514,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
             {formatBRL(minhasComissoes.aPagar)}
           </p>
           <p style={{ fontSize: 'var(--text-xs-sz)', marginTop: 10, opacity: 0.85 }}>
-            {formatBRL(minhasComissoes.lancado)} lançados em {minhasComissoes.periodo}{nasUnidades(unidadesDoDinheiro)}
+            {formatBRL(minhasComissoes.lancado)} lançados em {minhasComissoes.periodo}{nasUnidades(minhasComissoes.unidades)}
           </p>
         </Link>
         )}

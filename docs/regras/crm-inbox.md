@@ -2238,6 +2238,15 @@ o contato junto.
   PDF (`fichasDeSaudeDoProntuario`), uma vez; a ficha antiga (sem a versão 2)
   segue em `anamneseGeral`. Prova: `tests/lgpd-fotos-e-ficha-no-pacote.test.ts`.
 
+## Correções de 28/11 na LGPD (44ª; decisão do Claude)
+
+- **O app diz por que o prontuário ficou fora** (D9; LG-07): o pedido negado
+  dizia só "Prontuário não incluído"; o PDF e o JSON diziam que a equipe não
+  liberou. O rótulo do app é "Prontuário não liberado pela equipe", da mesma
+  constante do pacote (`rotuloDoProntuarioNoApp` e `prontuarioNaSolicitacao`,
+  `lib/lgpd/situacao-do-prontuario.ts`). Prova:
+  `tests/lgpd-o-app-diz-por-que-o-prontuario-ficou-fora.test.ts`.
+
 ## O que nunca fazer aqui
 
 ```

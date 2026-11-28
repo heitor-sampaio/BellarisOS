@@ -40,6 +40,24 @@ export interface ListaAReceber {
   total: { n: number; valor: number }
 }
 
+/**
+ * Os atendimentos a receber que o "A receber" da ficha CONTA
+ * (`metrics_financeiro_do_cliente`): os de `atendimentos_a_receber` sem um
+ * lançamento vivo em aberto do atendimento (receita, não paga, sem nota, que
+ * não é estorno) — esse já está nas linhas da lista e carrega o valor. A mesma
+ * régua do banco, aplicada às linhas que a ficha já leu (A15 da 44ª: o total
+ * contava o atendimento, e a lista não tinha a linha dele).
+ */
+export function atendimentosNoEmAbertoDaCliente<T extends Pick<AtendimentoAReceber, 'appointmentId'>>(
+  itens: readonly T[],
+  lancamentos: readonly { appointment_id: string | null; type: string; is_paid: boolean; notes: string | null; estorno_de?: string | null }[],
+): T[] {
+  const comLancamentoEmAberto = new Set(lancamentos
+    .filter(l => l.appointment_id && l.type === 'INCOME' && !l.is_paid && l.notes == null && l.estorno_de == null)
+    .map(l => l.appointment_id!))
+  return itens.filter(a => !comLancamentoEmAberto.has(a.appointmentId))
+}
+
 type Linha = {
   appointment_id: string; branch_id: string; branch_slug: string; client_id: string | null; client_name: string | null
   procedure_id: string | null; procedure_name: string | null; professional_name: string | null

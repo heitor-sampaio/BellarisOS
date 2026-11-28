@@ -59,7 +59,7 @@ import { ResponsavelLegal, RESPONSAVEL_VAZIO } from '@/components/shared/respons
 import { avisoDoMenor, ehMenorDeIdade, linhaDoResponsavel, type ResponsavelLegal as ResponsavelDaFicha } from '@/lib/clients/menor'
 import { documentoDoAcesso } from '@/lib/clients/documento-do-acesso'
 import { SituacaoDoEmAberto } from '@/components/shared/situacao-do-em-aberto'
-import { RemarcarVencimento } from '@/components/shared/remarcar-vencimento'
+import { RemarcarVencimento, VencimentoRemarcado, type RemarcacaoDoVencimento } from '@/components/shared/remarcar-vencimento'
 import { AcoesDoLancamentoDaFicha } from '@/components/shared/acoes-do-lancamento-da-ficha'
 import { textoDaOrigemDoCredito, rotuloDaOrigemDoCredito } from '@/lib/creditos/origem'
 import { mesDeClienteDesde } from '@/lib/clientes/cliente-desde'
@@ -191,6 +191,13 @@ export interface ProfileTransaction {
    * 2/3" na descrição), e o que está em aberto mostra quando vence.
    */
   dueDate:       string | null
+  /** A12 da 44ª (CR-11): o histórico da remarcação do vencimento — "Vencimento remarcado: era …". */
+  vencimentosAnteriores?: RemarcacaoDoVencimento[] | null
+  /**
+   * A15 da 44ª (FN-07): o atendimento concluído que o "A receber" conta e que não
+   * é lançamento (a comanda aberta no PDV) — linha própria, sem ações.
+   */
+  concluidoSemPagamento?: boolean
   /** D13 da 9ª: em aberto com o vencimento antes de hoje. */
   vencida?:      boolean
   /** Item 17 do escopo de 18/11: há quantos dias venceu (do servidor, no fuso da unidade). */
@@ -1406,11 +1413,13 @@ function FinanceiroTab({
                 const vencidaEmDestaque = !!t.vencida && !!t.dueDate && !t.isPaid && !t.estornada
 
                 return (
-                  <tr key={t.id} data-lancamento={t.id} data-transacao-da-ficha data-vencida-da-ficha={vencidaEmDestaque ? '' : undefined}
+                  <tr key={t.id} {...(t.concluidoSemPagamento ? { 'data-concluido-sem-pagamento': '' } : { 'data-lancamento': t.id, 'data-transacao-da-ficha': '' })}
+                    data-vencida-da-ficha={vencidaEmDestaque ? '' : undefined}
                     style={{ borderBottom: isLast ? 'none' : '1px solid var(--hairline)', background: vencidaEmDestaque ? 'var(--danger-soft)' : undefined }}>
                     <td data-label="Data" style={{ padding: '12px 16px', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                       {/* A4 da 36ª (princípio 3): o em aberto sem data diz que não tem, e não a criação. */}
-                      {emAbertoSemVencimento({ pago: t.isPaid, vencimento: t.dueDate, estornado: t.estornada })
+                      {/* A15 da 44ª: o atendimento concluído sem pagamento, no dia do atendimento. */}
+                      {!t.concluidoSemPagamento && emAbertoSemVencimento({ pago: t.isPaid, vencimento: t.dueDate, estornado: t.estornada })
                         ? SEM_VENCIMENTO
                         : !t.isPaid && t.dueDate
                         // O vencimento é a âncora do meio-dia de Brasília: o dia dele se lê por essa régua (formatarNoFuso, o fuso padrão).
@@ -1428,6 +1437,8 @@ function FinanceiroTab({
                           {t.procedureName ?? t.description}
                         </p>
                       </div>
+                      {/* A12 da 44ª (CR-11): a remarcação do vencimento, o mesmo texto do A receber. */}
+                      <VencimentoRemarcado historico={t.vencimentosAnteriores} />
                     </td>
                     <td data-label="Forma" data-par style={{ padding: '12px 16px' }}>
                       {t.formas ? (
@@ -1470,11 +1481,11 @@ function FinanceiroTab({
                           <SituacaoDoEmAberto vencida vencimento={t.dueDate} diasVencida={t.diasVencida ?? null} />
                         ) : (
                           <span className={t.estornada || t.estorno ? 'chip chip-muted' : t.isPaid ? 'chip chip-success' : 'chip chip-muted'} style={{ fontSize: 'var(--text-overline)' }}>
-                            {t.estornada ? 'Estornado' : t.estorno ? 'Estorno' : t.isPaid ? 'Pago' : 'Pendente'}
+                            {t.estornada ? 'Estornado' : t.estorno ? 'Estorno' : t.isPaid ? 'Pago' : t.concluidoSemPagamento ? 'Comanda aberta' : 'Pendente'}
                           </span>
                         )}
                         {/* A22 da 10ª: a parcela em aberto se remarca aqui também (era sem ação na ficha). */}
-                        {podeRemarcar && !t.isPaid && !t.estornada && !t.estorno && !t.saida && (
+                        {podeRemarcar && !t.isPaid && !t.estornada && !t.estorno && !t.saida && !t.concluidoSemPagamento && (
                           <RemarcarVencimento lancamento={{ id: t.id, descricao: t.description, valor: t.amount, vencimento: t.dueDate }} />
                         )}
                         {/* A32 e A35 da 12ª: estornar e receber sem sair da ficha (no celular, era a página de 20 mil px). */}
@@ -1493,7 +1504,7 @@ function FinanceiroTab({
                             )}
                           </span>
                         ))}
-                        {!t.formas && <AcoesDoLancamentoDaFicha slug={slug} podeEstornar={podeEstornar} podeReceber={podeReceberParcela}
+                        {!t.formas && !t.concluidoSemPagamento && <AcoesDoLancamentoDaFicha slug={slug} podeEstornar={podeEstornar} podeReceber={podeReceberParcela}
                           lancamento={{ id: t.id, descricao: t.description, valor: t.amount, pago: t.isPaid, estornada: t.estornada, estorno: t.estorno, saida: t.saida,
                             metodo: t.paymentMethod, vendaDeProduto: t.vendaDeProduto, vendaDeCredito: t.vendaDeCredito, doAtendimento: t.doAtendimento,
                             adiantada: t.adiantada ?? null }} />}

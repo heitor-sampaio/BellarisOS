@@ -876,3 +876,22 @@ O que você precisa saber:
 - **Testes mudados, cada um por uma resposta sua:** o dos avisos (R42), o da comissão (R43) e o do mapa de injetáveis
   (R44). **Um apagado:** o que travava o parágrafo da etapa Documentação, que saiu pela sua fala de 26/11 ("isso não é
   ser intuitivo, é ser explicativo").
+
+## 26. A 44ª simulação (28/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram a semana da agenda em Fernando de Noronha
+(uma hora à frente de Brasília), o prontuário e a LGPD, a rede que desativa uma unidade, a dívida de cada cliente e o
+portal da rede com a busca. O dinheiro fechou nos quatro times que operaram. Foram 10 defeitos, nenhum de segurança. O
+resumo está no DEVLOG (28/11, (4)).
+
+O que você precisa saber:
+- **A profissional que sai de uma unidade desativada continua vendo as comissões que tem a receber de lá**, nas Minhas
+  comissões e no dashboard. Era o defeito mais grave da rodada.
+- **O PDV da unidade desativada só recebe**: não acrescenta mais produto na comanda.
+- **Quem dá a baixa pelo Financeiro vê a taxa certa da maquininha** no aviso (lia "não há taxa" com 3% gravados).
+- **Fora de Brasília, as telas que mostram hora dizem qual é o relógio**: Dashboard, PDV, Fechamento, Movimentações,
+  histórico do agendamento e o CSV das comissões.
+- **A aba Documentos tem RG e Comprovante**, e o app diz por que o prontuário ficou fora do pedido negado.
+- **Duas perguntas novas na página**: R51 (quem tem a unidade que fecha e mais outra vai junto no "Mudar a equipe de
+  unidade"?) e R52 (o "% do Total" de Relatórios → Procedimentos com vírgula, que um teste antigo trava com ponto).
+- **Nenhum teste foi alterado nem apagado.**

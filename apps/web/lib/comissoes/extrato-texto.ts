@@ -3,6 +3,7 @@ import type { LancamentoDoExtrato, Fechamento } from '@/lib/comissoes/leitura'
 import { rotuloDaBase } from '@/lib/comissoes/config'
 import { textoDaBase } from '@/lib/comissoes/base-efetiva'
 import { relogioSeOutro } from '@/lib/unidades/hora-da-unidade'
+import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 
 /**
  * Como o extrato das comissões escreve cada lançamento — na tela e no CSV
@@ -163,6 +164,19 @@ export function textoDoFechamento(f: Pick<Fechamento, 'inicio' | 'fim' | 'paidAt
 const campo = (v: string) => /[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
 
 /**
+ * O relógio no cabeçalho da coluna de hora do CSV (A1 da 44ª; FU-04, a regra da
+ * `NotaDoFuso`): um relógio só fora de Brasília, o nome dele — "Hora (horário de
+ * Fernando de Noronha)"; em Brasília, nada; com relógios diferentes (cada linha no
+ * da unidade dela), "no relógio da unidade". Decisão do Claude, 28/11.
+ */
+function comORelogioNoCabecalho(rotulo: string, fusos: readonly (string | null | undefined)[]): string {
+  const todos = new Set(fusos.map(fusoValido))
+  if (todos.size > 1) return `${rotulo} (no relógio da unidade)`
+  const [unico] = [...todos]
+  return unico && unico !== FUSO_PADRAO ? `${rotulo} (${nomeDoFuso(unico)})` : rotulo
+}
+
+/**
  * O CSV do extrato (D3 da 10ª: a base EFETIVA, com o preço e o que saiu dele).
  * A44 da 11ª: "Taxa da maquininha" e "Insumos" saíam 0,00 com a base cheia, e
  * quem lia achava que não houve custo — o que a configuração não desconta fica
@@ -191,7 +205,7 @@ export function csvDoExtrato(
   // A20 da 23ª (princípio 3): "Desconto 0,00" com o voucher de R$ 30 parecia erro — a coluna é o
   // desconto que saiu da BASE (com a base cheia, o voucher e os pontos não saem; "O que saiu da base" diz).
   const tabela = [
-    ['Lançamento', 'Hora', 'Profissional', 'Unidade', 'Atendimento', 'Cliente', 'Procedimento', 'Origem', 'Preço', 'Desconto que saiu da base', 'Pontos e voucher que saíram da base', 'Taxa da maquininha', 'Insumos', 'Proporção que ficou', 'Base', 'O que saiu da base', 'Regra', 'Tipo', 'Motivo', 'Ligação', 'Valor', 'Previsto', 'Situação', 'Pago em'],
+    ['Lançamento', comORelogioNoCabecalho('Hora', linhas.map(fusoDe)), 'Profissional', 'Unidade', 'Atendimento', 'Cliente', 'Procedimento', 'Origem', 'Preço', 'Desconto que saiu da base', 'Pontos e voucher que saíram da base', 'Taxa da maquininha', 'Insumos', 'Proporção que ficou', 'Base', 'O que saiu da base', 'Regra', 'Tipo', 'Motivo', 'Ligação', 'Valor', 'Previsto', 'Situação', 'Pago em'],
     ...emOrdem.map(l => [
       // As datas no dia da unidade DA LINHA (F62b; D7 da 26ª).
       dia(l.releasedAt, fusoDe(l)), hora(l.releasedAt, fusoDe(l)), nomes.get(l.professionalId) ?? '', unidades.get(l.branchId) ?? '', dia(l.scheduledAt, fusoDe(l)),
@@ -217,7 +231,7 @@ export function csvDoExtrato(
   if (fechamentos.length) tabela.push(
     [],
     ['Pagamentos das comissões'],
-    ['Profissional', 'Unidade', 'Pago em', 'Valor', 'Situação'],
+    ['Profissional', 'Unidade', comORelogioNoCabecalho('Pago em', fechamentos.map(fusoDoFechamento)), 'Valor', 'Situação'],
     ...[...fechamentos].sort((a, b) => new Date(a.paidAt).getTime() - new Date(b.paidAt).getTime()).map(f => [
       f.professionalName, f.branchName, quandoFoi(f.paidAt, f), reais(f.total),
       f.estornadoAt ? `Estornado em ${quandoFoi(f.estornadoAt, f)}${f.estornoMotivo ? ` — ${f.estornoMotivo}` : ''}` : 'Pago',

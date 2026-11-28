@@ -10,7 +10,7 @@ import {
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 import { useFuso } from '@/components/shared/fuso'
 import { uploadClientDocument, deleteClientDocument, enviarDocumentoACliente } from '@/actions/client-documents'
-import { ehAnexoClinico, type AtendimentoDoAnexo } from '@/lib/clientes/anexos'
+import { CATEGORIAS_DE_ANEXO, ehAnexoClinico, rotuloDaCategoria, type AtendimentoDoAnexo } from '@/lib/clientes/anexos'
 import { rotaAtendimento } from '@/lib/rotas'
 import { SegSelect } from '@/components/shared/seg-select'
 import { Dica } from '@/components/shared/dica'
@@ -62,15 +62,8 @@ interface Props {
 
 // -- Constants -----------------------------------------------------------------
 
-export const CATEGORIES: { value: string; label: string }[] = [
-  { value: 'termo_consentimento', label: 'Termo de consentimento' },
-  { value: 'exame',               label: 'Exame' },
-  { value: 'laudo',               label: 'Laudo médico' },
-  { value: 'contrato',            label: 'Contrato' },
-  { value: 'foto_clinica',        label: 'Foto clínica' },
-  { value: 'receita',             label: 'Receita' },
-  { value: 'outro',               label: 'Outro' },
-]
+/** A lista única das categorias (PT-06: o comum é RG, comprovante, contrato e outro). */
+export const CATEGORIES = CATEGORIAS_DE_ANEXO
 
 const CATEGORY_COLOR: Record<string, { bg: string; text: string }> = {
   termo_consentimento: { bg: 'var(--brand-soft)', text: 'var(--brand)' },
@@ -79,6 +72,8 @@ const CATEGORY_COLOR: Record<string, { bg: string; text: string }> = {
   contrato:            { bg: 'var(--cat-6-soft)', text: 'var(--success)' },
   foto_clinica:        { bg: 'var(--cat-5-soft)', text: 'var(--cat-5)' },
   receita:             { bg: 'var(--warning-soft)', text: 'var(--warning)' },
+  rg:                  { bg: 'var(--info-soft)', text: 'var(--info)' },
+  comprovante:         { bg: 'var(--cat-4-soft)', text: 'var(--cat-4)' },
   outro:               { bg: 'var(--bg-app)', text: 'var(--text-faint)' },
 }
 
@@ -101,7 +96,7 @@ function FileIcon({ mimeType }: { mimeType: string | null }) {
 }
 
 export function categoryLabel(cat: string): string {
-  return CATEGORIES.find(c => c.value === cat)?.label ?? cat
+  return rotuloDaCategoria(cat)
 }
 
 // -- Upload form ---------------------------------------------------------------
@@ -451,6 +446,8 @@ export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAn
   // recarregando a página. Visto no E2E de prontuário, 2026-09-27.
   const [removidos, setRemovidos] = useState<Set<string>>(() => new Set())
   const localDocs = documents.filter(d => !removidos.has(d.id))
+  // A7 da 44ª (princípios 3 e 7): com anexo clínico fora, "Nenhum anexo" contradizia o aviso logo acima.
+  const semClinicosFora = anexosClinicosFora === 0
 
   // Group by category
   const grouped = CATEGORIES.reduce<Record<string, ClientDocumentItem[]>>((acc, cat) => {
@@ -519,7 +516,7 @@ export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAn
         {anexosClinicosFora > 0 && <AvisoDosAnexosClinicosFora quantos={anexosClinicosFora} />}
 
         {/* Empty state */}
-        {localDocs.length === 0 && !showForm && (
+        {localDocs.length === 0 && !showForm && (semClinicosFora || podeAnexarComum) && (
           <div style={{ padding: '40px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
             <div style={{
               width: 48, height: 48, borderRadius: 'var(--radius-squircle)',
@@ -529,12 +526,14 @@ export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAn
               <FileText size={22} style={{ color: 'var(--brand)' }} />
             </div>
             {/* PR1b: o exame, o laudo, a receita e a foto moram no Prontuário — e isso mora na dica (2026-11-16). */}
-            <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span>Nenhum anexo</span>
-              <Dica rotulo="Onde ficam os anexos clínicos">
-                Exames, laudos, receitas, fotos e termos anexados ficam na aba Prontuário, em Anexos clínicos.
-              </Dica>
-            </p>
+            {semClinicosFora && (
+              <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span>Nenhum anexo</span>
+                <Dica rotulo="Onde ficam os anexos clínicos">
+                  Exames, laudos, receitas, fotos e termos anexados ficam na aba Prontuário, em Anexos clínicos.
+                </Dica>
+              </p>
+            )}
             {/* Só quem pode anexar ganha o convite (A23, 2026-11-01): sem o
                 cadastro nem o prontuário em Gerenciar, o botão abria um
                 formulário que a action recusava. */}

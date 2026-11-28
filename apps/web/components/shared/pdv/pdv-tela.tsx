@@ -6,7 +6,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Lock, Plus, Search, ShoppingBag } from 'lucide-react'
 import { iniciaisDoNome } from '@estetica-os/utils'
 import { SegSelect } from '@/components/shared/seg-select'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { FormularioDeReceberAtendimento, type PacoteParaAbater } from '@/components/shared/receber-atendimento'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
@@ -114,6 +114,8 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
         {/* A14 da 24ª: e só a elas (`?so=a-receber`), não a "Fechadas hoje" inteira. */}
         {textoDasComValorEmAberto(comValorEmAberto) && <> · <Link data-com-valor-em-aberto href={hrefDasComValorEmAberto(basePath, naRede ? unidadeId : null)}
           style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>{textoDasComValorEmAberto(comValorEmAberto)}</Link></>}
+        {/* A1 da 44ª (FU-04): fora de Brasília, o relógio do PDV, da comanda e do Fechamento (o FusoProvider da unidade). */}
+        <NotaDoFuso prefixo=" · " />
       </span>
       <span style={{ flex: 1 }} />
       {children}
@@ -338,7 +340,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
               )}
             </div>
           ) : (
-            <ComandaNaTela e={escolhida} hora={hora} slugDaUnidade={slugDaUnidade}
+            <ComandaNaTela e={escolhida} hora={hora} slugDaUnidade={slugDaUnidade} vende={vende}
               fichaHref={rotaCliente(pathname, slugDaUnidade, escolhida.comanda.clienteId)}
               hrefDaAssinatura={id => rotaNoPortal(pathname, slugDaUnidade, `/documentos/${id}/assinar`)}
               // A2 da 19ª: a recebida vai na URL, e a tela diz o que entrou.
@@ -358,8 +360,10 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
   )
 }
 
-function ComandaNaTela({ e, hora, slugDaUnidade, fichaHref, hrefDaAssinatura, aoReceber, aoEstornar }: {
+function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinatura, aoReceber, aoEstornar }: {
   e: ComandaEscolhida
+  /** D8 da 44ª (UN-14): a desativada não acrescenta produto na comanda — só recebe. */
+  vende: boolean
   hora: (iso: string | null) => string
   slugDaUnidade: string
   fichaHref: string
@@ -435,7 +439,7 @@ function ComandaNaTela({ e, hora, slugDaUnidade, fichaHref, hrefDaAssinatura, ao
             <span style={{ textAlign: 'right', fontWeight: 800, color: 'var(--text)' }}>{brl((e.valorDoAtendimento ?? c.valor) + descontoDaVenda + devolvidoDaVenda)}</span>
           </div>
           {c.origem === 'ATENDIMENTO' && (
-            <ProdutosDaComanda comandaId={c.id} slug={slugDaUnidade} itens={e.itens} aReceber={aReceber} naoPontua={!!e.produtoNaoPontua}
+            <ProdutosDaComanda comandaId={c.id} slug={slugDaUnidade} itens={e.itens} aReceber={aReceber} naoPontua={!!e.produtoNaoPontua} vende={vende}
               produtos={aReceber && c.agendamentoId ? e.produtosParaAcrescentar : null} />
           )}
           {/* D1 da 16ª (princípio 3): reaberta pelo estorno só do atendimento, o

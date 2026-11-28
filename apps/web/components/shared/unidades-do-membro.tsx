@@ -8,8 +8,10 @@ import { AtendeNasUnidades } from '@/components/shared/atende-nas-unidades'
 import { principalDasMarcadas } from '@/lib/unidades/do-membro'
 import { estadoDoAtende } from '@/lib/equipe/atende'
 import { Dica } from '@/components/shared/dica'
+import { SeloUnidadeDesativada } from '@/components/shared/selo-unidade-desativada'
 
-interface Unidade { id: string; name: string }
+/** `ativa: false`: a desativada que a pessoa TEM (A5 da 44ª) — aparece com o selo. */
+interface Unidade { id: string; name: string; ativa?: boolean }
 
 /** O valor do campo "Unidades": a rede inteira, ou as marcadas (a principal primeiro). */
 export type ValorDasUnidades = 'rede' | string[]
@@ -26,7 +28,7 @@ export type ValorDasUnidades = 'rede' | string[]
  * a cada envio.
  */
 export function UnidadesDoMembro({ unidades, editaveis, valor, aoMudar, id = 'unidades', principalDeAntes = null }: {
-  /** As unidades que a tela mostra (as ativas da rede, ou as de quem edita). */
+  /** As unidades que a tela mostra (as ativas da rede, ou as de quem edita; e as desativadas dela). */
   unidades:  Unidade[]
   /** As que quem edita marca; null = tem a rede inteira (e dá a rede inteira). */
   editaveis: string[] | null
@@ -47,7 +49,8 @@ export function UnidadesDoMembro({ unidades, editaveis, valor, aoMudar, id = 'un
     aoMudar(novas)
   }
   const titulo = `${id}-titulo`
-  const principalId = principalDasMarcadas(marcadas, unidades.map(u => u.id), principalDeAntes)
+  // A principal é uma ativa (unidadesQueGrava): a desativada só fica de "outra".
+  const principalId = principalDasMarcadas(marcadas, unidades.filter(u => u.ativa !== false).map(u => u.id), principalDeAntes)
   const principal = unidades.find(u => u.id === principalId)?.name ?? null
 
   return (
@@ -56,6 +59,8 @@ export function UnidadesDoMembro({ unidades, editaveis, valor, aoMudar, id = 'un
       <input type="hidden" name="scope" value={valor === 'rede' ? 'network' : 'branch'} />
       <input type="hidden" name="_unidades" value="1" />
       <input type="hidden" name="unidades" value={marcadas.join(',')} />
+      {/* A5 da 44ª: as desativadas que a tela mostrou — desmarcada aqui, ela sai. */}
+      <input type="hidden" name="unidadesDesativadas" value={unidades.filter(u => u.ativa === false).map(u => u.id).join(',')} />
       {/* O "o que vale" de cada escolha mora na dica (2026-11-16). */}
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
         <span id={titulo} className="overline">Unidades</span>
@@ -88,6 +93,7 @@ export function UnidadesDoMembro({ unidades, editaveis, valor, aoMudar, id = 'un
                   onChange={e => alternar(u.id, e.target.checked)}
                   style={{ width: 16, height: 16, accentColor: 'var(--brand)' }} />
                 <span style={{ fontSize: 'var(--text-sm-sz)', color: pode(u.id) ? 'var(--text)' : 'var(--text-muted)' }}>{u.name}</span>
+                {u.ativa === false && <SeloUnidadeDesativada />}
               </label>
             ))}
           </div>

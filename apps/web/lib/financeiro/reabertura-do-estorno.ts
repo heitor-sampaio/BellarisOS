@@ -1,5 +1,6 @@
 import { formatBRL } from '@estetica-os/utils'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
+import { diaDoVencimento } from '@/lib/financeiro/vencimentos'
 
 /** Um lançamento em aberto ou pago da venda de produto (o estorno é da venda inteira). */
 export interface LancamentoDaVendaDoEstorno { valor: number; pago: boolean; metodo: string | null; vezes: number | null }
@@ -30,13 +31,13 @@ export function vendaDoEstornoEmTexto(linhas: readonly LancamentoDaVendaDoEstorn
  * feitas: a janela dizia só o dinheiro, e o pacote com 4 das 5 sessões
  * surpreendia. Agora diz quantas foram feitas e quantas restam.
  */
-export function textoDaReaberturaDoPacote(valor: number, usadas: number, total: number, onde: OndeSeCancela = 'na ficha'): string {
+export function textoDaReaberturaDoPacote(valor: number, usadas: number, total: number, onde: OndeSeCancela = 'na ficha', vencimento: string | null = null): string {
   const feitas = Math.max(0, Math.min(usadas, total))
   const restam = total - feitas
   const sessoes = feitas <= 0 || total <= 0 ? ''
     : restam === 0 ? ` As ${total} sessões já foram feitas.`
     : ` ${feitas} das ${total} sessões já ${feitas === 1 ? 'foi feita' : 'foram feitas'}, e o pacote segue com ${restam === 1 ? 'a 1 que resta' : `as ${restam} que restam`}.`
-  return `O dinheiro volta à cliente, e o pacote volta a ter ${formatBRL(valor)} a receber.${sessoes}${paraDesfazer('use “Cancelar pacote” na ficha', onde)}`
+  return `O dinheiro volta à cliente, e o pacote volta a ter ${formatBRL(valor)} a receber${comOVencimento(vencimento)}.${sessoes}${paraDesfazer('use “Cancelar pacote” na ficha', onde)}`
 }
 
 /**
@@ -50,12 +51,20 @@ export type OndeSeCancela = 'na ficha' | 'aqui'
 const paraDesfazer = (naFicha: string, onde: OndeSeCancela) =>
   onde === 'aqui' ? ' Para desfazer a venda:' : ` Para desfazer a venda, ${naFicha}.`
 
-export function textoDaReaberturaDoPlano(valor: number, onde: OndeSeCancela = 'na ficha'): string {
-  return `O dinheiro volta à cliente, e o plano volta a ter ${formatBRL(valor)} a receber.${paraDesfazer('use “Cancelar plano” na ficha', onde)}`
+/**
+ * EX-08 ("reabre aquele valor como 'a receber' da mesma venda, com o mesmo
+ * vencimento; a janela diz isso antes"). A11 da 44ª: a janela não dizia o
+ * vencimento. `vencimento` é o do pagamento estornado — o que `estornar_e_reabrir`
+ * copia para a parcela que volta; sem ele (o à vista), nada a dizer.
+ */
+const comOVencimento = (vencimento: string | null) => vencimento ? `, com o mesmo vencimento (${diaDoVencimento(vencimento)})` : ''
+
+export function textoDaReaberturaDoPlano(valor: number, onde: OndeSeCancela = 'na ficha', vencimento: string | null = null): string {
+  return `O dinheiro volta à cliente, e o plano volta a ter ${formatBRL(valor)} a receber${comOVencimento(vencimento)}.${paraDesfazer('use “Cancelar plano” na ficha', onde)}`
 }
 
-export function textoDaReaberturaDoPrePago(valor: number, onde: OndeSeCancela = 'na ficha'): string {
-  return `O dinheiro volta à cliente, e o pré-pago volta a ter ${formatBRL(valor)} a receber.${paraDesfazer('cancele a sessão pré-paga na ficha', onde)}`
+export function textoDaReaberturaDoPrePago(valor: number, onde: OndeSeCancela = 'na ficha', vencimento: string | null = null): string {
+  return `O dinheiro volta à cliente, e o pré-pago volta a ter ${formatBRL(valor)} a receber${comOVencimento(vencimento)}.${paraDesfazer('cancele a sessão pré-paga na ficha', onde)}`
 }
 
 /** O que a janela do estorno oferece cancelar (D1 da 35ª): a mesma janela de cada um. */

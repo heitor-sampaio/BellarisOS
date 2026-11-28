@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { FUSOS, FUSO_PADRAO, fusoPeloEstado, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
+import { FUSOS, FUSO_PADRAO, fusoPeloEstado, fusoValido, nomeDoFuso, origemDaSugestaoDoFuso } from '@/lib/unidades/fuso'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -27,9 +27,11 @@ export function CampoDoFuso({ id, nome = 'fuso', valorInicial, uf, cidade, modo 
   const [escolhido, setEscolhido] = useState<string | null>(modo === 'sugere' ? fusoValido(valorInicial) : null)
   const valor = escolhido ?? (modo === 'segue' ? sugerido : FUSO_PADRAO)
 
+  // A nota diz o que de fato decidiu (A3 da 44ª): em Noronha, a cidade; senão, o estado.
+  const origem = origemDaSugestaoDoFuso(uf, cidade)
   const nota = modo === 'segue'
-    ? (escolhido === null && uf && sugerido !== FUSO_PADRAO ? `Sugerido pelo estado (${uf.toUpperCase()}).` : null)
-    : (uf && sugerido !== valor ? `Pelo estado (${uf.toUpperCase()}), o fuso seria o ${nomeDoFuso(sugerido)}.` : null)
+    ? (escolhido === null && uf && sugerido !== FUSO_PADRAO ? `Sugerido ${origem}.` : null)
+    : (uf && sugerido !== valor ? `${origem.charAt(0).toUpperCase()}${origem.slice(1)}, o fuso seria o ${nomeDoFuso(sugerido)}.` : null)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>

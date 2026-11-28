@@ -3755,6 +3755,15 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
 - E a nota "Concluídos sem pagamento: R$ … (N atendimentos)" do Financeiro, embaixo da lista — a mesma linha (`NotaDosConcluidosSemPagamento`) e o mesmo número (`getTotalDosAtendimentosAReceber`): a cobrança do avulso reaberta pelo estorno da parcela (EX-09) é atendimento a receber, não lançamento (A12 da 35ª, princípio 3).
 - A mudança da parcela da operadora (marcada como recebida, desfeita) entra na Auditoria (AD-04): só o UPDATE de `recebiveis_do_cartao` (a criação vem com o pagamento).
 
+### O dinheiro que entra (decisões do Claude, 28/11 — 44ª simulação)
+
+- O aviso da taxa (`AvisoDaTaxa`) diz a taxa que vai valer também a quem dá a baixa no Financeiro sem o PDV (MQ-10, FN-06): a leitura das maquininhas (`maquininhasParaAVenda`) manda as taxas a quem tem `podeDarBaixa` (o PDV ou o Financeiro em Gerenciar). Era só o PDV, e o "Receber" do Financeiro dizia "não há taxa" com os 3% gravados (D3).
+- A janela do estorno que reabre (EX-08) diz o vencimento com que o valor volta: "…o plano volta a ter R$ 320,00 a receber, com o mesmo vencimento (28/02/2027)." Sem vencimento (o à vista), a frase de antes (`textoDaReabertura*`, A11).
+- O resumo do plano fechado lista o pagamento estornado, com "Estornado · <forma>" e o valor riscado, logo antes da parcela que voltou a receber — a marca da aba Financeiro da ficha, pela mesma origem (`notes = 'Estornada'`). `getFinanceiroDoPlano` o lê à parte (`estornados`); os `lancamentos` seguem só os vivos (A14).
+- A parcela em aberto da aba Financeiro da ficha diz "Vencimento remarcado: era …", o mesmo `VencimentoRemarcado` do A receber (CR-11, A12).
+- A aba Financeiro da ficha tem a linha do atendimento concluído que o "A receber" dela conta (FN-07): "Comanda aberta", no dia do atendimento, sem ações (receber é na comanda do PDV). A régua é a do total (`atendimentosNoEmAbertoDaCliente`, o espelho de `metrics_financeiro_do_cliente`); o total não muda (A15).
+- A faixa "Receber é de quem tem o PDV ou o Financeiro em Gerenciar." a quem só vê o Financeiro mora na dica "Sobre as contas a receber" (o "isto é de quem tem tal permissão" vai para a dica — o Heitor, 16/11, `design.md`); não muda (A10).
+
 ## O que nunca fazer aqui
 
 ❌ Prender ver ou agendar as sessões do pacote, do plano ou do pré-pago à unidade da VENDA (é alcancaOTratamento; o dinheiro é alcancaOCaixaDoTratamento — lib/tratamento/alcance.ts, F73)
@@ -3847,4 +3856,5 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
 ❌ Mandar como "esperado" do estorno da venda de crédito uma conta feita com outra escolha do bônus (é contaDaEscolha — D1 da 41ª)
 ❌ Somar no valor da comanda da venda o lançamento "Estornada" que ganhou o reaberto (estornar_e_reabrir): o reaberto é ele de novo (D1 da 19ª)
 ❌ Mostrar a hora da âncora (meio-dia de Brasília) de um pagamento gravado só com a data: é a data só (diaSemHora — A24 da 32ª)
+❌ Mandar as taxas da maquininha à tela só a quem tem o PDV: quem dá a baixa no Financeiro também recebe no cartão (podeDarBaixa — D3 da 44ª)
 ```

@@ -23,7 +23,7 @@ import { resultadoDaLista } from '@/lib/metrics/resultado'
 import { CaixaDaLista } from '@/components/shared/caixa-da-lista'
 import { csvDosLancamentos, linhaDoLancamento, baixarCsv } from '@/lib/financeiro/csv-dos-lancamentos'
 import { juntarAsFormasDaParcela, formasDaParcelaEmTexto, posicaoNaParcela } from '@/lib/financeiro/formas-da-parcela'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { vazioDaListaDoFinanceiro } from '@/lib/financeiro/vazio-da-lista'
 
 export interface Transaction {
@@ -306,7 +306,8 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
             <table className="cards-mobile" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
-                  <th style={thStyle}>DATA</th>
+                  {/* A1 da 44ª (FU-04): fora de Brasília, o relógio das datas e horas. */}
+                  <th style={thStyle}>DATA<NotaDoFuso fuso={fuso} prefixo=" · " /></th>
                   <th style={thStyle}>DESCRIÇÃO</th>
                   <th style={thStyle}>CLIENTE</th>
                   <th style={thStyle}>CATEGORIA</th>

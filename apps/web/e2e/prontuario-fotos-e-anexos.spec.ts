@@ -195,5 +195,44 @@ test.describe.serial('PR1: as fotos e os anexos clínicos moram no Prontuário',
       await expect(fotos.locator('[data-momento-da-foto]')).toHaveText('Durante')
     })
   })
+
+  // atendimento:PT-06: o comum é RG, comprovante, contrato e outro — o RG ia gravado como "Contrato".
+  test('PT-06: a aba Documentos oferece RG e comprovante, e o RG se grava como RG', async ({ browser }) => {
+    const nome = `RG da Mariana ${marca}`
+    await como(dona!, browser, async p => {
+      await p.goto(`/admin/clients/${cliente}?aba=documentos`)
+      await p.getByRole('button', { name: 'Adicionar documento' }).click()
+      const opcoes = await p.locator('select[name="category"] option').allTextContents()
+      expect(opcoes).toEqual(['RG', 'Comprovante', 'Contrato', 'Outro'])
+      await p.locator('select[name="category"]').selectOption('rg')
+      await p.locator('input[name="name"]').fill(nome)
+      await p.locator('input[name="file"]').setInputFiles({ name: 'rg.png', mimeType: 'image/png', buffer: PNG })
+      await p.getByRole('button', { name: 'Anexar documento' }).click()
+      await expect.poll(async () => (await db().from('client_documents').select('category').eq('client_id', cliente).eq('name', nome).maybeSingle()).data?.category).toBe('rg')
+      await expect(p.getByText(nome)).toBeVisible()
+    })
+  })
+
+  // Princípios 3 e 7: "Há 1 anexo clínico… que a sua permissão não abre" ao lado de "Nenhum anexo" se contradiziam.
+  test('sem o Prontuário, com só o anexo clínico, a aba não diz "Nenhum anexo" ao lado do aviso', async ({ browser }) => {
+    const semProntuario = await criarMembro(`pfas${marca}`, {
+      tenant: rede!.tenantId, rotulo: 'Clientes em Ver', permissoes: [{ modulo: 'clients', nivel: 'VIEW' }],
+    })
+    try {
+      const so = await rede!.criarCliente('Só clínico')
+      const caminho = `${rede!.branchId}/${so}/${Date.now()}_laudo.png`
+      expect((await db().storage.from(BUCKET).upload(caminho, PNG, { contentType: 'image/png' })).error).toBeNull()
+      expect((await db().from('client_documents').insert({
+        client_id: so, branch_id: rede!.branchId, file_path: caminho, file_name: 'laudo.png', file_size: PNG.length,
+        mime_type: 'image/png', category: 'laudo', name: `Laudo ${marca}`,
+      })).error).toBeNull()
+      await como(semProntuario, browser, async p => {
+        await p.goto(`/admin/clients/${so}?aba=documentos`)
+        await expect(p.locator('[data-anexos-clinicos-fora]')).toContainText('Há 1 anexo clínico desta cliente')
+        await expect(p.getByText('Nenhum anexo', { exact: true }), 'o vazio não contradiz o aviso').toHaveCount(0)
+        await expect(p.getByText(`Laudo ${marca}`), 'o conteúdo clínico segue fora (PT-02)').toHaveCount(0)
+      })
+    } finally { await semProntuario.limpar() }
+  })
 })
 

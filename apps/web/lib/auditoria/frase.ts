@@ -6,6 +6,7 @@ import { quantidadeComMedida } from '@/lib/estoque/medidas'
 import { MOTIVO_BRINDE, rotuloDoMotivo } from '@/lib/estoque/perda'
 import { MODULE_LABELS, REPORT_TAB_LABELS } from '@/lib/permissions'
 import type { ReportTab } from '@estetica-os/types'
+import { oQueOPedidoLeva } from '@/lib/lgpd/situacao-do-prontuario'
 import type { LinhaDaAuditoria, NomesDaAuditoria, RegistroDaAuditoria } from './tipos'
 
 /**
@@ -689,6 +690,13 @@ function fraseDoRegistroDa26(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, cl
   // A5 e A10 da 35ª: o cancelamento gravado sozinho (a sessão do pré-pago sem nada a devolver).
   const cancelada = fraseDoCancelamentoDaVenda([r], nomes)
   if (cancelada) return cancelada
+  // A9 da 44ª (AD-13; decisão do Claude, 28/11): o pedido que um membro cria é a exportação pela ficha
+  // (`exportarDadosPelaEquipe`, LG-10: a cliente pede pelo app); o gatilho guarda o `medical_status`
+  // ('approved' = já sai com o prontuário). Era "Criou o pedido de LGPD".
+  if (r.tabela === 'lgpd_requests' && r.operacao === 'criou' && r.ator_tipo === 'membro') {
+    const comProntuario = texto(r.depois.medical_status) === 'approved'
+    return `Exportou os dados da cliente, ${oQueOPedidoLeva(comProntuario)}${daCliente}`
+  }
   if (r.tabela === 'lgpd_requests' && r.operacao === 'editou' && r.colunas.includes('medical_status')) {
     // O gatilho grava a decisão (desde a 26ª); antes dela, liberar reabria o pedido (a situação mudava) e recusar não.
     const decisao = texto(r.depois.medical_status)
@@ -1418,6 +1426,13 @@ const ehDaRespostaDaFichaDeSaude = (l: RegistroDaAuditoria) =>
   || (l.tabela === 'medical_records' && (l.operacao === 'criou' || l.operacao === 'editou') && l.colunas.includes('general_anamnesis'))
 const ehDoLinkDaFichaUsado = (l: RegistroDaAuditoria) =>
   l.tabela === 'pre_atendimento_links' && l.operacao === 'editou' && l.colunas.includes('used_at')
+/**
+ * A preparação do pacote da LGPD (`processExportRequest`): "em preparo" e
+ * "pronto" com os arquivos (ou "falhou"), noutra ida ao banco, logo depois de
+ * criar o pedido ou de decidir o prontuário. Não é a decisão (`medical_status`).
+ */
+const ehPreparoDoPacoteDaLgpd = (l: RegistroDaAuditoria) =>
+  l.tabela === 'lgpd_requests' && l.operacao === 'editou' && !!l.registro_id && !l.colunas.includes('medical_status')
 /** O documento gerado de novo ou o PDF assinado, gravados sozinhos. */
 const soGeracaoOuPdf = (g: readonly RegistroDaAuditoria[]) => g.every(l => l.tabela === 'issued_documents' && l.operacao === 'editou'
   && !!l.registro_id && (l.colunas.includes('rendered_at') || l.colunas.includes('signed_pdf_path')))
@@ -1439,6 +1454,8 @@ function comAsRepeticoesJuntas(grupos: RegistroDaAuditoria[][]): RegistroDaAudit
     }
     const doc = g[0]!.registro_id
     if (soGeracaoOuPdf(g) && g.every(l => l.registro_id === doc)) return l => l.tabela === 'issued_documents' && l.registro_id === doc
+    // A8 da 44ª (AD-12): a preparação do pacote entra na gravação que criou o pedido ou decidiu o prontuário.
+    if (g.every(l => ehPreparoDoPacoteDaLgpd(l) && l.registro_id === doc)) return l => l.tabela === 'lgpd_requests' && l.registro_id === doc
     return null
   }
   const levados = new Set<RegistroDaAuditoria[]>()
@@ -2112,6 +2129,12 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
     return fraseDaAuditoria(linhas[linhas.length - 1]!, nomes)
   }
 
+  // A8 da 44ª (AD-12, AD-13): o pedido de LGPD (criado ou decidido) com a preparação do pacote é o pedido.
+  const pedidoDaLgpd = linhas[0]!.registro_id
+  if (linhas.every(l => l.tabela === 'lgpd_requests' && l.registro_id === pedidoDaLgpd)) {
+    const fato = [...linhas].reverse().find(l => !ehPreparoDoPacoteDaLgpd(l))
+    if (fato) return fraseDaAuditoria(fato, nomes)
+  }
   // A34 da 20ª: o cancelamento do pacote fecha as sessões e o contrato junto; o fato é o pacote.
   // A5 e A10 da 35ª: o do plano (cancela os agendamentos, devolve em crédito) e o da sessão do pré-pago também.
   const cancelamento = fraseDoCancelamentoDaVenda(linhas, nomes)

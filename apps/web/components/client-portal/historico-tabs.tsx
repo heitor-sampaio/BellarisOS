@@ -74,6 +74,8 @@ const DOC_CATEGORY: Record<string, string> = {
   // A8 da 17ª: a foto do atendimento enviada à cliente saía "Documento".
   foto_clinica: 'Foto',
   laudo:     'Laudo',
+  rg:        'RG',
+  comprovante: 'Comprovante',
   outro:     'Documento',
 }
 

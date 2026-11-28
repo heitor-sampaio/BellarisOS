@@ -125,10 +125,10 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 
 ### As vistas da agenda
 
-**AG-22.** A vista da Semana tem os 7 dias, de segunda a domingo sempre (o domingo fechado também), e conta e agrupa os agendamentos pelo dia de Brasília, na unidade e na rede. No celular a Semana se lê: cada dia com largura para o cabeçalho (dia e data) e para o que há nele, os 7 dias inteiros (o domingo não se corta) e o texto do cartão e do bloqueio em palavras, não letra por letra — a grade rola de lado, com a coluna das horas parada.
-- Fonte: princípio 3; no celular: decisão do Claude, 27/11 (39ª simulação, D5), pela própria AG-22 e por `docs/regras/design.md` (no celular, a tela cabe e se lê)
+**AG-22.** A vista da Semana tem os 7 dias, de segunda a domingo sempre (o domingo fechado também), e conta e agrupa os agendamentos pelo dia da unidade (FU-02 dos Indicadores); na rede, pelo dia do fuso da tela (FU-03 dos Indicadores). No celular a Semana se lê: cada dia com largura para o cabeçalho (dia e data) e para o que há nele, os 7 dias inteiros (o domingo não se corta) e o texto do cartão e do bloqueio em palavras, não letra por letra — a grade rola de lado, com a coluna das horas parada.
+- Fonte: princípio 3; no celular: decisão do Claude, 27/11 (39ª simulação, D5), pela própria AG-22 e por `docs/regras/design.md` (no celular, a tela cabe e se lê); o dia da unidade (era o de Brasília): decisão do Claude, 28/11 (44ª simulação), pela FU-02 dos Indicadores (o Heitor, 2026-11-11: "Não, deixa a clinica configurar o seu fuso")
 - Onde: `docs/regras/atendimento.md:271-281`
-- Antes: AG-37
+- Antes: AG-37; antes de 28/11: o texto dizia o dia de Brasília
 
 **AG-23.** A "Minha agenda" é a vista pessoal (SM2): abre a quem atende e não tem a Agenda, só com os horários dela, e só mostra (não agenda nem bloqueia). A grade do dia é o horário da unidade cruzado com o da pessoa (no dia em que ela não atende, "Você não atende neste dia", também quando há um encaixe marcado nele: a frase e o cartão); o destaque do topo anda com o relógio e mostra antes o atendimento atrasado em aberto; tocar no cartão abre a tela do atendimento, só para ver (na agenda da unidade, abre a janela de ações); o atalho "Minhas comissões" fica no topo para quem tem o Financeiro em Ver (leva à aba Comissões) ou as Minhas comissões (a vista pessoal: quem atende ou tem comissão de venda e não tem o Financeiro, só as dela). Ela traz também os atendimentos da pessoa em outras unidades ("Na unidade Batel"), e a agenda inteira da unidade traz "Seus atendimentos em outras unidades"; abrir um deles leva ao endereço da unidade do agendamento. Quando o cargo ganha a Agenda, a Minha agenda dá lugar à Agenda, com todos os horários. No portal da rede também: o título é "Minha agenda", sem o seletor de unidades.
 - Fonte: decisão do Claude; a vista pessoal: o Heitor, 2026-11-23 (docs/revisao.md, SM2): "pode tirar, as vistas pessoais resolvem"; o cargo que ganha a Agenda: decisão do Claude, 27/11 (36ª, Decisão B), pela vista pessoal (nula para quem tem o módulo, CLAUDE.md §11); a frase também com um encaixe no dia: decisão do Claude, 27/11 (39ª simulação, D9), pela própria AG-23; o título e o seletor no portal da rede: decisão do Claude, 27/11 (40ª simulação, A6), pela vista pessoal (SM2) e pelo princípio 7
@@ -179,10 +179,10 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:479-482`, `:587-595`, `:601-602`, `:634-641`, `:1422-1424`, `:1438-1452`, `docs/revisao.md:455-457`, `docs/revisao.md:1902`
 - Antes: AG-70, AG-83, AG-86, AG-87, AG-104, AG-105
 
-**AG-33.** A chegada só se marca no dia do agendamento (Brasília), na agenda, no Copilot e no "Marcar chegada e iniciar".
-- Fonte: decisão do Claude
+**AG-33.** A chegada só se marca no dia do agendamento (o dia da unidade, FU-02 dos Indicadores), na agenda, no Copilot e no "Marcar chegada e iniciar".
+- Fonte: decisão do Claude; o dia da unidade (era o de Brasília): decisão do Claude, 28/11 (44ª simulação), pela FU-02 dos Indicadores (o Heitor, 2026-11-11: "Não, deixa a clinica configurar o seu fuso")
 - Onde: `docs/regras/atendimento.md:577-586`
-- Antes: AG-68
+- Antes: AG-68; antes de 28/11: o texto dizia o dia de Brasília
 
 **AG-34.** Os documentos do agendamento nascem ao agendar; marcar a chegada não emite documento. A sessão de pacote e a de plano não emitem documento: a cliente assina na venda.
 - Fonte: decisão do Claude (DC4; PC2/PC7)

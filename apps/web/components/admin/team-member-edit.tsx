@@ -83,6 +83,12 @@ interface Props {
   cargoDeAdminId?: string
   /** As unidades do checklist do "Atende" (todas as ativas da rede); sem isto, `branches`. */
   unidadesDoAtende?: { id: string; name: string }[]
+  /**
+   * A5 da 44ª (princípio 3): as unidades DESATIVADAS que o membro tem
+   * (`desativadasDoMembro`). O campo "Unidades" as mostra marcadas, com o selo;
+   * desmarcada, ela sai. A desativada que ele não tem não se oferece.
+   */
+  desativadas?: { id: string; name: string }[]
   /** As que quem edita pode marcar ou desmarcar (a gerente de unidade fixa: só a dela); null = todas. */
   editaveisDoAtende?: string[] | null
   /**
@@ -127,7 +133,7 @@ export function TeamMemberEdit(props: Props) {
  * o resultado da última tentativa nascem dos valores do membro a cada abertura,
  * e não do que se mexeu antes de cancelar.
  */
-function EdicaoDoMembro({ member, branches, roles, canChooseScope, unidadesDeQuemEdita = null, redirectPath, cargoFixo, cargoTravado, cargoDeAdminId, unidadesDoAtende, editaveisDoAtende = null, fusos = {}, onFechar }: Props & { onFechar: () => void }) {
+function EdicaoDoMembro({ member, branches, roles, canChooseScope, unidadesDeQuemEdita = null, redirectPath, cargoFixo, cargoTravado, cargoDeAdminId, unidadesDoAtende, desativadas = [], editaveisDoAtende = null, fusos = {}, onFechar }: Props & { onFechar: () => void }) {
   // As unidades (EQ1a): a rede inteira, ou as dela (a principal primeiro).
   const [unidadesEscolhidas, setUnidades] = useState<ValorDasUnidades>(
     member.branchId ? [member.branchId, ...(member.outrasUnidades ?? []).filter(u => u !== member.branchId)] : 'rede')
@@ -291,7 +297,11 @@ function EdicaoDoMembro({ member, branches, roles, canChooseScope, unidadesDeQue
                 {mostraUnidades && (
                   <UnidadesDoMembro id={`tme-unidades-${member.id}`}
                     // Quem edita vê as dela; a unidade do membro fora do alcance aparece travada.
-                    unidades={canChooseScope ? branches : todasAsAtivas.filter(b => (unidadesDeQuemEdita ?? []).includes(b.id) || unidadesDela.includes(b.id))}
+                    // A5 da 44ª: e as desativadas que ela tem, com o selo.
+                    unidades={[
+                      ...(canChooseScope ? branches : todasAsAtivas.filter(b => (unidadesDeQuemEdita ?? []).includes(b.id) || unidadesDela.includes(b.id))),
+                      ...desativadas.map(d => ({ ...d, ativa: false })),
+                    ]}
                     editaveis={canChooseScope ? null : unidadesDeQuemEdita}
                     valor={unidades} aoMudar={setUnidades} principalDeAntes={member.branchId} />
                 )}

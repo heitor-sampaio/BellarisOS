@@ -2,6 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatDia } from '@estetica-os/utils'
 import { dataDeClienteDesde } from '@/lib/clientes/cliente-desde'
+import { CATEGORIAS_DE_ANEXO } from '@/lib/clientes/anexos'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { isoNoFuso } from '@/lib/datetime'
 import { textoDoProntuarioForaDoPacote, prontuarioNaSolicitacao, type SituacaoDoProntuario } from '@/lib/lgpd/situacao-do-prontuario'
@@ -45,10 +46,8 @@ const ORIGEM_DO_AGENDAMENTO: Record<string, string> = {
   INTERNAL: 'A equipe', CLIENT_APP: 'Você, pelo app', COMMERCIAL: 'A equipe comercial', ONLINE: 'Online',
 }
 const SITUACAO_DA_UNIDADE: Record<string, string> = { DISPONIVEL: 'Disponível', USADA: 'Usada', CANCELADA: 'Cancelada' }
-const CATEGORIA_DO_ANEXO: Record<string, string> = {
-  termo_consentimento: 'Termo de consentimento', exame: 'Exame', laudo: 'Laudo médico', contrato: 'Contrato',
-  foto_clinica: 'Foto clínica', receita: 'Receita', outro: 'Outro',
-}
+/** A categoria do anexo por extenso: a lista única da ficha (PT-06: RG e comprovante incluídos). */
+const CATEGORIA_DO_ANEXO: Record<string, string> = Object.fromEntries(CATEGORIAS_DE_ANEXO.map(c => [c.value, c.label]))
 const TIPO_DO_DOCUMENTO: Record<string, string> = { TERMO: 'Termo', CONTRATO: 'Contrato', CONTRATO_PLANO: 'Contrato do plano', CONTRATO_PACOTE: 'Contrato do pacote', DOCUMENTO: 'Documento' }
 const SITUACAO_DO_DOCUMENTO: Record<string, string> = {
   PENDENTE: 'Aguardando assinatura', INCOMPLETO: 'Em preparação', ASSINADO: 'Assinado', DISPENSADO: 'Dispensado',

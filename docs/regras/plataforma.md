@@ -1221,7 +1221,14 @@ abaixo entraram na F70, 2026-11-12):
     recusa agendamento novo ou horário novo na desativada, e o estoque recusa
     entrada, estoque inicial e transferência PARA ela
     (`unidadeDesativada`, `lib/estoque/movimentos.ts`) — tirar DELA
-    (transferir, ajustar, perda) continua, é resolver.
+    (transferir, ajustar, perda) continua, é resolver. Na comanda aberta do
+    PDV dela, acrescentar produto é vender: a tela esconde o "Acrescentar
+    produto" e o "+", e `acrescentarProdutoNaComanda` recusa com a frase das
+    outras vendas (`recusaDaVendaNaUnidade`); tirar, diminuir e receber
+    continuam (D8 da 44ª, decisão do Claude, 28/11, pela UN-14 e a UN-10).
+  - Em Configurações → Unidades, o cartão e o detalhe da desativada levam o
+    mesmo selo "Unidade desativada" (`SeloUnidadeDesativada`; era "Inativa"),
+    e a contagem diz "Desativadas" (A4 da 44ª, princípio 7: o nome certo).
   - **No app da cliente**, o cartão do agendamento numa unidade desativada
     diz que ela foi desativada (`AvisoUnidadeDesativada`), e remarcar leva às
     ativas ("Em qual unidade?"; o servidor não remarca mantendo a fechada).
@@ -1254,6 +1261,14 @@ de uma unidade"):**
   as outras (gatilho `trg_a_unidades_do_membro`: sem repetição, sem a
   principal, só unidades da rede, vazia para a rede inteira). Sem tabela de
   junção (PGRST201) e sem backfill: o membro de antes segue igual.
+  **A unidade desativada que a pessoa TEM aparece no campo, marcada e com o
+  selo "Unidade desativada"** (A5 da 44ª, decisão do Claude, 28/11, pelo
+  princípio 3: quem edita vê onde ela está; `desativadasDoMembro`). Desmarcada,
+  ela sai; marcada, fica — salvar com só ela marcada não é recusado (quem tira
+  a pessoa da desativada é "Mudar a equipe de unidade", UN-11). A principal é
+  sempre uma ativa quando há uma marcada. A desativada que ela não tem não se
+  oferece (UN-14), e o servidor não a aceita (`unidadesQueGrava`,
+  `desativadasNaTela`: só as de antes).
 - **Ela vê e opera só as DELA**: `ctx.unidades` (null = a rede inteira) e
   `alcancaUnidade`; `ctx.branchId` é a unidade em que ela ESTÁ (a do endereço,
   se é dela; senão a principal). A RLS a acompanha:
@@ -2005,6 +2020,19 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
       menor, quem assinou é o da evidência: "Marta Lima, responsável legal de
       Beatriz Lima, pelo link" (`assinaturasDosDocumentos`, só o nome).
     Prova: `tests/auditoria-a-cliente-pelo-app-a-gravacao-repetida-o-envio-e-a-assinatura.test.ts`.
+  - **A 44ª simulação** (decisão do Claude, 28/11; AD-12, AD-13, AD-14):
+    - a preparação do pacote da LGPD ("em preparo" e "pronto", que
+      `processExportRequest` grava noutra ida ao banco) do MESMO pedido, da
+      mesma pessoa, até 2 min depois, entra na gravação que criou o pedido ou
+      decidiu o prontuário (`comAsRepeticoesJuntas`): a liberação e a recusa
+      eram três linhas, duas "Editou o pedido de LGPD (situação…)". A frase é a
+      do pedido ("Liberou o prontuário no pedido da LGPD de X"); a preparação
+      fica no detalhe. A do cron (o sistema) fica à parte;
+    - o pedido que um membro cria é a exportação pela ficha (LG-10: a cliente
+      pede pelo app): "Exportou os dados da cliente, com o prontuário — X" /
+      "sem o prontuário" (o `medical_status` que o gatilho guarda); era "Criou
+      o pedido de LGPD".
+    Prova: `tests/auditoria-a-lgpd-numa-linha-pelo-fato.test.ts`.
   - Prova: `tests/atritos-da-15.test.ts`, `e2e/auditoria-atritos-da-15.spec.ts`.
 - **A falha do registro não derruba a gravação.** O gatilho segura o erro,
   grava uma linha `incompleto` (quando acha a rede) e deixa um WARNING no log:

@@ -136,6 +136,17 @@ test('D1: as telas de leitura contam a desativada e a alcançam pelo ?unidade=, 
   })
 })
 
+// D7 da 44ª: o drill-down da rede é `?unidade=<id|slug>` (CLAUDE.md §6) — as
+// Comissões da rede só filtravam com o id, e o endereço caía em "Todas".
+test('as Comissões da rede filtram a desativada também pelo endereço (?unidade=<slug>)', async ({ browser }) => {
+  await desativar()
+  await como(browser, dona!.estado, async p => {
+    await p.goto(`/admin/financeiro/comissoes?unidade=e2e-f72-pa-${marca}`)
+    await expect(p.getByRole('combobox', { name: 'Unidade' })).toHaveValue(pampulha, { timeout: 20_000 })
+    await expect(p.locator('[data-selo-unidade-desativada]').first()).toBeVisible()
+  })
+})
+
 test('nada NOVO na desativada: entrada, transferência para ela e agendamento são recusados', async ({ browser }) => {
   await desativar()
   const saldo = async () => Number((await db().from('branch_product_stock').select('current_stock')

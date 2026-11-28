@@ -78,7 +78,10 @@ async function unidadesDoPedido(
     pedido = [ctx.branchId!]
   }
   const ativas = await unidadesAtivas(admin, ctx.tenantId!)
-  const r = unidadesQueGrava({ pedido, antes, deQuemEdita, ativas })
+  // A5 da 44ª (princípio 3): as desativadas DELA que o campo "Unidades"
+  // mostrou — desmarcada lá, ela sai; a que ela não tem não entra.
+  const desativadasNaTela = String(formData.get('unidadesDesativadas') ?? '').split(',').map(u => u.trim()).filter(Boolean)
+  const r = unidadesQueGrava({ pedido, antes, deQuemEdita, ativas, desativadasNaTela })
   if ('error' in r) return r
   for (const u of r.unidades ?? []) {
     const ok = await assertBranchInTenant(admin, ctx.tenantId!, u)

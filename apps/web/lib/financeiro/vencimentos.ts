@@ -58,6 +58,11 @@ const diaDe = (d: Date | string) => dayKeyTZ(d, BUSINESS_TZ)
 const curto = (d: Date | string) => { const [, m, dd] = diaDe(d).split('-'); return `${dd}/${m}` }
 const longo = (d: Date | string) => { const [a, m, dd] = diaDe(d).split('-'); return `${dd}/${m}/${a}` }
 
+/** O dia do vencimento, "28/02/2027" (a âncora lida pela regra que a gravou). */
+export function diaDoVencimento(vencimento: Date | string): string {
+  return longo(vencimento)
+}
+
 /**
  * O lançamento em aberto VENCEU? (D13 da 9ª simulação, princípio 3: a parcela
  * vencida era "Pendente", igual à que vai vencer.) Vencida é a do dia ANTES de

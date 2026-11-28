@@ -854,6 +854,16 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   Profissionais dos relatórios, o ranking do dashboard e as do Copilot exigem
   o Financeiro em Ver; a comissão das outras nunca sai do servidor. `team` e
   `reports` não bastam (COM-01 da varredura de 18/11).
+  **As Minhas comissões vêm de toda unidade em que há comissão dela** (D1 e
+  D6 da 44ª; decisão do Claude, 28/11, pela MC-01 — "só as próprias
+  comissões" — e pela UN-13): a do endereço primeiro, as do "Atende" e toda
+  unidade de LEITURA da rede com comissão no nome dela, inclusive a
+  desativada de onde ela saiu, com o selo "Unidade desativada"
+  (`unidadesDasMinhasComissoes`, `lib/comissoes/unidades-das-minhas.ts`; a
+  tela e o Copilot). A Pierina foi de Xaxim, desativada, para Xanxerê e via só
+  R$ 68: os R$ 184 lançados e os R$ 160 aguardando em Xaxim sumiam. Só mostra.
+  O `?unidade=` das Comissões, nos dois portais, aceita o id ou o endereço
+  (CLAUDE.md §6; D7 da 44ª). Prova: `tests/minhas-comissoes-em-toda-unidade.test.ts`.
   **A tela de Cargos diz isso**: com o Financeiro em "Sem acesso", a linha
   diz "Não aparece para esta pessoa — a menos que ela atenda ou tenha comissão
   no nome dela: aí vê as Minhas comissões, só as dela." (`LEVEL_COPY`,

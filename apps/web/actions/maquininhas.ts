@@ -14,7 +14,8 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { getTenantContext, assertPermission, assertRecurso, podeReceber } from '@/lib/auth'
+import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
+import { podeDarBaixa } from '@/lib/financeiro/so-os-meus'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import { mexeNaConfigDaRede, recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -128,11 +129,16 @@ export interface MaquininhaNaVenda {
  * se a tela mostra a taxa e o líquido (A19 da 12ª: só a quem vê o financeiro
  * de todos). D7 (C3 do levantamento): a quem só recebe vai a PRESENÇA de cada
  * taxa (0), nunca o valor nem o prazo. Sem rede, nada.
+ *
+ * Recebe no cartão quem tem o PDV (`podeReceber`) e quem dá a baixa no
+ * Financeiro (FN-06: o PDV ou o Financeiro em Gerenciar) — `podeDarBaixa`, que
+ * contém o PDV. D3 da 44ª: só o PDV, e o "Receber" do Financeiro avisava "não há
+ * taxa" a quem tinha o Financeiro em Gerenciar, com a taxa gravada (MQ-10).
  */
 export async function maquininhasParaAVenda(): Promise<{ lista: MaquininhaNaVenda[]; mostra: boolean; quemCadastra: string[] | null }> {
   const ctx = await getTenantContext()
   if (!ctx.tenantId) return { lista: [], mostra: false, quemCadastra: null }
-  const recebe = podeReceber(ctx)
+  const recebe = podeDarBaixa(ctx)
   const mostra = recebe && veComissaoDeTodos(ctx)
   const presenca = (t: Record<string, number>) => Object.fromEntries(Object.keys(t).map(k => [k, mostra ? t[k]! : 0]))
   const lista = (await maquininhasDaRede(ctx.tenantId)).filter(m => !m.arquivada).map(m => ({

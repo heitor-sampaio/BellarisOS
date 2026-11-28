@@ -12,8 +12,9 @@ import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
 import { configDaRede, vendaDeProdutoNaoPontua } from '@/lib/fidelidade/leitura'
 import { pagosComFidelidade } from '@/lib/financeiro/pago-sem-dinheiro'
 import { ordenarTransacoesDaFicha } from '@/lib/clientes/ordem-das-transacoes'
-import { getAtendimentosAReceber, type ListaAReceber } from '@/lib/metrics/a-receber'
+import { getAtendimentosAReceber, atendimentosNoEmAbertoDaCliente, type ListaAReceber } from '@/lib/metrics/a-receber'
 import type { ProfileTransaction, ProfileInternalCredit } from '@/components/branch/client-profile'
+import type { RemarcacaoDoVencimento } from '@/components/shared/remarcar-vencimento'
 
 /**
  * O financeiro da ficha da cliente — o mesmo nos dois portais (a ficha da
@@ -61,6 +62,8 @@ type Linha = {
   client_package_id: string | null; procedure_sale_id: string | null; treatment_plan_id: string | null
   branch_id: string | null
   loyalty_discount: number | string | null
+  estorno_de: string | null
+  vencimentos_anteriores: RemarcacaoDoVencimento[] | null
   appointment: { scheduled_at: string; professional_id: string | null; procedures: { name: string } | null } | null
 }
 
@@ -73,7 +76,7 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
 
   const [linhas, totaisRaw, aReceber, creditos, planosNaoRecebidos] = await Promise.all([
     lerTodas<unknown>((de, ate) => admin.from('financial_transactions')
-        .select(`id, type, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, created_at, due_date, notes, category, appointment_id, parcela_numero, parcela_total, product_sale_id, credito_vendido_id, client_package_id, procedure_sale_id, treatment_plan_id, branch_id, loyalty_discount,
+        .select(`id, type, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, created_at, due_date, notes, category, appointment_id, parcela_numero, parcela_total, product_sale_id, credito_vendido_id, client_package_id, procedure_sale_id, treatment_plan_id, branch_id, loyalty_discount, estorno_de, vencimentos_anteriores,
           branches!inner(tenant_id),
           appointment:appointments!financial_transactions_appointment_id_fkey(scheduled_at, professional_id, procedures(name))`)
         .eq('client_id', clientId).eq('branches.tenant_id', ctx.tenantId!)
@@ -121,7 +124,7 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
   const agora = new Date()
   const vencidaNaFicha = (l: Linha) => l.type === 'INCOME' && !l.is_paid && l.notes !== 'Estornada'
     && situacaoDoVencimento(l.due_date, agora, fusos.get(l.branch_id ?? '')) === 'VENCIDA'
-  const transactions: ProfileTransaction[] = ordenarTransacoesDaFicha(juntarAsFormasDaParcela(linhas as Linha[]).map(l => ({
+  const transactions: ProfileTransaction[] = ordenarTransacoesDaFicha<ProfileTransaction>([...juntarAsFormasDaParcela(linhas as Linha[]).map(l => ({
     id:            l.id,
     description:   l.description,
     amount:        Number(l.amount),
@@ -140,6 +143,8 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
       ?? (l.treatment_plan_id ? nomeDaLinhaDoPlano(dosPlanos.get(l.treatment_plan_id) ?? [], l.description) : null),
     scheduledAt:   l.appointment?.scheduled_at ?? null,
     dueDate:       l.due_date,
+    // A12 da 44ª (CR-11): "Vencimento remarcado: era …", como no A receber.
+    vencimentosAnteriores: l.vencimentos_anteriores,
     // D13 da 9ª: "Vencida em 05/11" (o dia decidido aqui, no servidor).
     vencida:       vencidaNaFicha(l),
     // Item 17: "Vencida há N dias", de dia a dia no fuso da unidade do lançamento.
@@ -158,7 +163,7 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
     formas:         l.formasDaParcela
       ? { texto: formasDaParcelaEmTexto(l.formasDaParcela), itens: l.formasDaParcela.map(f => ({ id: f.id, rotulo: rotuloDaForma(f.forma, f.vezes), valor: f.valor, metodo: f.forma })) }
       : null,
-  })))
+  })), ...concluidosSemPagamento(aReceber, linhas as Linha[])])
 
   const primeira = aReceber.itens.find(a => alcancaUnidade(ctx, a.branchId)) ?? null
   return {
@@ -174,6 +179,30 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
       credito:  t?.credito == null ? null : Number(t.credito),
     },
   }
+}
+
+/**
+ * A15 da 44ª (FN-07, princípio 3): o atendimento concluído que o "A receber"
+ * da ficha conta, como linha própria da lista — o total o somava, e a lista não
+ * tinha a linha (a cobrança do avulso reaberta pelo estorno, EX-09). A régua é a
+ * do total (`atendimentosNoEmAbertoDaCliente`); o valor, o de `atendimentos_a_receber`.
+ */
+function concluidosSemPagamento(aReceber: ListaAReceber, linhas: Linha[]): ProfileTransaction[] {
+  return atendimentosNoEmAbertoDaCliente(aReceber.itens, linhas).map(a => ({
+    id:            `atendimento-${a.appointmentId}`,
+    description:   a.procedureName ?? 'Atendimento',
+    amount:        a.price,
+    paymentMethod: null,
+    forma:         null,
+    isPaid:        false,
+    paidAt:        null,
+    createdAt:     a.completedAt ?? a.scheduledAt,
+    procedureName: a.procedureName,
+    scheduledAt:   a.scheduledAt,
+    dueDate:       null,
+    concluidoSemPagamento: true,
+    doAtendimento: true,
+  }))
 }
 
 /**

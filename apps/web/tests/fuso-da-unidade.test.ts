@@ -49,6 +49,19 @@ describe('as opções de fuso', () => {
     expect(fusoPeloEstado('PE', 'Recife')).toBe('America/Sao_Paulo')
   })
 
+  // A3 da 44ª (princípio 3; decisão do Claude, 28/11): a nota da sugestão diz o que de
+  // fato decidiu — em Noronha, a cidade, não "o estado (PE)".
+  it('a nota da sugestão diz o que decidiu: a cidade ou o estado', async () => {
+    const { origemDaSugestaoDoFuso } = await import('@/lib/unidades/fuso')
+    expect(origemDaSugestaoDoFuso('PE', 'Fernando de Noronha')).toBe('pela cidade (Fernando de Noronha)')
+    expect(origemDaSugestaoDoFuso('pe', ' fernando de noronha ')).toBe('pela cidade (Fernando de Noronha)')
+    expect(origemDaSugestaoDoFuso('mt', 'Cuiabá')).toBe('pelo estado (MT)')
+    expect(origemDaSugestaoDoFuso('AM')).toBe('pelo estado (AM)')
+    const campo = fs.readFileSync(path.join(__dirname, '..', 'components', 'shared', 'campo-do-fuso.tsx'), 'utf8')
+    expect(campo).toMatch(/origemDaSugestaoDoFuso\(uf, cidade\)/)
+    expect(campo).not.toMatch(/Sugerido pelo estado \(/)
+  })
+
   it('o que não está na lista não vale, e cai no padrão', () => {
     expect(fusoValido('America/Manaus')).toBe('America/Manaus')
     expect(fusoValido('Europe/Lisbon')).toBe('America/Sao_Paulo')

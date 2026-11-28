@@ -1,5 +1,7 @@
 import { cargosAcimaDoMeu } from '@/lib/equipe/cargo-acima'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
+import { getCachedTodasAsUnidades } from '@/lib/cached-queries'
+import { desativadasDoMembro } from '@/lib/unidades/do-membro'
 import { getTenantContext, assertPermission, can, temRecurso, unidadesDoContexto } from '@/lib/auth'
 import { contagemDeMembros } from '@/lib/equipe/contagem'
 import { DesativarMembro } from '@/components/admin/desativar-membro'
@@ -142,6 +144,8 @@ export default async function AdminTeamPage({
 
   const branchMap: Record<string, string> = {}
   for (const b of branches ?? []) branchMap[b.id] = b.name
+  // A5 da 44ª (princípio 3): a edição mostra a unidade desativada que a pessoa tem.
+  const todasAsUnidades = await getCachedTodasAsUnidades(ctx.tenantId!)
 
   const hasFilters = !!(q || branch || role || status)
 
@@ -370,6 +374,9 @@ export default async function AdminTeamPage({
                           registroConselho: (m as { registro_conselho?: string | null }).registro_conselho ?? null,
                         }}
                         branches={branches ?? []}
+                        desativadas={desativadasDoMembro(todasAsUnidades, {
+                          branchId: m.branch_id ?? null, outrasUnidades: (m as { outras_unidades?: string[] | null }).outras_unidades ?? [],
+                        })}
                         fusos={fusos}
                         editaveisDoAtende={ctx.branchId === null ? null : [ctx.branchId]}
                         roles={rolesParaDar}

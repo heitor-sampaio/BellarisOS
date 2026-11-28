@@ -415,7 +415,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
     if (!can(ctx, 'financial', 'MANAGE')) return { texto: null }
     const admin = createAdminClient()
     const tx = await ler(admin.from('financial_transactions')
-      .select('branch_id, type, amount, appointment_id, product_sale_id, credito_vendido_id, client_package_id, treatment_plan_id, procedure_sale_id, branches!inner(tenant_id)')
+      .select('branch_id, type, amount, due_date, appointment_id, product_sale_id, credito_vendido_id, client_package_id, treatment_plan_id, procedure_sale_id, branches!inner(tenant_id)')
       .eq('id', transactionId).maybeSingle(), 'buscar o lançamento')
     const txTenant = (tx?.branches as unknown as { tenant_id: string } | null)?.tenant_id
     if (!tx || txTenant !== ctx.tenantId || !alcancaUnidade(ctx, tx.branch_id as string)) return { texto: null }
@@ -431,7 +431,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
       const cancela = usadas < total
       // A6 da 19ª: as sessões já feitas seguem feitas — a janela diz quantas.
       return {
-        texto: textoDaReaberturaDoPacote(Number(tx.amount), usadas, total, cancela ? 'aqui' : 'na ficha'),
+        texto: textoDaReaberturaDoPacote(Number(tx.amount), usadas, total, cancela ? 'aqui' : 'na ficha', tx.due_date as string | null),
         ...(cancela ? { cancelar: { tipo: 'PACOTE', id: tx.client_package_id as string } as const } : {}),
       }
     }
@@ -440,7 +440,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
       if (!tp || tp.cancelado_em) return { texto: null }
       const cancela = tp.status === 'ACCEPTED'
       return {
-        texto: textoDaReaberturaDoPlano(Number(tx.amount), cancela ? 'aqui' : 'na ficha'),
+        texto: textoDaReaberturaDoPlano(Number(tx.amount), cancela ? 'aqui' : 'na ficha', tx.due_date as string | null),
         ...(cancela ? { cancelar: { tipo: 'PLANO', id: tx.treatment_plan_id as string } as const } : {}),
       }
     }
@@ -450,7 +450,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
         .eq('sale_id', tx.procedure_sale_id).eq('status', 'DISPONIVEL').is('appointment_id', null)
         .order('numero'), 'ler as sessões do pré-pago')) ?? []) as { id: string; numero: number }[]
       return {
-        texto: textoDaReaberturaDoPrePago(Number(tx.amount), livres.length ? 'aqui' : 'na ficha'),
+        texto: textoDaReaberturaDoPrePago(Number(tx.amount), livres.length ? 'aqui' : 'na ficha', tx.due_date as string | null),
         ...(livres.length ? { cancelar: { tipo: 'PRE_PAGO', sessoes: livres.map(u => ({ id: u.id, numero: Number(u.numero) })) } as const } : {}),
       }
     }

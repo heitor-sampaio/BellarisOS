@@ -126,3 +126,18 @@ describe('os caminhos para resolver o que ficou (as telas que já existem)', () 
     expect(resumoDoQueFica('Pampulha', tudo({ atendimentosSemPagamento: { n: 2, valor: 300 } }))!.replace(/ /g, ' ')).toBe('A unidade Pampulha tem 2 comandas abertas no PDV (R$ 300,00).')
   })
 })
+
+/**
+ * A4 da 44ª simulação (plataforma:UN-13, o selo "Unidade desativada"; princípio
+ * 7, o nome certo): o cartão e o detalhe da unidade em Configurações → Unidades
+ * diziam "Inativa", e o resto do sistema diz "Unidade desativada".
+ */
+describe('Configurações → Unidades fala "Unidade desativada"', () => {
+  for (const arquivo of ['components/admin/settings-branches.tsx', 'app/admin/branches/[id]/page.tsx']) {
+    it(`${arquivo}: o selo da desativada é o SeloUnidadeDesativada, sem "Inativa"`, () => {
+      const texto = fs.readFileSync(path.join(RAIZ, arquivo), 'utf8')
+      expect(texto).not.toMatch(/'Inativas?'/)
+      expect(texto).toMatch(/<SeloUnidadeDesativada \/>/)
+    })
+  }
+})

@@ -1,3 +1,4 @@
+import { SeloUnidadeDesativada } from '@/components/shared/selo-unidade-desativada'
 import { notFound } from 'next/navigation'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { idOu404 } from '@/lib/id-da-rota'
@@ -96,9 +97,8 @@ export default async function BranchDetailPage({ params }: Props) {
             }}>
               {branch.name}
             </h1>
-            <span className={branch.is_active ? 'chip chip-success' : 'chip chip-muted'}>
-              {branch.is_active ? 'Ativa' : 'Inativa'}
-            </span>
+            {/* A4 da 44ª (UN-13): a desativada leva o selo de todo o sistema. */}
+            {branch.is_active ? <span className="chip chip-success">Ativa</span> : <SeloUnidadeDesativada />}
           </div>
           {/* O endereço cru ("/jardins") não dizia nada (C61, F70): o que se usa é o app da cliente. */}
           {branch.is_active && (

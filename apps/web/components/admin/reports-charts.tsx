@@ -6,6 +6,8 @@ import {
   PieChart, Pie, Cell, AreaChart, Area,
 } from 'recharts'
 import { categoryAxisWidth, numericAxisWidth, rotuloDoEixo, rotuloQueCabe } from '@/lib/chart-utils'
+import { formatPercent } from '@estetica-os/utils'
+import { percent } from '@/lib/metrics/period'
 
 // -- Palette -------------------------------------------------------------------
 export const CHART_COLORS = ['var(--brand)', 'var(--cat-4)', 'var(--info)', 'var(--success)', 'var(--warning)', 'var(--text-muted)']
@@ -147,7 +149,8 @@ export function DonutChart({
   const total = rows.reduce((s, d) => s + d.value, 0)
   if (!total) return <EmptyChart />
 
-  const fmt = formatLabel ?? ((v: number, tot: number) => `${((v / tot) * 100).toFixed(1)}%`)
+  // D10 da 44ª: com vírgula (design.md, "percentuais com vírgula"), e o percentual de lib/metrics.
+  const fmt = formatLabel ?? ((v: number, tot: number) => formatPercent(percent(v, tot) ?? 0))
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>

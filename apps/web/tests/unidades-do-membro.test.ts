@@ -60,3 +60,64 @@ describe('rotaNaOutraUnidade (PO1)', () => {
     expect(rotaNaOutraUnidade('/centro/agenda/0b6f6a52-6a8e-4b8a-9d7c-1b2c3d4e5f60', 'norte', '?x=1')).toBe('/norte/agenda')
   })
 })
+
+/**
+ * A5 da 44ª simulação (princípio 3: quem edita vê onde ela está; plataforma:UN-14,
+ * a desativada não se OFERECE a quem não a tem). O formulário da Equipe mostra,
+ * marcada e com o selo, a unidade desativada que a pessoa TEM; desmarcada, ela
+ * sai. Salvar com ela ainda marcada não é recusado (quem a tira da desativada é
+ * a UN-11/UN-12), e a principal continua uma ativa quando há uma marcada.
+ */
+describe('a unidade desativada que o membro tem, no formulário da Equipe', () => {
+  it('as desativadas do membro: só as dele, com o nome', async () => {
+    const { desativadasDoMembro } = await import('@/lib/unidades/do-membro')
+    const todas = [
+      { id: 'A', name: 'Ativa', is_active: true },
+      { id: 'Z', name: 'Xaxim', is_active: false },
+      { id: 'W', name: 'Outra fechada', is_active: false },
+    ]
+    expect(desativadasDoMembro(todas, { branchId: 'Z', outrasUnidades: [] })).toEqual([{ id: 'Z', name: 'Xaxim' }])
+    expect(desativadasDoMembro(todas, { branchId: 'A', outrasUnidades: ['Z'] })).toEqual([{ id: 'Z', name: 'Xaxim' }])
+    expect(desativadasDoMembro(todas, { branchId: 'A', outrasUnidades: [] })).toEqual([])
+    expect(desativadasDoMembro(todas, { branchId: null })).toEqual([])
+  })
+  it('só ela marcada, salva como está (não é "Marque ao menos uma unidade")', () => {
+    expect(unidadesQueGrava({ pedido: ['Z'], antes: ['Z'], deQuemEdita: null, ativas: ['A', 'B'], desativadasNaTela: ['Z'] }))
+      .toEqual({ unidades: ['Z'] })
+  })
+  it('desmarcada na tela, ela sai', () => {
+    expect(unidadesQueGrava({ pedido: ['B'], antes: ['Z'], deQuemEdita: null, ativas: ['A', 'B'], desativadasNaTela: ['Z'] }))
+      .toEqual({ unidades: ['B'] })
+  })
+  it('marcada junto de uma ativa, a ativa é a principal', () => {
+    expect(unidadesQueGrava({ pedido: ['Z', 'B'], antes: ['Z'], deQuemEdita: null, ativas: ['A', 'B'], desativadasNaTela: ['Z'] }))
+      .toEqual({ unidades: ['B', 'Z'] })
+  })
+  it('a desativada que ela não tem não entra, nem dita pela tela', () => {
+    expect(unidadesQueGrava({ pedido: ['Y'], antes: ['A'], deQuemEdita: null, ativas: ['A', 'B'], desativadasNaTela: ['Y'] }))
+      .toHaveProperty('error')
+  })
+})
+
+describe('o formulário da Equipe mostra a desativada do membro', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const ler = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8')
+  it('o campo "Unidades" põe o selo na desativada, diz ao servidor quais mostrou, e a principal é uma ativa', () => {
+    const c = ler('components/shared/unidades-do-membro.tsx')
+    expect(c).toMatch(/u\.ativa === false && <SeloUnidadeDesativada \/>/)
+    expect(c).toMatch(/name="unidadesDesativadas"/)
+    expect(c).toMatch(/principalDasMarcadas\(marcadas, unidades\.filter\(u => u\.ativa !== false\)\.map\(u => u\.id\)/)
+  })
+  it('a edição junta as desativadas dela à lista, nos dois portais', () => {
+    expect(ler('components/admin/team-member-edit.tsx')).toMatch(/desativadas\.map\(d => \(\{ \.\.\.d, ativa: false \}\)\)/)
+    for (const pagina of ['app/admin/team/page.tsx', 'app/[slug]/team/page.tsx']) {
+      expect(ler(pagina), pagina).toMatch(/desativadas=\{desativadasDoMembro\(/)
+    }
+  })
+  it('a action passa ao unidadesQueGrava as desativadas que a tela mostrou', () => {
+    const c = ler('actions/team.ts')
+    expect(c).toMatch(/formData\.get\('unidadesDesativadas'\)/)
+    expect(c).toMatch(/unidadesQueGrava\(\{ pedido, antes, deQuemEdita, ativas, desativadasNaTela \}\)/)
+  })
+})

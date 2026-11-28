@@ -72,6 +72,9 @@
     de atendimento de X (08:00–17:00) e do horário da unidade (08:00–22:00).",
     "X não atende neste dia, e é fora do horário da unidade (…)." ou "A
     unidade não abre neste dia." (o `daUnidade` de `avisoForaDoHorario`).
+    A unidade aberta até 24:00 e o atendimento que passa da meia-noite: o
+    aviso diz a virada, não o intervalo ("…, e o atendimento passa da
+    meia-noite (fim às 00:30)."; A2 da 44ª, decisão do Claude, 28/11).
     Na grade do dia, a coluna de cada profissional sombreia
     o que é fora do horário DELA (`forasDoHorario`); o clique ali continua
     agendando. Recusado por choque com o aviso na tela, fica UMA mensagem
@@ -476,9 +479,9 @@
     abre aos domingos, o agendamento de domingo só aparecia no Mês e no Dia, e
     o contador da semana parava na meia-noite de sábado (8 contra 9 do Mês).
     Agora segunda a DOMINGO sempre (o domingo fechado também: o encaixe de
-    domingo não some), e o contador conta os dias do período pela data de
-    Brasília (`diasDoPeriodo` + `dayKeyTZ`). **Na semana da REDE, o dia é o de
-    Brasília** (D4): o agrupamento era `scheduled_at.slice(0, 10)`, o dia em
+    domingo não some), e o contador conta os dias do período pela data da
+    unidade (`diasDoPeriodo` + `dayKeyTZ`, no fuso dela: FU-02). **Na semana da
+    REDE, o dia é o do fuso da tela** (D4; FU-03): o agrupamento era `scheduled_at.slice(0, 10)`, o dia em
     UTC — o das 23:55 de quinta caía na sexta; agora `dayKeyTZ`, e a conta das
     datas da tela é do calendário (meio-dia UTC), não `toISOString` da
     meia-noite local. Prova: `e2e/agenda-defeitos-da-8.spec.ts` ("D3", "D4").
@@ -839,7 +842,7 @@
   perguntar e diz o que falta, com o "Colher assinatura neste aparelho". A
   trava continua sendo o gatilho. Prova: `tests/inicio-diz-antes-o-que-falta.test.ts`.
 - **A chegada é do DIA do agendamento** (A18, 2026-10-27): `checkinCore`
-  recusa fora do dia (Brasília, `ehODiaDoAgendamento`) — vale para a agenda, o
+  recusa fora do dia (o da unidade, `ehODiaDoAgendamento` com o fuso dela) — vale para a agenda, o
   Copilot e "Check-in e iniciar" — e a janela não oferece o "Check-in". O
   cancelado traz o motivo inteiro na janela e no tooltip do bloco. **No
   "Check-in e iniciar", a trava do dia vem ANTES da pergunta do
@@ -2537,7 +2540,11 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   o Prontuário em Ver vê os termos e os anexos clínicos de toda cliente da
   rede; o aviso "não aparecem para você" (A35 da 11ª) não tem mais caso. Sem
   o módulo, o aviso dos anexos clínicos fora fica na aba Documentos
-  (`[data-anexos-clinicos-fora]`) — só o número, nada do conteúdo.
+  (`[data-anexos-clinicos-fora]`) — só o número, nada do conteúdo. Com ele à
+  vista, o vazio não diz "Nenhum anexo" (nem a dica de onde moram os
+  clínicos): as duas frases se contradiziam; fica só o convite a anexar, a
+  quem pode (A7 da 44ª, princípios 3 e 7; decisão do Claude, 28/11). Prova:
+  `tests/anexos-o-vazio-nao-contradiz-os-clinicos-fora.test.ts`.
 - **O modelo de perguntas de injetáveis** (A30 da 11ª: a ficha de
   saúde padrão não perguntava doença neuromuscular, toxina anterior,
   anticoagulante, herpes): no "Editar perguntas" da ficha de saúde,
@@ -3239,7 +3246,12 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     (`components/branch/anexos-clinicos.tsx`, `[data-anexos-clinicos]`):
     anexar (só as categorias clínicas), ver, enviar à cliente e excluir (só
     marca, `apagado_em`). A aba Documentos fica com o COMUM (RG, comprovante,
-    "outro", contrato) e só oferece o comum. A página só manda à tela o
+    "outro", contrato) e só oferece o comum — as quatro (`rg`, `comprovante`,
+    `contrato`, `outro`; faltavam RG e comprovante, e o RG ia gravado como
+    "Contrato", D4 da 44ª). As categorias moram numa lista só,
+    `CATEGORIAS_DE_ANEXO` (`lib/clientes/anexos.ts`): a da aba, a do Prontuário
+    e a do pacote da LGPD. A coluna é texto, sem lista no banco. Prova:
+    `tests/anexo-comum-rg-e-comprovante.test.ts`. A página só manda à tela o
     anexo clínico de quem vê o prontuário (`canViewRecords`, com o acesso
     registrado), com o link assinado só na aba que o mostra.
   - **PR2a — "Acrescentar anotação"**: no atendimento CONCLUÍDO, quem tem o

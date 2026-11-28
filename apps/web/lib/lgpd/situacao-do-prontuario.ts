@@ -68,11 +68,26 @@ export function textoDoProntuarioForaDoPacote(situacao: SituacaoDoProntuario, o:
  * `incluiProntuario: false` antes da liberação, e o pedido parecia ignorado.
  * Vai ao lado do `incluiProntuario` em `solicitacao` (`lib/lgpd/export.ts`).
  */
+/** O porquê do prontuário fora do pedido negado — o mesmo no pacote e no app (LG-07). */
+const NAO_LIBERADO = 'não liberado pela equipe'
+
 export function prontuarioNaSolicitacao(situacao: SituacaoDoProntuario, incluido: boolean, o: OrigemDoPacote = {}): string {
   if (incluido || situacao === 'approved') return 'pedido — liberado e incluído neste pacote'
   if (situacao === 'pending') return 'pedido — pendente de liberação pela equipe'
-  if (situacao === 'denied') return 'pedido — não liberado pela equipe'
+  if (situacao === 'denied') return `pedido — ${NAO_LIBERADO}`
   return o.pelaEquipe ? 'gerado pela equipe sem o prontuário' : 'não pedido'
+}
+
+/**
+ * O rótulo do prontuário no pedido, no app da cliente (LG-07): o negado dizia
+ * só "Prontuário não incluído", e o pacote dizia por quê. Nulo = o pedido não
+ * levava o prontuário.
+ */
+export function rotuloDoProntuarioNoApp(situacao: SituacaoDoProntuario): string | null {
+  if (situacao === 'pending') return 'Prontuário em análise'
+  if (situacao === 'approved') return 'Prontuário incluído'
+  if (situacao === 'denied') return `Prontuário ${NAO_LIBERADO}`
+  return null
 }
 
 /**

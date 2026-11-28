@@ -24,12 +24,15 @@ const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', curren
  * comanda é paga, junto do atendimento.
  *
  * `produtos` nulo: a comanda já não recebe produto (paga, cancelada).
+ * `vende` falso: a unidade foi desativada (D8 da 44ª, UN-14) — sem o "Acrescentar
+ * produto" nem o "+"; o que já está nela se tira ou diminui, e se recebe.
  * `aReceber`: a comanda ainda a receber — o produto já vendido nela (a comanda
  * reaberta pelo estorno só do atendimento, D1 da 16ª) diz "já pago"; o
  * estornado diz "estornado · voltou ao estoque" e o valor sai riscado (D2 da 18ª).
  */
-export function ProdutosDaComanda({ comandaId, slug, itens, produtos, aReceber = false, naoPontua = false }: {
+export function ProdutosDaComanda({ comandaId, slug, itens, produtos, aReceber = false, naoPontua = false, vende = true }: {
   comandaId: string
+  vende?:    boolean
   slug:      string
   itens:     ItemDaComanda[]
   aReceber?: boolean
@@ -147,11 +150,13 @@ export function ProdutosDaComanda({ comandaId, slug, itens, produtos, aReceber =
                 <Minus size={12} aria-hidden />
               </button>
               <span style={{ minWidth: 20, color: 'var(--text-muted)', textAlign: 'center', fontWeight: 600 }}>{i.quantidade}</span>
+              {vende && (
               <button type="button" className="btn-ghost botao-de-toque" data-mais-um aria-label={`Um ${i.nome} a mais`}
                 title={noLimite(i) ? 'Não há mais na unidade' : 'Um a mais'}
                 disabled={pendente || noLimite(i)} onClick={() => maisUm(i.produtoId)}>
                 <Plus size={12} aria-hidden />
               </button>
+              )}
             </span>
           ) : (
             <span style={{ color: 'var(--text-muted)', textAlign: 'center', fontWeight: 600 }}>{i.quantidade}</span>
@@ -178,14 +183,14 @@ export function ProdutosDaComanda({ comandaId, slug, itens, produtos, aReceber =
         </span>
       )}
 
-      {produtos && !aberto && (
+      {produtos && vende && !aberto && (
         <button type="button" className="btn-ghost" onClick={() => { setAberto(true); setErro(null) }}
           style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--brand)', fontWeight: 700 }}>
           <Plus size={14} aria-hidden /> Acrescentar produto
         </button>
       )}
 
-      {produtos && aberto && (
+      {produtos && vende && aberto && (
         <div data-acrescentar-produto style={{
           marginTop: 10, padding: 12, borderRadius: 'var(--radius-field)', border: '1px solid var(--hairline)',
           background: 'var(--bg-app)', display: 'flex', flexDirection: 'column', gap: 10,

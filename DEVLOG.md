@@ -1774,6 +1774,58 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-28 (4) — A 44ª simulação e as correções dela
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma (o Heitor, 26/11: "Sem a conta"). Os temas foram estes:
+- a semana da agenda fora de Brasília, em Fernando de Noronha (UTC−2);
+- o prontuário, a privacidade e a LGPD, em Serra Talhada;
+- a rede que desativa uma unidade (Xaxim, entre Xanxerê e Concórdia);
+- a dívida de cada cliente e o dia de cada dinheiro, em Marabá;
+- o portal da rede e a busca, em Pato Branco e Francisco Beltrão.
+
+O dinheiro fechou nos quatro times que operaram. O Time E quase não operou: o agente não criou a equipe, porque teria de
+digitar em produção a senha provisória e o CPF. Foram 10 defeitos (um ALTO, nenhum de segurança, nenhuma regressão da
+43ª) e 16 atritos. Salvo onde se diz o contrário, as decisões são do Claude (28/11), pelos princípios e pelo catálogo.
+
+**O que mudou no sistema.**
+- **A unidade desativada.**
+  - **As Minhas comissões mostram as comissões dela em toda unidade da rede onde existam**, inclusive a desativada de
+    onde ela saiu (D1, MC-01, UN-13). A profissional que foi de Xaxim para Xanxerê via só R$ 68 e perdia os R$ 184
+    lançados e os R$ 160 aguardando. Valem os mesmos números no cartão do dashboard e no Copilot.
+  - A desativada tem o selo nas Minhas comissões (D6). As Comissões da rede filtram também pelo endereço
+    (`?unidade=<slug>`, D7).
+  - O PDV da desativada só recebe: o "Acrescentar produto" da comanda some, e a action recusa (D8, UN-14).
+  - Configurações → Unidades diz "Unidade desativada" no lugar de "Inativa" (A4). O formulário da Equipe mostra,
+    marcada e com o selo, a desativada que a pessoa ainda tem (A5).
+- **O prontuário, os documentos e a LGPD.**
+  - A aba Documentos oferece RG e Comprovante (D4, PT-06), numa lista única que o pacote da LGPD também usa.
+  - No app, o pedido negado diz "Prontuário não liberado pela equipe", com as palavras do pacote (D9, LG-07).
+  - Com anexo clínico que a pessoa não abre, a aba não diz mais "Nenhum anexo" ao lado do aviso (A7).
+  - Na Auditoria, a decisão e a exportação da LGPD saem numa linha, pelo fato: "Exportou os dados da cliente, com o
+    prontuário" (A8, A9).
+- **O dinheiro que entra.**
+  - **O aviso da taxa no Receber do Financeiro diz a taxa que vale** (D3, MQ-10): as taxas só iam a quem tinha o PDV, e
+    quem dava a baixa pelo Financeiro lia "não há taxa" com 3% gravados.
+  - A janela do estorno da parcela diz que ela volta com o mesmo vencimento (A11, EX-08), e o resumo do plano mostra a
+    estornada (A14).
+  - Na aba Financeiro da ficha, a parcela remarcada diz o vencimento de antes (A12, CR-11), e o atendimento concluído
+    sem pagamento ganha linha própria ("Comanda aberta"): as linhas somam o total (A15).
+- **O relógio da unidade e os gráficos.**
+  - Fora de Brasília, o Dashboard, o PDV e o Fechamento, as Movimentações, o histórico do agendamento e o CSV das
+    comissões dizem o relógio da unidade ("Horário de Fernando de Noronha"), como a agenda já dizia (A1, FU-04).
+  - O encaixe que passa da meia-noite numa unidade aberta 24 horas diz isso, e não "fora do horário (00:00–24:00)" (A2).
+    A nota do fuso diz que a sugestão veio da cidade em Noronha (A3).
+  - Os percentuais dos gráficos de Relatórios → Clientes saem com vírgula (D10). O "% do Total" da tabela por
+    procedimento fica com o ponto até a R52 (um E2E exige "100.0%").
+- **Não eram defeito.** O D5 ("Gerar de novo" a quem tem Clientes em Ver): pela DQ-06 e pela fala do Heitor de 16/11,
+  quem vê a cliente colhe a assinatura. O A10: a frase de quem dá a baixa mora na dica, como manda o design.md.
+- **Para o Heitor** (na página das perguntas): R51, quem é "só desta unidade" ao desativar (D2). Hoje vai junto quem tem
+  a unidade como principal, mesmo com outra, e um E2E exige isso. R52, a vírgula no "% do Total" de Procedimentos.
+- **Sugestões:** as nº 202–209.
+- **Catálogo:** AG-22 e AG-33 (o dia da unidade, não o de Brasília), FU-01 (Noronha pela cidade), UN-13, UN-14, AD-13.
+**Testes alterados ou apagados:** nenhum.
+
 ### 2026-11-28 (3) — A 43ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

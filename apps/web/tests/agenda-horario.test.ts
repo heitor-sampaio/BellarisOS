@@ -166,6 +166,27 @@ describe('o encaixe fora do horário da UNIDADE também diz a unidade (atendimen
     it('o aviso do agendar passa o horário da unidade', () => {
       expect(ler('lib/appointments/encaixe.ts')).toMatch(/avisoForaDoHorario\(nome, intervalos, inicioMin, duracao, daUnidade\)/)
     })
+    // A2 da 44ª (princípio 3; decisão do Claude, 28/11): na unidade aberta 24 horas,
+    // a Massagem de domingo às 23:30 dizia "fora do horário da unidade (00:00–24:00)",
+    // um intervalo que contém o horário. O motivo é que o atendimento passa da meia-noite.
+    describe('na unidade aberta 24 horas, o que passa da meia-noite diz isso', () => {
+      const vinteEQuatro = [{ de: '00:00', ate: '24:00' }]
+      it('quem não atende no dia', async () => {
+        const { avisoForaDoHorario } = await import('@/lib/agenda/horario')
+        expect(avisoForaDoHorario('Gabi', [], 23 * 60 + 30, 60, vinteEQuatro))
+          .toBe('Gabi não atende neste dia, e o atendimento passa da meia-noite (fim às 00:30). O encaixe é permitido.')
+      })
+      it('quem atende em outro horário', async () => {
+        const { avisoForaDoHorario } = await import('@/lib/agenda/horario')
+        expect(avisoForaDoHorario('Gabi', dele, 23 * 60 + 30, 60, vinteEQuatro))
+          .toBe('Fora do horário de atendimento de Gabi (08:00–17:00), e o atendimento passa da meia-noite (fim às 00:30). O encaixe é permitido.')
+      })
+      it('a unidade que fecha antes da meia-noite segue dizendo o horário dela', async () => {
+        const { avisoForaDoHorario } = await import('@/lib/agenda/horario')
+        expect(avisoForaDoHorario('Gabi', [], 23 * 60 + 30, 60, [{ de: '08:00', ate: '23:00' }]))
+          .toBe('Gabi não atende neste dia, e é fora do horário da unidade (08:00–23:00). O encaixe é permitido.')
+      })
+    })
   })
 
 })

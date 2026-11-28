@@ -2,6 +2,7 @@ import 'server-only'
 import { z } from 'zod/v4'
 import { alcancaUnidade, vistaPessoal } from '@/lib/auth'
 import { configDeComissaoDaRede, resumoDasComissoes } from '@/lib/comissoes/leitura'
+import { unidadesDasMinhasComissoes } from '@/lib/comissoes/unidades-das-minhas'
 import { periodosRecentes } from '@/lib/comissoes/periodo'
 import { totaisDoResumoDasComissoes } from '@/lib/metrics/comissoes'
 import { unidadesParaLer } from '@/lib/unidades/da-tela'
@@ -16,7 +17,8 @@ import { dinheiro, rota } from '@/lib/copilot/ferramentas/comum'
  * só as dela — o recorte é o id dela (`vistaPessoal`), nunca um nome do pedido.
  * Os mesmos números da tela "Minhas comissões" (`ComissoesDaEquipe`): o resumo
  * do banco (`resumoDasComissoes`) somado em lib/metrics, no período de
- * fechamento da rede, nas unidades de leitura ao alcance dela.
+ * fechamento da rede, nas unidades de leitura ao alcance dela e nas em que há
+ * comissão no nome dela (`unidadesDasMinhasComissoes`).
  */
 export const minhasComissoes: FerramentaDeLeitura<{ anteriores?: number }> = {
   nome: 'minhas_comissoes',
@@ -41,7 +43,11 @@ export const minhasComissoes: FerramentaDeLeitura<{ anteriores?: number }> = {
     ])
     const periodos = periodosRecentes(config.periodo, agora, 12, fuso)
     const periodo = periodos[args.anteriores ?? 0] ?? periodos[0]!
-    const unidades = lidas.filter(u => alcancaUnidade(c.ctx, u.id))
+    // As de leitura ao alcance dela e as em que há comissão no nome dela — a
+    // desativada de onde ela saiu (D1 da 44ª; MC-01, UN-13), como a tela.
+    const unidades = await unidadesDasMinhasComissoes({
+      tenantId, profissionalId: eu, lidas, jaDela: id => alcancaUnidade(c.ctx, id),
+    })
     if (!unidades.length) return { dados: { periodo: periodo.rotulo, erro: 'Nenhuma unidade ao seu alcance.' } }
     const resumo = await resumoDasComissoes({
       tenantId, branchIds: unidades.map(u => u.id), inicio: periodo.inicio, fim: periodo.fim, profissionalId: eu,

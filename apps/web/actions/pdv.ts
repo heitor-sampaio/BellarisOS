@@ -5,6 +5,7 @@ import { getTenantContext, podeReceber, alcancaUnidade } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { mensagemDoErro } from '@/lib/db'
 import { recusaDaQuantidadeDoProduto } from '@/lib/vendas/quantidades'
+import { recusaDaVendaNaUnidade } from '@/lib/vendas/unidade-da-venda'
 import { lancamentoAoAlcance, marcarPagoCore, marcarPagoEmFormasCore, FORMAS_DE_PAGAMENTO } from '@/lib/financeiro/lancamento'
 import { lerPartesDaBaixa, type ParteDaBaixa } from '@/lib/financeiro/baixa-em-formas'
 import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
@@ -155,6 +156,13 @@ export async function acrescentarProdutoNaComanda(
     const admin = createAdminClient()
     const comanda = await comandaAoAlcance(admin, ctx, comandaId)
     if (!comanda) return { error: 'Comanda não encontrada.' }
+    // D8 da 44ª (UN-14): acrescentar o produto é vendê-lo — a unidade
+    // desativada não vende. Tirar e diminuir seguem (é resolver), e o receber.
+    const { data: unidade, error: eUnidade } = await admin.from('branches').select('id, is_active')
+      .eq('id', comanda.branch_id).eq('tenant_id', ctx.tenantId!).maybeSingle()
+    if (eUnidade) throw new Error(`Não consegui buscar a unidade: ${eUnidade.message}`)
+    const naDesativada = recusaDaVendaNaUnidade(unidade)
+    if (naDesativada) return { error: naDesativada }
     const { error } = await admin.rpc('comanda_acrescentar_item', {
       p_tenant: ctx.tenantId!, p_comanda: comanda.id, p_produto: produtoId, p_quantidade: qtd, p_ator: ctx.internalUserId ?? null,
     })

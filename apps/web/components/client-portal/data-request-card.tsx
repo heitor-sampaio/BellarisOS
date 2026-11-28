@@ -1,7 +1,7 @@
 'use client'
 
 import { prazoDeResposta } from '@/lib/lgpd/prazo'
-import { CONTEUDO_DO_PRONTUARIO, oQueOPedidoLeva } from '@/lib/lgpd/situacao-do-prontuario'
+import { CONTEUDO_DO_PRONTUARIO, oQueOPedidoLeva, rotuloDoProntuarioNoApp } from '@/lib/lgpd/situacao-do-prontuario'
 import { useActionState, useState, useTransition } from 'react'
 import { requestDataExport, getExportDownloadUrls, type LgpdRequestRow } from '@/actions/lgpd'
 import { ShieldCheck, Download, FileText, FileJson, Loader2 } from 'lucide-react'
@@ -20,10 +20,11 @@ const STATUS_CHIP: Record<string, { label: string; color: string; bg: string }> 
   failed:     { label: 'Falhou',      color: 'var(--danger)',           bg: 'var(--danger-soft)' },
 }
 
+// D9 da 44ª (LG-07): o rótulo vem de `rotuloDoProntuarioNoApp`, com as palavras do pacote (o negado diz por quê).
 const MEDICAL_CHIP: Record<string, { label: string; color: string; bg: string }> = {
-  pending:  { label: 'Prontuário em análise', color: 'var(--warning)',   bg: 'var(--warning-soft)' },
-  approved: { label: 'Prontuário incluído',   color: 'var(--success)',   bg: 'var(--success-soft)' },
-  denied:   { label: 'Prontuário não incluído', color: 'var(--text-muted)', bg: 'var(--hairline)' },
+  pending:  { label: rotuloDoProntuarioNoApp('pending')!,  color: 'var(--warning)',    bg: 'var(--warning-soft)' },
+  approved: { label: rotuloDoProntuarioNoApp('approved')!, color: 'var(--success)',    bg: 'var(--success-soft)' },
+  denied:   { label: rotuloDoProntuarioNoApp('denied')!,   color: 'var(--text-muted)', bg: 'var(--hairline)' },
 }
 
 function Chip({ label, color, bg }: { label: string; color: string; bg: string }) {

@@ -16,10 +16,10 @@ import { ler } from '@/lib/db'
 import { BuscaNaUrl } from '@/components/shared/busca-na-url'
 import { contemSemAcento, termoDaUrl } from '@/lib/texto'
 import { falaDaTela } from '@/lib/unidades/uma-so'
-import { getCachedNetworkBranches } from '@/lib/cached-queries'
+import { getCachedNetworkBranches, getCachedTodasAsUnidades } from '@/lib/cached-queries'
 import { listaDeUnidades, seloDoAtende } from '@/lib/equipe/atende'
 import { cargosAcimaDoMeu } from '@/lib/equipe/cargo-acima'
-import { alcancaTodasAsDoMembro, CARGO_DE_QUEM_TEM_OUTRA_UNIDADE } from '@/lib/unidades/do-membro'
+import { alcancaTodasAsDoMembro, CARGO_DE_QUEM_TEM_OUTRA_UNIDADE, desativadasDoMembro } from '@/lib/unidades/do-membro'
 import { Dica } from '@/components/shared/dica'
 import { cargosQueSeDaoPelaEquipe, avisoDoMembroSemAcesso } from '@/lib/cargos/sem-acesso'
 import { cargosSemAcesso } from '@/lib/equipe/cargos-sem-acesso'
@@ -105,6 +105,8 @@ export default async function TeamPage({
   ])
   const nomeDa = new Map(((unidadesDaRede ?? []) as { id: string; name: string }[]).map(u => [u.id, u.name]))
   const unidadesDoAtende = (unidadesDaRede ?? []) as { id: string; name: string }[]
+  // A5 da 44ª (princípio 3): a edição mostra a unidade desativada que a pessoa tem.
+  const todasAsUnidades = await getCachedTodasAsUnidades(ctx.tenantId!)
   // A11 da 26ª: o fuso de cada unidade — a edição diz em que relógio vale o horário próprio.
   const fusos = await fusosDasUnidades(ctx.tenantId)
   // Quem tem unidades marca e desmarca só as DELA (H7, EQ1a); quem é da rede, todas.
@@ -317,6 +319,10 @@ export default async function TeamPage({
                         }}
                         branches={[{ id: branchId, name: branch?.name ?? 'Esta unidade', horario: branch?.horario }]}
                         unidadesDoAtende={unidadesDoAtende}
+                        desativadas={desativadasDoMembro(todasAsUnidades, {
+                          branchId: (m as { branch_id?: string | null }).branch_id ?? branchId,
+                          outrasUnidades: (m as { outras_unidades?: string[] | null }).outras_unidades ?? [],
+                        })}
                         fusos={fusos}
                         editaveisDoAtende={editaveisDoAtende}
                         roles={comTrava}

@@ -4,10 +4,10 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 
 ## O fuso horário (FU)
 
-**FU-01.** Cada unidade escolhe o seu fuso horário, no cadastro dela (Configurações → Unidade, o "Nova unidade" e o setup, em que o CEP sugere o fuso pelo estado). O padrão é o horário de Brasília, e a unidade que já existe não muda sozinha: quem não mexe não vê nada mudar.
-- Fonte: o Heitor, 2026-11-11: "Não, deixa a clinica configurar o seu fuso"
-- Onde: `docs/regras/indicadores.md:21-24`; `DEVLOG.md:13713`, `:13755`
-- Antes: KA-03
+**FU-01.** Cada unidade escolhe o seu fuso horário, no cadastro dela (Configurações → Unidade, o "Nova unidade" e o setup, em que o CEP sugere o fuso pelo estado e, em Fernando de Noronha, pela cidade). O padrão é o horário de Brasília, e a unidade que já existe não muda sozinha: quem não mexe não vê nada mudar.
+- Fonte: o Heitor, 2026-11-11: "Não, deixa a clinica configurar o seu fuso"; a cidade (Fernando de Noronha): decisão do Claude, 28/11 (44ª simulação, A3), pelo que o código faz (`fusoPeloEstado`, com a cidade) e pelo princípio 3
+- Onde: `docs/regras/indicadores.md:21-24`; `DEVLOG.md:13713`, `:13755`; `apps/web/lib/unidades/fuso.ts` (`fusoPeloEstado`)
+- Antes: KA-03; antes de 28/11: o texto dizia só o estado
 
 **FU-02.** Todo dia e toda hora de uma unidade saem no fuso dela: a agenda e o agendar (também no app), o "hoje", o horário de funcionamento, o Fechamento do dia, os indicadores, as telas (ficha, atendimento, Financeiro, parcelas, CRM, inbox, portal da cliente), o recibo (no fuso da unidade que recebeu), os CSV, o texto do lembrete e as datas dos documentos. O recebimento perto da meia-noite conta no dia local da unidade, no caixa, no Fechamento do dia, no faturamento e no fluxo: R$ 100 recebidos às 23:30 de Rio Branco (01:30 de Brasília do dia seguinte) são do dia de Rio Branco; na rede, cada lançamento vale pelo dia da sua unidade (FU-03).
 - Fonte: o Heitor, 2026-11-11: "Não, deixa a clinica configurar o seu fuso"; o recebimento perto da meia-noite: decisão do Claude, 26/11 (32ª simulação, Decisão D) — é esta regra aplicada ao dinheiro, e o dia do caixa é o dia em que o dinheiro entrou ali (princípio 5)
@@ -742,7 +742,7 @@ O texto de `docs/regras/` (ou de outro catálogo) contra a regra de hoje — par
 - FU-02, FU-05: `docs/regras/indicadores.md:26-27` põe as campanhas das 09:00 e o aniversário no fuso da UNIDADE; o próprio arquivo em `:42` e `:53-55`, e `docs/regras/automacoes.md:442-451` (18/11: a cliente é da rede, e o dia do aniversário é o do fuso da rede), os põem no fuso da rede.
 - FU-06: `docs/regras/indicadores.md:61` compara o público da campanha com o dia da unidade; `docs/regras/automacoes.md:445-451` (auditoria de 18/11) passou o "sem retorno desde" e o "cliente desde antes de" do público ao fuso da rede.
 - FU-07: `docs/regras/vendas-financeiro.md:1911-1913` (07/11) e o catálogo de Vendas e financeiro (a parcela vencida, CR-09) dizem que vencida é a conta com o vencimento antes de hoje "em Brasília"; desde o fuso da unidade (o Heitor, 11/11, "Não, deixa a clinica configurar o seu fuso"), o "hoje" que decide é o da unidade (`docs/regras/indicadores.md:70-71`, `:133-135`).
-- FU-02: o catálogo do Atendimento diz que a semana da agenda agrupa "pelo dia de Brasília, na unidade e na rede" (AG-22) e que a chegada vale no dia do agendamento "(Brasília)" (AG-33), contra o fuso da unidade de 11/11 — a conferir na área da agenda (`docs/regras/atendimento.md:273-274`, `:579`).
+- FU-02: `docs/regras/atendimento.md:482-484` (a semana da agenda conta "pela data de Brasília" e, na rede, "o dia é o de Brasília") e `:845` (a chegada, "Brasília, `ehODiaDoAgendamento`") são de antes do fuso da unidade de 11/11; o código usa o dia da unidade (na rede, o fuso da tela, FU-03), e a AG-22 e a AG-33 do catálogo do Atendimento passaram a dizer isso em 28/11 (44ª simulação).
 - FU-01: o levantamento do módulo Relatórios (`docs/revisao.md:1146-1148`, 13/11) lista entre as regras dos números "o fuso de Brasília"; desde 11/11 o fuso é o da unidade.
 - OC-04: `docs/regras/indicadores.md:363` conta a "Ocupação hoje" da Minha agenda pelos "minutos dela no dia de Brasília"; pelo fuso da unidade (11/11), é o dia da unidade.
 - LU-04: `docs/regras/indicadores.md:283-284` diz que as taxas do lucro "são as que o Fechamento do dia mostra" e `:308-309` que a "taxa estimada" do Fechamento continua informativa; as taxas estimadas foram para o Financeiro (`docs/revisao.md:1997`) e saíram do Fechamento em 16/11 (`DEVLOG.md:4964-4972`).

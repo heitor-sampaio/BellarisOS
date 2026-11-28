@@ -181,13 +181,22 @@ export function avisoForaDoHorario(nome: string, intervalos: Intervalo[], inicio
   if (cabeNoHorario(intervalos, inicioMin, fim)) return null
   const foraDaUnidade = daUnidade !== undefined && !cabeNoHorario(daUnidade, inicioMin, fim)
   if (daUnidade !== undefined && daUnidade.length === 0) return 'A unidade não abre neste dia. O encaixe é permitido.'
+  // A2 da 44ª (princípio 3; decisão do Claude, 28/11): a unidade aberta até 24:00 e o
+  // atendimento que passa da meia-noite — o motivo é a virada do dia, não um intervalo
+  // ("00:00–24:00") que contém o horário.
+  const passaDaMeiaNoite = `o atendimento passa da meia-noite (fim às ${hhmm(fim - 24 * 60)})`
+  const daUnidadeSoPelaVirada = foraDaUnidade && fim > 24 * 60 && cabeNoHorario(daUnidade!, inicioMin, 24 * 60)
   if (!intervalos.length) {
+    if (daUnidadeSoPelaVirada) return `${nome} não atende neste dia, e ${passaDaMeiaNoite}. O encaixe é permitido.`
     return foraDaUnidade
       ? `${nome} não atende neste dia, e é fora do horário da unidade (${textoDosIntervalos(daUnidade!)}). O encaixe é permitido.`
       : `${nome} não atende neste dia. O encaixe é permitido.`
   }
   if (fim > 24 * 60 && cabeNoHorario(intervalos, inicioMin, 24 * 60)) {
     return `Passa da meia-noite (fim às ${hhmm(fim - 24 * 60)}): o horário de atendimento de ${nome} vai até 24:00. O encaixe é permitido.`
+  }
+  if (daUnidadeSoPelaVirada) {
+    return `Fora do horário de atendimento de ${nome} (${textoDosIntervalos(intervalos)}), e ${passaDaMeiaNoite}. O encaixe é permitido.`
   }
   return foraDaUnidade
     ? `Fora do horário de atendimento de ${nome} (${textoDosIntervalos(intervalos)}) e do horário da unidade (${textoDosIntervalos(daUnidade!)}). O encaixe é permitido.`

@@ -116,7 +116,11 @@ export function unidadesDoFormulario(dados: FormData): PedidoDeUnidades {
  *   e a que o membro já tinha fora do alcance de quem edita fica como estava
  *   (H7: "gerente de uma unidade só mexe no que é da unidade").
  * - A unidade que a tela não mostra (desativada, `ativas`) fica como estava.
- * - A principal de antes continua a principal, se ficou; senão, a primeira.
+ *   A desativada que o membro TEM e que a tela mostrou (`desativadasNaTela`,
+ *   A5 da 44ª; princípio 3) vale como as outras: marcada fica, desmarcada sai.
+ *   A que ele não tem não entra, diga a tela o que disser.
+ * - A principal de antes continua a principal, se ficou e é ativa; senão, a
+ *   primeira ativa.
  */
 export function unidadesQueGrava(args: {
   pedido: 'rede' | string[]
@@ -126,6 +130,8 @@ export function unidadesQueGrava(args: {
   deQuemEdita: string[] | null
   /** As unidades ativas da rede (o que a tela mostra); sem isto, todas valem. */
   ativas?: string[]
+  /** As desativadas DO MEMBRO que a tela mostrou (marcadas ou não); a de fora das `antes` não conta. */
+  desativadasNaTela?: string[]
 }): { unidades: string[] | null } | { error: string } {
   const { pedido, deQuemEdita } = args
   const antes = args.antes ?? []
@@ -134,7 +140,9 @@ export function unidadesQueGrava(args: {
     return { unidades: null }
   }
   const ativas = args.ativas ? new Set(args.ativas) : null
-  const visivel = (u: string) => !ativas || ativas.has(u)
+  const desativadasNaTela = new Set((args.desativadasNaTela ?? []).filter(u => antes.includes(u)))
+  const ativa = (u: string) => !ativas || ativas.has(u)
+  const visivel = (u: string) => ativa(u) || desativadasNaTela.has(u)
   const pedidas = [...new Set(pedido.filter(Boolean))].filter(visivel)
   const escondidas = antes.filter(u => !visivel(u))
   const alcanca = (u: string) => deQuemEdita === null || deQuemEdita.includes(u)
@@ -144,11 +152,26 @@ export function unidadesQueGrava(args: {
     return { error: deQuemEdita === null ? 'Marque ao menos uma unidade.' : 'Marque ao menos uma das suas unidades.' }
   }
   const principal = antes[0]
-  // A principal é uma unidade que a tela mostra: a desativada só fica de "outra".
-  const ordem = principal && lista.includes(principal) && visivel(principal)
+  // A principal é uma unidade ativa: a desativada só fica de "outra" (ou de
+  // única, quando é a única marcada — A5 da 44ª).
+  const ordem = principal && lista.includes(principal) && ativa(principal)
     ? [principal, ...lista.filter(u => u !== principal)]
-    : [...lista.filter(visivel), ...lista.filter(u => !visivel(u))]
+    : [...lista.filter(ativa), ...lista.filter(u => !ativa(u))]
   return { unidades: ordem }
+}
+
+/**
+ * As unidades DESATIVADAS do membro (A5 da 44ª simulação; princípio 3): o
+ * formulário da Equipe as mostra marcadas, com o selo, para quem edita ver
+ * onde ela está. A desativada que ele não tem não se oferece (UN-14).
+ */
+export function desativadasDoMembro(
+  todas: readonly { id: string; name: string; is_active: boolean }[],
+  m: { branchId: string | null; outrasUnidades?: string[] | null },
+): { id: string; name: string }[] {
+  const dele = unidadesDoMembro(m)
+  if (dele === null) return []
+  return todas.filter(u => !u.is_active && dele.includes(u.id)).map(u => ({ id: u.id, name: u.name }))
 }
 
 /**

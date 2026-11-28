@@ -36,7 +36,7 @@ import type { PontoDaSerie } from '@/lib/financeiro/barras'
 import type { ComposicaoFinanceira } from '@/lib/metrics'
 import { ContaDoResultado } from '@/components/shared/conta-do-resultado'
 import { csvDosLancamentos, linhaDoLancamento, baixarCsv } from '@/lib/financeiro/csv-dos-lancamentos'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { AvisosDasTaxas, CsvDoFechamentoDoDia } from '@/components/shared/caixa-no-financeiro'
 import type { TaxasDoPeriodo } from '@/lib/metrics/queries'
 import { AbasDoFinanceiro } from '@/components/shared/abas-do-financeiro'
@@ -729,7 +729,7 @@ export function AdminFinancialView({
                   fontSize: 'var(--text-overline)', fontWeight: 700, color: 'var(--text-muted)',
                   letterSpacing: '0.06em', textTransform: 'uppercase',
                 }}>
-                  {h}
+                  {h}{h === 'Data' && <span style={{ textTransform: 'none', letterSpacing: 0 }}><NotaDoFuso prefixo=" · " /></span>}
                 </th>
               ))}
             </tr>

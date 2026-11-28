@@ -20,7 +20,9 @@
   mas os helpers não dependem do fuso do processo.
 - **O fuso é o da UNIDADE** (F62, o Heitor, 2026-11-11: "Não, deixa a clinica
   configurar o seu fuso"). `branches.fuso` (Configurações → Unidade, o "Nova
-  unidade" e o setup; o CEP sugere pelo estado), com o horário de Brasília de
+  unidade" e o setup; o CEP sugere pelo estado — Fernando de Noronha, pela
+  cidade —, e a nota diz qual dos dois decidiu: A3 da 44ª, decisão do Claude,
+  28/11, `origemDaSugestaoDoFuso`), com o horário de Brasília de
   padrão — quem não mexe não vê nada mudar. Todo dia e toda hora da unidade
   saem nele: a agenda e o agendar (inclusive o app), o "hoje", o horário de
   funcionamento, o Fechamento do dia, os indicadores, o cron (as campanhas
@@ -73,7 +75,14 @@
     (A10); a edição do membro diz em que relógio vale o horário próprio — o
     de cada unidade em que ela atende (A11, `textoDoRelogioDoHorario`; como o
     horário é lido não mudou); o cartão da unidade, em Configurações, diz o
-    fuso fora do de Brasília (A12).
+    fuso fora do de Brasília (A12). A1 da 44ª (FU-04; decisão do Claude,
+    28/11): a mesma `NotaDoFuso` no topo do Dashboard da unidade, no
+    cabeçalho do PDV (as comandas, a comanda e o Fechamento do dia), na
+    coluna Data das Movimentações (da unidade e da rede) e no histórico do
+    agendamento; no CSV das comissões, o cabeçalho da "Hora" e do "Pago em"
+    leva o relógio ("Hora (horário de Fernando de Noronha)"; com relógios
+    diferentes, "Hora (no relógio da unidade)"). Prova:
+    `tests/fuso-a-tela-diz-o-relogio.test.ts`.
   - A campanha (a agendada e a de todo ano) é da REDE (não tem unidade): roda no fuso comum.
   - Helper novo com dia ou hora recebe o fuso como parâmetro opcional (padrão
     o de Brasília) — nunca lê `America/Sao_Paulo` fixo. Componente com data

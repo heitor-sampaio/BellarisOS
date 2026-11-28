@@ -11,6 +11,7 @@ import {
   proposeTreatmentPlan, aceitarPlano, vincularClienteAoPlano, buscarClientesParaPlano, getResumoDoPlano,
 } from '@/actions/treatment-plans'
 import type { FinanceiroDoPlano, LancamentoDoPlano } from '@/lib/metrics/plano'
+import { linhasDoResumoDoPlano } from '@/lib/plano-de-tratamento/lancamentos-do-resumo'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { formasDaParcelaEmTexto } from '@/lib/financeiro/formas-da-parcela'
 import { endOfDayTZ } from '@/lib/datetime'
@@ -671,12 +672,15 @@ function rotuloDoLancamento(l: LancamentoDoPlano): string {
 }
 
 function situacaoDoLancamento(l: LancamentoDoPlano, fuso = 'America/Sao_Paulo'): { texto: string; cor: string } {
+  // Limite da 21ª: a parcela em várias formas diz cada uma ("Pix R$ 400,00 + Dinheiro R$ 200,00").
+  const forma = l.formas ? formasDaParcelaEmTexto(l.formas) : rotuloDaForma(l.forma, l.cartaoVezes)
+  // A14 da 44ª (EX-08, princípio 3): o pagamento estornado, com a marca da aba Financeiro da ficha.
+  if (l.estornado) return { texto: `Estornado · ${forma}`, cor: 'var(--text-faint)' }
   if (l.pago) {
     // O pagamento é um instante: o dia da unidade (F62b). O vencimento é âncora de
     // meio-dia −03 (data sem hora): cai no mesmo dia em todo fuso do Brasil (F64).
     const quando = l.pagoEm ? ` em ${diaNoFuso(new Date(l.pagoEm), fuso)}` : ''
-    // Limite da 21ª: a parcela em várias formas diz cada uma ("Pix R$ 400,00 + Dinheiro R$ 200,00").
-    return { texto: `Pago${quando} · ${l.formas ? formasDaParcelaEmTexto(l.formas) : rotuloDaForma(l.forma, l.cartaoVezes)}`, cor: 'var(--success)' }
+    return { texto: `Pago${quando} · ${forma}`, cor: 'var(--success)' }
   }
   if (!l.vencimento) return { texto: 'A receber', cor: 'var(--warning)' }
   const venceu = new Date(l.vencimento).getTime() <= endOfDayTZ(new Date(), fuso).getTime()
@@ -755,14 +759,14 @@ function ResumoDoPlano({ planId, slug, onCancelado, semFaltaReceber = false }: {
         {sessoes.agendadas > 0 && <span style={{ fontWeight: 600, color: 'var(--text-muted)' }}> · {sessoes.agendadas} {sessoes.agendadas === 1 ? 'agendada' : 'agendadas'}</span>}
       </p>
 
-      {resumo.lancamentos.length > 0 && (
+      {(resumo.lancamentos.length > 0 || !!resumo.estornados?.length) && (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {resumo.lancamentos.map(l => {
+          {linhasDoResumoDoPlano(resumo.lancamentos, resumo.estornados).map(l => {
             const sit = situacaoDoLancamento(l, fuso)
             return (
-              <div key={l.id} data-lancamento-do-plano style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--hairline)', flexWrap: 'wrap' }}>
+              <div key={l.id} data-lancamento-do-plano data-estornado={l.estornado ? '' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--hairline)', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text)', minWidth: 96 }}>{rotuloDoLancamento(l)}</span>
-                <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>{fmtBRL(l.valor)}</span>
+                <span style={{ fontSize: 'var(--text-sm-sz)', color: l.estornado ? 'var(--text-faint)' : 'var(--text)', textDecoration: l.estornado ? 'line-through' : undefined }}>{fmtBRL(l.valor)}</span>
                 <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: sit.cor, marginLeft: 'auto' }}>{sit.texto}</span>
               </div>
             )

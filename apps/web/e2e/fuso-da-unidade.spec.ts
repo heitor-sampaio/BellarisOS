@@ -306,6 +306,16 @@ test.describe('o Fechamento do dia', () => {
       await expect(p.locator('[data-forma="TOTAL"]')).not.toContainText('77,00')
     })
   })
+
+  // A1 da 44ª (FU-04): o PDV e o Fechamento do dia dizem o relógio da unidade.
+  test('o PDV e o Fechamento do dia dizem o relógio da unidade', async ({ browser }) => {
+    await como(browser, recepcao!, async p => {
+      await p.goto(`/${slugF}/pdv`)
+      await expect(p.locator('[data-resumo-do-pdv] [data-nota-do-fuso]')).toContainText('Horário de Manaus')
+      await p.goto(`/${slugF}/pdv?fechar=1`)
+      await expect(p.locator('[data-resumo-do-pdv] [data-nota-do-fuso]')).toContainText('Horário de Manaus')
+    })
+  })
 })
 
 /**
