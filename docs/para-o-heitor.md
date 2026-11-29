@@ -980,3 +980,24 @@ O que você precisa saber:
   - R57: o E2E da ficha do procedimento.
   - R56: os dois do calendário.
   - R55: 12 arquivos, só o texto.
+
+## 31. A 49ª simulação (29/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram os documentos quando tudo em volta muda, a
+equipe que muda de cargo e de unidade, os pontos e o dinheiro, o pré-pago e o crédito vendido, e o estoque do dia a dia.
+O dinheiro, as comissões, os pontos e o estoque fecharam nos cinco times, e os 17 documentos assinados ficaram idênticos
+depois das sete mudanças em volta. Foram 9 defeitos, 1 deles grave, e 6 atritos. O resumo está no DEVLOG (29/11).
+
+O que você precisa saber:
+- **A variável digitada no modelo de documento deixava as chaves em volta** ("Eu, {{Ana Lima}}, …"), e o campo vazio
+  saía "{{}}". Agora a digitação vira a variável limpa, como a colagem. O que já foi assinado não muda; na produção, só
+  modelos de redes de teste tinham as chaves.
+- **O documento que espera a assinatura pode ser substituído pela versão nova do modelo** ("Substituir pela versão N"),
+  sem cancelar o agendamento. O antigo fica "Substituído", e o link dele deixa de abrir.
+- **A configuração das comissões dizia "sobre a sobre o valor inteiro"**, um efeito da troca de nomes da R55. Agora diz
+  "sobre o valor inteiro", como você pediu.
+- **O "Giro" do Estoque é em %**, o mesmo número dos Relatórios, com o consumo em R$ embaixo. O do dashboard da rede
+  ficou em R$, porque um teste seu espera R$ ali: a pergunta R58, na página das perguntas.
+- **Um teste dos documentos cai às vezes** (`documentos-contrato-pagamento:255`): ele confere o banco antes de a tela
+  terminar de salvar. O sistema está certo; o teste é que tem pressa. Só mexo nele com o seu sim: a pergunta R59.
+- **Testes alterados:** nenhum.

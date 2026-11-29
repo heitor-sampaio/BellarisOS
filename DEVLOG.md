@@ -1774,6 +1774,66 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-29 — A 49ª simulação e as correções dela
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma. Os temas foram estes:
+- o documento como prova quando tudo em volta muda (versão nova do modelo, nome, endereço, registro, pacote), em Botucatu;
+- a equipe que muda de cargo e de unidade, vista nas listas das outras pessoas e no app, em Santo Antônio de Jesus e
+  Cruz das Almas (duas unidades);
+- o ponto e o dinheiro nos números (fidelidade, voucher, estorno, devolução), em Paranaguá;
+- o mesmo real em três números (pré-pago, crédito vendido com bônus, cortesia), em Guarapari;
+- o dinheiro parado na prateleira (lotes, corrigir custo, ajuste, perda, giro), em Abaetetuba.
+
+O dinheiro, as comissões, os pontos e o estoque fecharam nos cinco times, e os 17 documentos assinados ficaram idênticos
+(tela, PDF e /verificar) depois das sete mudanças em volta. Foram 9 defeitos (1 ALTA, 5 MÉDIA, 3 BAIXA), 6 atritos e
+1 regressão (D7, da R55). As decisões são do Claude (29/11), pelos princípios e pelo catálogo.
+
+**O que mudou no sistema.**
+- **Os documentos.**
+  - A variável digitada no editor (`{{cliente.nome}}`) vira o chip sem sobrar as chaves, e o campo vazio sai vazio, não
+    "{{}}" (D1, DV-07, DV-06). O `nodeInputRule` do Tiptap trocava só o grupo capturado. O conversor também tira as
+    chaves que sobraram em volta de um chip, ao renderizar e ao abrir o modelo. O assinado não muda (DA-07).
+  - O documento que espera a assinatura ganha "Substituir pela versão N" quando o modelo tem versão mais nova, na ficha
+    e no painel da sessão (D2, DA-07, AD-20): `documento_substituir_pela_versao_nova`, numa transação. O velho fica
+    "Substituído", com o link revogado.
+  - A Auditoria diz "Trocou o contrato ativo de A para B" (D8), e a linha do link de assinatura diz o documento e a
+    cliente, na unidade do documento (A1).
+  - A trilha do documento em "faltam dados" diz o que falta ("Faltam dados: CPF · …") (A4, DD-02).
+  - O catálogo e as regras dizem que a página do link mostra a unidade do documento (DL-02) e que o plano não aceito se
+    cancela, com "Plano cancelado" (DE-09, pela PL-16).
+- **O Financeiro, a fidelidade, as vendas e as comissões.**
+  - O voucher e os pontos do mesmo pagamento aparecem cada um com o seu valor, nas Movimentações, na ficha e no PDV
+    (D3, PD-03).
+  - O pago todo com voucher ou pontos (R$ 0) tem a linha "Sem forma (pontos)" no Fechamento do dia (D4, FC-03).
+  - A configuração das comissões diz "a comissão é sobre o valor inteiro (…)" (D7). Dizia "sobre a sobre", desde a R55.
+  - Cancelar a sessão do pré-pago só diz "com o desconto" quando houve desconto (D9).
+  - A lista das vendas do PDV diz "2× Sérum hidratante" (A3, PR-04), e a falta de estoque, "Só há 8 frascos" (A5).
+- **O estoque.**
+  - A calculadora do procedimento usa o custo de agora do insumo, o mesmo da margem do catálogo; o "Corrigir custo" e a
+    entrada nova passam a valer nela (D5, PC-13, ES-18).
+  - O "Giro" do Estoque (unidade e rede) é o % dos Relatórios, com o consumo em R$ no detalhe (D6, ES-21). O do
+    dashboard da rede segue em R$: o teste dele (indicadores-dashboard-da-rede-so-os-meus) espera R$, e o "%" é decisão
+    do Claude — a mudança voltou e a pergunta foi ao Heitor (R58).
+  - O Ajuste mostra a conta em R$ antes de aplicar, pelo custo que o banco vai usar (A2, ES-26).
+  - A saída que pega dois lotes pesa cada lote pelo que ele cobre em consumo: 2 ml a R$ 3,00 + 5 ml a R$ 3,40 dá
+    R$ 3,2857/ml (era R$ 3,2855) (A6, ES-18). Os movimentos já gravados não se refazem.
+- **Catálogo:** DV-06, DV-07, DA-07, DD-02, DD-03, DL-02, DE-09, AD-08, AD-13, AD-20, AD-25, PD-03, FC-03, PR-04, CB-01,
+  CB-03, CV-12, VE-05, VD-06, PA-19, PC-13, ES-18, ES-21, ES-26, ES-28, AG-68.
+- **Sugestões:** as nº 243–251.
+- **Migrations:** `20261228100001_documento_substituir_pela_versao_nova`,
+  `20261228100002_auditoria_link_de_assinatura_com_o_documento`, `20261228200001_fechamento_pago_todo_com_pontos`,
+  `20261228200002_pdv_venda_de_produto_com_a_quantidade`, `20261228300001_estoque_custo_da_saida_em_consumo`,
+  `20261228300002_estoque_custo_do_ajuste`.
+
+**Na completa** (1849 + 924 + 1): caíram os dois casos do dashboard da rede (o Giro em %, desfeito, R58) e
+`documentos-contrato-pagamento:255` (a D4 da 43ª). Este é corrida do próprio teste, desde a 43ª: ele lê o banco enquanto
+a tela ainda diz "Salvando…", e um instante depois o documento está PENDENTE, como o teste espera. Uma trava no banco
+contra uma montagem atropelada foi tentada e desfeita (a hipótese estava errada). O teste não mudou (a regra do Heitor,
+19/11); a pergunta é a R59.
+
+**Testes alterados:** nenhum.
+
 ### 2026-11-29 — A 48ª simulação, as correções dela e as respostas R54 a R57
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
