@@ -4,6 +4,7 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { chamarAcao, chamarAcaoComFormulario } from './apoio/acao-direta'
 import { haMinutosHoje } from './apoio/datas'
+import { apagarAgendamentos } from './apoio/limpeza'
 
 /**
  * Decisão 2 do Heitor sobre a 8ª simulação (2026-11-06): "Inves de atende
@@ -298,4 +299,50 @@ test('a comissão: "Minhas comissões" da Talita, pela Água Verde, cobre també
     await expect(p.getByRole('heading', { name: 'Minhas comissões' })).toBeVisible()
     await expect(p.locator('option', { hasText: nomeBatel }), 'o Batel entra no recorte dela').toHaveCount(1)
   })
+})
+
+/** A lista "Atende em outra unidade" do agendamento, na resposta de `pendenciasParaDesativar` (o texto entre os colchetes). */
+function emOutraUnidadeNaResposta(texto: string, agendamento: string): string {
+  const daLinha = texto.slice(texto.indexOf(`"id":"${agendamento}"`))
+  const onde = daLinha.indexOf('"emOutraUnidade":[')
+  expect(onde, `a resposta traz a linha do agendamento: ${texto.slice(0, 300)}`).toBeGreaterThanOrEqual(0)
+  const ini = onde + '"emOutraUnidade":'.length
+  let nivel = 0
+  for (let i = ini; i < daLinha.length; i++) {
+    if (daLinha[i] === '[') nivel++
+    else if (daLinha[i] === ']' && --nivel === 0) return daLinha.slice(ini, i + 1)
+  }
+  return daLinha.slice(ini)
+}
+
+// D1 da 46ª: o Desativar oferecia "Marcar <unidade> no Atende de <Admin da rede>" a quem não é Admin da
+// rede, e a action recusava. Só a Admin altera outra Admin, "Atende" incluído (o Heitor, 2026-10-29:
+// "somente admin pode alterar admin"; EQ-10), e o botão que a pessoa não pode usar a tela esconde
+// (CLAUDE.md §14). A Admin sai da lista de quem não é Admin; a dona (Admin) segue se vendo nela.
+test('o repasse do Desativar não sugere marcar a Admin da rede no "Atende" a quem não é Admin', async ({ browser }) => {
+  const nomeDaLu = `${PREFIXO} Lu atl${marca}`
+  const lu = await criarMembro(`atl${marca}`, {
+    tenant: rede!.tenantId, branchId: batel, rotulo: 'Lu', permissoes: [{ modulo: 'agenda', nivel: 'VIEW' }],
+  })
+  // A dona (A rede inteira) atende só na Água Verde: no Batel, é de "outra unidade".
+  expect((await db().from('users').update({ provides_services: true, atende_em: [rede!.branchId] }).eq('id', dona!.userId)).error).toBeNull()
+  let dela = ''
+  try {
+    expect((await db().from('users').update({ provides_services: true, atende_em: [batel] }).eq('id', lu.userId)).error).toBeNull()
+    dela = await agendadoNoBatel(`Cliente da Lu atl${marca}`, lu.userId, 'SCHEDULED')
+    await como(browser, gerenteDoBatel!.estado, async p => {
+      const r = await chamarAcao(p, 'actions/team.ts', 'pendenciasParaDesativar', `/${slugBatel}/team`, [lu.userId])
+      expect(r.status, r.texto.slice(0, 300)).toBe(200)
+      expect(emOutraUnidadeNaResposta(r.texto, dela), `${nomeDaLu}: a Admin da rede fica fora`).not.toContain(dona!.userId)
+    })
+    await como(browser, dona!.estado, async p => {
+      const r = await chamarAcao(p, 'actions/team.ts', 'pendenciasParaDesativar', '/admin/team', [lu.userId])
+      expect(r.status, r.texto.slice(0, 300)).toBe(200)
+      expect(emOutraUnidadeNaResposta(r.texto, dela), 'controle: para a Admin, ela mesma aparece').toContain(dona!.userId)
+    })
+  } finally {
+    expect((await db().from('users').update({ provides_services: false, atende_em: [] }).eq('id', dona!.userId)).error).toBeNull()
+    if (dela) expect(await apagarAgendamentos([dela])).toEqual([])
+    await lu.limpar()
+  }
 })

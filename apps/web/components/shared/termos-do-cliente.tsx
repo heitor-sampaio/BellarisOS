@@ -326,7 +326,8 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
                 Falta no cadastro: {oQueFalta(item.faltando.filter(f => !f.startsWith('Pagamento ·'))).join(', ')}.
               </p>
             )}
-            {item.pedePagamento && (
+            {/* A5 da 46ª (princípio 3): nada falta num documento fechado — o cancelado, o substituído e o dispensado não pedem pagamento. */}
+            {item.pedePagamento && (aberto || (item.status === 'ASSINADO' && item.pagamento)) && (
               <p style={{ fontSize: 'var(--text-xs-sz)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap',
                 color: item.pagamento ? 'var(--text-muted)' : 'var(--warning)', fontWeight: item.pagamento ? 'var(--weight-regular)' : 'var(--weight-semibold)' }}>
                 <span>{item.pagamento ? `Pagamento: ${item.pagamento.rotulo}` : 'Falta definir o pagamento do contrato.'}</span>

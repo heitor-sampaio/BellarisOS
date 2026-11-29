@@ -43,7 +43,7 @@ import { EntradaDoCancelamento } from '@/lib/pacotes/entrada-do-cancelamento'
 import { emitirEventoDeAgendamento } from '@/lib/events/agendamento'
 import { notifyCancelledAppointment, getUserName } from '@/lib/appointments/avisos'
 import { EVENTOS } from '@estetica-os/types'
-import { pontosDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
+import { pontosDoConjunto, pontosDaDevolucaoDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
 import { temComissaoDeVenda } from '@/lib/pacotes/comissao-de-venda-do-cancelamento'
 import { prepararDocumentosDoPacote, contratoDaVendaDoPacote, type ContratoParaAssinar } from '@/lib/documentos/pacote'
 import { rotuloDoQueFalta } from '@/lib/documentos/leitura'
@@ -435,6 +435,8 @@ export async function previaDoCancelamentoDoPacote(
     const previa = lerPreviaDoCancelamento(j)
     return { previa: {
       ...previa, pontos: previa.fidelidade ? await pontosDoConjunto(ctx.tenantId!, { pacote: cp.id }) : null,
+      // ES-02 (D4 da 46ª): quantos pontos saem no estorno e o saldo depois, por jeito de estornar.
+      pontosDaDevolucao: previa.fidelidade ? await pontosDaDevolucaoDoConjunto(ctx.tenantId!, { pacote: cp.id }, previa.devolver) : null,
       // A16 da 43ª: o pacote trazido de fora (e o vendido sem a comissão) não tem comissão de venda.
       comissaoDeVenda: await temComissaoDeVenda(ctx.tenantId!, { pacote: cp.id }),
     } }

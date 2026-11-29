@@ -4287,6 +4287,10 @@ indicada é a do consolidado do levantamento):
   `reports-bi-view.tsx`). Migration
   `20261212200002`. Prova: `tests/estoque-saldo-e-lotes-batem.test.ts`,
   `e2e/lotes-baixa.spec.ts` ("o lote que entra cobre a falta").
+- **O Ajuste tem um nome só** (A9 da 46ª; princípios 3 e 7): o Histórico do produto dizia "Ajuste
+  manual" e as Movimentações dos Relatórios, "Ajuste de inventário". As duas dizem "Ajuste de
+  inventário" (ES-01, ES-26), pelo `ROTULO_DO_AJUSTE` (`lib/estoque/tipo-do-movimento.ts`). Decisão
+  do Claude, 29/11. Prova: `tests/estoque-um-nome-do-ajuste.test.ts`.
 - **O zerado dos Relatórios é o saldo da tela** (D6; princípio 3; decisão do
   Claude, 26/11): `metrics_relatorio` conta "Produtos zerados", na rede e por
   unidade, pelo saldo que o Estoque mostra (`saldo_de_consumo`, o rendimento

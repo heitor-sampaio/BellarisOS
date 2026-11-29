@@ -13,6 +13,7 @@ import { podeTrocarResponsavel, trocarResponsavelCore } from '@/lib/crm/responsa
 import { quemRealizaOsProcedimentos, realiza } from '@/lib/procedimentos/quem-realiza'
 import { cancelarCore } from '@/lib/appointments/alteracoes'
 import { membroAlcancaAUnidade } from '@/lib/unidades/do-membro'
+import { adminsDaRede, mexeNoAtendeDe, souAdminDaRede } from '@/lib/equipe/admin-da-rede'
 import { fimDaOcupacao, bateNaOcupacao } from '@/lib/appointments/ocupacao'
 import { foraDoHorarioDeQuemAtende, normalizarHorario } from '@/lib/agenda/horario'
 import { fusoValido } from '@/lib/unidades/fuso'
@@ -70,7 +71,8 @@ export interface AgendamentoParaRepassar {
    * atende (A11 da 8ª: "ninguém livre" não dizia que havia quem atendesse em
    * outra, nem como incluí-la). Não recebe o repasse: a tela diz como marcar.
    * Só quem tem ESTA unidade entre as suas: o "Atende" só vale nas unidades da
-   * pessoa (o Heitor, 2026-11-23), e marcar fora delas a Equipe recusa.
+   * pessoa (o Heitor, 2026-11-23), e marcar fora delas a Equipe recusa. E a
+   * Admin da rede só para quem pode alterá-la (EQ-10; D1 da 46ª).
    */
   emOutraUnidade: { id: string; nome: string; unidades: string[] }[]
   /** Quem atende na unidade e está livre no horário. */
@@ -178,13 +180,17 @@ export async function pendenciasDoMembro(
   admin: Admin, ctx: TenantContext, membro: { id: string; nome: string }, opcoes: { unidades?: string[] } = {},
 ): Promise<PendenciasDoMembro> {
   const soNelas = opcoes.unidades ? new Set(opcoes.unidades) : null
-  const [todos, equipe, oportunidades, crm, unidades] = await Promise.all([
+  const [todos, equipe, oportunidades, crm, unidades, admins, souAdmin] = await Promise.all([
     agendamentosDoMembro(admin, ctx, membro.id),
     quemAtendeNaRede(admin, ctx.tenantId!, membro.id),
     soNelas ? Promise.resolve([]) : oportunidadesAbertas(admin, ctx.tenantId!, membro.id),
     soNelas ? Promise.resolve([]) : quemTemCrm(admin, ctx.tenantId!, membro.id),
     ler(admin.from('branches').select('id, name, horario, fuso').eq('tenant_id', ctx.tenantId!).eq('is_active', true), 'carregar as unidades da rede'),
+    // D1 da 46ª: a Admin da rede só entra no "Marcar … no Atende" de quem pode alterá-la (EQ-10).
+    adminsDaRede(admin, ctx.tenantId!),
+    souAdminDaRede(admin, ctx),
   ])
+  const quemAge = { id: ctx.internalUserId ?? null, souAdmin }
   const ags = soNelas ? todos.filter(a => soNelas.has(a.branch_id)) : todos
   const nomeDaUnidade = new Map(((unidades ?? []) as { id: string; name: string }[]).map(u => [u.id, u.name]))
   // O horário de cada unidade, para o fora do horário (R15). A unidade que não veio (desativada) não tira ninguém.
@@ -252,7 +258,8 @@ export async function pendenciasDoMembro(
         id: a.id, quando: a.scheduled_at, duracaoMin: a.duration_min || 60,
         cliente: a.clients?.name ?? 'Cliente', procedimento: a.procedures?.name ?? 'Atendimento', unidade: a.branches?.name ?? '', unidadeId: a.branch_id,
         vencido: fim <= agoraMs,
-        emOutraUnidade: equipe.filter(p => !atendeNaUnidade(p, a.branch_id) && realizaEste(p) && (p.atende_em ?? []).length && membroAlcancaAUnidade(p, a.branch_id))
+        emOutraUnidade: equipe.filter(p => !atendeNaUnidade(p, a.branch_id) && realizaEste(p) && (p.atende_em ?? []).length && membroAlcancaAUnidade(p, a.branch_id)
+            && mexeNoAtendeDe(p, quemAge, admins))
           .map(p => ({ id: p.id, nome: p.name, unidades: (p.atende_em ?? []).map(u => nomeDaUnidade.get(u)).filter((x): x is string => !!x) }))
           .filter(p => p.unidades.length),
         livres:   daUnidade.filter(p => !bate(p) && !bloqueada(p) && !fora(p)).map(p => ({ id: p.id, nome: p.name })),

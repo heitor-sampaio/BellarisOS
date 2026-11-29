@@ -550,7 +550,8 @@ function AvisosDaVisaoGeral({ menor, faltando, faltas, linkDosDados, linkDoHisto
           <FileText size={15} style={{ flexShrink: 0, marginTop: 2 }} />
           <span style={{ flex: 1, minWidth: 200 }}>“{f.titulo}” não pode ser assinado: falta no cadastro {f.faltando.join(', ')}.</span>
           {quemCompleta
-            ? <Dica rotulo="Quem completa o cadastro"><span data-quem-completa>{textoDeQuemCompletaOCadastro(quemCompleta)}</span></Dica>
+            // D3 da 46ª (DD-02): quem não edita LÊ quem completa — à vista, não numa dica.
+            ? <span data-quem-completa style={{ fontWeight: 'var(--weight-regular)' }}>{textoDeQuemCompletaOCadastro(quemCompleta)}</span>
             : <Link href={linkDosDados} scroll={false} style={link}>Completar o cadastro</Link>}
         </p>
       ))}
@@ -1481,7 +1482,8 @@ function FinanceiroTab({
                           <SituacaoDoEmAberto vencida vencimento={t.dueDate} diasVencida={t.diasVencida ?? null} />
                         ) : (
                           <span className={t.estornada || t.estorno ? 'chip chip-muted' : t.isPaid ? 'chip chip-success' : 'chip chip-muted'} style={{ fontSize: 'var(--text-overline)' }}>
-                            {t.estornada ? 'Estornado' : t.estorno ? 'Estorno' : t.isPaid ? 'Pago' : t.concluidoSemPagamento ? 'Comanda aberta' : 'Pendente'}
+                            {/* A7 da 46ª: o que caiu sem pagamento (a parcela do plano ou do pacote cancelado) não foi estornado. */}
+                            {t.estornada ? (t.isPaid ? 'Estornado' : 'Cancelada') : t.estorno ? 'Estorno' : t.isPaid ? 'Pago' : t.concluidoSemPagamento ? 'Comanda aberta' : 'Pendente'}
                           </span>
                         )}
                         {/* A22 da 10ª: a parcela em aberto se remarca aqui também (era sem ação na ficha). */}

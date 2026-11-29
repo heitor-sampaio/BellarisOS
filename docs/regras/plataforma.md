@@ -959,7 +959,10 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   inteira” mexe só na aba Unidade (os dados, o horário e as salas das
   unidades dela): as integrações, os funis, as fichas, os documentos e o
   resto são da rede toda…"
-  (`notaDeAbrangencia`, `lib/permissions-copy.ts`). **E a lista de cargos não
+  (`notaDeAbrangencia`, `lib/permissions-copy.ts`). O que a linha diz ao lado do
+  nome (`MODULE_HINTS.settings`) é o mesmo: "Dados, horário e salas das unidades, e
+  os pedidos de LGPD" (A1 da 46ª: dizia "Dados da rede, unidades e integrações", o
+  que é só da Admin; prova: `tests/cargos-linha-das-configuracoes.test.ts`). **E a lista de cargos não
   muda de ordem ao salvar** (A9): os modelos nascem na mesma transação (o
   mesmo `created_at`), e o nome desempata. Prova:
   `tests/permissoes-copia-configuracoes.test.ts`,
@@ -1335,7 +1338,11 @@ de uma unidade"):**
   (o login entra na última usada, PO1 — EQ-06 do catálogo de 24/11; `principalDasMarcadas`, a mesma escolha
   de `unidadesQueGrava`: a de antes, se segue marcada). Prova: `tests/atritos-da-17-cadastros.test.ts`.
   A linha da Equipe também: "Derby (principal) e Casa Forte"
-  (`unidadesDaLinhaDaEquipe`, A28 da 18ª); com uma só, só o nome. Na tabela,
+  (`unidadesDaLinhaDaEquipe`, A28 da 18ª); com uma só, só o nome. A Equipe da
+  unidade, pela mesma conta, debaixo do e-mail (`[data-unidades-do-membro]`), só
+  para quem tem mais de uma (D2 da 46ª; com uma só, o endereço já diz a unidade —
+  decisão do Claude, 29/11; prova: `tests/equipe-da-unidade-diz-a-principal.test.ts`,
+  o caso "EQ-06" de `e2e/equipe-varias-unidades.spec.ts`, escrito, não rodado). Na tabela,
   a coluna Unidade guarda 200 px e vai até duas linhas, com a lista inteira no
   `title` (A26 da 21ª: quebrava em seis), e o membro inativo tem o botão
   "Reativar" com o texto à vista (era só o ícone). Prova: `tests/telas-atritos-da-21.test.ts`.
@@ -1403,6 +1410,14 @@ de uma unidade"):**
   (`marcarUnidadeNoAtende` → `updateTeamMember`, sem repetir as regras: a
   Admin da rede, o cargo acima, a abrangência); depois, a lista se atualiza
   e a pessoa aparece no repasse. Prova: `tests/pendencias-area-1.test.ts`.
+  A Admin da rede só entra nessa lista ("Atende em outra unidade", com o botão)
+  para quem pode alterá-la — outra Admin, ou ela mesma (EQ-10; D1 da 46ª: o
+  botão aparecia a quem tem a Equipe em Gerenciar, e a action recusava). A regra é
+  a de `recusaDeMexerNaAdmin`, sobre a lista já lida (`mexeNoAtendeDe`,
+  `lib/equipe/admin-da-rede.ts`; decisão do Claude, 29/11, de tirá-la da lista em
+  vez de mostrá-la sem o botão: a lista é a de quem a pessoa pode incluir). Prova:
+  `tests/equipe-marcar-no-atende-da-admin.test.ts`, o caso "não sugere marcar a
+  Admin" de `e2e/equipe-atende-por-unidade.spec.ts` (escrito, não rodado).
 - **Sem ninguém livre, a linha do repasse diz quem atende ali e não está
   livre, e por quê** (A9 da 43ª; decisão do Claude, 28/11, princípio 7): "Ninguém
   livre que atenda nesta unidade: Glória tem atendimento nesse horário." — a
@@ -1507,6 +1522,13 @@ RLS (claim velha) a escondia, e o `.single()` lançava.
   `tests/menu-novo-na-proxima-navegacao.test.ts`, o caso "LO-06" de
   `e2e/permissoes-f70.spec.ts` e o de `e2e/api-sem-credencial.spec.ts` (escritos,
   não rodados).
+- **O item do menu da tela aberta relê a tela** (A2 da 46ª; decisão do Claude,
+  29/11, princípio 3): o clique no item da própria tela faz `router.refresh()`
+  (a troca feita em outra aba aparece, o que está na URL fica, a página não
+  recarrega); numa tela de dentro do item (o detalhe), leva ao item. Era
+  engolido (`NavItem`, `components/shared/nav-item.tsx`). Prova:
+  `tests/menu-item-da-tela-aberta-recarrega.test.ts`, o caso "A2 da 46ª" de
+  `e2e/menu-lateral.spec.ts` (escrito, não rodado).
 
 ### Auditoria (CF3a–CF3c, docs/revisao.md — 2026-11-16)
 

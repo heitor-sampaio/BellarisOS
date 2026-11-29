@@ -181,8 +181,10 @@ function CancelarConjunto({ tipo, id, onFechar, onCancelado }: { tipo: 'PACOTE' 
             </div>
 
             <EscolhaDaDevolucao prefixo="cancelar-pacote" devolver={previa.devolver} parcial={previa.parcial}
+              pontosDaDevolucao={previa.pontosDaDevolucao ?? undefined}
               fidelidade={previa.fidelidade} estado={escolha} aoMudar={setEscolha} desligado={cancelando} opcoesDeVezes={opcoesDeVezes} />
 
+            {/* ES-02 (D4 da 46ª): quantos pontos saem e o saldo depois vêm na escolha da devolução, pelo jeito escolhido. */}
             {/* A26 da 10ª: a Camila tinha trocado os pontos do pacote, e o estorno a levou a −380 sem aviso. */}
             {previa.devolver > 0 && previa.pontos && previa.pontos.ganhos > 0 && (
               <p data-pontos-do-cancelamento role="note" style={{

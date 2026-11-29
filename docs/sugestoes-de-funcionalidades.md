@@ -21,7 +21,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 8 | Crédito pré-pago também de produto (hoje só de procedimento) | 27ª (Time D) |
 | 9 | O de → para da etapa do funil na Auditoria | 27ª (Time E); 31ª (também a regra de comissão: procedimento, quem e valor, A9); 32ª, Time A; 34ª, Time D (a maquininha e a regra de comissão, Leopoldina); 35ª, Time C (a etapa e também o responsável, Eulália: C01, C10, C12, C13); 36ª, Time B (o "Atende" e a regra de comissão de 30% para 35%, sem o valor antigo); 38ª, Time A (a regra de comissão do procedimento, A06); também na 39ª, B05 e Time E (M1–M8: o prazo do app, o preço e a duração do procedimento); também na 40ª, Times A ("Criou o procedimento" sem os valores, "Criou o membro" sem o cargo; o horário, o preço e a duração, a taxa e o horário do membro) e E (o "Atende em") |
 | 10 | Ranking por quem vendeu nos Relatórios | 27ª (Time E) |
-| 11 | Outra base de CEP (o 66035-000 não foi encontrado; na 28ª também 76804-000, 74210-000 e 64049-000) | 27ª, A; A37 da 26ª; 28ª, A, B e C; 31ª; 32ª, Time E; 34ª, Times A, C e E (78580-000 sem logradouro, 75110-000 e 45028-000); 35ª, Times A (76900-000) e B (15010-000); 36ª, Times A, B, C e E (78300-000, 64200-000, 63100-000, Itabuna e Ilhéus, Mossoró); 37ª, Times A, B, C e D (78700-000, 37700-000, 58400-000 e o de Arapiraca); também na 39ª, Times B, C e D (99700-000, 47800-000, 96400-000 e 96450-000); também na 40ª, Time C; também na 43ª, Times A, C e E; também na 44ª, Times A, B, C, D e E (53990-000, 56900-000, 89700-000, 68500-000 e 85501-000) |
+| 11 | Outra base de CEP (o 66035-000 não foi encontrado; na 28ª também 76804-000, 74210-000 e 64049-000) | 27ª, A; A37 da 26ª; 28ª, A, B e C; 31ª; 32ª, Time E; 34ª, Times A, C e E (78580-000 sem logradouro, 75110-000 e 45028-000); 35ª, Times A (76900-000) e B (15010-000); 36ª, Times A, B, C e E (78300-000, 64200-000, 63100-000, Itabuna e Ilhéus, Mossoró); 37ª, Times A, B, C e D (78700-000, 37700-000, 58400-000 e o de Arapiraca); também na 39ª, Times B, C e D (99700-000, 47800-000, 96400-000 e 96450-000); também na 40ª, Time C; também na 43ª, Times A, C e E; também na 44ª, Times A, B, C, D e E (53990-000, 56900-000, 89700-000, 68500-000 e 85501-000); também na 46ª simulação, Times B e E (39800-000, de Teófilo Otoni, sem cidade nem UF; os outros, "CEP não encontrado") |
 | 12 | Uma resposta da ficha de saúde que a rede marca como alerta (ex.: "Grávida = Sim"), além da alergia | 28ª, C10 (ligada à nº 4) |
 | 13 | Comparar as fotos Antes e Depois lado a lado | 28ª, C07 |
 | 14 | Os pontos e as recompensas da cliente na tela do atendimento | 28ª, Time E |
@@ -31,7 +31,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 18 | O pacote, o crédito e a dívida da cliente no cartão do agendamento | 28ª, Time B |
 | 19 | O lote do produto na comanda e no recibo | 28ª, Time A; 37ª, Time C (o recall); 38ª, Time B (B01, B08, B12: o lote na venda) |
 | 20 | Dizer a quem só vê o Estoque quem registra a perda | 28ª, Time A |
-| 21 | Cadastro de fornecedor (com CNPJ), usado no estoque e nas despesas | 28ª, Times A e B; 31ª (com a marca e o custo padrão no cadastro do produto); 34ª, Times C e D; 36ª, Time D (o custo no cadastro do produto) |
+| 21 | Cadastro de fornecedor (com CNPJ), usado no estoque e nas despesas | 28ª, Times A e B; 31ª (com a marca e o custo padrão no cadastro do produto); 34ª, Times C e D; 36ª, Time D (o custo no cadastro do produto); também na 46ª simulação, Time A (a marca no cadastro do produto) |
 | 22 | O fornecedor e a forma na lista "A pagar" | 28ª, Time B; 31ª (ligada à nº 21); 34ª, Times C e D |
 | 23 | Mostrar a linha de comissão de R$ 0 (atendimento pago com voucher) | 28ª, E03; 37ª, B06 (A12; Decisão B3: o atendimento pago só com voucher não deixa linha nem aviso) |
 | 24 | Importar a coluna "origem" da planilha sem criar oportunidade | 28ª, Times A, B, D e E; 34ª, Times B, C, D e E; 36ª, Times A e B; 37ª, Times C e E |
@@ -65,7 +65,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 52 | Escolher o funil ao abrir o contato do CRM pela busca | 30ª, A03 |
 | 53 | Escolher a etapa no "Mover para outro funil" | 30ª, A06 |
 | 54 | A busca achar a pessoa cuja oportunidade está em funil arquivado | 30ª, A09 (BA-04) |
-| 55 | O resumo do cargo sem "ela" fixo | 30ª, Time B; 32ª, Time D; 35ª, B02; 36ª, Time A; 37ª, Time D |
+| 55 | O resumo do cargo sem "ela" fixo | 30ª, Time B; 32ª, Time D; 35ª, B02; 36ª, Time A; 37ª, Time D; também na 46ª simulação, Times A, B e C (o resumo do cargo, CG-16, nos cargos de estoque, financeiro e fidelidade) |
 | 56 | O `?unidade=` aceitar o endereço curto da unidade, ou avisar que não achou | 30ª, Time B; 38ª, Time D (no portal da unidade, onde ele se ignora: Decisão 12) |
 | 57 | A agenda "Toda a rede" indicar que as unidades têm fusos diferentes (feita em 26/11, pelo D4 da 33ª: FU-04 de Indicadores) | 30ª, Time B (ligada à nº 3) |
 | 58 | O recibo avisar que sai sem CPF quando a ficha não tem | 30ª, C12 |
@@ -150,7 +150,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 137 | A data de nascimento na ficha rápida do agendar | 36ª, E04 |
 | 138 | Um aviso ao dar acesso ao app à ficha de uma menor | 36ª, E03 (Decisão E) |
 | 139 | A descrição inteira da parcela na ficha da cliente | 36ª, C02 |
-| 140 | Uma tela do dinheiro do pacote no app (pago e a pagar), como a do plano (PL-19) | 36ª, C02 |
+| 140 | Uma tela do dinheiro do pacote no app (pago e a pagar), como a do plano (PL-19) | 36ª, C02; também na 46ª simulação, Time B (B02: o cartão do pacote no app sem o pago e o a pagar) |
 | 141 | A tela de Cargos dizer quem recebe cada aviso | 36ª, Time D |
 | 142 | Quem tem Clientes em Ver pedir a reativação da ficha arquivada a quem tem Clientes em Gerenciar (evita a ficha duplicada) | 36ª, E07 |
 | 143 | Trocar o procedimento de um agendamento sem cancelar e agendar de novo, trocando os documentos (DE-10) | 37ª, D08 |
@@ -168,7 +168,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 155 | "Feito" no lembrete de retorno (hoje se apaga na edição) e o lembrete com hora, não só com o dia | 38ª, C03 |
 | 156 | A taxa de faltas em número em Relatórios → Agenda | 38ª, D10 (dois papéis) |
 | 157 | A idade na ficha da cliente | 38ª, E07 |
-| 158 | O fuso de Belém (America/Belem) na lista e o fuso sugerido pelo CEP | 38ª, Time E (ligada à nº 96); também na 39ª, Time C (America/Bahia); também na 40ª, Times B (America/Fortaleza) e C (o fuso pelo CEP) |
+| 158 | O fuso de Belém (America/Belem) na lista e o fuso sugerido pelo CEP | 38ª, Time E (ligada à nº 96); também na 39ª, Time C (America/Bahia); também na 40ª, Times B (America/Fortaleza) e C (o fuso pelo CEP); também na 46ª simulação, Time E (o fuso de Cacoal sugerido pelo CEP) |
 | 159 | A execução "Parou" dizer qual valor barrou o "Se" (o procedimento que não era Limpeza) | 38ª, E13 |
 | 160 | A lista de execuções não contar a execução-mãe do "Buscar clientes" junto com as filhas | 38ª, Time E |
 | 161 | A janela "Ligar a automação?" dizer que só vale para o que acontecer depois, e se o Aniversário ligado depois do horário ainda roda hoje | 38ª, E01 e E07 |
@@ -227,3 +227,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 214 | "Nenhuma" no pacote e na origem da oportunidade depois de escolhida uma (ex.: "Outro"), para voltar a sem nenhuma, e a cor da etapa no quadro | 45ª simulação, Time A |
 | 215 | Um seletor de funil ao lado do ranking por vendedor de Relatórios → Oportunidades (hoje o ranking junta os funis, FO-02) | 45ª simulação, Time A (vizinha da nº 10) |
 | 216 | Um card das aniversariantes de hoje no dashboard (hoje elas se acham no filtro "Aniversariantes de <mês>" da lista e nas automações, CL-20) | 45ª simulação, Time B (B06; D4) |
+| 217 | Excluir (ou arquivar) uma recompensa da fidelidade (hoje ela só se desliga) | 46ª simulação, Time C |
+| 218 | Os números da fidelidade nos Relatórios (pontos dados, usados e vencidos; vouchers trocados e usados) | 46ª simulação, Time C (a conferência final) |
+| 219 | A prévia do modelo de documento com os dados da própria rede e a data no fuso da unidade (hoje é um exemplo fixo, "Joinville", com a data de Brasília) | 46ª simulação, Time E |

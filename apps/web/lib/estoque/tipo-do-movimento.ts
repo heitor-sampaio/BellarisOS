@@ -13,6 +13,12 @@ export const ROTULO_DO_TIPO_DE_MOVIMENTO: Record<TipoDoMovimento, string> = {
   ENTRADA: 'Entrada', CONSUMO: 'Consumo', VENDA: 'Venda', PERDA: 'Perda', AJUSTE: 'Ajuste', TRANSFERENCIA: 'Transferência',
 }
 
+/**
+ * O nome do Ajuste (a contagem da prateleira; ES-01 "ajuste (inventário)", ES-26) — um só, na lista dos
+ * Relatórios e no Histórico do produto (A9 da 46ª: o Histórico dizia "Ajuste manual").
+ */
+export const ROTULO_DO_AJUSTE = 'Ajuste de inventário'
+
 export function tipoDoMovimento(m: {
   type: string
   quantity: number
@@ -41,7 +47,7 @@ export function tipoDoMovimento(m: {
       if ((m.reference ?? '').startsWith('voucher:')) return { tipo: 'PERDA', rotulo: 'Brinde da fidelidade' }
       if (m.desfaz) return { tipo: 'AJUSTE', rotulo: 'Ajuste desfeito' }
       if (m.correcao) return { tipo: 'AJUSTE', rotulo: 'Correção de cadastro' }
-      return { tipo: 'AJUSTE', rotulo: 'Ajuste de inventário' }
+      return { tipo: 'AJUSTE', rotulo: ROTULO_DO_AJUSTE }
     case 'TRANSFER_OUT':
       return { tipo: 'TRANSFERENCIA', rotulo: 'Transferência enviada' }
     case 'TRANSFER_IN':

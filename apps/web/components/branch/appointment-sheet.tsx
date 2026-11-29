@@ -399,7 +399,8 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
         )}
 
         {/* Os termos e contratos: assinados ou não, e o que bloqueia o início (A34). */}
-        {isActive && <DocumentosDaJanela appointmentId={appointment.id} slug={slug} />}
+        {/* D5 da 46ª (DQ-07): o concluído também — o termo que só avisa segue por assinar. O cancelado e a falta, não: os abertos foram cancelados (DE-10). */}
+        {(isActive || appointment.status === 'COMPLETED') && <DocumentosDaJanela appointmentId={appointment.id} slug={slug} concluido={appointment.status === 'COMPLETED'} />}
 
         {/* A ficha de pré-atendimento: pendente (com o link) ou respondida. */}
         {/* D9 da 26ª: mandar a ficha é da Agenda em Gerenciar (§9.4, envio manual) — quem só vê não vê o bloco. */}

@@ -85,3 +85,45 @@ test('a janela do agendamento diz o termo que bloqueia e se está assinado', asy
     expect(await nome.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'o nome inteiro cabe (quebra a linha)').toBe(true)
   })
 })
+
+test('o concluído segue com os documentos na janela, e o dispensado diz o motivo', async ({ browser }) => {
+  // D5 (DQ-07, princípio 3): o termo que só avisa, ainda por assinar, sumia da
+  // janela do agendamento concluído. A4 (DE-15): o dispensado dizia só "Dispensado".
+  const cliente = await rede!.criarCliente('Concluida')
+  const { data: ap, error } = await db().from('appointments').insert({
+    branch_id: rede!.branchId, client_id: cliente, procedure_id: rede!.procedureId, professional_id: rede!.professionalId,
+    status: 'COMPLETED', source: 'INTERNAL', duration_min: 60, price: 0,
+    scheduled_at: new Date(`${DIA}T14:00:00-03:00`).toISOString(), completed_at: new Date(`${DIA}T15:00:00-03:00`).toISOString(),
+  }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  for (const [nome, status, exigencia] of [['Termo que avisa', 'PENDENTE', 'AVISA'], ['Termo dispensado', 'DISPENSADO', 'BLOQUEIA']] as const) {
+    const { data: m, error: eM } = await db().rpc('documento_modelo_salvar', {
+      p_tenant: rede!.tenantId, p_modelo: null, p_nome: titulo(`Modelo ${nome}`), p_tipo: 'TERMO', p_origem: 'EDITOR',
+      p_momento: 'AGENDAMENTO', p_exigencia: exigencia, p_texto: '# Termo\n\nEu, **{{cliente.nome}}**, autorizo.\n\n[[assinatura]]',
+      p_arquivo_path: null, p_arquivo_sha256: null, p_arquivo_nome: null, p_arquivo_tamanho: null, p_arquivo_paginas: null,
+      p_variaveis: [], p_usa_pagamento: false, p_ator: null,
+    })
+    expect(eM).toBeNull()
+    const modelo = (m as { id: string }).id
+    const { data: versao } = await db().from('document_template_versions').select('id').eq('template_id', modelo).single<{ id: string }>()
+    const r = await db().from('issued_documents').insert({
+      tenant_id: rede!.tenantId, branch_id: rede!.branchId, client_id: cliente, appointment_id: ap!.id, template_id: modelo,
+      template_version_id: versao!.id, kind: 'TERMO', source: 'EDITOR', title: titulo(nome), moment: 'AGENDAMENTO', enforcement: exigencia,
+      status, content: '{}', content_sha256: 'a'.repeat(64),
+      ...(status === 'DISPENSADO' ? { closed_reason: 'Assinou no papel', closed_at: new Date().toISOString() } : {}),
+    }).select('id').single<{ id: string }>()
+    expect(r.error, nome).toBeNull()
+    docs.push(r.data!.id)
+  }
+  await como(browser, async p => {
+    await p.goto(`/${slug}/agenda?date=${DIA}`)
+    await p.locator(`[data-agendamento="${ap!.id}"]`).first().click()
+    const lista = p.getByRole('dialog', { name: 'Agendamento' }).locator('[data-documentos-do-agendamento]')
+    const aberto = lista.locator('li', { hasText: titulo('Termo que avisa') })
+    await expect(aberto).toContainText('Falta assinar')
+    await expect(aberto.locator('[data-colher-assinatura]')).toBeVisible()
+    await expect(lista.locator('li', { hasText: titulo('Termo dispensado') })).toContainText('Dispensado — Assinou no papel')
+    // O concluído não tem mais início a bloquear.
+    await expect(lista).not.toContainText('bloqueia o início')
+  })
+})

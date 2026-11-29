@@ -915,3 +915,23 @@ O que você precisa saber:
   extrato das comissões).
 - **Testes alterados**: só os que as suas respostas de 28/11 e as suas falas de 26/11 e 13/11 pedem — a lista está no
   DEVLOG.
+
+## 28. A 46ª simulação (29/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram o estoque com lote e validade, a mesma
+cliente em quatro telas, a fidelidade do dinheiro que chega aos poucos e do que volta, a equipe montada por delegação e
+a situação de cada documento em Cacoal, uma hora atrás de Brasília. O dinheiro fechou ao centavo nos cinco times. Os 13
+saldos de pontos bateram na ficha, no app e no extrato. Foram 5 defeitos, todos leves, e nenhum mexeu em dinheiro. O
+resumo está no DEVLOG (29/11).
+
+O que você precisa saber:
+- **Quem não é Admin da rede não vê mais o botão de marcar uma Admin no "Atende"** ao desativar alguém. O botão
+  aparecia, e o sistema recusava.
+- **A janela do agendamento concluído continua mostrando os documentos**: o termo que só avisa não some mais depois da
+  conclusão. O dispensado mostra o motivo, e o cancelado não pede mais pagamento.
+- **O cancelamento de pacote com estorno de parte diz quantos pontos saem** e como fica o saldo.
+- **A parcela de um plano cancelado diz "Cancelada"**, não "Estornado", porque nunca foi paga. E a comanda paga só com
+  voucher diz isso, em vez de "Recebido R$ 0,00".
+- **Uma pergunta nova, a R56**: dois testes antigos dependem do dia do mês e da semana (caíram hoje, domingo e fim de
+  mês) e podem ser corrigidos sem mudar regra nenhuma. A R54 e a R55 seguem abertas na página.
+- **Testes alterados:** nenhum.

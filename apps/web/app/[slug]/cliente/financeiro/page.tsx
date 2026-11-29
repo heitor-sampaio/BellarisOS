@@ -291,7 +291,7 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
                 color:      r.estornado || r.estorno ? 'var(--text-muted)' : r.is_paid ? 'var(--success)'
                   : !r.semVencimento && r.vencimento && situacaoDoVencimento(r.vencimento, new Date(), fuso) === 'VENCIDA' ? 'var(--danger)' : 'var(--warning)',
               }}>
-                {r.estorno ? 'Estorno' : r.estornado ? 'Estornado' : r.is_paid ? 'Pago'
+                {r.estorno ? 'Estorno' : r.estornado ? (r.is_paid ? 'Estornado' : 'Cancelada') : r.is_paid ? 'Pago'
                   : !r.semVencimento && r.vencimento && situacaoDoVencimento(r.vencimento, new Date(), fuso) === 'VENCIDA' ? 'Vencida' : 'Pendente'}
               </span>
               {/* ven-06: o recibo do que ela pagou (PDF) — um por forma (D8 da 36ª, CR-07). */}

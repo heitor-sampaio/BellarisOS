@@ -27,6 +27,7 @@ import { avisoDoCustoDaEntrada } from '@/lib/estoque/custo-da-entrada'
 import { CampoDaLista, type ItemDaLista } from '@/components/admin/campo-da-lista'
 import { Dica } from '@/components/shared/dica'
 import { rotuloDoMotivo, MOTIVO_VENDA_ESTORNADA } from '@/lib/estoque/perda'
+import { ROTULO_DO_AJUSTE } from '@/lib/estoque/tipo-do-movimento'
 
 type BranchStock = {
   branchId:     string
@@ -1142,7 +1143,8 @@ const MOV_LABEL: Record<string, string> = {
   TRANSFER_IN:       'Transferência recebida',
   TRANSFER_OUT:      'Transferência enviada',
   PROCEDURE_USAGE:   'Consumo em atendimento',
-  MANUAL_ADJUSTMENT: 'Ajuste manual',
+  // A9 da 46ª: o mesmo nome da lista de Relatórios → Estoque.
+  MANUAL_ADJUSTMENT: ROTULO_DO_AJUSTE,
   LOSS:              'Perda',
   SALE:              'Venda',
   SALE_RETURN:       'Devolução de venda',

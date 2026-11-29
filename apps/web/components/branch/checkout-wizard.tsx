@@ -1089,7 +1089,8 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
                           Colher assinatura
                         </button>}
                 {/* A8 da 11ª: ou mandar o link — sem sair do checkout (sair o reabria do início). */}
-                {d.status === 'PENDENTE' && <EnviarLinkDeAssinatura documentoId={d.id} jaEnviadoAte={d.linkAte} />}
+                {/* O link é do momento (vai com os abertos do plano, e o novo cancela o velho): gerou, relê os documentos. */}
+                {d.status === 'PENDENTE' && <EnviarLinkDeAssinatura documentoId={d.id} jaEnviadoAte={d.linkAte} aoGerar={() => irParaDocumentos()} />}
               </div>
             )
           })}

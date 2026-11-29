@@ -477,8 +477,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: CLAUDE.md §6 (`:397-400`)
 - Antes: KE-05
 
-**LO-06.** Mudar a unidade ou o cargo de alguém que está com a sessão aberta vale na próxima tela que ela abre, sem precisar sair e entrar de novo (o sistema renova a sessão dela e volta ao mesmo lugar). A tela que já estava aberta não se redesenha sozinha: a próxima navegação ou o recarregar desenham o menu novo, e o botão que ficou na tela pode ser clicado uma vez e recebe a recusa do módulo em texto ("Seu cargo não recebe pagamentos."), nunca "Algo deu errado".
-- Fonte: decisão do Claude; a tela aberta e a recusa em texto: decisão do Claude, 26/11 (34ª, Decisão B), pela CG-05 (vale o cargo gravado) e pelo CLAUDE.md §14 (a action devolve `{ error }`)
+**LO-06.** Mudar a unidade ou o cargo de alguém que está com a sessão aberta vale na próxima tela que ela abre, sem precisar sair e entrar de novo (o sistema renova a sessão dela e volta ao mesmo lugar). A tela que já estava aberta não se redesenha sozinha: a próxima navegação, o recarregar ou o clique no item do menu da própria tela (que a relê pelo servidor, sem sair dela) desenham o menu novo, e o botão que ficou na tela pode ser clicado uma vez e recebe a recusa do módulo em texto ("Seu cargo não recebe pagamentos."), nunca "Algo deu errado".
+- Fonte: decisão do Claude; a tela aberta e a recusa em texto: decisão do Claude, 26/11 (34ª, Decisão B), pela CG-05 (vale o cargo gravado) e pelo CLAUDE.md §14 (a action devolve `{ error }`); o item do menu da tela aberta: decisão do Claude, 29/11 (46ª simulação, A2), pelo princípio 3
 - Onde: `docs/regras/plataforma.md` ("A sessão aberta quando a unidade ou o cargo mudam"); `apps/web/actions/appointments.ts` (`confirmPayment`, `previaDoPagamento`)
 - Antes: KC-34
 
@@ -509,8 +509,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:1031-1038`
 - Antes: KC-27
 
-**EQ-06.** Com mais de uma unidade marcada, a Equipe diz qual é a principal: no cadastro ("Principal: X") e na linha ("Derby (principal) e Casa Forte"); com uma só, só o nome.
-- Fonte: princípio 3
+**EQ-06.** Com mais de uma unidade marcada, a Equipe diz qual é a principal: no cadastro ("Principal: X") e na linha ("Derby (principal) e Casa Forte"), na Equipe da rede e na da unidade; com uma só, só o nome (na Equipe da unidade, nem o nome: o endereço já diz a unidade).
+- Fonte: princípio 3; a Equipe da unidade: decisão do Claude, 29/11 (46ª simulação, D2)
 - Onde: `docs/regras/plataforma.md:1048-1052`
 - Antes: KC-29
 
@@ -564,8 +564,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:1073-1075`, `:1119-1120`, `:1126-1127`
 - Antes: KC-30
 
-**EQ-17.** No repasse do Desativar, quando ninguém mais atende o agendamento na unidade dele, a linha oferece a quem tem a Equipe em Gerenciar "Marcar <unidade> no Atende de X", só para quem tem aquela unidade entre as suas; a marcação passa pelas mesmas regras da Equipe e, feita, a pessoa aparece no repasse. A outra saída que a linha diz (marcar na Equipe) chama o controle pelo nome que a Equipe mostra, "Atende clientes" — uma caixa só (AG-61 do Atendimento) —, não pela lista antiga "Atende clientes em".
-- Fonte: decisão do Claude (a oferta só a quem tem a unidade: o Heitor, 2026-11-23: "uma pessoa só pode atender nas unidades que faz parte, isso é obvio"; o nome do controle: EQ1c, princípio 7)
+**EQ-17.** No repasse do Desativar, quando ninguém mais atende o agendamento na unidade dele, a linha oferece a quem tem a Equipe em Gerenciar "Marcar <unidade> no Atende de X", só para quem tem aquela unidade entre as suas e só quem a pessoa pode alterar (a Admin da rede não entra na lista de quem não é Admin, EQ-10); a marcação passa pelas mesmas regras da Equipe e, feita, a pessoa aparece no repasse. A outra saída que a linha diz (marcar na Equipe) chama o controle pelo nome que a Equipe mostra, "Atende clientes" — uma caixa só (AG-61 do Atendimento) —, não pela lista antiga "Atende clientes em".
+- Fonte: decisão do Claude (a oferta só a quem tem a unidade: o Heitor, 2026-11-23: "uma pessoa só pode atender nas unidades que faz parte, isso é obvio"; o nome do controle: EQ1c, princípio 7; a Admin fora da lista de quem não pode alterá-la: decisão do Claude, 29/11, 46ª simulação, D1, pelo o Heitor, 2026-10-29: "somente admin pode alterar admin")
 - Onde: `docs/regras/plataforma.md:1106-1113`; `docs/revisao.md:2236`; `apps/web/components/admin/desativar-membro.tsx:307`, `:345`
 - Antes: KC-31
 

@@ -465,6 +465,32 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   — o documento montado de novo, assinado ou dispensado marca o sinal) e
   depois de definir o pagamento. Prova:
   `e2e/agenda-janela-termo.spec.ts`.
+  **Os atritos da janela na 46ª simulação** (decisão do Claude, 29/11;
+  DQ-07, DD-02, DE-15, DG-01 e o princípio 3):
+  - **O concluído segue com os documentos** (D5): o termo que só avisa, ainda
+    por assinar, continua na janela do agendamento concluído, com o "Colher
+    assinatura" e o link (assinar depois da conclusão vale), sem o "· bloqueia
+    o início" (`concluido`). O cancelado e a falta não mostram: os abertos
+    foram cancelados (DE-10).
+  - **Quem não completa o cadastro lê quem completa** (D3): "Quem tem os
+    Clientes em Gerenciar completa o cadastro (…)" ao lado do "Faltam dados"
+    (`quemCompleta`, `[data-quem-completa]`, os nomes de `quemCompletaOCadastro`
+    da unidade do agendamento). Na Visão geral da ficha, a mesma frase fica à
+    vista (era numa dica).
+  - **O dispensado diz o motivo**: "Dispensado — Assinou no papel" (A4).
+  - **Gerar o link relê a janela** (A6): o link é um por momento, e o novo
+    cancela o velho dos outros documentos — `EnviarLinkDeAssinatura` chama
+    `aoGerar`, e a janela lê de novo (o "Já há um link valendo" do link velho
+    não fica).
+  - **O pagamento definido se troca na janela** (A6b; DG-01: troca até a
+    assinatura): "Pagamento: …" com "Trocar pagamento" (`podeTrocarPagamento`,
+    `[data-trocar-pagamento-do-contrato]`), o mesmo `DefinirPagamento` da
+    ficha.
+  - **Na ficha, o documento fechado não pede pagamento** (A5): o cancelado, o
+    substituído e o dispensado não dizem "Falta definir o pagamento do
+    contrato." nem oferecem o "Definir pagamento".
+  - Prova: `tests/documentos-na-janela-do-agendamento.test.ts`,
+    `e2e/agenda-janela-termo.spec.ts` ("D5 e A4 da 46ª").
 - **Assinar é UMA função** para todos os canais (`documentos_assinar`; a
   `documento_assinar` antiga é a mesma, para um): trava, confere hash, grava a
   evidência (`document_signatures`, imutável, sem cascade) e o status numa
@@ -761,7 +787,9 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     link se mostra UMA vez; perdeu, gera outro.
   - Antes de ver o documento o cliente confirma o CPF, ou a data de nascimento
     se o cadastro não tem CPF (sem nenhum dos dois, o link não é gerado).
-    Antes disso a página mostra só a rede e "um documento".
+    Antes disso a página mostra só a rede e quantos documentos são ("um
+    documento", "2 documentos" — o link leva todos do momento, DC3; decisão do
+    Claude, 29/11, 46ª simulação): não é dado da cliente.
   - A conferência e as contas moram no banco, com o link travado
     (`documento_link_abrir`): 5 erros revogam o link, 20 erros na hora param
     o IP. Devolve jsonb em vez de lançar — a tentativa errada tem de ficar

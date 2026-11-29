@@ -68,7 +68,8 @@ export const MODULE_HINTS: Partial<Record<AppModule, string>> = {
   team:            'Membros da equipe',
   forms:           'As fichas de atendimento e a ficha de saúde',
   roles:           'Criar cargos e definir o que cada um acessa',
-  settings:        'Dados da rede, unidades e integrações',
+  // A1 da 46ª: o que o módulo dá (a aba Unidade e a LGPD); a configuração da rede toda é só da Admin (18/11).
+  settings:        'Dados, horário e salas das unidades, e os pedidos de LGPD',
   automations:     'Fluxos que reagem sozinhos ao que acontece',
   copilot:         'Consultar o sistema e pedir gravações conversando',
   audit:           'O que mudou no sistema, quem mudou e quando',

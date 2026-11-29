@@ -1376,6 +1376,8 @@ export async function previaDoCancelamentoDoPlano(
     const previa = lerPreviaDoCancelamento(j)
     return { previa: {
       ...previa, pontos: previa.fidelidade ? await pontosDoConjunto(ctx.tenantId!, { plano: plano.id }) : null,
+      // ES-02 (D4 da 46ª): quantos pontos saem no estorno e o saldo depois, por jeito de estornar.
+      pontosDaDevolucao: previa.fidelidade ? await pontosDaDevolucaoDoConjunto(ctx.tenantId!, { plano: plano.id }, previa.devolver) : null,
       // A16 da 43ª: o plano sem o "Venda de plano" não tem comissão de venda.
       comissaoDeVenda: await temComissaoDeVenda(ctx.tenantId!, { plano: plano.id }),
     } }
@@ -1753,7 +1755,7 @@ import { EVENTOS } from '@estetica-os/types'
 import { oQueFaltaParaSeguir } from '@/lib/atendimento/obrigatorias-no-servidor'
 import { aQuemPedirAFichaDeSaude } from '@/lib/atendimento/quem-responde-a-ficha'
 import { registrarAcessoAoProntuario } from '@/lib/prontuario/acessos'
-import { pontosDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
+import { pontosDoConjunto, pontosDaDevolucaoDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
 import { temComissaoDeVenda } from '@/lib/pacotes/comissao-de-venda-do-cancelamento'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { fidelidadeDaVenda, fidelidadeParaAVenda } from '@/lib/fidelidade/na-venda'

@@ -213,6 +213,11 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
   `tests/fidelidade-pago-com-pontos-na-linha-da-ficha.test.ts`,
   `tests/financeiro-pago-com-pontos-na-linha-da-lista.test.ts`,
   `e2e/fidelidade-desconto-no-pagamento.spec.ts` ("PD-03").
+  **O PDV diz o mesmo** (A8 da 46ª; princípio 3: a comanda paga só com o voucher fechava com "Recebido
+  R$ 0,00 (Sem forma de pagamento)"): sem dinheiro nenhum, o aviso do que acabou de ser recebido e a
+  linha da comanda paga dizem "Pago com o voucher “X”: R$ 150,00" (ou "Pago com pontos: …"), pelo mesmo
+  texto do lançamento (`pagoSoComFidelidadeEmTexto`, `lib/pdv/situacoes.ts`; `textoDoPagoSemDinheiro`).
+  Decisão do Claude, 29/11. Prova: `tests/pdv-pago-so-com-voucher.test.ts`.
 - Estorno devolve os pontos usados (ESTORNO_RESGATE) e tira os ganhos.
 - **FD2 no PDV** (fase 5b, 2026-11-14 — regra do PDV em
   `vendas-financeiro.md`):
@@ -286,7 +291,16 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
   deram 750 pontos, e a cliente tem 220 hoje. O estorno tira os pontos do que
   voltar, na proporção — e o saldo pode ficar negativo…" (`[data-pontos-do-cancelamento]`,
   `fidelidade_pontos_do_conjunto`, migration `20261110005103`). A regra não
-  mudou. Prova: `e2e/ficha-uso-da-10.spec.ts` ("A26"). **A unidade cancelada do pré-pago** segue a
+  mudou. Prova: `e2e/ficha-uso-da-10.spec.ts` ("A26"). **E diz o número** (ES-02; D4 da 46ª: no
+  estorno parcial a janela dizia os 400 dados e os 430 de hoje, e saíram 267): no "Como devolver", pelo
+  jeito escolhido, "Saem 267 pontos de Hermínia: o saldo dela vai de 430 a 163 pontos." — a conta de
+  `cancelamento_dinheiro` (o pagamento inteiro pela do estorno inteiro, o pego em parte na proporção,
+  arredondada como o banco), em `textosDaDevolucaoDoConjunto` (`lib/fidelidade/pontos-da-devolucao.ts`;
+  `pontosDaDevolucaoDoConjunto`, `lib/pacotes/pontos-do-cancelamento.ts`). No "estornar inteiro e lançar
+  o usado de novo", o pagamento novo pontua pela conta cumulativa do conjunto, que a tela não refaz: ali,
+  sem número (princípio 4; decisão do Claude, 29/11). Prova:
+  `tests/fidelidade-pontos-do-estorno-parcial-do-pacote.test.ts`, `e2e/pacote-cancelar.spec.ts` ("ES-02").
+  **A unidade cancelada do pré-pago** segue a
   mesma regra (D1 da 6ª simulação, 2026-11-04): o estorno tira os pontos do
   que voltou, o crédito interno os deixa. Prova:
   `e2e/pre-pago-cancelar-unidade.spec.ts`.

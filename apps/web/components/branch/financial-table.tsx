@@ -25,7 +25,7 @@ import { csvDosLancamentos, linhaDoLancamento, baixarCsv } from '@/lib/financeir
 import { juntarAsFormasDaParcela, formasDaParcelaEmTexto, posicaoNaParcela } from '@/lib/financeiro/formas-da-parcela'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { vazioDaListaDoFinanceiro } from '@/lib/financeiro/vazio-da-lista'
-import { contaCancelada } from '@/lib/financeiro/conta-a-pagar-cancelada'
+import { contaCancelada, caiuSemPagamento } from '@/lib/financeiro/conta-a-pagar-cancelada'
 import { BandeiraDoRecebimento } from '@/components/shared/bandeira-do-recebimento'
 import { CancelarContaAPagar } from '@/components/shared/cancelar-conta-a-pagar'
 import { textoDaTaxaDoLancamento } from '@/lib/financeiro/taxa-do-lancamento'
@@ -482,7 +482,7 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                             border: '1px solid var(--border)',
                           }}>
                             {/* R50 (o Heitor, 28/11): a conta a pagar que caiu sem pagamento foi cancelada, não estornada. */}
-                            {contaCancelada(tx) ? 'Cancelada' : 'Estornada'}
+                            {contaCancelada(tx) || caiuSemPagamento(tx) ? 'Cancelada' : 'Estornada'}
                           </span>
                         ) : tx.is_paid ? (
                           <span style={{

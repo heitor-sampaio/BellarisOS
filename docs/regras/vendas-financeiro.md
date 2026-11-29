@@ -1753,6 +1753,12 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     "Cancelada" (`contaCancelada`). A Auditoria registra ("Cancelou a conta a
     pagar Energia (R$ 300,00) (motivo: …)", `fraseDaContaAPagarCancelada`).
     Prova: `tests/financeiro-bandeira-depois-e-conta-a-pagar-cancelada.test.ts`.
+    **O a receber que caiu também diz "Cancelada"** (A7 da 46ª; DP-10, princípio 3: as parcelas do
+    plano cancelado apareciam "Estornado" sem nunca terem sido pagas): estorno é de dinheiro que
+    entrou. O lançamento NÃO pago com a marca (`caiuSemPagamento`) diz "Cancelada" nas Movimentações
+    (unidade e rede), na aba Financeiro da ficha, no resumo do plano e no app; o pago estornado segue
+    "Estornado". A marca gravada é a de sempre (nada muda nos números). Decisão do Claude, 29/11.
+    Prova: `tests/parcela-cancelada-nao-e-estornada.test.ts`.
   - **Movimentações** (`?aba=movimentacoes`): o extrato do período, com o
     filtro, o estorno, o recibo, a devolução, o cancelamento da venda, o
     "Exportar CSV" e o "CSV do fechamento do dia"; os avisos das taxas

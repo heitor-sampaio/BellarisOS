@@ -16,7 +16,11 @@ import { useSinais } from '@/components/shared/realtime-refresher'
  * simulação): o título, a situação e se bloqueia o início — a recepção vê antes
  * de iniciar se falta a assinatura. Sem documento, não mostra nada.
  */
-export function DocumentosDaJanela({ appointmentId, slug }: { appointmentId: string; slug: string }) {
+export function DocumentosDaJanela({ appointmentId, slug, concluido = false }: {
+  appointmentId: string; slug: string
+  /** D5 da 46ª (DQ-07): o concluído também mostra os documentos; o aberto não "bloqueia o início" de mais nada. */
+  concluido?: boolean
+}) {
   const pathname = usePathname()
   const [docs, setDocs] = useState<DocumentoDaJanela[] | null>(null)
   // D4 da 43ª: o contrato cujo pagamento está sendo definido (formulário aberto).
@@ -46,7 +50,7 @@ export function DocumentosDaJanela({ appointmentId, slug }: { appointmentId: str
             <span data-titulo-do-documento title={d.titulo} style={{ flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>{d.titulo}</span>
             {/* A4 da 33ª: "Faltam dados: CPF, … · bloqueia o início" encolhe e quebra a linha (saía cortado no card). */}
             <span style={{ flex: '0 1 auto', minWidth: 0, overflowWrap: 'anywhere', fontWeight: 700, color: d.assinado ? 'var(--success)' : d.bloqueia ? 'var(--warning)' : 'var(--text-muted)' }}>
-              {d.situacao}{!d.assinado && d.bloqueia ? ' · bloqueia o início' : ''}
+              {d.situacao}{!d.assinado && d.bloqueia && !concluido ? ' · bloqueia o início' : ''}
             </span>
             {/* A23 da 9ª: colher a assinatura daqui, a quem está na janela (2026-11-16: sem o módulo Documentos). */}
             {d.podeColher && (
@@ -62,8 +66,15 @@ export function DocumentosDaJanela({ appointmentId, slug }: { appointmentId: str
                 Completar o cadastro
               </Link>
             )}
+            {/* D3 da 46ª (DD-02): quem não completa lê quem completa. */}
+            {d.quemCompleta && (
+              <span data-quem-completa style={{ flexBasis: '100%', fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
+                {d.quemCompleta}
+              </span>
+            )}
             {/* A8 da 11ª: o link de assinatura também daqui, não só da ficha. */}
-            {d.podeEnviarLink && <EnviarLinkDeAssinatura documentoId={d.id} jaEnviadoAte={d.linkAte} compacto />}
+            {/* A6 da 46ª: o link novo cancela o velho de todos os documentos do momento — a janela relê. */}
+            {d.podeEnviarLink && <EnviarLinkDeAssinatura documentoId={d.id} jaEnviadoAte={d.linkAte} compacto aoGerar={recarregar} />}
             {/* D4 da 43ª (DG-01, DQ-06): quem colhe define o pagamento do contrato daqui, como na ficha. */}
             {d.podeDefinirPagamento && pagando !== d.id && (
               <button type="button" className="btn-secondary" data-definir-pagamento-do-contrato onClick={() => setPagando(d.id)}
@@ -71,7 +82,17 @@ export function DocumentosDaJanela({ appointmentId, slug }: { appointmentId: str
                 Definir pagamento
               </button>
             )}
-            {d.podeDefinirPagamento && pagando === d.id && (
+            {/* A6b da 46ª (DG-01): o combinado se troca até a assinatura, como na ficha. */}
+            {d.podeTrocarPagamento && pagando !== d.id && (
+              <span data-pagamento-do-contrato style={{ flexBasis: '100%', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
+                <span>Pagamento: {d.pagamento?.rotulo}</span>
+                <button type="button" className="btn-ghost" data-trocar-pagamento-do-contrato onClick={() => setPagando(d.id)}
+                  style={{ padding: '4px 10px', fontSize: 'var(--text-xs-sz)' }}>
+                  Trocar pagamento
+                </button>
+              </span>
+            )}
+            {(d.podeDefinirPagamento || d.podeTrocarPagamento) && pagando === d.id && (
               <div style={{ flexBasis: '100%' }}>
                 <DefinirPagamento documentoId={d.id} atual={d.pagamento?.valor} descontoAtual={d.pagamento?.desconto}
                   total={d.valorDoAtendimento} aoTerminar={() => { setPagando(null); recarregar() }} />

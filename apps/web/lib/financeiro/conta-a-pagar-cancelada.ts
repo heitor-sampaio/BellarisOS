@@ -35,6 +35,15 @@ export function recusaDoCancelarAConta(c: ContaParaCancelar, motivo: string | nu
   return null
 }
 
+/**
+ * O lançamento que caiu SEM pagamento (A7 da 46ª; vendas-financeiro:DP-10): a conta a pagar cancelada e o a
+ * receber que caiu — a parcela do pacote ou do plano cancelado, a venda a receber desfeita. Estorno é de dinheiro
+ * que entrou: a tela diz "Cancelada", não "Estornada". A marca gravada é a de sempre.
+ */
+export function caiuSemPagamento(c: Pick<ContaParaCancelar, 'is_paid' | 'notes'>): boolean {
+  return !c.is_paid && (c.notes ?? '') === 'Estornada'
+}
+
 /** A conta a pagar cancelada (a despesa que caiu sem pagamento): a lista diz "Cancelada", não "Estornada". */
 export function contaCancelada(c: ContaParaCancelar): boolean {
   return c.type === 'EXPENSE' && !c.is_paid && (c.notes ?? '') === 'Estornada'

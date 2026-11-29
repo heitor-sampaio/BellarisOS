@@ -675,6 +675,8 @@ function situacaoDoLancamento(l: LancamentoDoPlano, fuso = 'America/Sao_Paulo'):
   // Limite da 21ª: a parcela em várias formas diz cada uma ("Pix R$ 400,00 + Dinheiro R$ 200,00").
   const forma = l.formas ? formasDaParcelaEmTexto(l.formas) : rotuloDaForma(l.forma, l.cartaoVezes)
   // A14 da 44ª (EX-08, princípio 3): o pagamento estornado, com a marca da aba Financeiro da ficha.
+  // A7 da 46ª: a parcela que caiu sem pagamento (o plano cancelado) não foi estornada.
+  if (l.estornado && !l.pago) return { texto: 'Cancelada', cor: 'var(--text-faint)' }
   if (l.estornado) return { texto: `Estornado · ${forma}`, cor: 'var(--text-faint)' }
   if (l.pago) {
     // O pagamento é um instante: o dia da unidade (F62b). O vencimento é âncora de

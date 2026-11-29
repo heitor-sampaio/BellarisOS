@@ -20,7 +20,7 @@ import { PagarDespesa } from '@/components/shared/pagar-despesa'
 import { RemarcarVencimento, VencimentoRemarcado, type RemarcacaoDoVencimento } from '@/components/shared/remarcar-vencimento'
 import { BandeiraDoRecebimento } from '@/components/shared/bandeira-do-recebimento'
 import { CancelarContaAPagar } from '@/components/shared/cancelar-conta-a-pagar'
-import { contaCancelada } from '@/lib/financeiro/conta-a-pagar-cancelada'
+import { contaCancelada, caiuSemPagamento } from '@/lib/financeiro/conta-a-pagar-cancelada'
 import type { AReceberVencido } from '@/lib/metrics/vencidas'
 import { SegSelect } from '@/components/shared/seg-select'
 import { toast } from 'sonner'
@@ -508,7 +508,7 @@ export function AdminFinancialView({
         <td data-label="Situação" data-par style={{ padding: '11px 16px' }}>
           {estornada ? (
             // R50 (o Heitor, 28/11): a conta a pagar que caiu sem pagamento foi cancelada, não estornada.
-            <span className="chip chip-muted" style={{ fontSize: 'var(--text-overline)' }}>{contaCancelada(t) ? 'Cancelada' : 'Estornada'}</span>
+            <span className="chip chip-muted" style={{ fontSize: 'var(--text-overline)' }}>{contaCancelada(t) || caiuSemPagamento(t) ? 'Cancelada' : 'Estornada'}</span>
           ) : t.is_paid ? (
             <span style={{
               display: 'inline-flex', alignItems: 'center', gap: 4,

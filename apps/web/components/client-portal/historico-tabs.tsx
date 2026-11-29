@@ -267,7 +267,7 @@ export function HistoricoTabs({ slug, procedimentos, deAntes, pagamentos, docume
                       : <Clock3 size={11} color="var(--warning)" />}
                   {/* O estornado não é "Pago": o dinheiro voltou (como no Financeiro do app). */}
                   <span style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: p.estornado || p.estorno ? 'var(--text-muted)' : p.is_paid ? 'var(--success)' : p.vencida ? 'var(--danger)' : 'var(--warning)' }}>
-                    {p.estorno ? 'Estorno' : p.estornado ? 'Estornado' : p.is_paid ? 'Pago' : p.vencida ? 'Vencida' : 'Pendente'}
+                    {p.estorno ? 'Estorno' : p.estornado ? (p.is_paid ? 'Estornado' : 'Cancelada') : p.is_paid ? 'Pago' : p.vencida ? 'Vencida' : 'Pendente'}
                   </span>
                 </div>
                 {/* r2-ven-13: o recibo do que ela pagou (PDF), também aqui — um por forma (D8 da 36ª, CR-07). */}

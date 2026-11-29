@@ -64,6 +64,28 @@ export function pontosDaDevolucao(
   return { PARCIAL: parcial, INTEIRO: inteiro }
 }
 
+/**
+ * ES-02 no "Cancelar pacote" e no "Cancelar plano" (D4 da 46ª: a janela dizia os pontos dados e o saldo de hoje,
+ * sem quantos saíam). A conta é a de `private.cancelamento_dinheiro`, a mesma ordem e a mesma proporção daqui
+ * (`pontosDaDevolucao`); cada pagamento que sai inteiro leva as frases do estorno inteiro (`doInteiro`: o voucher
+ * usado e o prêmio de indicação). No "estornar inteiro e lançar o usado de novo" o pagamento novo pontua pela conta
+ * cumulativa do conjunto (`fidelidade_pontos_do_pagamento`), que a tela não refaz: com pagamento em parte, o texto
+ * do INTEIRO é nulo (princípio 4). Sem pagamento em parte, os dois jeitos são o mesmo.
+ */
+export function textosDaDevolucaoDoConjunto(p: {
+  ligada: boolean; cliente: string; saldo: number; pagamentos: readonly PagamentoQueVolta[]; devolver: number
+  doInteiro?: (id: string) => string | null
+}): Record<'PARCIAL' | 'INTEIRO', string | null> {
+  if (!p.ligada) return { PARCIAL: null, INTEIRO: null }
+  const contas = pontosDaDevolucao(p.pagamentos, p.devolver, null)
+  const emParte = contas.PARCIAL.inteiros.length !== contas.INTEIRO.inteiros.length
+  const conta = contas.PARCIAL
+  const partes = [textoDosPontosDaDevolucao({ ligada: true, cliente: p.cliente, saldo: p.saldo, conta }),
+    ...conta.inteiros.map(id => p.doInteiro?.(id) ?? null)].filter((t): t is string => !!t)
+  const texto = partes.length ? partes.join(' ') : null
+  return { PARCIAL: texto, INTEIRO: emParte ? null : texto }
+}
+
 /** "Saem 100 pontos de Glória: o saldo dela vai de 170 a 70 pontos." — nulo sem nada a mexer, ou desligada. */
 export function textoDosPontosDaDevolucao(p: { ligada: boolean; cliente: string; saldo: number; conta: PontosDaDevolucao }): string | null {
   const { saem, voltam, entram } = p.conta

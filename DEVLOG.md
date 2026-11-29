@@ -1774,6 +1774,69 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-29 — A 46ª simulação e as correções dela
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma. Os temas foram estes:
+- o estoque com lote e validade, a transferência e o que o atendimento gasta, em Ijuí e Santo Ângelo;
+- a mesma cliente na ficha, no app, no PDV e no Financeiro a cada passo (pacote, crediário, plano, crédito
+  interno), em Teófilo Otoni;
+- a fidelidade do dinheiro que chega aos poucos e do que volta, em Cachoeiro de Itapemirim;
+- a equipe montada por delegação, com duas abrangências e o desativar com o repasse, em Umuarama e Cianorte;
+- a situação de cada documento em cada lugar, em Cacoal (UTC−4).
+
+O dinheiro dos cinco times fechou ao centavo. Os 13 saldos de pontos bateram na ficha, no app e no extrato, e os lotes
+e o custo de cada insumo bateram por unidade. Foram 5 defeitos (todos BAIXA; nenhum de dinheiro nem de segurança) e 11
+atritos, sem regressão. As decisões são do Claude (29/11), pelos princípios e pelo catálogo. Sem migration.
+
+**O que mudou no sistema.**
+- **A Equipe e os Cargos.**
+  - O repasse do Desativar não oferece mais "Marcar … no Atende" de uma Admin da rede a quem não é Admin: a action
+    recusava (D1, EQ-10, EQ-17).
+  - A Equipe da unidade diz "A (principal) e B" de quem tem duas unidades (D2, EQ-06).
+  - A linha "Configurações da rede" dos Cargos diz o que o módulo dá: dados, horário e salas das unidades e os
+    pedidos de LGPD (A1; a configuração da rede toda é só da Admin, 18/11).
+  - O item do menu da tela aberta relê a tela pelo servidor, e numa tela de dentro do item leva a ele (A2, LO-06).
+    Antes o clique era engolido.
+- **Os documentos.**
+  - A janela do agendamento diz a quem não completa o cadastro quem completa; na ficha a frase saiu da dica (D3,
+    DD-02).
+  - O agendamento concluído segue com os documentos na janela, porque o termo que só avisa continua por assinar (D5,
+    DQ-07).
+  - O dispensado diz o motivo ("Dispensado — Assinou no papel") (A4, DE-15). O documento fechado não diz mais "Falta
+    definir o pagamento do contrato." (A5).
+  - Gerar o link relê a janela e o passo Documentação do checkout: o link é do momento, e o novo cancela o velho (A6).
+  - A janela tem "Trocar pagamento", como a ficha (A6b, DG-01).
+- **O dinheiro, a fidelidade, o PDV e o estoque.**
+  - O cancelamento do pacote ou do plano com estorno de parte diz quantos pontos saem e o saldo depois, pela conta do
+    banco (D4, ES-02). No "estornar inteiro e lançar o usado de novo" com um pagamento pego em parte, a janela não dá
+    número: o pagamento novo pontua pela conta do conjunto, que a tela não refaz (princípio 4).
+  - A parcela do plano ou do pacote cancelado, nunca paga, diz "Cancelada" (era "Estornado") na ficha, no Financeiro,
+    no plano e no app (A7, DP-10).
+  - A comanda paga só com voucher ou pontos diz "Pago com o voucher “X”: R$ …" no PDV (era "Recebido R$ 0,00 (Sem
+    forma de pagamento)") (A8).
+  - O Histórico do estoque diz "Ajuste de inventário", como os Relatórios (A9).
+- **Não eram defeito.**
+  - A3: a taxa do Pix em 0 mostra o campo vazio com "0,00". É a MQ-08 ("O campo de taxa vazio mostra '0%' e vale
+    0%"), e `e2e/financeiro-cartao-por-bandeira.spec.ts:593` o exige.
+  - Os enganos do relatório: o aviso do mínimo que não vai a quem fez o movimento (ES-30), o passo "Sem preferência"
+    com um só profissional (AG-52), o Pix e o link de quem só vê as Clientes (DQ-06) e os outros listados no
+    relatório.
+- **Catálogo:** ES-21, ES-24, ES-26, AT-14, AG-66, DP-07, EX-08, ES-01, ES-02, BO-01, DL-02, EQ-06, EQ-17 e LO-06.
+  - A ES-01 diz que o estorno parcial arredonda os pontos ao inteiro mais próximo, o `round()` de
+    `private.cancelamento_dinheiro`.
+- **Sugestões:** as nº 217–219.
+
+**A completa.** 1840 + 916 passaram, e 2 caíram por depender do calendário, não da rodada.
+- `e2e/financeiro-atritos-da-9.spec.ts:71` (A15) cria a despesa vencendo em +2 dias. Em 29/11 ela cai em 01/12, fora
+  do "Este mês" da tela, e volta a passar em 01/12 (o mesmo caso do filtro de tags da 31ª).
+- `e2e/agenda-unidade-da-9.spec.ts:141` (A17) bloqueia a sala no `diaEmQueAUnidadeAbre(7)` e a escolhe livre no
+  `diaEmQueAUnidadeAbre(8)`. Num domingo os dois caem na mesma segunda-feira.
+- Os dois testes ficaram como estavam. A correção deles é a R56, na página das perguntas. O
+  `documentos-contrato-pagamento:255` instável da 45ª passou.
+
+**Testes alterados:** nenhum.
+
 ### 2026-11-28 (5) — A 45ª simulação, as correções dela e as respostas R47–R53
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

@@ -17,7 +17,7 @@ import { BuscaNaUrl } from '@/components/shared/busca-na-url'
 import { contemSemAcento, termoDaUrl } from '@/lib/texto'
 import { falaDaTela } from '@/lib/unidades/uma-so'
 import { getCachedNetworkBranches, getCachedTodasAsUnidades } from '@/lib/cached-queries'
-import { listaDeUnidades, seloDoAtende } from '@/lib/equipe/atende'
+import { listaDeUnidades, seloDoAtende, unidadesDaLinhaDaEquipe } from '@/lib/equipe/atende'
 import { cargosAcimaDoMeu } from '@/lib/equipe/cargo-acima'
 import { alcancaTodasAsDoMembro, CARGO_DE_QUEM_TEM_OUTRA_UNIDADE, desativadasDoMembro } from '@/lib/unidades/do-membro'
 import { Dica } from '@/components/shared/dica'
@@ -264,6 +264,16 @@ export default async function TeamPage({
                         <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 1 }}>
                           {m.email}
                         </p>
+                        {/* D2 da 46ª (EQ-06): com mais de uma unidade, a principal marcada — a conta da Equipe da rede. */}
+                        {(() => {
+                          const outras = ((m.outras_unidades as string[] | null) ?? []).map(u => nomeDa.get(u)).filter((x): x is string => !!x)
+                          if (!m.branch_id || !outras.length) return null
+                          return (
+                            <p data-unidades-do-membro style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 1 }}>
+                              {unidadesDaLinhaDaEquipe(nomeDa.get(m.branch_id as string) ?? '—', outras)}
+                            </p>
+                          )
+                        })()}
                         {/* Item 21 de 18/11: o cargo dela não abre módulo nenhum — avisa, à vista. */}
                         {m.is_active && !!m.role_id && semAcesso.has(m.role_id) && (
                           <p data-sem-acesso style={{

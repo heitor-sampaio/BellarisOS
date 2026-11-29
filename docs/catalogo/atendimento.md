@@ -358,8 +358,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:432-436`
 - Antes: AG-61
 
-**AG-66.** Desativar um membro oferece repassar os agendamentos em aberto e as oportunidades abertas dele, caso a caso ou todos de uma vez; a escolha padrão é deixar com ele. A lista inclui os agendamentos que já passaram sem fechar (últimos 30 dias), e cada um pode ser cancelado (um a um ou todos), com o motivo da desativação.
-- Fonte: o Heitor, 2026-11-01: "os agendamentos e oportunidades de quem é desativado, no momento da desativação, [dar] a opção de repassar para outra pessoa, caso a caso ou todos de uma vez"
+**AG-66.** Desativar um membro oferece repassar os agendamentos em aberto e as oportunidades abertas dele, caso a caso ou todos de uma vez; a escolha padrão é deixar com ele. A lista inclui os agendamentos que já passaram sem fechar (últimos 30 dias), e cada um pode ser cancelado (um a um ou todos), com o motivo da desativação, que se grava sozinho ("Profissional desativada (Valdete)"), sem campo de motivo.
+- Fonte: o Heitor, 2026-11-01: "os agendamentos e oportunidades de quem é desativado, no momento da desativação, [dar] a opção de repassar para outra pessoa, caso a caso ou todos de uma vez"; o motivo gravado sozinho: decisão do Claude, 29/11 (46ª simulação, Time D, D06), pelo código (`aplicarRepasse`, `apps/web/lib/equipe/repasse.ts`)
 - Onde: `docs/regras/atendimento.md:377-410`
 - Antes: AG-56, AG-58
 
@@ -459,8 +459,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 
 ### Os insumos
 
-**AT-14.** O insumo usado se lança na tela do atendimento, em todo formato dela: o cartão "Insumos utilizados" traz os do procedimento marcados e o "Adicionar insumo"; só o marcado baixa, e o mesmo insumo lançado duas vezes soma. Cada insumo marcado diz de qual lote vai sair (o que vence primeiro antes, os vencidos por último; a tela não escolhe o lote). No concluído, a tela mostra os insumos que de fato baixaram.
-- Fonte: decisão do Claude
+**AT-14.** O insumo usado se lança na tela do atendimento, em todo formato dela: o cartão "Insumos utilizados" traz os do procedimento marcados e o "Adicionar insumo"; só o marcado baixa, e o mesmo insumo lançado duas vezes soma. Cada insumo marcado diz de qual lote vai sair (o que vence primeiro antes, os vencidos por último; a tela não escolhe o lote). No concluído, a tela mostra os insumos que de fato baixaram. O cartão é de quem tem o Atendimento em Gerenciar (AT-01), mesmo sem o Estoque: é parte do atendimento. Mexer no estoque fora dali continua sendo do Estoque.
+- Fonte: decisão do Claude; o cartão sem o Estoque: decisão do Claude, 29/11 (46ª simulação, Time A), pela AT-01 ("O mesmo vale para baixar os insumos") e pela AT-09
 - Onde: `docs/regras/atendimento.md:3351`, `:3376`, `:3452`, `:3463`
 - Antes: AT-16, AT-19, AT-20
 
@@ -993,8 +993,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:2889`, `:3032`, `:3044`, `:3960-3965`
 - Antes: ES-40, ES-41; antes de 26/11: os Relatórios contavam o zerado pelas embalagens, e o frasco aberto com 8 ml era "zerado"
 
-**ES-21.** Quem tem o Estoque em Ver vê o Valor e o Giro nos dois portais (quem não deve ver custo não recebe o módulo). O giro conta só os insumos dos atendimentos, sem a venda de produto, e a tela diz isso.
-- Fonte: princípio 1
+**ES-21.** Quem tem o Estoque em Ver vê o Valor e o Giro nos dois portais (quem não deve ver custo não recebe o módulo). O giro conta só os insumos dos atendimentos, sem a venda de produto, e a tela diz isso. O giro é o consumo do período dividido pelo valor em estoque de agora, em % (sem valor em estoque, "—", DI-06 dos Indicadores).
+- Fonte: princípio 1; a conta do giro: decisão do Claude, 29/11 (46ª simulação, Time A), pelo código (`giroDoEstoque`, `apps/web/lib/metrics/resultado.ts`)
 - Onde: `docs/regras/atendimento.md:3013`, `:3239`
 - Antes: ES-43, ES-44
 
@@ -1011,8 +1011,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 
 ### Lotes, ajuste, perda e transferência
 
-**ES-24.** O lote é da unidade. A saída tira primeiro do lote válido que vence antes, e os vencidos só depois; a transferência leva o lote ao destino; o vencido é sinalizado, não bloqueado. A validade é um dia: no dia da validade o lote vale, e vencido é a partir do dia seguinte, pelo dia da unidade do lote. O consumo maior que o saldo deixa a parte que nenhum lote cobriu em saldo negativo; a entrada seguinte com lote paga essa falta antes de encher o lote, e a soma dos lotes volta a ser o saldo. O Histórico do produto e as Movimentações dos Relatórios dizem o que cada lote cobriu ("Lote AM1: 2 ml · 2 ml sem lote"; "Lote AM2 val. …: 8 ml · 2 ml cobriram a falta de antes (sem lote)"). A venda de produto (a venda sozinha e o produto na comanda do PDV) sinaliza, como a sessão do atendimento, quando o que vai sair inclui lote vencido, sem bloquear; a janela da venda não diz o lote nem a divisão entre dois — o Histórico e as Movimentações dizem. O vencido continua no valor do estoque, ao custo do lote, até sair (pela venda, pelo uso ou pela perda "Vencido").
-- Fonte: decisão do Claude; a falta sem lote e o que cada lote cobriu: decisão do Claude, 26/11 (33ª simulação, D5), pelo princípio 3; o sinal na venda: decisão do Claude, 27/11 (D3 da 38ª), pela própria ES-24 ("o vencido é sinalizado"); a venda sem o lote: decisão do Claude, 27/11 (38ª, Decisão 5) — mostrar o lote na venda e no recibo é a sugestão nº 19; o vencido no valor do estoque: decisão do Claude, 27/11 (38ª, Decisão 6), pela própria ES-24 (sinalizar, não bloquear) e pelo princípio 3
+**ES-24.** O lote é da unidade. A saída tira primeiro do lote válido que vence antes, e os vencidos só depois; a transferência leva o lote ao destino, escolhido pela mesma ordem (a tela não pergunta o lote); o vencido é sinalizado, não bloqueado. A validade é um dia: no dia da validade o lote vale, e vencido é a partir do dia seguinte, pelo dia da unidade do lote. O consumo maior que o saldo deixa a parte que nenhum lote cobriu em saldo negativo; a entrada seguinte com lote paga essa falta antes de encher o lote, e a soma dos lotes volta a ser o saldo. O Histórico do produto e as Movimentações dos Relatórios dizem o que cada lote cobriu ("Lote AM1: 2 ml · 2 ml sem lote"; "Lote AM2 val. …: 8 ml · 2 ml cobriram a falta de antes (sem lote)"). A venda de produto (a venda sozinha e o produto na comanda do PDV) sinaliza, como a sessão do atendimento, quando o que vai sair inclui lote vencido, sem bloquear; a janela da venda não diz o lote nem a divisão entre dois — o Histórico e as Movimentações dizem. O vencido continua no valor do estoque, ao custo do lote, até sair (pela venda, pelo uso ou pela perda "Vencido").
+- Fonte: decisão do Claude; a falta sem lote e o que cada lote cobriu: decisão do Claude, 26/11 (33ª simulação, D5), pelo princípio 3; o sinal na venda: decisão do Claude, 27/11 (D3 da 38ª), pela própria ES-24 ("o vencido é sinalizado"); a venda sem o lote: decisão do Claude, 27/11 (38ª, Decisão 5) — mostrar o lote na venda e no recibo é a sugestão nº 19; o vencido no valor do estoque: decisão do Claude, 27/11 (38ª, Decisão 6), pela própria ES-24 (sinalizar, não bloquear) e pelo princípio 3; o lote da transferência pela mesma ordem da saída: decisão do Claude, 29/11 (46ª simulação, Time A), pela própria ES-24 e pelo princípio 7 (perguntar o lote seria um passo a mais no caso comum)
 - Onde: `docs/regras/atendimento.md:2591`, `:2911`, `:3936-3959`
 - Antes: ES-50, ES-51; antes de 26/11: a entrada enchia o lote inteiro com o saldo negativo, a soma dos lotes passava do saldo, e a linha dizia o lote como se cobrisse o movimento inteiro
 
@@ -1021,8 +1021,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1944`, `:2925`, `:2938`
 - Antes: ES-53, PT-05
 
-**ES-26.** O Ajuste é a contagem da prateleira: mostra o saldo nas duas unidades, conta em embalagem (padrão) ou consumo, mostra a conta antes de aplicar e pede "Confirmo que contei na prateleira". A sobra entra no lote que a pessoa escolher ("Um lote novo, sem número" por padrão), ao custo dele; a falta sai do lote escolhido ("O que vence primeiro" por padrão), ao custo dele, e entra em "Perdas no período" como "Inventário". A contagem que muda o saldo em mais de 50% avisa forte, sem recusar. A unidade de consumo se escolhe no próprio Ajuste; a entrada, a transferência, o saldo, o mínimo e os lotes seguem em embalagens (ES-17).
-- Fonte: princípio 3; onde a unidade de consumo se digita: decisão do Claude, 27/11 (37ª, Decisão C2), pela ES-17; o lote da sobra e o padrão: decisão do Claude, 28/11 (42ª, Decisão E-2)
+**ES-26.** O Ajuste é a contagem da prateleira: mostra o saldo nas duas unidades, conta em embalagem (padrão) ou consumo, mostra a conta antes de aplicar e pede "Confirmo que contei na prateleira". A sobra entra no lote que a pessoa escolher ("Um lote novo, sem número" por padrão), ao custo dele; a falta sai do lote escolhido ("O que vence primeiro" por padrão), ao custo dele, e entra em "Perdas no período" como "Inventário". A contagem que muda o saldo em mais de 50% avisa forte, sem recusar. A unidade de consumo se escolhe no próprio Ajuste; a entrada, a transferência, o saldo, o mínimo e os lotes seguem em embalagens (ES-17). Tudo isto vale para todo Ajuste, também a "Correção de cadastro" (ES-15): o mesmo "Confirmo que contei na prateleira" e o mesmo lote padrão.
+- Fonte: princípio 3; onde a unidade de consumo se digita: decisão do Claude, 27/11 (37ª, Decisão C2), pela ES-17; o lote da sobra e o padrão: decisão do Claude, 28/11 (42ª, Decisão E-2); o mesmo na Correção de cadastro: decisão do Claude, 29/11 (46ª simulação, Time A, A06)
 - Onde: `docs/regras/atendimento.md:2615`, `:2650`, `:2663`, `:2721`, `:2727`
 - Antes: ES-54, ES-55, ES-56
 

@@ -32,7 +32,10 @@ export function NavItem({ icon, label, href }: NavItemProps) {
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
-    if (active && !isPending) return
+    if (isPending) return
+    // A2 da 46ª (princípio 3): na própria tela, o clique a relê pelo servidor (a troca feita em outra
+    // aba aparece; o que está na URL fica). Era engolido, também numa tela de dentro do item.
+    if (pathname === href) { startT(() => router.refresh()); return }
     emitNavStart()
     startT(() => router.push(href))
   }
@@ -87,7 +90,7 @@ export function NavItem({ icon, label, href }: NavItemProps) {
         fontWeight:     'var(--weight-bold)',
         border:         'none',
         textDecoration: 'none',
-        cursor:         active && !isPending ? 'default' : 'pointer',
+        cursor:         'pointer',
         width:          '100%',
         textAlign:      'left',
         whiteSpace:     'nowrap',

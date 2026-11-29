@@ -319,6 +319,31 @@ test.describe.serial('cancelar pacote', () => {
     expect(s3).toEqual({ status: 'CANCELLED', appointment_id: null })
   })
 
+  // ES-02 (D4 da 46ª): a janela dizia os pontos que os pagamentos deram e o saldo de hoje, sem quantos saíam no
+  // estorno parcial. Diz o número antes, e é o mesmo que sai.
+  test('ES-02: no estorno parcial, a janela diz quantos pontos saem e o saldo depois — e é o que sai', async ({ browser }) => {
+    const cp = await vender([{ amount: 3300, payment_method: 'PIX', is_paid: true }])
+    await sessaoFeita(cp, 1)
+    await sessaoFeita(cp, 2)
+    const antes = await pontos()
+    const depois = antes - 2200
+
+    await comSessao(browser, gestor!, async p => {
+      const dlg = await abrirCancelamento(p)
+      await dlg.getByLabel('Motivo do cancelamento *').fill('Mudou de ideia')
+      await dlg.getByRole('radio', { name: /^Estorno —/ }).check()
+      await dlg.locator('[data-como-estornar]').getByRole('radio', { name: /Estorno parcial/ }).check()
+      await expect(dlg.locator('[data-pontos-da-devolucao]'))
+        .toContainText(`Saem 2.200 pontos de`)
+      await expect(dlg.locator('[data-pontos-da-devolucao]'))
+        .toContainText(`o saldo dela vai de ${antes.toLocaleString('pt-BR')} a ${depois < 0 ? '−' : ''}${Math.abs(depois).toLocaleString('pt-BR')} pontos`)
+      await dlg.getByRole('button', { name: 'Cancelar pacote' }).click()
+      await expect(dlg).toBeHidden()
+    })
+
+    expect(await pontos(), 'saem os 2.200 que a janela disse').toBe(depois)
+  })
+
   test('entrada de R$ 300 + 3 × R$ 1.000: a parcela que passa do usado diminui, e a comissão prevista acompanha até a última entrar', async ({ browser }) => {
     const cp = await vender([
       { amount: 300, payment_method: 'PIX', is_paid: true },

@@ -52,6 +52,19 @@ test('os itens do menu são links de verdade: abrem em nova aba e navegam no cli
   await expect(page).toHaveURL(/\/admin\/agenda/)
 })
 
+// A2 da 46ª (princípio 3): o clique no item da tela aberta era engolido — a troca feita em outra aba não
+// aparecia. Agora relê a tela pelo servidor, sem recarregar a página.
+test('o item da tela aberta relê a tela pelo servidor, sem recarregar a página', async ({ page }) => {
+  await page.goto('/admin/dashboard')
+  await expect(item(page, 'Dashboard')).toHaveAttribute('aria-current', 'page')
+  await page.evaluate(() => { (window as unknown as { __semRecarga?: boolean }).__semRecarga = true })
+  const releu = page.waitForRequest(r => r.headers()['rsc'] === '1' && new URL(r.url()).pathname === '/admin/dashboard')
+  await item(page, 'Dashboard').click()
+  await releu
+  expect(await page.evaluate(() => (window as unknown as { __semRecarga?: boolean }).__semRecarga), 'a página não recarregou').toBe(true)
+  await expect(page).toHaveURL(/\/admin\/dashboard$/)
+})
+
 test.describe('no celular', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

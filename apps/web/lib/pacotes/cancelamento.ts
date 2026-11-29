@@ -5,6 +5,8 @@
  * grava): aqui só o formato que a janela lê.
  */
 
+import type { PontosDaDevolucaoNaTela } from '@/lib/produtos/devolucao'
+
 export type DestinoDaDevolucao = 'ESTORNO' | 'CREDITO'
 export type EscolhaDosAgendamentos = 'CANCELAR' | 'SOLTAR'
 /**
@@ -75,6 +77,11 @@ export interface PreviaDoCancelamento {
    * a janela avisa que o estorno pode deixar o saldo negativo. Nulo sem fidelidade.
    */
   pontos?:       { ganhos: number; saldo: number } | null
+  /**
+   * ES-02 (D4 da 46ª): o texto dos pontos que saem no estorno, com o saldo de antes e de depois, por jeito de
+   * estornar (`pontosDaDevolucaoDoConjunto`). Nulo sem fidelidade ou sem nada a devolver.
+   */
+  pontosDaDevolucao?: PontosDaDevolucaoNaTela | null
   /**
    * A16 da 43ª (comissoes:CQ-07): a venda tem a linha de comissão de venda — o
    * pacote trazido de fora não tem, nem a venda sem a comissão ligada.

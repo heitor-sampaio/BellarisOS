@@ -1,4 +1,5 @@
 import { rotuloDaForma } from '@/lib/financeiro/formas'
+import { textoDoPagoSemDinheiro } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
 import { diaSemHora } from '@/lib/financeiro/vencimentos'
 
 /**
@@ -372,6 +373,17 @@ export function estornoDaVendaEmTexto(c: ComandaDoPdv, hora: (iso: string | null
 export const TEXTO_PONTOS_SO_A_VISTA = 'Os pontos e o voucher se usam no pagamento à vista.'
 
 /**
+ * A comanda paga só com o voucher ou com os pontos, sem dinheiro (A8 da 46ª; princípio 3): o PDV dizia "Recebido
+ * R$ 0,00 (Sem forma de pagamento)", e o lançamento, "Pago com o voucher “…”: R$ 150,00". O mesmo texto do
+ * lançamento (`textoDoPagoSemDinheiro`). Nulo com dinheiro junto ou com algo em aberto.
+ */
+export function pagoSoComFidelidadeEmTexto(c: Pick<ComandaDoPdv, 'paga' | 'recebido' | 'formas' | 'fidelidade' | 'voucher' | 'emAberto'>): string | null {
+  if (!c.paga || (c.recebido ?? 0) > 0 || c.emAberto > 0 || !(c.fidelidade > 0)) return null
+  if (c.formas.some(f => f.forma && Number(f.valor) > 0)) return null
+  return textoDoPagoSemDinheiro(c.fidelidade, c.voucher)
+}
+
+/**
  * O que acabou de ser recebido (A2 da 19ª simulação; princípio 3): depois de
  * "Receber", a comanda sai das abertas, e a tela ficava em "Nenhuma comanda
  * aberta", sem dizer o que entrou. Diz o valor e a forma, e onde ela está.
@@ -379,6 +391,9 @@ export const TEXTO_PONTOS_SO_A_VISTA = 'Os pontos e o voucher se usam no pagamen
 export function recebidaAgoraEmTexto(c: ComandaDoPdv, fuso = 'America/Sao_Paulo'): string | null {
   if (!c.paga || c.recebido == null) return null
   const ondeEsta = 'A comanda saiu das abertas e está em “Fechadas hoje”.'
+  // A8 da 46ª: paga só com o voucher (ou os pontos), não "Recebido R$ 0,00 (Sem forma de pagamento)".
+  const soFidelidade = pagoSoComFidelidadeEmTexto(c)
+  if (soFidelidade) return `${soFidelidade}. ${ondeEsta}`
   // A23 da 32ª (PV-14, princípio 3): no "A receber" e no crediário, diz o que ficou em aberto e quando vence.
   const emAberto = emAbertoDaComanda(c, fuso)
   if (emAberto && !(c.recebido > 0)) return `Nada recebido agora (${formasDaComandaEmTexto(c)}): ${emAberto}. ${ondeEsta}`

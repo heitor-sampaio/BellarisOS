@@ -9,6 +9,8 @@ import { documentosDoAgendamento } from '@/lib/documentos/leitura'
 import { documentoNaJanela, type DocumentoDaJanela } from '@/lib/documentos/na-janela'
 import { faltandoDoCadastro, COLUNAS_DA_CLIENTE_NOS_DOCUMENTOS } from '@/lib/documentos/falta-no-cadastro'
 import { colheOsDocumentos } from '@/lib/documentos/acesso'
+import { quemCompletaOCadastro } from '@/lib/equipe/quem-desfaz'
+import { textoDeQuemCompletaOCadastro } from '@/lib/equipe/textos-de-quem-pode'
 
 /**
  * Os termos e contratos de um agendamento, para a JANELA da agenda (A34 da 6ª
@@ -33,7 +35,11 @@ export async function documentosDaJanela(appointmentId: string): Promise<Documen
   // Documentos, que é o dos modelos) — com os Documentos no plano da rede.
   const colhe = colheOsDocumentos(ctx)
   const completa = can(ctx, 'clients', 'MANAGE')
-  return docs.map(d => documentoNaJanela(d, { colhe, completa, clienteId: ap.client_id }))
+  const linhas = docs.map(d => documentoNaJanela(d, { colhe, completa, clienteId: ap.client_id }))
+  // D3 da 46ª (DD-02): a quem não completa, os nomes de quem completa (da unidade do agendamento).
+  if (!linhas.some(l => l.quemCompleta)) return linhas
+  const texto = textoDeQuemCompletaOCadastro(await quemCompletaOCadastro(ctx.tenantId!, ap.branch_id).catch(() => null))
+  return linhas.map(l => l.quemCompleta ? { ...l, quemCompleta: texto } : l)
 }
 
 export interface FaltaNoCadastroDoTermo {

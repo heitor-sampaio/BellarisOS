@@ -98,13 +98,13 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 
 ## Estorno e cancelamento (ES)
 
-**ES-01.** O estorno de um pagamento tira exatamente os pontos que ele deu (no estorno parcial, na proporção do que voltou) e devolve o que foi usado nele: os pontos voltam ao saldo e o voucher volta a valer. Desfazer um pagamento feito com pontos ou voucher não devolve dinheiro nenhum. O saldo pode ficar negativo.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"
+**ES-01.** O estorno de um pagamento tira exatamente os pontos que ele deu (no estorno parcial, na proporção do que voltou, arredondada ao inteiro mais próximo: R$ 266,67 de um pagamento de R$ 400 que deu 400 pontos tira 267) e devolve o que foi usado nele: os pontos voltam ao saldo e o voucher volta a valer. Desfazer um pagamento feito com pontos ou voucher não devolve dinheiro nenhum. O saldo pode ficar negativo.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"; o arredondamento no estorno parcial: o que o banco faz (`round(ganho × volta ÷ valor)` em `private.cancelamento_dinheiro`), anotado pelo Claude, 29/11 (46ª simulação, Time C, C08)
 - Onde: `docs/revisao.md:667`, `:1718`, `:2025`; `docs/regras/fidelidade.md:65-67`, `:121`, `:221-222`; `docs/regras/vendas-financeiro.md:275`, `:2015`
 - Antes: KA-15, KA-41, KB-07, KC-15, KC-16
 
-**ES-02.** A janela do estorno diz ANTES o que acontece com os pontos: quantos saem e o saldo de antes e de depois ("…o saldo dela vai de 380 a 200 pontos…"), o prêmio de indicação que sai junto, os pontos usados que voltam, o voucher que volta a valer, o prêmio que passa a outro pagamento, o voucher do prêmio cancelado (ou, já usado, que fica). Com a fidelidade desligada, nada. O "Devolver parte da venda" diz o mesmo: os pontos que saem e o saldo de antes e de depois.
-- Fonte: princípio 3; decisão do Claude, 28/11 (42ª, D7)
+**ES-02.** A janela do estorno diz ANTES o que acontece com os pontos: quantos saem e o saldo de antes e de depois ("…o saldo dela vai de 380 a 200 pontos…"), o prêmio de indicação que sai junto, os pontos usados que voltam, o voucher que volta a valer, o prêmio que passa a outro pagamento, o voucher do prêmio cancelado (ou, já usado, que fica). Com a fidelidade desligada, nada. O "Devolver parte da venda" diz o mesmo: os pontos que saem e o saldo de antes e de depois. O "Cancelar pacote" e o "Cancelar plano" com estorno, inteiro ou de parte, também, com o número refeito pelo valor que se devolve; no "estornar inteiro e lançar o usado de novo" com um pagamento pego em parte, o pagamento novo pontua pela conta do conjunto, que a tela não refaz, e a janela não dá número.
+- Fonte: princípio 3; decisão do Claude, 28/11 (42ª, D7); o cancelamento do pacote e do plano: decisão do Claude, 29/11 (46ª simulação, D4; o sem número pelo princípio 4)
 - Onde: `docs/regras/fidelidade.md:67-77`; `docs/regras/vendas-financeiro.md:2015`
 - Antes: KA-16, KC-16
 
@@ -248,8 +248,8 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 
 ### Os bônus
 
-**BO-01.** O bônus de aniversário (uma vez por ano) e o de primeiro acesso (uma vez) se ligam cada um pela rede e nunca se dão duas vezes. Quem nasceu em 29/02 ganha em 28/02 fora de ano bissexto.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"
+**BO-01.** O bônus de aniversário (uma vez por ano) e o de primeiro acesso (uma vez) se ligam cada um pela rede e nunca se dão duas vezes. Quem nasceu em 29/02 ganha em 28/02 fora de ano bissexto. O de aniversário entra pela rotina da fidelidade, no dia dela, e não ao abrir a ficha.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"; o de aniversário pela rotina: decisão do Claude, 29/11 (46ª simulação, Time C, C05), por `docs/regras/fidelidade.md:448` (o cron `fidelidade`)
 - Onde: `docs/revisao.md:674`, `:2028`; `docs/regras/fidelidade.md:266-270`
 - Antes: KA-49, KB-17
 

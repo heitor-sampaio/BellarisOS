@@ -17,11 +17,16 @@ type Link = NonNullable<Awaited<ReturnType<typeof gerarLinkDeAssinatura>>['link'
  * `gerarLinkDeAssinatura` da ficha: uso único, 7 dias, um ativo por documento
  * (gerar outro revoga o anterior), o link se mostra uma vez.
  */
-export function EnviarLinkDeAssinatura({ documentoId, jaEnviadoAte, compacto = false }: {
+export function EnviarLinkDeAssinatura({ documentoId, jaEnviadoAte, compacto = false, aoGerar }: {
   documentoId: string
   /** Há um link valendo (até quando): o botão diz "Novo link". */
   jaEnviadoAte?: string | null
   compacto?: boolean
+  /**
+   * A6 da 46ª (princípio 3): o link é um por momento — o novo cancela o velho
+   * dos outros documentos dele. Quem lista os documentos relê com isto.
+   */
+  aoGerar?: () => void
 }) {
   const fuso = useFuso()
   const [link, setLink] = useState<Link | null>(null)
@@ -35,6 +40,7 @@ export function EnviarLinkDeAssinatura({ documentoId, jaEnviadoAte, compacto = f
       const r = await gerarLinkDeAssinatura(documentoId)
       if (r.error || !r.link) { setErro(r.error ?? 'Não consegui gerar o link.'); return }
       setLink(r.link)
+      aoGerar?.()
     })
   }
 

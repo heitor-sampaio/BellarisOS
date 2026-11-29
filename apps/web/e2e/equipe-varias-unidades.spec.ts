@@ -289,3 +289,15 @@ test('EQ-05: quem tem a rede inteira aparece na Equipe da unidade com o editar; 
     await daRede.limpar()
   }
 })
+
+// D2 da 46ª (EQ-06: com mais de uma unidade, a linha diz qual é a principal): a Equipe da unidade
+// não marcava a principal; a da rede diz "A (principal) e B".
+test('EQ-06: a Equipe da unidade diz qual é a principal de quem tem duas', async ({ browser }) => {
+  // Pelo e-mail: o nome dela também é o do cargo, que outra pessoa da rede tem.
+  const email = (await db().from('users').select('email').eq('id', pessoa!.userId).single<{ email: string }>()).data!.email
+  await como(browser, pessoa!, async p => {
+    await p.goto(`/${un.B.slug}/team`)
+    const linha = p.locator('tr').filter({ hasText: email })
+    await expect(linha.locator('[data-unidades-do-membro]')).toHaveText(`${un.A.nome} (principal) e ${un.B.nome}`)
+  })
+})

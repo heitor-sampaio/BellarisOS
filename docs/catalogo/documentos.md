@@ -361,8 +361,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:412`, `:625-634`; `docs/revisao.md:467-469`, `:1941`, `:1958`, `:2053`
 - Antes: KB-23, KC-24
 
-**DL-02.** O link abre sem login, vale 7 dias e uma vez só, e aparece uma vez só (o sistema não o guarda): perdeu, gera outro. Antes de ver o documento, a cliente confirma o CPF ou, sem CPF no cadastro, a data de nascimento; sem nenhum dos dois, o link não é gerado. Até confirmar, a página mostra só a rede e "um documento". Cinco erros revogam o link; vinte erros numa hora param o aparelho. Assinar confere a identidade de novo.
-- Fonte: decisão do Claude ("Mantém: … a segurança do link")
+**DL-02.** O link abre sem login, vale 7 dias e uma vez só, e aparece uma vez só (o sistema não o guarda): perdeu, gera outro. Antes de ver o documento, a cliente confirma o CPF ou, sem CPF no cadastro, a data de nascimento; sem nenhum dos dois, o link não é gerado. Até confirmar, a página mostra só a rede e quantos documentos o link leva ("um documento", "2 documentos": DL-01), sem nenhum dado da cliente. Cinco erros revogam o link; vinte erros numa hora param o aparelho. Assinar confere a identidade de novo.
+- Fonte: decisão do Claude ("Mantém: … a segurança do link"); quantos documentos antes do CPF, com o link de vários (DL-01): decisão do Claude, 29/11 (46ª simulação, Time E, E10)
 - Onde: `docs/regras/documentos.md:625-626`, `:635-646`, `:832`; `docs/revisao.md:795`, `:1812`, `:2055`; `CLAUDE.md:441`
 - Antes: KB-24, KC-32
 

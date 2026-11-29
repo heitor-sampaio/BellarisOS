@@ -1,7 +1,10 @@
 import 'server-only'
-import { formatBRL } from '@estetica-os/utils'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
+import { textoDoPagoSemDinheiro } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
+
+// O texto mora num arquivo puro (o PDV, no navegador, usa o mesmo — A8 da 46ª).
+export { textoDoPagoSemDinheiro }
 
 /**
  * O pagamento de R$ 0 — pago todo com o voucher ou com os pontos (A23 da 10ª
@@ -49,6 +52,3 @@ async function textosDaFidelidade<T extends LancamentoSemDinheiro>(alvo: readonl
   return saida
 }
 
-export function textoDoPagoSemDinheiro(desconto: number, voucher: string | null): string {
-  return voucher ? `Pago com o voucher “${voucher}”: ${formatBRL(desconto)}` : `Pago com pontos: ${formatBRL(desconto)}`
-}

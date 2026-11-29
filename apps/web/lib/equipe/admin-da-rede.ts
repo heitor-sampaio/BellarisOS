@@ -42,6 +42,19 @@ export async function adminsDaRede(admin: Admin, tenantId: string): Promise<Set<
 }
 
 /**
+ * Quem age mexe no "Atende" de `p`? A mesma regra de `recusaDeMexerNaAdmin`,
+ * sem banco, sobre a lista já lida (`admins`, de `adminsDaRede`): a Admin da
+ * rede só se altera por outra Admin, ou por ela mesma. É o que tira a Admin do
+ * "Marcar <unidade> no Atende de X" do repasse para quem não é Admin (D1 da
+ * 46ª: o botão aparecia, e a action recusava).
+ */
+export function mexeNoAtendeDe(
+  p: { id: string }, quemAge: { id: string | null; souAdmin: boolean }, admins: ReadonlySet<string>,
+): boolean {
+  return !admins.has(p.id) || quemAge.souAdmin || p.id === quemAge.id
+}
+
+/**
  * A recusa de mexer num membro que é Admin da rede, ou null: só outra Admin
  * da rede altera uma Admin (cargo, "atende", horário, comissão, desativar,
  * reativar) — ou ela mesma, no que já pode (`ehEla`).
