@@ -1,3 +1,4 @@
+import { formatBRL } from '@estetica-os/utils'
 import { lerParcelasQueCaem, lerParcial, type PagamentoEmParte, type ParcelaQueCai } from '@/lib/pacotes/cancelamento'
 
 /**
@@ -16,6 +17,8 @@ export interface PreviaDoCancelamentoDaUnidade {
   /** O vendido (com o desconto) e o que a venda passa a valer sem esta unidade. */
   vendido:      number
   valorNovo:    number
+  /** D9 da 49ª: o desconto da venda (`procedure_sales.desconto`); zero, a janela não diz "com o desconto". */
+  desconto:     number
   pago:         number
   aReceber:     number
   parcelas:     ParcelaQueCai[]
@@ -39,6 +42,7 @@ export function lerPreviaDaUnidade(j: Record<string, unknown>): PreviaDoCancelam
     precoUnidade:   num(j.preco_unidade),
     vendido:        num(j.vendido),
     valorNovo:      num(j.valor_novo),
+    desconto:       num(j.desconto),
     pago:           num(j.pago),
     aReceber:       num(j.a_receber),
     parcelas:       lerParcelasQueCaem(j.parcelas),
@@ -48,4 +52,12 @@ export function lerPreviaDaUnidade(j: Record<string, unknown>): PreviaDoCancelam
     fidelidade:     j.fidelidade === true,
     parcial:        lerParcial(j.parcial),
   }
+}
+
+/**
+ * "A venda (R$ 450,00) passa a valer R$ 300,00." — com "com o desconto" só quando a venda teve desconto (D9 da 49ª;
+ * princípio 3: era fixo, também na venda sem desconto).
+ */
+export function vendaPassaAValerEmTexto(p: Pick<PreviaDoCancelamentoDaUnidade, 'vendido' | 'valorNovo' | 'desconto'>): string {
+  return `A venda (${formatBRL(p.vendido)}${p.desconto > 0 ? ', com o desconto' : ''}) passa a valer ${formatBRL(p.valorNovo)}.`
 }

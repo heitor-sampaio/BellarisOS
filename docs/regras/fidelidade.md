@@ -218,6 +218,13 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
   linha da comanda paga dizem "Pago com o voucher “X”: R$ 150,00" (ou "Pago com pontos: …"), pelo mesmo
   texto do lançamento (`pagoSoComFidelidadeEmTexto`, `lib/pdv/situacoes.ts`; `textoDoPagoSemDinheiro`).
   Decisão do Claude, 29/11. Prova: `tests/pdv-pago-so-com-voucher.test.ts`.
+  **O voucher e os pontos no mesmo pagamento, cada um à parte** (D3 da 49ª; PD-03): a C05 pagou R$ 20 com o
+  voucher e R$ 30 com pontos, e a linha dizia "Pago com o voucher “X”: R$ 50,00". O lançamento guarda os dois
+  juntos (`loyalty_discount`); a parte dos pontos é a do resgate do mesmo pagamento (`loyalty_transactions`
+  RESGATE, o valor da descrição que o banco grava), e o voucher, o resto: "Pago com o voucher “X”: R$ 20,00 ·
+  Pago com pontos: R$ 30,00" na linha do lançamento (lista e ficha), e "Voucher “X”" e "Pontos" em linhas
+  separadas na comanda paga do PDV (`pontosDosPagamentos`, `ComandaDoPdv.pontos`). Decisão do Claude, 29/11.
+  Prova: `tests/fidelidade-voucher-e-pontos-a-parte.test.ts`.
 - Estorno devolve os pontos usados (ESTORNO_RESGATE) e tira os ganhos.
 - **FD2 no PDV** (fase 5b, 2026-11-14 — regra do PDV em
   `vendas-financeiro.md`):

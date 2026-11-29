@@ -123,8 +123,8 @@ Este é o catálogo das regras de Vendas e financeiro que valem HOJE: o PDV e as
 
 ### Quem vendeu
 
-**VD-06.** "Quem vendeu" nasce sempre vazio, em toda venda — também o "Quem vendeu os produtos" da comanda do atendimento, que não é dado a quem atendeu. A lista traz as pessoas da unidade da venda (quem a tem como principal e quem a tem entre as outras). A opção vazia diz "Escolha quem vendeu", e a tela explica que vazio é ninguém e sem comissão de venda; deixado vazio, a tela pergunta "Vender assim?" (inteira na tela, também no celular, com o foco no "Vender assim"; na comanda, "Receber assim"), e o servidor faz a mesma pergunta. Confirmado vazio, ninguém fica como quem vendeu.
-- Fonte: o Heitor, 2026-11-18: "nasce sempre vazio"
+**VD-06.** "Quem vendeu" nasce sempre vazio, em toda venda — também o "Quem vendeu os produtos" da comanda do atendimento, que não é dado a quem atendeu. A lista traz as pessoas da unidade da venda (quem a tem como principal e quem a tem entre as outras); quem está desativado não entra, e volta ao ser reativado. A opção vazia diz "Escolha quem vendeu", e a tela explica que vazio é ninguém e sem comissão de venda; deixado vazio, a tela pergunta "Vender assim?" (inteira na tela, também no celular, com o foco no "Vender assim"; na comanda, "Receber assim"), e o servidor faz a mesma pergunta. Confirmado vazio, ninguém fica como quem vendeu.
+- Fonte: o Heitor, 2026-11-18: "nasce sempre vazio"; quem está desativado: decisão do Claude, 29/11 (49ª simulação, Time B, B09 e B13)
 - Onde: `docs/regras/vendas-financeiro.md:111-115`, `:253-266`, `:259`, `:1779`, `:2790`, `:2808`, `:3243`
 - Antes: KA-11, KA-26, KD-51, KF-26, KF-33
 
@@ -411,8 +411,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:783-805`, `:3240`
 - Antes: KB-35, KB-36, KF-58
 
-**PA-19.** Na forma (b), o usado entra como receita no dia do cancelamento (o Fechamento do dia o mostra na forma escolhida), o estorno é saída do dia do cancelamento, e o pagamento estornado continua no dia em que entrou.
-- Fonte: princípio 5
+**PA-19.** Na forma (b), o usado entra como receita no dia do cancelamento (o Fechamento do dia o mostra na forma escolhida), o estorno é saída do dia do cancelamento, e o pagamento estornado continua no dia em que entrou. A taxa da maquininha do pagamento estornado se desfaz com ele, no dia do estorno; o usado lançado de novo tem a taxa da forma escolhida (no Pix, nenhuma).
+- Fonte: princípio 5; a taxa do estornado e a do usado lançado de novo: decisão do Claude, 29/11 (49ª simulação, Times C e D, C08 e D03), pela MQ-14 (cada lançamento guarda a sua taxa)
 - Onde: `docs/regras/vendas-financeiro.md:810-815`
 - Antes: KB-38
 

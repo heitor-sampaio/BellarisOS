@@ -1,7 +1,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
-import { textoDoPagoSemDinheiro } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
+import { textoDoPagoSemDinheiro, valorDoResgateNaDescricao } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
 
 // O texto mora num arquivo puro (o PDV, no navegador, usa o mesmo — A8 da 46ª).
 export { textoDoPagoSemDinheiro }
@@ -45,10 +45,33 @@ export async function pagosComFidelidade<T extends LancamentoSemDinheiro>(linhas
 async function textosDaFidelidade<T extends LancamentoSemDinheiro>(alvo: readonly T[]): Promise<Record<string, string>> {
   const saida: Record<string, string> = {}
   if (!alvo.length) return saida
-  const vouchers = ((await ler(createAdminClient().from('loyalty_vouchers').select('name, used_transaction_id')
+  const admin = createAdminClient()
+  const vouchers = ((await ler(admin.from('loyalty_vouchers').select('name, used_transaction_id')
     .in('used_transaction_id', alvo.map(l => l.id)), 'ler os vouchers dos pagamentos')) ?? []) as { name: string; used_transaction_id: string }[]
   const voucherDe = new Map(vouchers.map(v => [v.used_transaction_id, v.name]))
-  for (const l of alvo) saida[l.id] = textoDoPagoSemDinheiro(Number(l.loyalty_discount), voucherDe.get(l.id) ?? null)
+  // D3 da 49ª (PD-03): com voucher e pontos no mesmo pagamento, cada um à parte — a parte dos pontos é a do resgate.
+  const comVoucher = alvo.filter(l => voucherDe.has(l.id)).map(l => l.id)
+  const pontosDe = comVoucher.length ? await pontosDosPagamentos(admin, comVoucher) : new Map<string, number>()
+  for (const l of alvo) saida[l.id] = textoDoPagoSemDinheiro(Number(l.loyalty_discount), voucherDe.get(l.id) ?? null, pontosDe.get(l.id))
+  return saida
+}
+
+/**
+ * D3 da 49ª (PD-03): quanto os PONTOS pagaram em cada pagamento — o lançamento guarda o voucher e os pontos juntos
+ * (`loyalty_discount`), e o resgate dos pontos fica no mesmo pagamento (`loyalty_transactions` RESGATE, com o valor
+ * na descrição que o banco grava). Só leitura.
+ */
+export async function pontosDosPagamentos(admin: ReturnType<typeof createAdminClient>, ids: readonly string[]): Promise<Map<string, number>> {
+  const saida = new Map<string, number>()
+  for (let i = 0; i < ids.length; i += 150) {
+    const resgates = ((await ler(admin.from('loyalty_transactions').select('transaction_id, description')
+      .eq('kind', 'RESGATE').in('transaction_id', ids.slice(i, i + 150)), 'ler os pontos dos pagamentos')) ?? []) as
+      { transaction_id: string; description: string | null }[]
+    for (const r of resgates) {
+      const valor = valorDoResgateNaDescricao(r.description)
+      if (valor != null) saida.set(r.transaction_id, Math.round(((saida.get(r.transaction_id) ?? 0) + valor) * 100) / 100)
+    }
+  }
   return saida
 }
 

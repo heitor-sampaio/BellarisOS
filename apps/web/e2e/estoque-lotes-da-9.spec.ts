@@ -130,6 +130,24 @@ test('A13: o giro do Estoque diz que conta só os insumos dos atendimentos', asy
 })
 
 /**
+ * D6 da 49ª simulação (2026-11-29; ES-21, princípio 3): o cartão "Giro" do Estoque
+ * mostrava o consumo em R$, e os Relatórios → Estoque, o % (consumo ÷ valor em
+ * estoque de agora). O cartão mostra o mesmo % (giroDoEstoque), nas duas telas, e o
+ * consumo em R$ fica no detalhe.
+ */
+test('o Giro do Estoque é o % dos Relatórios, com o consumo em R$ no detalhe', async ({ browser }) => {
+  const { data: unidade } = await db().from('branches').select('slug').eq('id', rede!.branchId).single()
+  await como(browser, gerente!, async p => {
+    for (const tela of ['/admin/estoque', `/${unidade!.slug}/estoque`]) {
+      await p.goto(tela)
+      const giro = p.locator('[data-kpi="giro"]')
+      await expect(giro, tela).toContainText(/\d+,\d%|—/, { timeout: 20_000 })
+      await expect(giro, tela).toContainText(/R\$\s[\d.,]+ de insumos dos atendimentos/)
+    }
+  })
+})
+
+/**
  * A14 da 31ª simulação (2026-11-26; princípio 7): o Valor em estoque e o Giro não
  * tinham dica — quem só vê não sabia o que contam —, e o Valor não dizia que é a
  * custo de lote. Os dois ganham a dica, também para quem tem o Estoque em Ver.

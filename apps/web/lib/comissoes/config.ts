@@ -175,6 +175,16 @@ export function rotuloDaBase(c: {
   return `sobre o valor inteiro (sem tirar a taxa nem o insumo${pontos === 'PRECO' ? '; os pontos e o voucher usados não saem dele' : ''})`
 }
 
+/**
+ * "sobre a base sem a taxa…" ou "sobre o valor inteiro (…)" — o rótulo da base com o "sobre" uma vez só (D7 da 49ª;
+ * CB-01): desde a R55 (o Heitor, 29/11: "Troca os nomes") a base cheia já começa por "sobre", e a configuração
+ * antepunha "sobre a" a ela ("a comissão é sobre a sobre o valor inteiro").
+ */
+export function comissaoSobreABase(c: Parameters<typeof rotuloDaBase>[0]): string {
+  const rotulo = rotuloDaBase(c)
+  return rotulo.startsWith('sobre ') ? rotulo : `sobre a ${rotulo}`
+}
+
 // ─── Taxas da maquininha ─────────────────────────────────────────────────────
 
 export const METODOS_COM_TAXA = ['PIX', 'DEBIT_CARD', 'CREDIT_CARD'] as const

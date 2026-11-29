@@ -5,7 +5,7 @@ import { Plus, Trash2, CheckCircle2, ChevronDown } from 'lucide-react'
 import { outrosDocumentosOferecidos, rotuloDoOutroDocumento, semOTermoEOContrato } from '@/lib/documentos/outros-do-procedimento'
 import { addProcedure, updateProcedure } from '@/actions/procedures'
 import { parseDinheiro, formatDinheiroCampo, DINHEIRO_INVALIDO } from '@estetica-os/utils'
-import { custoDoInsumoNoCampo, lerCustoDoInsumo } from '@/lib/estoque/custo-do-insumo'
+import { custoDoInsumoNoCampo, lerCustoDoInsumo, custoDoInsumoNaCalculadora, custoDoInsumoEhOUltimo } from '@/lib/estoque/custo-do-insumo'
 import { parteDaEmbalagem as parteDaEmbalagemDoProduto } from '@/lib/estoque/unidade-de-consumo'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -217,15 +217,17 @@ function fechaDinheiro(v: string) {
  * R$ 0,038/g da cera virava R$ 0,04). A3 da 28ª (ES-19): o campo diz a unidade
  * ("/ml") — "R$ 3,00" ao lado de "4 ml" não dizia que era por ml.
  */
-function CustoDoInsumo({ unidade, valor, onValor }: { unidade: string; valor: number; onValor: (n: number) => void }) {
+function CustoDoInsumo({ unidade, valor, travado = false, onValor }: { unidade: string; valor: number; travado?: boolean; onValor: (n: number) => void }) {
   const [texto, setTexto] = useState(() => custoDoInsumoNoCampo(valor))
   const [visto, setVisto] = useState(valor)
   if (valor !== visto) { setVisto(valor); setTexto(custoDoInsumoNoCampo(valor)) }
   return (
     <input
       type="text" inputMode="decimal" className="field"
-      style={{ width: 100, paddingLeft: 28 }}
+      style={{ width: 100, paddingLeft: 28, ...(travado ? { background: 'var(--surface)', cursor: 'default' } : {}) }}
       value={texto}
+      // D5 da 49ª: com custo no produto, o do insumo é o último custo de compra (PC-13) — a conta não leria o digitado.
+      readOnly={travado}
       onChange={e => {
         const t = soDinheiro(e.target.value)
         const n = lerCustoDoInsumo(t)
@@ -341,7 +343,9 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
   const [insumos, setInsumos] = useState<{ product_id: string; quantity: number | null; unit_cost: number }[]>(
     (existing?.procedure_products ?? []).map(pp => ({
       ...pp,
-      unit_cost: pp.unit_cost ?? products.find(p => p.id === pp.product_id)?.cost_price ?? 0,
+      // D5 da 49ª (PC-13, ES-18): o último custo de compra do produto, como a margem do catálogo —
+      // o `unit_cost` gravado no vínculo era um retrato que não acompanhava o "Corrigir custo".
+      unit_cost: custoDoInsumoNaCalculadora(products.find(p => p.id === pp.product_id), pp.unit_cost),
     }))
   )
   const [price,      setPrice]      = useState(existing ? formatPrice(existing.price)      : '')
@@ -450,10 +454,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
   }
 
   function calcUnitCost(prod: Product): number {
-    const cp  = parseFloat(String(prod.cost_price ?? 0)) || 0
-    const upp = parseFloat(String(prod.units_per_package ?? 0)) || 0
-    if (upp > 0 && prod.consumption_unit) return cp / upp
-    return cp
+    return custoDoInsumoNaCalculadora(prod, 0)
   }
 
   function addInsumo() {
@@ -824,7 +825,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
                 {/* Custo unitário */}
                 <div style={{ position: 'relative', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', pointerEvents: 'none' }}>R$</span>
-                  <CustoDoInsumo unidade={unidadeDoInsumo} valor={ins.unit_cost}
+                  <CustoDoInsumo unidade={unidadeDoInsumo} valor={ins.unit_cost} travado={custoDoInsumoEhOUltimo(prod)}
                     onValor={n => setInsumos(p => p.map((x, idx) => idx === i ? { ...x, unit_cost: n } : x))} />
                   {unidadeDoInsumo && (
                     <span data-custo-por-unidade style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)', whiteSpace: 'nowrap' }}>

@@ -179,15 +179,16 @@ async function venderProcedimentoUmaVez(
 /** A unidade pré-paga da rede, com a unidade da clínica ao alcance (§11). Nula quando não é. */
 async function unidadeAoAlcance(
   admin: ReturnType<typeof createAdminClient>, ctx: Awaited<ReturnType<typeof getTenantContext>>, unidadeId: unknown,
-): Promise<{ clientId: string } | null> {
+): Promise<{ clientId: string; desconto: number } | null> {
   if (typeof unidadeId !== 'string' || !UUID.test(unidadeId)) return null
   const unidade = await ler(admin.from('procedure_sale_units')
-    .select('id, procedure_sales!inner(tenant_id, branch_id, client_id)')
+    .select('id, procedure_sales!inner(tenant_id, branch_id, client_id, desconto)')
     .eq('id', unidadeId).maybeSingle(), 'buscar a unidade')
-  const venda = unidade?.procedure_sales as unknown as { tenant_id: string; branch_id: string; client_id: string } | undefined
+  const venda = unidade?.procedure_sales as unknown as { tenant_id: string; branch_id: string; client_id: string; desconto: number | string | null } | undefined
   // Cancelar mexe no dinheiro: é do caixa da unidade da venda (F73).
   if (!unidade || !alcancaOCaixaDoTratamento(ctx, venda?.tenant_id, venda?.branch_id)) return null
-  return { clientId: venda!.client_id }
+  // D9 da 49ª: o desconto da venda, para a janela dizer "com o desconto" só quando houve.
+  return { clientId: venda!.client_id, desconto: Number(venda!.desconto ?? 0) }
 }
 
 /**
@@ -205,12 +206,13 @@ export async function previaDoCancelamentoDaUnidade(
     // Financeiro em Gerenciar, sem "só os meus" (a action confere o mesmo).
     if (!podeEstornar(ctx)) throw semAcesso()
     const admin = createAdminClient()
-    if (!await unidadeAoAlcance(admin, ctx, unidadeId)) return { error: 'Sessão não encontrada.' }
+    const daVenda = await unidadeAoAlcance(admin, ctx, unidadeId)
+    if (!daVenda) return { error: 'Sessão não encontrada.' }
     const j = await ler(admin.rpc('procedimento_cancelar_unidade_devolvendo', {
       p_tenant: ctx.tenantId!, p_unidade: unidadeId, p_ator: ctx.internalUserId ?? null, p_ator_nome: ctx.userName ?? null,
       p_motivo: null, p_destino: null, p_esperado: null, p_simular: true, p_estorno: null, p_novo: null,
     }), 'calcular o cancelamento da unidade') as Record<string, unknown>
-    return { previa: lerPreviaDaUnidade(j) }
+    return { previa: lerPreviaDaUnidade({ ...j, desconto: daVenda.desconto }) }
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }

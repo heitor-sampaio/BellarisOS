@@ -12,6 +12,7 @@ import { nomesDosAnexosEDevolucoes } from './nomes-dos-anexos-e-devolucoes'
 import { unidadesDosRegistrosClinicos } from './unidades-dos-registros-clinicos'
 import { contasDasAutorizacoes } from './contas-das-autorizacoes'
 import { assinaturasDosDocumentos } from './assinaturas-dos-documentos'
+import { documentosDosLinks } from './documentos-dos-links'
 import { fusoValido } from '@/lib/unidades/fuso'
 
 /**
@@ -287,7 +288,7 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     // A21 da 32ª (AD-08): o motivo do estorno, lido agora.
     motivoDoEstorno: l.estorno_motivo?.trim() || null,
   }]))
-  const [extras, da20, anexosEDevolucoes, sl, cm, clinicos, autorizacoes, assinaturas] = await Promise.all([
+  const [extras, da20, anexosEDevolucoes, sl, cm, clinicos, autorizacoes, assinaturas, dosLinks] = await Promise.all([
     nomesDa17(ctx, registros), nomesDa20(ctx, registros), nomesDosAnexosEDevolucoes(ctx, registros),
     salas.length
       ? ler(admin.from('rooms').select('id, name, branches!inner(tenant_id)').eq('branches.tenant_id', ctx.tenantId!).in('id', salas), 'ler as salas da auditoria')
@@ -301,12 +302,17 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     contasDasAutorizacoes(ctx, registros),
     // D10 (AD-20, DA-11): quem assinou cada documento assinado, pela evidência.
     assinaturasDosDocumentos(ctx, registros),
+    // A1 da 49ª (AD-13, AD-25): o documento, a cliente e a unidade de cada link de assinatura.
+    documentosDosLinks(ctx, registros),
   ])
   const cargosDosMembros = Object.fromEntries(((cm ?? []) as { id: string; label: string | null; key: string | null; is_system: boolean | null }[])
     .filter(x => x.label).map(x => [x.id, { nome: x.label!, adminDaRede: x.key === 'NETWORK_ADMIN' && x.is_system === true }]))
+  // A1 da 49ª: também a cliente do documento de cada link.
+  const todasAsClientes = [...new Set([...clientes, ...Object.values(dosLinks.documentosDosLinks ?? {})
+    .map(d => d.cliente).filter((v): v is string => !!v)])]
   const [c, m, u, p, cg] = await Promise.all([
-    clientes.length
-      ? ler(admin.from('clients').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', clientes), 'ler os nomes das clientes')
+    todasAsClientes.length
+      ? ler(admin.from('clients').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', todasAsClientes), 'ler os nomes das clientes')
       : Promise.resolve([]),
     membros.length
       ? ler(admin.from('users').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', membros), 'ler os nomes da equipe')
@@ -351,6 +357,7 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     ...clinicos,
     ...autorizacoes,
     ...assinaturas,
+    ...dosLinks,
   }
 }
 

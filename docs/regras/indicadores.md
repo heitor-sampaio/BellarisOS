@@ -299,7 +299,9 @@
     `getPainelComercial`) e a variação contra o período anterior dos cartões
     (`variacaoPercentual`) moram em `lib/metrics/resultado.ts`; a tela só
     formata. Os números não mudaram (`tests/metrics-divisoes-dos-relatorios`
-    trava).
+    trava). O cartão "Giro" do Estoque (unidade e rede) é o mesmo
+    `giroDoEstoque`, em % (`giroNaTela`, `lib/estoque/situacao.ts`; D6 da 49ª,
+    decisão do Claude, 29/11; `atendimento.md` §9.5).
   - **Lucro e margem também moram em lib/metrics** (`resultadoDoPeriodo`,
     `variacaoDaMargemPp` em `lib/metrics/resultado.ts`): **lucro = receita paga
     − (despesa paga − compra de estoque paga) − insumo consumido** (o Heitor,

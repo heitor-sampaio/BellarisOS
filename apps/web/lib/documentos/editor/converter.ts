@@ -145,6 +145,28 @@ interface Contexto {
   malFormadas: string[]
 }
 
+/**
+ * D1 da 49ª simulação (DV-07): o editor de antes trocava, na variável DIGITADA,
+ * só o nome pelo chip, e as chaves ficavam em volta — "Eu, {{" [chip] "}}, …".
+ * O documento saía "Eu, {{Ana}}, …", e "{{}}" sem o valor. O chip entre "{{" e
+ * "}}" perde as duas: ao montar (os modelos gravados assim) e ao abrir no
+ * editor (`normalizarListasDoEditor`). Chave de um lado só fica como está.
+ */
+function semAsChavesEmVoltaDaVariavel(nos: NoPM[]): NoPM[] {
+  if (!nos.some(n => n.type === 'variavel')) return nos
+  const saida = nos.map(n => (n.type === 'text' ? { ...n } : n))
+  for (let i = 1; i < saida.length - 1; i++) {
+    const antes = saida[i - 1]!, depois = saida[i + 1]!
+    if (saida[i]!.type !== 'variavel' || antes.type !== 'text' || depois.type !== 'text') continue
+    const abre = /\{\{\s*$/.exec(antes.text ?? ''), fecha = /^\s*\}\}/.exec(depois.text ?? '')
+    if (!abre || !fecha) continue
+    antes.text = antes.text!.slice(0, abre.index)
+    depois.text = depois.text!.slice(fecha[0].length)
+  }
+  // O editor não aceita texto vazio.
+  return saida.filter(n => n.type !== 'text' || (n.text ?? '') !== '')
+}
+
 function trechosDe(nos: NoPM[] | undefined, ctx: Contexto): TrechoDeModelo[] {
   const saida: TrechoDeModelo[] = []
   const pushTexto = (texto: string, estilo: Estilo) => {
@@ -154,7 +176,7 @@ function trechosDe(nos: NoPM[] | undefined, ctx: Contexto): TrechoDeModelo[] {
     if (anterior && 'texto' in anterior && JSON.stringify(soEstilo(anterior)) === JSON.stringify(estilo)) anterior.texto += texto
     else saida.push({ texto, ...estilo })
   }
-  const lista = nos ?? []
+  const lista = semAsChavesEmVoltaDaVariavel(nos ?? [])
   for (let i = 0; i < lista.length; i++) {
     const n = lista[i]!
     switch (n.type) {
@@ -320,7 +342,8 @@ function itemVazio(item: NoPM): boolean {
 export function normalizarListasDoEditor<T extends DocumentoDoEditor>(d: T): T {
   const no = (n: NoPM): NoPM => {
     if (!n.content) return n
-    let content = n.content.map(no)
+    // D1 da 49ª: o chip digitado com as chaves em volta abre sem elas.
+    let content = semAsChavesEmVoltaDaVariavel(n.content.map(no))
     if (n.type === 'orderedList' || n.type === 'bulletList') {
       const semVazios = content.filter(item => !itemVazio(item))
       // A lista inteira vazia fica (com um item) — o editor não a apaga sozinho.

@@ -2233,6 +2233,16 @@ de decisões) — **implementadas na F65 (2026-11-12)**:
   total zero, o campo da margem fica vazio e diz "Sem custo cadastrado: a
   margem não se calcula…" (`[data-margem-sem-custo]`). Prova:
   `e2e/configuracoes-atritos-da-12.spec.ts` ("A9").
+- **A calculadora acompanha o custo de agora** (D5 da 49ª; PC-13, ES-18;
+  princípio 3: o Peeling seguia em R$ 3,00/ml depois do "Corrigir custo" para
+  R$ 3,40 e da entrada nova): o custo do insumo na calculadora é o custo de
+  consumo do produto (`custoDoInsumoNaCalculadora`,
+  `lib/estoque/custo-do-insumo.ts`), o mesmo que `metrics_custo_dos_procedimentos`
+  lê para a margem do catálogo. O `procedure_products.unit_cost` só vale para
+  o produto sem custo (a reserva da mesma conta), e o campo só se digita aí;
+  com custo, ele mostra o número e não se edita (`custoDoInsumoEhOUltimo`). A
+  saída do estoque no atendimento continua ao custo do lote (ES-18). Decisão do
+  Claude, 29/11. Prova: `tests/calculadora-do-procedimento-usa-o-custo-de-agora.test.ts`.
 - **No Novo produto, cada rótulo é ligado ao campo** (A8 da 10ª: soltos e
   centralizados — `design.md`, "Formulários"; o `Label` do
   `stock-product-modal.tsx` recebe o `htmlFor`). Prova: o mesmo spec ("A8").
@@ -4343,6 +4353,31 @@ indicada é a do consolidado do levantamento):
   número gravado não muda; as linhas "Corrigiu" de antes ficam na Auditoria.
   Migration `20261212200001`. Prova: `tests/estoque-saldo-e-lotes-batem.test.ts`,
   `e2e/lotes-baixa.spec.ts` ("o lote que entra cobre a falta").
+- **O Giro do Estoque é o % dos Relatórios** (D6 da 49ª; ES-21; princípio 3: o
+  cartão "Giro" mostrava o consumo em R$, e os Relatórios, o %): o valor do cartão é
+  `giroDoEstoque` (`lib/metrics/resultado.ts`, consumo ÷ valor em estoque de
+  agora), formatado por `giroNaTela` (`lib/estoque/situacao.ts`), nas duas
+  telas; o consumo em R$ fica no detalhe ("R$ … de insumos dos
+  atendimentos…"). Sem valor em estoque, "—". Decisão do Claude, 29/11. Prova:
+  `tests/estoque-giro-em-porcentagem.test.ts`.
+- **O Ajuste mostra a conta em R$ antes de aplicar** (A2 da 49ª; ES-26;
+  princípio 3: a sobra do Sérum entrou a R$ 41,00 sem a tela dizer): embaixo da
+  variação, "a R$ 41,00/frasco = R$ 41,00" (`[data-custo-do-ajuste]`,
+  `contaDoAjuste` em `lib/estoque/custo-do-ajuste.ts`). O custo vem do banco,
+  pelas funções que o ajuste usa (`estoque_custo_do_ajuste`, só o servidor;
+  action `custoDoAjuste`, Estoque em Gerenciar e a unidade ao alcance): a sobra,
+  o custo do lote escolhido ou o último custo; a falta, o dos lotes de onde ela
+  sai (o escolhido, depois o FEFO). Nada se grava. Decisão do Claude, 29/11.
+  Migration `20261228300002`. Prova: `tests/estoque-ajuste-mostra-o-custo.test.ts`.
+- **A saída de dois lotes pesa cada lote pelo que ele cobre em CONSUMO** (A6
+  da 49ª; ES-18; princípio 3: 2 ml a R$ 3,00 + 5 ml a R$ 3,40 gravaram
+  R$ 3,2855/ml, não R$ 3,2857): o lote guarda o saldo em embalagens com 4
+  casas, e cada saída fracionada deixava resto (0,0668 frasco = 2,004 ml).
+  `private.custo_da_saida_do_movimento` conta o pedido e o que cada lote cobre
+  na unidade de consumo, com 2 casas (o que `textoDasPartes` mostra). A baixa
+  do lote e a ordem dos lotes não mudam. Os movimentos já gravados não se
+  refazem. Decisão do Claude, 29/11. Migration `20261228300001`. Prova:
+  `tests/estoque-custo-da-saida-de-dois-lotes.test.ts`.
 
 ---
 
@@ -5187,6 +5222,9 @@ O resto do fluxo:
 ❌ Avisar o estoque mínimo pelo ESTADO da linha (o que cruza, repõe e cruza de novo entre duas passadas vira um aviso só): é a fila estoque_cruzamentos_do_minimo, que o gatilho enche na hora do movimento; caminho novo que mexe no saldo chama avisarOMinimoDepois depois de gravar (D1 da 36ª)
 ❌ Criar a linha da unidade (branch_product_stock) desligando o gatilho do mínimo, ou mostrar o custo de um lote por outra conta que não custo_do_lote (custos_dos_lotes — D2 e D4 da 11ª)
 ❌ Mostrar ou guardar o custo por unidade de consumo com 2 casas (R$ 0,038/g vira R$ 0,04 — D6 da 11ª)
+❌ Pesar o custo da saída de vários lotes pelas embalagens do lote × o rendimento (o resto das 4 casas muda o custo): é o que cada lote cobre em consumo, com 2 casas (A6 da 49ª)
+❌ Custo do insumo na calculadora do procedimento pelo procedure_products.unit_cost quando o produto tem custo: é custoDoInsumoNaCalculadora, o mesmo da margem do catálogo (D5 da 49ª)
+❌ Mostrar no Ajuste um custo calculado no app: é estoque_custo_do_ajuste, as funções do próprio ajuste (A2 da 49ª)
 ❌ Escrever a quantidade com a embalagem no singular fixo ("3 frasco") — é medidaNoPlural/quantidadeComMedida (A49 da 12ª)
 ❌ Contar a entrega do voucher de produto (reference voucher:) como "Inventário" em metrics_perdas — é BRINDE, pelo custo do lote (A40 da 12ª)
 ❌ Gravar o custo de um movimento por UPDATE depois do insert (a Auditoria lê como "Corrigiu o custo do lote"): o custo vai no insert, pelo gatilho ANTES (D7 da 33ª)

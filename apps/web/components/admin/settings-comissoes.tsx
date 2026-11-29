@@ -14,7 +14,7 @@ import { BANDEIRAS, chaveDaTaxa, creditoPelaTaxaPorParcela, taxasDaTabelaColada,
 import { taxaQueVale } from '@/lib/financeiro/formas'
 import { LIMITE_DE_VEZES_NO_CARTAO } from '@/lib/acima-do-comum'
 import { maximoDeVezes, opcoesDeVezes, VEZES_COMUNS_NO_CARTAO, avisoDasVezesNoCartao, recusaDasVezesNoCartao, PRAZO_PADRAO_DA_OPERADORA, PRAZO_MAXIMO_DA_OPERADORA, recusaDoPrazoDaOperadora, avisoDoPrazoDaOperadora, recusaDaTaxaDaMaquininha } from '@/lib/financeiro/vezes-do-cartao'
-import { rotuloDaBase, OPCOES_DA_BASE_COM_PONTOS, type ConfigDeComissao, type MetodoComTaxa, type ComissaoDoProduto } from '@/lib/comissoes/config'
+import { comissaoSobreABase, OPCOES_DA_BASE_COM_PONTOS, type ConfigDeComissao, type MetodoComTaxa, type ComissaoDoProduto } from '@/lib/comissoes/config'
 import { parseDecimal, NUMERO_INVALIDO, formatBRL } from '@estetica-os/utils'
 import { Fala } from '@/components/shared/uma-unidade'
 import { Dica } from '@/components/shared/dica'
@@ -238,8 +238,8 @@ function ComoAcontece({ inicial, podeEditar, produtos }: { inicial: ConfigDeComi
         ))}
         <p style={texto}>
           {c.desconta_insumos || c.desconta_taxa || c.base_com_pontos === 'VALOR_PAGO'
-            ? `A comissão é calculada sobre a ${rotuloDaBase(c)}.`
-            : `Nada é descontado: a comissão é sobre a ${rotuloDaBase(c)}.`}
+            ? `A comissão é calculada ${comissaoSobreABase(c)}.`
+            : `Nada é descontado: a comissão é ${comissaoSobreABase(c)}.`}
         </p>
       </Bloco>
 

@@ -1,3 +1,5 @@
+import { quantidadeComMedida } from '@/lib/estoque/medidas'
+
 /**
  * A15 da 23ª simulação (princípios 3 e 7): o seletor dizia "sem estoque" e o
  * "Vender" ficava ativo — a recusa só vinha ao clicar. A venda de produto diz,
@@ -11,7 +13,7 @@ export interface ItemParaConferir { nome: string; quantidade: number; disponivel
 export function faltaDeEstoqueNaVenda(itens: readonly ItemParaConferir[]): string | null {
   const faltas = itens.filter(i => i.quantidade > 0 && i.quantidade > i.disponivel).map(i => i.disponivel < 1
     ? `Sem estoque de ${i.nome} nesta unidade.`
-    : `Só há ${i.disponivel} ${i.unidade} de ${i.nome} nesta unidade.`)
+    : `Só há ${quantidadeComMedida(i.disponivel, i.unidade)} de ${i.nome} nesta unidade.`) // A5 da 49ª: "8 frascos"
   return faltas.length ? faltas.join(' ') : null
 }
 

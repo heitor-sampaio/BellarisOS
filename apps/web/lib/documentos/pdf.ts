@@ -13,7 +13,7 @@ import {
   diagramarDocumento, fontesDoDocumento, itensDeTexto, Paginador, type Contexto, type Item,
 } from './pdf/diagramacao'
 import { sha256 } from './renderizar'
-import { ROTULO_DO_EVENTO } from './situacao'
+import { rotuloDoEventoDaTrilha } from './evento-da-trilha'
 import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { urlDoAppDaRede } from '@/lib/plataforma/destino'
@@ -42,8 +42,7 @@ const IDENTIDADE: Record<string, string> = {
   CPF: 'CPF informado pelo cliente', NASCIMENTO: 'Data de nascimento informada pelo cliente',
   LEGADO: 'Assinatura colhida antes dos modelos de documento',
 }
-// Os mesmos rótulos da trilha na tela de Documentos.
-const EVENTO = ROTULO_DO_EVENTO
+// Os mesmos rótulos da trilha na tela de Documentos (`rotuloDoEventoDaTrilha`).
 
 const quando = (iso: string, tz: string) =>
   new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium', timeZone: tz }).format(new Date(iso))
@@ -105,7 +104,7 @@ export async function gerarPdfAssinado(tenantId: string, docId: string): Promise
     doc.template_version_id
       ? ler(admin.from('document_template_versions').select('version, file_path').eq('id', doc.template_version_id).maybeSingle(), 'buscar a versão do modelo')
       : Promise.resolve(null),
-    ler(admin.from('issued_document_events').select('kind, channel, created_at')
+    ler(admin.from('issued_document_events').select('kind, details, channel, created_at')
       .eq('issued_document_id', doc.id).order('created_at'), 'buscar a trilha do documento'),
   ])
   if (!assinatura) return null
@@ -196,7 +195,7 @@ export async function gerarPdfAssinado(tenantId: string, docId: string): Promise
 
   p.colocar(texto([{ texto: 'Trilha do documento', negrito: true }], { tamanho: 10.5 }))
   for (const e of (eventos ?? [])) {
-    p.colocar(texto([{ texto: `${quando(e.created_at as string, fuso)} — ${EVENTO[e.kind as string] ?? e.kind}${e.channel ? ` (${CANAL[e.channel as string] ?? e.channel})` : ''}` }], { tamanho: 8.5, cinza: true }))
+    p.colocar(texto([{ texto: `${quando(e.created_at as string, fuso)} — ${rotuloDoEventoDaTrilha(e.kind as string, e.details)}${e.channel ? ` (${CANAL[e.channel as string] ?? e.channel})` : ''}` }], { tamanho: 8.5, cinza: true }))
   }
   p.colocar([espaco(8), ...texto([{
     texto: 'Documento assinado eletronicamente (assinatura eletrônica simples, Lei nº 14.063/2020), com validade entre as partes nos '

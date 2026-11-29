@@ -45,7 +45,7 @@ export const ROTULO_DO_CANAL: Record<string, string> = {
 
 /** Cada passo da trilha (`issued_document_events.kind`) — a tela e o PDF. */
 export const ROTULO_DO_EVENTO: Record<string, string> = {
-  EMITIDO: 'Emitido', GERADO: 'Texto montado', INCOMPLETO: 'Aguardando dados do cadastro', VISUALIZADO: 'Aberto pelo cliente',
+  EMITIDO: 'Emitido', GERADO: 'Texto montado', INCOMPLETO: 'Faltam dados', VISUALIZADO: 'Aberto pelo cliente',
   LINK_GERADO: 'Link de assinatura gerado', LINK_REVOGADO: 'Link de assinatura revogado',
   LINK_ENVIADO_CONVERSA: 'Link enviado pela conversa do WhatsApp', NOTIFICADO_PORTAL: 'Pedido de assinatura no portal',
   IDENTIDADE_OK: 'Identidade conferida', IDENTIDADE_FALHOU: 'Identidade recusada',

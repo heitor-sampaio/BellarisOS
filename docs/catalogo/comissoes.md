@@ -142,8 +142,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:279-286`
 - Antes: KA-33
 
-**CV-12.** A venda do procedimento pré-pago tem comissão de venda (a da pessoa em "Quem vendeu"), sobre o vendido, que cai na proporção das unidades canceladas; a de execução das unidades usadas continua. Libera e cai como as outras vendas (só com a venda paga inteira).
-- Fonte: princípio 1
+**CV-12.** A venda do procedimento pré-pago tem comissão de venda (a da pessoa em "Quem vendeu"), sobre o vendido, que cai na proporção das unidades canceladas; a de execução das unidades usadas continua. Libera e cai como as outras vendas (só com a venda paga inteira). Pago só com crédito interno, o pré-pago também tem a comissão de venda: o crédito é forma de pagamento (CB-13), e a venda fica fora das Vendas só para o dinheiro não contar duas vezes (VE-05 de Indicadores).
+- Fonte: princípio 1; o pré-pago pago só com crédito: decisão do Claude, 29/11 (49ª simulação, Time D, D08), pela CB-13
 - Onde: `docs/regras/comissoes.md:462-467`
 - Antes: KB-08
 
@@ -236,8 +236,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:144-163`
 - Antes: KA-20
 
-**CB-03.** Na regra em percentual, a base é o preço menos o desconto comercial (sempre), menos os pontos e o voucher (se a rede escolheu "Sobre o valor pago"), menos a taxa do recebimento (se marcada), menos os insumos (se marcados). Na regra em valor fixo, só os pontos e o voucher a reduzem, na proporção; taxa, insumo e desconto não. No pacote e no plano, o desconto já está no preço da sessão e do procedimento. Com a taxa marcada, a sessão do pré-pago pago no cartão tira da parte dela a taxa daquele recebimento (CT-01, CT-02): a parte de R$ 180 no crédito 3x a 4,9% fica em R$ 171,18.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); a sessão do pré-pago: decisão do Claude, 27/11 (38ª, Decisão 1), pela própria CB-03 e pela CT-01
+**CB-03.** Na regra em percentual, a base é o preço menos o desconto comercial (sempre), menos os pontos e o voucher (se a rede escolheu "Sobre o valor pago"), menos a taxa do recebimento (se marcada), menos os insumos (se marcados). Na regra em valor fixo, só os pontos e o voucher a reduzem, na proporção; taxa, insumo e desconto não. No pacote e no plano, o desconto já está no preço da sessão e do procedimento. Com a taxa marcada, a sessão do pré-pago pago no cartão tira da parte dela a taxa daquele recebimento (CT-01, CT-02): a parte de R$ 180 no crédito 3x a 4,9% fica em R$ 171,18. Pago inteiro com pontos e voucher, com "Sobre o valor pago", a base é R$ 0 e nenhuma linha de comissão nasce.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); a sessão do pré-pago: decisão do Claude, 27/11 (38ª, Decisão 1), pela própria CB-03 e pela CT-01; a base de R$ 0: decisão do Claude, 29/11 (49ª simulação, Time C, C10), pela CB-01
 - Onde: `docs/regras/comissoes.md:586-590`
 - Antes: KB-25
 

@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { lerTodas } from '@/lib/db'
 import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
+import { valorDoResgateNaDescricao } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
 
 /**
  * As comandas do PDV (PDV1/PDV2, a revisão do Heitor de 2026-11-13). A
@@ -84,6 +85,27 @@ export async function comandasDoPdv(args: {
       for (const t of pagos) guardar(coluna === 'appointment_id' ? t.appointment_id : t.treatment_plan_id, t.paid_at)
     }
   }
+  // D3 da 49ª (PD-03): a comanda paga com o voucher e os pontos separa os dois. O lançamento guarda os dois juntos
+  // (`loyalty_discount`); a parte dos pontos é a dos resgates dos pagamentos vivos do atendimento (o do atendimento
+  // e o dos produtos levam o agendamento), com o valor que o banco grava na descrição.
+  const pontosDe = new Map<string, number>()
+  const comVoucherEPontos = [...new Set(linhas
+    .filter(l => l.origem === 'ATENDIMENTO' && l.paga && l.voucher && Number(l.fidelidade ?? 0) > 0)
+    .map(l => l.appointment_id).filter(Boolean) as string[])]
+  for (const lote of emLotes(comVoucherEPontos)) {
+    const resgates = await lerTodas<{ appointment_id: string | null; description: string | null; pagamento: unknown }>((de, ate) => admin
+      .from('loyalty_transactions')
+      .select('id, appointment_id, description, branches!inner(tenant_id), pagamento:financial_transactions!loyalty_transactions_transaction_id_fkey(estorno_de, notes)')
+      .eq('branches.tenant_id', args.tenantId).eq('kind', 'RESGATE').in('appointment_id', lote)
+      .order('id').range(de, ate), 'ler os pontos das comandas')
+    for (const r of resgates) {
+      const valor = valorDoResgateNaDescricao(r.description)
+      // O pagamento do resgate (um só, pela chave): o estornado não conta.
+      const pg = (Array.isArray(r.pagamento) ? r.pagamento[0] : r.pagamento) as { estorno_de: string | null; notes: string | null } | null | undefined
+      if (!r.appointment_id || valor == null || !pg || pg.estorno_de || pg.notes === 'Estornada') continue
+      pontosDe.set(r.appointment_id, Math.round(((pontosDe.get(r.appointment_id) ?? 0) + valor) * 100) / 100)
+    }
+  }
   return linhas.map(l => ({
     id: l.id, numero: l.numero, origem: l.origem, abertaEm: l.aberta_em, canceladaEm: l.cancelada_em, canceladaMotivo: l.cancelada_motivo,
     clienteId: l.client_id, cliente: l.cliente ?? '—', agendamentoId: l.appointment_id,
@@ -99,6 +121,7 @@ export async function comandasDoPdv(args: {
     // A1 da 19ª: e a bandeira do cartão.
     formas: (l.formas ?? []).map(f => ({ forma: f.forma, vezes: Number(f.vezes ?? 1), valor: Number(f.valor), bandeira: f.bandeira ?? null, maquininha: maquininhaDoRotulo(maquininhas, f.maquininha) })),
     desconto: Number(l.desconto ?? 0), fidelidade: Number(l.fidelidade ?? 0), voucher: l.voucher ?? null,
+    pontos: l.appointment_id ? pontosDe.get(l.appointment_id) ?? 0 : 0,
     estornoAnterior: l.estorno_anterior ? {
       quando: l.estorno_anterior.quando, valor: Number(l.estorno_anterior.valor), forma: l.estorno_anterior.forma,
       vezes: Number(l.estorno_anterior.vezes ?? 1), desconto: Number(l.estorno_anterior.desconto ?? 0),

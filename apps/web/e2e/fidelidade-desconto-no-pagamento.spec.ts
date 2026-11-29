@@ -230,4 +230,59 @@ test.describe.serial('fidelidade: pontos como desconto no pagamento', () => {
       await expect(linha.locator('[data-pago-com-fidelidade]')).toHaveText(/^Pago com pontos: R\$\s30,00$/)
     } finally { await ctx.close(); await financeiro.limpar() }
   })
+
+  // D3 da 49ª (PD-03, "à parte"): voucher e pontos no mesmo pagamento diziam "Pago com o voucher “X”: R$ 50,00",
+  // os dois juntos com o nome do voucher. Cada um com o seu valor.
+  test('PD-03: voucher e pontos no mesmo pagamento, cada um com o seu valor na linha', async ({ browser }) => {
+    await configurar({ redeem_max_pct: 100, redeem_points_value: 0.1 })
+    const c = await rede!.criarCliente('Voucher e pontos')
+    await dar(c, 500)
+    const { data: recompensa, error: eR } = await db().from('loyalty_rewards').insert({
+      tenant_id: rede!.tenantId, name: `Desconto 20 ${marca}`, type: 'DESCONTO_VALOR',
+      points_cost: 100, discount_value: 20, validity_days: 30, is_active: true,
+    }).select('id').single<{ id: string }>()
+    expect(eR, 'criar a recompensa').toBeNull()
+    const voucher = await db().rpc('resgatar_recompensa', {
+      p_tenant: rede!.tenantId, p_cliente: c, p_recompensa: recompensa!.id, p_unidade: rede!.branchId, p_ator: 'e2e',
+    })
+    expect(voucher.error, 'trocar os pontos pelo voucher').toBeNull()
+    const ap = await atendimentoConcluido(c, 100)
+    // R$ 100: o voucher tira R$ 20, 300 pontos pagam R$ 30, e R$ 50 no Pix.
+    expect((await pagarPelaFuncao(ap, {
+      metodo: 'PIX', voucher_id: voucher.data, desconto_voucher: 20, pontos: 300, desconto: 30, valor_final: 50,
+    })).error).toBeNull()
+    const t = await tx(ap)
+    expect(Number(t!.loyalty_discount), 'o lançamento guarda os dois juntos').toBe(50)
+    const financeiro = await criarMembro(`fdv${marca}`, {
+      tenant: rede!.tenantId, rotulo: 'Financeiro voucher',
+      permissoes: [{ modulo: 'financial', nivel: 'VIEW' }],
+    })
+    const ctx = await browser.newContext({ storageState: financeiro.estado })
+    try {
+      const p = await ctx.newPage()
+      await p.goto('/admin/financeiro?aba=movimentacoes')
+      await expect(p.locator(`[data-lancamento="${t!.id}"] [data-pago-com-fidelidade]`))
+        .toHaveText(`Pago com o voucher “Desconto 20 ${marca}”: R$ 20,00 · Pago com pontos: R$ 30,00`)
+    } finally { await ctx.close(); await financeiro.limpar() }
+  })
+
+  // D4 da 49ª (FC-03): o pago todo com pontos (R$ 0, sem forma) é a linha "Sem forma (pontos)" do Fechamento do
+  // dia — o `where r.amount <> 0` a descartava antes de classificar.
+  test('FC-03: o pago todo com pontos tem a linha PONTOS no Fechamento do dia', async () => {
+    await configurar({ redeem_max_pct: 100, redeem_points_value: 1 })
+    const c = await rede!.criarCliente('Fechamento com pontos')
+    await dar(c, 60)
+    const ap = await atendimentoConcluido(c, 60)
+    expect((await pagarPelaFuncao(ap, { metodo: null, pontos: 60, desconto: 60, valor_final: 0 })).error).toBeNull()
+    const agora = Date.now()
+    const { data, error } = await db().rpc('metrics_fechamento_do_dia', {
+      p_tenant: rede!.tenantId, p_branch: rede!.branchId,
+      p_from: new Date(agora - 6 * 3600_000).toISOString(), p_to: new Date(agora + 60_000).toISOString(),
+    })
+    expect(error).toBeNull()
+    const pontos = ((data ?? []) as { forma: string; entradas: number | string; lancamentos: number }[]).find(l => l.forma === 'PONTOS')
+    expect(pontos, 'a linha "Sem forma (pontos)"').toBeTruthy()
+    expect(Number(pontos!.entradas), 'nenhum dinheiro').toBe(0)
+    expect(pontos!.lancamentos).toBeGreaterThanOrEqual(1)
+  })
 })

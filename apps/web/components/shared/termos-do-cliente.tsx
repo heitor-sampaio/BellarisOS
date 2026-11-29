@@ -12,7 +12,7 @@ import { DefinirPagamento } from '@/components/shared/definir-pagamento'
 import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import {
   dispensarDocumento, montarDocumentoDeNovo, pedirAssinaturaNoPortal, gerarLinkDeAssinatura, revogarLinkDeAssinatura,
-  enviarLinkPelaConversa,
+  enviarLinkPelaConversa, substituirPelaVersaoNova,
   type LinkDeAssinatura,
 } from '@/actions/documentos'
 import { useFuso } from '@/components/shared/fuso'
@@ -47,6 +47,8 @@ export interface ItemDeTermo {
   pedePagamento?: boolean
   pagamento?:    { rotulo: string; valor: PagamentoDoPlano | null; desconto?: number } | null
   valorDoAtendimento?: number | null
+  /** D2 da 49ª: a versão mais nova do modelo, quando o documento aberto ficou na anterior. */
+  versaoNova?:   number | null
 }
 
 const ICONE: Record<TipoDeDocumento, typeof FileText> = { TERMO: FileSignature, CONTRATO: FileText, CONTRATO_PLANO: ScrollText, CONTRATO_PACOTE: ScrollText, DOCUMENTO: FileCheck }
@@ -176,6 +178,19 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
     })
   }
 
+  function substituir(item: ItemDeTermo) {
+    setErro(null); setAviso(null)
+    iniciar(async () => {
+      const r = await substituirPelaVersaoNova(item.id)
+      if (r.error) { setErro(r.error); return }
+      if (link?.id === item.id) setLink(null)
+      setAviso(item.linkAte
+        ? `Substituído pela versão ${item.versaoNova}. O link anterior não abre mais.`
+        : `Substituído pela versão ${item.versaoNova}.`)
+      router.refresh()
+    })
+  }
+
   if (!itens.length) {
     return compacto ? null : (
       <div className="card" style={{ padding: '16px 18px' }}>
@@ -254,6 +269,12 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
                   <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => enviarPelaConversa(item.id)}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                     <MessageCircle size={13} /> Enviar pela conversa
+                  </button>
+                )}
+                {aberto && item.versaoNova && (
+                  <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => substituir(item)}
+                    style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)' }}>
+                    Substituir pela versão {item.versaoNova}
                   </button>
                 )}
                 {aberto && podeDispensar && dispensando !== item.id && (

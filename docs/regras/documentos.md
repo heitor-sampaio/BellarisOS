@@ -169,10 +169,12 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     `documentos_emitir_do_plano` só emite para plano com cliente e aberto
     (rascunho, proposto, aceito). Salvar de novo acompanha o plano: o
     documento de um procedimento que saiu das sessões (ou que foi excluído) é
-    cancelado e o link revogado; o que entrou nasce; e o plano cancelado ou
-    recusado cancela os abertos (`trg_documentos_do_plano_cancelado`, "Plano
-    cancelado" / "Plano recusado") — decisão do Claude pelo princípio 3,
-    2026-11-18: o que a tela do plano mostra é o que está para assinar.
+    cancelado e o link revogado; o que entrou nasce; e o plano cancelado
+    (também o que a cliente não aceitou, PL-16) cancela os abertos
+    (`trg_documentos_do_plano_cancelado`, "Plano cancelado"; o "Plano
+    recusado" fica só nos planos recusados de antes da PL-16) — decisão do
+    Claude pelo princípio 3, 2026-11-18 (alinhada à PL-16 em 29/11, 49ª): o
+    que a tela do plano mostra é o que está para assinar.
   - A cliente os assina quando quiser — no app (também na página do plano),
     pelo link único ou no aparelho da unidade.
   - **O "Bloqueia" do documento do plano trava a SESSÃO do plano** (D4 da 25ª
@@ -323,6 +325,17 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
 - **Versão é retrato**: `documento_modelo_salvar` grava modelo + versão numa
   transação, e só abre versão nova quando o CONTEÚDO muda. Versão não se
   altera (gatilho); modelo não se apaga (desativa).
+  - **O documento aberto muda de versão por "Substituir pela versão N"** (D2
+    da 49ª; decisão do Claude, 29/11). Aparece na ficha e no atendimento só
+    no documento que espera a assinatura (A_GERAR, INCOMPLETO, PENDENTE) cujo
+    modelo, ativo, tem versão mais nova (`versaoNova`, `resumirDocumentos`).
+    Substitui quem colhe (`assertColheOsDocumentos`, como o "Gerar de novo"),
+    no documento ao alcance. Uma transação
+    (`documento_substituir_pela_versao_nova`): o velho vira SUBSTITUIDO com o
+    link revogado, e nasce outro igual (o mesmo agendamento, plano ou pacote e
+    o pagamento combinado) na versão atual, com o nome e a exigência de hoje do
+    modelo. Não grava `termo.emitido` (como `documento_substituir`). O assinado
+    não muda. Prova: `tests/documentos-substituir-pela-versao-nova.test.ts`.
 - **O módulo `documents` é o dos MODELOS; colher não pede permissão de
   documento** (o Heitor, 2026-11-16: "A permissão de gerenciar documentos
   serve para alguém poder criar/editar/excluir os modelos de documentos. É uma
@@ -787,7 +800,8 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     link se mostra UMA vez; perdeu, gera outro.
   - Antes de ver o documento o cliente confirma o CPF, ou a data de nascimento
     se o cadastro não tem CPF (sem nenhum dos dois, o link não é gerado).
-    Antes disso a página mostra só a rede e quantos documentos são ("um
+    Antes disso a página mostra só a unidade do documento (sem unidade, a
+    rede; decisão do Claude, 29/11, 49ª) e quantos documentos são ("um
     documento", "2 documentos" — o link leva todos do momento, DC3; decisão do
     Claude, 29/11, 46ª simulação): não é dado da cliente.
   - A conferência e as contas moram no banco, com o link travado

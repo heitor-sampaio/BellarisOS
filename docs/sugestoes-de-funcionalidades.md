@@ -253,3 +253,12 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 240 | A confirmação do arquivar citar o pacote e o crédito em aberto (hoje cita só os agendamentos, CL-26) | 48ª simulação, Time C (C05) |
 | 241 | O download do pacote LGPD pelo app entrar na Auditoria | 48ª simulação, Time C |
 | 242 | No agendar da equipe com menos de 24h, dizer que a cliente não vai poder mudar pelo app (AG-53; vizinha da nº 31) | 48ª simulação, Time D (D07) |
+| 243 | "Bisnaga" na lista de embalagens do produto (vizinha das nº 84 e 220) | 49ª simulação, Times C (Gessy) e E (Alzerina) |
+| 244 | CSV das Movimentações do estoque (Relatórios → Estoque; vizinha da nº 151, o CSV com as unidades vendidas por produto) | 49ª simulação, Time E (Nícia, Francina) |
+| 245 | A busca das Movimentações do Financeiro achar pelo nome da cliente | 49ª simulação, Time C (manhã) |
+| 246 | A janela de vender o pacote dizer quantos pontos ele dá (vizinha da nº 193, a da parcela) | 49ª simulação, Time C (Gessy; dois papéis) |
+| 247 | O card da oportunidade sem responsável escrever "Sem responsável" (hoje fica sem as iniciais; a OP-10 pede o "(inativo)" no filtro, não no card) | 49ª simulação, Time B (B11) |
+| 248 | A ficha dizer que o link de assinatura foi revogado pelas tentativas erradas (a DL-01 diz o que vai no link vivo; vizinha da nº 95, a do link da ficha de saúde) | 49ª simulação, Time A (A03) |
+| 249 | "Recusar" no plano proposto, separado do "Cancelar plano" (hoje o plano não aceito se cancela, PL-16; vizinha da nº 49) | 49ª simulação, Time A (A11) |
+| 250 | O Histórico do produto mostrar o valor em R$ de cada movimento (vizinha da nº 150, quem fez cada movimento) | 49ª simulação, Time E |
+| 251 | Venda, caixa e execução do dia lado a lado numa tela | 49ª simulação, Times C e D (a avaliação) |

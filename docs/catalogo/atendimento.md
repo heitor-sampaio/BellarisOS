@@ -368,8 +368,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:384-397`, `:1657`
 - Antes: AG-57, PC-30
 
-**AG-68.** Deixar de atender numa unidade (ou desmarcar o "Atende") com agendamentos em aberto ali passa antes pelo mesmo repasse do Desativar (repassar, cancelar ou deixar); a mudança vale na hora. A grade da unidade mantém a coluna de quem tem agendamento ali e não atende mais ("Não atende mais nesta unidade"), fora do agendar — também a de quem foi desativado e ficou com o agendamento (o padrão do AG-66): a coluna aparece no dia do agendamento, com ele intacto, para que alguém o repasse ou cancele.
-- Fonte: princípio 3; o desativado que ficou com o agendamento: decisão do Claude, 27/11 (40ª simulação, Time E), pelo princípio 3 (sem a coluna, o horário sumiria da tela e valeria do mesmo jeito)
+**AG-68.** Deixar de atender numa unidade (ou desmarcar o "Atende") com agendamentos em aberto ali passa antes pelo mesmo repasse do Desativar (repassar, cancelar ou deixar); a mudança vale na hora. A grade da unidade mantém a coluna de quem tem agendamento ali e não atende mais ("Não atende mais nesta unidade"), fora do agendar — também a de quem foi desativado e ficou com o agendamento (o padrão do AG-66): a coluna aparece no dia do agendamento, com ele intacto, para que alguém o repasse ou cancele. Deixado com ela, o agendamento continua dela: atendido, conta para ela na execução e na comissão, como qualquer outro.
+- Fonte: princípio 3; o desativado que ficou com o agendamento: decisão do Claude, 27/11 (40ª simulação, Time E), pelo princípio 3 (sem a coluna, o horário sumiria da tela e valeria do mesmo jeito); o agendamento deixado com quem não atende mais na unidade: decisão do Claude, 29/11 (49ª simulação, Time B, B06), pelo princípio 6
 - Onde: `docs/regras/atendimento.md:411-430`
 - Antes: AG-59, AG-60
 
@@ -1021,8 +1021,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1944`, `:2925`, `:2938`
 - Antes: ES-53, PT-05
 
-**ES-26.** O Ajuste é a contagem da prateleira: mostra o saldo nas duas unidades, conta em embalagem (padrão) ou consumo, mostra a conta antes de aplicar e pede "Confirmo que contei na prateleira". A sobra entra no lote que a pessoa escolher ("Um lote novo, sem número" por padrão), ao custo dele; a falta sai do lote escolhido ("O que vence primeiro" por padrão), ao custo dele, e entra em "Perdas no período" como "Inventário". A contagem que muda o saldo em mais de 50% avisa forte, sem recusar. A unidade de consumo se escolhe no próprio Ajuste; a entrada, a transferência, o saldo, o mínimo e os lotes seguem em embalagens (ES-17). Tudo isto vale para todo Ajuste, também a "Correção de cadastro" (ES-15): o mesmo "Confirmo que contei na prateleira" e o mesmo lote padrão.
-- Fonte: princípio 3; onde a unidade de consumo se digita: decisão do Claude, 27/11 (37ª, Decisão C2), pela ES-17; o lote da sobra e o padrão: decisão do Claude, 28/11 (42ª, Decisão E-2); o mesmo na Correção de cadastro: decisão do Claude, 29/11 (46ª simulação, Time A, A06)
+**ES-26.** O Ajuste é a contagem da prateleira: mostra o saldo nas duas unidades, conta em embalagem (padrão) ou consumo, mostra a conta antes de aplicar e pede "Confirmo que contei na prateleira". A sobra entra no lote que a pessoa escolher ("Um lote novo, sem número" por padrão), ao custo dele; a falta sai do lote escolhido ("O que vence primeiro" por padrão), ao custo dele, e entra em "Perdas no período" como "Inventário". A contagem que muda o saldo em mais de 50% avisa forte, sem recusar. A unidade de consumo se escolhe no próprio Ajuste; a entrada, a transferência, o saldo, o mínimo e os lotes seguem em embalagens (ES-17). Tudo isto vale para todo Ajuste, também a "Correção de cadastro" (ES-15): o mesmo "Confirmo que contei na prateleira" e o mesmo lote padrão. A sobra no lote novo, sem número, entra ao último custo (ES-18).
+- Fonte: princípio 3; onde a unidade de consumo se digita: decisão do Claude, 27/11 (37ª, Decisão C2), pela ES-17; o lote da sobra e o padrão: decisão do Claude, 28/11 (42ª, Decisão E-2); o mesmo na Correção de cadastro: decisão do Claude, 29/11 (46ª simulação, Time A, A06); o custo da sobra no lote novo: decisão do Claude, 29/11 (49ª simulação, Time E), pela ES-18
 - Onde: `docs/regras/atendimento.md:2615`, `:2650`, `:2663`, `:2721`, `:2727`
 - Antes: ES-54, ES-55, ES-56
 
@@ -1031,8 +1031,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:2769`, `:2849-2864`, `:2884-2917`
 - Antes: ES-58, ES-59, ES-61; antes de 27/11: o Histórico dizia "Brinde da fidelidade — Entrega de recompensa", sem a cliente
 
-**ES-28.** O estorno de uma venda de produto pergunta se o produto voltou: se voltou, volta ao saldo e aos mesmos lotes como "Devolução de venda"; se não, o estoque fica e a venda vira perda "Venda estornada". Nenhum dos dois entra no giro.
-- Fonte: a pergunta "houve devolução?" é decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); a venda estornada sem devolução virar perda "Venda estornada" é decisão do Claude, pelos princípios
+**ES-28.** O estorno de uma venda de produto pergunta se o produto voltou: se voltou, volta ao saldo e aos mesmos lotes como "Devolução de venda"; se não, o estoque fica e a venda vira perda "Venda estornada". Nenhum dos dois entra no giro. A devolução de parte da venda também volta aos lotes de onde saiu, ao custo deles, mesmo ao lote que já zerou.
+- Fonte: a pergunta "houve devolução?" é decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); a venda estornada sem devolução virar perda "Venda estornada" é decisão do Claude, pelos princípios; a devolução de parte, ao lote zerado: decisão do Claude, 29/11 (49ª simulação, Time E, E05), por esta regra ("aos mesmos lotes")
 - Onde: `docs/regras/atendimento.md:2874`; `docs/regras/indicadores.md:455-458`
 - Antes: ES-62
 

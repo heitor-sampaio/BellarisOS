@@ -46,7 +46,8 @@ import { notifyClient } from '@/lib/notifications/notify'
 import { documentoParaExibir, resumirDocumentos, type ResumoDeDocumento } from '@/lib/documentos/leitura'
 import { vezesNoCartao, maquininhaDoPagamento } from '@/lib/checkout/pagamento'
 import { recusaDasVezesDaRede } from '@/lib/financeiro/vezes-da-rede'
-import { ROTULO_DO_EVENTO, ROTULO_DO_CANAL } from '@/lib/documentos/situacao'
+import { ROTULO_DO_CANAL } from '@/lib/documentos/situacao'
+import { rotuloDoEventoDaTrilha } from '@/lib/documentos/evento-da-trilha'
 import { precosDoPlano, descontoDoPlano } from '@/lib/checkout/desconto-do-plano'
 import { EntradaDoDesconto, descontoEmReais, recusaDoDesconto } from '@/lib/vendas/desconto'
 import { recusaDaEntradaDoPagamento } from '@/lib/checkout/lancamentos'
@@ -658,6 +659,34 @@ export async function montarDocumentoDeNovo(id: string): Promise<Resultado & { f
   }
 }
 
+/**
+ * D2 da 49ª (DA-07: "quem a quer no documento pendente o substitui"): o
+ * documento que espera a assinatura passa para a versão atual do modelo. O de
+ * antes fica SUBSTITUIDO, com o link revogado, e o novo nasce na versão nova,
+ * com o mesmo pagamento combinado (`documento_substituir_pela_versao_nova`).
+ * É um jeito de colher, como montar de novo: quem colhe substitui (decisão do
+ * Claude, 29/11, pela regra de 16/11 — colher não pede o módulo).
+ */
+export async function substituirPelaVersaoNova(id: string): Promise<Resultado & { novoId?: string }> {
+  try {
+    const ctx = await getTenantContext()
+    assertColheOsDocumentos(ctx)
+    const doc = await documentoAoAlcance(ctx, id)
+    if (!doc) return { error: 'Documento não encontrado.' }
+    const admin = createAdminClient()
+    const novoId = await gravar(admin.rpc('documento_substituir_pela_versao_nova', {
+      p_doc: doc.id, p_tenant: ctx.tenantId!, p_ator: ctx.internalUserId ?? null,
+    }), 'substituir o documento pela versão nova') as unknown as string
+    // A substituição já valeu: se a montagem falhar aqui, a próxima tela monta o novo (toda tela chama garantirRenderizado).
+    await garantirRenderizado(ctx.tenantId!, novoId).catch(() => null)
+    revalidatePath('/admin/clients/[id]', 'page')
+    revalidatePath('/[slug]/clients/[id]', 'page')
+    return { novoId }
+  } catch (e) {
+    return { error: mensagemDoErro(e) }
+  }
+}
+
 // ─── A trilha de um documento (a tela de Documentos) ─────────────────────────
 
 export interface TrilhaDoDocumento {
@@ -682,7 +711,7 @@ export async function trilhaDoDocumento(id: string): Promise<{ trilha?: TrilhaDo
     const admin = createAdminClient()
     const [linha, eventos, assinaturas] = await Promise.all([
       ler(admin.from('issued_documents').select('title, verification_code').eq('id', doc.id).single(), 'buscar o documento'),
-      ler(admin.from('issued_document_events').select('kind, actor_user_id, actor_is_client, created_at')
+      ler(admin.from('issued_document_events').select('kind, details, actor_user_id, actor_is_client, created_at')
         .eq('issued_document_id', doc.id).order('created_at').order('id').limit(200), 'buscar a trilha do documento'),
       ler(admin.from('document_signatures').select('signer_name, channel, identity_method, signed_at')
         .eq('issued_document_id', doc.id).order('signed_at', { ascending: false }).limit(1), 'buscar a assinatura'),
@@ -703,7 +732,8 @@ export async function trilhaDoDocumento(id: string): Promise<{ trilha?: TrilhaDo
         codigo: (linha!.verification_code as string | null) ?? null,
         eventos: (eventos ?? []).map(e => ({
           quando: e.created_at as string,
-          rotulo: ROTULO_DO_EVENTO[e.kind as string] ?? (e.kind as string),
+          // A4 da 49ª (DD-02): o passo "faltam dados" diz o que faltava.
+          rotulo: rotuloDoEventoDaTrilha(e.kind as string, e.details),
           quem:   e.actor_is_client ? 'Cliente' : e.actor_user_id ? nomes.get(e.actor_user_id as string) ?? null : null,
         })),
         assinatura: a ? {

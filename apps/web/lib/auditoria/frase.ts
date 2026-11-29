@@ -322,6 +322,11 @@ function nomeDoRegistro(r: RegistroDaAuditoria, nomes: NomesDaAuditoria): string
   if (r.tabela === 'comanda_itens' && r.registro_id) return nomes.itensDaComanda?.[r.registro_id] ?? null
   // A35 da 20ª: a importação pelo arquivo, lido agora.
   if (r.tabela === 'importacoes' && r.registro_id) return nomes.importacoes?.[r.registro_id]?.arquivo || null
+  // A1 da 49ª (AD-13): o link de assinatura pelo documento dele, lido agora.
+  if (r.tabela === 'document_sign_links' && r.registro_id) {
+    const titulo = nomes.documentosDosLinks?.[r.registro_id]?.titulo
+    return titulo ? `do documento ${titulo}` : null
+  }
   if (r.tabela === 'role_permissions') {
     const m = texto(r.depois.module) ?? texto(r.antes.module)
     return m ? `de ${MODULO[m] ?? m}` : null
@@ -1160,6 +1165,11 @@ function fraseDaSituacao(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, client
     const antes = LIGADA(texto(r.antes.status))
     const depois = LIGADA(texto(r.depois.status))
     if ('status' in r.depois && antes !== depois) return `${depois ? 'Ligou' : 'Desligou'} a automação${nome ? ` ${nome}` : ''}${resto('status')}`
+  }
+  // A1 da 49ª (AD-13): revogar é o fato do link ("Editou o link de assinatura (revogação)"). O
+  // gatilho não guarda o valor (é credencial), e a revogação nunca se desfaz: mudou, revogou.
+  if (r.tabela === 'document_sign_links' && r.colunas.includes('revoked_at')) {
+    return `Revogou o link de assinatura${nome ? ` ${nome}` : ''}${cliente ? ` — ${cliente}` : ''}${resto('revoked_at')}`
   }
   if (r.tabela === 'loyalty_configs' && r.colunas.includes('enabled') && typeof r.depois.enabled === 'boolean'
     && r.antes.enabled !== r.depois.enabled) {
@@ -2132,6 +2142,22 @@ function fraseDaContaAPagarCancelada(linhas: readonly RegistroDaAuditoria[], nom
   return `Cancelou a conta a pagar${qual ? ` ${qual}` : ''}${lido.valor != null ? ` (${brl(lido.valor)})` : ''}${motivo ? ` (motivo: ${motivo})` : ''}${clienteDaGravacao(linhas, nomes, l)}`
 }
 
+/**
+ * D8 da 49ª simulação (plataforma:AD-13, AD-08; documentos:DQ-01): trocar o
+ * contrato ativo (`documento_contrato_de_plano_ativar`) desliga o atual e liga o
+ * escolhido na mesma gravação — "Editou 2 modelos de documento" não dizia
+ * quais nem o quê. O nome é o que o gatilho guardou (`name`).
+ */
+function fraseDaTrocaDoContratoAtivo(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  if (linhas.length !== 2 || !linhas.every(l => l.tabela === 'document_templates' && l.operacao === 'editou'
+    && l.colunas.includes('is_active') && typeof l.depois.is_active === 'boolean' && l.antes.is_active !== l.depois.is_active)) return null
+  const entrou = linhas.find(l => l.depois.is_active === true)
+  const saiu = linhas.find(l => l.depois.is_active === false)
+  if (!entrou || !saiu) return null
+  const nome = (l: RegistroDaAuditoria) => nomeDoRegistro(l, nomes) ?? 'o modelo'
+  return `Trocou o contrato ativo de ${nome(saiu)} para ${nome(entrou)}`
+}
+
 export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string {
   // R49 e R50 (o Heitor, 28/11): a bandeira informada depois e a conta a pagar cancelada.
   const daBandeira = fraseDaBandeiraInformada(linhas, nomes)
@@ -2299,6 +2325,8 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   // A9 da 33ª: a autorização do suporte trocada ("Criou 1 e editou 1 liberações do suporte" não dizia de quem).
   const trocaDoSuporte = fraseDaTrocaDaAutorizacao(linhas, nomes)
   if (trocaDoSuporte) return trocaDoSuporte
+  const contratoAtivo = fraseDaTrocaDoContratoAtivo(linhas, nomes)
+  if (contratoAtivo) return contratoAtivo
   if (linhas.every(l => l.tabela === tabela && ORDEM_DAS_OPERACOES.includes(l.operacao))) {
     const clientes = [...new Set(linhas.map(l => l.client_id))]
     const cliente = clientes.length === 1 && clientes[0] ? nomes.clientes[clientes[0]] ?? null : null
@@ -2403,6 +2431,12 @@ function ehDaFicha(l: RegistroDaAuditoria): boolean {
  */
 function naUnidadeDoAgendamento(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): RegistroDaAuditoria[] {
   return linhas.map(l => {
+    // A1 da 49ª (AD-13, AD-25): o link de assinatura gravado sem unidade nem cliente (antes da
+    // migration 20261228100002) leva os do documento dele, lidos agora.
+    if (l.tabela === 'document_sign_links' && l.registro_id && (!l.branch_id || !l.client_id)) {
+      const doc = nomes.documentosDosLinks?.[l.registro_id]
+      return doc ? { ...l, branch_id: l.branch_id ?? doc.unidade, client_id: l.client_id ?? doc.cliente } : l
+    }
     if (l.tabela !== 'package_sessions' || l.operacao !== 'editou' || !l.colunas.includes('appointment_id')) return l
     const agendamento = texto(l.depois.appointment_id) ?? texto(l.antes.appointment_id)
     const unidade = agendamento ? nomes.unidadesDosAgendamentos?.[agendamento] : undefined

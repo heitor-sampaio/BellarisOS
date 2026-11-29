@@ -159,6 +159,24 @@ test('A15: o texto colado com {{paciente.nome}} vira a variável da cliente; sem
   })
 })
 
+// D1 da 49ª simulação (DV-07): DIGITADA, a variável virava o chip com as chaves
+// em volta ("Eu, {{Nome da cliente}}, …"); a colagem, acima, já trocava tudo.
+test('D1 da 49ª: a variável digitada vira o chip, sem sobrar "{{" nem "}}"', async ({ browser }) => {
+  await como(browser, dona, async p => {
+    await p.goto('/admin/settings?tab=documentos')
+    await p.getByRole('button', { name: 'Novo termo' }).click()
+    await corpo(p).click()
+    await p.keyboard.press('Control+A')
+    await p.keyboard.press('Delete')
+    await p.keyboard.type('Eu, {{cliente.nome}}, CPF {{ cliente.cpf }}, autorizo.')
+    await expect(corpo(p).locator('[data-variavel="cliente.nome"]')).toHaveCount(1)
+    await expect(corpo(p).locator('[data-variavel="cliente.cpf"]')).toHaveCount(1)
+    await expect(corpo(p)).not.toContainText('{{')
+    await expect(corpo(p)).not.toContainText('}}')
+    await expect(corpo(p)).toContainText(', autorizo.')
+  })
+})
+
 test('A16: o editor abre o item numerado sem o número digitado, e sem o item vazio', async ({ browser }) => {
   const titulo = nome('Termo numerado')
   await salvarModelo({

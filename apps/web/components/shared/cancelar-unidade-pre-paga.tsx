@@ -7,7 +7,7 @@ import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 import { formatBRL } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { previaDoCancelamentoDaUnidade, cancelarUnidadePrePaga } from '@/actions/pre-pago'
-import type { PreviaDoCancelamentoDaUnidade } from '@/lib/pre-pago/cancelamento'
+import { vendaPassaAValerEmTexto, type PreviaDoCancelamentoDaUnidade } from '@/lib/pre-pago/cancelamento'
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { Dica } from '@/components/shared/dica'
 import {
@@ -101,7 +101,7 @@ export function CancelarUnidadePrePaga({ unidadeId, onFechar, onCancelada }: {
                 <span style={valor}>{formatBRL(previa.precoUnidade)}</span>
               </div>
               <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>
-                A venda ({formatBRL(previa.vendido)}, com o desconto) passa a valer {formatBRL(previa.valorNovo)}.
+                {vendaPassaAValerEmTexto(previa)}
               </p>
               <div style={linha}><span>Pago</span><span style={valor}>{formatBRL(previa.pago)}</span></div>
               {previa.aReceber > 0 && (

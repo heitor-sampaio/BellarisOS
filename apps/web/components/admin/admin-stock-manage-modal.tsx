@@ -8,8 +8,9 @@ import {
 } from 'lucide-react'
 import {
   adminAddStock, adminTransferStock, adminAdjustStock, adminUpdateMinStock, registrarPerda,
-  getProductMovements, desfazerEntradaDeEstoque, desfazerAjusteDeEstoque, desfazerPerdaDeEstoque, type MovimentoDeEstoque,
+  getProductMovements, desfazerEntradaDeEstoque, desfazerAjusteDeEstoque, desfazerPerdaDeEstoque, custoDoAjuste, type MovimentoDeEstoque,
 } from '@/actions/stock'
+import { contaDoAjuste, deltaNoMovimento } from '@/lib/estoque/custo-do-ajuste'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { validadeNaTela, loteVencido } from '@/lib/estoque/validade'
 import { textoDasPartes } from '@/lib/estoque/lotes-do-movimento'
@@ -502,6 +503,24 @@ function AjusteForm({ product, allBranches, defaultBranchId, sugerida, onClose, 
   // na outra unidade — −98% passava só com a caixa genérica.
   const variacaoPct = delta !== null && currentStock !== null && currentStock > 0 ? Math.abs(delta) / currentStock * 100 : null
   const variacaoGrande = variacaoPct !== null && variacaoPct > 50 && parsedNew !== null
+  // A2 da 49ª (ES-26, princípio 3): o custo que o ajuste vai usar, antes de aplicar — do banco, pela mesma conta
+  // que o ajuste grava (a sobra: o lote escolhido ou o último custo; a falta: os lotes de onde sai).
+  const deltaMov = branchId && delta !== null && delta !== 0 ? deltaNoMovimento({ delta, rende, emConsumo: contaEmConsumo }) : null
+  const chaveDoCusto = deltaMov !== null ? `${branchId}|${deltaMov}|${loteDoAjuste}` : null
+  const [custoLido, setCustoLido] = useState<{ chave: string; valor: number | null } | null>(null)
+  useEffect(() => {
+    if (!chaveDoCusto || deltaMov === null) return
+    let vivo = true
+    const espera = setTimeout(() => {
+      custoDoAjuste(product.id, branchId, deltaMov, loteDoAjuste || null)
+        .then(r => { if (vivo) setCustoLido({ chave: chaveDoCusto, valor: r.custo ?? null }) })
+        .catch(() => { if (vivo) setCustoLido({ chave: chaveDoCusto, valor: null }) })
+    }, 250)
+    return () => { vivo = false; clearTimeout(espera) }
+  }, [chaveDoCusto, product.id, branchId, deltaMov, loteDoAjuste])
+  const contaDoCusto = delta !== null && custoLido && custoLido.chave === chaveDoCusto
+    ? contaDoAjuste({ delta, custoPorConsumo: custoLido.valor, rende, emConsumo: contaEmConsumo, unidade: unidadeDaContagem })
+    : null
   const naOutraUnidade = rende && parsedNew !== null
     ? (contaEmConsumo ? `${fmtQ(parsedNew)} ${product.consumptionUnit} são ${fmtQ(parsedNew / rende, 4)} ${pl(product.unit, parsedNew / rende)}`
                       : `${fmtQ(parsedNew, 4)} ${pl(product.unit, parsedNew)} são ${fmtQ(parsedNew * rende)} ${product.consumptionUnit}`)
@@ -593,6 +612,11 @@ function AjusteForm({ product, allBranches, defaultBranchId, sugerida, onClose, 
                 {delta > 0 ? '+' : ''}{fmtQ(delta, 4)}
                 <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-faint)', marginLeft: 4 }}>{unidadeDaContagem}</span>
               </p>
+              {contaDoCusto && (
+                <p data-custo-do-ajuste style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  {contaDoCusto}
+                </p>
+              )}
             </div>
           )}
         </div>

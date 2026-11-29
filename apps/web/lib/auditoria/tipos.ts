@@ -141,6 +141,12 @@ export interface NomesDaAuditoria {
    */
   unidadesDosClinicos?: Record<string, string>
   /**
+   * A1 da 49ª (AD-13, AD-25): o documento de cada link de assinatura (o id do
+   * link → o título, a cliente e a unidade do documento), lido agora — o link
+   * não guarda valor nenhum, e a linha dizia "Criou o link de assinatura", "Da rede".
+   */
+  documentosDosLinks?: Record<string, { titulo: string | null; cliente: string | null; unidade: string | null }>
+  /**
    * D12 da 35ª (AD-08, AD-13): a unidade do agendamento que a sessão do pacote
    * ligou ou desligou (o id do agendamento → o id da unidade), lida agora — a
    * linha da sessão leva a do pacote (a da venda), e o fato é o agendamento.

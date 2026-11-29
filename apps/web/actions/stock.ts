@@ -1255,6 +1255,36 @@ export async function corrigirCustoDoLote(loteId: string, custoPorEmbalagem: num
 }
 
 /**
+ * O custo que o Ajuste vai usar, antes de aplicar (A2 da 49ª; ES-26, "mostra a
+ * conta antes de aplicar"): a sobra, ao custo do lote escolhido (o novo, ao
+ * último custo); a falta, ao dos lotes de onde sai. A conta é do banco
+ * (`estoque_custo_do_ajuste`, pelas mesmas funções que o ajuste grava); o
+ * `delta` vem na unidade do MOVIMENTO (a de consumo, quando o produto tem). Pede
+ * o que o Ajuste pede: o Estoque em Gerenciar e a unidade ao alcance. Nada se
+ * grava. `custo` nulo = sem custo para dizer.
+ */
+export async function custoDoAjuste(produtoId: string, unidadeId: string, delta: number, loteId?: string | null): Promise<{ error?: string; custo?: number | null }> {
+  try {
+    const ctx = await getTenantContext()
+    assertPermission(ctx, 'stock', 'MANAGE')
+    const uuid = /^[0-9a-f-]{36}$/i
+    if (typeof produtoId !== 'string' || !uuid.test(produtoId) || typeof unidadeId !== 'string' || !uuid.test(unidadeId)) return { error: 'Produto não encontrado.' }
+    if (!alcancaUnidade(ctx, unidadeId)) return { error: 'Produto não encontrado.' }
+    const variacao = Number(delta)
+    if (!Number.isFinite(variacao) || variacao === 0) return { custo: null }
+    const lote = typeof loteId === 'string' && uuid.test(loteId) ? loteId : null
+    const { data, error } = await createAdminClient().rpc('estoque_custo_do_ajuste', {
+      p_tenant: ctx.tenantId!, p_produto: produtoId, p_unidade: unidadeId, p_delta: variacao, p_lote: lote,
+    })
+    if (error) throw new Error(`Não consegui calcular o custo do ajuste: ${error.message}`)
+    return { custo: data == null ? null : Number(data) }
+  } catch (e) {
+    if ((e as { digest?: string })?.digest) throw e
+    return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
  * "Desfazer ajuste" (D5 da 11ª simulação): o ajuste de inventário lançado
  * errado — a Gisele contou em gramas querendo refis, e −14.745 g viraram perda
  * de R$ 567,79 que não aconteceu. Enquanto nada saiu do lote dele depois, o

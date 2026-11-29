@@ -2508,6 +2508,10 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   (`pdv_comandas`) dizia "Crédito na rede"; é "Crédito interno" (migration
   `20261221300001`), e a trava de `tests/vocabulario-no-texto.test.ts` lê
   também o SQL.
+  **E a venda de um produto diz a quantidade** (A3 da 49ª; PR-04, VE-07; decisão do Claude, 29/11): a
+  descrição se grava só no kit, e a lista do PDV mostrava a venda de 2 Sérum só como "Sérum hidratante";
+  é "2× Sérum hidratante", como o pré-pago ("3× Limpeza") e o kit (migration `20261228200002`). Prova:
+  `tests/pdv-venda-de-produto-com-a-quantidade.test.ts`.
 - **O "Estorno" da devolução de parte da venda diz para onde volta** (CI-04,
   A7 da 41ª): paga com crédito interno, "volta ao crédito interno dela, a
   forma em que ela pagou"; numa forma, o nome dela ("… (Pix)"); em várias, as
@@ -3338,6 +3342,11 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   - **"Sem forma (pontos)" só para o que os pontos pagaram** (A35): no
     Fechamento do dia, a receita sem forma com `loyalty_discount` é `PONTOS`;
     todo o resto sem forma (a compra de estoque) é "Sem forma de pagamento".
+    **E o pago todo com pontos ou voucher (R$ 0) tem a linha** (D4 da 49ª; FC-03): o `where r.amount <> 0`
+    de `metrics_fechamento_do_dia` descartava o lançamento de R$ 0 antes de classificar, e a linha nunca
+    nascia. Passa só o R$ 0 sem forma, com pontos ou voucher e que não é estorno (migration
+    `20261228200001`); nenhum outro R$ 0 entra, e o desfeito sai como antes. Prova:
+    `tests/fechamento-pago-todo-com-pontos.test.ts`.
   - Prova: `e2e/financeiro-credito-em-vezes.spec.ts`, `tests/financeiro-formas.test.ts`.
 - **A página do plano proposto tem o aceite para quem recebe** (A44 da 5ª
   simulação; desde a fase 3 do PDV, "Aceitar plano" — o "Fechar checkout"

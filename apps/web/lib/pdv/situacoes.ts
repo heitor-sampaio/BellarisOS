@@ -69,6 +69,11 @@ export interface ComandaDoPdv {
   desconto:         number
   /** A1 da 17ª: o desconto da fidelidade (o voucher ou os pontos) da comanda do atendimento paga. */
   fidelidade:       number
+  /**
+   * D3 da 49ª (PD-03): a parte de `fidelidade` que os PONTOS pagaram (o resgate do pagamento); com voucher, o
+   * resto é dele. Sem voucher, tudo é dos pontos.
+   */
+  pontos?:          number
   /** A1 da 17ª: o nome do voucher usado nela, quando foi um voucher. */
   voucher:          string | null
   /**
@@ -239,9 +244,13 @@ export function descontosDaComanda(c: ComandaDoPdv): { chave: 'desconto' | 'vouc
   if (!c.paga) return []
   const linhas: { chave: 'desconto' | 'voucher' | 'pontos'; rotulo: string; valor: number }[] = []
   if (c.desconto > 0) linhas.push({ chave: 'desconto', rotulo: 'Desconto', valor: c.desconto })
-  if (c.fidelidade > 0) linhas.push(c.voucher
-    ? { chave: 'voucher', rotulo: `Voucher “${c.voucher}”`, valor: c.fidelidade }
-    : { chave: 'pontos', rotulo: 'Pontos', valor: c.fidelidade })
+  if (!(c.fidelidade > 0)) return linhas
+  if (!c.voucher) return [...linhas, { chave: 'pontos', rotulo: 'Pontos', valor: c.fidelidade }]
+  // D3 da 49ª (PD-03): o voucher e os pontos do mesmo pagamento, cada um com o seu valor.
+  const pontos = Math.round((c.pontos ?? 0) * 100) / 100
+  if (!(pontos > 0) || pontos >= c.fidelidade) return [...linhas, { chave: 'voucher', rotulo: `Voucher “${c.voucher}”`, valor: c.fidelidade }]
+  linhas.push({ chave: 'voucher', rotulo: `Voucher “${c.voucher}”`, valor: Math.round((c.fidelidade - pontos) * 100) / 100 })
+  linhas.push({ chave: 'pontos', rotulo: 'Pontos', valor: pontos })
   return linhas
 }
 
@@ -377,10 +386,10 @@ export const TEXTO_PONTOS_SO_A_VISTA = 'Os pontos e o voucher se usam no pagamen
  * R$ 0,00 (Sem forma de pagamento)", e o lançamento, "Pago com o voucher “…”: R$ 150,00". O mesmo texto do
  * lançamento (`textoDoPagoSemDinheiro`). Nulo com dinheiro junto ou com algo em aberto.
  */
-export function pagoSoComFidelidadeEmTexto(c: Pick<ComandaDoPdv, 'paga' | 'recebido' | 'formas' | 'fidelidade' | 'voucher' | 'emAberto'>): string | null {
+export function pagoSoComFidelidadeEmTexto(c: Pick<ComandaDoPdv, 'paga' | 'recebido' | 'formas' | 'fidelidade' | 'voucher' | 'emAberto' | 'pontos'>): string | null {
   if (!c.paga || (c.recebido ?? 0) > 0 || c.emAberto > 0 || !(c.fidelidade > 0)) return null
   if (c.formas.some(f => f.forma && Number(f.valor) > 0)) return null
-  return textoDoPagoSemDinheiro(c.fidelidade, c.voucher)
+  return textoDoPagoSemDinheiro(c.fidelidade, c.voucher, c.pontos)
 }
 
 /**
@@ -461,7 +470,10 @@ export function produtosEstornadosEmTexto(itens: readonly ProdutoNaComanda[], ho
  */
 export function voucherDoProdutoEstornadoEmTexto(c: ComandaDoPdv, itens: readonly ProdutoNaComanda[]): string | null {
   if (!c.paga || !c.voucher || !(c.fidelidade > 0) || !itens.some(i => i.estornadoEm)) return null
-  return `O voucher “${c.voucher}” segue usado na parte do atendimento (${brl(c.fidelidade)}). A parte dele no produto estornado saiu com o estorno.`
+  // D3 da 49ª (PD-03): com pontos no mesmo pagamento, o valor do voucher é o dele, sem os pontos.
+  const pontos = c.pontos ?? 0
+  const doVoucher = pontos > 0 && pontos < c.fidelidade ? Math.round((c.fidelidade - pontos) * 100) / 100 : c.fidelidade
+  return `O voucher “${c.voucher}” segue usado na parte do atendimento (${brl(doVoucher)}). A parte dele no produto estornado saiu com o estorno.`
 }
 
 /** Um pagamento da comanda, como a tela o mostra (A1 da 18ª). */

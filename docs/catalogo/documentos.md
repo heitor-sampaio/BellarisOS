@@ -173,8 +173,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:52-53`
 - Antes: KA-08
 
-**DE-09.** Enquanto o plano está aberto (rascunho, proposto ou aceito), salvar de novo atualiza os documentos: o de um procedimento que saiu das sessões, ou que foi excluído, é cancelado e o link dele revogado; o de um procedimento que entrou é emitido. Quando o plano é cancelado ou recusado, os documentos abertos são cancelados ("Plano cancelado" / "Plano recusado").
-- Fonte: decisão do Claude (pelo princípio 3, 2026-11-18)
+**DE-09.** Enquanto o plano está aberto (rascunho, proposto ou aceito), salvar de novo atualiza os documentos: o de um procedimento que saiu das sessões, ou que foi excluído, é cancelado e o link dele revogado; o de um procedimento que entrou é emitido. Quando o plano é cancelado (também o que a cliente não aceitou, PL-16 do Atendimento), os documentos abertos são cancelados ("Plano cancelado"; o "Plano recusado" fica só nos planos recusados de antes da PL-16).
+- Fonte: decisão do Claude (pelo princípio 3, 2026-11-18); o plano não aceito, que se cancela e diz "Plano cancelado": decisão do Claude, 29/11 (49ª simulação, Time A, A11), pela PL-16
 - Onde: `docs/regras/documentos.md:148-154`
 - Antes: KA-17
 
@@ -225,8 +225,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:505-511`, `:612-617`, `:743-746`; `docs/regras/crm-inbox.md:573`
 - Antes: KB-33, KC-21
 
-**DD-03.** Salvar o cadastro da cliente (na ficha, no app ou pelo Copilot) monta de novo, na hora, os documentos dela em "faltam dados": completado o que faltava, eles ficam prontos para assinar. Se a montagem falhar, o cadastro fica salvo assim mesmo.
-- Fonte: princípio 3
+**DD-03.** Salvar o cadastro da cliente (na ficha, no app ou pelo Copilot) monta de novo, na hora, os documentos dela em "faltam dados": completado o que faltava, eles ficam prontos para assinar. Se a montagem falhar, o cadastro fica salvo assim mesmo. A montagem fica na versão do modelo com que o documento nasceu (DA-07) e traz os dados de agora (o cadastro, a unidade, o registro de quem atende). O documento pronto para assinar e o assinado não se montam de novo ao salvar o cadastro.
+- Fonte: princípio 3; a versão e os dados da remontagem, e o pronto e o assinado que não se remontam: decisão do Claude, 29/11 (49ª simulação, Time A, A10), pela DA-07
 - Onde: `docs/regras/documentos.md:689-694`
 - Antes: KB-32
 
@@ -361,8 +361,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:412`, `:625-634`; `docs/revisao.md:467-469`, `:1941`, `:1958`, `:2053`
 - Antes: KB-23, KC-24
 
-**DL-02.** O link abre sem login, vale 7 dias e uma vez só, e aparece uma vez só (o sistema não o guarda): perdeu, gera outro. Antes de ver o documento, a cliente confirma o CPF ou, sem CPF no cadastro, a data de nascimento; sem nenhum dos dois, o link não é gerado. Até confirmar, a página mostra só a rede e quantos documentos o link leva ("um documento", "2 documentos": DL-01), sem nenhum dado da cliente. Cinco erros revogam o link; vinte erros numa hora param o aparelho. Assinar confere a identidade de novo.
-- Fonte: decisão do Claude ("Mantém: … a segurança do link"); quantos documentos antes do CPF, com o link de vários (DL-01): decisão do Claude, 29/11 (46ª simulação, Time E, E10)
+**DL-02.** O link abre sem login, vale 7 dias e uma vez só, e aparece uma vez só (o sistema não o guarda): perdeu, gera outro. Antes de ver o documento, a cliente confirma o CPF ou, sem CPF no cadastro, a data de nascimento; sem nenhum dos dois, o link não é gerado. Até confirmar, a página mostra só a unidade do documento (sem unidade, a rede) e quantos documentos o link leva ("um documento", "2 documentos": DL-01), sem nenhum dado da cliente. Cinco erros revogam o link; vinte erros numa hora param o aparelho. Assinar confere a identidade de novo.
+- Fonte: decisão do Claude ("Mantém: … a segurança do link"); quantos documentos antes do CPF, com o link de vários (DL-01): decisão do Claude, 29/11 (46ª simulação, Time E, E10); a unidade do documento, e não "a rede", na página antes de confirmar: decisão do Claude, 29/11 (49ª simulação, Time A), pelo que o sistema faz (`documento_link_espiar`): quem pede a assinatura é a unidade, e o nome dela não é dado da cliente
 - Onde: `docs/regras/documentos.md:625-626`, `:635-646`, `:832`; `docs/revisao.md:795`, `:1812`, `:2055`; `CLAUDE.md:441`
 - Antes: KB-24, KC-32
 
@@ -521,6 +521,8 @@ O texto de `docs/regras/` (ou da própria revisão), e onde se viu também o có
 - PA-09 de Vendas e financeiro (KC-30): `docs/regras/vendas-financeiro.md:313` diz, do contrato de pacote que pede dado que falta no cadastro, "Só avisa: a venda segue (princípio 2)", e a PA-09 daquele catálogo repete ("é só um aviso, e a venda segue"); pela regra do contrato antes do dinheiro (PA-08; `docs/regras/documentos.md:79-82`: "Aberto (a assinar, faltam dados): a venda … NÃO grava nada"), com o contrato em "faltam dados" a venda não grava (a não ser dispensado).
 - DA-06 (pergunta removida: KB-05): o rascunho perguntava o que quer dizer o "**doc-02:** fica." (`DEVLOG.md:14605`). É a resposta do Heitor, em 02/11, à revisão das 113 decisões das frentes, e o doc-02 é o "Confirmar assinatura" (`DEVLOG.md:14615`): "fica" = a decisão do Claude fica, e o "Confirmar assinatura" continua fora (J-62). Não é pergunta.
 - DA-13 (CÓDIGO, o D1 da 29ª): a tela do documento assinado monta o nome do assinante do nome de hoje da ficha — `apps/web/components/shared/tela-de-assinatura.tsx` passa `nomeDoAssinante` montado do `cliente.name` atual (`apps/web/lib/documentos/leitura.ts`), e o cabeçalho usa `doc.cliente.nome` —, em vez do `document_signatures.signer_name` gravado. A correção do D1 muda a tela e confere o PDF e o `/verificar` contra o hash gravado.
+- DL-02: `docs/regras/documentos.md:790` diz que, antes de confirmar, "a página mostra só a rede"; a página mostra o nome da unidade do documento (sem unidade, o da rede: `documento_link_espiar`), e a DL-02 já diz isso (decisão do Claude, 29/11, 49ª simulação). Só o texto da regra está velho.
+- DE-09: `docs/regras/documentos.md:172-174` diz que o plano "cancelado ou recusado" cancela os abertos ("Plano cancelado" / "Plano recusado"); desde a PL-16 do Atendimento o plano não aceito se cancela pelo "Cancelar plano", e nada grava mais o recusado (o REJECTED antigo é "Cancelado": `docs/regras/atendimento.md:3225`). A DE-09 já diz isso (decisão do Claude, 29/11, 49ª simulação). Só o texto da regra está velho.
 
 ## Ficou fora do catálogo
 

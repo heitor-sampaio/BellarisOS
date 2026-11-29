@@ -2,7 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { getSignedUrl, MODELOS_DE_DOCUMENTO_BUCKET } from '@/lib/storage'
-import { VARIAVEIS_DE_DOCUMENTO } from './variaveis'
+import { rotuloDoQueFalta } from './evento-da-trilha'
 import { urlsDasImagens } from './imagens'
 import { quemAssina, responsavelDaFicha } from '@/lib/clients/menor'
 import { pagamentoDoRetrato, frasesDoPagamento, descontoDoRetrato, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
@@ -52,14 +52,18 @@ export interface ResumoDeDocumento {
    * quando o documento acabou de ser montado — o checkout monta a cada passo).
    */
   vazias:        string[]
+  /**
+   * D2 da 49ª (DA-07): no documento que espera a assinatura, a versão mais nova
+   * do modelo ativo, quando ela não é a do documento — a ficha oferece o
+   * "Substituir pela versão N". Nulo quando não há.
+   */
+  versaoNova?:   number | null
 }
 
-const CATALOGO = VARIAVEIS_DE_DOCUMENTO as Record<string, { grupo: string; rotulo: string }>
+const ABERTOS: StatusDoDocumento[] = ['A_GERAR', 'INCOMPLETO', 'PENDENTE']
 
-export function rotuloDoQueFalta(variavel: string): string {
-  const v = CATALOGO[variavel]
-  return v ? `${v.grupo} · ${v.rotulo}` : variavel
-}
+// A4 da 49ª: mora com o rótulo da trilha (lib/documentos/evento-da-trilha), sem servidor.
+export { rotuloDoQueFalta }
 
 export async function resumirDocumentos(tenantId: string, docs: DocumentoEmitido[]): Promise<ResumoDeDocumento[]> {
   if (!docs.length) return []
@@ -69,7 +73,10 @@ export async function resumirDocumentos(tenantId: string, docs: DocumentoEmitido
   const procedimentos = [...new Set(montados.map(d => d.procedure_id).filter((x): x is string => !!x))]
   const assinados = montados.filter(d => d.status === 'ASSINADO').map(d => d.id)
   const pendentes = montados.filter(d => d.status === 'PENDENTE').map(d => d.id)
-  const [ags, procs, assins, links, pedidos] = await Promise.all([
+  const abertosComModelo = montados.filter(d => ABERTOS.includes(d.status) && d.template_id && d.template_version_id)
+  const modelos = [...new Set(abertosComModelo.map(d => d.template_id!))]
+  const versoes = [...new Set(abertosComModelo.map(d => d.template_version_id!))]
+  const [ags, procs, assins, links, pedidos, modelosLidos, versoesLidas] = await Promise.all([
     agendamentos.length
       ? ler(admin.from('appointments').select('id, scheduled_at, price').in('id', agendamentos), 'buscar os agendamentos dos documentos')
       : Promise.resolve([]),
@@ -89,7 +96,23 @@ export async function resumirDocumentos(tenantId: string, docs: DocumentoEmitido
           .in('issued_document_id', pendentes).eq('tenant_id', tenantId).eq('kind', 'NOTIFICADO_PORTAL')
           .order('created_at', { ascending: false }), 'buscar os pedidos no portal')
       : Promise.resolve([]),
+    modelos.length
+      ? ler(admin.from('document_templates').select('id, current_version, is_active')
+          .eq('tenant_id', tenantId).in('id', modelos), 'buscar a versão atual dos modelos dos documentos')
+      : Promise.resolve([]),
+    versoes.length
+      ? ler(admin.from('document_template_versions').select('id, version')
+          .eq('tenant_id', tenantId).in('id', versoes), 'buscar a versão dos documentos')
+      : Promise.resolve([]),
   ])
+  const atualDoModelo = new Map(((modelosLidos ?? []) as { id: string; current_version: number; is_active: boolean }[])
+    .filter(m => m.is_active).map(m => [m.id, Number(m.current_version)]))
+  const numeroDaVersao = new Map(((versoesLidas ?? []) as { id: string; version: number }[]).map(v => [v.id, Number(v.version)]))
+  const versaoNovaDe = (d: DocumentoEmitido): number | null => {
+    if (!ABERTOS.includes(d.status) || !d.template_id || !d.template_version_id) return null
+    const atual = atualDoModelo.get(d.template_id), dele = numeroDaVersao.get(d.template_version_id)
+    return atual != null && dele != null && atual > dele ? atual : null
+  }
   // O mais recente de cada documento (a lista vem do mais novo ao mais velho).
   const pedidoEm = new Map<string, string>()
   for (const p of (pedidos ?? []) as { issued_document_id: string; created_at: string }[]) {
@@ -122,6 +145,7 @@ export async function resumirDocumentos(tenantId: string, docs: DocumentoEmitido
     linkAte:       linkAte.get(d.id) ?? null,
     pedidoNoPortalEm: pedidoEm.get(d.id) ?? null,
     vazias:        d.vazias ?? [],
+    versaoNova:    versaoNovaDe(d),
     pedePagamento: d.kind === 'CONTRATO' && !!d.appointment_id
       && (d.payment_snapshot != null || (d.missing_fields ?? []).some(v => v.startsWith('pagamento.'))),
     pagamento:     d.kind === 'CONTRATO' && d.payment_snapshot != null
