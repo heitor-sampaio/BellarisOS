@@ -165,10 +165,10 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:606-607`
 - Antes: KB-29
 
-**RE-10.** No Financeiro, o cartão "A receber" mostra à parte, com nome e sem somar aos lançamentos, os atendimentos concluídos ainda sem pagamento ("Atendimentos concluídos sem pagamento: R$ 650,00 (1 atendimento)"), na rede (no total e por unidade) e na unidade.
-- Fonte: decisão do Claude
-- Onde: `docs/regras/indicadores.md:125-130`
-- Antes: KA-29
+**RE-10.** No Financeiro, o cartão "A receber" mostra à parte, com nome e sem somar aos lançamentos, os atendimentos concluídos ainda sem pagamento ("Concluídos sem pagamento: R$ 650,00 (1 atendimento)"), na rede (no total e por unidade) e na unidade. Com um atendimento só, a nota diz quem deve ("— Jamile Azedo"); a quem recebe (o PDV), ela leva à comanda ("Ver a comanda"; com vários, "Ver as comandas", as abertas do PDV).
+- Fonte: decisão do Claude; quem deve e o link à comanda: decisão do Claude, 28/11 (45ª simulação, A10), pelo princípio 7
+- Onde: `docs/regras/indicadores.md:125-130`; `docs/regras/vendas-financeiro.md:3816`
+- Antes: KA-29; antes de 28/11: a nota não dizia quem devia nem levava à comanda
 
 **RE-11.** O CSV do fechamento do dia só ganha a coluna "Forma, maquininha e bandeira" quando o dia teve mais de uma maquininha; com uma só, fica como era.
 - Fonte: princípio 7
@@ -269,8 +269,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/revisao.md:2243`; `docs/regras/indicadores.md:1236-1239`; `DEVLOG.md:1846`
 - Antes: KE-06
 
-**TM-04.** As médias sobre outro conjunto têm outro nome: "Média por atend." no ranking do dashboard (o que a cliente pagou ÷ os atendimentos concluídos); "Preço médio por atend." na ficha da cliente (a receita de serviço dela ÷ os atendimentos cobrados, pagos ou não), com a conta escrita na tela e ao lado do "Investido total" (tudo o que ela pagou); "Média por execução" em Relatórios → Procedimentos (a receita paga dos atendimentos ÷ as execuções), num cartão ao lado do "Ticket médio por cliente".
-- Fonte: princípio 3
+**TM-04.** As médias sobre outro conjunto têm outro nome: "Média por atend." no ranking do dashboard (o que a cliente pagou ÷ os atendimentos concluídos); "Valor médio do atendimento" na ficha da cliente (a receita de serviço dela ÷ os atendimentos cobrados, pagos ou não), com a conta escrita na tela e ao lado do "Pago no sistema" (tudo o que ela pagou no BellarisOS; no app da cliente o mesmo número segue "Total investido" — o Heitor, 28/11, à R53: "Fica “Total investido” no app"); "Média por execução" em Relatórios → Procedimentos (a receita paga dos atendimentos ÷ as execuções), num cartão ao lado do "Ticket médio por cliente".
+- Fonte: princípio 3; os nomes da ficha: o Heitor, 28/11, R47: "Troca os nomes (a proposta)"; o mesmo nome no app da cliente: decisão do Claude, 28/11 (o rótulo acompanha a conta)
 - Onde: `docs/regras/indicadores.md:199-211`
 - Antes: KA-18
 
@@ -442,8 +442,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:506-515`, `:534-538`
 - Antes: KB-17
 
-**FO-02.** Onde a tela junta os funis (o painel de Relatórios → Oportunidades e a coluna "Conv." do ranking por vendedor, com as oportunidades de cada vendedor), a conversão é as ganhas de qualquer funil sobre as oportunidades criadas no período, só dos funis ativos: o funil arquivado não entra. Sem etapa de ganho em nenhum funil ativo, mostra "—". Os motivos de perda dos Relatórios também contam só as oportunidades dos funis ativos.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — ele respondeu "mudar" ao cartão da conversão na revisão das decisões das frentes (2026-11-02); a forma da mudança e os motivos de perda são do Claude
+**FO-02.** Onde a tela junta os funis (o painel de Relatórios → Oportunidades e a coluna "Conv." do ranking por vendedor, com as oportunidades de cada vendedor), a conversão é as ganhas de qualquer funil sobre as oportunidades criadas no período, só dos funis ativos: o funil arquivado não entra. Sem etapa de ganho em nenhum funil ativo, mostra "—". Os motivos de perda dos Relatórios também contam só as oportunidades dos funis ativos. O ranking por vendedor conta cada oportunidade no responsável de AGORA (o mesmo do filtro de responsável do quadro), não em quem a criou.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — ele respondeu "mudar" ao cartão da conversão na revisão das decisões das frentes (2026-11-02); a forma da mudança e os motivos de perda são do Claude; o responsável de agora no ranking: decisão do Claude, 28/11 (45ª simulação, Time A, A09), pelo princípio 3 (é o que o filtro de responsável mostra) e pela fala do Heitor de 23/11 ("talvez o melhor caminho seja pelo filtro de dono da oportunidade"); no código, `leads.owner_id` (`metrics_comercial`)
 - Onde: `docs/regras/indicadores.md:516-524`, `:1391`; `DEVLOG.md:14174`, `:14574-14575`
 - Antes: KB-18, KE-23
 
@@ -694,8 +694,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1454-1468`; `CLAUDE.md` §1
 - Antes: KE-34
 
-**TF-02.** Nos Relatórios, a tag filtra PESSOAS: a linha entra pela cliente dela, sem distinguir maiúscula de minúscula ("VIP" e "vip" são a mesma). A linha sem cliente (a venda sem ficha, o lançamento sem cliente, a comissão sem atendimento nem lançamento de cliente) sai enquanto houver tag marcada.
-- Fonte: decisão do Claude
+**TF-02.** Nos Relatórios, a tag filtra PESSOAS: a linha entra pela cliente dela, sem distinguir maiúscula de minúscula ("VIP" e "vip" são a mesma). A linha sem cliente (a venda sem ficha, o lançamento sem cliente, a comissão sem atendimento nem lançamento de cliente) sai enquanto houver tag marcada. O estorno entra pela cliente do pagamento estornado: o dinheiro da tag é a mesma receita (RE-01), com o estorno deduzido no dia dele (RE-06, RE-07).
+- Fonte: decisão do Claude; o estorno: decisão do Claude, 28/11 (45ª simulação, Time B, B12), pela RE-01 (toda soma de dinheiro parte de `metrics_receitas_pagas`)
 - Onde: `docs/regras/indicadores.md:1471-1476`
 - Antes: KE-35
 
@@ -709,10 +709,10 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1488-1492`
 - Antes: KE-37
 
-**TF-05.** O filtro de Tags não aparece no Estoque (não há pessoa): ali a tag do endereço não muda conta nenhuma. A Visão geral e o Financeiro dos Relatórios têm o filtro: a receita, os atendimentos, o ticket, a receita por unidade, forma e categoria, as parcelas pendentes, o insumo consumido e o produto vendido, a taxa da maquininha e as comissões vão pela cliente; a despesa, a compra de estoque, o fechamento das comissões, as perdas e as compras no estoque (sem cliente) saem enquanto houver tag — e o lucro, a margem, o DRE e o gráfico de evolução são dessas mesmas linhas. A dica do filtro diz isso.
-- Fonte: a regra das Tags (o Heitor, 2026-11-13: "onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags"), pela revisão de 24/11 (Q05); o que sai com a tag: princípio 3
-- Onde: `docs/regras/indicadores.md:1555-1570`
-- Antes: KE-38
+**TF-05.** O filtro de Tags não aparece no Estoque (não há pessoa): ali a tag do endereço não muda conta nenhuma. A Visão geral e o Financeiro dos Relatórios têm o filtro: a receita, os atendimentos, o ticket, a receita por unidade, forma e categoria, as parcelas pendentes, o insumo consumido e o produto vendido, a taxa da maquininha, as comissões e a nota "Concluídos sem pagamento" do "A receber em aberto" vão pela cliente; a despesa, a compra de estoque, o fechamento das comissões, as perdas e as compras no estoque (sem cliente) saem enquanto houver tag — e o lucro, a margem, o DRE e o gráfico de evolução são dessas mesmas linhas. A dica do filtro diz isso.
+- Fonte: a regra das Tags (o Heitor, 2026-11-13: "onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags"), pela revisão de 24/11 (Q05); o que sai com a tag: princípio 3; a nota dos concluídos sem pagamento: decisão do Claude, 28/11 (45ª simulação, D3), pela própria TF-05
+- Onde: `docs/regras/indicadores.md:1555-1570`, `:1682-1685`
+- Antes: KE-38; antes de 28/11: a nota dos concluídos sem pagamento não seguia a tag
 
 ## Perguntas ao Heitor
 

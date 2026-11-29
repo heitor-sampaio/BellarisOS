@@ -521,12 +521,10 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
           </div>
         ) : (
           <div className="card" style={{ padding: '20px 18px', textAlign: 'center' }}>
-            <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)', marginBottom: 14 }}>
+            {/* A13 da 45ª: um botão de agendar só no Início — o "Agendar procedimento" do fim. */}
+            <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)' }}>
               Nenhum agendamento próximo.
             </p>
-            <Link href={`/${slug}/cliente/agendamentos/novo`} className="btn-primary">
-              Agendar agora
-            </Link>
           </div>
         )}
       </section>

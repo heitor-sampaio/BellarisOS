@@ -32,7 +32,7 @@ test.describe('Estoque, procedimentos e pacotes: a explicação fica na dica', (
     await expect(janela).toBeVisible()
 
     await moraNaDica(page, janela, 'Sobre o auto agendamento', /agenda sozinha, sem passar pela equipe/)
-    await moraNaDica(page, janela, 'Sobre: Ficha de atendimento', /preenchida pelo profissional durante o atendimento/)
+    await moraNaDica(page, janela, 'Sobre: Ficha de atendimento', /preenchida durante o atendimento/)
     await moraNaDica(page, janela, 'Sobre: Margem de lucro', /Defina a margem e o preço se ajusta/)
     await moraNaDica(page, janela, 'Sobre: Preço do procedimento (R$)', /o outro se ajusta automaticamente/)
     // O campo continua achável pelo rótulo, e a caixa pelo nome dela.

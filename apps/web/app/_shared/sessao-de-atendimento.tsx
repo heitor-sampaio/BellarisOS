@@ -492,6 +492,7 @@ export async function SessaoDeAtendimento({
     procedureName:       (planSessionRaw && nomeDaSessao((planSessionRaw as unknown as { treatment_plan_session_procedures: { sort_order: number | null; procedures: { name: string | null } | null }[] | null }).treatment_plan_session_procedures)) || (proc?.name ?? '—'),
     procedureCategory:   proc?.category ?? '',
     professionalId:      prof?.id ?? '',
+    procedureId:         procedureId,
     professionalName:    prof?.name ?? '—',
     roomName:            room?.name ?? null,
     // A evolução é prontuário: sem o módulo, a tela não a recebe (2026-10-03).
@@ -716,7 +717,8 @@ export async function SessaoDeAtendimento({
           ? await quemRespondeAFichaDeSaude(ctx.tenantId!, branchId) : null}
         // AT-03/AT-05: quem conclui sem VER o clínico sabe, antes do "Confirmar
         // conclusão", o que falta (só o nome das perguntas) e quem responde.
-        faltaSemVerOClinico={!canViewRecords && canManage && ['ARRIVED', 'IN_PROGRESS'].includes(apptRaw.status as string)
+        // A5 da 45ª: também ANTES do "Iniciar" — o selo "Ficha de saúde pendente".
+        faltaSemVerOClinico={!canViewRecords && canManage && ['SCHEDULED', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS'].includes(apptRaw.status as string)
           ? await (async () => {
               const falta = await oQueFaltaSemOClinico(admin, {
                 tenantId: ctx.tenantId!, appointmentId: appointment.id, procedureId, clientId: cli.id,

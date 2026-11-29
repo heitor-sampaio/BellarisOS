@@ -1774,6 +1774,91 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-28 (5) — A 45ª simulação, as correções dela e as respostas R47–R53
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma (o Heitor, 26/11: "Sem a conta"). Os temas foram estes:
+- o CRM feito à mão, com a mesma pessoa em várias oportunidades, em Ourinhos;
+- as tags no tempo (antes de marcar, depois do dia, depois de renomear, juntar e arquivar), em Lagarto;
+- três salas e quatro profissionais, com a sala disputada e o que cada lista esconde, em Guanambi;
+- o primeiro dia de uma rede feita do zero por quem nunca viu o sistema, em Parintins (UTC−4);
+- o portal da rede e a busca por permissão, em Unaí e Paracatu.
+
+O dinheiro dos cinco times fechou ao centavo. As tags bateram em todas as telas nos três momentos, e nenhuma das 20
+ações do dia pôs tag sozinha. A sala gravada foi a esperada em todos os agendamentos. Foram 8 defeitos (nenhum ALTO,
+nenhum de segurança; o D2 parecia regressão da A27 da 7ª) e 15 atritos. Salvo onde se diz o contrário, as decisões são
+do Claude (28/11), pelos princípios e pelo catálogo. Junto entraram as respostas R47 a R53 do Heitor.
+
+**As respostas do Heitor (28/11).**
+- R47: a ficha da cliente diz "Pago no sistema" (era "Investido total") e "Valor médio do atendimento" (era "Preço médio
+  por atend."). Nenhuma conta mudou. R53: o app da cliente segue "Total investido".
+- R48: a ficha importada só com a "Última visita" de antes não conta em "Novos clientes" em número nenhum (painel, por
+  unidade, série, Copilot), como a lista já fazia (`20261223100001`). O aviso da importação sem "Cliente desde" diz isso.
+- R49: a bandeira do cartão se informa ou se troca depois, na linha do recebimento nas Movimentações (quem tem o
+  Financeiro em Gerenciar, enquanto a operadora não pagou nenhuma parcela). A taxa e o prazo se refazem pelos gatilhos
+  que já existiam, e a Auditoria diz de qual para qual bandeira (`20261223200001`).
+- R50: a conta a pagar pendente tem "Cancelar", com motivo; sai do "a pagar" e de todos os números, fica "Cancelada" nas
+  Movimentações e na Auditoria. As partes se lançam depois.
+- R51: ao desativar uma unidade, só vai junto no "Mudar a equipe de unidade" quem tem só ela; quem tem outra unidade
+  ativa fica, e, se a que fecha era a principal, a próxima vira a principal (os claims se reemitem).
+- R52: o "% do Total" de Relatórios → Procedimentos sai com vírgula.
+
+**O que mudou no sistema.**
+- **A agenda e as salas.**
+  - O "Reagendar" da falta leva a cliente, o procedimento e quem atende também com a janela já aberta, e o pedido usa
+    `?quem_atende=` (o `profissional` era o filtro da agenda, e o Reagendar o apagava) (D2, AG-38).
+  - Depois de marcar a falta, o aviso traz "Reagendar", e a tela do atendimento da falta tem o botão (A4).
+  - O remarcar avisa antes de gravar que a sala do agendamento está ocupada no horário novo, com o Confirmar desligado
+    (A1, AG-11). Trocar a sala no remarcar é sugestão.
+  - Recusada a sala pelo servidor, a janela recarrega as salas, e a escolhida volta marcada como ocupada (A2, AG-45).
+    O cartão mostra "Sala X (desativada)" (A3).
+  - O agendamento novo pelo app grava a sala única livre do procedimento, como o remarcar do app e o checkout do plano
+    (achado na revisão do catálogo; a regra da única opção).
+- **A tela do atendimento, o cadastro e o app.**
+  - A ficha de saúde pendente aparece no cartão e junto do Iniciar, não só no "Finalizar" (A5). O "Iniciar" desligado
+    diz "Falta assinar" à vista (A7), e a ficha de saúde aparece numa faixa só.
+  - A janela do agendamento perdeu a dica "O que cada botão faz": os botões vêm na ordem do caminho (A6; o Heitor,
+    26/11, "intuitivo não é explicativo").
+  - A ficha repetida no cadastro pergunta uma vez (A11). O app tem um botão de agendar só na Início (A13). A dica da
+    ficha do procedimento não fala mais em "profissional" (A8).
+- **O CRM e as tags.**
+  - **"Não, é outra pessoa" nasce sem ficha** (D1, OP-06): o núcleo cria o contato com o nome digitado, em vez de achar a
+    pessoa da ficha pelo telefone. O cartão do Copilot ganhou a mesma correção.
+  - O "Concluídos sem pagamento" de Relatórios → Financeiro segue a tag (D3, TF-05; `20261224300001`).
+  - O filtro Tags de Clientes só aparece com tag na rede (D5). Tratamentos e a lista do PDV ganharam o filtro de Tags
+    (A15; a regra das tags do Heitor, 13/11; `20261224300002`).
+- **O dinheiro e a rede nova.**
+  - O gráfico "Evolução financeira" cabe no cartão: a barra de hoje ficava fora da vista, depois de uma rolagem
+    escondida (D7).
+  - O Fechamento e o A receber dizem quem ficou devendo e quanto, e levam à comanda (A10). A taxa de cada lançamento
+    aparece na linha das Movimentações, e o Dinheiro da conferência nasce "Não conferido" (A12). Nos Cargos, o Excluir
+    pesa menos que o Renomear (A14).
+- **Não eram defeito.** D6 (o aviso do próximo livre diz o que o sistema fez), D8 (a Equipe de quem tem uma unidade não
+  lista a Admin que não atende ali: é a abrangência), a ordem dos próximos passos (RB-04) e a cópia do cargo (já nasce
+  "Cópia de X"). O D4 (o card de aniversariantes) era o catálogo errado: a CL-20 citava um card que nunca existiu.
+- **Para o Heitor** (na página das perguntas): R54, "+ Outra forma" vira "Dividir o pagamento" (o nome tem o "Ok" dele de
+  16/11, então não se trocou); R55, "Liberação" e "base cheia" no extrato das comissões (seis testes exigem os nomes).
+- **Sugestões:** as nº 210–216 (a 210 e a 211 remetem às 103 e 153).
+- **Catálogo:** CL-20, OP-05, OP-29, AG-18, FO-02, TG-09, TF-02, FC-02, TM-04, IM-21, MQ-14, FN-20, UN-10–UN-12.
+
+**A completa** (1835 + 914 passaram, 2 caíram). O E2E da A12 da 35ª ("a mesma linha" do Financeiro nos Relatórios)
+pegou que o "Ver as comandas" do A10 só tinha entrado no Financeiro: os Relatórios passaram a levar à comanda a quem
+recebe. O `documentos-contrato-pagamento:255` leu "INCOMPLETO" no banco com a janela já em "Falta assinar"; passa
+sozinho e repetido, e nada da rodada toca documentos: instável sob carga, a observar na próxima completa.
+
+**Testes alterados** (cada um pela regra que mudou):
+- R52 (o Heitor, 28/11): `e2e/indicadores-uma-conta-so.spec.ts` passa a exigir "100,0%".
+- R47 (o Heitor, 28/11): os nomes da ficha em `e2e/indicadores-ticket-medio.spec.ts`, `clinico-so-com-prontuario`,
+  `caixa-atritos-da-8`, `ficha-uso-da-10` e `financeiro-ficha-e-app-da-9`.
+- R48 (o Heitor, 28/11): `tests/atritos-da-25-migracao.test.ts:62`, `tests/copilot-clientes-novos.test.ts:12` e o aviso
+  em `tests/atritos-da-25-ficha-estoque-app.test.ts`.
+- R51 (o Heitor, 28/11): `e2e/permissoes-f70.spec.ts` ("mudar a equipe de unidade"): a outra unidade da pessoa nasce
+  desativada, para ela seguir "só desta unidade".
+- O Heitor, 26/11 ("intuitivo não é explicativo"): `e2e/atendimento-uso-da-10.spec.ts` (A5) confere a ordem dos botões
+  sem a dica.
+- O Heitor, 13/11 (nada de nome de cargo): `e2e/dicas-estoque-procedimentos.spec.ts:35` ("preenchida durante o
+  atendimento").
+
 ### 2026-11-28 (4) — A 44ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

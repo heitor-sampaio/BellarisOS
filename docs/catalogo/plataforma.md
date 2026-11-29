@@ -414,19 +414,19 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:953-964`
 - Antes: KC-19
 
-**UN-10.** A janela diz tudo o que fica na unidade — a equipe só dela, os agendamentos futuros, o estoque com saldo (valor e itens), o a receber, as comandas abertas no PDV ("1 comanda aberta no PDV (R$ 150,00)") e a comissão a pagar —, cada número igual ao da tela que o mostra, e leva a resolver cada um na tela que já existe (a agenda dela no dia do primeiro, a transferência de estoque saindo dela, o a receber dela, "Receber no PDV" no PDV dela, que recebe mesmo desativada, o fechamento das comissões dela; a comanda aberta: o Heitor, 25/11, "ok" — era "atendimento concluído sem pagamento", com o caminho do a receber, que não a recebe). Não há repasse em lote novo. Depois de desativada, o cartão e o detalhe dela continuam dizendo o que ficou, com os mesmos caminhos. O a receber são os dois: o da cliente (o crediário, o a receber) e o da operadora (os cartões a cair), cada um com o seu nome, como no Financeiro (MQ-05 de Vendas e financeiro).
-- Fonte: princípio 3; o a receber da operadora: decisão do Claude, 25/11 (o Heitor revisa), porque a regra fala do a receber sem distinguir (A15 da 30ª simulação: a janela não citava os R$ 200 da operadora)
-- Onde: `docs/regras/plataforma.md:965-976`
+**UN-10.** A janela diz tudo o que fica na unidade — a equipe só dela (quem não tem outra unidade ativa: quem tem outra não entra na conta), os agendamentos futuros, o estoque com saldo (valor e itens), o a receber, as comandas abertas no PDV ("1 comanda aberta no PDV (R$ 150,00)") e a comissão a pagar —, cada número igual ao da tela que o mostra, e leva a resolver cada um na tela que já existe (a agenda dela no dia do primeiro, a transferência de estoque saindo dela, o a receber dela, "Receber no PDV" no PDV dela, que recebe mesmo desativada, o fechamento das comissões dela; a comanda aberta: o Heitor, 25/11, "ok" — era "atendimento concluído sem pagamento", com o caminho do a receber, que não a recebe). Não há repasse em lote novo. Depois de desativada, o cartão e o detalhe dela continuam dizendo o que ficou, com os mesmos caminhos. O a receber são os dois: o da cliente (o crediário, o a receber) e o da operadora (os cartões a cair), cada um com o seu nome, como no Financeiro (MQ-05 de Vendas e financeiro).
+- Fonte: princípio 3; o a receber da operadora: decisão do Claude, 25/11 (o Heitor revisa), porque a regra fala do a receber sem distinguir (A15 da 30ª simulação: a janela não citava os R$ 200 da operadora); a equipe só dela: o Heitor, 28/11, R51 ("Só quem tem só ela vai junto; quem tem outra fica, e a próxima vira a principal (a proposta)")
+- Onde: `docs/regras/plataforma.md:965-976`; `apps/web/lib/unidades/desativar.ts` (`oQueFicaNaUnidade`), `apps/web/lib/unidades/o-que-fica.ts` (`soDestaUnidade`)
 - Estado: decidido em 25/11; a janela conta o da operadora com a correção da A15 da 30ª simulação.
-- Antes: KC-21
+- Antes: KC-21; antes de 28/11: a equipe "só dela" era quem a tinha como a principal, mesmo com outra unidade
 
-**UN-11.** "Mudar a equipe de unidade" leva quem é só da unidade que sai para outra unidade ATIVA, nunca para "A rede inteira" (que daria mais acesso).
-- Fonte: decisão do Claude
-- Onde: `docs/regras/plataforma.md:960-963`
+**UN-11.** "Mudar a equipe de unidade" leva quem é só da unidade que sai para outra unidade ATIVA, nunca para "A rede inteira" (que daria mais acesso). "Só da unidade" é quem tem só ela: quem não tem outra unidade ativa (a que fecha como a principal ou como uma das outras; a outra só desativada não conta, e continua dela). Quem tem outra ativa fica onde está; se a que fecha era a principal dela, ao desativar a unidade a próxima vira a principal (a primeira ativa das outras, na ordem gravada — a mesma do login, UN-15), e a desativada continua entre as dela.
+- Fonte: decisão do Claude; quem é só da unidade e a próxima como principal: o Heitor, 28/11, R51 ("Só quem tem só ela vai junto; quem tem outra fica, e a próxima vira a principal (a proposta)"); a outra só desativada não contar, a troca da principal ao desativar (e não só pelo botão) e qual é "a próxima": decisão do Claude, 28/11, pelo princípio 3 e pela UN-15
+- Onde: `docs/regras/plataforma.md:960-963`; `apps/web/lib/unidades/o-que-fica.ts` (`soDestaUnidade`, `principalAoDesativar`, `unidadesAoMudar`); `apps/web/actions/branches.ts` (`moverEquipeDaUnidade`, `toggleBranchStatus`)
 - Antes: KC-20; antes de 28/11: contava pela principal só, e levava junto quem tinha também outra unidade
 
-**UN-12.** O "Atende" só vale nas unidades da pessoa, então acompanha a troca de unidade. Por "Mudar a equipe de unidade" (a janela de desativar a unidade), quem atendia na unidade que sai passa a atender na que entra, e o resto do "Atende" fica como estava; quem não atendia na que sai não ganha a que entra. Na Equipe, a unidade tirada das "Unidades" sai do "Atende", e a acrescentada não entra sozinha: quem edita a marca se ela atende lá (AG-72).
-- Fonte: decisão do Claude, aplicando a regra do Heitor de 2026-11-23: "uma pessoa só pode atender nas unidades que faz parte, isso é obvio" (a escolha que fica como está é a mesma regra da AG-62); revista em 26/11 (32ª, D9): na Equipe, a unidade acrescentada não entra sozinha nem com a caixa marcada (AG-72), e "Mudar a equipe de unidade" leva a marca da que sai para a que entra (`atendeAoMudarDeUnidade`)
+**UN-12.** O "Atende" só vale nas unidades da pessoa, então acompanha a troca de unidade. Por "Mudar a equipe de unidade" (a janela de desativar a unidade), quem atendia na unidade que sai passa a atender na que entra, e o resto do "Atende" fica como estava; quem não atendia na que sai não ganha a que entra. Quem tem outra unidade ativa não muda de unidade: a desativada continua entre as dela, e o "Atende" dela fica como estava. Na Equipe, a unidade tirada das "Unidades" sai do "Atende", e a acrescentada não entra sozinha: quem edita a marca se ela atende lá (AG-72).
+- Fonte: decisão do Claude, aplicando a regra do Heitor de 2026-11-23: "uma pessoa só pode atender nas unidades que faz parte, isso é obvio" (a escolha que fica como está é a mesma regra da AG-62); revista em 26/11 (32ª, D9): na Equipe, a unidade acrescentada não entra sozinha nem com a caixa marcada (AG-72), e "Mudar a equipe de unidade" leva a marca da que sai para a que entra (`atendeAoMudarDeUnidade`); quem tem outra unidade fica, com o "Atende": o Heitor, 28/11, R51 ("Só quem tem só ela vai junto; quem tem outra fica, e a próxima vira a principal (a proposta)")
 - Onde: `docs/regras/plataforma.md:960-963`, `:1153-1160`; `docs/revisao.md:1189-1199`, `:2236`; `apps/web/lib/equipe/atende.ts` (`atendeAoMudarDeUnidade`, `estadoDoAtende`); `apps/web/actions/branches.ts` (`moverEquipeDaUnidade`)
 - Antes: KC-20
 
@@ -691,9 +691,9 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:874-876`, `:1124-1125`
 - Antes: KC-07
 
-**CG-24.** "Duplicar" um cargo cria "Cópia de X" (ou "Cópia de X (2)", se o nome existe) com a matriz, as abas de Relatórios e as caixas do inbox do original. Só a Admin da rede duplica (cargo é configuração da rede toda); o suporte não duplica; o cargo de sistema não se duplica.
-- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"
-- Onde: `docs/regras/plataforma.md:945-952`; CLAUDE.md §11
+**CG-24.** "Duplicar" um cargo cria "Cópia de X" (ou "Cópia de X (2)", se o nome existe) com a matriz, as abas de Relatórios e as caixas do inbox do original. Só a Admin da rede duplica (cargo é configuração da rede toda); o suporte não duplica; o cargo de sistema não se duplica. No cartão do cargo, o "Excluir" pesa menos que o "Renomear" e o "Duplicar" (apagado e afastado deles); a confirmação "Excluir cargo" continua.
+- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"; o peso do "Excluir": decisão do Claude, 28/11 (45ª simulação, A14), pelo princípio 7
+- Onde: `docs/regras/plataforma.md:945-952`, `:1116-1119`; CLAUDE.md §11
 - Antes: KC-18
 
 **CG-25.** Na rede de uma unidade, o cargo de sistema aparece como "Admin". Os rótulos que são só a rede ("Rede", "Da rede", o grupo "A rede" das Configurações) mostram o nome da rede, e "A rede inteira" continua com esse nome.

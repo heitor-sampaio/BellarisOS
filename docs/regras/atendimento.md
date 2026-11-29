@@ -254,7 +254,7 @@
     horário: este está bloqueado.", `motivoDoConfirmarDesligado`,
     `lib/agenda/motivo-do-confirmar.ts`), e o Enter não envia. A sala ÚNICA que
     o sistema escolhe sozinho (`salaUnicaDoHorario` no checkout do plano e no
-    remarcar pela cliente, e a sala de antes no remarcar pela cliente) não
+    agendar e no remarcar pela cliente, e a sala de antes no remarcar pela cliente) não
     entra bloqueada: o agendamento vai sem sala, como com a ocupada (decisão
     do Claude, 26/11; a sala é opcional, H1), e o checkout diz "A Sala X está
     bloqueada em …: essa sessão vai sem sala.". **Fica encaixe, com aviso**: o
@@ -772,9 +772,13 @@
   princípio 3): no agendamento DELA a janela tinha "Confirmar agendamento",
   "Check-in" e "Check-in e iniciar", dois em rosé. Só o próximo passo é
   primário — o gesto dela no agendamento dela (que vem primeiro); chegou,
-  iniciar; confirmado, a chegada; agendado, confirmar — e, com mais de um, a
-  linha diz o que cada um faz ("Confirmar: a cliente confirmou que vem.
-  Check-in: ela está na espera. …", `[data-o-que-cada-um-faz]`). **Quem não
+  iniciar; confirmado, a chegada; agendado, confirmar. Os botões vêm na ORDEM
+  do caminho — "Confirmar agendamento", "Check-in", "Check-in e iniciar",
+  "Iniciar atendimento" —, sem dica: a dica "O que cada botão faz" saiu (A6 da
+  45ª, decisão do Claude, 28/11, pelo princípio 7 — o Heitor, 26/11: "isso não
+  é ser intuitivo, é ser explicativo"; os nomes são a R28 do Heitor, 27/11:
+  "Fica Check-in em todos os lugares"). Prova:
+  `tests/janela-confirmar-e-check-in-pela-ordem.test.ts`. **Quem não
   inicia nem conclui lê ANTES de iniciar** (A20): sem o Atendimento em
   Gerenciar, a
   janela (`podeConcluir`) e a tela do atendimento não
@@ -1505,10 +1509,28 @@
   Prova: `tests/pendencias-area-1.test.ts`.
   **"Reagendar" a falta (e o cancelado) vem com o procedimento e a
   profissional** (A27 da 7ª simulação; abria só com a cliente e sugeria um
-  horário já passado): `?novo=1&cliente=&procedimento=&profissional=`
-  (`useNovoAgendamentoDaUrl`), e o horário é o próximo livre DELA a partir de
-  agora (`proximoHorarioLivre`, A20). A duração é a do procedimento, como em
-  todo agendamento. Prova: `e2e/agenda-atritos-da-7.spec.ts` ("A27").
+  horário já passado): `?novo=1&cliente=&procedimento=&quem_atende=`
+  (`buscaDoReagendar`, `useNovoAgendamentoDaUrl`), e o horário é o próximo
+  livre DELA a partir de agora (`proximoHorarioLivre`, A20). A duração é a do
+  procedimento, como em todo agendamento. Prova:
+  `e2e/agenda-atritos-da-7.spec.ts` ("A27"). Quem atende vai em
+  `?quem_atende=`, não em `?profissional=`, que é o filtro da agenda (18/11):
+  com o mesmo nome, o Reagendar filtrava a grade e apagava o filtro posto; e o
+  pedido que chega com a janela já aberta também traz o procedimento e quem
+  atende, não só a cliente. **A falta marcada traz o "Reagendar" no retorno**
+  (o aviso da ação, para quem pode cancelar), e a tela do atendimento da
+  falta tem o botão "Reagendar" (`[data-reagendar-da-falta]`). Decisões do
+  Claude, 28/11. Prova: `tests/agenda-reagendar-remarcar-e-salas.test.ts`,
+  `tests/falta-reagendar-na-tela-do-atendimento.test.ts`.
+- **A sala no remarcar e no cartão** (decisões do Claude, 28/11): o remarcar
+  diz "Não vai ser remarcado: Sala X já está ocupada nesse horário." antes de
+  gravar (AG-11), com o Confirmar desligado ("Escolha outro horário: a sala do
+  agendamento está ocupada.") — é a recusa do `remarcarCore`. Recusada pelo
+  servidor a sala escolhida no agendar (ocupada no meio-tempo), a lista do
+  horário se relê e a escolhida volta marcada (AG-45). A sala desativada
+  depois continua no cartão do agendamento já marcado, como "Sala X
+  (desativada)" (`nomeDaSalaNoCartao`, princípio 3). Prova:
+  `tests/agenda-reagendar-remarcar-e-salas.test.ts`.
 - **O concluído adiantado libera o resto do horário e a sala** (A31 da 5ª
   simulação): o CONCLUÍDO ocupa só até a conclusão (`fimDaOcupacao`,
   `lib/appointments/core.ts`), em `primeiroConflito`/`horarioOcupado` (logo
@@ -1898,7 +1920,11 @@
     essa sessão vai sem sala." (`avisoDaSala`, um aviso na tela). No remarcar do
     app, a sala que o agendamento tinha fica se segue livre no horário novo;
     ocupada, vale a única livre, senão sem sala (a cliente não escolhe sala).
-    Prova: `e2e/plano-defeitos-da-12.spec.ts` ("D8"). **Enquanto a lista do
+    **O agendar do app também** (decisão do Claude, 28/11; gravava sempre sem
+    sala): `createClientAppointment` grava a sala única livre e sem bloqueio no
+    horário; senão, ou tomada no meio-tempo, vai sem sala.
+    Prova: `e2e/plano-defeitos-da-12.spec.ts` ("D8"),
+    `tests/agenda-reagendar-remarcar-e-salas.test.ts`. **Enquanto a lista do
     horário carrega, o seletor diz "Conferindo as salas…"**, não "Sem sala
     definida" (A13 da 19ª: a pessoa achava que tinha perdido a sala; o
     Confirmar já esperava). Prova: `e2e/agenda-salas.spec.ts`,
@@ -3023,7 +3049,20 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     `textoDoPlanoNaTela`). **E a ficha de saúde, antes do clique** (A36 da
     24ª): o bloco do plano diz "Para gerar o plano, falta responder na ficha de
     saúde: …", com o "Responder aqui" (`avisoDaFichaParaOPlano`,
-    `[data-ficha-antes-do-plano]`).
+    `[data-ficha-antes-do-plano]`) — só quando a faixa do topo (a ficha nunca
+    respondida, `avisoDaFichaNao`, também com o "Responder aqui") não está na
+    tela: uma faixa só (A7 da 45ª, decisão do Claude, 28/11).
+    **A ficha de saúde pendente, dita antes** (A5 da 45ª, decisão do Claude,
+    28/11; FI-07 continua: a obrigatória em branco barra o "Finalizar"): a quem
+    não vê o clínico, a janela do agendamento mostra o selo "Ficha de saúde
+    pendente" (`fichaDeSaudePendente` de `situacaoDoPreAtendimento`,
+    `[data-ficha-de-saude-pendente-no-cartao]`; quem manda a ficha lê o mesmo
+    chip no lugar do neutro), e a tela do atendimento o mostra junto do
+    "Iniciar" e do "Finalizar" (`[data-ficha-de-saude-pendente-no-inicio]`) —
+    a conta é a do "Finalizar" (`obrigatoriasDaFichaDeSaudeQueFaltam`), só o
+    sim ou não. O "Iniciar" desligado por documento diz "Falta assinar: …" à
+    vista (`[data-motivo-do-iniciar]`), não só no `title` (A7). Prova:
+    `tests/ficha-de-saude-pendente-antes-do-fim.test.ts`.
     **As dores dizem no campo** "obrigatório para gerar o plano" (A18). Na avaliação ABERTA,
     gera e aceita o plano quem tem o Atendimento em Gerenciar, com a unidade
     ao alcance (UM3; `montaPlano`, `RECUSA_QUEM_ATENDE`: "Gerar e aceitar o

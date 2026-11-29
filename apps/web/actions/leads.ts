@@ -134,6 +134,9 @@ export async function createLead(
     // de gravar; o "Sim" liga a oportunidade à ficha. A pessoa que veio da
     // busca (`_contatoId`) já disse quem é.
     let clientId: string | null = null
+    // "Não, é outra pessoa" nasce sem ficha (OP-06; D1 da 45ª): uma pessoa
+    // nova, e não a da ficha que divide o telefone.
+    let pessoaNova = false
     if (phone && !contatoId) {
       const fichas = await fichasDoTelefoneDoLead(ctx.tenantId!, phone)
       const resposta = respostaDaFichaDoTelefone(str(formData, '_fichaDoTelefone'))
@@ -145,6 +148,7 @@ export async function createLead(
         if (!fichas.some(f => f.id === resposta.mesma)) return { error: 'A ficha deste telefone não foi encontrada. Confira o telefone.' }
         clientId = resposta.mesma
       }
+      if (fichas.length && resposta && 'outra' in resposta) pessoaNova = true
     }
 
     // O núcleo (lib/crm/oportunidade.ts) é o mesmo do Copilot.
@@ -153,7 +157,9 @@ export async function createLead(
       crmStageId, funnelId, procedureIds, tags: manualTags, valor: valorEstimado,
       fbclid, gclid, utmSource, utmMedium, utmCampaign,
       retornarEm: diaDoRetorno(str(formData, 'retornar_em')), retornarObs: str(formData, 'retornar_obs'),
-    }, contatoId || clientId ? { ...(contatoId ? { contatoId } : {}), ...(clientId ? { clientId } : {}) } : undefined)
+    }, contatoId || clientId || pessoaNova
+      ? { ...(contatoId ? { contatoId } : {}), ...(clientId ? { clientId } : {}), ...(pessoaNova ? { pessoaNova } : {}) }
+      : undefined)
     if ('error' in r) return { error: r.error }
     const lead = { id: r.leadId, created_at: r.createdAt }
 

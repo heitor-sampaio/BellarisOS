@@ -1,7 +1,7 @@
 import { partsInTZ } from '@/lib/datetime'
 import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 import { rotaAtendimento, rotaCliente, rotaNoPortal } from '@/lib/rotas'
-import { rotuloDaForma, rotuloDaFormaDoFechamento } from '@/lib/financeiro/formas'
+import { nomeDaBandeira, rotuloDaForma, rotuloDaFormaDoFechamento } from '@/lib/financeiro/formas'
 import { quantidadeComMedida } from '@/lib/estoque/medidas'
 import { MOTIVO_BRINDE, rotuloDoMotivo } from '@/lib/estoque/perda'
 import { MODULE_LABELS, REPORT_TAB_LABELS } from '@/lib/permissions'
@@ -2083,7 +2083,60 @@ function fraseDaEntregaDoBrinde(linhas: readonly RegistroDaAuditoria[], nomes: N
 }
 
 /** A frase de uma gravação inteira. */
+/**
+ * R49 (o Heitor, 28/11: "Informa depois, nas Movimentações (a proposta)"): a
+ * bandeira do cartão informada ou trocada depois do pagamento
+ * (`informarBandeiraDoCartao`). O banco refaz, na mesma gravação, as parcelas da
+ * operadora e a comissão; o fato é a bandeira: "Trocou a bandeira de Visa para
+ * Elo no pagamento de R$ 200,00 (Crédito 3x) — Eloá". O valor e a forma se
+ * leem agora (o lançamento); a bandeira, do que a gravação guardou (desde
+ * 20261223200001).
+ */
+function fraseDaBandeiraInformada(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  const tx = linhas.find(l => l.tabela === 'financial_transactions' && l.operacao === 'editou' && l.colunas.includes('cartao_bandeira'))
+  if (!tx) return null
+  if (tx.colunas.some(c => ['is_paid', 'paid_at', 'amount', 'notes', 'payment_method', 'type'].includes(c))) return null
+  if (!linhas.every(l => l === tx || ['recebiveis_do_cartao', 'commission_lines', 'commissions'].includes(l.tabela))) return null
+  const lido = tx.registro_id ? nomes.lancamentos?.[tx.registro_id] : undefined
+  const forma = lido?.forma ? rotuloDaForma(lido.forma, lido.vezes ?? null) : null
+  const pagamento = lido?.valor != null ? `o pagamento de ${brl(lido.valor)}${forma ? ` (${forma})` : ''}` : 'o pagamento'
+  const de = texto(tx.antes.cartao_bandeira)
+  const para = texto(tx.depois.cartao_bandeira)
+  const nome = (b: string) => nomeDaBandeira(b)
+  const cliente = clienteDaGravacao(linhas, nomes, tx)
+  if (!('cartao_bandeira' in tx.depois) && !de) return `Mudou a bandeira do cartão n${pagamento}${cliente}`
+  if (para && de) return `Trocou a bandeira de ${nome(de)} para ${nome(para)} n${pagamento}${cliente}`
+  if (para) return `Informou a bandeira ${nome(para)} n${pagamento}${cliente}`
+  if (de) return `Tirou a bandeira ${nome(de)} d${pagamento}${cliente}`
+  return `Mudou a bandeira do cartão n${pagamento}${cliente}`
+}
+
+/**
+ * R50 (o Heitor, 28/11: "“Cancelar” na conta pendente, e lançar as partes"): a
+ * conta a pagar pendente cancelada (`cancelarContaAPagar` marca o lançamento
+ * não pago, sem contra-lançamento). Era "Editou o lançamento (motivo do estorno
+ * e observações)". A descrição, o valor e o motivo se leem agora: a auditoria
+ * não guarda texto livre.
+ */
+function fraseDaContaAPagarCancelada(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  if (linhas.length !== 1) return null
+  const l = linhas[0]!
+  if (l.tabela !== 'financial_transactions' || l.operacao !== 'editou') return null
+  if (!l.colunas.includes('notes') || !l.colunas.includes('estorno_motivo')
+    || l.colunas.some(c => ['is_paid', 'paid_at', 'amount'].includes(c))) return null
+  const lido = l.registro_id ? nomes.lancamentos?.[l.registro_id] : undefined
+  if (lido?.tipo !== 'EXPENSE') return null
+  const qual = lido.descricao ?? lido.categoria ?? null
+  const motivo = texto(lido.motivoDoEstorno ?? null)
+  return `Cancelou a conta a pagar${qual ? ` ${qual}` : ''}${lido.valor != null ? ` (${brl(lido.valor)})` : ''}${motivo ? ` (motivo: ${motivo})` : ''}${clienteDaGravacao(linhas, nomes, l)}`
+}
+
 export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string {
+  // R49 e R50 (o Heitor, 28/11): a bandeira informada depois e a conta a pagar cancelada.
+  const daBandeira = fraseDaBandeiraInformada(linhas, nomes)
+  if (daBandeira) return daBandeira
+  const contaCancelada = fraseDaContaAPagarCancelada(linhas, nomes)
+  if (contaCancelada) return contaCancelada
   // A baixa sozinha de um lançamento (D7 da 16ª): "Recebeu a parcela 1/4 (R$ 200,00, Pix)".
   // D10 (AD-13/AD-16; decisão do Claude, 25/11): também a receita CRIADA já paga, sozinha
   // na gravação (o recebimento de quem atende sem comissão) — era "Criou a receita".

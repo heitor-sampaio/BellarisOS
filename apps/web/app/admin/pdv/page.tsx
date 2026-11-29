@@ -8,6 +8,7 @@ import { FechamentoDoDia } from '@/app/_shared/fechamento-do-dia'
 import { getMovimentoDasUnidades } from '@/lib/metrics/fechamento-extra'
 import { diaDoFechamento, janelaDoDia } from '@/lib/financeiro/fechamento'
 import { fusoComum, fusoValido } from '@/lib/unidades/fuso'
+import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 
 /**
  * O PDV, no portal da rede: uma unidade de cada vez (`?unidade=`). Com
@@ -15,7 +16,7 @@ import { fusoComum, fusoValido } from '@/lib/unidades/fuso'
  * Financeiro de todos em Ver também vê, sem fechar (D6).
  */
 export default async function PdvDaRedePage({ searchParams }: {
-  searchParams: Promise<{ ver?: string; comanda?: string; nova?: string; cliente?: string; recebida?: string; unidade?: string; fechar?: string; dia?: string }>
+  searchParams: Promise<{ ver?: string; comanda?: string; nova?: string; cliente?: string; recebida?: string; unidade?: string; fechar?: string; dia?: string; tags?: string }>
 }) {
   const ctx = await getTenantContext()
   const sp = await searchParams
@@ -38,7 +39,8 @@ export default async function PdvDaRedePage({ searchParams }: {
       <Pdv ctx={ctx} unidades={unidades.map(u => ({ id: u.id, name: nomeNaTela(u), ativa: u.ativa }))}
         unidadeId={atual.id} slugDaUnidade={atual.slug} basePath="/admin/pdv"
         ver={sp.ver} comandaId={sp.comanda} nova={sp.nova} clienteId={sp.cliente} recebidaId={sp.recebida}
-        unidadeEscolhida={unidades.length === 1 || unidades.some(u => u.id === sp.unidade || u.slug === sp.unidade)} />
+        unidadeEscolhida={unidades.length === 1 || unidades.some(u => u.id === sp.unidade || u.slug === sp.unidade)}
+        tags={tagsDaUrl(sp.tags)} />
     </>
   )
 }

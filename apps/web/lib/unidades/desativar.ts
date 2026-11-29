@@ -1,13 +1,13 @@
 import 'server-only'
 import type { createAdminClient } from '@/lib/supabase/admin'
-import { ler } from '@/lib/db'
+import { ler, lerTodas } from '@/lib/db'
 import { getValorEmEstoque } from '@/lib/metrics/unidade'
 import { getAReceberEmAberto } from '@/lib/metrics/queries'
 import { getTotalDosAtendimentosAReceber } from '@/lib/metrics/a-receber'
 import { getAReceberDaOperadora } from '@/lib/metrics/operadora'
 import { resumoDasComissoes } from '@/lib/comissoes/leitura'
 import { totaisDoResumoDasComissoes } from '@/lib/metrics/comissoes'
-import type { OQueFicaNaUnidade } from '@/lib/unidades/o-que-fica'
+import { soDestaUnidade, type OQueFicaNaUnidade } from '@/lib/unidades/o-que-fica'
 import { dayKeyTZ } from '@/lib/datetime'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 
@@ -16,6 +16,30 @@ export { resumoDoQueFica, temOQueFicou, caminhosDoQueFica, NADA_FICA, type OQueF
 type Admin = ReturnType<typeof createAdminClient>
 
 const ABERTOS = ['SCHEDULED', 'CONFIRMED']
+
+export interface MembroComAUnidade {
+  id: string; name: string; auth_id: string | null; role_id: string | null
+  branch_id: string | null; outras_unidades: string[] | null; atende_em: string[] | null
+}
+
+/**
+ * Quem da equipe ATIVA tem a unidade — como a principal ou entre as outras.
+ * Quem é "só dela" sai daqui por `soDestaUnidade` (o Heitor, 28/11, à R51).
+ */
+export async function equipeComAUnidade(admin: Admin, tenantId: string, branchId: string): Promise<MembroComAUnidade[]> {
+  return lerTodas<MembroComAUnidade>((de, ate) => admin.from('users')
+    .select('id, name, auth_id, role_id, branch_id, outras_unidades, atende_em')
+    .eq('tenant_id', tenantId).eq('is_active', true)
+    .or(`branch_id.eq.${branchId},outras_unidades.cs.{${branchId}}`)
+    .order('name').order('id').range(de, ate), 'carregar a equipe da unidade')
+}
+
+/** As unidades ativas da rede (o "outra unidade ativa" de `soDestaUnidade`). */
+export async function unidadesAtivasDaRede(admin: Admin, tenantId: string): Promise<Set<string>> {
+  const linhas = await ler(admin.from('branches').select('id').eq('tenant_id', tenantId).eq('is_active', true),
+    'carregar as unidades ativas da rede') as { id: string }[] | null
+  return new Set((linhas ?? []).map(b => b.id))
+}
 
 /**
  * O que fica para trás quando uma unidade sai do ar (C67 da F70; H6 = a, o
@@ -28,10 +52,8 @@ const ABERTOS = ['SCHEDULED', 'CONFIRMED']
  */
 export async function oQueFicaNaUnidade(admin: Admin, tenantId: string, branchId: string): Promise<OQueFicaNaUnidade> {
   const agora = new Date()
-  const [fixos, primeiro, ultimo, contagem, itens, valor, aReceber, semPagamento, comissoes, daOperadora] = await Promise.all([
-    ler(admin.from('users').select('id, name')
-      .eq('tenant_id', tenantId).eq('branch_id', branchId).eq('is_active', true).order('name'), 'carregar a equipe fixa da unidade') as
-      Promise<{ id: string; name: string }[] | null>,
+  const [[daUnidade, ativas], primeiro, ultimo, contagem, itens, valor, aReceber, semPagamento, comissoes, daOperadora] = await Promise.all([
+    Promise.all([equipeComAUnidade(admin, tenantId, branchId), unidadesAtivasDaRede(admin, tenantId)]),
     ler(admin.from('appointments').select('scheduled_at')
       .eq('branch_id', branchId).in('status', ABERTOS).gte('scheduled_at', agora.toISOString())
       .order('scheduled_at').limit(1), 'achar o próximo agendamento da unidade') as Promise<{ scheduled_at: string }[] | null>,
@@ -58,7 +80,7 @@ export async function oQueFicaNaUnidade(admin: Admin, tenantId: string, branchId
   const diaDoPrimeiro = primeiroEm && fuso ? dayKeyTZ(primeiroEm, fuso) : null
   const diaDoUltimo = ultimoEm && fuso ? dayKeyTZ(ultimoEm, fuso) : null
   return {
-    fixos: (fixos ?? []).map(f => ({ id: f.id, nome: f.name })),
+    fixos: daUnidade.filter(m => soDestaUnidade(m, branchId, ativas)).map(f => ({ id: f.id, nome: f.name })),
     agendamentos: contagem.count ?? 0,
     primeiroAgendamento: primeiroEm,
     diaDoPrimeiro,

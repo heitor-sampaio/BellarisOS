@@ -80,6 +80,44 @@ test('D11: o lead com o telefone de uma cliente pergunta se é ela e, com o "Sim
   { message: 'a oportunidade nasce ligada à ficha' }).toBe(camila)
 })
 
+test('"Não, é outra pessoa" nasce sem ficha — nem a pessoa da ficha que divide o telefone (OP-06)', async ({ browser }) => {
+  // A Camila já é uma pessoa do CRM ligada à ficha (uma oportunidade dela):
+  // era essa pessoa que o telefone achava, e o card mostrava o nome da Camila.
+  const { data: antiga, error } = await db().from('leads').insert({
+    tenant_id: rede.tenantId, name: nome('Camila antiga'), phone: foneDaCamila, client_id: camila, crm_stage_id: etapa.novo,
+  }).select('contato_id').single<{ contato_id: string }>()
+  expect(error, 'a oportunidade antiga da Camila').toBeNull()
+  await expect.poll(async () => (await db().from('contacts').select('client_id').eq('id', antiga!.contato_id).single()).data?.client_id,
+    { message: 'a pessoa da Camila é da ficha' }).toBe(camila)
+
+  await como(browser, sdr, async p => {
+    await p.goto('/admin/oportunidades')
+    await p.getByRole('button', { name: 'Nova oportunidade' }).click()
+    const janela = p.locator('dialog[open]')
+    await janela.getByLabel('Nome *').fill(nome('Larissa irmã'))
+    await janela.getByLabel('Telefone').fill(foneDaCamila)
+    const pergunta = janela.locator('[data-ficha-do-telefone]')
+    await expect(pergunta).toContainText(`Este telefone é da ficha de ${nome('Camila Duarte')}`)
+    await pergunta.getByRole('button', { name: 'Não, é outra pessoa' }).click()
+    await janela.getByRole('button', { name: 'Criar oportunidade' }).click()
+    await expect(p.locator('dialog[open]')).toHaveCount(0)
+
+    const { data: l } = await db().from('leads').select('id, client_id, contato_id')
+      .eq('tenant_id', rede.tenantId).eq('name', nome('Larissa irmã')).single<{ id: string; client_id: string | null; contato_id: string }>()
+    expect(l!.client_id, 'a oportunidade nasce sem ficha').toBeNull()
+    expect(l!.contato_id, 'e não é a pessoa da Camila').not.toBe(antiga!.contato_id)
+    const { data: pessoa } = await db().from('contacts').select('name, client_id').eq('id', l!.contato_id).single()
+    expect(pessoa).toEqual({ name: nome('Larissa irmã'), client_id: null })
+
+    // O card e o campo Nome dizem a Larissa, não a Camila.
+    const card = p.locator(`[data-lead-id="${l!.id}"]`)
+    await expect(card).toContainText(nome('Larissa irmã'))
+    await expect(card).not.toContainText(nome('Camila Duarte'))
+    await card.click()
+    await expect(p.locator('dialog[open]').getByLabel('Nome *')).toHaveValue(nome('Larissa irmã'))
+  })
+})
+
 async function lead(rotulo: string, campos: Record<string, unknown> = {}): Promise<string> {
   const { data, error } = await db().from('leads').insert({
     tenant_id: rede.tenantId, name: nome(rotulo), phone: `5548${fim}${String(Math.floor(Math.random() * 1e5)).padStart(5, '0')}`,

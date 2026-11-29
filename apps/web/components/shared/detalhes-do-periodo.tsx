@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { montarBarras, type BarDatum, type PontoDaSerie } from '@/lib/financeiro/barras'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { montarBarras, geometriaDasBarras, type BarDatum, type PontoDaSerie } from '@/lib/financeiro/barras'
 import { useFuso } from '@/components/shared/fuso'
 import type { ComposicaoFinanceira } from '@/lib/metrics'
 
@@ -37,21 +37,37 @@ const tituloDeSecao: CSSProperties = { fontSize: 'var(--text-base-sz)', fontWeig
 // --- Evolution Chart (SVG bar chart) -----------------------------
 
 function EvolutionChart({ data }: { data: BarDatum[] }) {
+  // D7 da 45ª: o gráfico mede o cartão e as barras dividem a largura dele
+  // (lib/financeiro/barras) — com largura fixa ele rolava de lado, e o dia de
+  // hoje, no fim da série, ficava fora da vista. Antes de medir, 400 px
+  // (o `width="100%"` do SVG já o encaixa no cartão).
+  const caixa = useRef<HTMLDivElement>(null)
+  const [larguraDoCartao, setLarguraDoCartao] = useState(400)
+  useEffect(() => {
+    const el = caixa.current
+    if (!el) return
+    const medir = () => { if (el.clientWidth > 0) setLarguraDoCartao(el.clientWidth) }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [])
   const H        = 130
-  const barW     = 8
-  const gap      = 4
-  const groupW   = barW * 2 + gap + 6
-  const totalW   = Math.max(data.length * groupW, 400)
+  const g        = geometriaDasBarras(data.length, larguraDoCartao)
+  const totalW   = g.largura
+  const barW     = g.larguraDaBarra
+  const gap      = g.vao
   const maxVal   = Math.max(...data.flatMap(d => [d.income, d.expense]), 1)
   const gridLines = 4
 
   return (
-    <div style={{ overflowX: 'auto', overflowY: 'hidden' }}>
+    <div ref={caixa}>
       <svg
         viewBox={`0 0 ${totalW} ${H + 36}`}
-        width={totalW}
+        width="100%"
         height={H + 36}
-        style={{ display: 'block', minWidth: '100%' }}
+        preserveAspectRatio="none"
+        style={{ display: 'block' }}
       >
         {/* Grid lines */}
         {Array.from({ length: gridLines + 1 }, (_, i) => {
@@ -67,10 +83,9 @@ function EvolutionChart({ data }: { data: BarDatum[] }) {
         })}
 
         {data.map((d, i) => {
-          const x = i * groupW + 2
+          const x = g.x(i)
           const incH = maxVal > 0 ? (d.income  / maxVal) * H : 0
           const expH = maxVal > 0 ? (d.expense / maxVal) * H : 0
-          const showLabel = data.length <= 31 || i % Math.ceil(data.length / 15) === 0
 
           return (
             <g key={i}>
@@ -93,9 +108,9 @@ function EvolutionChart({ data }: { data: BarDatum[] }) {
                 </rect>
               )}
               {/* X label */}
-              {showLabel && (
+              {g.mostraRotulo(i) && (
                 <text
-                  x={x + barW}
+                  x={x + barW + gap / 2}
                   y={H + 18}
                   textAnchor="middle"
                   fontSize={9}

@@ -2,10 +2,11 @@ import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
 import { maquininhaDosEstornos } from '@/lib/financeiro/maquininha-do-estorno'
 import { despesasDasComissoes } from '@/lib/financeiro/despesa-das-comissoes'
+import { bandeirasQueAindaMudam } from '@/lib/financeiro/bandeiras-que-mudam'
 import { notaDoPagamentoQueVoltou, notaDoUsoDeCredito, type LancamentoParaNota } from '@/lib/financeiro/notas-do-lancamento'
 import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
 import { redirect } from 'next/navigation'
-import { getTenantContext, assertPermission, temRecurso, can, vistaPessoal } from '@/lib/auth'
+import { getTenantContext, assertPermission, temRecurso, can, vistaPessoal, podeReceber } from '@/lib/auth'
 import { quemCadastraATaxa } from '@/lib/financeiro/quem-cadastra-a-taxa-no-servidor'
 import { podeDarBaixa } from '@/lib/financeiro/so-os-meus'
 import { abaDoFinanceiro } from '@/lib/financeiro/abas'
@@ -272,6 +273,10 @@ export default async function AdminFinanceiroPage({
     // A3 da 43ª (CF-17): a despesa paga de um fechamento de comissões só se estorna pelo fechamento.
     despesasDasComissoes(ctx.tenantId!, txs.filter(t => t.type === 'EXPENSE' && t.is_paid).map(t => t.id)),
   ])
+  // R49 (o Heitor, 28/11): o recebimento no cartão em que a bandeira ainda se informa (o Financeiro em Gerenciar).
+  const bandeirasQueMudam = ctx.permissions.financial === 'MANAGE'
+    ? await bandeirasQueAindaMudam(ctx.tenantId!, txs as unknown as Parameters<typeof bandeirasQueAindaMudam>[1])
+    : new Set<string>()
   // PD-03: o pago com pontos ou voucher embaixo da forma também com dinheiro junto (como na ficha, D10 da 42ª);
   // o R$ 0 segue no `pagosSemDinheiro`, que decide o "Desfazer o pagamento". Desligado, nada (fidelidade.md).
   const comFidelidade: Record<string, string> = (await configDaRede(ctx.tenantId!, admin)).enabled
@@ -285,6 +290,7 @@ export default async function AdminFinanceiroPage({
     desconto_texto: descontos[t.id] ?? null,
     pago_sem_dinheiro: semDinheiro[t.id] ?? null,
     do_fechamento_das_comissoes: dasComissoes.has(t.id),
+    bandeira_editavel: bandeirasQueMudam.has(t.id),
     pago_com_fidelidade: comFidelidade[t.id] ?? null,
     // A36 e A37 da 11ª: o pago e o estornado em parte; o uso do crédito não é receita.
     // D6 da 41ª: e a parte que virou crédito interno na devolução de parte da venda.
@@ -323,6 +329,8 @@ export default async function AdminFinanceiroPage({
         totalAReceberSemCliente={aReceberSemCliente.total}
         totalVencidas={vencidas.total}
         totalConcluidosSemPagamento={concluidosSemPagamento}
+        // A10 da 45ª: o "Concluídos sem pagamento" leva à comanda, a quem recebe.
+        pdvDosConcluidos={podeReceber(ctx) ? '/admin/pdv' : null}
         totalAPagar={emAbertoDaRede.aPagar}
         totalAPagarEmAberto={aPagarEmAberto.total}
         aReceberDaOperadora={operadora}

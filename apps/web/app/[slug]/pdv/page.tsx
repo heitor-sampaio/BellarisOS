@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { Pdv } from '@/app/_shared/pdv'
 import { FechamentoDoDia } from '@/app/_shared/fechamento-do-dia'
+import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 
 /**
  * O PDV, no portal da unidade (PDV1): de quem recebe — o PDV em Gerenciar
@@ -13,7 +14,7 @@ import { FechamentoDoDia } from '@/app/_shared/fechamento-do-dia'
  */
 export default async function PdvDaUnidadePage({ params, searchParams }: {
   params:       Promise<{ slug: string }>
-  searchParams: Promise<{ ver?: string; comanda?: string; nova?: string; cliente?: string; recebida?: string; fechar?: string; dia?: string }>
+  searchParams: Promise<{ ver?: string; comanda?: string; nova?: string; cliente?: string; recebida?: string; fechar?: string; dia?: string; tags?: string }>
 }) {
   const { slug } = await params
   const ctx = await getTenantContext()
@@ -33,6 +34,7 @@ export default async function PdvDaUnidadePage({ params, searchParams }: {
   return (
     <Pdv ctx={ctx} unidades={unidades}
       unidadeId={unidade.id as string} slugDaUnidade={slug} basePath={`/${slug}/pdv`}
-      ver={sp.ver} comandaId={sp.comanda} nova={sp.nova} clienteId={sp.cliente} recebidaId={sp.recebida} />
+      ver={sp.ver} comandaId={sp.comanda} nova={sp.nova} clienteId={sp.cliente} recebidaId={sp.recebida}
+      tags={tagsDaUrl(sp.tags)} />
   )
 }

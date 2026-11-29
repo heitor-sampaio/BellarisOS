@@ -99,6 +99,16 @@ export function oQueFaltaResponder(p: {
 }
 
 /**
+ * A11 da 45ª (princípio 7): a ficha que já existe se perguntava três vezes — a
+ * caixa, os botões e o rodapé repetindo a pergunta inteira. A pergunta fica
+ * UMA, na caixa, com os dois botões; o rodapé do "Cadastrar" só aponta onde
+ * ela está.
+ */
+export function ondeEstaAPerguntaDaFicha(nome: string, motivo?: keyof typeof POR_QUE_JA_EXISTE): string {
+  return `Responda antes de cadastrar: a pergunta sobre a ficha de ${nome} está ${motivo ? ONDE_DO_MOTIVO[motivo] : ONDE}.`
+}
+
+/**
  * O aviso no topo do cadastro (J-24). A cliente é da REDE (H5; H16 e CL3 do
  * Bloco Tags, 2026-11-14): a lista de Clientes de toda unidade a mostra, e
  * qualquer unidade a atende. O cadastro não pergunta nem mostra unidade

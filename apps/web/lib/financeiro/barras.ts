@@ -53,3 +53,32 @@ export function montarBarras(serie: PontoDaSerie[], period: string, inicioISO: s
   }
   return saida
 }
+
+/** O espaço mínimo de um rótulo do eixo ("28/11", "19h"), em px. */
+const LARGURA_DO_ROTULO = 28
+
+/**
+ * Onde cada grupo (receita | despesa) fica no gráfico, na LARGURA do cartão
+ * (D7 da 45ª): o gráfico tinha 26 px por grupo e rolava de lado a partir do
+ * começo — no "Hoje" (624 px) e no mês (780 px) a barra de hoje, no fim da
+ * série, ficava fora do cartão de ~450 px, e o que se via estava vazio. Aqui o
+ * grupo divide a largura; a barra tem até 8 px, e o rótulo do eixo
+ * aparece a cada tantos grupos que caibam (o último, hoje, sempre). Pura.
+ */
+export function geometriaDasBarras(n: number, largura: number): {
+  largura: number; larguraDaBarra: number; vao: number
+  x: (i: number) => number; mostraRotulo: (i: number) => boolean
+} {
+  const total = Math.max(1, n)
+  const grupo = largura / total
+  const larguraDaBarra = Math.min(8, grupo * 0.35)
+  const vao = Math.min(4, Math.max(0, grupo - larguraDaBarra * 2) / 2)
+  const sobra = Math.max(0, grupo - (larguraDaBarra * 2 + vao)) / 2
+  const passo = Math.max(1, Math.ceil(total / Math.max(1, Math.floor(largura / LARGURA_DO_ROTULO))))
+  return {
+    largura, larguraDaBarra, vao,
+    x: i => i * grupo + sobra,
+    // Contado de trás para a frente: o último (hoje) sempre tem rótulo.
+    mostraRotulo: i => (total - 1 - i) % passo === 0,
+  }
+}

@@ -444,7 +444,7 @@ apps/web/e2e/busca-vender-no-pdv.spec.ts	83	busca:AO-07; vendas-financeiro:PV-04
 apps/web/e2e/busca-vender-no-pdv.spec.ts	92	busca:AO-09; CLAUDE.md §14 "Rota [id] que leva o id da URL"	tela	ok	
 apps/web/e2e/busca-vender-no-pdv.spec.ts	103	busca:AO-09; CLAUDE.md §14 "Receber um id em export 'use server'"	tela	ok	
 apps/web/e2e/caixa-atritos-da-8.spec.ts	76	vendas-financeiro:EX-02; regras/design.md:228	tela	ok	Quem tem só o PDV (sem o Financeiro) lê na dica das transações da ficha que desfazer é de quem tem o Financeiro em Gerenciar, com o nome da Admin da rede.
-apps/web/e2e/caixa-atritos-da-8.spec.ts	87	vendas-financeiro:CI-04	tela	ok	A ficha diz "R$ 180,00 pagos com crédito interno" na dica do investido total (fora do investido).
+apps/web/e2e/caixa-atritos-da-8.spec.ts	87	vendas-financeiro:CI-04	tela	ok	A ficha diz "R$ 180,00 pagos com crédito interno" na dica do pago no sistema (fora dele).
 apps/web/e2e/caixa-atritos-da-8.spec.ts	96	vendas-financeiro:CI-04; vendas-financeiro:PV-16	tela	ok	Na Nova venda, escolhido o crédito interno, a tela diz o saldo e o que sobra depois; vendido, a tela confirma "Venda registrada: 1× …".
 apps/web/e2e/caixa-atritos-da-8.spec.ts	112	vendas-financeiro:MQ-17	tela	ok	A quem vê o Financeiro (a Admin da rede), escolhido o crédito em 3x, a tela diz a taxa (2,97%) e o líquido; à vista, a linha das vezes diz o limite. Não confere o lado de quem só recebe.
 apps/web/e2e/campanha-aviso-no-celular.spec.ts	48	automacoes:CP-04; whatsapp-push:NC-06	tela	ok	
@@ -5261,7 +5261,7 @@ apps/web/tests/metrics-resultado-da-lista.test.ts	29	vendas-financeiro:FN-13; in
 apps/web/tests/metrics-resultado-da-lista.test.ts	34	vendas-financeiro:FN-13	unidade	ok	Com o caixa de cada lançamento, soma o caixa.
 apps/web/tests/metrics-resultado.test.ts	12	indicadores:TM-01	unidade	ok	O ticket: pago pelas clientes ÷ clientes que pagaram (o título dá ao Heitor; a TM-01 é decisão do Claude).
 apps/web/tests/metrics-resultado.test.ts	16	indicadores:TM-01; indicadores:DI-06	unidade	ok	Sem cliente que pagou, sem ticket.
-apps/web/tests/metrics-resultado.test.ts	22	indicadores:TM-04	unidade	ok	O "Preço médio por atend." da ficha: serviço ÷ concluídos cobrados.
+apps/web/tests/metrics-resultado.test.ts	22	indicadores:TM-04	unidade	ok	O "Valor médio do atendimento" da ficha: serviço ÷ concluídos cobrados.
 apps/web/tests/metrics-resultado.test.ts	29	indicadores:LU-01; indicadores:LU-06	unidade	ok	Lucro e margem.
 apps/web/tests/metrics-resultado.test.ts	33	indicadores:LU-01; indicadores:LU-02	unidade	ok	O lucro desconta o insumo consumido; a compra de estoque fica no caixa.
 apps/web/tests/metrics-resultado.test.ts	38	indicadores:LU-01; indicadores:LU-04; indicadores:LU-05	unidade	ok	O lucro desconta taxas e comissões; o fechamento das comissões fica no caixa.

@@ -25,6 +25,10 @@ import { csvDosLancamentos, linhaDoLancamento, baixarCsv } from '@/lib/financeir
 import { juntarAsFormasDaParcela, formasDaParcelaEmTexto, posicaoNaParcela } from '@/lib/financeiro/formas-da-parcela'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { vazioDaListaDoFinanceiro } from '@/lib/financeiro/vazio-da-lista'
+import { contaCancelada } from '@/lib/financeiro/conta-a-pagar-cancelada'
+import { BandeiraDoRecebimento } from '@/components/shared/bandeira-do-recebimento'
+import { CancelarContaAPagar } from '@/components/shared/cancelar-conta-a-pagar'
+import { textoDaTaxaDoLancamento } from '@/lib/financeiro/taxa-do-lancamento'
 
 export interface Transaction {
   id:             string
@@ -79,6 +83,9 @@ export interface Transaction {
   no_caixa?:    number | null
   fornecedor?:  string | null
   nota_fiscal?: string | null
+  /** R49 (o Heitor, 28/11): a bandeira do cartão e se ela ainda se informa (nenhuma parcela da operadora paga). */
+  cartao_bandeira?:   string | null
+  bandeira_editavel?: boolean
 }
 
 interface Props {
@@ -413,6 +420,12 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                             }}>
                               {rotuloDaForma(tx.payment_method, tx.cartao_vezes, { maquininha: tx.maquininha_nome })}
                             </span>
+                            {/* R49 (o Heitor, 28/11): a bandeira informada depois, na linha do recebimento no cartão. */}
+                            {tx.bandeira_editavel && podeRemarcar && (
+                              <span style={{ display: 'block', marginTop: 6 }}>
+                                <BandeiraDoRecebimento lancamentoId={tx.id} bandeira={tx.cartao_bandeira} />
+                              </span>
+                            )}
                             {tx.pago_com_fidelidade && (
                               <span data-pago-com-fidelidade style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-overline)', color: 'var(--text-muted)' }}>
                                 {tx.pago_com_fidelidade}
@@ -452,6 +465,12 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                             {tx.uso_de_credito_texto}
                           </p>
                         )}
+                        {/* A12 da 45ª (princípio 3): a taxa deste lançamento, na linha dele. */}
+                        {textoDaTaxaDoLancamento(tx.taxa) && (
+                          <p data-taxa-do-lancamento style={{ fontSize: 'var(--text-overline)', fontWeight: 600, color: 'var(--text-muted)', marginTop: 2 }}>
+                            {textoDaTaxaDoLancamento(tx.taxa)}
+                          </p>
+                        )}
                       </td>
 
                       {/* Status */}
@@ -462,7 +481,8 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                             background: 'var(--bg-app)', color: 'var(--text-faint)',
                             border: '1px solid var(--border)',
                           }}>
-                            Estornada
+                            {/* R50 (o Heitor, 28/11): a conta a pagar que caiu sem pagamento foi cancelada, não estornada. */}
+                            {contaCancelada(tx) ? 'Cancelada' : 'Estornada'}
                           </span>
                         ) : tx.is_paid ? (
                           <span style={{
@@ -499,6 +519,10 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                           {/* A37 da 9ª: remarcar o vencimento do que está em aberto. */}
                           {!tx.is_paid && !isReversed && podeRemarcar && (
                             <RemarcarVencimento lancamento={{ id: tx.id, descricao: tx.description, valor: Number(tx.amount), vencimento: tx.due_date }} />
+                          )}
+                          {/* R50 (o Heitor, 28/11): a conta a pagar pendente se cancela, com o motivo, e se lançam as partes. */}
+                          {!tx.is_paid && !isReversed && podeRemarcar && tx.type === 'EXPENSE' && tx.category !== 'Estorno' && (
+                            <CancelarContaAPagar conta={{ id: tx.id, descricao: tx.description, valor: Number(tx.amount) }} />
                           )}
                           {/* Limite da 21ª: a parcela em várias formas — o recibo e o estorno de cada forma. */}
                           {tx.formasDaParcela && (

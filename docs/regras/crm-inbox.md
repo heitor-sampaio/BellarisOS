@@ -229,7 +229,10 @@
     É a mesma pessoa?" (`fichaDoTelefoneDoLead`, as fichas ATIVAS por
     `fichas_do_telefone`; `[data-ficha-do-telefone]`): "Sim, é ela" → a
     oportunidade nasce ligada à ficha (`leads.client_id`); "Não, é outra
-    pessoa" → sem ficha. Sem resposta, "Criar oportunidade" não envia e diz o que falta
+    pessoa" → sem ficha, numa pessoa NOVA com o nome digitado (`pessoaNova`
+    do `criarOportunidadeCore`, também no cartão do Copilot): pelo telefone o
+    gatilho acharia a pessoa da ficha, e o card mostrava o nome dela (D1 da
+    45ª). Sem resposta, "Criar oportunidade" não envia e diz o que falta
     (`[data-falta-responder]`), e o `createLead` confere de novo e recusa. Quem
     não vê Clientes lê "de uma cliente da rede", sem o nome. A pessoa que
     veio da busca (`_contatoId`) já disse quem é. Prova:
@@ -264,6 +267,14 @@
     logo abaixo do documento e do nascimento (`perguntaJuntoDoDocumento`),
     a do telefone logo abaixo do telefone e do e-mail, e o rodapé diz o
     lugar certo. Prova: `tests/falta-responder-no-cadastro.test.ts`;
+    **a ficha que já existe se pergunta UMA vez** (A11 da 45ª, decisão do
+    Claude, 28/11, pelo princípio 7): a caixa "Já existe a ficha de X …" com
+    os dois botões ("Cadastrar mesmo assim", "Unificar com a ficha de X");
+    o rodapé do "Cadastrar" só aponta onde ela está ("Responda antes de
+    cadastrar: a pergunta sobre a ficha de X está logo abaixo do …",
+    `ondeEstaAPerguntaDaFicha`). O contato do CRM e a ficha arquivada seguem
+    com `oQueFaltaResponder`. Prova:
+    `tests/cadastro-e-app-uma-pergunta-um-botao.test.ts`;
   - **o "Sim" diz o que muda no contato** (A15 da 17ª; princípio 3): "Com o
     Sim: o contato X passa a se chamar Y, com o e-mail Z." (`textoDoSimDaPessoa`,
     `lib/clients/textos-do-cadastro.ts`) — e o Sim grava no contato o nome e o
@@ -542,6 +553,9 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   vira selo na lista nem cor própria na tela do atendimento (D3 da 40ª, TG-01 e
   CL-20: o selo "VIP" e o realce da tag 'VIP' saíram; os selos são só os
   calculados, Arquivada, Novo e Regular). Prova: `tests/tags-so-quem-marca.test.ts`.
+  Sem tag nenhuma na rede, o filtro Tags não aparece, como nas outras telas
+  (D5 da 45ª; decisão do Claude, 28/11, pela AG-28, FN-08, TF-01 e DT-01).
+  Prova: `tests/clientes-filtro-de-tags-so-com-tag.test.ts`.
 - **O filtro de Tags é E em todo lugar** (decisão do Heitor, 19/11: "Quem tem
   TODAS (E)", entre E, OU e a pessoa escolher; proposta do Claude em 18/11 pelo
   princípio 7, quando a lista de Clientes era E e o quadro e as campanhas, OU): com duas tags
@@ -555,6 +569,18 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   Agenda, Relatórios) usam o mesmo leitor (`lib/tags/filtro-na-url.ts`: a
   vírgula do nome vai escapada). Prova:
   `tests/quadro-de-oportunidades-da-25.test.ts`, `e2e/campanha-cada-filtro-chega.spec.ts`.
+- **Tratamentos e a lista do PDV têm o filtro de Tags** (A15 da 45ª; decisão
+  do Claude, 28/11, pela regra das tags do Heitor, 13/11: "onde tiver for
+  passível de filtro"): são telas que filtram PESSOAS. Entra o plano / a
+  comanda cuja cliente tem TODAS as tags; sem cliente, sai enquanto houver
+  tag. Na consulta: o plano pela cliente em embed INNER com o `cs`
+  (`listarPlanejamentos`); a comanda, pela lista de sempre lida inteira e
+  recortada pelas clientes que `clientes_com_as_tags` devolve (a régua
+  `metrics_tem_as_tags`, no banco). No PDV a tag recorta só a
+  LISTA; o topo (as abertas, o recebido hoje) segue sem ela, como os cartões
+  do Financeiro (FN-08). O Financeiro → Resumo e os Relatórios → Estoque não
+  têm o filtro (filtram período e produto). Prova:
+  `tests/tags-em-tratamentos-e-no-pdv.test.ts`.
 - **"Selecionar" e "Marcar tag" na lista de Clientes** (A21 da 16ª,
   2026-11-17; Clientes em Gerenciar): escolhe-se uma a uma (ou "Todas da
   lista", a do filtro) e uma tag do VOCABULÁRIO; muda só quem ainda não a
@@ -1195,8 +1221,8 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   2026-11-06: "concordo"; A5, A7, A8; migration `20261106003502`):
   - **"Cliente desde"** (`clients.cliente_desde`, data; aceita "03/2021" e
     "2019"): a ficha de antes do mês NÃO conta como cliente nova dele — os
-    novos clientes contam por `coalesce(cliente_desde, created_at)`
-    (`indicadores.md`), e o selo "Novo" da lista também — que diz, na dica
+    novos clientes contam por `coalesce(cliente_desde, created_at)` (e a
+    visita de antes, abaixo; `indicadores.md`), e o selo "Novo" da lista também — que diz, na dica
     ao lado do contador e no `title` do selo, que é calculado e não é tag (A12
     da 24ª). **E a tela diz o
     dela** (D6 da 10ª simulação, 2026-11-10; princípio 3): a ficha e o
@@ -1220,7 +1246,11 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
     entre o "cliente desde" (ou o cadastro) e a visita de antes — migration
     `20261125000001`; prova: `e2e/importacao-migracao.spec.ts` ("D7").
     **E no selo "Novo" da lista de Clientes** (D2 da 29ª): os dois layouts
-    usam a mesma régua, `ehNovaNaLista` (`lib/clientes/selo-novo.ts`). A
+    usam a mesma régua, `ehNovaNaLista` (`lib/clientes/selo-novo.ts`). **E nos
+    "Novos clientes"** (o Heitor, 28/11, à R48: "Cliente de antes: o painel
+    também não a conta como nova (a lista já faz assim)"): o painel, a coluna
+    por unidade, o gráfico, os Relatórios e o Copilot usam a mesma régua
+    (migration `20261223100001`; `indicadores.md`). A
     importação concluída expira `clients:` e `appointments:` (a "Última
     visita" da lista mora no cache das últimas visitas — D3 da 29ª), e
     `ultimas_visitas` não recorta a visita de antes por `clients.branch_id`
@@ -2283,7 +2313,7 @@ o contato junto.
 ❌ Importar (planilha, lote) emitindo evento de domínio, ou trocando dado que a ficha já tem
 ❌ Recusar a linha da planilha por um campo OPCIONAL ilegível (CPF, e-mail, data, unidade, etapa…): ela entra sem ele, com o aviso — só o impossível recusa (D2 da 8ª, princípio 2)
 ❌ Gravar a "última visita" da planilha como atendimento (inventa agendamento, receita e comissão): é clients.ultima_visita_antes (F35)
-❌ Contar como cliente nova do mês a ficha importada com "cliente desde" de antes — é coalesce(cliente_desde, created_at)
+❌ Contar como cliente nova do mês a ficha importada com "cliente desde" ou "última visita" de antes — é least(coalesce(cliente_desde, created_at), ultima_visita_antes), a régua da lista (o Heitor, 28/11)
 ❌ Escrever "Cliente desde" pelo created_at, ou ler cliente_desde com new Date (vira a véspera): é lib/clientes/cliente-desde.ts (D6 da 10ª)
 ❌ Gravar telefone importado fora do formato do WhatsApp (55 + DDD + número, só dígitos) — a pessoa não se acha depois
 ❌ Escrever "Dono" na tela para o responsável da oportunidade (é "Responsável" em todo lugar)

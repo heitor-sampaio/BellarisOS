@@ -59,9 +59,15 @@ describe('D7: a visita de antes do sistema conta como "cliente antes do corte"',
     const { nome, sql } = ultimaQueMexeEm('metrics_clientes_para_reativar_rede')
     expect(sql, nome).toMatch(/least\(coalesce\(c\.cliente_desde::timestamp at time zone \(select f from fuso\), c\.created_at\),\s*c\.ultima_visita_antes::timestamp at time zone \(select f from fuso\)\) as created_at/)
   })
-  it('os "Novos clientes" ficam como estão (a pergunta do A29 ao Heitor)', () => {
-    const { nome, sql } = ultimaQueMexeEm('metrics_clientes_para_reativar_rede')
-    expect(sql, nome).not.toMatch(/public\.metrics_core\(|public\.metrics_new_clients_series\(/)
+  // Era "os Novos clientes ficam como estão" (a pergunta do A29 ao Heitor). A
+  // resposta (o Heitor, 28/11: "Cliente de antes: o painel também não a conta
+  // como nova (a lista já faz assim)"): os "Novos clientes" usam a mesma régua.
+  it('os "Novos clientes" também: a ficha só com a visita de antes não é nova', () => {
+    for (const f of ['metrics_core', 'metrics_by_branch', 'metrics_new_clients_series']) {
+      const { nome, sql, depois } = ultimaQueMexeNoTrecho(f, /ultima_visita_antes/)
+      expect(sql, `${nome}: ${f}`).toMatch(/least\(coalesce\(c\.cliente_desde::timestamp at time zone (b\.fuso|\(select public\.fuso_do_recorte\(p_tenant, p_branch_ids\)\)), c\.created_at\),\s*c\.ultima_visita_antes::timestamp at time zone \1\)/)
+      for (const r of depois) expect(r.sql, `${r.nome}: ${f}`).not.toMatch(/coalesce\(c\.cliente_desde/)
+    }
   })
 })
 

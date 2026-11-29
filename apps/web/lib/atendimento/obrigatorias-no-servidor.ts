@@ -79,6 +79,19 @@ export async function oQueFaltaParaSeguir(admin: Admin, o: {
 }
 
 /**
+ * As obrigatórias da ficha de saúde ATUAL da rede que a ficha GRAVADA da
+ * cliente não responde — a conta do "Finalizar" (FI-07). Só o NOME das
+ * perguntas, nunca resposta: é o que o cartão e a tela do atendimento dizem
+ * ANTES, a quem não vê o clínico (A5 da 45ª: "Ficha de saúde pendente").
+ */
+export async function obrigatoriasDaFichaDeSaudeQueFaltam(admin: Admin, tenantId: string, clientId: string): Promise<string[]> {
+  const fichaAtual = await fichaDePreAtendimento(admin, tenantId)
+  const mr = await ler(admin.from('medical_records').select('general_anamnesis')
+    .eq('client_id', clientId).maybeSingle(), 'buscar a ficha de saúde da cliente') as { general_anamnesis: unknown } | null
+  return rotulosQueFaltamNaAnamnese(fichaAtual.rows, paraAnamneseGeral(mr?.general_anamnesis ?? null, fichaAtual)?.respostas ?? {})
+}
+
+/**
  * AT-03 / AT-05 (FI-07): quem conclui sem VER o clínico (sem o Prontuário)
  * descobria a obrigatória em branco só na recusa, depois do "Confirmar
  * conclusão". A tela pede ao servidor, antes, o que falta — só o NOME das
@@ -94,13 +107,7 @@ export async function oQueFaltaSemOClinico(admin: Admin, o: {
   clientId:      string | null
   semInjetaveis: boolean
 }): Promise<{ saude: string[]; ficha: string[] }> {
-  let saude: string[] = []
-  if (o.clientId) {
-    const fichaAtual = await fichaDePreAtendimento(admin, o.tenantId)
-    const mr = await ler(admin.from('medical_records').select('general_anamnesis')
-      .eq('client_id', o.clientId).maybeSingle(), 'buscar a ficha de saúde da cliente') as { general_anamnesis: unknown } | null
-    saude = rotulosQueFaltamNaAnamnese(fichaAtual.rows, paraAnamneseGeral(mr?.general_anamnesis ?? null, fichaAtual)?.respostas ?? {})
-  }
+  const saude = o.clientId ? await obrigatoriasDaFichaDeSaudeQueFaltam(admin, o.tenantId, o.clientId) : []
   let ficha: string[] = []
   if (o.procedureId) {
     const proc = await ler(admin.from('procedures').select('form_id')

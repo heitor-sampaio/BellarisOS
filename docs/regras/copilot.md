@@ -276,7 +276,10 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   - **Os "clientes novos" são os do dashboard** (sobra da F49, 10ª simulação,
     2026-11-10): `coalesce(cliente_desde, created_at)`, a regra de
     `indicadores.md` — a importada de 2021, cadastrada hoje, não é nova. Era o
-    `created_at`. O filtro é `filtroDosClientesNovos` (`lib/copilot/clientes-novos.ts`),
+    `created_at`. E a "Última visita" de antes, quando é mais antiga (o
+    Heitor, 28/11: "Cliente de antes: o painel também não a conta como nova
+    (a lista já faz assim)"): `least(coalesce(cliente_desde, created_at),
+    ultima_visita_antes)`. O filtro é `filtroDosClientesNovos` (`lib/copilot/clientes-novos.ts`),
     e o detalhe diz o "desde" de `diaDeClienteDesde`. Prova:
     `tests/copilot-clientes-novos.test.ts`.
   - **Oportunidade**: `criar_oportunidade` aceita valor e responsável (este só

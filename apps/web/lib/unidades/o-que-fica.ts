@@ -6,7 +6,8 @@ import { formatBRL } from '@estetica-os/utils'
  * D2/A32 da 14ª simulação, F72). Puro: a leitura do banco é
  * `oQueFicaNaUnidade` (`lib/unidades/desativar.ts`).
  *
- * - `fixos`: quem da equipe tem a abrangência só nela (sem ela, não entra);
+ * - `fixos`: quem da equipe tem a abrangência só nela, sem outra unidade ativa
+ *   (sem ela, não entra; `soDestaUnidade`);
  * - `agendamentos`: os futuros ainda marcados (o primeiro, para o link da agenda);
  * - `estoque`: os produtos com saldo e o valor (`metrics_valor_em_estoque`);
  * - `aReceber`: o a receber em aberto (`metrics_a_receber_em_aberto`);
@@ -48,6 +49,54 @@ export const NADA_FICA: OQueFicaNaUnidade = {
 export function temOQueFicou(o: OQueFicaNaUnidade): boolean {
   return o.agendamentos > 0 || o.estoque.itens > 0 || o.estoque.valor > 0 || o.aReceber > 0 || o.aReceberDaOperadora > 0
     || o.atendimentosSemPagamento.n > 0 || o.comissaoAPagar > 0
+}
+
+/** As unidades de um membro, como estão em `users` (null = "A rede inteira"). */
+export interface UnidadesDoMembroGravadas { branch_id: string | null; outras_unidades?: string[] | null }
+
+const delas = (m: UnidadesDoMembroGravadas): string[] | null =>
+  m.branch_id === null ? null : [m.branch_id, ...(m.outras_unidades ?? []).filter(u => u && u !== m.branch_id)]
+
+/**
+ * A pessoa é "só desta unidade": tem a unidade e nenhuma OUTRA ativa (o Heitor,
+ * 28/11, à R51: "Só quem tem só ela vai junto; quem tem outra fica, e a
+ * próxima vira a principal (a proposta)"). É quem a janela lista e quem o
+ * "Mudar a equipe de unidade" leva. A outra só desativada não conta (decisão
+ * do Claude, 28/11: com esta fora do ar, ela fica sem onde entrar, UN-15).
+ */
+export function soDestaUnidade(m: UnidadesDoMembroGravadas, unidade: string, ativas: ReadonlySet<string>): boolean {
+  const minhas = delas(m)
+  if (minhas === null || !minhas.includes(unidade)) return false
+  return !minhas.some(u => u !== unidade && ativas.has(u))
+}
+
+/**
+ * Ao desativar a unidade que é a PRINCIPAL de quem tem outra ativa: a próxima
+ * (a primeira ativa das outras, na ordem gravada — a mesma do login, UN-15)
+ * vira a principal, e a desativada continua entre as dela (a pessoa a tem até
+ * alguém a desmarcar na Equipe; A5 da 44ª). Nulo = nada muda. `ativas` são as
+ * unidades ativas da rede depois de a unidade sair.
+ */
+export function principalAoDesativar(
+  m: UnidadesDoMembroGravadas, unidade: string, ativas: ReadonlySet<string>,
+): { branch_id: string; outras_unidades: string[] } | null {
+  if (m.branch_id !== unidade) return null
+  const outras = (m.outras_unidades ?? []).filter(u => u && u !== unidade)
+  const proxima = outras.find(u => ativas.has(u))
+  if (!proxima) return null
+  return { branch_id: proxima, outras_unidades: [...outras.filter(u => u !== proxima), unidade] }
+}
+
+/**
+ * "Mudar a equipe de unidade" (UN-11): quem é só da unidade que sai passa à de
+ * destino (a principal), sem a que sai; as outras dela (só desativadas, por
+ * `soDestaUnidade`) ficam como estavam.
+ */
+export function unidadesAoMudar(
+  m: UnidadesDoMembroGravadas, origem: string, destino: string,
+): { branch_id: string; outras_unidades: string[] } {
+  const resto = (delas(m) ?? []).filter(u => u !== origem && u !== destino)
+  return { branch_id: destino, outras_unidades: resto }
 }
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`)

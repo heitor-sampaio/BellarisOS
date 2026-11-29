@@ -87,8 +87,9 @@ test('A33: quem tem o PDV sem o Financeiro lê na ficha a quem pedir o estorno, 
 test('A43: a ficha diz que ela pagou com crédito interno (fora do investido e do "Total pago")', async ({ browser }) => {
   await como(browser, recepcao!, async p => {
     await p.goto(`/${slug}/clients/${cliente}`)
-    // A nota mora na dica do "Investido total" (2026-11-16).
-    await p.getByRole('button', { name: 'Sobre o investido total' }).hover()
+    // A nota mora na dica do "Pago no sistema" (2026-11-16; o nome: o Heitor,
+    // 28/11, "Troca os nomes (a proposta)").
+    await p.getByRole('button', { name: 'Sobre o pago no sistema' }).hover()
     await expect(p.locator('[data-pago-com-credito]').first()).toContainText(/R\$\s180,00 pagos com crédito interno/)
   })
 })

@@ -113,14 +113,14 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 100 | O "vs anterior" dizer o período comparado, e a Auditoria do lançamento à mão citar a data do pagamento | 33ª, Time C (A12, Decisão C); também na 44ª, Time D (D09: a data do pagamento lançado à mão) |
 | 101 | A ficha do atendimento concluído sem pagamento mostrar o saldo ("R$ 300 a receber") | 33ª, C06; 34ª, Time A (também o valor no "Aguardando o pagamento no PDV") |
 | 102 | Ligar a ficha a uma oportunidade depois de cadastrada, por quem tem o CRM | 33ª, C13; 35ª, C04 |
-| 103 | Confirmar antes de renomear uma tag para o nome de outra ("vai juntar com X em N registros") | 33ª, Time D (A14); também na 40ª, B08 ("Cliente ouro" juntada em VIP) |
+| 103 | Confirmar antes de renomear uma tag para o nome de outra ("vai juntar com X em N registros") | 33ª, Time D (A14); também na 40ª, B08 ("Cliente ouro" juntada em VIP); também na 45ª simulação, Time B (TG-11: renomear para o nome de outra junta as duas sem perguntar) |
 | 104 | Um modelo de automação "Faltou: aviso no celular" | 33ª, Time E |
 | 105 | A recusa pelo limite do plano levar a Configurações → Assinatura | 33ª, Time E (A7) |
 | 106 | Arquivar a cliente e arquivar a tag com motivo opcional e confirmação | 33ª, Times B e D (Decisão B, A14); também na 40ª, Time B |
 | 107 | Avisar a cliente no sino quando o pacote da LGPD refeito ficar pronto | 33ª, D2 |
 | 108 | O Unificar gravar também o 'Indicada por' e o responsável legal digitados no cadastro | 33ª, D18 |
 | 109 | Marcar na Auditoria as linhas 'Corrigiu o custo do lote' gravadas pela baixa antes da correção | 33ª, D7 |
-| 110 | Baixa parcial de conta a pagar (pagar parte e deixar o resto em aberto) | 34ª, Time D (Fausto, material descartável); Decisão D; 36ª, Time C (o mesmo do lado do a receber: receber parte da parcela do crediário, C06 e C12); também na 44ª, Time D (D11: receber parte de uma parcela, que a CN-02 não prevê) |
+| 110 | Baixa parcial de conta a pagar (pagar parte e deixar o resto em aberto) — do lado da conta a pagar, o Heitor decidiu em 28/11, à R50: "“Cancelar” na conta pendente, e lançar as partes" (FN-20); a baixa parcial em si segue fora | 34ª, Time D (Fausto, material descartável); Decisão D; 36ª, Time C (o mesmo do lado do a receber: receber parte da parcela do crediário, C06 e C12); também na 44ª, Time D (D11: receber parte de uma parcela, que a CN-02 não prevê) |
 | 111 | Despesa recorrente "sem fim" (hoje mínimo 2 e um número fixo de repetições) | 34ª, Time D (Fausto, aluguel) |
 | 112 | Anexar a foto da nota fiscal à despesa (pela tela e pelo Copilot) | 34ª, Times D (Fausto) e C (Ester) |
 | 113 | Dizer de onde veio a taxa (a da bandeira ou a da maquininha) na movimentação e no extrato | 34ª, Time D (Mercedes, Leopoldina) |
@@ -138,7 +138,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 125 | A Auditoria da desativação de unidade com o que ela listou (equipe, agendamentos, estoque, a receber, comissão) | 35ª, Time B (Hermínia) |
 | 126 | Cancelar o pacote ou o plano aceito sem nenhum pagamento recebido, para quem tem só o Financeiro em Gerenciar (sem pagamento não há "Estornar", e a janela do estorno é o caminho dela) | 35ª, correção do D1 (Times A e D) |
 | 127 | Trocar a sala do agendamento sem remarcar (hoje a sala só muda ao remarcar, ou com a unidade, AG-40) | 36ª, Time A (Decisão A) |
-| 128 | A ocupação do período nos Relatórios → Agenda | 36ª, Time A; também na 44ª, Time A (uma janela de 7 dias) |
+| 128 | A ocupação do período nos Relatórios → Agenda | 36ª, Time A; também na 44ª, Time A (uma janela de 7 dias); também na 45ª simulação |
 | 129 | A exceção de comissão oferecer só os procedimentos que a pessoa realiza | 36ª, Time B; 38ª, Time A (também no "Por profissional" do procedimento) |
 | 130 | Receber várias parcelas de uma vez | 36ª, Time C (Decisão C) |
 | 131 | O "(inativo)" no nome da coluna de quem foi desativado, na grade da agenda (hoje "Não atende mais nesta unidade", AG-68) | 36ª, Time B; também na 40ª, Time E (a E05 com o Edivaldo) |
@@ -163,7 +163,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 150 | O Histórico do produto dizer quem fez cada movimento | 38ª, Time B (Jucineide); também na 42ª, Time E (Marlei; e a cliente na baixa do atendimento) |
 | 151 | A margem de cada produto (preço − custo) e o CSV de Relatórios → Estoque, com as unidades vendidas por produto | 38ª, Time B |
 | 152 | Esconder o saldo ("10 un em estoque") na venda para quem não tem o Estoque | 38ª, B02 (Bruno) |
-| 153 | "Nova oportunidade" pela ficha da cliente, com o telefone dela preenchido | 38ª, C05 (ligada à nº 102) |
+| 153 | "Nova oportunidade" pela ficha da cliente, com o telefone dela preenchido | 38ª, C05 (ligada à nº 102); também na 45ª simulação, Time A (A06: a aba Oportunidades da ficha só lista, CL-23) |
 | 154 | Avisar no sino quem passa a ser responsável por uma oportunidade | 38ª, C05 |
 | 155 | "Feito" no lembrete de retorno (hoje se apaga na edição) e o lembrete com hora, não só com o dia | 38ª, C03 |
 | 156 | A taxa de faltas em número em Relatórios → Agenda | 38ª, D10 (dois papéis) |
@@ -208,15 +208,22 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 195 | Avisar, antes de concluir, que um insumo do procedimento está sem saldo na unidade | 42ª, E08 (a AT-15 avisa ao concluir) |
 | 196 | A Auditoria da troca de comissão dizer o valor anterior e o novo ("Taís: 28% → 29%"), em vez de "Criou 1 regra e apagou 1 regra" | 43ª simulação, Time B (Lindomar; ligada à nº 9) |
 | 197 | O card do documento na tela da equipe virar "Assinado" ao vivo quando a cliente assina pelo app ou pelo link | 43ª simulação, Time D (D07) |
-| 198 | A prévia da importação de contatos do CRM avisar quando o telefone já é de uma ficha de cliente ("é o telefone da Divina Paranaíba") | 43ª simulação, Time E (E04; a IM-14 e a IM-15 só juntam dentro da mesma lista); também na 44ª, Time E (E06: "Fabi Rossetto", com o telefone da ficha) |
+| 198 | A prévia da importação de contatos do CRM avisar quando o telefone já é de uma ficha de cliente ("é o telefone da Divina Paranaíba") | 43ª simulação, Time E (E04; a IM-14 e a IM-15 só juntam dentro da mesma lista); também na 44ª, Time E (E06: "Fabi Rossetto", com o telefone da ficha); também na 45ª simulação, Time E (E06: "Cacá Caixeta", com o telefone da Fernanda) |
 | 199 | Um indicador "clientes de antes atendidas pela primeira vez no sistema", separado da "Primeira vez" da rede, para a rede que migrou | 43ª simulação, Time E (decisão do Claude sobre a CC-09) |
 | 200 | O cartão de comissões de quem tem saldo negativo dizer de onde ele vem ("estorno do Pix da Dirce, R$ 40") | 43ª simulação, Time B (Lucimar; a CF-16 leva o negativo ao próximo fechamento) |
 | 201 | O "Trocar pagamento" do contrato também na janela do agendamento (hoje a janela só tem o "Definir pagamento", quando falta o combinado; trocar fica na ficha e na tela do atendimento) | 43ª simulação, correção da D4 (Time D, D10) |
 | 202 | Cliente no lançamento manual de receita (o saldo de antes do sistema), para ele aparecer na ficha, no check-in e no PDV dela (hoje o lançamento não tem cliente: FN-17, e o A receber "Inclui sem cliente": FN-11) | 44ª simulação, Time D (D05 e D13) |
 | 203 | Confirmar o "Negar" da parte do prontuário na LGPD (hoje só o liberar pede confirmação, LG-06) | 44ª simulação, Time B (B10; ligada à nº 166) |
-| 204 | Ligar a ficha de saúde a um procedimento (hoje ela é a mesma para qualquer atendimento, FI-04) | 44ª simulação, Time B |
+| 204 | Ligar a ficha de saúde a um procedimento (hoje ela é a mesma para qualquer atendimento, FI-04) | 44ª simulação, Time B; também na 45ª simulação, Time D (O4: a ficha de saúde não se amarra ao Peeling) |
 | 205 | A busca do /admin dizer a unidade na linha do procedimento e do produto que não está em todas | 44ª simulação, Time E (vizinha da nº 54; BA-04) |
 | 206 | Um atalho para o plano de tratamento na ficha da cliente | 44ª simulação, Time C (C06) |
 | 207 | Escolher quem vai no "Mudar a equipe de unidade" (hoje ele leva em bloco quem é só da unidade, UN-11) | 44ª simulação, Time C |
 | 208 | Exportar a agenda em CSV | 44ª simulação, Time A |
 | 209 | A contagem de atendimentos no cabeçalho de cada dia da Semana | 44ª simulação, Time A |
+| 210 | (a mesma da nº 103: avisar antes de juntar duas tags ao renomear para um nome que já existe; a ocorrência da 45ª foi para lá) | 45ª simulação, Time B |
+| 211 | (a mesma da nº 153: criar oportunidade pela ficha da cliente; a ocorrência da 45ª foi para lá) | 45ª simulação, Time A (A06) |
+| 212 | A sala no cartão da grade da agenda (hoje só no destaque do próximo) | 45ª simulação, Time C |
+| 213 | Marcar na Minha agenda o encaixe fora do horário (AG-04) | 45ª simulação, Time C (C10) |
+| 214 | "Nenhuma" no pacote e na origem da oportunidade depois de escolhida uma (ex.: "Outro"), para voltar a sem nenhuma, e a cor da etapa no quadro | 45ª simulação, Time A |
+| 215 | Um seletor de funil ao lado do ranking por vendedor de Relatórios → Oportunidades (hoje o ranking junta os funis, FO-02) | 45ª simulação, Time A (vizinha da nº 10) |
+| 216 | Um card das aniversariantes de hoje no dashboard (hoje elas se acham no filtro "Aniversariantes de <mês>" da lista e nas automações, CL-20) | 45ª simulação, Time B (B06; D4) |

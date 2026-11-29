@@ -537,7 +537,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
             cadastrava um procedimento tinha de escolher em qual das duas pôr
             cada pergunta, e a escolha não mudava nada (2026-09-25). */}
         <div style={{ gridColumn: '1 / -1' }}>
-          <Field label="Ficha de atendimento" hint="Opcional — preenchida pelo profissional durante o atendimento. Se o procedimento for uma avaliação, os campos são os da avaliação.">
+          <Field label="Ficha de atendimento" hint="Opcional — preenchida durante o atendimento. Se o procedimento for uma avaliação, os campos são os da avaliação.">
             <select name="form_id" className="field" defaultValue={existing?.form_id ?? ''}>
               <option value="">Nenhuma</option>
               {fichas.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}

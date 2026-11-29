@@ -23,6 +23,7 @@ import { textoDeQuemConclui } from '@/lib/equipe/textos-de-quem-pode'
 import { TEXTO_DA_SESSAO_NA_DESISTENCIA } from '@/lib/atendimento/desistencia'
 import { naParede, daParede } from '@/lib/datetime'
 import { motivoDoConfirmarDesligado } from '@/lib/agenda/motivo-do-confirmar'
+import { buscaDoReagendar } from '@/components/shared/novo-agendamento-da-url'
 
 interface AppointmentEvent {
   id:               string
@@ -156,7 +157,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   // expediente, choque e a cliente arquivada. Só aviso — o servidor decide.
   // Guardados com o horário a que respondem (D9 da 8ª): o aviso de um horário
   // não vale para o seguinte, e o Confirmar espera o do horário escolhido.
-  const [avisosLidos, setAvisosLidos] = useState<{ de: string; itens: string[]; conflito?: string | null; bloqueio?: string | null; passou?: boolean }>({ de: '', itens: [] })
+  const [avisosLidos, setAvisosLidos] = useState<{ de: string; itens: string[]; conflito?: string | null; bloqueio?: string | null; passou?: boolean; sala?: string | null }>({ de: '', itens: [] })
   const avisosRemarcar = avisosLidos.de === novoDT ? avisosLidos.itens : []
   // A21 da 8ª simulação: o choque não é encaixe — o servidor recusa. O aviso
   // diz "Não vai ser remarcado"; recusado, fica UMA mensagem (eram as duas).
@@ -166,7 +167,12 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   // horário novo também não é encaixe — "Não vai ser remarcado", como o choque.
   const bloqueioRemarcar = avisosLidos.de === novoDT ? (avisosLidos.bloqueio ?? null) : null
   // R06 e R07: o motivo do Confirmar desligado, ao lado dele.
+  // A1 da 45ª (AG-11: o aviso de sala está na tela antes de gravar): a sala do
+  // agendamento ocupada no horário novo — "Não vai ser remarcado", como o choque,
+  // e o Confirmar desliga. O remarcar não troca a sala (decisão do Claude, 28/11).
+  const salaRemarcar = avisosLidos.de === novoDT ? (avisosLidos.sala ?? null) : null
   const motivoDoConfirmar = motivoDoConfirmarDesligado({ choque: !!conflitoRemarcar, passou: avisosLidos.de === novoDT && !!avisosLidos.passou, bloqueio: !!bloqueioRemarcar })
+    ?? motivoDoConfirmarDesligado({ salaDoAgendamento: !!salaRemarcar })
   const conferindoRemarcar = remarcando && !!novoDT && novoDT !== inicioLocal && avisosLidos.de !== novoDT
   useEffect(() => {
     if (!remarcando || !novoDT) return
@@ -180,6 +186,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
           setAvisosLidos({
             de: novoDT, itens: [r.clienteArquivada, novo ? r.foraDoHorario : null].filter((x): x is string => !!x),
             conflito: novo ? r.conflito : null, bloqueio: novo ? (r.bloqueio ?? null) : null, passou: novo && !!r.passou,
+            sala: novo ? (r.salaOcupada ?? null) : null,
           })
         })
         // Sem a conferência, nenhum aviso (o servidor ainda decide) — e o Confirmar não espera para sempre.
@@ -194,6 +201,17 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
     ARRIVED:   'Check-in feito: a cliente está na espera.',
     NO_SHOW:   'Marcado como "não compareceu".',
     CANCELLED: 'Agendamento cancelado.',
+  }
+
+  // A27 da 7ª (AG-38): o novo agendamento já vem com a cliente, o procedimento
+  // e quem atende; o horário é o próximo livre dela (o modal, A20). A janela já
+  // fechou quando ele é chamado pelo aviso da falta (A4 da 45ª).
+  function reagendar() {
+    if (!appointment.clientId) return
+    const busca = buscaDoReagendar(window.location.search, {
+      cliente: appointment.clientId, procedimento: appointment.procedureId ?? null, profissional: appointment.professionalId || null,
+    })
+    router.push(`${pathname}?${busca}`)
   }
 
   // O início muito antes do horário pergunta (A32): a resposta manda de novo, confirmada.
@@ -212,7 +230,10 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
     // O erro fica na janela: antes ela fechava como se tivesse dado certo.
     if (r?.error) { setErro(r.error); return }
     const aviso = AVISO[status]
-    if (aviso) toast.success(aviso)
+    // A4 da 45ª (AG-38, princípio 7): marcada a falta, o próximo passo vem no
+    // retorno — o "Reagendar" (a falta sai da grade, AG-36). Decisão do Claude, 28/11.
+    if (aviso && status === 'NO_SHOW' && podeCancelar && appointment.clientId) toast.success(aviso, { action: { label: 'Reagendar', onClick: reagendar }, duration: 15_000 })
+    else if (aviso) toast.success(aviso)
     // D13 da 9ª: a chegada de quem tem parcela vencida avisa (a chegada vale).
     if (r && 'aviso' in r && r.aviso) toast.warning(r.aviso, { duration: 12_000 })
     if (status === 'IN_PROGRESS') {
@@ -402,16 +423,11 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                 <span><strong>Você não inicia nem conclui este atendimento.</strong> <span>{textoDeQuemConclui(quemConclui)}</span></span>
               </p>
             )}
-            {/* A profissional no agendamento que ainda não chegou: o mesmo
-                check-in e o mesmo início, num gesto (A21, 2026-10-27). Ela não
-                via "Iniciar" no "Agendado", e a janela não dizia por quê. É o
-                gesto DELA, então vem primeiro (A5 da 10ª). */}
-            {mostraChegarEIniciar && (
-              <button disabled={loading} onClick={() => chegarEComecar()} className={principal === 'chegarEIniciar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
-                <Play size={14} /> Check-in e iniciar
-              </button>
-            )}
-            {/* Confirmar: só admins/recepcionistas */}
+            {/* A6 da 45ª (princípio 7; o Heitor, 26/11: "isso não é ser
+                intuitivo, é ser explicativo"): os botões vêm na ORDEM do
+                caminho — confirmar, fazer o check-in, iniciar — com um só em
+                destaque (o próximo passo, A5 da 10ª). Sem dica: a ordem e os
+                nomes ("Check-in" — a R28 do Heitor, 27/11) dizem. */}
             {mostraConfirmar && (
               <button disabled={loading} onClick={() => changeStatus('CONFIRMED')} className={principal === 'confirmar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
                 <CheckCircle2 size={14} /> Confirmar agendamento
@@ -424,22 +440,14 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                 <DoorOpen size={14} /> Check-in
               </button>
             )}
-            {/* A5 da 10ª: três botões quase iguais, dois em rosé. Um só em
-                destaque (o próximo passo) e, com mais de um, o que cada um faz —
-                na dica desde 2026-11-16 ("A explicação mora na dica"). */}
-            {[mostraConfirmar, mostraChegou, mostraChegarEIniciar].filter(Boolean).length > 1 && (
-              <p style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-                <span>O que cada botão faz</span>
-                <Dica rotulo="O que cada botão faz">
-                  <span data-o-que-cada-um-faz>
-                    {[
-                      mostraConfirmar && 'Confirmar: a cliente confirmou que vem.',
-                      mostraChegou && 'Check-in: ela está na espera.',
-                      mostraChegarEIniciar && 'Check-in e iniciar: o atendimento começa agora.',
-                    ].filter(Boolean).join(' ')}
-                  </span>
-                </Dica>
-              </p>
+            {/* A profissional no agendamento que ainda não chegou: o mesmo
+                check-in e o mesmo início, num gesto (A21, 2026-10-27). Ela não
+                via "Iniciar" no "Agendado", e a janela não dizia por quê. No
+                agendamento DELA é o próximo passo, em destaque (A5 da 10ª). */}
+            {mostraChegarEIniciar && (
+              <button disabled={loading} onClick={() => chegarEComecar()} className={principal === 'chegarEIniciar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
+                <Play size={14} /> Check-in e iniciar
+              </button>
             )}
             {mostraIniciar && (
               <button disabled={loading} onClick={() => changeStatus('IN_PROGRESS')} className={principal === 'iniciar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
@@ -483,7 +491,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                   onChange={e => setNovoDT(e.target.value)}
                   style={{ background: 'var(--surface)' }}
                 />
-                {(avisosRemarcar.length > 0 || (conflitoRemarcar && !recusadoPorChoque) || bloqueioRemarcar) && (
+                {(avisosRemarcar.length > 0 || (conflitoRemarcar && !recusadoPorChoque) || bloqueioRemarcar || salaRemarcar) && (
                   <div data-aviso-do-remarcar role="status" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {conflitoRemarcar && !recusadoPorChoque && (
                       <p style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--text-xs-sz)', color: 'var(--danger)', fontWeight: 700 }}>
@@ -493,6 +501,11 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                     {bloqueioRemarcar && (
                       <p data-bloqueio-do-horario style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--text-xs-sz)', color: 'var(--danger)', fontWeight: 700 }}>
                         <Ban size={13} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} /> Não vai ser remarcado: {bloqueioRemarcar}
+                      </p>
+                    )}
+                    {salaRemarcar && !conflitoRemarcar && !bloqueioRemarcar && (
+                      <p data-sala-ocupada style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--text-xs-sz)', color: 'var(--danger)', fontWeight: 700 }}>
+                        <Ban size={13} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} /> Não vai ser remarcado: {salaRemarcar} já está ocupada nesse horário.
                       </p>
                     )}
                     {avisosRemarcar.map(a => (
@@ -655,16 +668,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
         <div className="acao-presa">
         {(appointment.status === 'CANCELLED' || appointment.status === 'NO_SHOW') && podeCancelar && appointment.clientId && (
           <button type="button" className="btn-secondary" style={{ width: '100%', justifyContent: 'center', marginBottom: 10 }}
-            onClick={() => {
-              const q = new URLSearchParams(window.location.search)
-              q.set('novo', '1'); q.set('cliente', appointment.clientId!)
-              // A27 da 7ª: o novo agendamento já vem com o procedimento e a
-              // profissional da falta; o horário é o próximo livre dela.
-              if (appointment.procedureId) q.set('procedimento', appointment.procedureId)
-              if (appointment.professionalId) q.set('profissional', appointment.professionalId)
-              onClose()
-              router.push(`${pathname}?${q.toString()}`)
-            }}>
+            onClick={() => { onClose(); reagendar() }}>
             <CalendarClock size={14} /> Reagendar
           </button>
         )}

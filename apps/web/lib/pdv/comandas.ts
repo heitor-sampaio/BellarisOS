@@ -30,18 +30,36 @@ interface Linha {
   } | null
 }
 
+/** As comandas cujas clientes têm TODAS as tags (a régua do banco, `metrics_tem_as_tags`). */
+async function dasClientesComAsTags(tenantId: string, linhas: Linha[], tags: readonly string[]): Promise<Linha[]> {
+  const clientes = [...new Set(linhas.map(l => l.client_id).filter((id): id is string => !!id))]
+  if (!clientes.length) return []
+  const com = await lerTodas<{ client_id: string }>((de, ate) => createAdminClient()
+    .rpc('clientes_com_as_tags', { p_tenant: tenantId, p_clientes: clientes, p_tags: [...tags] })
+    .order('client_id').range(de, ate), 'conferir as tags das clientes das comandas')
+  const ok = new Set(com.map(c => c.client_id))
+  return linhas.filter(l => !!l.client_id && ok.has(l.client_id))
+}
+
 /** As comandas de UMA unidade na situação pedida; a janela é a do dia (pagas e canceladas). */
 export async function comandasDoPdv(args: {
   tenantId: string; branchId: string; situacao: SituacaoDoPdv; de: Date; ate: Date
+  /**
+   * A15 da 45ª (CLAUDE.md §1, Tags): só as comandas das clientes com TODAS as
+   * tags. A lista lida inteira (em páginas), e a régua no banco
+   * (`clientes_com_as_tags`); a comanda sem cliente sai.
+   */
+  tags?: readonly string[]
 }): Promise<ComandaDoPdv[]> {
   const admin = createAdminClient()
-  const linhas = await lerTodas<Linha>((de, ate) => admin
+  const todas = await lerTodas<Linha>((de, ate) => admin
     .rpc('pdv_comandas', {
       p_tenant: args.tenantId, p_branch: args.branchId, p_situacao: args.situacao,
       p_de: args.de.toISOString(), p_ate: args.ate.toISOString(),
     })
     .order('aberta_em', { ascending: false }).order('id')
     .range(de, ate), 'carregar as comandas do PDV')
+  const linhas = args.tags?.length ? await dasClientesComAsTags(args.tenantId, todas, args.tags) : todas
   // A15 da 26ª: o nome da maquininha do cartão (só com mais de uma na rede).
   const maquininhas = linhas.some(l => l.formas?.some(f => f.maquininha)) ? await nomesDasMaquininhas(args.tenantId) : null
   // A2 da 38ª (princípio 3): a comanda quitada depois (a última parcela do crediário, o

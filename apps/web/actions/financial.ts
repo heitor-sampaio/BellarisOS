@@ -5,7 +5,7 @@ import { getTenantContext, assertPermission, alcancaUnidade, can } from '@/lib/a
 import { podeDarBaixa } from '@/lib/financeiro/so-os-meus'
 import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { gravar, ler, mensagemDoErro } from '@/lib/db'
+import { gravar, ler, lerTodas, mensagemDoErro } from '@/lib/db'
 import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
 import { dividirEmParcelas, rotuloDaParcela } from '@/lib/checkout/parcelas'
 import { lancarCore, marcarPagoCore, marcarPagoEmFormasCore, FORMAS_DE_PAGAMENTO } from '@/lib/financeiro/lancamento'
@@ -18,6 +18,9 @@ import { textoDosPontosDoEstorno } from '@/lib/fidelidade/pontos-do-estorno'
 import { textoDaReaberturaDoPacote, textoDaReaberturaDoPlano, textoDaReaberturaDoPrePago, textoDaComissaoETaxaDoEstorno, vendaDoEstornoEmTexto, type CancelarPeloEstorno } from '@/lib/financeiro/reabertura-do-estorno'
 import { veComissaoDeTodos } from '@/lib/comissoes/quem-ve'
 import { ehUuid } from '@/lib/id-da-rota'
+import { ehBandeira } from '@/lib/financeiro/bandeiras'
+import { recusaDaBandeiraDepois } from '@/lib/financeiro/bandeira-depois'
+import { recusaDoCancelarAConta } from '@/lib/financeiro/conta-a-pagar-cancelada'
 
 function str(fd: FormData, key: string) {
   return (fd.get(key) as string | null)?.trim() || null
@@ -614,6 +617,108 @@ export async function remarcarVencimento(transactionId: string, dia: string, mot
     revalidatePath('/admin/financeiro')
     revalidatePath('/[slug]/clients/[id]', 'page')
     revalidatePath('/admin/clients/[id]', 'page')
+    return {}
+  } catch (e) {
+    if ((e as { digest?: string })?.digest) throw e
+    return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
+ * A bandeira do cartão informada (ou trocada) depois do pagamento, na linha das
+ * Movimentações (o Heitor, 28/11, à R49: "Informa depois, nas Movimentações (a
+ * proposta)"). Quem tem o Financeiro em Gerenciar, na unidade ao alcance; só o
+ * recebimento pago no cartão, e só enquanto a operadora não pagou nenhuma
+ * parcela (`recusaDaBandeiraDepois`, a régua do gatilho). A conta é do banco:
+ * a troca de `cartao_bandeira` refaz o prazo e a taxa das parcelas da operadora
+ * (`trg_recebiveis_do_cartao`), a taxa retratada (`trg_taxa_do_lancamento`) e
+ * a comissão (`trg_comissoes_do_pagamento`); a Auditoria registra pelo gatilho
+ * dela, com quem gravou. `bandeira` nula = "Não informada".
+ */
+export async function informarBandeiraDoCartao(transactionId: string, bandeira: string | null): Promise<{ error?: string }> {
+  try {
+    const ctx = await getTenantContext()
+    assertPermission(ctx, 'financial', 'MANAGE')
+    if (!ehUuid(transactionId)) return { error: 'Lançamento não encontrado.' }
+    const nova = bandeira === null || bandeira === '' ? null : bandeira
+    if (nova !== null && !ehBandeira(nova)) return { error: 'Bandeira do cartão desconhecida: use Visa, Mastercard, Elo, Amex, Hipercard ou Outras.' }
+
+    const admin = createAdminClient()
+    const tx = await ler(admin.from('financial_transactions')
+      .select('branch_id, type, is_paid, notes, category, payment_method, cartao_bandeira, branches!inner(tenant_id)')
+      .eq('id', transactionId).maybeSingle(), 'buscar o lançamento')
+    const txTenant = (tx?.branches as unknown as { tenant_id: string } | null)?.tenant_id
+    if (!tx || txTenant !== ctx.tenantId || !alcancaUnidade(ctx, tx.branch_id as string)) return { error: 'Lançamento não encontrado.' }
+
+    // As parcelas da operadora, em páginas (o crédito em muitas vezes passa de mil).
+    const parcelas = await lerTodas<{ recebida_em: string | null; cancelada_em: string | null; estornada_em: string | null; vencimento: string | null }>(
+      (de, ate) => admin.from('recebiveis_do_cartao')
+        .select('recebida_em, cancelada_em, estornada_em, vencimento')
+        .eq('tenant_id', ctx.tenantId!).eq('transaction_id', transactionId)
+        .order('parcela_numero').range(de, ate),
+      'ler as parcelas da operadora')
+    const recusa = recusaDaBandeiraDepois({
+      type: tx.type as string, is_paid: !!tx.is_paid, notes: tx.notes as string | null,
+      category: tx.category as string | null, payment_method: tx.payment_method as string | null,
+    }, parcelas, new Date())
+    if (recusa) return { error: recusa }
+    if ((tx.cartao_bandeira ?? null) === nova) return {}
+
+    // A linha devolvida confere que gravou (o lançamento estornado no meio do caminho não muda).
+    const { data, error } = await admin.from('financial_transactions')
+      .update({ cartao_bandeira: nova })
+      .eq('id', transactionId).eq('is_paid', true).or('notes.is.null,notes.neq.Estornada')
+      .select('id')
+    if (error) return { error: error.code === 'P0001' ? error.message : mensagemDoErro(error) }
+    if (!data?.length) return { error: 'Este recebimento mudou: recarregue a tela.' }
+
+    revalidatePath('/[slug]/financeiro', 'page')
+    revalidatePath('/admin/financeiro')
+    return {}
+  } catch (e) {
+    if ((e as { digest?: string })?.digest) throw e
+    return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
+ * Cancela a conta a pagar PENDENTE (o Heitor, 28/11, à R50: "“Cancelar” na
+ * conta pendente, e lançar as partes"): quem paga só uma parte cancela a conta,
+ * com o motivo, e lança as partes. Quem tem o Financeiro em Gerenciar, na
+ * unidade ao alcance; só a despesa sem pagamento nenhum
+ * (`recusaDoCancelarAConta`). É MARCA, nunca apagar (CLAUDE.md §14): o estado
+ * que já derruba o a receber e o a pagar sem dinheiro (`notes = 'Estornada'`
+ * no lançamento não pago, o motivo em `estorno_motivo`), que todo número do
+ * a pagar já tira. A Auditoria registra pelo gatilho dela, com quem gravou.
+ */
+export async function cancelarContaAPagar(transactionId: string, motivo: string): Promise<{ error?: string }> {
+  try {
+    const ctx = await getTenantContext()
+    assertPermission(ctx, 'financial', 'MANAGE')
+    if (!ehUuid(transactionId)) return { error: 'Lançamento não encontrado.' }
+    const porque = (typeof motivo === 'string' ? motivo : '').trim().slice(0, 300)
+
+    const admin = createAdminClient()
+    const tx = await ler(admin.from('financial_transactions')
+      .select('branch_id, type, is_paid, notes, category, branches!inner(tenant_id)')
+      .eq('id', transactionId).maybeSingle(), 'buscar o lançamento')
+    const txTenant = (tx?.branches as unknown as { tenant_id: string } | null)?.tenant_id
+    if (!tx || txTenant !== ctx.tenantId || !alcancaUnidade(ctx, tx.branch_id as string)) return { error: 'Lançamento não encontrado.' }
+    const recusa = recusaDoCancelarAConta({
+      type: tx.type as string, is_paid: !!tx.is_paid, notes: tx.notes as string | null, category: tx.category as string | null,
+    }, porque)
+    if (recusa) return { error: recusa }
+
+    // Só se ainda está em aberto: a paga no meio do caminho não se cancela (a linha devolvida confere).
+    const { data, error } = await admin.from('financial_transactions')
+      .update({ notes: 'Estornada', estorno_motivo: porque })
+      .eq('id', transactionId).eq('type', 'EXPENSE').eq('is_paid', false).or('notes.is.null,notes.neq.Estornada')
+      .select('id')
+    if (error) return { error: error.code === 'P0001' ? error.message : mensagemDoErro(error) }
+    if (!data?.length) return { error: 'Esta conta mudou: recarregue a tela.' }
+
+    revalidatePath('/[slug]/financeiro', 'page')
+    revalidatePath('/admin/financeiro')
     return {}
   } catch (e) {
     if ((e as { digest?: string })?.digest) throw e

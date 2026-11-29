@@ -64,10 +64,10 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:91-102`, `:201-207`, `:225-234`
 - Antes: AG-14, AG-18, AG-20
 
-**AG-11.** O botão de confirmar (o "Confirmar agendamento" e o "Confirmar novo horário") espera as conferências do horário e das salas ("Conferindo o horário…", "Conferindo as salas…"): o aviso de bloqueio, de fora do expediente, de choque ou de sala está na tela antes de gravar. Se a conferência falhar, o botão libera e o servidor confere ao gravar.
-- Fonte: princípio 3
-- Onde: `docs/regras/atendimento.md:216-224`, `:1367-1375`, `:1400-1404`
-- Antes: AG-19, AG-155
+**AG-11.** O botão de confirmar (o "Confirmar agendamento" e o "Confirmar novo horário") espera as conferências do horário e das salas ("Conferindo o horário…", "Conferindo as salas…"): o aviso de bloqueio, de fora do expediente, de choque ou de sala está na tela antes de gravar. Se a conferência falhar, o botão libera e o servidor confere ao gravar. No remarcar, a sala do agendamento ocupada no horário novo também se diz antes de gravar ("Não vai ser remarcado: Sala X já está ocupada nesse horário."), com o "Confirmar novo horário" desligado ("Escolha outro horário: a sala do agendamento está ocupada.") — é a mesma recusa do servidor.
+- Fonte: princípio 3; a sala no remarcar antes de gravar: decisão do Claude, 28/11 (45ª simulação, A1), pela própria AG-11
+- Onde: `docs/regras/atendimento.md:216-224`, `:1367-1375`, `:1400-1404`, `:1525-1533`
+- Antes: AG-19, AG-155; antes de 28/11: no remarcar, a sala ocupada só se sabia pela recusa do servidor, depois do clique
 
 **AG-12.** Na agenda da rede, o novo agendamento nasce sem unidade: com várias, "Selecione a unidade…" (obrigatório); com uma, ela; com o filtro de unidade ou o clique numa coluna, a dela. A primeira escolha mantém o procedimento e quem atende pedidos, e cai o que a unidade não tem.
 - Fonte: princípio 3
@@ -101,8 +101,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:855`, `:874-881`, `:1333-1334`
 - Antes: AG-113, AG-115
 
-**AG-18.** Agendar escreve "agendamento criado" na linha do tempo da oportunidade aberta, mas NÃO move o card de etapa. Mover só por automação que a rede montar.
-- Fonte: o Heitor, 2026-11-02: "não existe movimento automático padrão nos funis; caso queiram, podem fazer isso através do módulo de automações com as regras que quiserem"
+**AG-18.** Agendar escreve "agendamento criado" na linha do tempo da oportunidade aberta, mas NÃO move o card de etapa. Mover só por automação que a rede montar. Pelo card, é a oportunidade daquele card; por outra porta (a agenda, a ficha, o Copilot, o app), com a cliente em mais de uma aberta (uma em cada funil), é a aberta mais recente.
+- Fonte: o Heitor, 2026-11-02: "não existe movimento automático padrão nos funis; caso queiram, podem fazer isso através do módulo de automações com as regras que quiserem"; a aberta mais recente: decisão do Claude, 28/11 (45ª simulação, Time A, A07), pela própria AG-18 (que fala de UMA) e pelo código (`oportunidadeDoAgendamento`, `apps/web/lib/crm/liga-agendamento.ts:24-41`)
 - Onde: `docs/regras/atendimento.md:882-888`
 - Antes: AG-114
 
@@ -179,7 +179,7 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:479-482`, `:587-595`, `:601-602`, `:634-641`, `:1422-1424`, `:1438-1452`, `docs/revisao.md:455-457`, `docs/revisao.md:1902`
 - Antes: AG-70, AG-83, AG-86, AG-87, AG-104, AG-105
 
-**AG-33.** A chegada só se marca no dia do agendamento (o dia da unidade, FU-02 dos Indicadores), na agenda, no Copilot e no "Marcar chegada e iniciar".
+**AG-33.** A chegada só se marca no dia do agendamento (o dia da unidade, FU-02 dos Indicadores), na agenda, no Copilot e no "Check-in e iniciar".
 - Fonte: decisão do Claude; o dia da unidade (era o de Brasília): decisão do Claude, 28/11 (44ª simulação), pela FU-02 dos Indicadores (o Heitor, 2026-11-11: "Não, deixa a clinica configurar o seu fuso")
 - Onde: `docs/regras/atendimento.md:577-586`
 - Antes: AG-68; antes de 28/11: o texto dizia o dia de Brasília
@@ -204,10 +204,10 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:908`, `:917-919`, `:1024-1027`, `:1405`
 - Antes: AG-117, AG-173, AG-186
 
-**AG-38.** O cancelado e a falta têm "Reagendar" (para quem pode cancelar): o novo agendamento já vem com a cliente, o procedimento e quem atende, no próximo horário livre dele a partir de agora.
-- Fonte: decisão do Claude
-- Onde: `docs/regras/atendimento.md:1097-1098`, `:1122-1127`
-- Antes: AG-126
+**AG-38.** O cancelado e a falta têm "Reagendar" (para quem pode cancelar): o novo agendamento já vem com a cliente, o procedimento e quem atende, no próximo horário livre dele a partir de agora — também quando o pedido chega com a janela do agendar já aberta. Quem atende vai no endereço como `?quem_atende=`, não como `?profissional=` (o filtro da agenda, que fica como estava). Marcar a falta traz o "Reagendar" no aviso que confirma a ação, e a tela do atendimento da falta tem o botão "Reagendar" (para quem pode cancelar).
+- Fonte: decisão do Claude; o pedido com a janela aberta, o `?quem_atende=` e o "Reagendar" depois da falta: decisão do Claude, 28/11 (45ª simulação, D2 e A4), pela própria AG-38 e pelo princípio 7
+- Onde: `docs/regras/atendimento.md:1097-1098`, `:1122-1127`, `:1510-1524`
+- Antes: AG-126; antes de 28/11: o pedido ia como `?profissional=` (filtrava a grade e apagava o filtro posto), com a janela já aberta trazia só a cliente, e a tela do atendimento terminava em "Cliente não compareceu.", sem o "Reagendar"
 
 **AG-39.** A janela do agendamento tem "Trocar profissional" (quem tem a Agenda em Gerenciar; sem o "só os meus", SM1). Só se oferece quem atende na unidade do agendamento e está livre no horário — sem choque, sem bloqueio e dentro do horário dela ali (era "(ocupada)" desligada, e a bloqueada aparecia; a fora do horário aparecia até a R15); quem não realiza o procedimento também se oferece e, escolhido, só avisa, como no agendar (PC-14); ninguém livre, a janela diz "Ninguém está livre nesse horário." e manda remarcar antes; pergunta antes; arrastar para a coluna de outra pessoa também pergunta. O histórico grava a troca. A troca não muda a situação: dia e hora ficam, e o Confirmado continua Confirmado (a volta a Agendado da AG-42 é da remarcação).
 - Fonte: o Heitor, 2026-10-28: "a profissional (no que é dela) ou quem gerencia a agenda cancela e passa o atendimento" (o "no que é dela" saiu: o Heitor, 2026-11-23, docs/revisao.md, SM1: "pode tirar, as vistas pessoais resolvem"); só quem está livre: o Heitor, 26/11 (página de perguntas, R13): "Só mostra os horarios, salas e pessoas que estão livres"; o Heitor, 26/11 (página de perguntas, R15): "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)"; a situação que fica: decisão do Claude, 27/11 (35ª, Decisão A3), pela AG-42, que é da remarcação; quem não realiza, que só avisa: decisão do Claude, 27/11 (36ª, Decisão A, D4), pela PC-14 e pelo princípio 2
@@ -219,9 +219,9 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:616-633`
 - Antes: AG-85
 
-**AG-41.** O remarcar avisa antes de confirmar e deixa remarcar: horário fora do expediente de quem atende, horário bloqueado e cliente arquivada. O choque com outro atendimento de quem atende recusa ("Não vai ser remarcado: …"), e o horário novo que já passou também ("Não vai ser remarcado: Esse horário (…) já passou. Escolha a partir de …"); mais cedo que o marcado, mas à frente, pode. O agendamento em atendimento não se remarca.
-- Fonte: o Heitor, 2026-11-02: "avisar ao remarcar, sem recusar"; o horário passado, o Heitor, 2026-11-25: "remarcar para o passado é possível desde que não tenha passado do horario já, o que tornaria impossível desse atendimento acontecer" (confirmado: para um horário que já passou, recusa)
-- Onde: `docs/regras/atendimento.md:212-214`, `:642-647`, `:654-657`, `:1462-1463`
+**AG-41.** O remarcar avisa antes de confirmar e deixa remarcar: horário fora do expediente de quem atende, horário bloqueado e cliente arquivada. O choque com outro atendimento de quem atende recusa ("Não vai ser remarcado: …"), e o horário novo que já passou também ("Não vai ser remarcado: Esse horário (…) já passou. Escolha a partir de …"); mais cedo que o marcado, mas à frente, pode. A sala do agendamento ocupada no horário novo também recusa ("Não vai ser remarcado: Sala X já está ocupada nesse horário."), dita antes do clique (AG-11). O agendamento em atendimento não se remarca.
+- Fonte: o Heitor, 2026-11-02: "avisar ao remarcar, sem recusar"; o horário passado, o Heitor, 2026-11-25: "remarcar para o passado é possível desde que não tenha passado do horario já, o que tornaria impossível desse atendimento acontecer" (confirmado: para um horário que já passou, recusa); a sala ocupada dita antes: decisão do Claude, 28/11 (45ª simulação, A1)
+- Onde: `docs/regras/atendimento.md:212-214`, `:642-647`, `:654-657`, `:1462-1463`, `:1525-1533`
 - Antes: AG-88, AG-109
 
 **AG-42.** A remarcação volta a Agendado, venha de onde vier (a cliente pelo app, a equipe ou o Copilot), e a confirmação é pedida de novo. O app diz "O horário novo fica como Agendado até ser confirmado."
@@ -236,20 +236,20 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1336`, `:1379-1387`
 - Antes: AG-149, AG-150
 
-**AG-44.** As salas da unidade se criam, renomeiam, desativam e reativam, mas não se apagam; o nome é único entre as salas ativas da unidade. Mexe quem tem as Configurações em Gerenciar, na unidade ao seu alcance. Elas ficam na configuração da unidade (com uma unidade só, na própria aba Unidades).
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — D5, 2026-10-30
-- Onde: `docs/regras/atendimento.md:1337-1352`
+**AG-44.** As salas da unidade se criam, renomeiam, desativam e reativam, mas não se apagam; o nome é único entre as salas ativas da unidade. Mexe quem tem as Configurações em Gerenciar, na unidade ao seu alcance. Elas ficam na configuração da unidade (com uma unidade só, na própria aba Unidades). A sala desativada continua no cartão do agendamento já marcado nela, como "Sala X (desativada)".
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — D5, 2026-10-30; a desativada no cartão: decisão do Claude, 28/11 (45ª simulação, A3), pelo princípio 3
+- Onde: `docs/regras/atendimento.md:1337-1352`, `:1530-1533`
 - Antes: AG-151, AG-152
 
-**AG-45.** O procedimento pode se ligar às salas em que é feito, por unidade (opcional): sem sala ligada, qualquer sala ativa serve; com sala ligada, só as ligadas. Ao agendar, só aparecem as salas que servem ao procedimento E estão livres no horário (sem atendimento e sem bloqueio; a já escolhida que deixou de estar livre fica, marcada, com o "Confirmar" desligado); a primeira livre só vem escolhida quando o procedimento é ligado a salas; a opção única (uma sala, um profissional) vem escolhida; com todas ocupadas, a janela avisa que vai sem sala.
-- Fonte: decisão do Claude; só as livres: o Heitor, 26/11 (página de perguntas, R13): "Só mostra os horarios, salas e pessoas que estão livres"
-- Onde: `docs/regras/atendimento.md:1353-1378`
+**AG-45.** O procedimento pode se ligar às salas em que é feito, por unidade (opcional): sem sala ligada, qualquer sala ativa serve; com sala ligada, só as ligadas. Ao agendar, só aparecem as salas que servem ao procedimento E estão livres no horário (sem atendimento e sem bloqueio; a já escolhida que deixou de estar livre fica, marcada, com o "Confirmar" desligado); a primeira livre só vem escolhida quando o procedimento é ligado a salas; a opção única (uma sala, um profissional) vem escolhida; com todas ocupadas, a janela avisa que vai sem sala. Se o servidor recusa a sala escolhida (ocupada no meio-tempo), a lista do horário se relê e a escolhida volta marcada.
+- Fonte: decisão do Claude; só as livres: o Heitor, 26/11 (página de perguntas, R13): "Só mostra os horarios, salas e pessoas que estão livres"; a recusada que volta marcada: decisão do Claude, 28/11 (45ª simulação, A2)
+- Onde: `docs/regras/atendimento.md:1353-1378`, `:1525-1533`
 - Antes: AG-153, AG-154, AG-156
 
-**AG-46.** A unidade pré-paga agenda sem escolher sala (o crédito decide o procedimento); as sessões de pacote e de plano oferecem a escolha (opcional). O Copilot agenda na sala que o pedido disser — o nome ou o id de uma sala ativa da unidade, conferida como as outras peças (serve ao procedimento e está livre no horário), e o cartão diz "Sala" —; sem sala no pedido, nenhuma. No remarcar do app, a sala que o agendamento tinha fica se estiver livre; senão, quando UMA sala só serve ao procedimento e está livre, ela; senão sem sala. A cliente não escolhe sala. (O "Receber o plano" não agenda sessão nenhuma, DP-01 de Vendas e financeiro.)
-- Fonte: decisão do Claude; a sala pedida ao Copilot: decisão do Claude pelo princípio 3 (A1 da 27ª: "agende na Sala 1" ia para a observação)
-- Onde: `docs/regras/atendimento.md:110-125`, `:1387-1400`; `docs/regras/copilot.md:371-377`; `apps/web/components/shared/pdv/receber-o-plano.tsx:51`
-- Antes: AG-17, AG-157
+**AG-46.** A unidade pré-paga agenda sem escolher sala (o crédito decide o procedimento); as sessões de pacote e de plano oferecem a escolha (opcional). O Copilot agenda na sala que o pedido disser — o nome ou o id de uma sala ativa da unidade, conferida como as outras peças (serve ao procedimento e está livre no horário), e o cartão diz "Sala" —; sem sala no pedido, nenhuma. No agendar do app, quando UMA sala só serve ao procedimento e está livre no horário (sem atendimento e sem bloqueio), ela vai gravada; senão (ou tomada no meio-tempo), sem sala. No remarcar do app, a sala que o agendamento tinha fica se estiver livre; senão, quando UMA sala só serve ao procedimento e está livre, ela; senão sem sala. A cliente não escolhe sala. (O "Receber o plano" não agenda sessão nenhuma, DP-01 de Vendas e financeiro.)
+- Fonte: decisão do Claude; a sala pedida ao Copilot: decisão do Claude pelo princípio 3 (A1 da 27ª: "agende na Sala 1" ia para a observação); o agendar do app com a sala única: decisão do Claude, 28/11 (45ª simulação), pela regra da única opção (o remarcar do app e o checkout do plano)
+- Onde: `docs/regras/atendimento.md:110-125`, `:1387-1400`, `:1915-1925`; `docs/regras/copilot.md:371-377`; `apps/web/components/shared/pdv/receber-o-plano.tsx:51`
+- Antes: AG-17, AG-157; antes de 28/11: o agendar do app gravava sempre sem sala
 
 ### O app da cliente
 
@@ -403,15 +403,15 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1425-1431`
 - Antes: AG-103
 
-**AT-03.** O registro clínico do atendimento (evolução, fotos, ficha de saúde, ficha de atendimento, dores, intercorrência) pede o Prontuário em Gerenciar, e só ele: sem precisar atender nem do Atendimento (UM4). Quem tem só o Atendimento em Gerenciar inicia e conclui, mas a tela não mostra os campos clínicos e nada clínico se grava; ela também não vê nem recebe a ficha de saúde. A obrigatória em branco a barra como a qualquer um, e a recusa diz quem pode responder (com os nomes) ou que a cliente responde pelo app ou pelo link. Na ficha de saúde e na de atendimento, a tela diz isso antes do "Confirmar conclusão" (AT-05): quem responde ou preenche, pela permissão e com os nomes.
-- Fonte: decisão do Claude; o clínico só com o Prontuário em Gerenciar: recomendação do Claude aprovada pelo Heitor, 2026-11-23 (docs/revisao.md, UM4): "concordo, pode anotar, marcar as questões e ajustar o codigo"; o aviso antes do Confirmar, nas duas fichas: decisão do Claude, 27/11 (35ª, Decisão E1), pela AT-05
-- Onde: `docs/regras/atendimento.md:1416-1422`, `:1926`, `:3311`, `:3586`
-- Antes: AT-03, AG-102, PT-03
+**AT-03.** O registro clínico do atendimento (evolução, fotos, ficha de saúde, ficha de atendimento, dores, intercorrência) pede o Prontuário em Gerenciar, e só ele: sem precisar atender nem do Atendimento (UM4). Quem tem só o Atendimento em Gerenciar inicia e conclui, mas a tela não mostra os campos clínicos e nada clínico se grava; ela também não vê nem recebe a ficha de saúde. A obrigatória em branco a barra como a qualquer um, e a recusa diz quem pode responder (com os nomes) ou que a cliente responde pelo app ou pelo link. Na ficha de saúde e na de atendimento, a tela diz isso antes do "Confirmar conclusão" (AT-05): quem responde ou preenche, pela permissão e com os nomes. A quem não vê o clínico, a ficha de saúde com obrigatória em branco já se diz antes: o selo "Ficha de saúde pendente" na janela do agendamento e junto do "Iniciar" e do "Finalizar" da tela do atendimento (a mesma conta do "Finalizar", só o sim ou não).
+- Fonte: decisão do Claude; o clínico só com o Prontuário em Gerenciar: recomendação do Claude aprovada pelo Heitor, 2026-11-23 (docs/revisao.md, UM4): "concordo, pode anotar, marcar as questões e ajustar o codigo"; o aviso antes do Confirmar, nas duas fichas: decisão do Claude, 27/11 (35ª, Decisão E1), pela AT-05; o selo antes: decisão do Claude, 28/11 (45ª simulação, A5), pelo princípio 7
+- Onde: `docs/regras/atendimento.md:1416-1422`, `:1926`, `:3311`, `:3586`, `:3055-3065`
+- Antes: AT-03, AG-102, PT-03; antes de 28/11: quem atende sem o Prontuário só lia a pendência da ficha de saúde no "Finalizar"
 
-**AT-04.** No agendamento da própria pessoa que ainda não chegou (Agendado ou Confirmado), a tela do atendimento e a janela da agenda oferecem "Marcar chegada e iniciar" num gesto, quando ela tem a Agenda e o Atendimento em Gerenciar. Sem o Atendimento em Gerenciar, nem esse nem o "Iniciar" aparecem. Fora do dia do agendamento, a trava da chegada vem antes da pergunta do início adiantado.
-- Fonte: decisão do Claude
-- Onde: `docs/regras/atendimento.md:473-495`, `:577-586`
-- Antes: AG-71
+**AT-04.** No agendamento da própria pessoa que ainda não chegou (Agendado ou Confirmado), a tela do atendimento e a janela da agenda oferecem "Check-in e iniciar" num gesto, quando ela tem a Agenda e o Atendimento em Gerenciar. Sem o Atendimento em Gerenciar, nem esse nem o "Iniciar" aparecem. Fora do dia do agendamento, a trava da chegada vem antes da pergunta do início adiantado. Na janela, os botões vêm na ordem do caminho — "Confirmar agendamento", "Check-in", "Check-in e iniciar", "Iniciar atendimento" —, só o próximo passo em destaque, sem a dica "O que cada botão faz".
+- Fonte: decisão do Claude; o nome: o Heitor, 27/11, R28: "Fica Check-in em todos os lugares"; a ordem e a dica que saiu: decisão do Claude, 28/11 (45ª simulação, A6), pelo princípio 7 (o Heitor, 26/11: "isso não é ser intuitivo, é ser explicativo")
+- Onde: `docs/regras/atendimento.md:473-495`, `:577-586`, `:771-781`
+- Antes: AG-71; antes de 28/11: a janela tinha a dica "O que cada botão faz"
 
 **AT-05.** Quem não pode fazer o passo vê, já antes, um aviso que trava e diz quem faz, pela permissão e com os nomes: sem marcar a chegada, quem tem a Agenda em Gerenciar; sem iniciar nem concluir, "Você não inicia nem conclui este atendimento." e quem conclui — quem tem o Atendimento em Gerenciar (UM2); sem escrever o clínico (o Prontuário só em Ver), quem o escreve — quem tem o Prontuário em Gerenciar.
 - Fonte: princípio 3; o clínico: decisão do Claude, 28/11 (41ª simulação, A1), pela própria AT-05
@@ -612,10 +612,10 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1052-1068`, `:1319-1327`, `docs/revisao.md:979`, `docs/revisao.md:1005`, `docs/revisao.md:2018`
 - Antes: PL-20, AG-182, AG-183
 
-**PL-20.** Nomes na tela dos planos: a tela se chama "Tratamentos", como o menu, no grupo "Planejamento" (Tratamentos e Injetáveis). A tela Tratamentos filtra pela situação: Rascunho, Proposto, Aceito (falta assinar), Falta pagar, Em andamento, Concluído, Cancelado; o dinheiro recebido vence o documento aberto ("Em andamento"); o proposto se chama "Proposto" em toda tela. A ficha de tratamento diz o andamento das sessões ("A começar · 0 de 2", "Em andamento · 1 de 2", "Concluído · 2 de 2"). O aceito já recebido com todas as sessões feitas é "Concluído" (a sessão feita é a concluída, ou a iniciada e desistida no meio); feitas e sem dinheiro, segue "Falta pagar". O cancelado antes do aceite vale o proposto, com o desconto combinado.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "faz sentido, pode fechar o plano de tratamento"; decisão do Claude, 28/11 (42ª, D4 e D9)
-- Onde: `docs/regras/atendimento.md:1238-1245`, `:2415`, `:2453`, `docs/revisao.md:2017`
-- Antes: PL-21, PL-25, AG-141
+**PL-20.** Nomes na tela dos planos: a tela se chama "Tratamentos", como o menu, no grupo "Planejamento" (Tratamentos e Injetáveis). A tela Tratamentos filtra pela situação: Rascunho, Proposto, Aceito (falta assinar), Falta pagar, Em andamento, Concluído, Cancelado; o dinheiro recebido vence o documento aberto ("Em andamento"); o proposto se chama "Proposto" em toda tela. A ficha de tratamento diz o andamento das sessões ("A começar · 0 de 2", "Em andamento · 1 de 2", "Concluído · 2 de 2"). O aceito já recebido com todas as sessões feitas é "Concluído" (a sessão feita é a concluída, ou a iniciada e desistida no meio); feitas e sem dinheiro, segue "Falta pagar". O cancelado antes do aceite vale o proposto, com o desconto combinado. A tela Tratamentos filtra também por Tags, as da cliente do plano (entra o plano cuja cliente tem todas as marcadas; o sem cliente sai enquanto houver tag), e o filtro só aparece com tag na rede.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "faz sentido, pode fechar o plano de tratamento"; decisão do Claude, 28/11 (42ª, D4 e D9); as Tags: decisão do Claude, 28/11 (45ª simulação, A15), pela regra das tags do Heitor (13/11: "onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags")
+- Onde: `docs/regras/atendimento.md:1238-1245`, `:2415`, `:2453`, `docs/revisao.md:2017`; `docs/regras/crm-inbox.md:572-583`
+- Antes: PL-21, PL-25, AG-141; antes de 28/11: Tratamentos não tinha o filtro de Tags
 
 **PL-21.** Saiu em 23/11 (SM1: sem o "só os meus").
 
@@ -761,15 +761,15 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:783-793`, `:1868`, `:1891`, `:1989`
 - Antes: FI-09, FI-28, AG-199, AG-200, PT-08
 
-**FI-07.** Tudo que é obrigatório barra: a pergunta obrigatória sem resposta (na ficha de saúde ou na de atendimento) barra o "Salvar ficha", o "Finalizar atendimento", o "Aceitar plano" e o "Gerar plano · a cliente vai pensar", no servidor e não só na tela; a ficha de saúde não se envia vazia nem com obrigatória em branco, pela cliente (app e link) ou pela equipe. Vale o que fica gravado: a resposta da cliente pelo app ou link conta, e contam as perguntas da ficha ATUAL. Sem ficha ligada, ou sem obrigatória, nada barra; a foto e o planejador não barram a ficha de saúde. Na avaliação, a ficha de saúde de quem só LÊ o prontuário (o cartão de leitura) barra do mesmo jeito: a tela não chega ao "Confirmar conclusão" com obrigatória em branco.
-- Fonte: o Heitor, 2026-10-29: "tudo que for obrigatório é obrigatório e barra qualquer progressão se não for feito"; o cartão de leitura da avaliação: decisão do Claude, 26/11 (33ª simulação, D17), pela fala acima
+**FI-07.** Tudo que é obrigatório barra: a pergunta obrigatória sem resposta (na ficha de saúde ou na de atendimento) barra o "Salvar ficha", o "Finalizar atendimento", o "Aceitar plano" e o "Gerar plano · a cliente vai pensar", no servidor e não só na tela; a ficha de saúde não se envia vazia nem com obrigatória em branco, pela cliente (app e link) ou pela equipe. Vale o que fica gravado: a resposta da cliente pelo app ou link conta, e contam as perguntas da ficha ATUAL. Sem ficha ligada, ou sem obrigatória, nada barra; a foto e o planejador não barram a ficha de saúde. Na avaliação, a ficha de saúde de quem só LÊ o prontuário (o cartão de leitura) barra do mesmo jeito: a tela não chega ao "Confirmar conclusão" com obrigatória em branco. A pendência da ficha de saúde se diz antes do "Finalizar", no selo "Ficha de saúde pendente" (AT-03).
+- Fonte: o Heitor, 2026-10-29: "tudo que for obrigatório é obrigatório e barra qualquer progressão se não for feito"; o cartão de leitura da avaliação: decisão do Claude, 26/11 (33ª simulação, D17), pela fala acima; o selo antes do "Finalizar": decisão do Claude, 28/11 (45ª simulação, A5), pelo princípio 7
 - Onde: `docs/regras/atendimento.md:1707`, `:1816`, `:1838`, `:1856`, `:3524`, `:3541`, `:3557`, `:3581`, `:3821`, `:4294-4297`
 - Antes: AT-27, AT-29, AT-32, FI-05, FI-26; antes de 26/11: na avaliação, o cartão de leitura deixava chegar ao "Confirmar conclusão", e só o servidor recusava
 
-**FI-08.** A ficha de saúde tem validade, da rede (padrão 6 meses). A validade é o que a rede digita, de 1 mês para cima: acima de 36 meses a tela avisa ("Acima do comum (mais de 36 meses). Confira: o valor vale como está.") e o valor vale; só se recusa o zero, o negativo, o fracionário e o que passa de 1.200 meses (100 anos). Dentro dela, a cliente só confirma ("algo mudou?"), e confirmar renova a data; fora dela, ou sem resposta, responde a ficha inteira. A ficha vencida continua valendo, e o atendimento avisa a quem vê o prontuário ("…está vencida… Ela continua valendo; peça a atualização."); a nunca respondida também avisa, com "Responder aqui" e "Enviar o link". A ficha respondida numa versão que não tinha uma pergunta obrigatória de agora conta como pendente, mesmo dentro da validade: o app oferece a ficha inteira, já preenchida com as respostas de antes, e a aba Prontuário e o atendimento mostram "Falta responder: …" (decisão do Claude, 27/11, 35ª D7/A17). O "Enviar o link" aparece a quem tem a Agenda em Gerenciar (a regra do "Enviar a ficha", FI-14), atenda ou não (AG-69).
-- Fonte: o Heitor, 2026-11-02: "mantém como está mas com aviso de que a ficha de saúde está vencida"; o "Enviar o link" atenda ou não: decisão do Claude, 25/11 (o Heitor revisa), pela UM5 (AG-69; D11 da 29ª simulação); a validade acima de 36 meses avisa e grava: o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."; o impossível (negativo, fracionário, acima de 100 anos): decisão do Claude, 25/11 (o aviso começa no teto de antes)
-- Onde: `docs/regras/atendimento.md:1739`, `:1744`, `:3562`, `:3572`, `:3699-3707`, `docs/revisao.md:1226`; `apps/web/lib/configuracoes/prazos-da-rede.ts`; `apps/web/tests/prazos-da-rede-acima-do-comum.test.ts`
-- Antes: FI-12, AT-30, AT-31
+**FI-08.** A ficha de saúde tem validade, da rede (padrão 6 meses). A validade é o que a rede digita, de 1 mês para cima: acima de 36 meses a tela avisa ("Acima do comum (mais de 36 meses). Confira: o valor vale como está.") e o valor vale; só se recusa o zero, o negativo, o fracionário e o que passa de 1.200 meses (100 anos). Dentro dela, a cliente só confirma ("algo mudou?"), e confirmar renova a data; fora dela, ou sem resposta, responde a ficha inteira. A ficha vencida continua valendo, e o atendimento avisa a quem vê o prontuário ("…está vencida… Ela continua valendo; peça a atualização."); a nunca respondida também avisa, com "Responder aqui" e "Enviar o link" — numa faixa só: com ela na tela, o bloco do plano não repete o aviso da ficha. A ficha respondida numa versão que não tinha uma pergunta obrigatória de agora conta como pendente, mesmo dentro da validade: o app oferece a ficha inteira, já preenchida com as respostas de antes, e a aba Prontuário e o atendimento mostram "Falta responder: …" (decisão do Claude, 27/11, 35ª D7/A17). O "Enviar o link" aparece a quem tem a Agenda em Gerenciar (a regra do "Enviar a ficha", FI-14), atenda ou não (AG-69).
+- Fonte: o Heitor, 2026-11-02: "mantém como está mas com aviso de que a ficha de saúde está vencida"; o "Enviar o link" atenda ou não: decisão do Claude, 25/11 (o Heitor revisa), pela UM5 (AG-69; D11 da 29ª simulação); a validade acima de 36 meses avisa e grava: o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."; o impossível (negativo, fracionário, acima de 100 anos): decisão do Claude, 25/11 (o aviso começa no teto de antes); a faixa só: decisão do Claude, 28/11 (45ª simulação, A7), pelo princípio 7
+- Onde: `docs/regras/atendimento.md:1739`, `:1744`, `:3562`, `:3572`, `:3699-3707`, `:3050-3054`, `docs/revisao.md:1226`; `apps/web/lib/configuracoes/prazos-da-rede.ts`; `apps/web/tests/prazos-da-rede-acima-do-comum.test.ts`
+- Antes: FI-12, AT-30, AT-31; antes de 28/11: a ficha nunca respondida se dizia também no bloco do plano, com a faixa do topo na tela
 
 **FI-09.** Mandar a ficha de saúde ao agendar é configuração da rede, desligada por padrão. Ligada, todo agendamento, por qualquer caminho, abre a ficha pendente da cliente (uma por cliente), menos quando ela respondeu ou confirmou há menos de 30 dias. Desligada, o Início do app oferece "Responda a sua ficha de saúde" à cliente com atendimento marcado e sem ficha válida.
 - Fonte: princípio 6 (os 30 dias: decisão do Claude; o documento os atribuía ao Heitor sem a fala)

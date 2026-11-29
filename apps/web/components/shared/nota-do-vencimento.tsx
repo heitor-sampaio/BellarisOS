@@ -1,6 +1,7 @@
 import { formatBRL } from '@estetica-os/utils'
 import type { ProximoVencimento } from '@/lib/metrics/queries'
 import type { AReceberVencido } from '@/lib/metrics/vencidas'
+import { linkDosConcluidos, type ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
 
 /** "05/11" — o dia vem do banco já no fuso da clínica ("2026-11-05"). */
 const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
@@ -15,7 +16,7 @@ const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
  * Os números vêm de `getEmAberto` e `getAReceberEmAberto` (lib/metrics); aqui
  * só se escreve.
  */
-export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, concluidosSemPagamento, hrefDaBaixa, vencidas, hrefDasVencidas, podeDarBaixa = true, despesa = false, noTopoOEmAberto = false }: {
+export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, concluidosSemPagamento, pdvDosConcluidos = null, unidadeDosConcluidos = null, hrefDaBaixa, vencidas, hrefDasVencidas, podeDarBaixa = true, despesa = false, noTopoOEmAberto = false }: {
   valor: number
   /**
    * A17 da 30ª: a parte do em aberto SEM cliente (a sublocação, um aluguel),
@@ -35,7 +36,14 @@ export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, co
    * Os atendimentos CONCLUÍDOS sem pagamento ("Reforça", item 4 da 5ª):
    * separados e nomeados — não são lançamento em aberto, e não se somam a ele.
    */
-  concluidosSemPagamento?: { n: number; valor: number }
+  concluidosSemPagamento?: ConcluidosSemPagamento
+  /**
+   * A10 da 45ª: o PDV do portal (`/<slug>/pdv`, `/admin/pdv`) — o "Concluídos
+   * sem pagamento" leva à comanda. Nulo a quem não recebe (sem link).
+   */
+  pdvDosConcluidos?: string | null
+  /** Na rede, a unidade filtrada (as abertas do PDV dela). */
+  unidadeDosConcluidos?: string | null
   /**
    * A38 da 8ª: onde se dá baixa nesse em aberto — a lista dos lançamentos com
    * todo o a receber, de qualquer vencimento (`?aberto=todos`).
@@ -85,7 +93,7 @@ export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, co
           Inclui sem cliente: <strong>{formatBRL(semCliente)}</strong>
         </span>
       )}
-      <NotaDosConcluidosSemPagamento concluidos={concluidosSemPagamento} />
+      <NotaDosConcluidosSemPagamento concluidos={concluidosSemPagamento} pdv={pdvDosConcluidos} unidadeId={unidadeDosConcluidos} />
     </span>
   )
 }
@@ -94,13 +102,22 @@ export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, co
  * "Concluídos sem pagamento: R$ 60,00 (1 atendimento)" — os atendimentos feitos
  * e não recebidos (`getTotalDosAtendimentosAReceber`). A mesma linha no
  * Financeiro e nos Relatórios → Financeiro (A12 da 35ª, princípio 3).
+ * A10 da 45ª (princípio 7): com um só, quem deve ("— Jamile Azedo"); e o
+ * caminho, "Ver a comanda" / "Ver as comandas", a quem recebe (`pdv`).
  */
-export function NotaDosConcluidosSemPagamento({ concluidos }: { concluidos?: { n: number; valor: number } }) {
+export function NotaDosConcluidosSemPagamento({ concluidos, pdv = null, unidadeId = null }: {
+  concluidos?: ConcluidosSemPagamento; pdv?: string | null; unidadeId?: string | null
+}) {
   if (!concluidos || !(concluidos.n > 0)) return null
+  const link = linkDosConcluidos(pdv, concluidos, unidadeId)
   return (
     <span data-concluidos-sem-pagamento style={{ display: 'block', marginTop: 2 }}>
       Concluídos sem pagamento: <strong>{formatBRL(concluidos.valor)}</strong>
       {' '}({concluidos.n} {concluidos.n === 1 ? 'atendimento' : 'atendimentos'})
+      {concluidos.n === 1 && concluidos.unico?.cliente && <> — <span data-quem-deve>{concluidos.unico.cliente}</span></>}
+      {link && (
+        <> · <a href={link} style={{ color: 'inherit', fontWeight: 700, textDecoration: 'underline' }}>{concluidos.n === 1 ? 'Ver a comanda' : 'Ver as comandas'}</a></>
+      )}
     </span>
   )
 }

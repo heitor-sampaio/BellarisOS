@@ -124,6 +124,7 @@ export async function FechamentoDoDia({ ctx, unidades, unidadeId, diaPedido, bas
             linkDoCsv={can(ctx, 'financial', 'VIEW')
               ? linkDoCsvDoFechamento(basePath, unidades.length > 1 ? unidadeId : null) : null}
             comandasAbertas={abertas.length}
+            quemDeve={abertas.map(c => ({ id: c.id, cliente: c.cliente, valor: c.valor }))}
             avisos={avisos}
             movimentoDepois={movimentoDepois}
             atendeAte={atendeAte}

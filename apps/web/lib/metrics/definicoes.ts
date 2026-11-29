@@ -100,11 +100,11 @@ export const DEFINICOES = {
     texto: 'A receita dos atendimentos é o que a cliente pagou, no dia do atendimento: líquida do voucher e dos pontos. '
       + 'A margem por faixa de idade é outra conta: o preço do agendamento (antes do voucher e dos pontos) menos o custo do catálogo.',
   },
-  /** A ficha da cliente (A56): o preço médio dos atendimentos, ao lado do investido total. */
-  precoMedioPorAtendimento: {
-    rotulo: 'O que o preço médio por atendimento conta',
+  /** A ficha da cliente (A56): o valor médio dos atendimentos, ao lado do pago no sistema (os nomes: o Heitor, 28/11). */
+  valorMedioDoAtendimento: {
+    rotulo: 'O que o valor médio do atendimento conta',
     texto: 'O preço dos atendimentos concluídos e cobrados dela ÷ quantos foram (o preço do atendimento, antes do '
-      + 'desconto). O "Investido total" é outra conta: tudo o que ela PAGOU — atendimentos, pacotes, planos e produtos.',
+      + 'desconto). O "Pago no sistema" é outra conta: tudo o que ela PAGOU — atendimentos, pacotes, planos e produtos.',
   },
   /** Relatórios → Visão geral: o status dos agendamentos do período inteiro (J-57). */
   statusDoPeriodo: {

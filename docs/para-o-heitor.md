@@ -895,3 +895,23 @@ O que você precisa saber:
 - **Duas perguntas novas na página**: R51 (quem tem a unidade que fecha e mais outra vai junto no "Mudar a equipe de
   unidade"?) e R52 (o "% do Total" de Relatórios → Procedimentos com vírgula, que um teste antigo trava com ponto).
 - **Nenhum teste foi alterado nem apagado.**
+
+## 27. A 45ª simulação e as suas respostas R47–R53 (28/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram o CRM com a mesma pessoa em várias
+oportunidades, as tags no tempo, as salas disputadas, a rede feita do zero por quem nunca viu o sistema (Parintins) e o
+portal da rede com duas unidades. O dinheiro fechou ao centavo nos cinco times, e o sistema não pôs tag sozinho em
+nenhuma das 20 ações do dia. Foram 8 defeitos, nenhum de segurança. O resumo está no DEVLOG (28/11, (5)).
+
+O que você precisa saber:
+- **As suas respostas R47 a R53 estão na produção**: os nomes novos da ficha, os novos clientes da importada, a bandeira
+  depois nas Movimentações, o "Cancelar" da conta a pagar pendente, quem vai junto ao desativar a unidade e a vírgula
+  no "% do Total".
+- **"Não, é outra pessoa" na Nova oportunidade não liga mais à ficha que divide o telefone.** Era o defeito mais sério.
+- **O "Reagendar" da falta aparece logo depois de marcar a falta**, com a cliente, o procedimento e quem atende.
+- **A ficha de saúde pendente aparece no cartão e no "Iniciar"**, não só no "Finalizar".
+- **Tratamentos e o PDV filtram por tag**, e o Fechamento diz quem ficou devendo e quanto.
+- **Duas perguntas novas na página**: R54 (o "+ Outra forma" vira "Dividir o pagamento"?) e R55 (palavras comuns no
+  extrato das comissões).
+- **Testes alterados**: só os que as suas respostas de 28/11 e as suas falas de 26/11 e 13/11 pedem — a lista está no
+  DEVLOG.

@@ -105,6 +105,14 @@ export interface OpcoesDaCriacao {
    * gatilho liga pela conversa ou pelo telefone, ou cria uma pessoa nova.
    */
   contatoId?:     string | null
+  /**
+   * "Não, é outra pessoa" (crm-inbox:OP-06; D1 da 45ª): a oportunidade nasce de
+   * uma pessoa NOVA, sem ficha, com o nome digitado. Sem isto o gatilho
+   * `fn_oportunidade_ganha_contato` acharia pelo telefone a pessoa da ficha que
+   * divide o número, e o card mostraria o nome dela. Só vale sem `contatoId` e
+   * sem `clientId` (quem chama já disse quem é).
+   */
+  pessoaNova?:    boolean
 }
 
 export async function criarOportunidadeCore(
@@ -130,6 +138,21 @@ export async function criarOportunidadeCore(
   const derived = resolveLeadSource({ fbclid: o.fbclid ?? null, gclid: o.gclid ?? null, utm_source: o.utmSource ?? null, utm_medium: o.utmMedium ?? null }, o.origem ?? null)
   const etapaInicial = await resolverEtapa(ctx.tenantId!, o.crmStageId ?? null, o.funnelId ?? null)
 
+  // A pessoa nova do "Não, é outra pessoa": a mesma que o gatilho criaria
+  // (o nome, o telefone no formato do WhatsApp), sem procurar pelo número.
+  let contatoId = opcoes.contatoId ?? null
+  let pessoaCriada: string | null = null
+  if (opcoes.pessoaNova && !contatoId && !opcoes.clientId) {
+    const { data: pessoa, error: erroDaPessoa } = await admin.from('contacts').insert({
+      tenant_id: ctx.tenantId!, name: nome, phone: telefone, identifiers: telefone ? [telefone] : [],
+    }).select('id').single()
+    if (erroDaPessoa || !pessoa) {
+      console.error('[criarOportunidadeCore] a pessoa nova', erroDaPessoa?.message)
+      return { error: `Erro ao criar a oportunidade: ${erroDaPessoa?.message ?? 'desconhecido'}` }
+    }
+    contatoId = pessoaCriada = pessoa.id as string
+  }
+
   const { data: lead, error } = await admin.from('leads').insert({
     tenant_id: ctx.tenantId!,
     // Lead é SEMPRE da rede (não existe tag de unidade — H16).
@@ -145,11 +168,13 @@ export async function criarOportunidadeCore(
     // responsável que quem chama escolheu e conferiu.
     owner_id: opcoes.responsavelId !== undefined ? opcoes.responsavelId : ctx.internalUserId,
     ...(opcoes.clientId ? { client_id: opcoes.clientId } : {}),
-    ...(opcoes.contatoId ? { contato_id: opcoes.contatoId } : {}),
+    ...(contatoId ? { contato_id: contatoId } : {}),
     ...(o.retornarEm ? { retornar_em: o.retornarEm, retornar_obs: o.retornarObs ?? null } : {}),
   }).select('id, created_at').single()
   if (error || !lead) {
     console.error('[criarOportunidadeCore]', error?.message)
+    // A pessoa nova sem oportunidade não fica para trás.
+    if (pessoaCriada) await admin.from('contacts').delete().eq('id', pessoaCriada).eq('tenant_id', ctx.tenantId!)
     return { error: `Erro ao criar a oportunidade: ${error?.message ?? 'desconhecido'}` }
   }
 

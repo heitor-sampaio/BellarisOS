@@ -65,10 +65,10 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:183`
 - Antes: KA-38
 
-**CL-12.** As perguntas aparecem junto ao telefone assim que o número está completo, antes do clique, na ordem: a ficha arquivada → a ficha que já existe → a pessoa do CRM; a do nome com o nascimento só aparece no envio, e o envio confere tudo de novo. "Cadastrar" com uma pergunta sem resposta não envia: rola até ela e diz, junto do botão, o que falta e onde (só os botões que aparecem, com o nome que têm).
-- Fonte: decisão do Claude
-- Onde: `docs/regras/crm-inbox.md:189-206`
-- Antes: KA-39, KA-40, KA-41
+**CL-12.** As perguntas aparecem junto ao telefone assim que o número está completo, antes do clique, na ordem: a ficha arquivada → a ficha que já existe → a pessoa do CRM; a do nome com o nascimento só aparece no envio, e o envio confere tudo de novo. "Cadastrar" com uma pergunta sem resposta não envia: rola até ela e diz, junto do botão, o que falta e onde (só os botões que aparecem, com o nome que têm). A ficha que já existe se pergunta uma vez: a caixa diz o fato ("Já existe a ficha de X …") com os dois botões, e o rodapé do "Cadastrar" só diz onde ela está ("Responda antes de cadastrar: a pergunta sobre a ficha de X está logo abaixo do telefone e do e-mail."), sem repeti-la.
+- Fonte: decisão do Claude; a pergunta uma vez só: decisão do Claude, 28/11 (45ª simulação, A11), pelo princípio 7
+- Onde: `docs/regras/crm-inbox.md:189-206`, `:270-277`
+- Antes: KA-39, KA-40, KA-41; antes de 28/11: a pergunta da ficha que já existe vinha no texto da caixa ("Se é outra pessoa…, cadastre mesmo assim."), nos botões e de novo, inteira, no rodapé
 
 **CL-13.** O cadastro grava uma vez: o mesmo envio que chega duas vezes é um cadastro só, e duas chegadas com o mesmo nome e telefone gravam a primeira e levam as outras à pergunta "Já existe a ficha de X". O erro do login chega à tela em português (a senha fraca da cliente é o documento, e a tela diz isso), e o formulário não se apaga com o erro nem com o aviso.
 - Fonte: decisão do Claude
@@ -111,10 +111,10 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:349-351`; `DEVLOG.md:2202`
 - Antes: KA-67
 
-**CL-20.** A lista filtra por Situação (Ativos, Novos, Arquivadas ou Aniversariantes de <mês> — escolha uma) e por Tags (várias); não há segmento fixo "VIP" nem selo "VIP" na linha: VIP é uma tag como as outras (o selo "Novo" é calculado, IM-20, não tag). "Arquivadas" é o nome da ação da ficha (era "Inativos"). "Aniversariantes de <mês>" mostra as ativas que fazem aniversário no mês corrente (no fuso da rede, FU-05 de Indicadores), em ordem de dia, com "Aniversário dia DD/MM", nos dois portais. As aniversariantes de hoje se acham nesse filtro, no card do dashboard e na condição "aniversário hoje" das automações: não há filtro fixo "de hoje". A lista não se exporta.
-- Fonte: decisão do Claude; o "Arquivadas": princípio 3 (J-23 — o filtro tem o nome da ação da ficha); o selo "VIP": decisão do Claude, 27/11 (40ª simulação, D3), pela TG-01 e pela própria CL-20; as aniversariantes de hoje: decisão do Claude, 27/11 (40ª simulação, Time C), pelo princípio 7 (simples primeiro: a lista já ordena pelo dia); a exportação: decisão do Claude, 27/11 (40ª simulação, Time C) — nenhuma regra a pede (é a sugestão nº 171); o mês no fuso da rede: a FU-05 e o código (`apps/web/lib/clientes/aniversariantes.ts:20`, `partsInTZ(hoje, await fusoDaRede(tenantId)).month`) — o texto dizia "horário de Brasília" (corrigido em 27/11)
-- Onde: `docs/regras/crm-inbox.md:443`, `:467`; `apps/web/components/branch/clients-sidebar.tsx:141-148`
-- Antes: KB-05, KB-06
+**CL-20.** A lista filtra por Situação (Ativos, Novos, Arquivadas ou Aniversariantes de <mês> — escolha uma) e por Tags (várias; o filtro só aparece com tag na rede); não há segmento fixo "VIP" nem selo "VIP" na linha: VIP é uma tag como as outras (o selo "Novo" é calculado, IM-20, não tag). "Arquivadas" é o nome da ação da ficha (era "Inativos"). "Aniversariantes de <mês>" mostra as ativas que fazem aniversário no mês corrente (no fuso da rede, FU-05 de Indicadores), em ordem de dia, com "Aniversário dia DD/MM", nos dois portais. As aniversariantes de hoje se acham nesse filtro (a lista vem em ordem de dia) e nas automações (a condição "Faz aniversário hoje" e o "Buscar clientes" das aniversariantes de hoje): não há filtro fixo "de hoje" nem card de aniversariantes no dashboard. A lista não se exporta.
+- Fonte: decisão do Claude; o "Arquivadas": princípio 3 (J-23 — o filtro tem o nome da ação da ficha); o selo "VIP": decisão do Claude, 27/11 (40ª simulação, D3), pela TG-01 e pela própria CL-20; as aniversariantes de hoje: decisão do Claude, 27/11 (40ª simulação, Time C), pelo princípio 7 (simples primeiro: a lista já ordena pelo dia); sem o card do dashboard: decisão do Claude, 28/11 (45ª simulação, Time B, D4) — o card nunca existiu (não há consulta de aniversário em `app/[slug]/dashboard/page.tsx` nem em `app/admin/dashboard/page.tsx`), e a frase de 27/11 o citava; o card é a sugestão nº 216; a exportação: decisão do Claude, 27/11 (40ª simulação, Time C) — nenhuma regra a pede (é a sugestão nº 171); o mês no fuso da rede: a FU-05 e o código (`apps/web/lib/clientes/aniversariantes.ts:20`, `partsInTZ(hoje, await fusoDaRede(tenantId)).month`) — o texto dizia "horário de Brasília" (corrigido em 27/11); o filtro Tags só com tag na rede: decisão do Claude, 28/11 (45ª simulação, D5), pela AG-28, FN-08, TF-01 e DT-01
+- Onde: `docs/regras/crm-inbox.md:443`, `:467`, `:556-558`; `apps/web/components/branch/clients-sidebar.tsx:141-148`; `apps/web/lib/automacoes/disponiveis.ts:62`, `apps/web/lib/automacoes/modelos.ts:65`
+- Antes: KB-05, KB-06; antes de 28/11: as de hoje se achavam também "no card do dashboard", e o filtro Tags aparecia mesmo sem tag na rede
 
 ### A ficha
 
@@ -192,8 +192,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:387`, `:528`, `:622-640`
 - Antes: KB-13; antes de 26/11: "a tira das opções", e a Agenda, o quadro, o Financeiro e os Relatórios a tiravam também do filtro
 
-**TG-09.** A tag é da PESSOA, e ela pode ter várias: uma lista só por pessoa, marcada na ficha, no painel do inbox ou no card, que vale em todo filtro (Clientes, inbox, quadro, campanhas, automações, Copilot, Financeiro, Agenda, Relatórios). O contato e a ficha dele têm as mesmas tags; a pessoa sem ficha tem as do contato. A oportunidade não tem tag própria: o card mostra e edita as da pessoa.
-- Fonte: o Heitor, 2026-11-18: "a tag é da pessoa e pode ter mais de uma tag"
+**TG-09.** A tag é da PESSOA, e ela pode ter várias: uma lista só por pessoa, marcada na ficha, no painel do inbox ou no card, que vale em todo filtro (Clientes, inbox, quadro, campanhas, automações, Copilot, Financeiro, Agenda, Relatórios). O contato e a ficha dele têm as mesmas tags; a pessoa sem ficha tem as do contato. A oportunidade não tem tag própria: o card mostra e edita as da pessoa. Marcar a tag no card é mexer na oportunidade: quem tem o CRM em Gerenciar marca, mesmo com Clientes só em Ver, e a tag vai para a pessoa (sem ficha, o contato).
+- Fonte: o Heitor, 2026-11-18: "a tag é da pessoa e pode ter mais de uma tag"; quem marca pelo card: decisão do Claude, 28/11 (45ª simulação, Time B, B11), pela OP-03 (editar a oportunidade é do CRM em Gerenciar) e pelo código (`gravarTagsDaOportunidade`, `apps/web/lib/tags/da-pessoa.ts:73`)
 - Onde: `docs/regras/crm-inbox.md:398-408`, `:1159`, `:1720`
 - Antes: KB-14, KB-15, KD-13, KE-53
 
@@ -207,9 +207,9 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:436-440`, `:1750`
 - Antes: KB-18, KB-19, KB-20, KE-57
 
-**TG-12.** O filtro de Tags é E em todo lugar: com duas tags marcadas, entra só quem tem as duas (lista de Clientes, quadro, inbox, Financeiro, Agenda, Relatórios, público das campanhas e "Buscar clientes" das automações). A prévia da campanha diz "Tags (todas)" com mais de uma.
-- Fonte: o Heitor, 2026-11-19: "Quem tem TODAS (E)"
-- Onde: `docs/regras/crm-inbox.md:447`, `:1725`
+**TG-12.** O filtro de Tags é E em todo lugar: com duas tags marcadas, entra só quem tem as duas (lista de Clientes, quadro, inbox, Financeiro, Agenda, Relatórios, Tratamentos, a lista do PDV, público das campanhas e "Buscar clientes" das automações). A prévia da campanha diz "Tags (todas)" com mais de uma.
+- Fonte: o Heitor, 2026-11-19: "Quem tem TODAS (E)"; Tratamentos e a lista do PDV: decisão do Claude, 28/11 (45ª simulação, A15), pela regra das tags do Heitor (13/11: "onde tiver for passível de filtro")
+- Onde: `docs/regras/crm-inbox.md:447`, `:1725`, `:572-583`
 - Antes: KB-21, KE-58
 
 **TG-13.** Quem tem Clientes em Gerenciar seleciona clientes na lista (uma a uma ou "Todas da lista", as do filtro) e marca nelas uma tag do catálogo, até 200 por vez: muda só quem ainda não a tem, e as outras tags de cada uma ficam.
@@ -284,10 +284,10 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:273`
 - Antes: KA-52
 
-**PO-13.** No app: o "Confirmar" avisa antes quando o horário fica dentro do prazo de alteração da rede (o agendamento continua permitido); com duas ou mais unidades, o próximo agendamento do Início e cada atendimento do Histórico dizem a unidade; o atendimento já feito, à espera de que a cliente o confirme, fica no Início em "Como foram os seus atendimentos?" (que é opcional está na dica "Sobre a avaliação"); no Histórico a nota dada se lê ("4/5"), o botão diz que é opcional ("Confirmar e avaliar (opcional)"), e a nota do procedimento tem nome próprio ("Procedimento: <nome>").
-- Fonte: princípio 3; o título "Como foram os seus atendimentos?": decisão do Claude (A56 da 12ª — "Aguardando sua confirmação" se lia como confirmar presença)
-- Onde: `docs/regras/crm-inbox.md:279-293`; `apps/web/app/[slug]/cliente/home/page.tsx:370-376`; `apps/web/components/client-portal/historico-tabs.tsx:177`
-- Antes: KA-53, KA-54, KA-55, KA-56
+**PO-13.** No app: o "Confirmar" avisa antes quando o horário fica dentro do prazo de alteração da rede (o agendamento continua permitido); com duas ou mais unidades, o próximo agendamento do Início e cada atendimento do Histórico dizem a unidade; o atendimento já feito, à espera de que a cliente o confirme, fica no Início em "Como foram os seus atendimentos?" (que é opcional está na dica "Sobre a avaliação"); no Histórico a nota dada se lê ("4/5"), o botão diz que é opcional ("Confirmar e avaliar (opcional)"), e a nota do procedimento tem nome próprio ("Procedimento: <nome>"). A Início tem um botão de agendar só, o "Agendar procedimento"; sem agendamento próximo, o cartão diz só "Nenhum agendamento próximo.".
+- Fonte: princípio 3; o título "Como foram os seus atendimentos?": decisão do Claude (A56 da 12ª — "Aguardando sua confirmação" se lia como confirmar presença); um botão de agendar na Início: decisão do Claude, 28/11 (45ª simulação, A13), pelo princípio 7
+- Onde: `docs/regras/crm-inbox.md:279-293`; `apps/web/app/[slug]/cliente/home/page.tsx:370-376`, `:521-529`; `apps/web/components/client-portal/historico-tabs.tsx:177`; `apps/web/tests/cadastro-e-app-uma-pergunta-um-botao.test.ts`
+- Antes: KA-53, KA-54, KA-55, KA-56; antes de 28/11: a Início tinha "Agendar agora" (no cartão sem agendamento) e "Agendar procedimento"
 
 **PO-14.** O documento que o sistema de login recusa como senha (o curto demais para a senha mínima, como um RNE curto, e o que a proteção contra senha vazada recusa: o passaporte, o RNE ou o CPF fácil de adivinhar) não impede o acesso: o login nasce com uma senha aleatória forte que ninguém recebe (provisória), a ficha é ligada, e a cliente recebe o e-mail "Defina sua senha" — o caminho do "Esqueci a senha". A tela diz isso a quem cadastrou ("… enviamos para esse e-mail o link para criar a senha."). Nesse caso a senha inicial NÃO é o documento: entrar com ele é recusado, e a cliente entra depois de criar a senha pelo e-mail.
 - Fonte: o Heitor, 2026-11-24, à R1 da 27ª simulação: "E-mail para criar a senha" (registrada em `docs/regras/crm-inbox.md:44-45`); o texto do aviso: o Heitor, 26/11 (página de perguntas, R02): "enviamos para esse e-mail o link para criar a senha"
@@ -483,8 +483,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:955-984`, `:1738-1739`
 - Antes: KC-55, KC-56, KC-59, KE-68
 
-**IM-21.** A "Última visita" de antes do sistema não vira atendimento (nem agendamento, prontuário, receita ou comissão). Ela conta onde a tela pergunta quando a cliente veio por último ("Reativar clientes", o público "sem retorno" das campanhas, a "Última visita" da lista), valendo a mais recente entre ela e a do sistema; a ficha que só a tem, sem "Cliente desde", conta como cliente de antes.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-06: "concordo"
+**IM-21.** A "Última visita" de antes do sistema não vira atendimento (nem agendamento, prontuário, receita ou comissão). Ela conta onde a tela pergunta quando a cliente veio por último ("Reativar clientes", o público "sem retorno" das campanhas, a "Última visita" da lista), valendo a mais recente entre ela e a do sistema; a ficha que só a tem, sem "Cliente desde", conta como cliente de antes — também nos "Novos clientes" (o painel, a coluna por unidade, o gráfico, os Relatórios e o Copilot), que dão a mesma resposta do selo "Novo" da lista.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-06: "concordo"; os "Novos clientes": o Heitor, 28/11, R48: "Cliente de antes: o painel também não a conta como nova (a lista já faz assim)"
 - Onde: `docs/regras/crm-inbox.md:972-979`, `:1737`
 - Antes: KC-57, KC-58, KE-67
 
@@ -619,15 +619,15 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1292`
 - Antes: KD-34
 
-**OP-05.** A oportunidade é da PESSOA, não da conversa: o inbox, o card, o histórico e a checagem de duplicata olham as oportunidades do contato, e o card mostra a atividade de todas as conversas dela. A oportunidade nova de quem já tem ficha nasce ligada ao contato dessa ficha; a criada à mão se liga à pessoa da conversa de origem, senão à do telefone, senão nasce uma pessoa nova (o telefone nacional digitado vira o do WhatsApp, com o 55; o com "+" fica como veio).
-- Fonte: decisão do Claude
-- Onde: `docs/regras/crm-inbox.md:1102`, `:1226-1232`
+**OP-05.** A oportunidade é da PESSOA, não da conversa: o inbox, o card, o histórico e a checagem de duplicata olham as oportunidades do contato, e o card mostra a atividade de todas as conversas dela. A oportunidade nova de quem já tem ficha nasce ligada ao contato dessa ficha; a criada à mão se liga à pessoa da conversa de origem, senão à do telefone, senão nasce uma pessoa nova (o telefone nacional digitado vira o do WhatsApp, com o 55; o com "+" fica como veio). A checagem de duplicata olha o MESMO funil: com uma aberta nele, a tela diz "Já existe uma oportunidade aberta neste funil." (com "Ver a que existe" e "Criar mesmo assim"); a aberta em outro funil não avisa nem recusa, e o card mostra as duas.
+- Fonte: decisão do Claude; a duplicata só no mesmo funil: decisão do Claude, 28/11 (45ª simulação, Time A, A07), pelo princípio 2 (abrir a de RETORNO com a do PADRÃO aberta é o uso normal) e pelo código (`criarOportunidade`, `apps/web/actions/inbox.ts:1068-1118`)
+- Onde: `docs/regras/crm-inbox.md:1102`, `:1226-1232`; `apps/web/components/admin/inbox-lead-panel.tsx:634`
 - Antes: KD-08, KD-22, KD-23
 
-**OP-06.** A "Nova oportunidade" com o telefone de uma ficha ativa pergunta, junto ao telefone e antes do clique, "Este telefone é da ficha de X. É a mesma pessoa?" ("de uma cliente da rede", sem o nome, para quem não tem Clientes em Ver). "Sim, é ela" liga à ficha; "Não, é outra pessoa" nasce sem ficha; sem resposta, "Criar oportunidade" não envia e diz o que falta. A pessoa que veio da busca não é perguntada.
-- Fonte: decisão do Claude
-- Onde: `docs/regras/crm-inbox.md:171-179`
-- Antes: KA-36, KA-37
+**OP-06.** A "Nova oportunidade" com o telefone de uma ficha ativa pergunta, junto ao telefone e antes do clique, "Este telefone é da ficha de X. É a mesma pessoa?" ("de uma cliente da rede", sem o nome, para quem não tem Clientes em Ver). "Sim, é ela" liga à ficha; "Não, é outra pessoa" nasce sem ficha, numa pessoa NOVA com o nome digitado (o card mostra esse nome, não o da ficha do telefone) — também pelo cartão do Copilot; sem resposta, "Criar oportunidade" não envia e diz o que falta. A pessoa que veio da busca não é perguntada.
+- Fonte: decisão do Claude; a pessoa nova com o nome digitado: decisão do Claude, 28/11 (45ª simulação, D1), pelo princípio 3
+- Onde: `docs/regras/crm-inbox.md:171-179`, `:225-238`
+- Antes: KA-36, KA-37; antes de 28/11: o "Não" ligava a oportunidade, pelo telefone, à pessoa da ficha, e o card mostrava o nome dela
 
 **OP-07.** A oportunidade não se apaga: a que não vai adiante é marcada perdida, e não há botão nem ação de apagar; o histórico dela fica. A pessoa que tem oportunidade também não se apaga.
 - Fonte: o Heitor, 2026-11-13: "o resto fica como está"
@@ -749,8 +749,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1564`
 - Antes: KE-28
 
-**OP-29.** Quando a cliente ligada COMPROU depois de a oportunidade nascer e o card segue aberto, o card diz "Comprou Pacote X. A oportunidade segue aberta." com "Mover para Fechado". É só sugestão: quem move é a pessoa, no botão.
-- Fonte: o Heitor, 2026-11-02: "não existe movimento automático padrão nos funis; caso queiram, podem fazer isso através do módulo de automações com as regras que quiserem…"
+**OP-29.** Quando a cliente ligada COMPROU depois de a oportunidade nascer e o card segue aberto, o card diz "Comprou Pacote X. A oportunidade segue aberta." com "Mover para Fechado". É só sugestão: quem move é a pessoa, no botão. O botão leva à etapa de GANHO do funil do card, com o nome que a rede deu a ela ("Mover para Voltou"); no funil sem etapa de ganho, o card diz isso e não há botão.
+- Fonte: o Heitor, 2026-11-02: "não existe movimento automático padrão nos funis; caso queiram, podem fazer isso através do módulo de automações com as regras que quiserem…"; a etapa de ganho com o nome da rede: decisão do Claude, 28/11 (45ª simulação, Time A, A07b), pelo princípio 1 (a rede decide o nome) e pelo código (`apps/web/components/branch/crm-board.tsx:1069-1074`)
 - Onde: `docs/regras/crm-inbox.md:1564-1573`
 - Antes: KE-29
 

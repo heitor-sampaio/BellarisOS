@@ -25,6 +25,7 @@ const marca = Date.now().toString(36)
 const db = () => banco()
 let rede: OutraRede
 let gestor: MembroDeTeste
+const clienteDe: Record<string, string> = {}
 const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString()
 // Um instante de HOJE no fuso da unidade (Brasília, o padrão de `branches.fuso`),
 // entre a meia-noite e agora: a tela abre no período Hoje. "2 horas atrás"
@@ -46,7 +47,6 @@ test.beforeAll(async () => {
     tenant_id: rede.tenantId, role_id: gestor.roleId, tab,
   })))).error, 'as abas').toBeNull()
 
-  const clienteDe: Record<string, string> = {}
   for (const [nome, tags, valor] of [['Ana', ['VIP', 'Noivas'], 300], ['Bia', ['vip'], 100], ['Caio', [], 50]] as const) {
     const cliente = await rede.criarCliente(nome)
     clienteDe[nome] = cliente
@@ -206,4 +206,23 @@ test('Visão geral e Financeiro: a receita é das clientes marcadas, e a despesa
     await p.goto('/admin/reports?tab=overview&period=today&tags=Noivas')
     await expect(p.locator('.card', { hasText: 'Faturamento' }).first()).toContainText('300', { timeout: 30_000 })
   })
+})
+
+test('os concluídos sem pagamento seguem a tag (TF-05) — a nota do "A receber em aberto"', async () => {
+  // A Bia (só "vip") conclui mais um atendimento e não paga.
+  const ag = await db().from('appointments').insert({
+    branch_id: rede.branchId, client_id: clienteDe.Bia, procedure_id: rede.procedureId, professional_id: rede.professionalId,
+    duration_min: 30, status: 'COMPLETED', source: 'INTERNAL', price: 160, scheduled_at: deHoje(0.2), completed_at: deHoje(0.2),
+  }).select('id').single<{ id: string }>()
+  expect(ag.error, ag.error?.message).toBeNull()
+  const total = async (tags?: string[]) => {
+    const { data, error } = tags
+      ? await db().rpc('atendimentos_a_receber_com_as_tags', { p_tenant: rede.tenantId, p_unidade: null, p_profissional: null, p_tags: tags })
+      : await db().rpc('atendimentos_a_receber', { p_tenant: rede.tenantId, p_unidade: null, p_cliente: null, p_agendamento: null, p_profissional: null })
+    expect(error, error?.message).toBeNull()
+    return (data as { appointment_id: string }[]).map(l => l.appointment_id)
+  }
+  expect(await total(), 'sem tag: o da Bia').toContain(ag.data!.id)
+  expect(await total(['VIP']), '"VIP" é "vip": o da Bia').toContain(ag.data!.id)
+  expect(await total(['Noivas']), 'a Bia não tem "Noivas": sai').not.toContain(ag.data!.id)
 })

@@ -11,10 +11,10 @@ Este é o catálogo das regras de Vendas e financeiro que valem HOJE: o PDV e as
 - Onde: `docs/regras/vendas-financeiro.md:10-12`; `docs/revisao.md:520-535`, `:1975`
 - Antes: KA-03, KG-01
 
-**PV-02.** O PDV mostra uma unidade por vez (na rede, escolhe-se a unidade). À esquerda ficam as comandas (Abertas / Fechadas hoje / Todas, com busca pela cliente); à direita, a comanda escolhida, com o "Receber". No topo, "Hoje em <unidade>": o que entrou hoje e quantas comandas têm valor a receber (as abertas e as pagas hoje que ainda têm parcela em aberto). O que entrou hoje é o total de entradas do Fechamento do dia: o crédito parcelado conta inteiro no dia da venda, e as parcelas que a operadora deposita são outro fluxo, o "A receber da operadora" (MQ-01).
-- Fonte: o Heitor, 13/11: "vamos fazer um PDV."; o crédito parcelado inteiro no "Hoje": decisão do Claude, 26/11 (34ª, Decisão D), pela MQ-01 e pelo princípio 5
-- Onde: `docs/regras/vendas-financeiro.md:15-21`, `:384-386`; `docs/revisao.md:520`, `:1975`
-- Antes: KA-01
+**PV-02.** O PDV mostra uma unidade por vez (na rede, escolhe-se a unidade). À esquerda ficam as comandas (Abertas / Fechadas hoje / Todas, com busca pela cliente); à direita, a comanda escolhida, com o "Receber". No topo, "Hoje em <unidade>": o que entrou hoje e quantas comandas têm valor a receber (as abertas e as pagas hoje que ainda têm parcela em aberto). O que entrou hoje é o total de entradas do Fechamento do dia: o crédito parcelado conta inteiro no dia da venda, e as parcelas que a operadora deposita são outro fluxo, o "A receber da operadora" (MQ-01). A lista de comandas tem também o filtro de Tags (entra a comanda cuja cliente tem todas as marcadas; a sem cliente sai enquanto houver tag; o filtro só aparece com tag na rede), e ele recorta só a lista: o "Hoje em <unidade>" do topo segue sem ele, como os cartões do Financeiro (FN-08).
+- Fonte: o Heitor, 13/11: "vamos fazer um PDV."; o crédito parcelado inteiro no "Hoje": decisão do Claude, 26/11 (34ª, Decisão D), pela MQ-01 e pelo princípio 5; as Tags na lista: decisão do Claude, 28/11 (45ª simulação, A15), pela regra das tags do Heitor (13/11: "onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags") e pela FN-08
+- Onde: `docs/regras/vendas-financeiro.md:15-21`, `:384-386`; `docs/regras/crm-inbox.md:572-583`; `docs/revisao.md:520`, `:1975`
+- Antes: KA-01; antes de 28/11: a lista do PDV não tinha o filtro de Tags
 
 **PV-03.** O que a cliente paga na frente de quem está no balcão passa pelo PDV; o resto é do Financeiro.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode ser assim"
@@ -721,9 +721,9 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:2339`, `:2354`, `:2368`, `:2372`, `:2380`
 - Antes: KE-45, KE-46, KE-47
 
-**MQ-14.** Cada lançamento guarda a taxa que tinha quando foi feito: trocar a taxa da maquininha não muda o passado. A bandeira informada ou trocada depois do pagamento refaz o prazo e a taxa das parcelas da operadora, enquanto ela não tiver pago nenhuma; o estorno fica com a bandeira do pagamento.
-- Fonte: decisão do Claude
-- Onde: `docs/regras/vendas-financeiro.md:2215`, `:2495`
+**MQ-14.** Cada lançamento guarda a taxa que tinha quando foi feito: trocar a taxa da maquininha não muda o passado. A bandeira se informa ou se troca depois do pagamento na linha do recebimento no cartão, nas Movimentações (o seletor "Bandeira"), por quem tem o Financeiro em Gerenciar e só enquanto a operadora não tiver pago nenhuma parcela; depois disso o campo some, e a gravação ouve "A operadora já pagou parte deste recebimento: a bandeira não muda mais.". A troca refaz o prazo e a taxa das parcelas da operadora, e a Auditoria a registra ("Informou a bandeira Elo no pagamento de R$ 200,00 (Crédito 3x)"); o estorno fica com a bandeira do pagamento.
+- Fonte: decisão do Claude; o Heitor, 28/11, à R49: "Informa depois, nas Movimentações (a proposta)" (onde se informa e quem informa); decisão do Claude, 28/11: vale também no débito, e a bandeira volta a "Não informada"
+- Onde: `docs/regras/vendas-financeiro.md:2215`, `:2495`, `:3009`
 - Antes: KE-52, KE-60
 
 ### O cartão na venda
@@ -760,10 +760,10 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:199-205`, `:1542`, `:1604`, `:1683`; `docs/revisao.md:611`, `:1995`; `apps/web/lib/auth.ts:387-388`
 - Antes: KA-50, KD-23, KG-16, KD-32, KD-40
 
-**FC-02.** A conferência é uma tabela com uma linha por forma: Registrado, Conferido e Diferença. O registrado do Dinheiro é o esperado na gaveta (com o fundo de troco); o das outras formas é o saldo do dia. O Dinheiro é obrigatório, a não ser no dia sem dinheiro esperado e sem movimento em dinheiro (aí é opcional, e em branco fecha com R$ 0,00); as outras formas são opcionais, e em branco quer dizer "não conferido", nunca zero nem o valor registrado. Acima de R$ 10.000.000 (para mais ou para menos) a célula avisa e o conferido vale; só se recusa o que a conta não guarda em centavos exatos (acima de R$ 90.071.992.547.409,91) (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."; os números são decisão do Claude).
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode ser assim"
-- Onde: `docs/regras/vendas-financeiro.md:1552`, `:1555`, `:1631`; `docs/revisao.md:1995`
-- Antes: KD-24, KD-25
+**FC-02.** A conferência é uma tabela com uma linha por forma: Registrado, Conferido e Diferença. O registrado do Dinheiro é o esperado na gaveta (com o fundo de troco); o das outras formas é o saldo do dia. O troco dado no PDV não entra na conta: o pagamento em Dinheiro vale o que ficou (a conta), não o que a cliente entregou. O Dinheiro é obrigatório, a não ser no dia sem dinheiro esperado e sem movimento em dinheiro (aí é opcional, e em branco fecha com R$ 0,00); as outras formas são opcionais, e em branco quer dizer "não conferido", nunca zero nem o valor registrado. O campo do Dinheiro nasce vazio e sem exemplo (sem o "0,00", que parecia um valor já digitado); os das outras formas dizem "Não conferido". Acima de R$ 10.000.000 (para mais ou para menos) a célula avisa e o conferido vale; só se recusa o que a conta não guarda em centavos exatos (acima de R$ 90.071.992.547.409,91) (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."; os números são decisão do Claude).
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode ser assim"; o troco fora da conta: decisão do Claude, 28/11 (45ª simulação, Time D, D08), pelo princípio 3 (a gaveta tem o que ficou; gravar o valor entregue e o troco é a sugestão nº 30); o Dinheiro sem o "0,00": decisão do Claude, 28/11 (45ª simulação, A12), pelo princípio 3
+- Onde: `docs/regras/vendas-financeiro.md:1552`, `:1555`, `:1631`, `:1917-1919`; `docs/revisao.md:1995`
+- Antes: KD-24, KD-25; antes de 28/11: o campo do Dinheiro mostrava o exemplo "0,00"
 
 **FC-03.** Algumas linhas não se conferem: os pontos (o que os pontos pagaram inteiro é um lançamento de R$ 0, mostrado como "Sem forma (pontos)"), o "Sem forma de pagamento" (como a compra de estoque) e a forma que no dia só teve saída — esta volta a se conferir se já tiver sido conferida no último fechamento.
 - Fonte: decisão do Claude
@@ -790,10 +790,10 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:1611`, `:1716`; `docs/revisao.md:1998`
 - Antes: KD-33, KD-43, KG-19
 
-**FC-08.** O Fechamento tem só estes avisos: "Há N comanda(s) aberta(s)", com link para as comandas abertas, para quem recebe; "Houve movimento depois do fechamento das HH:MM (entrou R$ X e saiu R$ Y): confira e feche de novo" (o estorno conta como "saiu"), que conta só o que se gravou depois do fechamento, sem nada se anular: X é todo dinheiro que entrou no caixa (os recebimentos novos e o estorno de uma despesa, que devolve o dinheiro ao caixa, FC-11), Y são os estornos às clientes (também o de um pagamento do mesmo dia) e as saídas novas, e o aviso só aparece com X ou Y acima de zero; e, quando a unidade fecha hoje antes do fim do expediente, "A unidade atende até 22:00: o dia ainda está aberto. O que entrar depois deste fechamento pede fechar de novo." — só aviso: o fechamento antes da hora vale. "Por quem recebeu" e "Estornos do dia" ficam recolhidos em "Detalhes do dia".
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode ser assim"; o X e o Y: decisão do Claude, 28/11 (41ª simulação, Decisão 4 e D5), pela própria FC-08 ("o estorno conta como 'saiu'") e pela FC-11 ("Anula a despesa estornada")
-- Onde: `docs/regras/vendas-financeiro.md:1614`, `:1633`; `docs/revisao.md:1996`
-- Antes: KD-34, KG-17, KD-35; antes de 28/11: o aviso comparava as somas do dia com as do fechamento, e o estorno de um pagamento do mesmo dia saía das entradas e se anulava com o recebimento novo (D5 da 41ª: "entrou R$ 85,00 e saiu R$ 255,00", no lugar de R$ 235,00 e R$ 405,00)
+**FC-08.** O Fechamento tem só estes avisos: "Há N comanda(s) aberta(s)", que diz quem deve e quanto ("Há 1 comanda aberta: Jamile Azedo, R$ 130,00."; com várias, cada uma com o seu valor, até três, e "e mais N"), com link para as comandas abertas, para quem recebe (com uma só, o link abre a comanda); "Houve movimento depois do fechamento das HH:MM (entrou R$ X e saiu R$ Y): confira e feche de novo" (o estorno conta como "saiu"), que conta só o que se gravou depois do fechamento, sem nada se anular: X é todo dinheiro que entrou no caixa (os recebimentos novos e o estorno de uma despesa, que devolve o dinheiro ao caixa, FC-11), Y são os estornos às clientes (também o de um pagamento do mesmo dia) e as saídas novas, e o aviso só aparece com X ou Y acima de zero; e, quando a unidade fecha hoje antes do fim do expediente, "A unidade atende até 22:00: o dia ainda está aberto. O que entrar depois deste fechamento pede fechar de novo." — só aviso: o fechamento antes da hora vale. "Por quem recebeu" e "Estornos do dia" ficam recolhidos em "Detalhes do dia".
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode ser assim"; o X e o Y: decisão do Claude, 28/11 (41ª simulação, Decisão 4 e D5), pela própria FC-08 ("o estorno conta como 'saiu'") e pela FC-11 ("Anula a despesa estornada"); quem deve e quanto, e o link à comanda: decisão do Claude, 28/11 (45ª simulação, A10), pelo princípio 7
+- Onde: `docs/regras/vendas-financeiro.md:1614`, `:1633`, `:1992-1999`; `docs/revisao.md:1996`
+- Antes: KD-34, KG-17, KD-35; antes de 28/11: o aviso comparava as somas do dia com as do fechamento, e o estorno de um pagamento do mesmo dia saía das entradas e se anulava com o recebimento novo (D5 da 41ª: "entrou R$ 85,00 e saiu R$ 255,00", no lugar de R$ 235,00 e R$ 405,00); e o aviso das comandas abertas não dizia quem devia nem quanto
 
 **FC-09.** O fundo de troco é opcional, na linha do dinheiro: quem fecha o dia pode "Informar fundo de troco", o dinheiro que já estava na gaveta no começo do dia — um por unidade e por dia; informar de novo substitui, e zero é sem fundo. Com fundo, o dinheiro esperado é o fundo mais o saldo em dinheiro do dia, e o fechamento guarda o fundo; sem fundo, nada muda. Acima de R$ 1.000.000 de fundo a tela avisa e vale; só se recusa o acima de R$ 9.999.999.999,99 (o limite do registro do fechamento), no fundo, no dinheiro contado e no esperado na gaveta (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."; os números são decisão do Claude).
 - Fonte: o Heitor, 2026-11-02: "flexibilidade, precisamos dar as opções para que a rede possa operar da maneira que melhor lhe convier"
@@ -820,10 +820,10 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:1698`
 - Antes: KD-42
 
-**FC-14.** O que não é conferir o dia mora no Financeiro (dos dois portais), para quem tem o Financeiro em Ver, no período e nas unidades da tela: o aviso de venda no cartão sem taxa cadastrada ("Sem taxa da maquininha cadastrada — saiu sem desconto da operadora: Crédito 4x (Elo): 1 venda, R$ 1.100,00…"), a linha "Taxas da maquininha no período (estimadas): R$ X — só para conferência; não saem do saldo.", o que a operadora ainda vai depositar e o "CSV do fechamento do dia"; nada disso aparece no Fechamento. O arquivo do CSV mora no Financeiro → Movimentações; o Fechamento só aponta para ele, com o link "Baixar o CSV do fechamento · no Financeiro → Movimentações", e o link só aparece para quem tem o Financeiro em Ver (quem não abre o Financeiro não vê o link). Não existe "abrir caixa" nem sangria: para auditar o dia, usa-se o Financeiro, por período, unidade e forma de pagamento.
-- Fonte: a aprovação do Heitor de 13/11 ("Blz pode ser assim") sobre o CSV morar no Financeiro; o link para lá, decisão do Claude, 26/11, a pedido dele ("Como você acha melhor?", R09 da página de perguntas)
-- Onde: `docs/regras/vendas-financeiro.md:1520`, `:1533`, `:1654`, `:2330`; `docs/revisao.md:1997-1998`, `:2252-2253`; `apps/web/app/_shared/fechamento-do-dia.tsx:123` (o link, com o Financeiro em Ver)
-- Antes: KD-21, KG-18, KE-44, KD-22, KG-20
+**FC-14.** O que não é conferir o dia mora no Financeiro (dos dois portais), para quem tem o Financeiro em Ver, no período e nas unidades da tela: o aviso de venda no cartão sem taxa cadastrada ("Sem taxa da maquininha cadastrada — saiu sem desconto da operadora: Crédito 4x (Elo): 1 venda, R$ 1.100,00…"), a linha "Taxas da maquininha no período (estimadas): R$ X — só para conferência; não saem do saldo.", a taxa de cada lançamento na linha dele, nas Movimentações (embaixo do valor, "Taxa R$ 2,72": a que o lançamento guardou, MQ-14, também no débito e no Pix com taxa; no estorno, a que volta, com o sinal), o que a operadora ainda vai depositar e o "CSV do fechamento do dia"; nada disso aparece no Fechamento. O arquivo do CSV mora no Financeiro → Movimentações; o Fechamento só aponta para ele, com o link "Baixar o CSV do fechamento · no Financeiro → Movimentações", e o link só aparece para quem tem o Financeiro em Ver (quem não abre o Financeiro não vê o link). Não existe "abrir caixa" nem sangria: para auditar o dia, usa-se o Financeiro, por período, unidade e forma de pagamento.
+- Fonte: a aprovação do Heitor de 13/11 ("Blz pode ser assim") sobre o CSV morar no Financeiro; o link para lá, decisão do Claude, 26/11, a pedido dele ("Como você acha melhor?", R09 da página de perguntas); a taxa na linha: decisão do Claude, 28/11 (45ª simulação, A12), pelo princípio 3 (o total do período não dizia de qual recebimento era)
+- Onde: `docs/regras/vendas-financeiro.md:1520`, `:1533`, `:1654`, `:2330`, `:1874-1880`; `docs/revisao.md:1997-1998`, `:2252-2253`; `apps/web/app/_shared/fechamento-do-dia.tsx:123` (o link, com o Financeiro em Ver)
+- Antes: KD-21, KG-18, KE-44, KD-22, KG-20; antes de 28/11: as Movimentações não diziam a taxa de cada lançamento
 
 **FC-15.** O Fechamento do dia separa o cartão por maquininha, quando o dia teve mais de uma, e dentro dela por bandeira e por vezes ("Cartão de crédito 6x — Visa R$ 630,00 · Mastercard R$ 600,00"); a despesa no cartão aparece como "Cartão".
 - Fonte: princípio 3
@@ -843,10 +843,10 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:1394`, `:1422`; `docs/revisao.md:634-640`, `:2002-2007`, `:2012`, `:2015`
 - Antes: KD-01, KG-21, KD-07, KG-27
 
-**FN-02.** O Resumo mostra o que entrou, o que saiu e o resultado do período. Embaixo vem "O que vem pela frente": o a receber das clientes, o da operadora do cartão e o a pagar, cada um com link para a sua aba; depois, o fluxo de caixa, a evolução, as formas e as categorias (na rede, também por unidade). O Resumo da rede tem os mesmos cartões do da unidade — o fluxo, a evolução, as formas de pagamento e as categorias (a despesa por categoria incluída), com os números da rede (ou da unidade filtrada) — e, além deles, o "Por unidade". O Resumo não mostra a lista de lançamentos.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode manter e anotar no plano como voce sugeriu"; os cartões também na rede: decisão do Claude, 27/11 (39ª simulação, D11), pela própria FN-02
-- Onde: `docs/regras/vendas-financeiro.md:1401`; `docs/revisao.md:2008`
-- Antes: KD-02, KG-22
+**FN-02.** O Resumo mostra o que entrou, o que saiu e o resultado do período. Embaixo vem "O que vem pela frente": o a receber das clientes, o da operadora do cartão e o a pagar, cada um com link para a sua aba; depois, o fluxo de caixa, a evolução, as formas e as categorias (na rede, também por unidade). O Resumo da rede tem os mesmos cartões do da unidade — o fluxo, a evolução, as formas de pagamento e as categorias (a despesa por categoria incluída), com os números da rede (ou da unidade filtrada) — e, além deles, o "Por unidade". O Resumo não mostra a lista de lançamentos. O gráfico da evolução cabe no cartão: as barras dividem a largura dele, e o fim da série (o dia de hoje) fica à vista, sem rolar de lado.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode manter e anotar no plano como voce sugeriu"; os cartões também na rede: decisão do Claude, 27/11 (39ª simulação, D11), pela própria FN-02; o gráfico que cabe no cartão: decisão do Claude, 28/11 (45ª simulação, D7), pelo princípio 3
+- Onde: `docs/regras/vendas-financeiro.md:1401`, `:1716-1720`; `docs/revisao.md:2008`
+- Antes: KD-02, KG-22; antes de 28/11: com largura fixa, o gráfico rolava de lado e o dia de hoje ficava fora da vista
 
 **FN-03.** A aba A receber lista tudo o que as clientes ainda devem, de qualquer vencimento, do mais antigo para o mais novo (as vencidas primeiro), com "Receber" e "Remarcar vencimento" em cada linha e a opção "Só as vencidas"; embaixo ficam as parcelas que a operadora do cartão ainda vai depositar. Ali se dá baixa só no que entra sem passar pelo balcão (a transferência que caiu na conta).
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Blz pode ser assim"
@@ -877,8 +877,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 
 ### O filtro de tags
 
-**FN-08.** As listas A receber, A pagar e Movimentações têm o filtro "Tags", ao lado dos filtros fixos, nos dois portais: o lançamento entra se a cliente dele tem TODAS as tags marcadas, e com alguma tag marcada o lançamento sem cliente (a despesa, o fornecedor) sai da lista. As opções são as tags da rede (sem nenhuma tag na rede, o filtro não aparece). O filtro fica guardado no endereço e acompanha a troca de aba, de período e de unidade (na aba Comissões não); o "Exportar CSV" e o "caixa da lista" seguem a lista filtrada. Os cartões e os números não mudam com a tag: o Resumo não tem o filtro, e os cartões do A receber e do A pagar e as parcelas da operadora continuam os da unidade; a dica do filtro explica isso.
-- Fonte: o Heitor, 13/11: "um dos filtros que ela pode usar são as tags"
+**FN-08.** As listas A receber, A pagar e Movimentações têm o filtro "Tags", ao lado dos filtros fixos, nos dois portais: o lançamento entra se a cliente dele tem TODAS as tags marcadas, e com alguma tag marcada o lançamento sem cliente (a despesa, o fornecedor) sai da lista. As opções são as tags da rede (sem nenhuma tag na rede, o filtro não aparece). O filtro fica guardado no endereço e acompanha a troca de aba, de período e de unidade (na aba Comissões não); o "Exportar CSV" e o "caixa da lista" seguem a lista filtrada. Os cartões e os números não mudam com a tag: o Resumo não tem o filtro, e os cartões do A receber e do A pagar e as parcelas da operadora continuam os da unidade; a dica do filtro explica isso. A lista do PDV tem o mesmo filtro, com a mesma régua: recorta a lista, não o topo (PV-02).
+- Fonte: o Heitor, 13/11: "um dos filtros que ela pode usar são as tags"; a lista do PDV: decisão do Claude, 28/11 (45ª simulação, A15)
 - Onde: `docs/regras/vendas-financeiro.md:1435`, `:1446`, `:1452`, `:3263`
 - Antes: KD-10, KF-90, KD-11
 
@@ -941,9 +941,9 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md` ("O valor do lançamento até o que o registro guarda"); `apps/web/lib/financeiro/limites-do-registro.ts`
 - Antes: o erro do banco, em inglês ("numeric field overflow")
 
-**FN-20.** O "Pagar" da conta a pagar paga o valor inteiro, na forma escolhida: não há baixa parcial da despesa. Quem paga só uma parte remarca o vencimento ou divide a conta à mão. (O pagamento em parte das comissões é outra coisa, por linha: CF-13; a parcela do crediário recebida em parte é a CR-08.)
-- Fonte: decisão do Claude, 26/11 (34ª, Decisão D) — pagar parte da conta é recurso novo (a sugestão nº 110), não correção
-- Onde: `docs/regras/vendas-financeiro.md` (o Financeiro, a baixa); `docs/sugestoes-de-funcionalidades.md` (nº 110)
+**FN-20.** O "Pagar" da conta a pagar paga o valor inteiro, na forma escolhida: não há baixa parcial da despesa. Quem paga só uma parte remarca o vencimento, ou cancela a conta e lança as partes: a conta a pagar PENDENTE (sem pagamento nenhum) tem "Cancelar", para quem tem o Financeiro em Gerenciar; a janela pede o motivo. A cancelada não se apaga: fica nas Movimentações como "Cancelada", com o motivo, e sai do A pagar e de todo número. A conta paga não se cancela (estorna-se o pagamento). A Auditoria registra o cancelamento. (O pagamento em parte das comissões é outra coisa, por linha: CF-13; a parcela do crediário recebida em parte é a CR-08.)
+- Fonte: decisão do Claude, 26/11 (34ª, Decisão D) — a baixa parcial é recurso novo (a sugestão nº 110); o Heitor, 28/11, à R50: "“Cancelar” na conta pendente, e lançar as partes"; decisão do Claude, 28/11: a cancelada é a marca "Estornada" com o motivo, que todo número já exclui
+- Onde: `docs/regras/vendas-financeiro.md:1731` (o Financeiro, A pagar); `docs/sugestoes-de-funcionalidades.md` (nº 110)
 - Antes: (sem número: Fausto, Time D da 34ª, material descartável)
 
 ## O CSV e o recibo (CS)

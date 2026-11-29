@@ -48,6 +48,72 @@ describe('mudar a equipe de unidade', () => {
 })
 
 /**
+ * UN-10/UN-11: quem é "só desta unidade" ao desativar (o Heitor, 28/11, à R51:
+ * "Só quem tem só ela vai junto; quem tem outra fica, e a próxima vira a
+ * principal (a proposta)"). Na 44ª, a Dra. Celoí era de Xaxim (a principal) e
+ * de Concórdia: a janela a dizia "só de Xaxim", e o botão a levou a Xanxerê.
+ * "Outra" é outra unidade ATIVA (decisão do Claude, 28/11: só com desativadas,
+ * ela fica sem onde entrar — UN-15).
+ */
+describe('desativar a unidade: quem é só dela', () => {
+  const ativas = new Set(['xaxim', 'concordia', 'xanxere'])
+
+  it('só desta unidade é quem não tem outra unidade ativa', async () => {
+    const { soDestaUnidade } = await import('@/lib/unidades/o-que-fica')
+    expect(soDestaUnidade({ branch_id: 'xaxim', outras_unidades: [] }, 'xaxim', ativas)).toBe(true)
+    // A Celoí: a principal que fecha e mais Concórdia — fica.
+    expect(soDestaUnidade({ branch_id: 'xaxim', outras_unidades: ['concordia'] }, 'xaxim', ativas)).toBe(false)
+    // A que fecha entre as outras, com a principal ativa — fica.
+    expect(soDestaUnidade({ branch_id: 'concordia', outras_unidades: ['xaxim'] }, 'xaxim', ativas)).toBe(false)
+    // A outra dela já está desativada: com esta fora do ar, fica sem onde entrar.
+    expect(soDestaUnidade({ branch_id: 'xaxim', outras_unidades: ['pampulha'] }, 'xaxim', ativas)).toBe(true)
+    // "A rede inteira" e quem não tem a unidade, nunca.
+    expect(soDestaUnidade({ branch_id: null, outras_unidades: [] }, 'xaxim', ativas)).toBe(false)
+    expect(soDestaUnidade({ branch_id: 'concordia', outras_unidades: [] }, 'xaxim', ativas)).toBe(false)
+  })
+
+  it('ao desativar, a próxima unidade ativa vira a principal, e a desativada continua dela', async () => {
+    const { principalAoDesativar } = await import('@/lib/unidades/o-que-fica')
+    const semXaxim = new Set(['concordia', 'xanxere'])
+    expect(principalAoDesativar({ branch_id: 'xaxim', outras_unidades: ['concordia'] }, 'xaxim', semXaxim))
+      .toEqual({ branch_id: 'concordia', outras_unidades: ['xaxim'] })
+    // A próxima é a primeira ATIVA das outras, na ordem gravada.
+    expect(principalAoDesativar({ branch_id: 'xaxim', outras_unidades: ['pampulha', 'xanxere', 'concordia'] }, 'xaxim', semXaxim))
+      .toEqual({ branch_id: 'xanxere', outras_unidades: ['pampulha', 'concordia', 'xaxim'] })
+    // Nada muda: a principal é outra, só tem ela, ou só tem desativadas.
+    expect(principalAoDesativar({ branch_id: 'concordia', outras_unidades: ['xaxim'] }, 'xaxim', semXaxim)).toBeNull()
+    expect(principalAoDesativar({ branch_id: 'xaxim', outras_unidades: [] }, 'xaxim', semXaxim)).toBeNull()
+    expect(principalAoDesativar({ branch_id: 'xaxim', outras_unidades: ['pampulha'] }, 'xaxim', semXaxim)).toBeNull()
+    expect(principalAoDesativar({ branch_id: null, outras_unidades: [] }, 'xaxim', semXaxim)).toBeNull()
+  })
+
+  it('mudar de unidade leva a pessoa à de destino, sem a que sai, e mantém as desativadas dela', async () => {
+    const { unidadesAoMudar } = await import('@/lib/unidades/o-que-fica')
+    expect(unidadesAoMudar({ branch_id: 'xaxim', outras_unidades: [] }, 'xaxim', 'xanxere'))
+      .toEqual({ branch_id: 'xanxere', outras_unidades: [] })
+    expect(unidadesAoMudar({ branch_id: 'xaxim', outras_unidades: ['pampulha'] }, 'xaxim', 'xanxere'))
+      .toEqual({ branch_id: 'xanxere', outras_unidades: ['pampulha'] })
+    // A que fecha entre as outras, com a principal já desativada.
+    expect(unidadesAoMudar({ branch_id: 'pampulha', outras_unidades: ['xaxim'] }, 'xaxim', 'xanxere'))
+      .toEqual({ branch_id: 'xanxere', outras_unidades: ['pampulha'] })
+  })
+
+  it('a janela, o "Mudar a equipe de unidade" e o desativar usam a mesma regra', () => {
+    const leitura = fonte('lib/unidades/desativar.ts')
+    expect(leitura).toMatch(/soDestaUnidade\(/)
+    const c = fonte('actions/branches.ts')
+    const mover = c.slice(c.indexOf('export async function moverEquipeDaUnidade('))
+    expect(mover.slice(0, mover.indexOf('\n}\n'))).toMatch(/soDestaUnidade\(/)
+    expect(mover.slice(0, mover.indexOf('\n}\n'))).toMatch(/unidadesAoMudar\(/)
+    const desativar = c.slice(c.indexOf('export async function toggleBranchStatus('))
+    expect(desativar.slice(0, desativar.indexOf('\n}\n'))).toMatch(/passarAPrincipalAdiante\(/)
+    const adiante = c.slice(c.indexOf('async function passarAPrincipalAdiante('))
+    expect(adiante.slice(0, adiante.indexOf('\n}\n'))).toMatch(/principalAoDesativar\(/)
+    expect(adiante.slice(0, adiante.indexOf('\n}\n'))).toMatch(/revalidateTag\(`user:\$\{m\.auth_id\}`, \{ expire: 0 \}\)/)
+  })
+})
+
+/**
  * O resumo da comissão no cadastro (princípio 3; o mesmo que a A6 da 24ª
  * corrigiu no chip): sem a comissão de venda dela, vale a do pacote, a do
  * produto e a da rede — "Comissão: nenhuma." escondia as três.

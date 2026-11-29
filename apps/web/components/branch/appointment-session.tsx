@@ -66,6 +66,7 @@ import { useAgora } from '@/lib/use-agora'
 import { atrasoDoInicio } from '@/lib/appointments/inicio-adiantado'
 import { ehODiaDoAgendamento } from '@/lib/agenda/chegada'
 import { mostraAFalta, perguntaDaFalta } from '@/lib/agenda/falta'
+import { buscaDoReagendar } from '@/components/shared/novo-agendamento-da-url'
 import { useFuso } from '@/components/shared/fuso'
 
 
@@ -85,6 +86,8 @@ export interface SessionAppointment {
   procedureName:       string
   procedureCategory:   string
   professionalId:      string
+  /** O procedimento do agendamento (o "Reagendar" da falta o leva, AG-38). */
+  procedureId?:        string | null
   professionalName:    string
   roomName:            string | null
   savedNotes:          string | null
@@ -1507,6 +1510,11 @@ export function AppointmentSession({
   // (gatilho); aqui é para o botão já dizer o porquê.
   const documentosQueBloqueiam = (documentos?.itens ?? []).filter(d =>
     d.exigencia === 'BLOQUEIA' && (d.status === 'A_GERAR' || d.status === 'PENDENTE' || d.status === 'INCOMPLETO'))
+  // A7 da 45ª: o Iniciar desligado diz o motivo à vista, não só no `title`.
+  const faltaAssinarNoBotao = documentosQueBloqueiam.length ? `Falta assinar: ${documentosQueBloqueiam.map(d => d.titulo).join(', ')}` : null
+  // A5 da 45ª (FI-07): quem não vê o clínico sabe antes do "Iniciar" que a
+  // ficha de saúde tem obrigatória em branco — o "Finalizar" a barraria.
+  const fichaPendenteSemVer = !canViewRecords && (faltaSemVerOClinico?.saude.length ?? 0) > 0
 
   // Bloco "Dados do procedimento" (profissional com reassign, horários, sala/valor, duração).
   const procedureNode = (
@@ -1914,13 +1922,27 @@ export function AppointmentSession({
               </span>
             )}
 
+            {/* A5 da 45ª: a ficha de saúde em branco, dita ANTES do Finalizar.
+                Fora da barra do rodapé do celular (lá cada item estica). */}
+            {fichaPendenteSemVer && (mostraChegarEIniciar || mostraIniciar || mostraFinalizar) && (
+              <span data-ficha-de-saude-pendente-no-inicio className="chip chip-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <ClipboardList size={12} aria-hidden="true" /> Ficha de saúde pendente
+              </span>
+            )}
+            {/* A7 da 45ª: o Iniciar desligado diz o motivo à vista. */}
+            {(mostraChegarEIniciar || mostraIniciar) && faltaAssinarNoBotao && (
+              <span data-motivo-do-iniciar style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', fontWeight: 'var(--weight-semibold)' }}>
+                {faltaAssinarNoBotao}
+              </span>
+            )}
+
             {/* A ação principal: no computador, na linha; no celular, a barra do
                 rodapé, sempre à vista (D1 da 10ª). */}
             {temAcaoPrincipal && <div className="sessao-acao-principal" data-acao-principal>
             {/* A profissional deste atendimento: chegada e início num gesto só (A21). */}
             {mostraChegarEIniciar && (
               <button type="button" onClick={() => handleChegarEIniciar()} disabled={starting || documentosQueBloqueiam.length > 0 || !hidratado} className="btn-primary"
-                title={documentosQueBloqueiam.length ? `Falta assinar: ${documentosQueBloqueiam.map(d => d.titulo).join(', ')}` : undefined}
+                title={faltaAssinarNoBotao ?? undefined}
                 style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 18px', borderRadius: 9, fontSize: 'var(--text-base-sz)' }}>
                 {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 {starting ? 'Iniciando…' : 'Check-in e iniciar'}
@@ -1938,7 +1960,7 @@ export function AppointmentSession({
             {/* Iniciar (Confirmado ou Chegou + canManage) */}
             {mostraIniciar && (
               <button type="button" onClick={() => handleStart()} disabled={starting || documentosQueBloqueiam.length > 0 || !hidratado} className="btn-primary"
-                title={documentosQueBloqueiam.length ? `Falta assinar: ${documentosQueBloqueiam.map(d => d.titulo).join(', ')}` : undefined}
+                title={faltaAssinarNoBotao ?? undefined}
                 style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 18px', borderRadius: 9, fontSize: 'var(--text-base-sz)' }}>
                 {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 {starting ? 'Iniciando…' : 'Iniciar atendimento'}
@@ -2457,6 +2479,13 @@ export function AppointmentSession({
               </>
             )}
             {status === 'NO_SHOW' && <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-faint)', fontWeight: 600 }}>Cliente não compareceu.</p>}
+            {/* AG-38 e princípio 7: o próximo passo da falta, ali (decisão do Claude, 28/11). */}
+            {status === 'NO_SHOW' && canCheckin && (
+              <Link data-reagendar-da-falta className="btn-secondary" style={{ alignSelf: 'flex-start', marginTop: 8, textDecoration: 'none' }}
+                href={`${rotaAgenda(pathname, slug)}?${buscaDoReagendar('', { cliente: client.id, procedimento: appointment.procedureId, profissional: appointment.professionalId || null })}`}>
+                Reagendar
+              </Link>
+            )}
           </div>
         )}
 
@@ -2754,7 +2783,8 @@ export function AppointmentSession({
                           </h3>
                         </div>
                       )}
-                      {avisoDoPlanoPelaFicha && !genError && (
+                      {/* A7 da 45ª: com a faixa do topo na tela (a ficha nunca respondida, com o "Responder aqui"), o bloco do plano não a repete. */}
+                      {avisoDoPlanoPelaFicha && !avisoDaFichaNao && !genError && (
                         <div data-ficha-antes-do-plano role="note" style={{
                           display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12, padding: '10px 14px',
                           borderRadius: 'var(--radius-field-token)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)',

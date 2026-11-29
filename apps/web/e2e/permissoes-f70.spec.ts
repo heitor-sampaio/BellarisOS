@@ -258,7 +258,10 @@ test('C67 (H6 = a): desativar a unidade oferece mudar a equipe fixa dela para ou
 // UN-11/UN-12 do catálogo de 24/11: mudar a equipe de unidade pede só a Equipe
 // em Gerenciar ("nenhuma ação pede dois", 23/11), e quem atendia na unidade que
 // sai passa a atender na de destino — o "Atende" só vale nas unidades da pessoa
-// (o Heitor, 23/11), e o resto da lista dela fica.
+// (o Heitor, 23/11), e o resto da lista dela fica. Vai só quem é "só desta
+// unidade" (o Heitor, 28/11, à R51: "Só quem tem só ela vai junto; quem tem
+// outra fica, e a próxima vira a principal (a proposta)"): a outra unidade da
+// pessoa aqui está desativada, então ela vai junto, e a desativada continua dela.
 test('mudar a equipe de unidade: a Equipe em Gerenciar basta, e o "Atende" vai junto', async ({ browser }) => {
   const b = db()
   await b.from('tenants').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', rede!.tenantId)
@@ -269,7 +272,7 @@ test('mudar a equipe de unidade: a Equipe em Gerenciar basta, e o "Atende" vai j
     .insert({ tenant_id: rede!.tenantId, name: `[e2e] Destino at ${marca}`, slug: `e2e-f70-dest-at-${marca}` })
     .select('id').single<{ id: string }>()
   const { data: terceira } = await b.from('branches')
-    .insert({ tenant_id: rede!.tenantId, name: `[e2e] Terceira at ${marca}`, slug: `e2e-f70-terc-at-${marca}` })
+    .insert({ tenant_id: rede!.tenantId, name: `[e2e] Terceira at ${marca}`, slug: `e2e-f70-terc-at-${marca}`, is_active: false })
     .select('id').single<{ id: string }>()
   // Só a Equipe em Gerenciar, com "A rede inteira" — sem Configurações.
   const daEquipe = await criarMembro(`f70eq${marca}`, {
@@ -284,9 +287,10 @@ test('mudar a equipe de unidade: a Equipe em Gerenciar basta, e o "Atende" vai j
     // pessoa a outra tela depois da action.
     await como(browser, daEquipe.estado, p => chamarAcao(p, 'actions/branches.ts', 'moverEquipeDaUnidade',
       '/admin/settings?tab=unidades', [fecha!.id, outra!.id]))
-    const { data: u } = await b.from('users').select('branch_id, atende_em').eq('id', fixa.userId)
-      .single<{ branch_id: string; atende_em: string[] | null }>()
+    const { data: u } = await b.from('users').select('branch_id, outras_unidades, atende_em').eq('id', fixa.userId)
+      .single<{ branch_id: string; outras_unidades: string[]; atende_em: string[] | null }>()
     expect(u!.branch_id, 'quem tem só a Equipe em Gerenciar mudou a pessoa de unidade').toBe(outra!.id)
+    expect(u!.outras_unidades, 'a desativada continua dela').toEqual([terceira!.id])
     expect([...(u!.atende_em ?? [])].sort(), 'atende na de destino no lugar da que fecha; a outra fica')
       .toEqual([outra!.id, terceira!.id].sort())
   } finally {

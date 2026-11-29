@@ -27,6 +27,7 @@ import { relogioDaGradeDaRede, relogioDaColuna } from '@/lib/agenda/relogio-da-g
 import { useAgora, passouSemFechar } from '@/lib/use-agora'
 import { buscaComFiltro, SEM_FILTRO, type FiltrosDaAgenda } from '@/lib/agenda/filtros'
 import { FiltrosDaAgendaNaBarra } from '@/components/shared/filtros-da-agenda'
+import { nomeDaSalaNoCartao } from '@/lib/agenda/sala-no-cartao'
 
 /** A dica do agendamento em aberto que passou do horário (A21 da 9ª; sobra da F43 na agenda da rede). */
 const TEXTO_DO_PASSOU = 'passou do horário sem check-in nem conclusão: marque a falta, faça o check-in ou conclua'
@@ -62,7 +63,7 @@ interface Appointment {
   duration_min?:   number | null
   client_id?:      string | null
   procedure_id?:   string | null
-  rooms?:          { name: string } | null
+  rooms?:          { name: string; is_active?: boolean | null } | null
 }
 
 interface Props {
@@ -926,7 +927,8 @@ export function AdminAgendaView({
             price:            String(selecionado.price ?? 0),
             pagoAntes:        selecionado.pagoAntes ?? null,
             durationMin:      selecionado.duration_min ?? undefined,
-            roomName:         selecionado.rooms?.name ?? null,
+            // A sala gravada, ativa ou não (a desativada fica com a marca; decisão do Claude, 28/11).
+            roomName:         nomeDaSalaNoCartao(selecionado.rooms ?? null),
             // A agenda da rede mostra várias unidades: a janela diz de qual (A29).
             unidade:          todasUnidades.find(b => b.id === selecionado.branch_id)?.name ?? null,
             clientId:         selecionado.client_id ?? null,

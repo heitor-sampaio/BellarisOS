@@ -17,6 +17,7 @@ import { normalizeFormSchema, validateFormSchema, flattenFields } from '@/lib/an
 import { TIPOS_FORA_DO_PRE_ATENDIMENTO } from '@/lib/anamnese-geral'
 import { gravarAnamneseGeral, preAtendimentoPendente, dadosDaOfertaNoApp, expirarAFichaDaCliente } from '@/lib/pre-atendimento/ficha'
 import { fichaDeSaudeVencida, fichaDeSaudeValidaAte } from '@/lib/pre-atendimento/validade'
+import { obrigatoriasDaFichaDeSaudeQueFaltam } from '@/lib/atendimento/obrigatorias-no-servidor'
 import { conversaDoCliente, envioPelaConversaLigado } from '@/lib/documentos/link-pela-conversa'
 import { enviarNaConversa } from '@/lib/inbox/enviar'
 import { emitirEventoDeConversa } from '@/lib/events/conversa'
@@ -157,6 +158,13 @@ export interface SituacaoDoPreAtendimento {
    * VALE (a última resposta com conteúdo, dentro da validade da rede).
    */
   fichaValida?: { respondidaEm: string; validaAte: string | null } | null
+  /**
+   * A5 da 45ª (FI-07, princípio 7): sem ficha mandada para este agendamento, a
+   * ficha GRAVADA da cliente deixa obrigatória da ficha atual em branco — o
+   * "Finalizar" vai barrar. Só o sim ou o não (nada das respostas): o cartão
+   * diz "Ficha de saúde pendente" antes, também a quem não manda a ficha.
+   */
+  fichaDeSaudePendente?: boolean
 }
 
 /**
@@ -220,7 +228,8 @@ export async function situacaoDoPreAtendimento(appointmentId: string): Promise<S
   const fichaValida = oferta.ultimaResposta && !fichaDeSaudeVencida(oferta.ultimaResposta, oferta.validadeMeses)
     ? { respondidaEm: oferta.ultimaResposta, validaAte: fichaDeSaudeValidaAte(oferta.ultimaResposta, oferta.validadeMeses) }
     : null
-  return { estado: 'NAO_ENVIADA', podeLink, podeCompletarNascimento, ...cadastro, pelaConversa, clienteId: ap.client_id as string, fichaValida }
+  const fichaDeSaudePendente = (await obrigatoriasDaFichaDeSaudeQueFaltam(admin, ctx.tenantId!, ap.client_id as string)).length > 0
+  return { estado: 'NAO_ENVIADA', podeLink, podeCompletarNascimento, ...cadastro, pelaConversa, clienteId: ap.client_id as string, fichaValida, fichaDeSaudePendente }
 }
 
 /**

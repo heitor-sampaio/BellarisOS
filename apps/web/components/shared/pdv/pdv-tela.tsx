@@ -8,6 +8,8 @@ import { iniciaisDoNome } from '@estetica-os/utils'
 import { SegSelect } from '@/components/shared/seg-select'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
+import { FiltroDeTags } from '@/components/shared/filtro-de-tags'
+import { tagsParaAUrl } from '@/lib/tags/filtro-na-url'
 import { FormularioDeReceberAtendimento, type PacoteParaAbater } from '@/components/shared/receber-atendimento'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { rotaCliente, rotaNoPortal } from '@/lib/rotas'
@@ -141,7 +143,7 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
  * e o "Receber". Não existe pagamento sem forma (PDV8): o "Receber" espera a
  * forma escolhida.
  */
-export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = 0, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, recebidaAgora = null }: {
+export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = 0, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, recebidaAgora = null, tagsDaRede = [], tags = [] }: {
   basePath:      string
   /** `ativa: false`: a unidade desativada (não entra no "Em qual unidade é a venda?"). */
   unidades:      { id: string; name: string; ativa?: boolean }[]
@@ -164,6 +166,9 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
   podeVerFechamento?: boolean
   /** A2 da 19ª: a comanda que acabou de ser recebida (`?recebida=`) — a tela diz o que entrou. */
   recebidaAgora?: ComandaDoPdv | null
+  /** O filtro de Tags da lista (A15 da 45ª, CLAUDE.md §1): as opções da rede e as marcadas (`?tags=`). */
+  tagsDaRede?:   string[]
+  tags?:         string[]
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -181,6 +186,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
     if (naRede) q.set('unidade', unidadeId)
     if (situacao !== 'ABERTAS') q.set('ver', situacao)
     if (so) q.set('so', so)
+    if (tags.length) q.set('tags', tagsParaAUrl(tags))
     for (const [k, v] of Object.entries(mais)) q.set(k, v)
     const s = q.toString()
     return s ? `${basePath}?${s}` : basePath
@@ -214,8 +220,11 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
     const q = new URLSearchParams()
     if (naRede) q.set('unidade', unidadeId)
     q.set('ver', situacao)
+    if (tags.length) q.set('tags', tagsParaAUrl(tags))
     return `${basePath}?${q.toString()}`
   }
+  // Trocar a aba (Abertas, Fechadas hoje, Todas) não perde a unidade nem as tags.
+  const daLista = { ...(naRede ? { unidade: unidadeId } : {}), ...(tags.length ? { tags: tagsParaAUrl(tags) } : {}) }
 
   const linhaDaLista = (c: ComandaDoPdv, foraDoRecebido: boolean) => (
     <Link key={c.id} href={href({ comanda: c.id })} data-comanda={c.id}
@@ -253,13 +262,15 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
         <div className="card" data-lista-de-comandas>
           <div style={{ display: 'flex', gap: 8, padding: '14px 14px 10px', flexWrap: 'wrap', alignItems: 'center' }}>
             <SegSelect options={SITUACOES_DO_PDV.map(s => ({ key: s.key, label: s.label }))} value={situacao}
-              basePath={basePath} paramName="ver" extraParams={naRede ? { unidade: unidadeId } : undefined} ariaLabel="Comandas" />
+              basePath={basePath} paramName="ver" extraParams={daLista} ariaLabel="Comandas" />
             <label style={{ flex: 1, minWidth: 140, position: 'relative', display: 'flex', alignItems: 'center' }}>
               <Search size={14} aria-hidden style={{ position: 'absolute', left: 10, color: 'var(--text-faint)' }} />
               {/* A4 da 39ª: a busca da barra é campo de busca — a altura do "Comandas" ao lado. */}
               <input className="field campo-busca" placeholder="Cliente" aria-label="Buscar a cliente" value={busca}
                 onChange={e => setBusca(e.target.value)} style={{ paddingLeft: 30, width: '100%' }} />
             </label>
+            <FiltroDeTags tagsDaRede={tagsDaRede} escolhidas={tags} limpar={['comanda', 'recebida']}
+              sobre="Só as comandas das clientes com TODAS as tags marcadas. O topo segue sem o filtro." />
           </div>
           {so && (
             <p data-so-as-com-valor-em-aberto style={{ padding: '0 14px 10px', fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
@@ -279,6 +290,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
             <div style={{ padding: '24px 16px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
               <p style={{ textAlign: 'center', color: 'var(--text-faint)', fontSize: 'var(--text-sm-sz)' }}>
                 {busca.trim() ? `Nenhuma comanda de “${busca.trim()}”.`
+                  : tags.length ? 'Nenhuma comanda com essas tags.'
                   : situacao === 'ABERTAS' ? vazioDasAbertas(naRede ? unidades.find(u => u.id === unidadeId)?.name : null, abertasNasOutras)
                   : situacao === 'PAGAS' ? (so ? 'Nenhuma venda de hoje com parcelas a receber.' : 'Nenhuma comanda fechada hoje.') : 'Nenhuma comanda hoje.'}
               </p>

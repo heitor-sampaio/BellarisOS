@@ -169,7 +169,10 @@ Princípios inegociáveis:
   campos, que usam `--bg-app`. A busca vive numa barra de filtros sobre o fundo
   do app; com o mesmo tom do fundo ela sumia na superfície em vez de convidar
   a digitar. O critério do que é busca é o ÍCONE DE LUPA, não o placeholder.
-- **Copy em pt-BR**, sentence case, moeda no formato `R$ 1.240`, percentuais com vírgula (`12,4%`).
+- **Copy em pt-BR**, sentence case, moeda no formato `R$ 1.240`, percentuais com vírgula (`12,4%`), por `formatPercent`
+  (`@estetica-os/utils`) — também nos Relatórios: os gráficos e o "% do Total" da tabela por
+  procedimento (o Heitor, 28/11, à R52: "Com vírgula, e o teste confere "100,0%" (a proposta)").
+  Prova: `tests/relatorios-percentual-com-virgula.test.ts`.
 - **A saudação da topbar segue a hora de Brasília** (`saudacao`, `lib/saudacao.ts`):
   "Bom dia" das 05:00 às 11:59, "Boa tarde" até as 17:59, "Boa noite" até as
   23:59 e, de madrugada (00:00–04:59), "Olá" — A55 da 7ª simulação

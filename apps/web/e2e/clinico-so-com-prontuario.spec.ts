@@ -270,8 +270,9 @@ test.describe.serial('dado clínico só com prontuário', () => {
       await expect(p.getByRole('heading', { name: 'Você não tem acesso a esta área' })).toHaveCount(0)
       const abas = p.getByRole('tablist', { name: 'Abas da ficha' }).getByRole('tab')
       await expect(abas).toHaveText(['Prontuário'])
-      // Nem os números do topo (o investido) nem a volta à lista de clientes.
-      await expect(p.getByText('INVESTIDO TOTAL — LTV')).toHaveCount(0)
+      // Nem os números do topo (o pago no sistema; o nome: o Heitor, 28/11,
+      // "Troca os nomes (a proposta)") nem a volta à lista de clientes.
+      await expect(p.getByText('PAGO NO SISTEMA — LTV')).toHaveCount(0)
 
       // No portal da unidade, a mesma ficha.
       const { data: un } = await db().from('branches').select('slug').eq('id', f!.outra.branchId).single<{ slug: string }>()

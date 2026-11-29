@@ -1713,7 +1713,11 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     lista de lançamentos. **Na rede, os mesmos cartões** (D11 da 39ª, FN-02;
     decisão do Claude, 27/11): a evolução, as formas e as categorias (a
     despesa incluída) são o `DetalhesDoPeriodo`
-    (`components/shared/detalhes-do-periodo.tsx`) nos dois portais, com a série
+    (`components/shared/detalhes-do-periodo.tsx`) nos dois portais — o gráfico
+    da evolução mede o cartão e as barras dividem a largura dele
+    (`geometriaDasBarras`, `lib/financeiro/barras.ts`; D7 da 45ª: com largura
+    fixa ele rolava de lado, e o dia de hoje, no fim da série, ficava fora da
+    vista — "em branco" com R$ 1.410 no dia; `tests/financeiro-evolucao-cabe-no-cartao.test.ts`) —, com a série
     (`getSeries`) e a composição (`getComposicaoFinanceira`) da rede ou da
     unidade filtrada; o "Por unidade" vem depois. Prova:
     `tests/financeiro-da-rede-resumo-e-caixa-da-lista.test.ts`.
@@ -1728,6 +1732,27 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   - **A pagar** (`?aba=a-pagar`): toda conta a pagar em aberto, de qualquer
     mês, do vencimento mais próximo; o "Novo lançamento" lança a avulsa, a
     parcelada e a recorrente (e as Contas).
+  - **A conta pendente se cancela, e as partes se lançam** (o Heitor, 28/11,
+    à R50: "“Cancelar” na conta pendente, e lançar as partes"). O "Pagar"
+    paga o valor inteiro; quem paga só uma parte cancela a conta e lança as
+    partes (o "Novo lançamento"), ou remarca o vencimento. "Cancelar" está na
+    linha da conta a pagar PENDENTE (nenhum pagamento), para quem tem o
+    Financeiro em Gerenciar, nos dois portais (`CancelarContaAPagar`,
+    `components/shared/cancelar-conta-a-pagar.tsx`): a janela pede o motivo.
+    `cancelarContaAPagar` confere a permissão, a rede, a unidade ao alcance e
+    `recusaDoCancelarAConta` (`lib/financeiro/conta-a-pagar-cancelada.ts`: só
+    a despesa, só a não paga — "A conta paga não se cancela: estorne o
+    pagamento." —, não a já cancelada, com motivo), e grava pelo servidor.
+    **Cancelar é marca, nunca apagar**: a conta fica com `notes = 'Estornada'`
+    e o motivo em `estorno_motivo` — o mesmo estado da linha não paga que cai
+    (o cancelamento da venda, `private.cancelamento_dinheiro`); nada novo no
+    banco (decisão do Claude, 28/11). Por isso ela sai do A pagar e de todo
+    número (`metrics_a_pagar`, `metrics_a_pagar_em_aberto`, `metrics_em_aberto`,
+    `metrics_core`, `metrics_by_branch`, `metrics_fluxo_de_caixa`, que já
+    excluem a "Estornada"; os pagos nem a contam), e nas Movimentações aparece
+    "Cancelada" (`contaCancelada`). A Auditoria registra ("Cancelou a conta a
+    pagar Energia (R$ 300,00) (motivo: …)", `fraseDaContaAPagarCancelada`).
+    Prova: `tests/financeiro-bandeira-depois-e-conta-a-pagar-cancelada.test.ts`.
   - **Movimentações** (`?aba=movimentacoes`): o extrato do período, com o
     filtro, o estorno, o recibo, a devolução, o cancelamento da venda, o
     "Exportar CSV" e o "CSV do fechamento do dia"; os avisos das taxas
@@ -1846,7 +1871,14 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   unidade, somadas em centavos); o a receber da operadora já estava aqui; e o
   botão "CSV do fechamento do dia" (abaixo, "O CSV das movimentações"). O
   "Exportar CSV" dos lançamentos fica. Componentes em
-  `components/shared/caixa-no-financeiro.tsx`. Prova:
+  `components/shared/caixa-no-financeiro.tsx`. **E a taxa de cada lançamento
+  na linha dele** (A12 da 45ª, decisão do Claude, 28/11, princípio 3: o total
+  do período não dizia de qual recebimento era): nas Movimentações dos dois
+  Financeiros, embaixo do valor, "Taxa R$ 2,72" — a que o lançamento guardou
+  (MQ-14; `metrics_caixa_dos_lancamentos`), o débito e o Pix com taxa
+  inclusive; no estorno, a que volta, com o sinal (`textoDaTaxaDoLancamento`,
+  `lib/financeiro/taxa-do-lancamento.ts`; `tests/financeiro-taxa-na-linha.test.ts`).
+  Prova:
   `e2e/pdv-fechar-o-dia.spec.ts` ("CX6"), `e2e/fechamento-do-dia-avisos.spec.ts`.
   **O DRE também avisa** (A14 da 29ª simulação, 2026-11-25; princípio 4 —
   decisão do Claude no texto): em Relatórios → Financeiro, embaixo do DRE,
@@ -1882,6 +1914,9 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     outras formas, o saldo do dia. O Dinheiro é obrigatório (em branco = R$ 0
     quando não houve dinheiro, A50); as outras formas são OPCIONAIS — em
     branco é "não conferido" (princípio 4: nunca vira zero nem o registrado).
+    O campo do Dinheiro nasce vazio e sem o exemplo "0,00", que parecia um
+    valor já digitado (A12 da 45ª, decisão do Claude, 28/11, princípio 3;
+    `tests/fechamento-dinheiro-nasce-vazio.test.ts`).
     `fecharODia` recebe os conferidos (forma → valor ou nulo), confere que a
     forma é do dia (`conferidoValido`, `lib/financeiro/conferencia-do-fechamento.ts`)
     e grava só os preenchidos em `fechamentos_do_dia.conferido` (jsonb,
@@ -1956,7 +1991,12 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     não apaga o anterior — vale o mais recente. Dia futuro não fecha.
   - **Os avisos são DOIS** (CX5, 2026-11-14; eram cinco desde a J-49):
     (1) "Há N comanda(s) aberta(s)" — as comandas abertas do PDV da unidade
-    (`comandasDoPdv`), com o link para `?ver=ABERTAS` a quem recebe; e (2)
+    (`comandasDoPdv`), com o link para `?ver=ABERTAS` a quem recebe; **diz
+    quem deve e quanto** (A10 da 45ª, decisão do Claude, 28/11, princípio 7):
+    "Há 1 comanda aberta: Jamile Azedo, R$ 130,00." (com várias, cada uma com o
+    seu valor, até três, e "e mais N"), e com uma só o link abre a comanda
+    (`&comanda=`) — `textoDasComandasAbertas`/`linkDasComandasAbertas`,
+    `lib/pdv/quem-deve.ts`, com o que falta de cada comanda, do banco; e (2)
     "Houve movimento depois do fechamento das HH:MM (entrou R$ X e saiu
     R$ Y): confira e feche de novo" — movimento pago depois de `fechado_em`
     (`metrics_avisos_do_fechamento`, `getAvisosDoFechamento`). O que entrou e
@@ -2985,6 +3025,27 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
       prazo e a taxa das parcelas enquanto a operadora não pagou nenhuma, e a
       comissão se acerta pelo gatilho dela. Prova:
       `e2e/financeiro-cartao-por-bandeira.spec.ts`, `tests/cartao-por-bandeira.test.ts`.
+      **Onde se informa depois: na linha das Movimentações** (o Heitor,
+      28/11, à R49: "Informa depois, nas Movimentações (a proposta)"): o
+      recebimento no cartão (crédito ou débito) ganha o seletor "Bandeira"
+      (`BandeiraDoRecebimento`, `components/shared/bandeira-do-recebimento.tsx`,
+      nos dois portais), só para quem tem o Financeiro em Gerenciar e só
+      enquanto a operadora não pagou nenhuma parcela (nenhuma recebida,
+      antecipada, cancelada, estornada nem vencida — `bandeirasQueAindaMudam`,
+      `lib/financeiro/bandeiras-que-mudam.ts`). A action
+      `informarBandeiraDoCartao` confere a permissão, a rede, a unidade ao
+      alcance, que é recebimento no cartão vivo e pago e que a operadora não
+      pagou nada (`recusaDaBandeiraDepois`, `lib/financeiro/bandeira-depois.ts`),
+      senão devolve `{ error }`: "A operadora já pagou parte deste recebimento: a
+      bandeira não muda mais." ou "Só o recebimento no cartão tem bandeira.";
+      grava pelo servidor, e o recálculo é o dos gatilhos acima. A Auditoria
+      registra ("Informou a bandeira Elo no pagamento de R$ 200,00 (Crédito
+      3x)", "Trocou a bandeira de Visa para Elo…", `fraseDaBandeiraInformada`):
+      a auditoria do lançamento guarda `cartao_bandeira` (migration
+      `20261223200001`). Decisões do Claude, 28/11: vale também no débito
+      (sem parcela da operadora, refaz a taxa do retrato; princípio 2), a
+      bandeira volta a "Não informada" se a pessoa quiser, e grava ao escolher.
+      Prova: `tests/financeiro-bandeira-depois-e-conta-a-pagar-cancelada.test.ts`.
     - **A receita é da VENDA**: entra inteira no dia dela, pela regra única;
       a parcela recebida NÃO soma receita (`indicadores.md`).
     - **A baixa é na leitura, sem cron**: a parcela vira recebida SOZINHA
@@ -3511,18 +3572,18 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   forma fica com o que falta das outras, e é essa parte que se debita; o checkout
   do plano comparava com o plano inteiro e dizia "recusado" com o Pix cobrindo o
   resto. Prova: `tests/credito-saldo-na-tela.test.ts`.
-- **O crédito comprado conta no Investido total na compra, e a ficha diz** (A29
+- **O crédito comprado conta no Pago no sistema na compra, e a ficha diz** (A29
   da 10ª simulação, 2026-11-10: logo depois da venda do vale, o LTV foi a R$ 650
   sem nota): com um crédito interno comprado (`internal_credits.credito_vendido_id`),
   "Inclui o crédito interno comprado: o dinheiro conta aqui no dia da compra,
   e usar o crédito depois não conta de novo." (`[data-pago-com-credito]`). Prova:
   `e2e/ficha-uso-da-10.spec.ts` ("A29").
 - **A ficha diz o que ela pagou com crédito** (A43 da 8ª): "+ R$ 180,00 pagos
-  com crédito interno: não contam aqui…" embaixo do "Investido total" e na
+  com crédito interno: não contam aqui…" embaixo do "Pago no sistema" e na
   aba Financeiro (`[data-pago-com-credito]`,
   `metrics_pago_com_credito_do_cliente`, migration `20261106003803`) — o
-  crédito não é receita (F7), e a ficha dizia "R$ 0" ao lado do "Preço médio
-  R$ 450" sem explicar. **E diz de onde veio o crédito** (A41 da 9ª; princípio
+  crédito não é receita (F7), e a ficha dizia "R$ 0" ao lado do "Valor médio
+  do atendimento R$ 450" sem explicar. **E diz de onde veio o crédito** (A41 da 9ª; princípio
   3): "o dinheiro entrou quando o crédito nasceu" era falso no CONCEDIDO.
   Agora "o crédito foi concedido, sem dinheiro — não é receita",
   "o dinheiro entrou quando o crédito foi comprado (ou ficou de um
@@ -3752,7 +3813,7 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
 - O pago só com a data (gravado no meio-dia de Brasília) mostra só a data (`diaSemHora`).
 - O Fechamento do dia de outro dia diz o dia ("Sem espécie em 25/11"); a forma só com saída diz por que não se confere (FC-10); a forma sem bandeira nenhuma não lista "Bandeira não informada"; o estorno diz a maquininha do pagamento estornado (`maquininhaDosEstornos`; a saída não leva maquininha); no portal da rede, o fechamento diz a unidade.
 - Relatórios → Financeiro, "A receber em aberto": a régua do cartão "A receber · em aberto" (FN-11) — as parcelas e o "A receber", fora o estorno.
-- E a nota "Concluídos sem pagamento: R$ … (N atendimentos)" do Financeiro, embaixo da lista — a mesma linha (`NotaDosConcluidosSemPagamento`) e o mesmo número (`getTotalDosAtendimentosAReceber`): a cobrança do avulso reaberta pelo estorno da parcela (EX-09) é atendimento a receber, não lançamento (A12 da 35ª, princípio 3).
+- E a nota "Concluídos sem pagamento: R$ … (N atendimentos)" do Financeiro, embaixo da lista. Com um atendimento só, ela diz quem deve ("— Jamile Azedo"), e a quem recebe (`podeReceber`) leva à comanda ("Ver a comanda"; com vários, "Ver as comandas", as abertas do PDV): A10 da 45ª, decisão do Claude, 28/11 (princípio 7: a dona travou no "Nada em aberto" do A receber com R$ 130 devendo; o A receber não contar a comanda continua, AT-11). `getTotalDosAtendimentosAReceber` devolve `unico`; `linkDosConcluidos` (`lib/pdv/quem-deve.ts`). Prova: `tests/pdv-quem-ficou-devendo.test.ts` — a mesma linha (`NotaDosConcluidosSemPagamento`) e o mesmo número (`getTotalDosAtendimentosAReceber`): a cobrança do avulso reaberta pelo estorno da parcela (EX-09) é atendimento a receber, não lançamento (A12 da 35ª, princípio 3).
 - A mudança da parcela da operadora (marcada como recebida, desfeita) entra na Auditoria (AD-04): só o UPDATE de `recebiveis_do_cartao` (a criação vem com o pagamento).
 
 ### O dinheiro que entra (decisões do Claude, 28/11 — 44ª simulação)
@@ -3857,4 +3918,6 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
 ❌ Somar no valor da comanda da venda o lançamento "Estornada" que ganhou o reaberto (estornar_e_reabrir): o reaberto é ele de novo (D1 da 19ª)
 ❌ Mostrar a hora da âncora (meio-dia de Brasília) de um pagamento gravado só com a data: é a data só (diaSemHora — A24 da 32ª)
 ❌ Mandar as taxas da maquininha à tela só a quem tem o PDV: quem dá a baixa no Financeiro também recebe no cartão (podeDarBaixa — D3 da 44ª)
+❌ Apagar a conta a pagar cancelada, ou cancelar a que tem pagamento: é a marca "Estornada" com o motivo, só na pendente (cancelarContaAPagar — o Heitor, 28/11, à R50)
+❌ Trocar a bandeira do recebimento depois que a operadora pagou uma parcela (recusaDaBandeiraDepois — o Heitor, 28/11, à R49)
 ```

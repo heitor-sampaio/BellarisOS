@@ -11,6 +11,7 @@ import { JanelaModal } from '@/components/shared/janela-modal'
 import { TEXTO_QUEM_MONTA, SITUACOES_COMERCIAIS, rotuloDaSituacaoComercial, corDaSituacaoComercial, type SituacaoComercial } from '@/lib/plano-de-tratamento/situacao'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
+import { FiltroDeTags } from '@/components/shared/filtro-de-tags'
 
 /**
  * Tela de planejamentos: lista, busca e criação.
@@ -45,7 +46,7 @@ function fmtBRL(v: number) {
 
 export function PlanejamentosClient({
   planosIniciais, branchId, branchName, basePath,
-  unidades = [], podeEditar, podeBuscarCliente = false,
+  unidades = [], podeEditar, podeBuscarCliente = false, tagsDaRede = [], tagsEscolhidas = [],
 }: {
   planosIniciais:    PlanoDaLista[]
   branchId:          string
@@ -57,6 +58,9 @@ export function PlanejamentosClient({
   podeEditar:        boolean
   /** A busca de cliente do "Novo plano" pede o cadastro (`clients: VIEW`). */
   podeBuscarCliente?: boolean
+  /** O filtro de Tags (A15 da 45ª): as opções da rede e as marcadas na URL (`?tags=`). */
+  tagsDaRede?:       string[]
+  tagsEscolhidas?:   string[]
 }) {
   const fuso = useFuso()
   const router = useRouter()
@@ -98,16 +102,20 @@ export function PlanejamentosClient({
   )
   const precisaEscolherUnidade = !branchId && unidades.length > 1
 
-  // Busca com espera: digitar não dispara uma consulta por tecla.
+  // Busca com espera: digitar não dispara uma consulta por tecla. As tags
+  // vêm da URL (o FiltroDeTags navega), e a lista relê com elas — pela chave,
+  // que não muda a cada render como a lista.
+  const chaveDasTags = tagsEscolhidas.join('\u0000')
   useEffect(() => {
+    const tags = chaveDasTags ? chaveDasTags.split('\u0000') : []
     const t = setTimeout(() => {
       startBusca(async () => {
-        const res = await listarPlanejamentos({ busca, situacao: situacao || undefined, branchId: branchId || null })
+        const res = await listarPlanejamentos({ busca, situacao: situacao || undefined, branchId: branchId || null, tags })
         setPlanos(res.planos)
       })
     }, 300)
     return () => clearTimeout(t)
-  }, [busca, situacao, branchId])
+  }, [busca, situacao, branchId, chaveDasTags])
 
   async function criar() {
     if (!novaUnidade) { setErro('Escolha a unidade do plano.'); return }
@@ -169,6 +177,8 @@ export function PlanejamentosClient({
             <option value="">Todas as situações</option>
             {SITUACOES_COMERCIAIS.map(s => <option key={s} value={s}>{rotuloDaSituacaoComercial(s)}</option>)}
           </select>
+          <FiltroDeTags tagsDaRede={tagsDaRede} escolhidas={tagsEscolhidas}
+            sobre="Só os planos das clientes com TODAS as tags marcadas." />
           {buscando && <Loader2 size={14} className="animate-spin" style={{ color: 'var(--text-faint)' }} />}
         </div>
       </div>
@@ -185,7 +195,7 @@ export function PlanejamentosClient({
           </div>
           {/* O "como funciona" mora na dica (2026-11-16 — era o parágrafo do vazio). */}
           <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span>{busca || situacao ? 'Nada encontrado com esse filtro' : 'Nenhum plano ainda'}</span>
+            <span>{busca || situacao || tagsEscolhidas.length ? 'Nada encontrado com esse filtro' : 'Nenhum plano ainda'}</span>
             <Dica rotulo="Sobre os planos de tratamento">
               O plano pode ser montado antes de a pessoa virar cliente — basta dar um nome e ligar a um cadastro depois.
             </Dica>

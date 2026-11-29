@@ -3,6 +3,7 @@ import { montaPlano, buscaClienteParaPlano } from '@/lib/plano-de-tratamento/que
 import { listarPlanejamentos } from '@/actions/treatment-plans'
 import { getCachedNetworkBranches } from '@/lib/cached-queries'
 import { PlanejamentosClient } from '@/components/branch/planejamentos-client'
+import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
 
 /**
  * Planejamentos — a mesma tela nos dois portais.
@@ -17,12 +18,14 @@ import { PlanejamentosClient } from '@/components/branch/planejamentos-client'
  * `branchId` nulo = rede inteira.
  */
 export async function ListaDePlanejamentos({
-  branchId, branchName, basePath,
+  branchId, branchName, basePath, tags = [],
 }: {
   branchId:   string | null
   branchName: string | null
   /** Rota da lista — `/admin/planejamentos` ou `/<slug>/planejamentos`. */
   basePath:   string
+  /** O filtro de Tags (`?tags=`; A15 da 45ª): os planos das clientes com todas. */
+  tags?:      string[]
 }) {
   const ctx = await getTenantContext()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
@@ -32,9 +35,10 @@ export async function ListaDePlanejamentos({
   // Na rede não existe "a unidade atual", e o plano precisa de uma: é ela que
   // decide o caixa que recebe e a agenda onde as sessões caem. Por isso o
   // portal da rede pergunta a unidade ao criar, em vez de recusar depois.
-  const [{ planos }, unidades] = await Promise.all([
-    listarPlanejamentos({ branchId }),
+  const [{ planos }, unidades, tagsDaRede] = await Promise.all([
+    listarPlanejamentos({ branchId, tags }),
     branchId ? Promise.resolve([]) : getCachedNetworkBranches(ctx.tenantId!),
+    comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!)),
   ])
 
   // UM3: monta quem tem o Atendimento em Gerenciar na unidade (ao alcance).
@@ -51,6 +55,8 @@ export async function ListaDePlanejamentos({
       podeEditar={branchId ? montaPlano(ctx, branchId) : unidadesQueMonta.length > 0}
       // D5 da 35ª (PL-02): liga a cliente quem monta o plano, mesmo sem o Clientes (só o nome).
       podeBuscarCliente={buscaClienteParaPlano(ctx) !== null}
+      tagsDaRede={tagsDaRede}
+      tagsEscolhidas={tags}
     />
   )
 }

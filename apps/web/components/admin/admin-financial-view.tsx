@@ -18,6 +18,9 @@ import { EstornarVendaDeCredito } from '@/components/shared/estornar-venda-de-cr
 import { SituacaoDoEmAberto } from '@/components/shared/situacao-do-em-aberto'
 import { PagarDespesa } from '@/components/shared/pagar-despesa'
 import { RemarcarVencimento, VencimentoRemarcado, type RemarcacaoDoVencimento } from '@/components/shared/remarcar-vencimento'
+import { BandeiraDoRecebimento } from '@/components/shared/bandeira-do-recebimento'
+import { CancelarContaAPagar } from '@/components/shared/cancelar-conta-a-pagar'
+import { contaCancelada } from '@/lib/financeiro/conta-a-pagar-cancelada'
 import type { AReceberVencido } from '@/lib/metrics/vencidas'
 import { SegSelect } from '@/components/shared/seg-select'
 import { toast } from 'sonner'
@@ -44,6 +47,8 @@ import { linkDaAba, ROTULO_DO_A_RECEBER_DA_CLIENTE, ROTULO_DO_A_PAGAR, type AbaD
 import { DespesasDoCaixa, type ForaDoLucro } from '@/components/shared/despesas-do-caixa'
 import { FiltroDeTags } from '@/components/shared/filtro-de-tags'
 import { tagsParaAUrl } from '@/lib/tags/filtro-na-url'
+import type { ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
+import { textoDaTaxaDoLancamento } from '@/lib/financeiro/taxa-do-lancamento'
 
 // --- Types -------------------------------------------------------------------
 
@@ -67,7 +72,7 @@ interface BranchStat {
   /** D13 da 9ª: o que já venceu na unidade. */
   vencidas?: AReceberVencido
   /** "Reforça", item 4: os concluídos sem pagamento da unidade. */
-  concluidosSemPagamento?: { n: number; valor: number }
+  concluidosSemPagamento?: ConcluidosSemPagamento
   aPagar:      number
   /** A43 da 12ª: todo o a pagar em aberto da unidade, de qualquer vencimento. */
   aPagarEmAberto?: number
@@ -130,6 +135,8 @@ interface AdminTx {
   nota_fiscal?: string | null
   /** A44 da 12ª: a bandeira, o desconto em reais e a profissional — para o CSV da contadora. */
   cartao_bandeira?:   string | null
+  /** R49 (o Heitor, 28/11): a bandeira ainda se informa (nenhuma parcela da operadora paga). */
+  bandeira_editavel?: boolean
   /** A18 da 14ª: o nome da maquininha (só com mais de uma na rede). */
   maquininha_nome?:   string | null
   desconto_valor?:    number | null
@@ -166,7 +173,9 @@ interface Props {
   /** D13 da 9ª: o que já venceu na rede (getAReceberVencido). */
   totalVencidas?:   AReceberVencido
   /** "Reforça", item 4: os atendimentos concluídos sem pagamento da rede, separados dos lançamentos. */
-  totalConcluidosSemPagamento?: { n: number; valor: number }
+  totalConcluidosSemPagamento?: ConcluidosSemPagamento
+  /** A10 da 45ª: o PDV da rede, a quem recebe — o "Concluídos sem pagamento" leva à comanda. */
+  pdvDosConcluidos?: string | null
   totalAPagar:      number
   /** A43 da 12ª: todo o a pagar em aberto da rede, de qualquer vencimento (getAPagarEmAberto). */
   totalAPagarEmAberto?: number
@@ -314,7 +323,7 @@ function KpiCard({
 
 export function AdminFinancialView({
   period, periodStart, detalhesDoPeriodo, periodLabel, customFrom, customTo,
-  totalRevenue, totalExpenses, totalResult, totalConta, totalForaDoLucro, totalCommissions, totalAReceber, totalAReceberEmAberto, totalAReceberSemCliente, totalVencidas, totalConcluidosSemPagamento, totalAPagar, totalAPagarEmAberto = 0, totalMovimentacoes,
+  totalRevenue, totalExpenses, totalResult, totalConta, totalForaDoLucro, totalCommissions, totalAReceber, totalAReceberEmAberto, totalAReceberSemCliente, totalVencidas, totalConcluidosSemPagamento, pdvDosConcluidos = null, totalAPagar, totalAPagarEmAberto = 0, totalMovimentacoes,
   aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, debitoNoPeriodo = 0, debitoPorUnidade = {}, taxasDoPeriodo, quemCadastraATaxa = null,
   totalProximoAReceber = null, totalProximoAPagar = null,
   prevRevenue, prevExpenses,
@@ -477,6 +486,12 @@ export function AdminFinancialView({
           {t.payment_method ? rotuloDaForma(t.payment_method, t.cartao_vezes, { maquininha: t.maquininha_nome })
             // A23 da 10ª: o R$ 0 pago todo com o voucher ou os pontos diz isso.
             : t.pago_sem_dinheiro ? <span data-pago-sem-dinheiro>{t.pago_sem_dinheiro}</span> : '—'}
+          {/* R49 (o Heitor, 28/11): a bandeira informada depois, na linha do recebimento no cartão. */}
+          {t.bandeira_editavel && canWrite && (
+            <span style={{ display: 'block', marginTop: 6 }}>
+              <BandeiraDoRecebimento lancamentoId={t.id} bandeira={t.cartao_bandeira} />
+            </span>
+          )}
           {t.payment_method && t.pago_com_fidelidade && (
             <span data-pago-com-fidelidade style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-overline)', color: 'var(--text-muted)' }}>
               {t.pago_com_fidelidade}
@@ -492,7 +507,8 @@ export function AdminFinancialView({
             o lançamento estava pago. */}
         <td data-label="Situação" data-par style={{ padding: '11px 16px' }}>
           {estornada ? (
-            <span className="chip chip-muted" style={{ fontSize: 'var(--text-overline)' }}>Estornada</span>
+            // R50 (o Heitor, 28/11): a conta a pagar que caiu sem pagamento foi cancelada, não estornada.
+            <span className="chip chip-muted" style={{ fontSize: 'var(--text-overline)' }}>{contaCancelada(t) ? 'Cancelada' : 'Estornada'}</span>
           ) : t.is_paid ? (
             <span style={{
               display: 'inline-flex', alignItems: 'center', gap: 4,
@@ -523,6 +539,12 @@ export function AdminFinancialView({
               {t.uso_de_credito_texto}
             </span>
           )}
+          {/* A12 da 45ª (princípio 3): a taxa deste lançamento, na linha dele. */}
+          {textoDaTaxaDoLancamento(t.taxa) && (
+            <span data-taxa-do-lancamento style={{ display: 'block', fontSize: 'var(--text-2xs)', fontWeight: 500, color: 'var(--text-muted)' }}>
+              {textoDaTaxaDoLancamento(t.taxa)}
+            </span>
+          )}
         </td>
 
         {/* Receber e estornar sem sair do portal da rede. */}
@@ -546,6 +568,10 @@ export function AdminFinancialView({
             {/* A37 da 9ª: remarcar o vencimento do que está em aberto. */}
             {!t.is_paid && !estornada && canWrite && (
               <RemarcarVencimento lancamento={{ id: t.id, descricao: t.description, valor: Number(t.amount), vencimento: t.due_date }} />
+            )}
+            {/* R50 (o Heitor, 28/11): a conta a pagar pendente se cancela, com o motivo, e se lançam as partes. */}
+            {!t.is_paid && !estornada && canWrite && t.type === 'EXPENSE' && t.category !== 'Estorno' && (
+              <CancelarContaAPagar conta={{ id: t.id, descricao: t.description, valor: Number(t.amount) }} />
             )}
             {/* ven-06: o recibo do que foi pago (PDF — imprimir ou baixar). */}
             {isIncome && t.is_paid && !estornada && t.category !== 'Estorno' && (
@@ -614,6 +640,7 @@ export function AdminFinancialView({
       // A17 da 23ª: o número grande é o em aberto; o que vence no período vai na nota.
       value={fmtBRL(aReceberEmAberto)}
       nota={<NotaDoVencimento noTopoOEmAberto valor={aReceber} proximo={proximoAReceber} emAbertoTotal={aReceberEmAberto} semCliente={aReceberSemCliente} concluidosSemPagamento={concluidosSemPagamento}
+        pdvDosConcluidos={pdvDosConcluidos} unidadeDosConcluidos={filterBranch !== 'all' ? filterBranch : null}
         hrefDaBaixa={naAba ? undefined : daAba('a-receber')} podeDarBaixa={canPay}
         vencidas={vencidas} hrefDasVencidas={naAba && soAsVencidas ? undefined : daAba('a-receber', { aberto: 'vencidas' })} />}
       dica={<DicaDoVencimento noTopoOEmAberto valor={aReceber} emAbertoTotal={aReceberEmAberto} concluidos={(concluidosSemPagamento?.n ?? 0) > 0} semCliente={(aReceberSemCliente ?? 0) > 0} />}

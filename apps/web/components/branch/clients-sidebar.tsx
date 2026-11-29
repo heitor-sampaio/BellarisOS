@@ -256,16 +256,20 @@ export function ClientsSidebar({
             onEscolher={v => setFilter(v as Filter)}
           />
 
-          <PickerCompacto
-            rotuloBotao={tagsEscolhidas.length > 0 ? `Tags · ${tagsEscolhidas.length}` : 'Tags'}
-            opcoes={tagsDisponiveis.map(t => ({ valor: t, rotulo: t }))}
-            selecionadas={tagsEscolhidas}
-            multiplo
-            textoListaVazia={fala('A rede ainda não tem tags: a Admin da rede cria em Configurações → Tags.')}
-            larguraPainel={220}
-            classeBotao={classeGatilho(tagsEscolhidas.length > 0)}
-            onEscolher={t => setTagsEscolhidas(prev => alternarTag(prev, t))}
-          />
+          {/* Sem tag nenhuma na rede, o filtro não aparece, como nas outras
+              telas (FiltroDeTags; D5 da 45ª). */}
+          {tagsDisponiveis.length > 0 && (
+            <PickerCompacto
+              rotuloBotao={tagsEscolhidas.length > 0 ? `Tags · ${tagsEscolhidas.length}` : 'Tags'}
+              opcoes={tagsDisponiveis.map(t => ({ valor: t, rotulo: t }))}
+              selecionadas={tagsEscolhidas}
+              multiplo
+              textoListaVazia=""
+              larguraPainel={220}
+              classeBotao={classeGatilho(tagsEscolhidas.length > 0)}
+              onEscolher={t => setTagsEscolhidas(prev => alternarTag(prev, t))}
+            />
+          )}
 
           {marcarTag && !selecionando && (
             <button type="button" data-selecionar-clientes className="filtro-toggle" onClick={() => setSelecionando(true)}>

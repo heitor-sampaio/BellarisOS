@@ -29,6 +29,7 @@ import { quemConcluiOAtendimento } from '@/lib/equipe/quem-desfaz'
 import { filtrosDaAgenda, aplicarFiltrosDaAgenda, SEM_FILTRO } from '@/lib/agenda/filtros'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
 import { fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
+import { nomeDaSalaNoCartao } from '@/lib/agenda/sala-no-cartao'
 
 export default async function AgendaPage({ params, searchParams }: {
   params: Promise<{ slug: string }>
@@ -93,7 +94,7 @@ export default async function AgendaPage({ params, searchParams }: {
       .select(`
         id, scheduled_at, duration_min, status, price, professional_id, client_id, room_id, arrived_at, completed_at, procedure_id,
         cancellation_reason,
-        procedures(name), clients(tags)
+        procedures(name), clients(tags), rooms(name, is_active)
       `)
       .eq('branch_id', branchId)
       // Quem se sobrepõe à janela, de qualquer duração (`podemOcuparDesde`,
@@ -255,7 +256,8 @@ export default async function AgendaPage({ params, searchParams }: {
       // A29: a cliente (para "Reagendar") e a sala, no cartão e na janela.
       clientId:         (a.client_id as string | null) ?? null,
       procedureId:      (a as { procedure_id?: string | null }).procedure_id ?? null,
-      roomName:         ((rooms ?? []) as { id: string; name: string }[]).find(r => r.id === (a as { room_id?: string | null }).room_id)?.name ?? null,
+      // A sala GRAVADA, ativa ou não: a desativada depois fica no cartão, com a marca (decisão do Claude, 28/11).
+      roomName:         nomeDaSalaNoCartao(a.rooms as unknown as { name: string; is_active: boolean | null } | null),
       fichaDeSaude:     selos[a.id] ?? null,
       menor:            (a.client_id && menores[a.client_id as string]) || null,
       arrivedAt:        (a as { arrived_at?: string | null }).arrived_at ?? null,

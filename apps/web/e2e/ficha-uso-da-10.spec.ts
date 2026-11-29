@@ -106,8 +106,9 @@ test('A27: a página do plano fechado tem "Cancelar plano", e quem não pode lê
 test('A29: o Investido total diz que o crédito comprado conta na compra', async ({ browser }) => {
   await como(browser, dona!, async p => {
     await p.goto(`/${slug}/clients/${elisa}`)
-    // A nota mora na dica do "Investido total" (2026-11-16).
-    await p.getByRole('button', { name: 'Sobre o investido total' }).hover()
+    // A nota mora na dica do "Pago no sistema" (2026-11-16; o nome: o Heitor,
+    // 28/11, "Troca os nomes (a proposta)").
+    await p.getByRole('button', { name: 'Sobre o pago no sistema' }).hover()
     await expect(p.locator('[data-pago-com-credito]').first()).toContainText('crédito interno comprado')
   })
 })

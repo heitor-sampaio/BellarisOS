@@ -21,7 +21,7 @@ export default async function AdminClientsIndexPage() {
         Selecione um cliente para ver o perfil
       </p>
       <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)', textAlign: 'center', maxWidth: 280 }}>
-        Use a lista ao lado para buscar por nome ou telefone, ou filtrar por tag.
+        Use a lista ao lado para buscar por nome ou telefone.
       </p>
     </div>
   )

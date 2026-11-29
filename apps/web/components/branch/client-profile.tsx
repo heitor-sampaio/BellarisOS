@@ -1977,7 +1977,7 @@ export function ClientProfile({
       <div className="kpi-grid" style={{ gap: 8 }}>
         {[
           { label: 'SESSÕES',          value: String(stats.totalSessions) },
-          { label: 'INVESTIDO TOTAL — LTV',  value: fmtBRL(stats.totalInvested), sobre: 'Sobre o investido total',
+          { label: 'PAGO NO SISTEMA — LTV',  value: fmtBRL(stats.totalInvested), sobre: 'Sobre o pago no sistema',
             // A43 da 8ª: "R$ 0" ao lado do preço médio de R$ 450, sem dizer que ela pagou com crédito.
             // A41 da 9ª: de onde veio o crédito — o concedido nunca teve dinheiro.
             nota: [
@@ -1987,12 +1987,13 @@ export function ClientProfile({
                 ? 'Inclui o crédito interno comprado: o dinheiro conta aqui no dia da compra, e usar o crédito depois não conta de novo.'
                 : null,
             ].filter(Boolean).join(' ') || undefined },
-          // A56: ao lado do que ela PAGOU (de tudo), o preço médio dos
+          // A56: ao lado do que ela PAGOU (de tudo), o valor médio dos
           // atendimentos cobrados — outra conta, outro nome, e a dica diz qual.
-          { label: 'PREÇO MÉDIO POR ATEND.', value: stats.mediaPorAtendimento == null ? '—' : fmtBRL(stats.mediaPorAtendimento), dica: DEFINICOES.precoMedioPorAtendimento,
+          // Os nomes de hoje: o Heitor, 28/11, "Troca os nomes (a proposta)".
+          { label: 'VALOR MÉDIO DO ATENDIMENTO', value: stats.mediaPorAtendimento == null ? '—' : fmtBRL(stats.mediaPorAtendimento), dica: DEFINICOES.valorMedioDoAtendimento,
             // A39 da 9ª: a conta na tela (só no tooltip, não parecia com o investido ao lado).
             explica: stats.mediaPorAtendimento != null && stats.atendimentosCobrados
-              ? `${fmtBRL(stats.receitaServico ?? 0)} ÷ ${stats.atendimentosCobrados} ${stats.atendimentosCobrados === 1 ? 'atendimento cobrado' : 'atendimentos cobrados'} (o preço de cada um, pago ou não) — não é o investido ÷ as sessões.`
+              ? `${fmtBRL(stats.receitaServico ?? 0)} ÷ ${stats.atendimentosCobrados} ${stats.atendimentosCobrados === 1 ? 'atendimento cobrado' : 'atendimentos cobrados'} (o preço de cada um, pago ou não) — não é o pago no sistema ÷ as sessões.`
               : undefined },
           ...(fidelidade ? [{ label: 'PONTOS', value: fidelidade.saldo.toLocaleString('pt-BR') }] : []),
         ].map((k: { label: string; value: string; dica?: { rotulo: string; texto: string }; sobre?: string; nota?: string; explica?: string }) => (

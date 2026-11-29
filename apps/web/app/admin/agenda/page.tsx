@@ -153,7 +153,7 @@ export default async function AdminAgendaPage({
   const apptsRaw = await lerTodas((de, ate) => {
     let apptsQuery = admin
       .from('appointments')
-      .select('id, scheduled_at, duration_min, started_at, completed_at, arrived_at, cancellation_reason, status, source, branch_id, procedure_id, client_id, professional_id, price, procedures(name), clients(name, tags), users!appointments_professional_id_fkey(name), rooms(name)')
+      .select('id, scheduled_at, duration_min, started_at, completed_at, arrived_at, cancellation_reason, status, source, branch_id, procedure_id, client_id, professional_id, price, procedures(name), clients(name, tags), users!appointments_professional_id_fkey(name), rooms(name, is_active)')
       .in('branch_id', branchIds)
       // Quem se sobrepõe ao período, de qualquer duração (`podemOcuparDesde`,
       // 25/11): o atendimento que começou antes e continua aparece em cada dia

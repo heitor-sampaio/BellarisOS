@@ -38,8 +38,13 @@ describe('A15: os próximos agendamentos da ficha dizem a unidade (rede de duas 
 describe('A22: a importação sem "Cliente desde" avisa que as fichas contam como novas', () => {
   it('o aviso', async () => {
     const { avisoSemClienteDesde } = await import('@/lib/importacao/o-que-entra')
-    expect(avisoSemClienteDesde('clientes', ['name', 'phone', 'ultima_visita']))
+    expect(avisoSemClienteDesde('clientes', ['name', 'phone']))
       .toBe('Sem uma coluna em “Cliente desde”, as fichas novas contam como clientes novas a partir de hoje (em “Novos clientes” e no selo “Novo”).')
+    // Com a "Última visita" de antes, a ficha que a tem é cliente de antes — na
+    // lista e no painel (o Heitor, 28/11, à R48: "Cliente de antes: o painel
+    // também não a conta como nova (a lista já faz assim)").
+    expect(avisoSemClienteDesde('clientes', ['name', 'phone', 'ultima_visita']))
+      .toBe('Sem uma coluna em “Cliente desde”, as fichas novas sem “Última visita” contam como clientes novas a partir de hoje (em “Novos clientes” e no selo “Novo”).')
     expect(avisoSemClienteDesde('clientes', ['name', 'phone', 'cliente_desde'])).toBeNull()
     expect(avisoSemClienteDesde('contatos', ['name', 'phone'])).toBeNull()
   })

@@ -30,6 +30,7 @@ import { quemDesfazNoCaixa, quemCompletaOCadastro } from '@/lib/equipe/quem-desf
 import { podeEstornar } from '@/lib/financeiro/so-os-meus'
 import { lancamentosDaComanda } from '@/lib/pdv/lancamentos-da-comanda'
 import { faltaParaOContratoDoPacote } from '@/lib/documentos/falta-no-cadastro'
+import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
 
 /**
  * O PDV, o corpo dos dois portais (PDV1, a revisão do Heitor de 2026-11-13:
@@ -38,7 +39,7 @@ import { faltaParaOContratoDoPacote } from '@/lib/documentos/falta-no-cadastro'
  * (`?unidade=`). À esquerda as comandas (`?ver=` Abertas, Fechadas hoje,
  * Todas); à direita a escolhida (`?comanda=`), com o "Receber".
  */
-export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, ver, comandaId, nova, clienteId, recebidaId, unidadeEscolhida = true }: {
+export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, ver, comandaId, nova, clienteId, recebidaId, unidadeEscolhida = true, tags = [] }: {
   ctx:        TenantContext
   /** `ativa: false` — a unidade desativada (D4 da 30ª, UN-14): recebe o que ficou, não vende. */
   unidades:   { id: string; name: string; ativa?: boolean }[]
@@ -58,21 +59,28 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
    * pergunta "Em qual unidade?" antes — não vende calada na primeira (F33).
    */
   unidadeEscolhida?: boolean
+  /**
+   * O filtro de Tags (`?tags=`; A15 da 45ª, CLAUDE.md §1): recorta só a LISTA
+   * das comandas (as das clientes com TODAS as tags). O topo (as abertas, o
+   * recebido hoje) segue sem ele, como os cartões do Financeiro (FN-08).
+   */
+  tags?: string[]
 }) {
   // O dia no relógio da UNIDADE (F62), como o Fechamento.
   const fuso = await fusoDaUnidade(ctx.tenantId, unidadeId)
   const dia = diaDoFechamento(undefined, new Date(), fuso)
   const janela = janelaDoDia(dia, new Date(), fuso)!
   const situacao = situacaoDoPdv(ver)
-  const [lista, abertas, pagasHoje, resumo] = await Promise.all([
-    comandasDoPdv({ tenantId: ctx.tenantId!, branchId: unidadeId, situacao, de: janela.from, ate: janela.to }),
-    situacao === 'ABERTAS' ? null
+  const [lista, abertas, pagasHoje, resumo, tagsDaRede] = await Promise.all([
+    comandasDoPdv({ tenantId: ctx.tenantId!, branchId: unidadeId, situacao, de: janela.from, ate: janela.to, tags }),
+    situacao === 'ABERTAS' && !tags.length ? null
       : comandasDoPdv({ tenantId: ctx.tenantId!, branchId: unidadeId, situacao: 'ABERTAS', de: janela.from, ate: janela.to }),
     // A2 da 21ª: as pagas de hoje com valor a receber (o crediário), que o topo cita.
-    situacao === 'PAGAS' ? null
+    situacao === 'PAGAS' && !tags.length ? null
       : comandasDoPdv({ tenantId: ctx.tenantId!, branchId: unidadeId, situacao: 'PAGAS', de: janela.from, ate: janela.to }),
     // "Hoje: R$ X recebidos" é o total de entradas do Fechamento do dia (lib/metrics).
     getFechamentoDoDia({ tenantId: ctx.tenantId!, branchId: unidadeId, from: janela.from, to: janela.to, dia }),
+    comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!)),
   ])
   // A15 da 22ª (princípio 3): no PDV da rede, as comandas abertas das OUTRAS unidades — a
   // aberta não depende do dia (a janela só recorta as pagas e as canceladas).
@@ -249,6 +257,8 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
           vende={vende}
           podeVerFechamento={podeVerFechamento(ctx)}
           recebidaAgora={recebida && recebida.paga && recebida.origem === 'ATENDIMENTO' ? recebida : null}
+          tagsDaRede={tagsDaRede}
+          tags={tags}
         />
       </FusoProvider>
     </>

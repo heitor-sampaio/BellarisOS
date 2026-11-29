@@ -3,13 +3,16 @@ import { getTenantContext, assertRecurso, assertPermission, alcancaUnidade } fro
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ListaDePlanejamentos } from '@/app/_shared/lista-de-planejamentos'
 import { ler } from '@/lib/db'
+import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 
 export default async function BranchPlanejamentosPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ tags?: string }>
 }) {
   const { slug } = await params
+  const sp = await searchParams
   const ctx = await getTenantContext()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'planos_de_tratamento')
@@ -32,6 +35,7 @@ export default async function BranchPlanejamentosPage({
       branchId={branch.id}
       branchName={branch.name}
       basePath={`/${slug}/planejamentos`}
+      tags={tagsDaUrl(sp.tags)}
     />
   )
 }

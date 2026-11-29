@@ -424,7 +424,8 @@ function RoleCard({
               title="Duplicar" aria-label={`Duplicar o cargo ${role.label}`} style={iconBtn()}>
               <Copy size={12} />
             </button>
-            <button type="button" onClick={e => { e.stopPropagation(); onDelete() }} disabled={deleting} title="Excluir" style={iconBtn()}>
+            {/* A14 da 45ª (princípio 7): o que não se desfaz pesa menos — apagado e afastado. */}
+            <button type="button" onClick={e => { e.stopPropagation(); onDelete() }} disabled={deleting} title="Excluir" style={iconBtnDeExcluir()}>
               <Trash2 size={12} />
             </button>
           </span>
@@ -1203,6 +1204,11 @@ function iconBtn(): React.CSSProperties {
     background: 'none', border: 'none', cursor: 'pointer', padding: 2, lineHeight: 0,
     borderRadius: 4, color: 'var(--brand)',
   }
+}
+
+/** O "Excluir" do cartão do cargo (A14 da 45ª): o mesmo botão, apagado e afastado dos outros. */
+function iconBtnDeExcluir(): React.CSSProperties {
+  return { ...iconBtn(), color: 'var(--text-faint)', marginLeft: 6 }
 }
 
 // ─── Confirmação ─────────────────────────────────────────────────────────────

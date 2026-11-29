@@ -128,8 +128,9 @@ test('A38: quem tem a Fidelidade em Ver lê a quem pedir a troca; o app diz o me
 test('A39: o "Preço médio por atend." da ficha diz a conta na tela', async ({ browser }) => {
   await como(browser, dona!, async p => {
     await p.goto(`/admin/clients/${marina}`)
-    // A conta mora na dica do rótulo (2026-11-16).
-    await p.getByRole('button', { name: 'O que o preço médio por atendimento conta' }).hover()
+    // A conta mora na dica do rótulo (2026-11-16; o nome: o Heitor, 28/11,
+    // "Troca os nomes (a proposta)").
+    await p.getByRole('button', { name: 'O que o valor médio do atendimento conta' }).hover()
     await expect(p.locator('[data-preco-medio-explica]')).toContainText(/R\$\s2\.400,00 ÷ 2 atendimentos cobrados/)
   })
 })
@@ -156,8 +157,9 @@ test('A40: a devolução de uma venda que não pontuou não fala em tirar pontos
 test('A41: o crédito CONCEDIDO não diz que o dinheiro entrou quando ele nasceu', async ({ browser }) => {
   await como(browser, dona!, async p => {
     await p.goto(`/admin/clients/${rosana!.clientId}`)
-    // A nota mora na dica do "Investido total" (2026-11-16).
-    await p.getByRole('button', { name: 'Sobre o investido total' }).hover()
+    // A nota mora na dica do "Pago no sistema" (2026-11-16; o nome: o Heitor,
+    // 28/11, "Troca os nomes (a proposta)").
+    await p.getByRole('button', { name: 'Sobre o pago no sistema' }).hover()
     const nota = p.locator('[data-pago-com-credito]').first()
     await expect(nota).toContainText('pagos com crédito interno')
     await expect(nota).not.toContainText('o dinheiro entrou quando o crédito nasceu')

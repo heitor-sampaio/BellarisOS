@@ -19,6 +19,7 @@ import { unidadesDosInsumos, procedimentosParaPlano } from '@/lib/checkout/proce
 import { sessoesDoPlanoParaCheckout } from '@/lib/checkout/sessoes-do-plano'
 import { recusaDosProcedimentosDoPlano } from '@/lib/procedimentos/disponivel-na-unidade'
 import { planoCasaComBusca } from '@/lib/busca/cliente'
+import { literalDeArrayDoPostgres } from '@/lib/tags/filtro-na-url'
 import { recusaDaEntradaDoPagamento, comFidelidadeNaPrimeira } from '@/lib/checkout/lancamentos'
 import { recusaDasParcelasDaRede } from '@/lib/financeiro/crediario-da-rede'
 import { getFinanceiroDoPlano, type FinanceiroDoPlano } from '@/lib/metrics/plano'
@@ -708,6 +709,12 @@ export async function listarPlanejamentos(opcoes?: {
   situacao?: SituacaoComercial
   busca?:  string
   branchId?: string | null
+  /**
+   * A15 da 45ª (CLAUDE.md §1, Tags): só os planos das clientes com TODAS as
+   * tags marcadas — na consulta, pela cliente do plano (embed INNER); o plano
+   * sem cliente sai enquanto houver tag.
+   */
+  tags?: string[]
 }): Promise<{
   planos: {
     id: string; nome: string; status: string; criadoEm: string
@@ -745,13 +752,15 @@ export async function listarPlanejamentos(opcoes?: {
 
   // Todos, em páginas (2026-10-22): tinha teto de 200, sem "ver mais" — os
   // planejamentos mais antigos sumiam da lista.
+  const tags = (opcoes?.tags ?? []).map(t => t.trim()).filter(Boolean)
   const data = await lerTodas((de, ate) => {
     let query = admin
       .from('treatment_plans')
       .select(`id, name, status, created_at, branch_id, desconto_combinado_tipo, desconto_combinado_valor, cancelamento,
-           clients(id, name, phone, document),
+           ${tags.length ? 'clients:clients!treatment_plans_client_id_fkey!inner(id, name, phone, document)' : 'clients(id, name, phone, document)'},
            treatment_plan_sessions(treatment_plan_session_procedures(price))`)
       .in('branch_id', alcance.map(b => b.id))
+    if (tags.length) query = query.filter('clients.tags', 'cs', literalDeArrayDoPostgres(tags))
     if (opcoes?.status) query = query.eq('status', opcoes.status)
     // A situação recorta primeiro pela situação do banco; o resto (documentos,
     // contrato, recebido) se confere abaixo, só nos aceitos.

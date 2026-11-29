@@ -9,7 +9,10 @@ import { nomeDiferente } from '@/lib/importacao/normalizar'
  */
 export function avisoSemClienteDesde(destino: Destino, mapa: readonly (ChaveDeCampo | null)[]): string | null {
   if (destino !== 'clientes' || mapa.includes('cliente_desde')) return null
-  return 'Sem uma coluna em “Cliente desde”, as fichas novas contam como clientes novas a partir de hoje (em “Novos clientes” e no selo “Novo”).'
+  // A ficha com a "Última visita" de antes é cliente de antes, na lista e no
+  // painel (o Heitor, 28/11, à R48): com a coluna, o aviso fala só das outras.
+  const quais = mapa.includes('ultima_visita') ? 'as fichas novas sem “Última visita”' : 'as fichas novas'
+  return `Sem uma coluna em “Cliente desde”, ${quais} contam como clientes novas a partir de hoje (em “Novos clientes” e no selo “Novo”).`
 }
 
 /**

@@ -272,9 +272,15 @@
     (no ranking do dashboard, o pago da cliente ÷ os concluídos; na FICHA da
     cliente, a receita de serviço dela ÷ os concluídos cobrados —
     `mediaPorAtendimentoCobrado`, a conta antiga do ticket: numa cliente só, o
-    ticket novo seria o próprio LTV; desde 2026-11-02, A56, o cartão se chama
-    "Preço médio por atend." e tem a dica `DEFINICOES.precoMedioPorAtendimento`
-    — ao lado do "Investido total", que é tudo o que ela pagou; desde a A39 da
+    ticket novo seria o próprio LTV; desde 2026-11-02, A56, o cartão tem nome
+    próprio — hoje "Valor médio do atendimento", com a dica
+    `DEFINICOES.valorMedioDoAtendimento` — ao lado do "Pago no sistema", que é
+    tudo o que ela pagou no BellarisOS (o Heitor, 28/11, à R47: "Troca os nomes
+    (a proposta)"; eram "Preço médio por atend." e "Investido total", e a
+    migrada que só usou o pacote trazido de fora lia "R$ 0" ao lado de
+    "R$ 150"; nenhuma conta mudou; o app da cliente diz o mesmo número com o
+    mesmo nome, decisão do Claude, 28/11; prova:
+    `tests/ficha-nomes-do-pago-e-do-valor-medio.test.ts`); desde a A39 da
     9ª, 2026-11-07, a conta aparece na tela, "R$ 2.400,00 ÷ 2 atendimentos
     cobrados (o preço de cada um, pago ou não)…", `[data-preco-medio-explica]`,
     com a soma e os cobrados de `getDoCliente`) e "Média por execução" (por
@@ -766,8 +772,18 @@ o "é cliente antes do corte" do Reativar (o "cadastrada há mais de 90 dias")
 e do público "sem retorno" (`cliente_desde_antes`) é
 `least(coalesce(cliente_desde, created_at), ultima_visita_antes)` — a
 importada sem "Cliente desde" ficava com o cadastro de hoje e saía das duas
-listas (migration `20261125000001`). Os "novos clientes" e o selo "Novo"
-seguem por `coalesce(cliente_desde, created_at)`.
+listas (migration `20261125000001`). **E nos "Novos clientes"** (o Heitor,
+28/11, à R48: "Cliente de antes: o painel também não a conta como nova (a
+lista já faz assim)"): a régua é a mesma — `least(coalesce(cliente_desde,
+created_at), ultima_visita_antes)`, o dia sem hora no fuso do recorte (por
+unidade, o da unidade) — em `metrics_core`, `metrics_by_branch` e
+`metrics_new_clients_series` (migration `20261223100001`) e no "novos" do
+Copilot (`filtroDosClientesNovos`), como no selo "Novo" da lista
+(`ehNovaNaLista`). O painel dizia 3 e a lista mostrava 2. A ficha com a visita
+de antes conta como nova no período em que cai o dia mais antigo dos dois,
+como o "Cliente desde" (decisão do Claude, 28/11: a régua da lista). Prova:
+`tests/atritos-da-25-migracao.test.ts`, `tests/copilot-clientes-novos.test.ts`,
+`e2e/importacao-migracao.spec.ts`.
 
 **Todo indicador tem valor esperado escrito à mão** em
 `e2e/indicadores-cenario.spec.ts` (unidade `[e2e]` + janela em 2021, antes de
@@ -1663,6 +1679,10 @@ Decisões do Claude (princípios 3 e 7) — e a do Heitor, onde a fala dele vem 
   as perdas e as compras no estoque (sem cliente) saem enquanto houver tag — e
   o lucro, a margem, o DRE e o gráfico de evolução são dessas mesmas linhas
   (princípio 3). A dica do filtro diz isso. Migration `20261203400001`.
+  A nota "Concluídos sem pagamento" do "A receber em aberto" também (D3 da
+  45ª): com tag, a mesma conta recortada no banco
+  (`atendimentos_a_receber_com_as_tags`, migration `20261224300001`, ao lado
+  de `atendimentos_a_receber`, que não muda de assinatura).
 - Funções com `p_tags`: `metrics_vendas_pagina`, `metrics_vendas_resumo`,
   `metrics_core`, `metrics_relatorio`, `metrics_retention`,
   `metrics_new_clients_series`, `metrics_ticket_medio`,
@@ -1675,6 +1695,7 @@ Decisões do Claude (princípios 3 e 7) — e a do Heitor, onde a fala dele vem 
   `service_role`, como as vizinhas.
 Prova: `tests/relatorios-filtro-de-tags.test.ts`,
 `tests/relatorios-tags-na-visao-geral-e-no-financeiro.test.ts`,
+`tests/relatorios-concluidos-sem-pagamento-com-a-tag.test.ts`,
 `e2e/relatorios-filtro-de-tags.spec.ts`.
 
 ---

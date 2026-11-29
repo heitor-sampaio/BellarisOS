@@ -4,7 +4,8 @@ import { REPORT_TAB_LABELS } from '@/lib/permissions'
 import { Dica } from '@/components/shared/dica'
 import { DEFINICOES, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
 import { type ReactNode, type CSSProperties } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { formatPercent } from '@estetica-os/utils'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { mesclarParams } from '@/lib/query-params'
 import { EvolutionChart, type ChartPoint } from './evolution-chart'
 import { PeriodSelector, type Period } from './period-selector'
@@ -49,6 +50,8 @@ import {
 import { useFuso } from '@/components/shared/fuso'
 import { diasAteOVencimento } from '@/lib/financeiro/vencimentos'
 import { NotaDosConcluidosSemPagamento } from '@/components/shared/nota-do-vencimento'
+import type { ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
+import { rotaNoPortal } from '@/lib/rotas'
 
 // -- Types ---------------------------------------------------------------------
 type Tab = 'overview' | 'financeiro' | 'vendas' | 'agenda' | 'clientes' | 'procedimentos' | 'profissionais' | 'estoque' | 'comercial'
@@ -125,7 +128,9 @@ export interface ReportsBiProps {
   umaUnidade?: boolean
   installments: LinhaParcela[]
   /** A12 da 35ª: os atendimentos concluídos sem pagamento, a nota do "A receber em aberto" (como o Financeiro). */
-  concluidosSemPagamento?: { n: number; valor: number }
+  concluidosSemPagamento?: ConcluidosSemPagamento
+  /** Quem recebe (`podeReceber`): a linha leva à comanda, como no Financeiro (A10 da 45ª). */
+  recebeOsConcluidos?: boolean
   productBatches: LinhaLote[]
   retention: { clientsServed: number; returningClients: number; firstTimeClients: number }
   newClientsSeries: { bucket: string; count: number }[]
@@ -525,6 +530,9 @@ function TabFinanceiro(p: ReportsBiProps) {
     daysLeft: i.due_date ? diasAteOVencimento(i.due_date, today, fuso) : '',
   }))
   const comConcluidos = (p.concluidosSemPagamento?.n ?? 0) > 0
+  // A12 da 35ª: a mesma linha do Financeiro — com o caminho à comanda a quem recebe (A10 da 45ª).
+  const pathname = usePathname()
+  const pdvDosConcluidos = p.recebeOsConcluidos ? rotaNoPortal(pathname, p.branches[0]?.slug, '/pdv') : null
   const estiloDosConcluidos = (comTabela: boolean) => ({ padding: '10px 18px', borderTop: comTabela ? '1px solid var(--hairline)' : undefined, fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' })
 
   return (
@@ -615,7 +623,7 @@ function TabFinanceiro(p: ReportsBiProps) {
             )}
             {comConcluidos && (
               <p style={estiloDosConcluidos(installRows.length > 0)}>
-                <NotaDosConcluidosSemPagamento concluidos={p.concluidosSemPagamento} />
+                <NotaDosConcluidosSemPagamento concluidos={p.concluidosSemPagamento} pdv={pdvDosConcluidos} unidadeId={p.selectedBranchId ?? null} />
               </p>
             )}
           </SCard>
@@ -1087,7 +1095,7 @@ function TabProcedimentos(p: ReportsBiProps) {
     // Receita do procedimento ÷ as execuções dele: não é o ticket médio (que só
     // conta os cobrados), e o nome diz isso (D11).
     { key: 'ticket',   label: 'Média por execução', align: 'right', render: (v) => fmtBRLFull(Number(v)) },
-    { key: 'pct',      label: '% do Total',    align: 'center', render: (v) => `${v}%` },
+    { key: 'pct',      label: '% do Total',    align: 'center' },
   ]
   const tableRows = topByName.slice(0, 20).map(d => ({
     name:     d.nome,
@@ -1096,7 +1104,8 @@ function TabProcedimentos(p: ReportsBiProps) {
     revenue:  d.receita,
     // As duas contas moram em lib/metrics (§13.1); a tela só formata.
     ticket:   mediaPorExecucao(d) ?? 0,
-    pct:      (participacaoPct(d.receita, totalRev) ?? 0).toFixed(1),
+    // Com vírgula (design.md; o Heitor, 28/11, à R52).
+    pct:      formatPercent(participacaoPct(d.receita, totalRev) ?? 0),
   }))
 
   return (

@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
+import { chamarAcao } from './apoio/acao-direta'
 
 /**
  * O bloco Financeiro do plano de adaptação (a revisão do Heitor, 2026-11-13:
@@ -204,4 +205,58 @@ test('FI7: o "Conceder crédito" é da ficha da cliente, a quem tem o Financeiro
     await expect(p.getByRole('heading', { name: 'Crédito interno' })).toBeVisible()
     await expect(p.getByRole('button', { name: 'Conceder crédito' })).toHaveCount(0)
   })
+})
+
+// O Heitor, 28/11: "“Cancelar” na conta pendente, e lançar as partes". A conta
+// a pagar sem pagamento nenhum tem "Cancelar", para quem tem o Financeiro em
+// Gerenciar; a janela pede o motivo. A cancelada não se apaga: sai do A pagar e
+// fica nas Movimentações como "Cancelada". A paga não se cancela.
+test('a conta a pagar pendente se cancela com o motivo: sai do A pagar, fica "Cancelada" nas Movimentações; a paga e quem só vê, não', async ({ browser }) => {
+  const descricao = `[e2e] Energia ${marca}`
+  const { data: conta, error } = await db().from('financial_transactions').insert({
+    branch_id: rede!.branchId, created_by: 'e2e', type: 'EXPENSE', category: 'Energia', description: descricao,
+    amount: 300, is_paid: false, due_date: meioDia(2),
+  }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  const id = conta!.id
+
+  await como(browser, soVe!, async p => {
+    await p.goto(`/${slug}/financeiro?aba=a-pagar`)
+    await expect(linha(p, id)).toBeVisible()
+    await expect(linha(p, id).getByRole('button', { name: 'Cancelar', exact: true }), 'quem só vê não cancela').toHaveCount(0)
+    const r = await chamarAcao(p, 'actions/financial.ts', 'cancelarContaAPagar', `/${slug}/financeiro`, [id, 'sem permissão'])
+    expect(r.texto).not.toContain('"error":null')
+  })
+  expect((await db().from('financial_transactions').select('notes').eq('id', id).single()).data?.notes, 'nada gravado por quem só vê').toBeNull()
+
+  for (const base of [`/${slug}/financeiro`, '/admin/financeiro']) {
+    await como(browser, gestor!, async p => {
+      await p.goto(`${base}?aba=movimentacoes`)
+      await expect(linha(p, ids.paga)).toBeVisible()
+      await expect(linha(p, ids.paga).getByRole('button', { name: 'Cancelar', exact: true }), 'a conta paga não tem Cancelar').toHaveCount(0)
+    })
+  }
+
+  await como(browser, gestor!, async p => {
+    // A action recusa a paga, com o motivo.
+    const paga = await chamarAcao(p, 'actions/financial.ts', 'cancelarContaAPagar', `/${slug}/financeiro`, [ids.paga, 'tentativa'])
+    expect(paga.texto).toContain('A conta paga não se cancela: estorne o pagamento.')
+
+    await p.goto(`/${slug}/financeiro?aba=a-pagar`)
+    await linha(p, id).getByRole('button', { name: 'Cancelar', exact: true }).click()
+    const janela = p.getByRole('dialog', { name: 'Cancelar a conta' })
+    await expect(janela).toContainText(descricao)
+    const confirmar = janela.getByRole('button', { name: 'Cancelar a conta' })
+    await expect(confirmar, 'sem motivo, não cancela').toBeDisabled()
+    await janela.getByLabel('Motivo').fill('vou pagar em duas partes')
+    await confirmar.click()
+    await expect(janela).toHaveCount(0)
+    await expect(linha(p, id), 'saiu do A pagar').toHaveCount(0)
+
+    await p.goto(`/${slug}/financeiro?aba=movimentacoes&period=custom&from=${meioDia(-1).slice(0, 10)}&to=${meioDia(5).slice(0, 10)}`)
+    await expect(linha(p, id)).toContainText('Cancelada')
+    await expect(linha(p, id).getByRole('button', { name: 'Cancelar', exact: true })).toHaveCount(0)
+  })
+  expect((await db().from('financial_transactions').select('notes, estorno_motivo, is_paid').eq('id', id).single()).data,
+    'a marca, não a exclusão').toEqual({ notes: 'Estornada', estorno_motivo: 'vou pagar em duas partes', is_paid: false })
 })

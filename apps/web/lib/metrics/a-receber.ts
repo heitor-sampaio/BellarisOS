@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { lerTodas } from '@/lib/db'
+import type { ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
 
 /**
  * Os atendimentos CONCLUÍDOS a receber (D5 da simulação de 2026-10-27).
@@ -125,19 +126,32 @@ async function comandasDosAtendimentos(ids: string[]): Promise<Map<string, strin
  * 2026-11-02): o mesmo conjunto de `atendimentos_a_receber`, contado no banco,
  * sem trazer a lista — o Financeiro (rede e unidade) mostra "Atendimentos
  * concluídos sem pagamento" separado dos lançamentos em aberto. Sem
- * `unidadeId`, a rede inteira (inclusive a unidade desativada).
+ * `unidadeId`, a rede inteira (inclusive a unidade desativada). Com `tags`
+ * (os Relatórios, TF-05; D3 da 45ª), só as clientes com TODAS as tags marcadas
+ * — a régua dos Relatórios; sem tag, a chamada é a de antes.
  */
 export async function getTotalDosAtendimentosAReceber(args: {
-  tenantId: string; unidadeId?: string | null; profissionalId?: string | null
-}): Promise<{ n: number; valor: number }> {
-  const { data, error } = await createAdminClient()
-    .rpc('atendimentos_a_receber', {
-      p_tenant: args.tenantId, p_unidade: args.unidadeId ?? null, p_cliente: null,
-      p_agendamento: null, p_profissional: args.profissionalId ?? null,
-    })
+  tenantId: string; unidadeId?: string | null; profissionalId?: string | null; tags?: string[]
+}): Promise<ConcluidosSemPagamento> {
+  const admin = createAdminClient()
+  const { data, error } = await (args.tags?.length
+    // A mesma conta, recortada pela tag no banco (`atendimentos_a_receber_com_as_tags`).
+    ? admin.rpc('atendimentos_a_receber_com_as_tags', {
+        p_tenant: args.tenantId, p_unidade: args.unidadeId ?? null, p_profissional: args.profissionalId ?? null, p_tags: args.tags,
+      })
+    : admin.rpc('atendimentos_a_receber', {
+        p_tenant: args.tenantId, p_unidade: args.unidadeId ?? null, p_cliente: null,
+        p_agendamento: null, p_profissional: args.profissionalId ?? null,
+      }))
     .order('completed_at').order('appointment_id')
     .range(0, 0)
   if (error) throw new Error(`[metrics] somar os atendimentos a receber: ${error.message}`)
   const l = ((data ?? []) as Linha[])[0]
-  return { n: Number(l?.total_n ?? 0), valor: Number(l?.total_valor ?? 0) }
+  const n = Number(l?.total_n ?? 0)
+  // A10 da 45ª (princípio 7): com UM atendimento, quem deve e a comanda dele —
+  // a linha "Concluídos sem pagamento" diz o nome e leva à comanda.
+  const unico = n === 1 && l?.appointment_id
+    ? { cliente: l.client_name ?? null, comandaId: (await comandasDosAtendimentos([l.appointment_id])).get(l.appointment_id) ?? null, branchId: l.branch_id }
+    : null
+  return { n, valor: Number(l?.total_valor ?? 0), unico }
 }

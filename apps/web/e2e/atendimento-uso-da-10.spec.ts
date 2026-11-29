@@ -89,7 +89,7 @@ test.afterAll(async () => {
   await gerente?.limpar(); await dona?.limpar(); await rede?.limpar()
 })
 
-test('A5: no agendamento DELA, um botão de chegada em destaque — e o que cada um faz', async ({ browser }) => {
+test('A5: no agendamento DELA, um botão de chegada em destaque — na ordem do caminho, sem a dica', async ({ browser }) => {
   const { id } = await agendamento('Chegada')
   await como(browser, dona!, async p => {
     await p.goto(`/admin/agenda?date=${hoje}`)
@@ -102,10 +102,12 @@ test('A5: no agendamento DELA, um botão de chegada em destaque — e o que cada
     const primarios = janela.locator('button.btn-primary').filter({ hasText: /Confirmar agendamento|Check-in/ })
     await expect(primarios, 'um botão de chegada em destaque, não dois').toHaveCount(1)
     await expect(primarios).toHaveText(/Check-in e iniciar/)
-    // E a janela diz a diferença entre os outros dois — na dica (2026-11-16).
-    await expect(janela.getByText(/Confirmar: a cliente confirmou que vem/)).toBeHidden()
-    await janela.getByRole('button', { name: 'O que cada botão faz' }).hover()
-    await expect(janela.getByText(/Confirmar: a cliente confirmou que vem/)).toBeVisible()
+    // A6 da 45ª (o Heitor, 26/11: "isso não é ser intuitivo, é ser explicativo"):
+    // a dica "O que cada botão faz" saiu — a ordem do caminho diz (Confirmar →
+    // Check-in → Check-in e iniciar), com os nomes da R28 (27/11).
+    await expect(janela.getByRole('button', { name: 'O que cada botão faz' })).toHaveCount(0)
+    const nomes = await janela.locator('button').filter({ hasText: /Confirmar agendamento|Check-in/ }).allTextContents()
+    expect(nomes.map(n => n.trim())).toEqual(['Confirmar agendamento', 'Check-in', 'Check-in e iniciar'])
   })
 })
 

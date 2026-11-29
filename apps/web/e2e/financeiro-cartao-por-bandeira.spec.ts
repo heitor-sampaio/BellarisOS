@@ -679,4 +679,54 @@ test.describe.serial('o cartão por bandeira', () => {
       expect((await db().from('financial_transactions').select('is_paid').eq('id', outro).single()).data?.is_paid, 'nada baixado').toBe(false)
     })
   })
+
+  // O Heitor, 28/11: "Informa depois, nas Movimentações (a proposta)". O
+  // recebimento no cartão tem "Bandeira" na linha das Movimentações, para quem
+  // tem o Financeiro em Gerenciar, enquanto a operadora não pagou nenhuma
+  // parcela; a troca refaz o prazo e a taxa das parcelas, e a Auditoria a diz.
+  test('a bandeira se informa depois, na linha das Movimentações: refaz as parcelas da operadora, a Auditoria registra, e some depois que a operadora pagou', async ({ browser }) => {
+    expect((await db().from('tenants').update({ cartao_max_vezes: 3, cartao_por_bandeira: { ELO: { prazo: 32, taxas: { 'CREDIT_CARD:3': 3 } } } }).eq('id', rede!.tenantId)).error).toBeNull()
+    expect((await db().from('payment_fees').delete().eq('tenant_id', rede!.tenantId)).error).toBeNull()
+    expect((await db().from('payment_fees').insert({ tenant_id: rede!.tenantId, metodo: 'CREDIT_CARD', parcelas: 3, taxa_pct: 4.5 })).error).toBeNull()
+    const ap = await atendimentoConcluido()
+    const { data, error } = await db().rpc('confirmar_pagamento_do_atendimento', {
+      p_agendamento: ap, p_tenant: rede!.tenantId, p_ator: null, p_ator_nome: null,
+      p_dados: { metodo: 'CREDIT_CARD', cartao_vezes: 3, pontos: 0, desconto: 0, valor_final: 1100 },
+    })
+    expect(error, 'pagar sem bandeira').toBeNull()
+    const tx = data as string
+    const hoje = hojeSP()
+    expect((await parcelasDa(tx)).map(x => [x.taxa_pct, x.vencimento])[0], 'sem bandeira, a regra geral').toEqual([4.5, maisDias(hoje, 30)])
+
+    const campo = (p: Page) => p.locator(`[data-bandeira-do-recebimento="${tx}"]`)
+    await como(browser, gestor!, async p => {
+      await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
+      await expect(campo(p)).toHaveValue('')
+      await campo(p).selectOption({ label: 'Elo' })
+      await expect.poll(async () => (await db().from('financial_transactions').select('cartao_bandeira').eq('id', tx).single()).data?.cartao_bandeira,
+        { message: 'a bandeira gravada' }).toBe('ELO')
+    })
+    expect(await parcelasDa(tx), 'as parcelas refeitas com o prazo e a taxa da Elo').toEqual([
+      { numero: 1, valor: 366.66, taxa_pct: 3, vencimento: maisDias(hoje, 32) },
+      { numero: 2, valor: 366.66, taxa_pct: 3, vencimento: maisDias(hoje, 64) },
+      { numero: 3, valor: 366.68, taxa_pct: 3, vencimento: maisDias(hoje, 96) },
+    ])
+
+    await como(browser, dona!, async p => {
+      await p.goto('/admin/auditoria')
+      await expect(p.locator('[data-linha-da-auditoria]', { hasText: /Informou a bandeira Elo no pagamento de R\$\s1\.100,00 \(Crédito 3x\)/ })).toHaveCount(1)
+    })
+
+    // A operadora pagou uma parcela (a antecipação): o campo some, e a action recusa.
+    const { data: parcela } = await db().from('recebiveis_do_cartao').select('id').eq('transaction_id', tx).eq('parcela_numero', 1).single<{ id: string }>()
+    expect((await db().from('recebiveis_do_cartao').update({ recebida_em: new Date().toISOString() }).eq('id', parcela!.id)).error).toBeNull()
+    await como(browser, gestor!, async p => {
+      await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
+      await expect(p.locator(`[data-lancamento="${tx}"]`)).toBeVisible()
+      await expect(campo(p)).toHaveCount(0)
+      const r = await chamarAcao(p, 'actions/financial.ts', 'informarBandeiraDoCartao', `/${slug}/financeiro`, [tx, 'VISA'])
+      expect(r.texto).toContain('A operadora já pagou parte deste recebimento: a bandeira não muda mais.')
+    })
+    expect((await db().from('financial_transactions').select('cartao_bandeira').eq('id', tx).single()).data?.cartao_bandeira, 'nada mudou').toBe('ELO')
+  })
 })

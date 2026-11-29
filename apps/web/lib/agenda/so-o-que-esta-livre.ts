@@ -23,6 +23,14 @@ export function soOQueEstaLivre<T extends { id: string; livre: boolean }>(opcoes
   return opcoes.filter(o => o.livre || (!!escolhida && o.id === escolhida))
 }
 
+/**
+ * A recusa do servidor à sala escolhida que está ocupada no horário (o núcleo,
+ * `createAppointmentCore`, e o remarcar). A janela de agendar, recusada por ela,
+ * relê as salas do horário: a escolhida volta marcada, com o Confirmar desligado
+ * (AG-45; decisão do Claude, 28/11).
+ */
+export const RECUSA_DA_SALA_OCUPADA = 'Esta sala já está ocupada nesse horário.'
+
 /** A lista de quem atende vazia porque ninguém está livre no horário (e não porque ninguém atende). */
 export const NINGUEM_LIVRE_NO_HORARIO = 'Ninguém está livre nesse horário.'
 

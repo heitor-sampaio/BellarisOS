@@ -3,7 +3,7 @@ import { ler } from '@/lib/db'
 import { nomeDaLinhaDoPlano } from '@/lib/financeiro/nome-da-parcela'
 import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
 import { comAsTags, selectComAsTags } from '@/lib/financeiro/filtro-de-tags'
-import { getTenantContext, podeVerRelatorio, can, alcancaUnidade } from '@/lib/auth'
+import { getTenantContext, podeVerRelatorio, can, alcancaUnidade, podeReceber } from '@/lib/auth'
 import { semAcesso } from '@/lib/sem-acesso'
 import type { ChartPoint } from '@/components/admin/evolution-chart'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
@@ -16,6 +16,7 @@ import { getAtendimentosSemReceita } from '@/lib/metrics/fechamento-extra'
 import { SEM_ESTOQUE_NO_RESULTADO } from '@/lib/metrics/resultado'
 import { getPerdas } from '@/lib/metrics/perdas'
 import { getTotalDosAtendimentosAReceber } from '@/lib/metrics/a-receber'
+import type { ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
 import { getTransferenciasDeEstoque } from '@/lib/metrics/transferencias'
 import { getMovimentosDeEstoque, MOVIMENTOS_POR_PAGINA, type MovimentosDoRelatorio } from '@/lib/metrics/movimentos-de-estoque'
 import { getEntradasDeEstoque } from '@/lib/metrics/contadora'
@@ -295,13 +296,18 @@ export async function ReportsBiSection({
   }))
   // A12 da 35ª: os concluídos sem pagamento do recorte, a nota do "A receber em
   // aberto" — a mesma conta do Financeiro: a rede inteira de uma vez; a unidade,
-  // a dela; as unidades de quem tem mais de uma, uma por unidade.
+  // a dela; as unidades de quem tem mais de uma, uma por unidade. Com tag, só
+  // os das clientes com as tags, como as parcelas do card (D3 da 45ª, TF-05).
   const daRedeInteira = !selectedBranchId && ctxDoCargo.unidades == null && branchIds.length !== 1
   const concluidosSemPagamento = !needInstall ? undefined
     : daRedeInteira || branchIds.length === 1
-      ? await getTotalDosAtendimentosAReceber({ tenantId: ctx.tenantId!, unidadeId: daRedeInteira ? null : branchIds[0]! })
-      : (await Promise.all(branchIds.map(id => getTotalDosAtendimentosAReceber({ tenantId: ctx.tenantId!, unidadeId: id }))))
-          .reduce((t, c) => ({ n: t.n + c.n, valor: Math.round((t.valor + c.valor) * 100) / 100 }), { n: 0, valor: 0 })
+      ? await getTotalDosAtendimentosAReceber({ tenantId: ctx.tenantId!, unidadeId: daRedeInteira ? null : branchIds[0]!, tags })
+      : (await Promise.all(branchIds.map(id => getTotalDosAtendimentosAReceber({ tenantId: ctx.tenantId!, unidadeId: id, tags }))))
+          // Com um atendimento só no total, quem deve segue junto (A10 da 45ª), como no Financeiro.
+          .reduce<ConcluidosSemPagamento>((t, c) => ({
+            n: t.n + c.n, valor: Math.round((t.valor + c.valor) * 100) / 100,
+            unico: t.n + c.n === 1 ? (t.n === 1 ? t.unico : c.unico) ?? null : null,
+          }), { n: 0, valor: 0 })
   const parcelasLidas = ((installmentsRaw  ?? []) as unknown as LinhaParcela[])
     .filter(i => branchIds.includes(i.branch_id))
   // A5 da 31ª (princípio 3): a parcela do plano diz os procedimentos dele, como
@@ -396,6 +402,7 @@ export async function ReportsBiSection({
         relatorio={relatorio}
         installments={installments}
         concluidosSemPagamento={concluidosSemPagamento}
+        recebeOsConcluidos={podeReceber(ctxDoCargo)}
         productBatches={productBatches}
         retention={retention}
         newClientsSeries={newClientsSeries}

@@ -15,6 +15,7 @@ import { textoDoMovimentoDepois, lerConferidoDoCampo, valoresParaFecharDeNovo, d
 import { rotuloDaForma, rotuloDaFormaDoFechamento } from '@/lib/financeiro/formas'
 import { parseDinheiro } from '@estetica-os/utils'
 import { FECHAMENTO_SO_PARA_VER } from '@/lib/permissions-copy'
+import { textoDasComandasAbertas, linkDasComandasAbertas, type ComandaQueDeve } from '@/lib/pdv/quem-deve'
 
 export interface FechamentoFeito {
   id: string; esperado: number; contado: number; diferenca: number
@@ -51,7 +52,7 @@ const DETALHE: React.CSSProperties = { display: 'block', fontSize: 'var(--text-x
  * vem do servidor (lib/metrics e as linhas de `linhasDaConferencia`); aqui só
  * se desenha e se manda o conferido.
  */
-export function FechamentoDoDiaTela({ basePath, dia, unidades, unidadeId, resumo, linhas, feitos, podeFechar, comandasAbertas = 0, avisos, movimentoDepois = null, atendeAte = null, fundoInformado = null, estornos = null, porQuemRecebeu = [], daRede = null, bandeiras = [], linkDoCsv = null }: {
+export function FechamentoDoDiaTela({ basePath, dia, unidades, unidadeId, resumo, linhas, feitos, podeFechar, comandasAbertas = 0, quemDeve = [], avisos, movimentoDepois = null, atendeAte = null, fundoInformado = null, estornos = null, porQuemRecebeu = [], daRede = null, bandeiras = [], linkDoCsv = null }: {
   /** O PDV do portal (`/<slug>/pdv` ou `/admin/pdv`). */
   basePath:  string
   dia:       string
@@ -64,6 +65,8 @@ export function FechamentoDoDiaTela({ basePath, dia, unidades, unidadeId, resumo
   podeFechar: boolean
   /** CX5: as comandas abertas da unidade (o mesmo número do PDV). */
   comandasAbertas?: number
+  /** A10 da 45ª: as comandas abertas, com a cliente e o que falta (do PDV) — o aviso diz quem deve. */
+  quemDeve?: ComandaQueDeve[]
   /** Os números dos avisos (J-49), do banco: aqui, o movimento depois do fechamento. */
   avisos?: AvisosDoFechamento
   /** A3 da 17ª: o que entrou e o que saiu depois do último fechamento (o dia × o retrato, do servidor). */
@@ -210,8 +213,8 @@ export function FechamentoDoDiaTela({ basePath, dia, unidades, unidadeId, resumo
         </div>
       )}
 
-      <AvisosDoDia comandasAbertas={comandasAbertas}
-        linkDasComandas={podeFechar ? `${basePath}?ver=ABERTAS${naRede ? `&unidade=${unidadeId}` : ''}` : null}
+      <AvisosDoDia comandasAbertas={comandasAbertas} quemDeve={quemDeve}
+        linkDasComandas={podeFechar ? linkDasComandasAbertas(basePath, naRede ? unidadeId : null, quemDeve) : null}
         avisos={avisos} fechadoAs={ultimo ? hora(ultimo.quando) : null}
         movimentoDepois={movimentoDepois} registradoMudou={linhas.some(l => l.conferivel && l.mudouDepois)} />
 
@@ -270,7 +273,7 @@ export function FechamentoDoDiaTela({ basePath, dia, unidades, unidadeId, resumo
                           <input className="field" inputMode="decimal" value={valores[l.forma] ?? ''}
                             onChange={e => setValores(v => ({ ...v, [l.forma]: e.target.value }))}
                             aria-label={dinheiro ? (semDinheiro ? 'Dinheiro contado (R$, opcional)' : 'Dinheiro contado (R$)') : `Conferido em ${rotulo}`}
-                            placeholder={dinheiro ? '0,00' : 'Não conferido'} style={{ width: 130, textAlign: 'right' }} />
+                            placeholder={dinheiro ? undefined : 'Não conferido'} style={{ width: 130, textAlign: 'right' }} />
                           {dinheiro && semDinheiro && <span style={{ ...DETALHE, color: 'var(--text-faint)' }}>{textoDoSemEspecie(dia, hoje)}</span>}
                           {/* O Heitor, 25/11: acima de R$ 10.000.000 o conferido avisa e vale como está. */}
                           {!dinheiro && avisoDoConferido(lerConferidoDoCampo(valores[l.forma] ?? '') ?? 0) && (
@@ -583,8 +586,8 @@ function FundoDeTroco({ unidadeId, dia, valor, informado, podeInformar }: {
  * - há comanda aberta na unidade (o mesmo número do PDV), com o caminho até elas;
  * - houve movimento depois do último fechamento — entrou ou saiu, e quanto (feche de novo).
  */
-function AvisosDoDia({ comandasAbertas, linkDasComandas, avisos, fechadoAs, movimentoDepois, registradoMudou }: {
-  comandasAbertas: number; linkDasComandas: string | null
+function AvisosDoDia({ comandasAbertas, quemDeve, linkDasComandas, avisos, fechadoAs, movimentoDepois, registradoMudou }: {
+  comandasAbertas: number; quemDeve: ComandaQueDeve[]; linkDasComandas: string | null
   avisos?: AvisosDoFechamento; fechadoAs: string | null
   movimentoDepois: { entrou: number; saiu: number } | null
   /** D2 da 17ª: alguma linha conferida mudou depois do fechamento (a tabela diz "a conferir"). */
@@ -595,7 +598,8 @@ function AvisosDoDia({ comandasAbertas, linkDasComandas, avisos, fechadoAs, movi
     const n = comandasAbertas
     lista.push({
       chave: 'comandas-abertas',
-      texto: `Há ${n} ${n === 1 ? 'comanda aberta' : 'comandas abertas'}.`,
+      // A10 da 45ª: quem deve e quanto ("Há 1 comanda aberta: Jamile Azedo, R$ 130,00.").
+      texto: textoDasComandasAbertas(n, quemDeve),
       ...(linkDasComandas ? { link: { href: linkDasComandas, rotulo: n === 1 ? 'Ver a comanda' : 'Ver as comandas' } } : {}),
     })
   }

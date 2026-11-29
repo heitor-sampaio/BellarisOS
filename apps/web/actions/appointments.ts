@@ -26,8 +26,8 @@ import { notifyUser } from '@/lib/notifications/notify'
 import { createAppointmentCore, computeAvailableSlots, conferirPecasDoAgendamento, horarioOcupado, candidatasDoDia, fimDaOcupacao, podemOcuparDesde, recusaDoBloqueioNoHorario, CREDITO_JA_USADO } from '@/lib/appointments/core'
 import { janelaDaGrade } from '@/lib/appointments/janela-da-grade'
 import { indisponibilidadeNoHorario, ocupacaoDaSala } from '@/lib/appointments/disponibilidade'
-import type { Indisponivel } from '@/lib/agenda/so-o-que-esta-livre'
-import { salasParaOHorario } from '@/lib/appointments/salas'
+import { RECUSA_DA_SALA_OCUPADA, type Indisponivel } from '@/lib/agenda/so-o-que-esta-livre'
+import { salasParaOHorario, salaUnicaDoHorario } from '@/lib/appointments/salas'
 import { ocupanteDoHorario } from '@/lib/agenda/horario-livre'
 import { conferirCredito } from '@/lib/creditos/credito'
 import { bloqueiosDoPeriodo } from '@/lib/agenda/bloqueios'
@@ -2054,7 +2054,16 @@ export async function createClientAppointment(params: {
     // sessão e a liga por compare-and-swap. Ligava-se depois, à mão, com a
     // duração do procedimento. Quem perde a disputa pelo crédito (outro
     // agendamento o pegou no meio) agenda sem ele — como antes, avulso.
-    const agendar = (credito: typeof creditoDoPago) => createAppointmentCore(admin, { ...ctx, tenantId: cliente.tenant_id as string, branchId: null }, {
+    //
+    // A sala: a ÚNICA que serve ao procedimento, livre e sem bloqueio no
+    // horário (a regra da única opção, como o remarcar do app e o checkout do
+    // plano — D8 da 12ª, A2 da 10ª); senão, sem sala (a sala é opcional, H1, e
+    // a cliente não escolhe sala). Decisão do Claude, 28/11: o agendar do app
+    // gravava sempre sem sala. Tomada no meio-tempo, vai sem ela.
+    const sala = (await salaUnicaDoHorario(admin, {
+      tenantId: branch.tenant_id as string, branchId: params.branchId, procedureId: params.procedureId, inicio, duracaoMin: duracao,
+    })).salaId
+    const agendar = (credito: typeof creditoDoPago, salaDoEnvio: string | null) => createAppointmentCore(admin, { ...ctx, tenantId: cliente.tenant_id as string, branchId: null }, {
       branchId:       params.branchId,
       clientId:       ctx.clientId!,
       procedureId:    params.procedureId,
@@ -2062,11 +2071,13 @@ export async function createClientAppointment(params: {
       scheduledAt:    params.scheduledAt,
       source:         'CLIENT_APP',
       credito,
+      roomId:         salaDoEnvio,
       // "Sem preferência" (A59): o remarcar do app começa por aí.
       semPreferencia: !params.professionalId,
     })
-    let criado = await agendar(creditoDoPago)
-    if ('error' in criado && creditoDoPago && criado.error === CREDITO_JA_USADO) criado = await agendar(null)
+    let criado = await agendar(creditoDoPago, sala)
+    if ('error' in criado && sala && criado.error === RECUSA_DA_SALA_OCUPADA) criado = await agendar(creditoDoPago, null)
+    if ('error' in criado && creditoDoPago && criado.error === CREDITO_JA_USADO) criado = await agendar(null, sala)
     if ('error' in criado) return { error: criado.error === CLIENTE_ARQUIVADA ? clienteArquivadaNoApp(await falaDaRedeDoId(cliente.tenant_id as string)) : criado.error }
     const appt = criado
 
@@ -2436,10 +2447,10 @@ export async function avisosDoHorario(
  * próprio agendamento), e a cliente ARQUIVADA ("avisar ao remarcar, sem
  * recusar" — revisão do Heitor). Só aviso: `remarcarCore` decide.
  */
-export async function avisosDoRemarcar(appointmentId: string, scheduledAt: string): Promise<AvisosDoHorario & { clienteArquivada: string | null; passou?: boolean }> {
+export async function avisosDoRemarcar(appointmentId: string, scheduledAt: string): Promise<AvisosDoHorario & { clienteArquivada: string | null; passou?: boolean; salaOcupada?: string | null }> {
   const ctx = await getTenantContext()
   assertPermission(ctx, 'agenda', 'MANAGE')
-  const nada = { foraDoHorario: null, conflito: null, clienteArquivada: null }
+  const nada = { foraDoHorario: null, conflito: null, clienteArquivada: null, salaOcupada: null }
   if (typeof appointmentId !== 'string' || !/^[0-9a-f-]{36}$/i.test(appointmentId)) return nada
   const admin = createAdminClient()
   const a = await ler(admin.from('appointments')
@@ -2460,6 +2471,15 @@ export async function avisosDoRemarcar(appointmentId: string, scheduledAt: strin
       : Promise.resolve({ foraDoHorario: null, conflito: null }),
     ler(admin.from('clients').select('name, is_active').eq('id', a.client_id).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'buscar o cliente') as Promise<{ name: string; is_active: boolean } | null>,
   ])
+  // AG-11: o aviso de sala está na tela antes de gravar. A sala do agendamento ocupada no horário novo é a recusa
+  // do núcleo (`remarcarCore`); a tela diz qual, e o Confirmar desliga (decisão do Claude, 28/11).
+  const inicioNovo = new Date(scheduledAt)
+  const salaOcupada = a.room_id && !Number.isNaN(inicioNovo.getTime()) && await horarioOcupado(admin, {
+    tenantId: ctx.tenantId!, roomId: a.room_id, branchId: a.branch_id, excluir: appointmentId,
+    inicio: inicioNovo, duracaoMin: a.duration_min ?? 60,
+  })
+    ? ((await ler(admin.from('rooms').select('name').eq('id', a.room_id).eq('branch_id', a.branch_id).maybeSingle(), 'buscar a sala') as { name: string } | null)?.name ?? 'A sala')
+    : null
   // O horário novo que já passou não se remarca (o Heitor, 25/11; era só aviso desde a A24 da 11ª): a tela diz
   // "Não vai ser remarcado: …", como no choque, e o núcleo (`remarcarCore`) recusa.
   const passou = recusaDoHorarioPassado(scheduledAt, new Date(), await fusoDaUnidade(ctx.tenantId, a.branch_id))
@@ -2468,6 +2488,7 @@ export async function avisosDoRemarcar(appointmentId: string, scheduledAt: strin
     conflito: passou ?? avisos.conflito,
     // O motivo ao lado do Confirmar desligado diz que o horário já passou (não "bate com outro atendimento").
     passou: !!passou,
+    salaOcupada,
     clienteArquivada: ficha && ficha.is_active === false
       ? `${ficha.name} está arquivada. Remarcar é permitido; para agendar de novo, reative a ficha (em "Mais ações").`
       : null,

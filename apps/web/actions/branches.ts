@@ -15,6 +15,8 @@ import { maskCPF, maskCNPJ } from '@estetica-os/utils'
 import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
 import { FUSOS } from '@/lib/unidades/fuso'
 import { atendeAoMudarDeUnidade } from '@/lib/equipe/atende'
+import { equipeComAUnidade, unidadesAtivasDaRede } from '@/lib/unidades/desativar'
+import { soDestaUnidade, unidadesAoMudar, principalAoDesativar } from '@/lib/unidades/o-que-fica'
 
 /**
  * O fuso do formulário (F62): sem o campo, nada muda (undefined); fora da
@@ -253,13 +255,51 @@ export async function toggleBranchStatus(branchId: string, isActive: boolean): P
   revalidatePath(`/admin/branches/${branchId}`)
   revalidateTag(`branches:${ctx.tenantId!}`, { expire: 0 })
   if (isActive) await expirarQuemAtendeNaRedeInteira(ctx.tenantId!)
+  else await passarAPrincipalAdiante(ctx.tenantId!, branchId)
   return {}
+}
+
+/**
+ * Desativada a unidade, quem a tinha como a PRINCIPAL e tem outra ativa fica
+ * onde está, e a próxima vira a principal (o Heitor, 28/11, à R51: "Só quem
+ * tem só ela vai junto; quem tem outra fica, e a próxima vira a principal (a
+ * proposta)"). A próxima é a primeira ativa das outras (`principalAoDesativar`),
+ * e a desativada continua entre as dela: as unidades dela são as mesmas, então
+ * o "Atende" não sai de nenhuma. A principal é a claim e o destino do login:
+ * os claims se reemitem e o cache do membro expira na hora.
+ */
+async function passarAPrincipalAdiante(tenantId: string, branchId: string): Promise<void> {
+  const admin = createAdminClient()
+  const [equipe, ativas] = await Promise.all([
+    equipeComAUnidade(admin, tenantId, branchId), unidadesAtivasDaRede(admin, tenantId),
+  ])
+  let mudou = false
+  for (const m of equipe) {
+    const nova = principalAoDesativar(m, branchId, ativas)
+    if (!nova) continue
+    await gravar(admin.from('users').update(nova)
+      .eq('id', m.id).eq('tenant_id', tenantId).eq('branch_id', branchId), 'passar a principal da pessoa adiante')
+    if (m.auth_id) {
+      await gravar(admin.rpc('set_user_claims', {
+        p_auth_id: m.auth_id, p_tenant_id: tenantId, p_branch_id: nova.branch_id, p_role_id: m.role_id,
+      }), 'atualizar o acesso da pessoa')
+      revalidateTag(`user:${m.auth_id}`, { expire: 0 })
+    }
+    mudou = true
+  }
+  if (mudou) {
+    revalidateTag(`professionals:${tenantId}`, { expire: 0 })
+    revalidatePath('/admin/team')
+  }
 }
 
 /**
  * Muda a equipe FIXA de uma unidade para outra (C67 do levantamento das
  * regras, F70; H6 = a): é o que a janela de desativar oferece antes de tirar a
- * unidade do ar. Mudar a pessoa de unidade é da Equipe em Gerenciar, e só dela
+ * unidade do ar. Vai só quem é "só dela" — sem outra unidade ativa (o Heitor,
+ * 28/11, à R51: "Só quem tem só ela vai junto; quem tem outra fica, e a
+ * próxima vira a principal (a proposta)"; `soDestaUnidade`, a mesma regra da
+ * janela). Mudar a pessoa de unidade é da Equipe em Gerenciar, e só dela
  * (cada passo, um módulo — "nenhuma ação pede dois", 23/11; pedia também as
  * Configurações), e de quem é da rede. Move a abrangência (a unidade de quem
  * entra só nela) e reemite os claims. O "Atende" só vale nas unidades da
@@ -283,16 +323,17 @@ export async function moverEquipeDaUnidade(
   if (!(unidades ?? []).some(u => u.id === origemId) || !destino) return { error: 'Unidade não encontrada.' }
   if (!destino.is_active) return { error: 'A unidade escolhida está desativada.' }
 
-  const fixos = await ler(admin.from('users').select('id, auth_id, role_id, atende_em')
-    .eq('tenant_id', ctx.tenantId!).eq('branch_id', origemId).eq('is_active', true), 'carregar a equipe da unidade') as
-    { id: string; auth_id: string | null; role_id: string | null; atende_em: string[] | null }[] | null
-  for (const m of fixos ?? []) {
+  const [equipe, ativas] = await Promise.all([
+    equipeComAUnidade(admin, ctx.tenantId!, origemId), unidadesAtivasDaRede(admin, ctx.tenantId!),
+  ])
+  const fixos = equipe.filter(m => soDestaUnidade(m, origemId, ativas))
+  for (const m of fixos) {
     // A unidade e o "Atende" no MESMO update: o gatilho do "Atende" só segue
     // as unidades novas quando a lista era "todas as dela"; a escolhida à mão
     // ficava com a unidade que saiu, fora das unidades da pessoa.
     const atende = atendeAoMudarDeUnidade(m.atende_em ?? [], origemId, destinoId)
-    await gravar(admin.from('users').update({ branch_id: destinoId, ...(atende ? { atende_em: atende } : {}) })
-      .eq('id', m.id).eq('tenant_id', ctx.tenantId!).eq('branch_id', origemId), 'mudar a pessoa de unidade')
+    await gravar(admin.from('users').update({ ...unidadesAoMudar(m, origemId, destinoId), ...(atende ? { atende_em: atende } : {}) })
+      .eq('id', m.id).eq('tenant_id', ctx.tenantId!), 'mudar a pessoa de unidade')
     if (m.auth_id) {
       await gravar(admin.rpc('set_user_claims', {
         p_auth_id: m.auth_id, p_tenant_id: ctx.tenantId!, p_branch_id: destinoId, p_role_id: m.role_id,
@@ -303,5 +344,5 @@ export async function moverEquipeDaUnidade(
   revalidateTag(`professionals:${ctx.tenantId!}`, { expire: 0 })
   revalidatePath('/admin/team')
   revalidatePath('/admin/settings')
-  return { ok: true, movidos: (fixos ?? []).length }
+  return { ok: true, movidos: fixos.length }
 }

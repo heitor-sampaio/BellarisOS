@@ -203,10 +203,10 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:119`, `:157-164`; `docs/revisao.md:1818`; o gatilho `private.documentos_da_sessao_de_pacote` (`supabase/migrations/20261115200001_documentos_tipos_e_nascimento.sql`)
 - Antes: KA-18, KC-18; antes de 27/11: a sessão de pacote nascia avulsa, emitia os documentos do procedimento e o gatilho os cancelava em seguida
 
-**DE-15.** Nenhum caminho do sistema inicia o atendimento com um documento que "Bloqueia" ainda aberto. O documento dispensado, com motivo, conta como cumprido e libera o início. A tela mostra o motivo; quem dispensou fica na Auditoria.
-- Fonte: decisão do Claude; o que a tela mostra: decisão do Claude, 28/11 (43ª, Time D)
-- Onde: `docs/regras/documentos.md:395-396`; `docs/revisao.md:798`, `:1811`
-- Antes: KA-50, KC-26
+**DE-15.** Nenhum caminho do sistema inicia o atendimento com um documento que "Bloqueia" ainda aberto. O documento dispensado, com motivo, conta como cumprido e libera o início. A tela mostra o motivo; quem dispensou fica na Auditoria. Na tela do atendimento, o "Iniciar" desligado por documento diz à vista o que falta ("Falta assinar: …"), não só na dica do botão.
+- Fonte: decisão do Claude; o que a tela mostra: decisão do Claude, 28/11 (43ª, Time D); o "Falta assinar" à vista: decisão do Claude, 28/11 (45ª simulação, A7), pelo princípio 7
+- Onde: `docs/regras/documentos.md:395-396`; `docs/revisao.md:798`, `:1811`; `docs/regras/atendimento.md:3062-3064`
+- Antes: KA-50, KC-26; antes de 28/11: o motivo do "Iniciar" desligado ficava só no `title` do botão
 
 **DE-16.** A janela "+ Agendar" diz quais documentos do procedimento travam o início do atendimento: "Sem assinatura, o atendimento não se inicia: “X” e “Y”. O “Enviar link de assinatura” fica no card do agendamento."
 - Fonte: decisão do Claude
@@ -548,7 +548,7 @@ Detalhe de implementação, ou linha que só repete uma regra acima.
 - O recebimento no PDV já vem com o meio combinado no contrato, e só orienta (`docs/regras/documentos.md:523-524`) — área: Vendas e financeiro, FP-02.
 - Os documentos do agendamento nascerem ao agendar, e a sessão de pacote e a de plano não emitirem (`docs/regras/documentos.md:336-358`) — área: Atendimento, AG-34. A falta cancelar os termos abertos: AG-36. O link único com uma assinatura para todos: AG-35 (aqui, DL-01).
 - A página do plano com os passos (② Documentos leva à ficha; ③ Contrato e pagamento leva ao PDV) e a situação "Aceito (falta assinar)" em Tratamentos (`docs/regras/atendimento.md:2353`, `:2405`) — área: Atendimento, PL-12 e PL-20.
-- O "Iniciar" que confere os documentos e o "Marcar chegada e iniciar" (`docs/regras/atendimento.md:497`) — área: Atendimento.
+- O "Iniciar" que confere os documentos e o "Check-in e iniciar" (`docs/regras/atendimento.md:497`) — área: Atendimento.
 - O "Enviar à cliente" do anexo (e da foto do atendimento) some sem o portal no plano (`docs/regras/documentos.md:603-611`) — área: Atendimento, PT-09.
 - A aba Documentos da ficha vazia diz "Nenhum anexo" (`docs/regras/documentos.md:510-511`) — área: Atendimento, PT-06, e Clientes.
 - A mesma opção "pela conversa" vale para a Ficha de saúde ("Mandar pela conversa") (`docs/regras/documentos.md:673-674`) — área: Atendimento, FI-12.

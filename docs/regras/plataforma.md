@@ -1113,7 +1113,10 @@ abaixo entraram na F70, 2026-11-12):
   (`recusaDaConfigDaRede`), o suporte não; quem não é a Admin da
   rede não duplica um cargo com módulo que ela não tem (`duplicarCargo`,
   `actions/roles.ts`). O cargo de sistema não se duplica. Prova:
-  `tests/pendencias-area-3.test.ts`.
+  `tests/pendencias-area-3.test.ts`. No cartão do cargo, o "Excluir" pesa
+  menos que o "Renomear" e o "Duplicar" — apagado e afastado (A14 da 45ª,
+  decisão do Claude, 28/11, princípio 7; a confirmação "Excluir cargo" fica).
+  Prova: `tests/cargos-excluir-com-peso-menor.test.ts`.
   **A chave do cargo nasce livre** (`tenant_roles.key`, única na rede; D1 da
   32ª e a mesma colisão no "Novo cargo", decisão do Claude, 26/11, princípio
   3): o cargo renomeado guarda a chave do nome de nascença, então a cópia
@@ -1170,7 +1173,20 @@ abaixo entraram na F70, 2026-11-12):
   (`components/admin/desativar-unidade.tsx`, com `lib/unidades/desativar.ts`):
   "Mudar a equipe de unidade" é `moverEquipeDaUnidade` — leva quem é fixo nela
   para outra unidade ATIVA (a abrangência e os claims; nunca "para a rede", que
-  daria mais acesso). Pede só a Equipe em Gerenciar ("nenhuma ação pede dois",
+  daria mais acesso). **"Só desta unidade" é quem tem só ela** (o Heitor,
+  28/11, à R51: "Só quem tem só ela vai junto; quem tem outra fica, e a
+  próxima vira a principal (a proposta)"): a janela conta e o botão leva só
+  quem não tem outra unidade ATIVA (`soDestaUnidade`, `lib/unidades/o-que-fica.ts`;
+  a outra só desativada não conta, e a que fecha como uma das outras também
+  entra — decisão do Claude, 28/11: sem ela, a pessoa fica sem onde entrar,
+  UN-15). Quem vai perde a que fecha e fica com as outras desativadas que
+  tinha. Quem tem outra ativa fica onde está; se a que fecha era a principal,
+  ao DESATIVAR a próxima vira a principal — a primeira ativa das outras, na
+  ordem gravada, a mesma do login — e a desativada continua entre as dela
+  (`principalAoDesativar`; os claims se reemitem e o cache do membro expira na
+  hora; as unidades dela são as mesmas, então o "Atende" não muda; decisão do
+  Claude, 28/11: ao desativar, porque "Desativar mesmo assim" não passa pelo
+  botão). Pede só a Equipe em Gerenciar ("nenhuma ação pede dois",
   23/11; UN-11 do catálogo de 24/11), e quem atendia na unidade que sai passa
   a atender na de destino — o "Atende" só vale nas unidades da pessoa (o
   Heitor, 23/11: "uma pessoa só pode atender nas unidades que faz parte"), e o
@@ -1178,7 +1194,8 @@ abaixo entraram na F70, 2026-11-12):
   `lib/equipe/atende.ts`; decisão do Claude, catálogo de 24/11, princípio 3:
   ficar "atendendo" numa unidade fora da abrangência é o que a tela não diz); "Ver os
   agendamentos" abre a agenda dela, onde se remarca ou cancela. Prova:
-  `e2e/permissoes-f70.spec.ts` ("C67").
+  `e2e/permissoes-f70.spec.ts` ("C67"), `e2e/unidade-desativada-f72.spec.ts`
+  ("quem tem outra fica onde está"), `tests/equipe-unidades-atende-e-comissao.test.ts`.
   - **A janela diz TUDO o que fica** (D2 e A32 da 14ª, F72): a equipe fixa,
     os agendamentos futuros, o estoque com saldo (valor e itens), o a receber
     (o crediário e o a receber), as comandas abertas ("1 comanda aberta no
@@ -1265,7 +1282,8 @@ de uma unidade"):**
   selo "Unidade desativada"** (A5 da 44ª, decisão do Claude, 28/11, pelo
   princípio 3: quem edita vê onde ela está; `desativadasDoMembro`). Desmarcada,
   ela sai; marcada, fica — salvar com só ela marcada não é recusado (quem tira
-  a pessoa da desativada é "Mudar a equipe de unidade", UN-11). A principal é
+  a pessoa da desativada é "Mudar a equipe de unidade", UN-11; quem tem outra
+  ativa fica com ela, e a outra vira a principal — R51, 28/11). A principal é
   sempre uma ativa quando há uma marcada. A desativada que ela não tem não se
   oferece (UN-14), e o servidor não a aceita (`unidadesQueGrava`,
   `desativadasNaTela`: só as de antes).

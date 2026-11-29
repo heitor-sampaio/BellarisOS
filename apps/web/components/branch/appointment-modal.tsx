@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useCallback, useEffect, useEffectEvent, useState, useMemo, useRef } from 'react'
 import { addAppointment, dadosParaAgendar, proximoHorarioLivre, buscarClientesParaAgendar, clienteParaAgendar, salasParaAgendar, avisosDoHorario, avisoDoPlanoAoAgendar, avisoDoMesmoProcedimentoNoDia, getSchedulingDaySlots, quemNaoEstaLivreNoHorario } from '@/actions/appointments'
-import { soOQueEstaLivre, rotuloDaEscolhida, NINGUEM_LIVRE_NO_HORARIO, type Indisponivel } from '@/lib/agenda/so-o-que-esta-livre'
+import { soOQueEstaLivre, rotuloDaEscolhida, NINGUEM_LIVRE_NO_HORARIO, RECUSA_DA_SALA_OCUPADA, type Indisponivel } from '@/lib/agenda/so-o-que-esta-livre'
 import { erroParaTela } from '@/lib/erro-na-tela'
 import { faltaNoCadastroAoAgendar, type FaltaNoCadastroDoTermo } from '@/actions/documentos-da-janela'
 import { GradeDeHorarios } from '@/components/shared/grade-de-horarios'
@@ -165,6 +165,16 @@ export function AppointmentModal({
   // A2 da 10ª: com UMA profissional, ela vem escolhida (a clínica de uma pessoa).
   const [profId, setProfId] = useState(profissionalInicialId ?? unicaOpcao(professionals))
   const [procId, setProcId] = useState(procedimentoInicialId ?? '')
+  // O pedido que chega com a janela JÁ aberta (o "Reagendar" de outro
+  // agendamento, AG-38) vale como o que a abriu: o procedimento e quem atende
+  // entram, como a cliente (decisão do Claude, 28/11).
+  const chaveDoPedido = `${procedimentoInicialId ?? ''}|${profissionalInicialId ?? ''}`
+  const [pedidoVisto, setPedidoVisto] = useState(chaveDoPedido)
+  if (pedidoVisto !== chaveDoPedido) {
+    setPedidoVisto(chaveDoPedido)
+    if (procedimentoInicialId) setProcId(procedimentoInicialId)
+    if (profissionalInicialId) setProfId(profissionalInicialId)
+  }
 
   function trocarUnidade(id: string) {
     // A PRIMEIRA escolha (a unidade nasce vazia na rede — A14 da 8ª) mantém o
@@ -365,7 +375,16 @@ export function AppointmentModal({
   const temSalas = dados.rooms.length > 0
   const procedimentoDoAgendamento = credito?.procedureId ?? procId
   const [salasDoServidor, setSalasDoServidor] = useState<{ chave: string; salas: SalaParaAgendar[]; sugerida: string | null; doProcedimento?: boolean } | null>(null)
-  const chaveDasSalas = `${unidadeId}|${procedimentoDoAgendamento}|${scheduledAtUTC}|${duracaoMin}`
+  // AG-45: recusada pelo servidor a sala escolhida (ocupada nesse meio-tempo), a
+  // lista do horário se relê — a escolhida volta marcada como ocupada, com o
+  // Confirmar desligado (decisão do Claude, 28/11).
+  const [rodadaDasSalas, setRodadaDasSalas] = useState(0)
+  const [recusaVista, setRecusaVista] = useState(state)
+  if (recusaVista !== state) {
+    setRecusaVista(state)
+    if (state?.error === RECUSA_DA_SALA_OCUPADA) setRodadaDasSalas(n => n + 1)
+  }
+  const chaveDasSalas = `${unidadeId}|${procedimentoDoAgendamento}|${scheduledAtUTC}|${duracaoMin}|${rodadaDasSalas}`
   useEffect(() => {
     if (!temSalas || !unidadeId) return
     let vivo = true
@@ -510,6 +529,8 @@ export function AppointmentModal({
   // A recusa do choque de um horário que já não é o da tela (a pessoa trocou o
   // horário depois de recusada): não se repete — o horário novo tem o aviso dele.
   const recusaDeOutroHorario = !!state?.error?.startsWith('Este profissional já tem agendamento') && !!chaveDoEnvio && chaveDoEnvio !== chaveDosAvisos
+  // A recusa da sala ocupada: com a sala marcada como ocupada na janela, o aviso dela já diz; trocado o horário, não vale mais.
+  const recusaDaSalaJaDita = state?.error === RECUSA_DA_SALA_OCUPADA && (!!salaOcupada || (!!chaveDoEnvio && chaveDoEnvio !== chaveDosAvisos))
   // O que só avisa: o encaixe fora do horário (permitido).
   const avisosDoMomento = avisos && avisos.chave === chaveDosAvisos
     ? [avisos.foraDoHorario].filter((x): x is string => !!x) : []
@@ -1029,7 +1050,7 @@ export function AppointmentModal({
             />
           )}
 
-          {state?.error && !recusaDeOutroHorario && (
+          {state?.error && !recusaDeOutroHorario && !recusaDaSalaJaDita && (
             <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 6, color: 'var(--warning)', background: 'var(--warning-soft)', borderRadius: 'var(--radius-field-token)', padding: '8px 12px', fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-semibold)' }}>
               <span>{recusadoPorChoque ? `Não foi agendado: ${conflitoDoAviso}` : state.error}</span>
               {/* D5 da 32ª (AG-07): recusado o choque, o próximo livre continua à mão. */}

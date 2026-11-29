@@ -207,7 +207,7 @@ test('A14 da 43ª: no "Reativar clientes", a cliente de antes sem visita diz "Cl
 // SÓ com a "Última visita" (sem "Cliente desde") é cliente de antes — entra no
 // "Reativar clientes" e no público "sem retorno". O "é cliente antes do corte"
 // lia só o cadastro (hoje), e as duas listas a deixavam de fora. Fica por
-// último: ela é nova pelo cadastro, e os números acima não a contam.
+// último: ela é cadastrada hoje, e os números acima não a contam.
 test('D7: a ficha só com a "Última visita" de antes entra no Reativar e no público "sem retorno"', async () => {
   const { data: bruna, error } = await db().from('clients').insert({
     tenant_id: rede.tenantId, branch_id: rede.branchId, name: nome('Bruna'), phone: fone(7),
@@ -231,6 +231,27 @@ test('D7: a ficha só com a "Última visita" de antes entra no Reativar e no pú
   expect(e2).toBeNull()
   const ids = ((publico ?? []) as { id: string }[]).map(c => c.id)
   expect(ids).toContain(bruna!.id)
+})
+
+// A ficha só com a "Última visita" de antes (a Bruna, do caso acima) é cliente
+// de antes também nos "Novos clientes" (o Heitor, 28/11: "Cliente de antes: o
+// painel também não a conta como nova (a lista já faz assim)"). O painel
+// contava a Bruna pelo cadastro de hoje, e a lista não a marcava "Novo".
+test('a ficha só com a "Última visita" de antes não conta em "Novos clientes", como na lista', async () => {
+  expect((await ficha('Bruna'))?.ultima_visita_antes).toBe(iso(120))
+  const agora = new Date().toISOString()
+  const inicioDoMes = new Date(`${iso(0).slice(0, 8)}01T00:00:00-03:00`).toISOString()
+  // Só a Lara (cadastrada este mês, sem nada de antes) é nova.
+  const { data: nucleo, error } = await db().rpc('metrics_core', { p_tenant: rede.tenantId, p_branch_ids: null, p_from: inicioDoMes, p_to: agora })
+  expect(error).toBeNull()
+  expect(Number((nucleo as { new_clients: number }[])[0]!.new_clients), 'o painel').toBe(1)
+  const { data: serie, error: e1 } = await db().rpc('metrics_new_clients_series', { p_tenant: rede.tenantId, p_branch_ids: null, p_from: inicioDoMes, p_to: agora, p_granularity: 'month' })
+  expect(e1).toBeNull()
+  expect((serie as { count: number }[]).reduce((t, x) => t + Number(x.count), 0), 'o gráfico').toBe(1)
+  // A rede de uma unidade só: a coluna "Novos" da unidade existe e diz o mesmo.
+  const { data: porUnidade, error: e2 } = await db().rpc('metrics_by_branch', { p_tenant: rede.tenantId, p_from: inicioDoMes, p_to: agora })
+  expect(e2).toBeNull()
+  expect(Number((porUnidade as { branch_id: string; new_clients: number }[]).find(r => r.branch_id === rede.branchId)?.new_clients), 'por unidade').toBe(1)
 })
 
 // D6 da 43ª (IM-09, IM-23): o "Responsável legal não gravado" da adulta só

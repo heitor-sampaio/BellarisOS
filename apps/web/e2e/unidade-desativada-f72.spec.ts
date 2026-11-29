@@ -200,6 +200,65 @@ test('o app da cliente diz no cartão que a unidade do agendamento foi desativad
   })
 })
 
+// UN-10/UN-11: "só desta unidade" é quem tem só ela (o Heitor, 28/11, à R51:
+// "Só quem tem só ela vai junto; quem tem outra fica, e a próxima vira a
+// principal (a proposta)"). Na 44ª, a de Xaxim (a principal) e de Concórdia foi
+// listada como "só de Xaxim", e o botão a levou a Xanxerê — onde não estava.
+test('desativar a unidade: quem tem outra fica onde está, e a outra vira a principal; só quem tem só ela muda de unidade', async ({ browser }) => {
+  test.setTimeout(150_000)
+  const b = db()
+  const { data: novas, error } = await b.from('branches').insert([
+    { tenant_id: rede!.tenantId, name: `${PREFIXO} Xaxim ${marca}`, slug: `e2e-f72-xx-${marca}` },
+    { tenant_id: rede!.tenantId, name: `${PREFIXO} Xanxere ${marca}`, slug: `e2e-f72-xe-${marca}` },
+  ]).select('id, slug')
+  expect(error).toBeNull()
+  const xaxim = novas!.find(n => n.slug === `e2e-f72-xx-${marca}`)!.id
+  const xanxere = novas!.find(n => n.slug === `e2e-f72-xe-${marca}`)!.id
+  const concordia = rede!.branchId
+  const celoi = await criarMembro(`f72ce${marca}`, {
+    tenant: rede!.tenantId, branchId: xaxim, outrasUnidades: [concordia], rotulo: 'Celoi duas', permissoes: [],
+    atendeEm: [xaxim, concordia],
+  })
+  const soXaxim = await criarMembro(`f72sx${marca}`, { tenant: rede!.tenantId, branchId: xaxim, rotulo: 'Só Xaxim', permissoes: [] })
+  const unidades = async (id: string) => (await b.from('users').select('branch_id, outras_unidades, atende_em, auth_id').eq('id', id)
+    .single<{ branch_id: string; outras_unidades: string[]; atende_em: string[]; auth_id: string }>()).data!
+  try {
+    await como(browser, dona!.estado, async p => {
+      // A janela conta só quem tem só ela.
+      await p.goto('/admin/settings?tab=unidades')
+      await p.locator(`[data-unidade-card="${xaxim}"]`).getByRole('button', { name: 'Desativar' }).click()
+      const janela = p.locator('[data-desativar-unidade]')
+      await expect(janela).toContainText('1 pessoa da equipe só nela', { timeout: 20_000 })
+      await expect(janela).toContainText('Só Xaxim')
+      await expect(janela).not.toContainText('Celoi duas')
+      await janela.getByRole('button', { name: 'Voltar' }).click()
+
+      // "Mudar a equipe de unidade" leva só quem tem só ela.
+      const r = await chamarAcao(p, 'actions/branches.ts', 'moverEquipeDaUnidade', '/admin/settings?tab=unidades', [xaxim, xanxere])
+      expect(r.texto).toContain('"movidos":1')
+    })
+    expect((await unidades(soXaxim.userId)).branch_id, 'quem só tinha Xaxim passou para Xanxerê').toBe(xanxere)
+    const antes = await unidades(celoi.userId)
+    expect(antes.branch_id, 'a de duas unidades não foi a Xanxerê').toBe(xaxim)
+    expect(antes.outras_unidades).toEqual([concordia])
+
+    // Desativada Xaxim, a outra dela vira a principal; Xaxim continua dela.
+    await como(browser, dona!.estado, async p => {
+      const r = await chamarAcao(p, 'actions/branches.ts', 'toggleBranchStatus', '/admin/settings?tab=unidades', [xaxim, false])
+      expect(r.status, r.texto.slice(0, 300)).toBe(200)
+    })
+    const depois = await unidades(celoi.userId)
+    expect(depois.branch_id, 'Concórdia virou a principal').toBe(concordia)
+    expect(depois.outras_unidades, 'Xaxim continua entre as dela').toEqual([xaxim])
+    expect([...depois.atende_em].sort(), 'o "Atende" ficou nas unidades dela').toEqual([xaxim, concordia].sort())
+    const { data: login } = await b.auth.admin.getUserById(depois.auth_id)
+    expect(login.user?.app_metadata?.branch_id, 'a claim segue a principal').toBe(concordia)
+  } finally {
+    await celoi.limpar(); await soXaxim.limpar()
+    await b.from('branches').delete().in('id', [xaxim, xanxere])
+  }
+})
+
 test('UN-13: o endereço da desativada não é 404 — quem tem outra vai a ela com o aviso; quem só tinha ela lê o fato e sai', async ({ browser }) => {
   test.setTimeout(150_000)
   await desativar()

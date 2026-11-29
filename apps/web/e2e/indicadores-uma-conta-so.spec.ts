@@ -267,9 +267,11 @@ test.describe('Ticket médio = média de quanto cada CLIENTE gasta (pago ÷ clie
       // A coluna da tabela é por execução, e diz isso.
       await expect(p.getByRole('columnheader', { name: 'Média por execução' })).toBeVisible()
       // A linha da limpeza: R$ 180 por execução e 100% da receita (a avaliação
-      // de R$ 0, R$ 0 e 0%). A conta mora em lib/metrics desde a frente F.
+      // de R$ 0, R$ 0 e 0%). A conta mora em lib/metrics desde a frente F. O
+      // percentual com vírgula (o Heitor, 28/11: "Com vírgula, e o teste
+      // confere "100,0%" (a proposta)").
       const limpeza = p.locator('tr').filter({ hasText: `Limpeza ${marca}` })
-      await expect(limpeza).toContainText(/R\$\s*180,00[\s\S]*R\$\s*180,00[\s\S]*100\.0%/)
+      await expect(limpeza).toContainText(/R\$\s*180,00[\s\S]*R\$\s*180,00[\s\S]*100,0%/)
     })
   })
 })

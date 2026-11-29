@@ -12,7 +12,7 @@ import { CampoIndicadaPor } from '@/components/shared/campo-indicada-por'
 import { CamposDeEndereco, ENDERECO_VAZIO, type EnderecoNaTela } from '@/components/shared/campos-de-endereco'
 import { useTagsDaRede } from '@/components/shared/use-tags-da-rede'
 import { Dica } from '@/components/shared/dica'
-import { avisoDoAcessoCriado, avisoDaFichaDaRede, oQueFaltaResponder, POR_QUE_JA_EXISTE, perguntaJuntoDoDocumento, textoDoSimDaPessoa } from '@/lib/clients/textos-do-cadastro'
+import { avisoDoAcessoCriado, avisoDaFichaDaRede, ondeEstaAPerguntaDaFicha, oQueFaltaResponder, POR_QUE_JA_EXISTE, perguntaJuntoDoDocumento, textoDoSimDaPessoa } from '@/lib/clients/textos-do-cadastro'
 import { alternarTag, opcoesDeTag, temTag } from '@/lib/tags/escolha'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
 import { linhasDoComoFica, type OQueFoiDigitado } from '@/lib/clients/como-fica-ao-unificar'
@@ -465,11 +465,13 @@ export function ClientForm({ branchId, slug, branches, prefill, leadId, conversa
           borderRadius: 'var(--radius-field-token)', padding: '8px 12px',
           fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-semibold)',
         }}>
-          {oQueFaltaResponder({
-            tipo: pergunta.tipo, nome: pergunta.nome, ehLead: pergunta.tipo === 'lead' ? pergunta.ehLead : undefined,
-            // D5 da 14ª: o rodapé repete a pergunta da tela, com os botões que ela tem.
-            ...(pergunta.tipo === 'jaExiste' ? { motivo: pergunta.motivo, podeCadastrarMesmoAssim: pergunta.podeCadastrarMesmoAssim } : {}),
-          })}
+          {/* A11 da 45ª: a ficha que já existe se pergunta UMA vez (a caixa, com
+              os dois botões); o rodapé só aponta onde ela está. */}
+          {pergunta.tipo === 'jaExiste'
+            ? ondeEstaAPerguntaDaFicha(pergunta.nome, pergunta.motivo)
+            : oQueFaltaResponder({
+              tipo: pergunta.tipo, nome: pergunta.nome, ehLead: pergunta.tipo === 'lead' ? pergunta.ehLead : undefined,
+            })}
         </p>
       )}
 
@@ -569,7 +571,7 @@ function PerguntaDoTelefone({ pergunta, pending, responder, reativar, atualizar,
       <div role="alert" data-ja-existe style={caixaDaPergunta}>
         <span>
           Já existe a ficha de <b style={destaque}>{pergunta.nome}</b> {POR_QUE[pergunta.motivo]}.
-          {pergunta.podeCadastrarMesmoAssim ? ' Se é outra pessoa (mãe e filha dividem o telefone), cadastre mesmo assim.' : ' O CPF é único na rede.'}
+          {pergunta.podeCadastrarMesmoAssim ? null : ' O CPF é único na rede.'}
         </span>
         <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           {pergunta.podeCadastrarMesmoAssim && (

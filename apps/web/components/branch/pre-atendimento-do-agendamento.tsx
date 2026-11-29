@@ -49,6 +49,18 @@ export function PreAtendimentoDoAgendamento({ appointmentId, slug, podeMandar }:
 
   if (!situacao?.estado) return null
   const naoEnviada = situacao.estado === 'NAO_ENVIADA'
+  // A5 da 45ª (FI-07, princípio 7): a ficha da cliente com obrigatória em
+  // branco barra o "Finalizar" — o cartão diz antes, também a quem não manda a
+  // ficha (só o selo; o envio é da Agenda em Gerenciar).
+  if (naoEnviada && !podeMandar && situacao.fichaDeSaudePendente) {
+    return (
+      <div data-ficha-de-saude-pendente-no-cartao className="pre-atendimento-agendamento">
+        <span className="chip chip-warning">
+          <ClipboardList size={12} aria-hidden="true" /> Ficha de saúde pendente
+        </span>
+      </div>
+    )
+  }
   if (naoEnviada && !podeMandar) return null
 
   const respondida = situacao.estado === 'RESPONDIDO'
@@ -125,7 +137,7 @@ export function PreAtendimentoDoAgendamento({ appointmentId, slug, podeMandar }:
     <div data-pre-atendimento-do-agendamento className="pre-atendimento-agendamento">
       <div className="pre-atendimento-agendamento-topo">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {respondida && !link && !enviado ? seloDaRespondida : naoEnviada && !link && !enviado ? (
+          {respondida && !link && !enviado ? seloDaRespondida : naoEnviada && !link && !enviado && !situacao.fichaDeSaudePendente ? (
             <span className="chip chip-muted">
               <ClipboardList size={12} aria-hidden="true" /> Ficha de saúde
             </span>

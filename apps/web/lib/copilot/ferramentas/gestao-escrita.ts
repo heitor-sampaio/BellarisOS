@@ -680,7 +680,8 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
     const r = await criarOportunidadeCore(c.admin, c.ctx, {
       nome: p.nome, telefone: p.telefone, email: p.email, origem: p.origem, observacoes: p.observacoes,
       procedureIds: p.procedureIds, funnelId: p.funnelId, valor: p.valor ?? null,
-    }, mesma ? { clientId: mesma } : p.clientId ? { clientId: p.clientId } : {})
+    // "Não, é outra pessoa" nasce sem ficha, de uma pessoa nova (OP-06; D1 da 45ª).
+    }, mesma ? { clientId: mesma } : p.clientId ? { clientId: p.clientId } : escolha === 'outra' && (p.fichas ?? []).length ? { pessoaNova: true } : {})
     if ('error' in r) return { erro: r.error }
     revalidar('oportunidades')
     // Como a tela (createLead): nasce de quem criou, e o responsável escolhido

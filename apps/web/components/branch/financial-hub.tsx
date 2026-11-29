@@ -34,6 +34,7 @@ import { linkDaAba, ROTULO_DO_A_RECEBER_DA_CLIENTE, ROTULO_DO_A_PAGAR, type AbaD
 import { DespesasDoCaixa } from '@/components/shared/despesas-do-caixa'
 import { FiltroDeTags } from '@/components/shared/filtro-de-tags'
 import { tagsParaAUrl } from '@/lib/tags/filtro-na-url'
+import type { ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
 
 // --- Types --------------------------------------------------------
 
@@ -82,7 +83,9 @@ interface Props {
   /** A17 da 30ª: a parte do em aberto sem cliente (a sublocação), que a nota diz. */
   aReceberSemCliente?: number
   /** "Reforça", item 4: os atendimentos concluídos sem pagamento, separados dos lançamentos. */
-  concluidosSemPagamento?: { n: number; valor: number }
+  concluidosSemPagamento?: ConcluidosSemPagamento
+  /** A10 da 45ª: o PDV da unidade, a quem recebe — o "Concluídos sem pagamento" leva à comanda. */
+  pdvDosConcluidos?: string | null
   /** F2c: o cartão em N vezes que a operadora ainda deposita (não é dívida da cliente). */
   aReceberDaOperadora: AReceberDaOperadora
   /** As parcelas da operadora com vencimento no período. */
@@ -329,7 +332,7 @@ function CommissionsCard({ entries }: { entries: CommissionEntry[] }) {
 // --- Main Hub -----------------------------------------------------
 
 export function FinancialHub({
-  totais, totaisAnteriores, ticketMedio, estoqueNoResultado, estoqueNoResultadoAnterior, aReceberEmAberto, aReceberSemCliente, concluidosSemPagamento, aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, composicao,
+  totais, totaisAnteriores, ticketMedio, estoqueNoResultado, estoqueNoResultadoAnterior, aReceberEmAberto, aReceberSemCliente, concluidosSemPagamento, pdvDosConcluidos = null, aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, composicao,
   branchId, branchName, slug,
   period, periodLabel, periodStart,
   customFrom, customTo,
@@ -402,7 +405,7 @@ export function FinancialHub({
     <KpiCardFull
       chave="a-receber"
       // A17 da 23ª: o número grande é o em aberto; o que vence no período vai na nota (sem comparação: é um saldo).
-      nota={<NotaDoVencimento noTopoOEmAberto valor={pendingIncome} proximo={emAberto.proximoAReceber} emAbertoTotal={aReceberEmAberto} semCliente={aReceberSemCliente} concluidosSemPagamento={concluidosSemPagamento}
+      nota={<NotaDoVencimento noTopoOEmAberto valor={pendingIncome} proximo={emAberto.proximoAReceber} emAbertoTotal={aReceberEmAberto} semCliente={aReceberSemCliente} concluidosSemPagamento={concluidosSemPagamento} pdvDosConcluidos={pdvDosConcluidos}
         hrefDaBaixa={naAba ? undefined : daAba('a-receber')} podeDarBaixa={canPay}
         vencidas={vencidas} hrefDasVencidas={naAba && soAsVencidas ? undefined : daAba('a-receber', { aberto: 'vencidas' })} />}
       dica={<DicaDoVencimento noTopoOEmAberto valor={pendingIncome} emAbertoTotal={aReceberEmAberto} concluidos={(concluidosSemPagamento?.n ?? 0) > 0} semCliente={(aReceberSemCliente ?? 0) > 0} />}

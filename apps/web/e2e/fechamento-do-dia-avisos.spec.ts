@@ -148,4 +148,27 @@ test.describe.serial('os avisos do fechamento do dia', () => {
       await expect(p.locator('[data-aviso="movimento-depois"]')).toContainText(/\(entrou R\$\s235,00 e saiu R\$\s405,00\): confira e feche de novo/)
     })
   })
+
+  test('o aviso e o "Concluídos sem pagamento" dizem quem deve e quanto, e levam à comanda', async ({ browser }) => {
+    // Princípio 7 (decisão do Claude, 28/11): "Há 1 comanda aberta" e "Concluídos sem pagamento" sem
+    // nome nem caminho — a dona travou no A receber com R$ 130 devendo (o A receber não conta a comanda, AT-11).
+    const { data: c } = await db().from('clients').select('name').eq('id', cliente).single<{ name: string }>()
+    const { data: comanda } = await db().from('comandas').select('id').eq('appointment_id', atendimento)
+      .is('cancelada_em', null).single<{ id: string }>()
+    await como(recepcao!, browser, async p => {
+      await p.goto(`/${slug}/pdv?fechar=1`)
+      const aviso = p.locator('[data-aviso="comandas-abertas"]')
+      await expect(aviso).toContainText(`Há 1 comanda aberta: ${c!.name}, R$`)
+      await expect(aviso).toContainText(/R\$\s180,00\./)
+      await expect(aviso.locator('a')).toHaveAttribute('href', new RegExp(`ver=ABERTAS.*comanda=${comanda!.id}`))
+    })
+    // Quem tem o Financeiro em Ver e não recebe: o nome, sem o link para o PDV.
+    await como(financeiro!, browser, async p => {
+      await p.goto(`/${slug}/financeiro?aba=a-receber`)
+      const linha = p.locator('[data-concluidos-sem-pagamento]').first()
+      await expect(linha).toContainText(/Concluídos sem pagamento:\s*R\$\s*180,00 \(1 atendimento\)/)
+      await expect(linha.locator('[data-quem-deve]')).toHaveText(c!.name)
+      await expect(linha.locator('a')).toHaveCount(0)
+    })
+  })
 })
