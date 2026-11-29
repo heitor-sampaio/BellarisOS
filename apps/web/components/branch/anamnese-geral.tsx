@@ -72,7 +72,13 @@ export const AnamneseGeralCartao = forwardRef<AnamneseGeralCartaoHandle, {
   rascunho?:  Record<string, unknown> | null
   /** Cada resposta mudada (o rascunho e o "Finalizar"); `null` depois de salvar. */
   onMudou?:   (respostas: Record<string, unknown> | null) => void
-}>(function AnamneseGeralCartao({ anamnese, fichaAtual, clientId, canEdit, embedded = false, rascunho = null, onMudou }, ref) {
+  /**
+   * A5 da 47ª (FI-08; decisão do Claude, 29/11): no registro de um atendimento
+   * encerrado, sem o "Falta responder" — a pendência é de hoje, e fica no
+   * atendimento em aberto e no bloco atual da ficha de saúde.
+   */
+  semPendencia?: boolean
+}>(function AnamneseGeralCartao({ anamnese, fichaAtual, clientId, canEdit, embedded = false, rascunho = null, onMudou, semPendencia = false }, ref) {
   const router = useRouter()
   // Sem anamnese ainda (ou vazia), a ficha já abre para responder (quem pode editar).
   const respondida = anamneseRespondida(anamnese)
@@ -126,7 +132,7 @@ export const AnamneseGeralCartao = forwardRef<AnamneseGeralCartaoHandle, {
   // resposta não aparece nas respostas lidas (são as perguntas de quando foi
   // respondida) — o selo a diz, pela conta do Finalizar.
   const pendentes = obrigatoriasNovasQueFaltam(fichaAtual.rows, anamnese)
-  const pendencia = !editando && pendentes.length > 0 && (
+  const pendencia = !semPendencia && !editando && pendentes.length > 0 && (
     <span data-ficha-de-saude-pendente className="anamnese-geral-selo anamnese-geral-selo-vazia">{textoDaPendenciaDaFicha(pendentes)}</span>
   )
 

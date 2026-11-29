@@ -157,7 +157,11 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   // expediente, choque e a cliente arquivada. Só aviso — o servidor decide.
   // Guardados com o horário a que respondem (D9 da 8ª): o aviso de um horário
   // não vale para o seguinte, e o Confirmar espera o do horário escolhido.
-  const [avisosLidos, setAvisosLidos] = useState<{ de: string; itens: string[]; conflito?: string | null; bloqueio?: string | null; passou?: boolean; sala?: string | null }>({ de: '', itens: [] })
+  const [avisosLidos, setAvisosLidos] = useState<{
+    de: string; itens: string[]; conflito?: string | null; bloqueio?: string | null; passou?: boolean; sala?: string | null
+    /** D2 da 47ª (AG-43): a sala do agendamento não serve mais ao procedimento — as que servem, livres no horário novo. */
+    salaQueNaoServe?: { nome: string; salas: { id: string; name: string }[]; sugerida: string | null } | null
+  }>({ de: '', itens: [] })
   const avisosRemarcar = avisosLidos.de === novoDT ? avisosLidos.itens : []
   // A21 da 8ª simulação: o choque não é encaixe — o servidor recusa. O aviso
   // diz "Não vai ser remarcado"; recusado, fica UMA mensagem (eram as duas).
@@ -169,8 +173,15 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   // R06 e R07: o motivo do Confirmar desligado, ao lado dele.
   // A1 da 45ª (AG-11: o aviso de sala está na tela antes de gravar): a sala do
   // agendamento ocupada no horário novo — "Não vai ser remarcado", como o choque,
-  // e o Confirmar desliga. O remarcar não troca a sala (decisão do Claude, 28/11).
+  // e o Confirmar desliga. O remarcar não troca a sala (decisão do Claude, 28/11) —
+  // a não ser a que não serve mais ao procedimento (D2 da 47ª, AG-43): aí a janela
+  // oferece as que servem, livres no horário novo, ou sem sala (decisão do Claude, 29/11).
   const salaRemarcar = avisosLidos.de === novoDT ? (avisosLidos.sala ?? null) : null
+  const salaQueNaoServe = avisosLidos.de === novoDT ? (avisosLidos.salaQueNaoServe ?? null) : null
+  const [salaEscolhida, setSalaEscolhida] = useState<string | null>(null)
+  const salaDoRemarcar = salaQueNaoServe
+    ? (salaEscolhida !== null && (salaEscolhida === '' || salaQueNaoServe.salas.some(x => x.id === salaEscolhida)) ? salaEscolhida : (salaQueNaoServe.sugerida ?? ''))
+    : ''
   const motivoDoConfirmar = motivoDoConfirmarDesligado({ choque: !!conflitoRemarcar, passou: avisosLidos.de === novoDT && !!avisosLidos.passou, bloqueio: !!bloqueioRemarcar })
     ?? motivoDoConfirmarDesligado({ salaDoAgendamento: !!salaRemarcar })
   const conferindoRemarcar = remarcando && !!novoDT && novoDT !== inicioLocal && avisosLidos.de !== novoDT
@@ -187,6 +198,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
             de: novoDT, itens: [r.clienteArquivada, novo ? r.foraDoHorario : null].filter((x): x is string => !!x),
             conflito: novo ? r.conflito : null, bloqueio: novo ? (r.bloqueio ?? null) : null, passou: novo && !!r.passou,
             sala: novo ? (r.salaOcupada ?? null) : null,
+            salaQueNaoServe: novo && r.salaQueNaoServe ? { nome: r.salaQueNaoServe, salas: r.salasQueServem ?? [], sugerida: r.salaSugerida ?? null } : null,
           })
         })
         // Sem a conferência, nenhum aviso (o servidor ainda decide) — e o Confirmar não espera para sempre.
@@ -492,6 +504,22 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                   onChange={e => setNovoDT(e.target.value)}
                   style={{ background: 'var(--surface)' }}
                 />
+                {/* D2 da 47ª (AG-43): a sala do agendamento não serve mais ao procedimento — as que servem,
+                    livres no horário novo (R13/R14), ou sem sala (H1). As opções vêm dos dados: select (design.md). */}
+                {salaQueNaoServe && (
+                  <div data-sala-que-nao-serve style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <p style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 600 }}>
+                      <AlertTriangle size={13} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} /> {salaQueNaoServe.nome} não é usada para este procedimento.
+                    </p>
+                    <label className="field-label" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      Sala
+                      <select name="room_id" className="filtro-select" value={salaDoRemarcar} onChange={e => setSalaEscolhida(e.target.value)}>
+                        <option value="">Sem sala definida</option>
+                        {salaQueNaoServe.salas.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                )}
                 {(avisosRemarcar.length > 0 || (conflitoRemarcar && !recusadoPorChoque) || bloqueioRemarcar || salaRemarcar) && (
                   <div data-aviso-do-remarcar role="status" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {conflitoRemarcar && !recusadoPorChoque && (

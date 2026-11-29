@@ -57,6 +57,20 @@ export function usadasAntesDoSistema(n: number): string {
   return `${n} ${n === 1 ? 'usada' : 'usadas'} antes do sistema`
 }
 
+/**
+ * O cartão do pacote de antes na ficha, com UM número (A2 da 47ª, princípio 7;
+ * decisão do Claude, 29/11): "5 de 8 restantes" — e, embaixo, só o que ele não
+ * diz: as usadas antes do sistema e as agendadas. Eram "3 / 8 sessões", "5 de 8
+ * restantes" e "5 sessões restantes" no mesmo cartão.
+ */
+export function contagemDoPacoteDeFora(p: { total: number; usadas: number; usadasAntes: number; agendadas: number }): { restantes: string; detalhe: string | null } {
+  const partes = [
+    p.usadasAntes > 0 ? usadasAntesDoSistema(p.usadasAntes) : null,
+    p.agendadas > 0 ? `${p.agendadas} ${p.agendadas === 1 ? 'agendada' : 'agendadas'}` : null,
+  ].filter((x): x is string => !!x)
+  return { restantes: `${Math.max(0, p.total - p.usadas)} de ${p.total} restantes`, detalhe: partes.length ? partes.join(' · ') : null }
+}
+
 /** Os campos do pacote trazido para o cartão da ficha (as duas fichas, a da rede e a da unidade). */
 export function camposDoPacoteDeFora(p: { de_fora?: boolean | null; usadas_antes?: number | null; valor_referencia?: number | string | null }): {
   deFora?: boolean; usadasAntes?: number; semValorDeReferencia?: boolean

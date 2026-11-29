@@ -33,7 +33,13 @@
   é provada pelo documento): `login_de_cliente_para_ligar_doc` (migration
   `20261105002901`; a de antes, só CPF, ficou sem chamador); outro documento
   com o mesmo e-mail é recusado ("Este e-mail já tem uma conta no BellarisOS
-  com outro documento."). A tela de login diz "a senha é o seu CPF (só os
+  com outro documento."). **O e-mail que já é o login de outra ficha DESTA
+  rede** é recusado (um login, uma ficha por rede — CLAUDE.md §5), e a frase
+  diz de quem: "Este e-mail já é o login de Hermínia Sarti. Use outro
+  e-mail."; com o mesmo documento é a mesma pessoa: "Esta pessoa já tem acesso
+  ao app pela ficha de X (o mesmo CPF)." (A1 da 47ª, decisão do Claude, 29/11;
+  `recusaDoLoginDestaRede`, `lib/clients/acesso.ts`; prova
+  `tests/acesso-da-cliente-email-de-outra-ficha.test.ts`). A tela de login diz "a senha é o seu CPF (só os
   números) ou, sem CPF, o número do seu passaporte ou RNE". O perfil do
   app mostra o documento da ficha (A36 da 26ª, princípio 3: dizia "CPF —"
   a quem entrou com o passaporte): "Passaporte 19FR54321", "RNE …" ou o
@@ -2057,6 +2063,14 @@ o contato junto.
   não é o da tela, dizem qual ("15:00 (horário de Fernando de Noronha)" —
   `quandoNaFicha`/`diaNaFicha`, `lib/clientes/hora-na-ficha.ts`; a página
   manda o `fuso` de cada agendamento).
+  **A linha do tempo também** (D4 da 47ª, decisão do Claude, 29/11, pela
+  FU-02): o evento de um agendamento (aba Histórico) sai no fuso da unidade
+  dele (`comOFusoDoAgendamento`, `lib/clients/historico-do-agendamento.ts`,
+  nas duas fichas), e o pagamento, no da unidade do lançamento
+  (`ProfileTransaction.fuso`, de `financeiroDaFicha`); o lançamento sem
+  unidade e o resto (plano, pacote), no da tela. Prova:
+  `tests/ficha-linha-do-tempo-no-relogio-da-unidade.test.ts`,
+  `tests/ficha-linha-do-tempo-pagamento-no-relogio-da-unidade.test.ts`.
 
 ## Correções de 25/11 no card e nos funis (decisões do Claude)
 

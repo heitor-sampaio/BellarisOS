@@ -372,8 +372,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:595-600`; `docs/revisao.md:271-272`
 - Antes: KB-22
 
-**PA-12.** O tratamento comprado (pacote, plano fechado e pré-pago) é da rede: qualquer unidade da rede vê e agenda as sessões, não importa em que unidade foi vendido, e o agendamento fica numa unidade ao alcance de quem agenda. O dinheiro é do caixa da unidade da venda: cancelar, estornar e fechar pedem a unidade da venda ao alcance de quem faz.
-- Fonte: o Heitor, 2026-11-01 (H5): "A cliente é da clínica, pode agendar em qualquer unidade da clínica"
+**PA-12.** O tratamento comprado (pacote, plano fechado e pré-pago) é da rede: qualquer unidade da rede vê e agenda as sessões, não importa em que unidade foi vendido, e o agendamento fica numa unidade ao alcance de quem agenda. O dinheiro é do caixa da unidade da venda: cancelar, estornar e fechar pedem a unidade da venda ao alcance de quem faz. Feita em outra unidade com preço próprio, a sessão vale o preço da venda (o pacote pelo rateio da venda, o plano pelo preço dele no plano), e o crédito interno vale o saldo; o preço próprio da unidade vale para o avulso e para o "Mudar de unidade" (AG-40 do Atendimento).
+- Fonte: o Heitor, 2026-11-01 (H5): "A cliente é da clínica, pode agendar em qualquer unidade da clínica"; o preço da sessão em outra unidade: decisão do Claude, 29/11 (47ª simulação, Time C, C04), pela CB-06 e pela CB-07 do catálogo das Comissões e pela AG-40
 - Onde: `docs/regras/vendas-financeiro.md:604-620`, `:3184`
 - Antes: KB-24, KF-55, KB-25
 

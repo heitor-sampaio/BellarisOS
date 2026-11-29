@@ -439,7 +439,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:839`, `:850`, `:877`, `:1236-1246`
 - Antes: KC-37, KC-39, KC-43; antes de 26/11: a prévia mostrava só as três primeiras linhas, sem o destino
 
-**IM-13.** Quando a ficha sem CPF seria completada pelo telefone, a prévia mostra "Completar a ficha de X": marcada se o nome da linha casa com o da ficha, desmarcada se não casa. Desmarcada, a linha vira ficha nova; marcada, completa a ficha. Pelo mesmo CPF, a linha sempre junta.
+**IM-13.** Quando a ficha sem CPF seria completada pelo telefone, a prévia mostra "Completar a ficha de X": marcada se o nome da linha casa com o da ficha, desmarcada se não casa. Desmarcada, a linha vira ficha nova; marcada, completa a ficha. Pelo mesmo CPF de uma ficha que já existe na rede, a linha sempre a completa; duas linhas da planilha com o mesmo CPF são "Repetida na planilha" (IM-09).
 - Fonte: o Heitor, 25/11: "Vem desmarcada, a não ser que o nome case"
 - Onde: `docs/regras/crm-inbox.md:844-849`
 - Antes: KC-38

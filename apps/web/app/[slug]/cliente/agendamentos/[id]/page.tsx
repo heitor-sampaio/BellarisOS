@@ -174,6 +174,7 @@ export default async function AgendamentoDaClientePage({ params, searchParams }:
           prazoHoras={prazoHoras}
           telefone={formatarTelefone(telefone)}
           profissional={a.profissional?.name ?? null}
+          procedimento={a.procedures?.name ?? null}
           semPreferenciaInicial={a.sem_preferencia}
           ofereceSemPreferencia={ofereceSemPreferencia}
           unidade={a.branch_id}

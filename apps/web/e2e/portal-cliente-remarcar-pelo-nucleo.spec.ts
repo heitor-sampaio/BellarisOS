@@ -178,3 +178,97 @@ test('C8: o remarcar do app passa pelo núcleo — a ficha arquivada não remarc
     await db().from('clients').update({ is_active: true }).eq('id', cliente!.clientId)
   }
 })
+
+// D12 da 47ª (AG-50: noutra unidade, "o mesmo profissional só fica se atende lá"; AG-52: a cliente escolhe entre
+// quem realiza na unidade): a Ana atende nas duas unidades e é a única que realiza no Centro; no Batel, a Carla
+// também realiza. O remarcar para o Batel oferecia só a Carla e "Quem estiver livre" — a Ana, a atual, sumia.
+test('D12: o remarcar do app para outra unidade oferece a profissional atual, que realiza lá também', async ({ browser }) => {
+  const carla = await criarMembro(`c${marca}`, { tenant: rede!.tenantId, branchId: unidadeB, rotulo: 'Carla', permissoes: [{ modulo: 'agenda', nivel: 'VIEW' }] })
+  const nomeDaCarla = `${PREFIXO} Carla ${marca}`
+  expect((await db().from('users').update({ name: nomeDaCarla, atende_em: [unidadeB] }).eq('id', carla.userId)).error).toBeNull()
+  // Um procedimento só deste caso: quem o realiza é a Ana e a Carla (a Bia, do Centro, não).
+  const proc = (await db().from('procedures').insert({
+    tenant_id: rede!.tenantId, name: `${PREFIXO} Drenagem ${marca}`, category: 'e2e', duration_min: 30, price: 100, visible_on_client_app: true,
+  }).select('id').single<{ id: string }>()).data!.id
+  expect((await db().from('procedure_professionals').insert([
+    { tenant_id: rede!.tenantId, procedure_id: proc, user_id: rede!.professionalId }, { tenant_id: rede!.tenantId, procedure_id: proc, user_id: carla.userId },
+  ])).error).toBeNull()
+  let id = ''
+  try {
+    await como(browser, cliente!, async p => {
+      await p.goto(`/${slug}/cliente/agendamentos/novo`)
+      const r = await chamarAcao(p, 'actions/appointments.ts', 'createClientAppointment', `/${slug}/cliente/agendamentos/novo`, [{
+        branchId: rede!.branchId, procedureId: proc, professionalId: rede!.professionalId, scheduledAt: em(dia(7), '10:00'), slug,
+      }])
+      id = (devolvido(r.texto) as { id?: string } | undefined)?.id ?? ''
+      expect(id, r.texto.slice(0, 300)).toBeTruthy()
+
+      await p.goto(`/${slug}/cliente/agendamentos/${id}`)
+      await p.getByRole('button', { name: 'Remarcar', exact: true }).click()
+      await p.getByLabel('Em qual unidade?').selectOption({ label: `${PREFIXO} Batel ${marca}` })
+      const comQuem = p.getByRole('group', { name: 'Com quem?' })
+      await expect(comQuem.getByRole('button', { name: `Só com ${nomeDaAna}` }), 'a atual, que realiza no Batel').toBeVisible()
+      await expect(comQuem.getByRole('button', { name: 'Sem preferência' })).toBeVisible()
+      await expect(p.locator('[data-com-quem] option'), 'e a outra que realiza lá').toContainText([nomeDaCarla])
+      await comQuem.getByRole('button', { name: `Só com ${nomeDaAna}` }).click()
+      await p.getByLabel('Novo dia').fill(dia(7))
+      await p.getByRole('button', { name: '15:00', exact: true }).click()
+      await p.getByRole('button', { name: 'Confirmar novo horário' }).click()
+      await expect(p.getByText(/Agendamento remarcado/)).toBeVisible()
+    })
+    const depois = await linha(id)
+    expect(depois.branch_id, 'no Batel').toBe(unidadeB)
+    expect(depois.professional_id, 'com a Ana, a mesma').toBe(rede!.professionalId)
+  } finally {
+    if (id) {
+      await db().from('domain_events').delete().eq('entidade_id', id)
+      await db().from('appointment_history').delete().eq('appointment_id', id)
+      await db().from('appointments').delete().eq('id', id)
+    }
+    await db().from('procedure_professionals').delete().eq('procedure_id', proc)
+    await db().from('procedures').delete().eq('id', proc)
+    await carla.limpar()
+  }
+})
+
+// Arremate do D12 da 47ª (princípio 7: a mensagem certa): a Ana ATENDE no Batel, mas deixou de realizar o
+// procedimento depois de marcado. O aviso dizia "Ana não atende em Batel"; diz que ela não o realiza lá.
+test('D12: noutra unidade em que a atual atende e não realiza o procedimento, o aviso diz isso', async ({ browser }) => {
+  const carla = await criarMembro(`p${marca}`, { tenant: rede!.tenantId, branchId: unidadeB, rotulo: 'Carla do Peeling', permissoes: [{ modulo: 'agenda', nivel: 'VIEW' }] })
+  expect((await db().from('users').update({ name: `${PREFIXO} Carla ${marca}`, atende_em: [unidadeB] }).eq('id', carla.userId)).error).toBeNull()
+  const nomeDoProc = `${PREFIXO} Peeling ${marca}`
+  const proc = (await db().from('procedures').insert({
+    tenant_id: rede!.tenantId, name: nomeDoProc, category: 'e2e', duration_min: 30, price: 100, visible_on_client_app: true,
+  }).select('id').single<{ id: string }>()).data!.id
+  expect((await db().from('procedure_professionals').insert([
+    { tenant_id: rede!.tenantId, procedure_id: proc, user_id: rede!.professionalId }, { tenant_id: rede!.tenantId, procedure_id: proc, user_id: carla.userId },
+  ])).error).toBeNull()
+  let id = ''
+  try {
+    await como(browser, cliente!, async p => {
+      await p.goto(`/${slug}/cliente/agendamentos/novo`)
+      const r = await chamarAcao(p, 'actions/appointments.ts', 'createClientAppointment', `/${slug}/cliente/agendamentos/novo`, [{
+        branchId: rede!.branchId, procedureId: proc, professionalId: rede!.professionalId, scheduledAt: em(dia(7), '10:00'), slug,
+      }])
+      id = (devolvido(r.texto) as { id?: string } | undefined)?.id ?? ''
+      expect(id, r.texto.slice(0, 300)).toBeTruthy()
+      // Depois de marcado, a Ana deixa de realizar o procedimento (só a Carla).
+      expect((await db().from('procedure_professionals').delete().eq('procedure_id', proc).eq('user_id', rede!.professionalId)).error).toBeNull()
+
+      await p.goto(`/${slug}/cliente/agendamentos/${id}`)
+      await p.getByRole('button', { name: 'Remarcar', exact: true }).click()
+      await p.getByLabel('Em qual unidade?').selectOption({ label: `${PREFIXO} Batel ${marca}` })
+      await expect(p.locator('[data-outra-unidade-quem-atende]'))
+        .toHaveText(`${nomeDaAna} não realiza ${nomeDoProc} em ${PREFIXO} Batel ${marca}: o horário novo fica com quem estiver livre lá.`)
+    })
+  } finally {
+    if (id) {
+      await db().from('domain_events').delete().eq('entidade_id', id)
+      await db().from('appointment_history').delete().eq('appointment_id', id)
+      await db().from('appointments').delete().eq('id', id)
+    }
+    await db().from('procedure_professionals').delete().eq('procedure_id', proc)
+    await db().from('procedures').delete().eq('id', proc)
+    await carla.limpar()
+  }
+})

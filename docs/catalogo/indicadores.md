@@ -130,8 +130,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:695-704`
 - Antes: KC-05
 
-**RE-03.** O gasto de cada cliente é uma conta só, pelo que ela PAGOU (o atendimento concluído e não pago não entra): a ficha mostra o total gasto (LTV) e a média por atendimento, e Relatórios → Clientes mostra, no período, as clientes que mais gastaram, com o mesmo número.
-- Fonte: princípio 5
+**RE-03.** O gasto de cada cliente é uma conta só, pelo que ela PAGOU (o atendimento concluído e não pago não entra): a ficha mostra o total gasto (LTV) e a média por atendimento, e Relatórios → Clientes mostra, no período, as clientes que mais gastaram, com o mesmo número. Só conta o dinheiro que entrou no sistema: a sessão do pacote de antes (PA-25 de Vendas e financeiro) e o que se pagou com crédito concedido (RE-02, VE-13) ficam fora do LTV e do ticket; o "Valor médio do atendimento" usa o preço (TM-04).
+- Fonte: princípio 5; o pacote de antes e o crédito concedido fora: decisão do Claude, 29/11 (47ª simulação, Time A), pela RE-01 e pela CI-03 de Vendas e financeiro
 - Onde: `docs/regras/indicadores.md:333-341`, `:714-716`
 - Antes: KB-01, KC-06
 
@@ -527,7 +527,7 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Antes: KC-16
 
 **VE-05.** O crédito interno vendido é venda: aparece na lista e no CSV das Vendas e conta no "Total vendido". O que a cliente paga com ele não conta de novo: a venda paga só com crédito interno não entra, e a paga em parte entra no dia do primeiro dinheiro, valendo o resto (a parte paga com crédito sai da linha). Ele não tem quem vendeu e não entra no recorte de venda de nenhuma pessoa.
-- Fonte: o Heitor, 25/11: "se o crédito foi vendido, é venda, tem que contar, não conta é quando só usa"; a parte paga com crédito sair da linha da venda (não do crédito): decisão do Claude, 25/11, pela fala; vale também para o crédito que voltou do cancelamento de outro plano: o Heitor, 28/11 (R46): "Fica como está (R$ 20): pagar com crédito não conta"
+- Fonte: o Heitor, 25/11: "se o crédito foi vendido, é venda, tem que contar, não conta é quando só usa"; a parte paga com crédito sair da linha da venda (não do crédito): decisão do Claude, 25/11, pela fala; vale também para o crédito que voltou do cancelamento de outro plano: o Heitor, 28/11 (R46): "Fica como está (R$ 20): pagar com crédito não conta"; e para o crédito que voltou da devolução de produto (a troca, PR-07 de Vendas e financeiro): decisão do Claude, 29/11 (47ª simulação, Time E, E05), pela mesma fala — o dinheiro entrou na venda devolvida, e contar a venda nova seria contá-lo duas vezes
 - Onde: `docs/regras/indicadores.md:705-713`, `:809-818`
 - Antes: KC-17
 

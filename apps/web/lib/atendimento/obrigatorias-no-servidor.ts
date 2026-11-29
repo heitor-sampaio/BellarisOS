@@ -88,7 +88,12 @@ export async function obrigatoriasDaFichaDeSaudeQueFaltam(admin: Admin, tenantId
   const fichaAtual = await fichaDePreAtendimento(admin, tenantId)
   const mr = await ler(admin.from('medical_records').select('general_anamnesis')
     .eq('client_id', clientId).maybeSingle(), 'buscar a ficha de saúde da cliente') as { general_anamnesis: unknown } | null
-  return rotulosQueFaltamNaAnamnese(fichaAtual.rows, paraAnamneseGeral(mr?.general_anamnesis ?? null, fichaAtual)?.respostas ?? {})
+  return obrigatoriasQueFaltamNaGravada(fichaAtual, mr?.general_anamnesis ?? null)
+}
+
+/** A mesma conta, sem banco: a ficha ATUAL da rede contra a ficha de saúde GRAVADA (o selo da agenda a faz em lote). */
+export function obrigatoriasQueFaltamNaGravada(fichaAtual: Awaited<ReturnType<typeof fichaDePreAtendimento>>, gravado: unknown): string[] {
+  return rotulosQueFaltamNaAnamnese(fichaAtual.rows, paraAnamneseGeral(gravado, fichaAtual)?.respostas ?? {})
 }
 
 /**

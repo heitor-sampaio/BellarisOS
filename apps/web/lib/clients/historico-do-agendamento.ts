@@ -157,3 +157,18 @@ export function rotuloDaAcao(action: string, descricao: string | null): string {
 export function linkDoAtendimento(abreOAtendimento: boolean, base: string, id: string): string | null {
   return abreOAtendimento ? `${base}/agenda/${id}` : null
 }
+
+/**
+ * O relógio de cada evento de agendamento na linha do tempo da ficha (D4 da
+ * 47ª; FU-02: "Todo dia e toda hora de uma unidade saem no fuso dela"): o fuso
+ * da unidade do agendamento. O evento sem agendamento (ou de um que não está no
+ * mapa) fica sem, e a tela usa o dela. Decisão do Claude, 29/11. Puro.
+ */
+export function comOFusoDoAgendamento<E extends { agendamentoId?: string | null; fuso?: string | null }>(
+  eventos: E[], fusoDe: ReadonlyMap<string, string>,
+): E[] {
+  return eventos.map(e => {
+    const fuso = e.agendamentoId ? fusoDe.get(e.agendamentoId) : undefined
+    return fuso ? { ...e, fuso } : e
+  })
+}

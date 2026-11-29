@@ -143,6 +143,8 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
       ?? (l.treatment_plan_id ? nomeDaLinhaDoPlano(dosPlanos.get(l.treatment_plan_id) ?? [], l.description) : null),
     scheduledAt:   l.appointment?.scheduled_at ?? null,
     dueDate:       l.due_date,
+    // FU-02 (arremate do D4 da 47ª): o pagamento da linha do tempo no relógio da unidade do lançamento.
+    fuso:          l.branch_id ? (fusos.get(l.branch_id) ?? null) : null,
     // A12 da 44ª (CR-11): "Vencimento remarcado: era …", como no A receber.
     vencimentosAnteriores: l.vencimentos_anteriores,
     // D13 da 9ª: "Vencida em 05/11" (o dia decidido aqui, no servidor).

@@ -1,6 +1,8 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
+import { fichaDePreAtendimento } from '@/lib/pre-atendimento/ficha'
+import { obrigatoriasQueFaltamNaGravada } from '@/lib/atendimento/obrigatorias-no-servidor'
 
 export type SeloDaFicha = 'PENDENTE' | 'RESPONDIDA'
 
@@ -16,7 +18,9 @@ const LOTE = 150
  * por qualquer horário) e o agendamento ainda vai acontecer; RESPONDIDA
  * quando foi respondida para ESTE agendamento — com ao menos uma resposta: a
  * ficha gravada vazia não é respondida (D2 da simulação de 2026-10-28). Só o estado: nada das
- * respostas, que são do prontuário.
+ * respostas, que são do prontuário. A respondida numa versão sem a obrigatória
+ * de agora conta como PENDENTE no agendamento que ainda vai acontecer (FI-08,
+ * AT-03): a mesma conta do "Finalizar" e da janela (D7 da 47ª).
  *
  * Quem chama já conferiu a rede e o alcance dos agendamentos.
  */
@@ -40,8 +44,21 @@ export async function selosDaFicha(
   const comPendente = new Set(pendentes.flatMap(r => (r ?? []).map(p => p.client_id as string)))
   const respondidos = new Set(respondidas.flatMap(r => (r ?? []).map(p => p.appointment_id as string)))
 
+  // A respondida do agendamento em aberto: a ficha gravada da cliente contra a ficha atual da rede.
+  const aConferir = [...new Set(agendamentos
+    .filter(a => a.client_id && EM_ABERTO.has(a.status) && respondidos.has(a.id) && !comPendente.has(a.client_id))
+    .map(a => a.client_id!))]
+  const faltaAlgo = new Set<string>()
+  if (aConferir.length > 0) {
+    const fichaAtual = await fichaDePreAtendimento(admin, tenantId)
+    const gravadas = await Promise.all(lotes(aConferir).map(l => ler(admin.from('medical_records').select('client_id, general_anamnesis')
+      .in('client_id', l), 'buscar as fichas de saúde da agenda')))
+    for (const m of gravadas.flatMap(r => r ?? []) as { client_id: string; general_anamnesis: unknown }[])
+      if (obrigatoriasQueFaltamNaGravada(fichaAtual, m.general_anamnesis).length > 0) faltaAlgo.add(m.client_id)
+  }
+
   for (const a of agendamentos) {
-    if (a.client_id && EM_ABERTO.has(a.status) && comPendente.has(a.client_id)) selos[a.id] = 'PENDENTE'
+    if (a.client_id && EM_ABERTO.has(a.status) && (comPendente.has(a.client_id) || (respondidos.has(a.id) && faltaAlgo.has(a.client_id)))) selos[a.id] = 'PENDENTE'
     else if (respondidos.has(a.id)) selos[a.id] = 'RESPONDIDA'
   }
   return selos

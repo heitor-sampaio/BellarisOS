@@ -31,6 +31,13 @@ export function soOQueEstaLivre<T extends { id: string; livre: boolean }>(opcoes
  */
 export const RECUSA_DA_SALA_OCUPADA = 'Esta sala já está ocupada nesse horário.'
 
+/**
+ * A recusa do remarcar que guardaria a sala que não serve mais ao procedimento
+ * (D2 da 47ª; AG-43): o procedimento deixou de ser feito nela, ou ela foi
+ * desativada. A janela de remarcar oferece as que servem.
+ */
+export const RECUSA_DA_SALA_QUE_NAO_SERVE = 'A sala do agendamento não é usada para este procedimento: escolha outra sala.'
+
 /** A lista de quem atende vazia porque ninguém está livre no horário (e não porque ninguém atende). */
 export const NINGUEM_LIVRE_NO_HORARIO = 'Ninguém está livre nesse horário.'
 

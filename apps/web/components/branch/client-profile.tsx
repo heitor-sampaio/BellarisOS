@@ -54,7 +54,7 @@ import { textoDeQuemCompletaOCadastro } from '@/lib/equipe/textos-de-quem-pode'
 import { DEFINICOES } from '@/lib/metrics/definicoes'
 import { textoDasRestantes } from '@/lib/pre-pago/contagem'
 import { TrazerPacoteDeFora } from '@/components/shared/trazer-pacote-de-fora'
-import { usadasAntesDoSistema } from '@/lib/pacotes/de-fora'
+import { contagemDoPacoteDeFora } from '@/lib/pacotes/de-fora'
 import { ResponsavelLegal, RESPONSAVEL_VAZIO } from '@/components/shared/responsavel-legal'
 import { avisoDoMenor, ehMenorDeIdade, linhaDoResponsavel, type ResponsavelLegal as ResponsavelDaFicha } from '@/lib/clients/menor'
 import { documentoDoAcesso } from '@/lib/clients/documento-do-acesso'
@@ -191,6 +191,8 @@ export interface ProfileTransaction {
    * 2/3" na descrição), e o que está em aberto mostra quando vence.
    */
   dueDate:       string | null
+  /** O fuso da unidade do lançamento (FU-02): o pagamento da linha do tempo sai nele; sem unidade, o da tela. */
+  fuso?:         string | null
   /** A12 da 44ª (CR-11): o histórico da remarcação do vencimento — "Vencimento remarcado: era …". */
   vencimentosAnteriores?: RemarcacaoDoVencimento[] | null
   /**
@@ -280,6 +282,8 @@ export interface ClientHistoryEvent {
   autor?:   string | null
   /** O agendamento do evento: o autor sai dele, também sem o link (A2 da 31ª). */
   agendamentoId?: string | null
+  /** D4 da 47ª (FU-02): o fuso da unidade do agendamento do evento — a hora sai no relógio dela. */
+  fuso?: string | null
 }
 
 export interface ProfileFormSnapshot {
@@ -782,7 +786,7 @@ function HistoryEventRow({ ev, isLast, unidade = null }: {
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
-          <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>{fmtHistoryDate(ev.date, fuso)}</span>
+          <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>{fmtHistoryDate(ev.date, ev.fuso ?? fuso)}</span>
           {ev.autor && (
             <>
               <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--hairline)' }}>·</span>
@@ -2104,7 +2108,12 @@ export function ClientProfile({
           {/* 1. Tratamento em andamento */}
           {activePackage ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {pacotesNaFicha.map(pacote => (
+            {pacotesNaFicha.map(pacote => {
+              // A2 da 47ª: o pacote de antes diz UM número ("5 de 8 restantes").
+              const deAntes = pacote.deFora ? contagemDoPacoteDeFora({
+                total: pacote.totalSessions, usadas: pacote.usedSessions, usadasAntes: pacote.usadasAntes ?? 0, agendadas: pacote.scheduledSessions ?? 0,
+              }) : null
+              return (
               <div key={pacote.id} data-pacote-da-ficha={pacote.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }} {...(pacote.deFora ? { 'data-pacote-de-fora': '' } : {})}>
                 <div {...(abreOTratamento(pacote) ? { role: 'button' } : {})} onClick={abreOTratamento(pacote) ? () => { setPacoteAbertoId(pacote.id); setTreatmentModalOpen(true) } : undefined} style={{
                   borderRadius: 'var(--radius-card)',
@@ -2126,17 +2135,16 @@ export function ClientProfile({
                       }} />
                     </div>
                     <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, opacity: 0.95, flexShrink: 0 }}>
-                      {pacote.usedSessions} / {pacote.totalSessions} sessões
+                      {pacote.deFora ? deAntes!.restantes : `${pacote.usedSessions} / ${pacote.totalSessions} sessões`}
                     </p>
                   </div>
-                  {pacote.deFora && (
+                  {deAntes?.detalhe && (
                     // A57: as usadas antes do sistema aparecem como tal (não somem).
                     <p style={{ fontSize: 'var(--text-2xs)', opacity: 0.9, marginTop: 6, fontWeight: 700 }}>
-                      {Math.max(0, pacote.totalSessions - pacote.usedSessions)} de {pacote.totalSessions} restantes
-                      {(pacote.usadasAntes ?? 0) > 0 && ` · ${usadasAntesDoSistema(pacote.usadasAntes!)}`}
+                      {deAntes.detalhe}
                     </p>
                   )}
-                  {pacote.totalSessions - pacote.usedSessions > 0 && (
+                  {!pacote.deFora && pacote.totalSessions - pacote.usedSessions > 0 && (
                     <p style={{ fontSize: 'var(--text-2xs)', opacity: 0.7, marginTop: 6 }}>
                       {textoDasRestantes(pacote.totalSessions - pacote.usedSessions, pacote.scheduledSessions ?? 0)}
                     </p>
@@ -2176,7 +2184,8 @@ export function ClientProfile({
                   </button>
                 )}
               </div>
-            ))}
+              )
+            })}
             {podeTrazerPacote && (
               <TrazerPacoteDeFora clientId={client.id} procedimentos={planProcedures} unidades={branches} unidadeAtual={currentBranchId ?? ''} />
             )}
@@ -2481,18 +2490,24 @@ export function ClientProfile({
               </div>
             </>
           ) : (
-            recordForms.map((entry, i) => (
+            <>
+            {/* A5 da 47ª (FI-08): a ficha de saúde ATUAL, a que se responde, num bloco próprio acima dos
+                registros — a pendência é de hoje, não do atendimento concluído (decisão do Claude, 29/11). */}
+            {fichaDeSaudeParaEditar && (
+              <div data-ficha-de-saude-atual className="card" style={{ padding: 0, overflow: 'hidden' }}>
+                <AnamneseGeralCartao embedded anamnese={generalAnamnesis} fichaAtual={fichaDeSaudeParaEditar} clientId={client.id} canEdit={!!fichaDeSaudeParaEditar} />
+              </div>
+            )}
+            {recordForms.map(entry => (
               <AttendanceRecordCard
                 key={entry.appointmentId}
                 semOCadastro={soProntuario}
                 client={{ name: client.name, document: client.document, birthDate: client.birthDate, phone: client.phone }}
                 subtitle={`${entry.procedureName ?? 'Atendimento'} · ${entry.diaDoAtendimento || formatarNoFuso(entry.createdAt, "dd/MM/yyyy", fuso)}`}
                 generalAnamnesis={
-                  // A ficha de saúde é UMA da cliente: responde-se no registro mais
-                  // recente (o primeiro), para não abrir um formulário em cada um.
-                  i === 0 && fichaDeSaudeParaEditar
-                    ? <AnamneseGeralCartao embedded anamnese={generalAnamnesis} fichaAtual={fichaDeSaudeParaEditar} clientId={client.id} canEdit={!!fichaDeSaudeParaEditar} />
-                    : <AnamneseGeralCartao embedded anamnese={generalAnamnesis} fichaAtual={generalAnamnesis?.ficha ?? { formId: null, nome: 'Ficha de saúde', rows: [] }} clientId={client.id} canEdit={false} />
+                  // A ficha de saúde é UMA da cliente: responde-se no bloco atual,
+                  // acima (A5 da 47ª); no registro, em leitura e sem a pendência.
+                  <AnamneseGeralCartao embedded anamnese={generalAnamnesis} fichaAtual={generalAnamnesis?.ficha ?? { formId: null, nome: 'Ficha de saúde', rows: [] }} clientId={client.id} canEdit={false} semPendencia />
                 }
                 registroId={entry.appointmentId}
                 correcao={(anotacoesEVersoes.versoes[entry.appointmentId] ?? []).length > 0 || (podeAnotar && entry.concluido) ? (
@@ -2549,7 +2564,8 @@ export function ClientProfile({
                   </ul>
                 ) : undefined}
               />
-            ))
+            ))}
+            </>
           )}
           {/* PR1b: o exame, o laudo, a receita e o termo — e a foto de
               atendimento que não está acima — moram aqui, não em Documentos. */}

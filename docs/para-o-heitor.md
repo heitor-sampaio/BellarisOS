@@ -935,3 +935,23 @@ O que você precisa saber:
 - **Uma pergunta nova, a R56**: dois testes antigos dependem do dia do mês e da semana (caíram hoje, domingo e fim de
   mês) e podem ser corrigidos sem mudar regra nenhuma. A R54 e a R55 seguem abertas na página.
 - **Testes alterados:** nenhum.
+
+## 29. A 47ª simulação (29/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram a rede que chega de outro sistema pela
+planilha, o catálogo que muda no meio do dia, a mesma cliente em três unidades e dois fusos, a ficha de atendimento que
+muda depois de respondida e o produto depois do balcão. O dinheiro e as comissões fecharam ao centavo nos cinco times.
+Foram 12 defeitos, 1 deles grave, e nenhum mexeu em dinheiro. O resumo está no DEVLOG (29/11).
+
+O que você precisa saber:
+- **O atendimento concluído mostra a ficha como ela estava no dia**, como o Prontuário. Antes mostrava a ficha de hoje do
+  procedimento: o campo que saiu sumia e o renomeado aparecia com o nome novo. O "Editar registro" corrige essa mesma
+  ficha.
+- **Remarcar confere a sala**: a sala que o procedimento deixou de usar não fica, e a janela oferece as que servem.
+- **As horas de outra unidade saem no relógio dela**, no aviso de conflito da agenda e na linha do tempo da ficha.
+- **Quem ganhou a primeira comissão de venda vê as Minhas comissões na hora.** Antes levava até uma hora.
+- **A segunda linha da planilha com o mesmo CPF continua recusada**: é o que a regra e os testes mandam. Juntar vale
+  quando o CPF já é de uma ficha da rede.
+- **Uma pergunta nova, a R57**: o atendimento concluído sem ficha gravada deveria ficar sem ficha, como o Prontuário, mas
+  um teste antigo pede a ficha de hoje à vista. A R54, a R55 e a R56 seguem abertas na página.
+- **Testes alterados:** nenhum.

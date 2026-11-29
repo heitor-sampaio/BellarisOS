@@ -64,7 +64,13 @@ export function PreAtendimentoDoAgendamento({ appointmentId, slug, podeMandar }:
   if (naoEnviada && !podeMandar) return null
 
   const respondida = situacao.estado === 'RESPONDIDO'
-  const seloDaRespondida = (
+  // D7 da 47ª (FI-08, AT-03): a respondida sem a obrigatória de agora conta como
+  // pendente — o selo é o da pendente, pela conta do "Finalizar".
+  const seloDaRespondida = situacao.fichaDeSaudePendente ? (
+    <span data-ficha-de-saude-pendente-no-cartao className="chip chip-warning">
+      <ClipboardList size={12} aria-hidden="true" /> Ficha de saúde pendente
+    </span>
+  ) : (
     <span className="chip chip-success">
       Ficha de saúde respondida{situacao.respondidoEm ? ` em ${formatDate(situacao.respondidoEm, fuso)}` : ''}
     </span>

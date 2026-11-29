@@ -1774,6 +1774,70 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-29 — A 47ª simulação e as correções dela
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma. Os temas foram estes:
+- a rede que chega de outro sistema, célula a célula da planilha, em Piracicaba;
+- o catálogo de procedimentos que muda no meio do dia e o momento que congela cada coisa, em Petrópolis;
+- a mesma cliente em três unidades e dois fusos, em Marechal Cândido Rondon, Guaíra e Naviraí (UTC−4);
+- a ficha de atendimento que muda depois de respondida, em Araraquara;
+- o produto depois do balcão (devoluções, troca, voucher, comissão de cada produto), em Catalão.
+
+O dinheiro e as comissões dos cinco times fecharam ao centavo. Foram 12 defeitos (1 ALTA, 7 MÉDIA, 4 BAIXA) e 6
+atritos, sem regressão. As decisões são do Claude (29/11), pelos princípios e pelo catálogo.
+
+**O que mudou no sistema.**
+- **As fichas e o prontuário.**
+  - A tela do atendimento encerrado (concluído, cancelado, falta) desenha o retrato gravado da ficha de atendimento,
+    como o Prontuário: o campo que saiu continua, o renomeado fica com o nome de então, o novo não aparece (D5, PT-01).
+    Desenhava a ficha de hoje do procedimento com as respostas gravadas.
+  - O "Editar registro" abre o mesmo retrato com as respostas, e a correção grava sobre ele (D6, PT-11). Abria a ficha
+    de hoje vazia quando a do procedimento tinha sido trocada.
+  - A ficha de saúde respondida numa versão sem a obrigatória de agora tem o selo de pendente na janela do agendamento e
+    no bloco da agenda, pela conta do "Finalizar" (D7, FI-08, AT-03).
+  - O construtor só rotula 'só com "Sim"' quando o campo da condição ainda existe (D9, FI-03).
+  - Na lista de Fichas, "Ativa" é selo, e "Desativar"/"Ativar" é o comando ao lado (A4). Um clique na etiqueta
+    desativava a ficha.
+  - A pendência da ficha de saúde não aparece mais dentro do registro de um atendimento encerrado: na aba Prontuário, a
+    ficha de saúde atual é um bloco próprio, acima dos registros (A5, FI-08).
+- **A agenda, o fuso e a ficha da cliente.**
+  - Remarcar confere a sala do agendamento (AG-43): a que o procedimento deixou de usar não fica; a janela diz "Sala X
+    não é usada para este procedimento." e oferece as que servem (D2). O marcado guarda a sala enquanto não se remarca
+    (PC-10).
+  - O aviso do conflito com a profissional em outra unidade diz a hora no relógio daquela unidade, com o nome do fuso
+    (D3, FU-02).
+  - A linha do tempo da ficha diz cada agendamento e cada pagamento no fuso da unidade deles (D4, FU-02). Dizia no relógio
+    do portal de quem olhava.
+  - O remarcar do app para outra unidade oferece a profissional de hoje, se ela realiza o procedimento lá, e o aviso
+    distingue "não realiza [procedimento] em Y" de "não atende em Y" (D12, AG-50, AG-52).
+  - O cartão do pacote de antes diz um número só ("5 de 8 restantes") (A2).
+- **A importação, o acesso e os Relatórios.**
+  - A recusa do acesso ao app com um e-mail que já é o login de outra ficha da rede diz de quem é ("Este e-mail já é o
+    login de X. Use outro e-mail."); com o mesmo documento, que é a mesma pessoa (A1).
+  - Todos os números de Relatórios → Clientes, o Lucro e a Margem dos Relatórios e os Novos clientes do dashboard têm o
+    "i" com a conta (D11, DI-03).
+- **O balcão e as comissões.**
+  - Quem ganhou a primeira comissão de venda vê as Minhas comissões na hora (D8, MC-01): a comissão gravada se lê a cada
+    requisição (`temComissaoNoNome`), e não mais no cache do membro, que levava até 1 h.
+  - Depois da devolução de parte, as Vendas e a janela de devolver descrevem o que ficou (D10, PR-08). A descrição
+    gravada não muda; a comanda, o extrato e o lançamento seguem com o vendido.
+  - O "Cancelar venda" do A receber tem o nome à vista (A6).
+- **Não eram defeito.**
+  - D1: a 2ª linha da planilha com o mesmo CPF é "Repetida na planilha" e se recusa — `docs/regras/crm-inbox.md`, a IM-09
+    e a IM-15, e `tests/importacao.test.ts` e `e2e/importacao-contatos.spec.ts` a exigem. A IM-13 ("pelo mesmo CPF, a
+    linha sempre junta") fala da ficha que já existe; o texto do catálogo agora diz isso.
+  - A3: o resumo do cargo lista a Equipe a quem tem o Financeiro em Gerenciar, que a abre pela aba das comissões (CM-04).
+  - Os 15 enganos do relatório (IM-20, CC-09, MQ-03, ES-27, PV-10, VD-04, AT-15/ES-24, PC-14 e outros).
+- **Catálogo:** AT-14, PC-10, PT-01, FI-07, FI-08, IM-13, PA-12, CB-07, CB-11, RV-03, RE-03, VE-05.
+- **Sugestões:** as nº 220–232 (a 221 e a 227 repetem a 164 e a 148).
+- **Migration:** `20261226400001_vendas_descricao_do_que_ficou` (a descrição do que ficou nas Vendas).
+
+**Para o Heitor:** a R57, na página das perguntas. O concluído sem ficha gravada deveria ficar sem ficha (o retrato do
+dia), mas o E2E `atendimento-ficha-do-procedimento:155` pede a ficha de hoje do procedimento à vista nesse caso.
+
+**Testes alterados:** nenhum.
+
 ### 2026-11-29 — A 46ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

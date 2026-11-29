@@ -9,8 +9,8 @@ import {
 } from 'lucide-react'
 import { InjectableMapField } from '@/components/branch/injectable-map-field'
 import {
-  FIELD_TYPES, FIELD_TYPE_LABEL, OPTION_TYPES, MAX_COLS, faltaDeOpcoes, newId, emptyInjectableMap,
-  type AnamnesisField, type AnamnesisFieldType, type AnamnesisRow, type InjectableMapValue,
+  FIELD_TYPES, FIELD_TYPE_LABEL, OPTION_TYPES, MAX_COLS, faltaDeOpcoes, newId, emptyInjectableMap, condicaoQueVale,
+  type AnamnesisField, type CondicaoDoCampo, type AnamnesisFieldType, type AnamnesisRow, type InjectableMapValue,
 } from '@/lib/anamnesis'
 import { criarFicha, atualizarFicha } from '@/actions/fichas'
 import { comAsPerguntasDoModelo } from '@/lib/pre-atendimento/modelo-de-injetaveis'
@@ -345,6 +345,7 @@ export function ConstrutorDeFicha({ existing, onDone, onSaved, createAction, upd
                           return (
                             <FieldCard
                               key={f.id} field={f}
+                              condicao={condicaoQueVale(f, rows.flatMap(r => r.fields))}
                               dragging={drag?.kind === 'move' && drag.fieldId === f.id}
                               insertHighlight={!!drag && over?.kind === 'field' && over.fieldId === f.id && !(drag.kind === 'move' && drag.fieldId === f.id)}
                               canMergeUp={canMergeUp} canSplit={canSplit}
@@ -458,8 +459,10 @@ function CardBtn({ children, onClick, title, danger }: { children: React.ReactNo
 }
 
 // Bloco compacto no canvas: só rótulo + tipo + ações. Clique abre o modal.
-function FieldCard({ field: f, dragging, insertHighlight, canMergeUp, canSplit, onMergeUp, onSplit, onOpen, onRemove, onDragStart, onDragEnd, onDragOverField, onDropField }: {
+function FieldCard({ field: f, condicao, dragging, insertHighlight, canMergeUp, canSplit, onMergeUp, onSplit, onOpen, onRemove, onDragStart, onDragEnd, onDragOverField, onDropField }: {
   field: AnamnesisField
+  /** D9 da 47ª (FI-03): a condição que vale — a do campo que saiu não esconde nada, e não se rotula. */
+  condicao: CondicaoDoCampo | null
   dragging: boolean
   insertHighlight: boolean
   canMergeUp: boolean
@@ -488,7 +491,7 @@ function FieldCard({ field: f, dragging, insertHighlight, canMergeUp, canSplit, 
           {f.label || 'Sem título'}
         </p>
         <p style={{ fontSize: 'var(--text-overline)', color: 'var(--text-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {FIELD_TYPE_LABEL[f.type]}{f.required ? ' · obrig.' : ''}{f.mostrarSe ? ` · só com "${f.mostrarSe.valor}"` : ''}
+          {FIELD_TYPE_LABEL[f.type]}{f.required ? ' · obrig.' : ''}{condicao ? ` · só com "${condicao.valor}"` : ''}
         </p>
       </div>
       <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
@@ -589,7 +592,7 @@ function FieldSettingsModal({ field: f, tipos, outros, onChangeType, onPatch, on
             <ModalField label="Mostrar só quando (opcional)" dica="Escondido, o campo não é pedido, mesmo obrigatório.">
               <div style={{ display: 'flex', gap: 6 }}>
                 <select className="field" style={{ flex: 1, minWidth: 0 }} aria-label="Campo de que depende"
-                  value={f.mostrarSe?.campo ?? ''}
+                  value={condicaoQueVale(f, outros)?.campo ?? ''}
                   onChange={e => {
                     const alvo = outros.find(o => o.id === e.target.value)
                     onPatch({ mostrarSe: alvo ? { campo: alvo.id, valor: (alvo.options ?? [])[0] ?? '' } : undefined })
@@ -597,9 +600,9 @@ function FieldSettingsModal({ field: f, tipos, outros, onChangeType, onPatch, on
                   <option value="">Sempre aparece</option>
                   {outros.map(o => <option key={o.id} value={o.id}>{o.label || 'Sem título'}</option>)}
                 </select>
-                {f.mostrarSe && (
+                {condicaoQueVale(f, outros) && (
                   <select className="field" style={{ flex: 1, minWidth: 0 }} aria-label="Resposta que mostra o campo"
-                    value={f.mostrarSe.valor}
+                    value={f.mostrarSe!.valor}
                     onChange={e => onPatch({ mostrarSe: { campo: f.mostrarSe!.campo, valor: e.target.value } })}>
                     {(outros.find(o => o.id === f.mostrarSe!.campo)?.options ?? []).filter(Boolean).map(o => <option key={o} value={o}>{o}</option>)}
                   </select>

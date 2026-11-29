@@ -158,7 +158,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 145 | Uma variável do sexo da cliente nos modelos, além da concordância do "o(a)" (DV-09) | 37ª, Time D |
 | 146 | A linha "Abriu o prontuário" dizer de onde (a lista dos injetáveis, a ficha, o atendimento) | 37ª, Time C (ligada à nº 73) |
 | 147 | O "a quem pedir" da Fidelidade (PG-05) mais à vista para quem tem a Fidelidade só em Ver (hoje na dica) | 37ª, Time B |
-| 148 | A linha da comissão de EXECUÇÃO dizer de onde veio a regra ("— da comissão geral do procedimento", "— exceção de Ítalo"), como a CF-05 faz na de venda | 38ª, Time A (três papéis; A05, A06) |
+| 148 | A linha da comissão de EXECUÇÃO dizer de onde veio a regra ("— da comissão geral do procedimento", "— exceção de Ítalo"), como a CF-05 faz na de venda | 38ª, Time A (três papéis; A05, A06); também na 47ª simulação, Time B (a nº 227) |
 | 149 | "Dar entrada no Estoque" voltar à venda em curso, sem perder o que estava escolhido | 38ª, B05 |
 | 150 | O Histórico do produto dizer quem fez cada movimento | 38ª, Time B (Jucineide); também na 42ª, Time E (Marlei; e a cliente na baixa do atendimento) |
 | 151 | A margem de cada produto (preço − custo) e o CSV de Relatórios → Estoque, com as unidades vendidas por produto | 38ª, Time B |
@@ -174,7 +174,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 161 | A janela "Ligar a automação?" dizer que só vale para o que acontecer depois, e se o Aniversário ligado depois do horário ainda roda hoje | 38ª, E01 e E07 |
 | 162 | A Auditoria da edição da automação dizer o que mudou (hoje "Editou a automação Confirmação (fluxo e versão)") | 38ª, Time E (ligada à nº 9) |
 | 163 | Inserir um passo ENTRE dois já ligados no editor (o ED-09 só liga ao anterior) | 38ª, E09 (ligada ao A17 da 38ª, que não foi feito por ser recurso novo) |
-| 164 | Avisar o que já está marcado ou vendido ao mudar a duração, o horário da semana, quem faz, o "no app", o preço ou o ativo/inativo do procedimento | 39ª, C09, C13 e Time E (M1–M8); também na 40ª, Time A (fechar a quarta-feira, tirar o Oziel de quem realiza) |
+| 164 | Avisar o que já está marcado ou vendido ao mudar a duração, o horário da semana, quem faz, o "no app", o preço ou o ativo/inativo do procedimento | 39ª, C09, C13 e Time E (M1–M8); também na 40ª, Time A (fechar a quarta-feira, tirar o Oziel de quem realiza); também na 47ª simulação, Time B (M1–M7: só "Procedimento salvo."; a nº 221) |
 | 165 | Confirmação no "Desativar" do procedimento (hoje age na hora) | 39ª, Time E (M6) |
 | 166 | Motivo opcional no "Negar" da parte do prontuário da LGPD | 39ª, B13; também na 42ª, D08 |
 | 167 | Avisar a despesa repetida (mesma conta, valor e vencimento) | 39ª, Time D (P12) |
@@ -230,3 +230,16 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 217 | Excluir (ou arquivar) uma recompensa da fidelidade (hoje ela só se desliga) | 46ª simulação, Time C |
 | 218 | Os números da fidelidade nos Relatórios (pontos dados, usados e vencidos; vouchers trocados e usados) | 46ª simulação, Time C (a conferência final) |
 | 219 | A prévia do modelo de documento com os dados da própria rede e a data no fuso da unidade (hoje é um exemplo fixo, "Joinville", com a data de Brasília) | 46ª simulação, Time E |
+| 220 | "Sachê" na lista de embalagens do produto (vizinha da nº 84) | 47ª simulação, Times B e E |
+| 221 | (a mesma da nº 164: dizer o que já está marcado ao mudar ou desativar o procedimento — e da nº 165, a confirmação no "Desativar"; a ocorrência da 47ª foi para lá) | 47ª simulação, Time B (M1–M7) |
+| 222 | "Trocar" produto no PDV num gesto só (hoje: a devolução em crédito interno e uma venda nova paga com ele) | 47ª simulação, Time E (E05) |
+| 223 | Avisar, ao salvar uma ficha, que ela já tem respostas gravadas | 47ª simulação, Time D (M1–M5) |
+| 224 | O app abrir, no primeiro acesso, na unidade do próximo agendamento ou do último atendimento (hoje, sem a última usada, a primeira unidade ativa por nome) | 47ª simulação, Time C (C01, C02, C06, C09) |
+| 225 | Na importação sem "Cliente desde", usar a última visita de antes como "Cliente desde" (hoje vale a data do cadastro, IM-20) | 47ª simulação, Time A (A12) |
+| 226 | Avisar no atendimento (iniciar, concluir) quando quem atende não realiza mais o procedimento (a PC-14 só avisa na agenda da equipe) | 47ª simulação, Time B (Djanira na Drenagem) |
+| 227 | (a mesma da nº 148: o extrato da comissão dizer de onde veio a regra, do procedimento ou da pessoa; a ocorrência da 47ª foi para lá) | 47ª simulação, Time B |
+| 228 | A comanda do atendimento com produto mostrar a repartição do desconto e a comissão de cada parte | 47ª simulação, Time E (E04, E08) |
+| 229 | Cadastro rápido da cliente pela Nova venda (hoje só pelo "Vender" do inbox, VD-04) | 47ª simulação, Time E |
+| 230 | Mostrar, na leitura do registro, as respostas da ficha anterior quando a ficha do procedimento foi trocada no meio do atendimento (hoje ficam gravadas, FI-07) | 47ª simulação, Time D (D11) |
+| 231 | No remarcar, escolher outra sala também quando a do agendamento só está ocupada no horário novo (hoje a escolha aparece quando ela não serve mais ao procedimento; ocupada, a janela pede outro horário) | 47ª simulação, as correções (D2) |
+| 232 | A ficha de saúde dentro do registro de um atendimento passado mostrar as respostas daquele dia (hoje mostra a ficha de saúde atual da cliente: não há retrato dela por atendimento) | 47ª simulação, as correções (A5) |

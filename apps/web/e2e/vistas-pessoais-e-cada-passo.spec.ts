@@ -33,6 +33,7 @@ let soVer: MembroDeTeste        // Agenda e Atendimento em Ver
 let vendedora: MembroDeTeste    // não atende, tem comissão de venda
 let ninguem: MembroDeTeste      // não atende, sem comissão, sem módulo
 let vendeuPlano: MembroDeTeste  // não atende, sem percentual próprio, com a comissão da venda do plano
+let primeira: MembroDeTeste     // não atende, sem percentual próprio; ganha a primeira comissão com a sessão aberta
 let daAna = ''
 let deOutra = ''
 
@@ -72,6 +73,7 @@ test.beforeAll(async () => {
   vendedora = await criarMembro(`c${marca}`, { ...base, rotulo: 'Comissão de venda', permissoes: [{ modulo: 'financial', nivel: 'NONE' }] })
   ninguem = await criarMembro(`n${marca}`, { ...base, rotulo: 'Sem nada', permissoes: [{ modulo: 'financial', nivel: 'NONE' }] })
   vendeuPlano = await criarMembro(`p${marca}`, { ...base, rotulo: 'Vendeu um plano', permissoes: [{ modulo: 'financial', nivel: 'NONE' }] })
+  primeira = await criarMembro(`f${marca}`, { ...base, rotulo: 'Primeira comissão', permissoes: [{ modulo: 'financial', nivel: 'NONE' }] })
   // A comissão da venda do plano, pela regra da rede (sem o percentual dela).
   const agora = new Date().toISOString()
   expect((await db().from('commissions').insert({
@@ -96,7 +98,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (rede) await db().from('commissions').delete().eq('branch_id', rede.branchId)
-  for (const m of [dona, ana, soAgenda, soVer, vendedora, ninguem, vendeuPlano]) await m?.limpar()
+  for (const m of [dona, ana, soAgenda, soVer, vendedora, ninguem, vendeuPlano, primeira]) await m?.limpar()
   await rede?.limpar()
 })
 
@@ -161,6 +163,27 @@ test('SM2: a comissão de venda abre as Minhas comissões sem o Financeiro; sem 
 
 test('quem tem comissão no nome dela (a venda do plano, sem o percentual próprio) vê as Minhas comissões', async ({ browser }) => {
   await como(browser, vendeuPlano.estado, async p => {
+    await p.goto(`/${slug}/financeiro/comissoes`)
+    await expect(p.getByRole('heading', { name: 'Minhas comissões' })).toBeVisible()
+    await expect(p.getByRole('link', { name: 'Minhas comissões' }), 'e o menu a oferece').toBeVisible()
+  })
+})
+
+// D8 da 47ª (comissoes:MC-01): a Sandra e a Lucélia ganharam a primeira comissão de venda
+// com a sessão aberta, e as Minhas comissões seguiam "sem acesso" — o "tem comissão gravada"
+// morava no cache do membro (1 h), que nenhum caminho de gravação expirava. A comissão se
+// grava direto no banco: vale para qualquer caminho (venda, pagamento, conclusão, devolução).
+test('a primeira comissão gravada com a sessão aberta abre as Minhas comissões na hora (D8 da 47ª)', async ({ browser }) => {
+  await como(browser, primeira.estado, async p => {
+    await p.goto(`/${slug}/financeiro/comissoes`)
+    await expect(p.getByText(SEM_ACESSO), 'antes da primeira comissão (o membro já em cache)').toBeVisible()
+
+    const agora = new Date().toISOString()
+    expect((await db().from('commissions').insert({
+      branch_id: rede.branchId, professional_id: primeira.userId, amount: 20, type: 'FIXED_AMOUNT', rule_value: 20,
+      status: 'OPEN', period_ref: agora.slice(0, 7), released_at: agora,
+    })).error).toBeNull()
+
     await p.goto(`/${slug}/financeiro/comissoes`)
     await expect(p.getByRole('heading', { name: 'Minhas comissões' })).toBeVisible()
     await expect(p.getByRole('link', { name: 'Minhas comissões' }), 'e o menu a oferece').toBeVisible()

@@ -27,7 +27,7 @@ import { createAppointmentCore, computeAvailableSlots, conferirPecasDoAgendament
 import { janelaDaGrade } from '@/lib/appointments/janela-da-grade'
 import { indisponibilidadeNoHorario, ocupacaoDaSala } from '@/lib/appointments/disponibilidade'
 import { RECUSA_DA_SALA_OCUPADA, type Indisponivel } from '@/lib/agenda/so-o-que-esta-livre'
-import { salasParaOHorario, salaUnicaDoHorario } from '@/lib/appointments/salas'
+import { recusaDaSala, salasParaOHorario, salaUnicaDoHorario } from '@/lib/appointments/salas'
 import { ocupanteDoHorario } from '@/lib/agenda/horario-livre'
 import { conferirCredito } from '@/lib/creditos/credito'
 import { bloqueiosDoPeriodo } from '@/lib/agenda/bloqueios'
@@ -1512,12 +1512,15 @@ export async function rescheduleAppointment(
     const scheduledAt    = formData.get('scheduled_at') as string
     const professionalId = formData.get('professional_id') as string
     const slug           = formData.get('_slug') as string
+    // D2 da 47ª: a sala só vem quando a janela a ofereceu (a do agendamento não
+    // serve mais ao procedimento); vazia = sem sala. Sem o campo, fica a que tem.
+    const roomId = formData.has('room_id') ? ((formData.get('room_id') as string) || null) : undefined
 
     if (!appointmentId || !scheduledAt) return { error: 'Dados inválidos.' }
 
     // O núcleo (lib/appointments/alteracoes.ts) é o mesmo do Copilot — e
     // agora confere o conflito do profissional, que a remarcação não conferia.
-    const r = await remarcarCore(createAdminClient(), ctx, { appointmentId, scheduledAt, professionalId: professionalId || null })
+    const r = await remarcarCore(createAdminClient(), ctx, { appointmentId, scheduledAt, professionalId: professionalId || null, roomId })
     if ('error' in r) return { error: r.error }
 
     if (slug) revalidatePath(`/${slug}/agenda`)
@@ -2447,7 +2450,13 @@ export async function avisosDoHorario(
  * próprio agendamento), e a cliente ARQUIVADA ("avisar ao remarcar, sem
  * recusar" — revisão do Heitor). Só aviso: `remarcarCore` decide.
  */
-export async function avisosDoRemarcar(appointmentId: string, scheduledAt: string): Promise<AvisosDoHorario & { clienteArquivada: string | null; passou?: boolean; salaOcupada?: string | null }> {
+export async function avisosDoRemarcar(appointmentId: string, scheduledAt: string): Promise<AvisosDoHorario & {
+  clienteArquivada: string | null; passou?: boolean; salaOcupada?: string | null
+  /** D2 da 47ª (AG-43): a sala do agendamento que não serve mais ao procedimento (o nome) — a janela oferece as que servem. */
+  salaQueNaoServe?: string | null
+  /** As salas que servem ao procedimento, LIVRES no horário novo (R13/R14), e a sugerida. */
+  salasQueServem?: { id: string; name: string }[]; salaSugerida?: string | null
+}> {
   const ctx = await getTenantContext()
   assertPermission(ctx, 'agenda', 'MANAGE')
   const nada = { foraDoHorario: null, conflito: null, clienteArquivada: null, salaOcupada: null }
@@ -2474,7 +2483,24 @@ export async function avisosDoRemarcar(appointmentId: string, scheduledAt: strin
   // AG-11: o aviso de sala está na tela antes de gravar. A sala do agendamento ocupada no horário novo é a recusa
   // do núcleo (`remarcarCore`); a tela diz qual, e o Confirmar desliga (decisão do Claude, 28/11).
   const inicioNovo = new Date(scheduledAt)
-  const salaOcupada = a.room_id && !Number.isNaN(inicioNovo.getTime()) && await horarioOcupado(admin, {
+  // D2 da 47ª (AG-43): a sala do agendamento que não serve mais ao procedimento (ou foi desativada) não fica — o
+  // núcleo recusa (`remarcarCore`), e a janela oferece as que servem, livres no horário novo (decisão do Claude, 29/11).
+  const salaNaoServe = !!a.room_id && !!(await recusaDaSala(admin, { branchId: a.branch_id, roomId: a.room_id, procedureId: a.procedure_id }))
+  const daSalaQueNaoServe = salaNaoServe && !Number.isNaN(inicioNovo.getTime()) ? await (async () => {
+    const [sala, servem] = await Promise.all([
+      ler(admin.from('rooms').select('name').eq('id', a.room_id!).eq('branch_id', a.branch_id).maybeSingle(), 'buscar a sala') as Promise<{ name: string } | null>,
+      salasParaOHorario(admin, {
+        tenantId: ctx.tenantId!, branchId: a.branch_id, procedureId: a.procedure_id, inicio: inicioNovo,
+        duracaoMin: a.duration_min ?? 60, excluir: appointmentId,
+      }),
+    ])
+    return {
+      salaQueNaoServe: sala?.name ?? 'A sala do agendamento',
+      salasQueServem: servem.salas.filter(x => x.livre).map(x => ({ id: x.id, name: x.name })),
+      salaSugerida: servem.sugerida,
+    }
+  })() : null
+  const salaOcupada = a.room_id && !salaNaoServe && !Number.isNaN(inicioNovo.getTime()) && await horarioOcupado(admin, {
     tenantId: ctx.tenantId!, roomId: a.room_id, branchId: a.branch_id, excluir: appointmentId,
     inicio: inicioNovo, duracaoMin: a.duration_min ?? 60,
   })
@@ -2489,6 +2515,7 @@ export async function avisosDoRemarcar(appointmentId: string, scheduledAt: strin
     // O motivo ao lado do Confirmar desligado diz que o horário já passou (não "bate com outro atendimento").
     passou: !!passou,
     salaOcupada,
+    ...(daSalaQueNaoServe ?? {}),
     clienteArquivada: ficha && ficha.is_active === false
       ? `${ficha.name} está arquivada. Remarcar é permitido; para agendar de novo, reative a ficha (em "Mais ações").`
       : null,

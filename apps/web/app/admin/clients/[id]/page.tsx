@@ -27,7 +27,7 @@ import { regrasDoPacoteDaRede, pacoteVencidoDaFicha } from '@/lib/pacotes/regras
 import { sessoesPresas } from '@/lib/pacotes/regras'
 import { ClientProfile } from '@/components/branch/client-profile'
 import { pedidoLgpdDaFicha } from '@/lib/lgpd/aviso-do-pedido'
-import { eventosDeConfirmacaoEChegada, eventoDaAvaliacao, eventosDeRemarcacao, comAutores, linkDoAtendimento } from '@/lib/clients/historico-do-agendamento'
+import { eventosDeConfirmacaoEChegada, eventoDaAvaliacao, eventosDeRemarcacao, comAutores, comOFusoDoAgendamento, linkDoAtendimento } from '@/lib/clients/historico-do-agendamento'
 import { notasDosProcedimentos } from '@/lib/avaliacao/leitura'
 import { historicoDosAgendamentos } from '@/lib/clients/autores-do-historico'
 import { BUSINESS_TZ } from '@/lib/datetime'
@@ -432,7 +432,7 @@ export default async function AdminClientProfilePage({
 
   for (const tx of transactions) {
     if (tx.isPaid) {
-      history.push({ id: uid('pay'), date: tx.paidAt ?? tx.createdAt, type: 'PAYMENT', title: tx.procedureName ? `Pagamento: ${tx.procedureName}` : (tx.description || 'Pagamento recebido'), subtitle: tx.paymentMethod ? (PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod) : null, amount: tx.amount, link: null })
+      history.push({ id: uid('pay'), date: tx.paidAt ?? tx.createdAt, type: 'PAYMENT', title: tx.procedureName ? `Pagamento: ${tx.procedureName}` : (tx.description || 'Pagamento recebido'), subtitle: tx.paymentMethod ? (PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod) : null, amount: tx.amount, link: null, fuso: tx.fuso ?? null })
     }
   }
 
@@ -480,7 +480,9 @@ export default async function AdminClientProfilePage({
   history.push(...eventosDeRemarcacao(historicoDosAg,
     new Map((appts ?? []).map(a => [a.id as string, (a.procedures as { name?: string } | null)?.name ?? '—'])),
     id => linkDoAtendimento(abreOAtendimento, '/admin', id)))
-  const clientHistory = !naLinhaDoTempo ? [] : comAutores(history, historicoDosAg)
+  // D4 da 47ª (FU-02): cada evento de agendamento no relógio da unidade DELE, não no do portal de quem olha.
+  const fusoDoEvento = new Map((appts ?? []).map(a => [a.id as string, fusoDoAgendamento.get((a as { branch_id?: string | null }).branch_id ?? '') ?? ''] as [string, string]))
+  const clientHistory = !naLinhaDoTempo ? [] : comOFusoDoAgendamento(comAutores(history, historicoDosAg), new Map([...fusoDoEvento].filter(([, f]) => !!f)))
     .sort((a, b) => b.date.localeCompare(a.date))
 
   // Procedimentos e insumos do editor de plano — a aba Planejamento monta o

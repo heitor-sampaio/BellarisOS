@@ -419,11 +419,11 @@ function TabOverview(p: ReportsBiProps) {
         {/* A24 da 10ª: o cartão é o caixa; o gráfico e o lucro usam o "Custo do lucro". */}
         {ve('despesas') && <KpiCard label="Despesas pagas (caixa)" value={expenses} format="brl" accent="var(--danger)" delta={pctDelta(expenses, prevExpenses)}   showDelta dica={DEFINICOES.despesa}
           sobre={<span data-base-das-despesas>Com a compra de estoque e o pagamento das comissões; o lucro e o gráfico usam o Custo do lucro.</span>} />}
-        {ve('lucro') && <KpiCard label="Lucro"          value={profit}            format="brl" accent={profit >= 0 ? 'var(--success)' : 'var(--danger)'} delta={pctDelta(profit, prevProfit)}     showDelta />}
+        {ve('lucro') && <KpiCard label="Lucro"          value={profit}            format="brl" accent={profit >= 0 ? 'var(--success)' : 'var(--danger)'} delta={pctDelta(profit, prevProfit)}     showDelta dica={DEFINICOES.lucro} />}
         {/* Sem o Financeiro, o primeiro cartão é o destaque (hierarquia por preenchimento). */}
         <KpiCard label="Atendimentos"   value={core.appointmentsCompleted} format="int" delta={pctDelta(core.appointmentsCompleted, corePrev.appointmentsCompleted)} showDelta hero={!ve('faturamento')} dica={DEFINICOES.atendimentos} />
         {/* "Novos clientes" só na rede (o Heitor, 18/11): numa unidade o número não existe (nulo). */}
-        {core.newClients !== null && <KpiCard label="Novos Clientes" value={core.newClients} format="int" delta={pctDelta(core.newClients, corePrev.newClients ?? 0)} showDelta />}
+        {core.newClients !== null && <KpiCard label="Novos Clientes" value={core.newClients} format="int" delta={pctDelta(core.newClients, corePrev.newClients ?? 0)} showDelta dica={DEFINICOES.novosClientes} />}
         {/* Sem delta: o ticket do período anterior não é carregado. */}
         <KpiCard label="Ticket médio"   value={avgTicket}         format="brl" dica={DEFINICOES.ticket} />
       </div>
@@ -550,8 +550,8 @@ function TabFinanceiro(p: ReportsBiProps) {
           <KpiCard label="Despesas pagas (caixa)"  value={opEx}      format="brl" accent="var(--warning)"  delta={pctDelta(opEx, prevOpEx)}     showDelta
             dica={DEFINICOES.despesa}
             sobre={<span data-base-das-despesas>Com a compra de estoque e o pagamento das comissões — o DRE abaixo usa só a despesa operacional.</span>} />
-          <KpiCard label="Lucro"           value={profit}    format="brl" accent={profit >= 0 ? 'var(--success)' : 'var(--danger)'} delta={pctDelta(profit, prevProfit)}   showDelta />
-          <KpiCard label="Margem"          value={margin}    format="pct" accent={margin == null ? undefined : margin >= 20 ? 'var(--success)' : margin >= 0 ? 'var(--warning)' : 'var(--danger)'} delta={marginDeltaPp} showDelta deltaUnit="p.p." />
+          <KpiCard label="Lucro"           value={profit}    format="brl" accent={profit >= 0 ? 'var(--success)' : 'var(--danger)'} delta={pctDelta(profit, prevProfit)}   showDelta dica={DEFINICOES.lucro} />
+          <KpiCard label="Margem"          value={margin}    format="pct" accent={margin == null ? undefined : margin >= 20 ? 'var(--success)' : margin >= 0 ? 'var(--warning)' : 'var(--danger)'} delta={marginDeltaPp} showDelta deltaUnit="p.p." dica={DEFINICOES.margem} />
         </>}
       </div>
       <div className="rg-2" style={{ gap: 16 }}>
@@ -948,11 +948,11 @@ function TabClientes(p: ReportsBiProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <KpiCard label="Total Ativos"     value={totalAtivos}  format="int" />
-        {novos !== null && <KpiCard label="Novos no Período" value={novos} format="int" delta={pctDelta(novos, corePrev.newClients ?? 0)} showDelta />}
-        <KpiCard label="Atendidos no Período" value={clientsServed}    format="int" accent={CHART_COLORS[1]} />
-        <KpiCard label="Primeira Vez"         value={firstTimeClients} format="int" accent={CHART_COLORS[2]} />
-        <KpiCard label="Taxa de Retenção"     value={taxaRetencao}     format="pct" accent={taxaRetencao == null ? undefined : taxaRetencao >= 40 ? 'var(--success)' : 'var(--warning)'} />
+        <KpiCard label="Total Ativos"     value={totalAtivos}  format="int" dica={DEFINICOES.clientesAtivas} />
+        {novos !== null && <KpiCard label="Novos no Período" value={novos} format="int" delta={pctDelta(novos, corePrev.newClients ?? 0)} showDelta dica={DEFINICOES.novosClientes} />}
+        <KpiCard label="Atendidos no Período" value={clientsServed}    format="int" accent={CHART_COLORS[1]} dica={DEFINICOES.atendidosNoPeriodo} />
+        <KpiCard label="Primeira Vez"         value={firstTimeClients} format="int" accent={CHART_COLORS[2]} dica={DEFINICOES.primeiraVez} />
+        <KpiCard label="Taxa de Retenção"     value={taxaRetencao}     format="pct" accent={taxaRetencao == null ? undefined : taxaRetencao >= 40 ? 'var(--success)' : 'var(--warning)'} dica={DEFINICOES.retencao} />
         <KpiCard label="Ticket médio"     value={gastoMedio}   format="brl" dica={DEFINICOES.ticket} />
       </div>
       <div className="rg-2" style={{ gap: 16 }}>

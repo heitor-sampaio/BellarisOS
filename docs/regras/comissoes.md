@@ -847,8 +847,11 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   dela e NÃO tem o Financeiro (comissão no nome dela = o percentual de venda
   próprio OU alguma comissão gravada: a venda do plano e a do produto pagam pela
   regra da REDE a quem vendeu, sem percentual no cadastro — decisão do Claude
-  aprovada pelo Heitor em 23/11, "vamos pela sua recomendação"; a primeira
-  comissão aparece no menu quando o cache do membro vence, até 1 h): ela vê só a PRÓPRIA comissão — a tela "Minhas
+  aprovada pelo Heitor em 23/11, "vamos pela sua recomendação"; a comissão
+  gravada se lê NA HORA, `temComissaoNoNome` em `lib/comissoes/comissao-no-nome.ts`
+  — D8 da 47ª: no cache do membro, a primeira só valia quando ele vencia, até
+  1 h, e quem grava comissão é o banco, por muitos caminhos; prova: o caso
+  "D8 da 47ª" de `e2e/vistas-pessoais-e-cada-passo.spec.ts`): ela vê só a PRÓPRIA comissão — a tela "Minhas
   comissões" (o financeiro da rede a manda para lá) e o destaque do dashboard
   da unidade — e não fecha (a vista só mostra). As comissões da aba
   Profissionais dos relatórios, o ranking do dashboard e as do Copilot exigem

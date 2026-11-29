@@ -44,6 +44,42 @@ export const DEFINICOES = {
     texto: 'Atendimentos concluídos, pelo dia da hora MARCADA (no fuso da unidade) — ou da conclusão, quando ela '
       + 'veio antes. O atendimento das 23:30 concluído à meia-noite e pouco conta no dia em que foi marcado.',
   },
+  /**
+   * Relatórios → Clientes (D11 da 47ª, DI-03): os números da aba. As clientes
+   * ativas: `metrics_relatorio` ('total_ativos', as fichas não arquivadas da rede).
+   */
+  clientesAtivas: {
+    rotulo: 'O que o Total ativos conta',
+    texto: 'As clientes da rede que não estão arquivadas, hoje (não depende do período).',
+  },
+  /**
+   * Os novos clientes (`metrics_core`, `metrics_new_clients_series`): o dia mais
+   * antigo entre o "Cliente desde" (ou o cadastro) e a última visita de antes do
+   * sistema — a régua do selo "Novo" da lista (indicadores.md, IM-20, IM-21).
+   */
+  novosClientes: {
+    rotulo: 'O que os novos clientes contam',
+    texto: 'As clientes que passaram a ser clientes da rede no período: pelo "Cliente desde" da ficha (sem ele, o dia do '
+      + 'cadastro) ou pela última visita de antes do sistema, o que for mais antigo. A arquivada continua contando.',
+  },
+  /** Os atendidos (`metrics_retention`, clients_served): cada cliente uma vez. */
+  atendidosNoPeriodo: {
+    rotulo: 'O que os atendidos contam',
+    texto: 'As clientes com ao menos um atendimento concluído no período (cada uma conta uma vez), pelo dia da hora '
+      + 'MARCADA — ou da conclusão, quando ela veio antes.',
+  },
+  /** A "Primeira vez" (`metrics_retention`, first_time_clients; CC-09). */
+  primeiraVez: {
+    rotulo: 'O que a primeira vez conta',
+    texto: 'As clientes atendidas pela primeira vez na rede no período: nenhum atendimento antes dele, em qualquer unidade. '
+      + 'Vale o atendimento concluído no sistema: a última visita e o "Cliente desde" da importação não contam.',
+  },
+  /** A retenção (`taxaDeRetencao` sobre `metrics_retention`; CC-09). */
+  retencao: {
+    rotulo: 'Como a retenção é contada',
+    texto: 'As clientes atendidas no período que já tinham sido atendidas antes dele (por qualquer pessoa, em qualquer '
+      + 'unidade da rede) ÷ as clientes atendidas no período.',
+  },
   /** O ticket médio: o pago pelas clientes ÷ as clientes que pagaram. */
   ticket: {
     rotulo: 'Como o ticket médio é contado',
@@ -122,6 +158,19 @@ export const DEFINICOES = {
     texto: 'Custo do lucro = despesas operacionais + insumos e produtos vendidos + taxas da maquininha + comissões lançadas. '
       + 'As despesas operacionais são as pagas no período, sem a compra de estoque e sem o pagamento das comissões '
       + '(essas ficam no caixa). Faturamento − Custo do lucro = Lucro.',
+  },
+  /**
+   * O Lucro e a Margem dos Relatórios (a DI-03, vizinho do D11 da 47ª): a conta de
+   * `resultadoDoPeriodo` (lib/metrics/resultado.ts).
+   */
+  lucro: {
+    rotulo: 'Como o lucro é contado',
+    texto: 'A receita paga no período − as despesas operacionais pagas (sem a compra de estoque e sem o pagamento das '
+      + 'comissões) − os insumos e produtos vendidos − as taxas da maquininha − as comissões lançadas.',
+  },
+  margem: {
+    rotulo: 'Como a margem é contada',
+    texto: 'O lucro do período ÷ a receita paga no período. A variação é em pontos percentuais (p.p.).',
   },
   /** Relatórios → Financeiro e o DRE: o estoque que saiu para gerar a receita (A50 da 7ª simulação). */
   insumosEProdutos: {

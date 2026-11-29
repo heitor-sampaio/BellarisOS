@@ -10,6 +10,7 @@ import { instanteNoFuso } from '@/lib/datetime'
 import { textoDoRemarcado, AVISO_DO_HORARIO_NOVO_NO_APP } from '@/lib/clientes/textos-do-app'
 import { cancelarPelaCliente, remarcarPelaCliente, horariosParaRemarcar, quemAtendeNoRemarcar, quemRealizaNoRemarcar, diasLivresParaRemarcar } from '@/actions/portal-agendamentos'
 import { Dica } from '@/components/shared/dica'
+import { comQuemNoRemarcar, avisoDeQuemFicaNoRemarcar, type PessoaDoRemarcar } from '@/lib/clientes/com-quem-no-remarcar'
 import { useFalaDaRede, useNomeDaRede } from '@/components/client-portal/rede-do-portal'
 
 /** O dia no relógio da unidade (F62). */
@@ -32,7 +33,7 @@ type EscolhaDoComQuem = { semPreferencia: boolean; profissionalId: string | null
 /** Uma unidade do "Em qual unidade?" (A15): o relógio dela e se a mesma profissional atende lá. */
 export interface UnidadeDoRemarcar { id: string; nome: string; fuso: string; comAMesma: boolean }
 
-export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, whatsapp, whatsappParaAlterar = null, ligar = null, telefone, profissional = null, semPreferenciaInicial = false, ofereceSemPreferencia = false, unidade: unidadeDoAgendamento = '', unidadeInicial, unidades = [], abrirRemarcando = false }: {
+export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, whatsapp, whatsappParaAlterar = null, ligar = null, telefone, profissional = null, procedimento = null, semPreferenciaInicial = false, ofereceSemPreferencia = false, unidade: unidadeDoAgendamento = '', unidadeInicial, unidades = [], abrirRemarcando = false }: {
   appointmentId: string
   /** A unidade do agendamento. */
   unidade?:      string
@@ -49,6 +50,8 @@ export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, wha
   ligar?:        string | null
   /** O nome da profissional do agendamento. */
   profissional?: string | null
+  /** O nome do procedimento do agendamento. */
+  procedimento?: string | null
   /** O agendamento foi feito em "Sem preferência" (A59): o remarcar começa por aí. */
   semPreferenciaInicial?: boolean
   /** Mais de uma profissional realiza o procedimento na unidade: oferece "Sem preferência" (A59). */
@@ -67,8 +70,6 @@ export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, wha
   const [unidade, setUnidade] = useState(unidadeInicial ?? unidadeDoAgendamento)
   const escolhida = unidades.find(u => u.id === unidade) ?? null
   const outraUnidade = !!unidade && unidade !== unidadeDoAgendamento
-  // A mesma profissional só onde ela atende; noutra unidade, quem estiver livre.
-  const comAMesma = !outraUnidade || !!escolhida?.comAMesma
   // F62: o dia e a hora são os do relógio da UNIDADE (a escolhida).
   const fusoDoAgendamento = useFuso()
   const fuso = escolhida?.fuso ?? fusoDoAgendamento
@@ -93,14 +94,17 @@ export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, wha
   // 22ª A42: ou outra pessoa que realiza o procedimento na unidade, da lista
   // (como o "Tem preferência?" do Agendar). Vazio: a escolha dos chips.
   const [outraPessoa, setOutraPessoa] = useState('')
-  const semPreferencia = !outraPessoa && (semPreferenciaEscolhida || !comAMesma)
-  const ofereceComQuem = ofereceSemPreferencia && comAMesma
-  const escolhaAtual: EscolhaDoComQuem = { semPreferencia, profissionalId: outraPessoa || null }
   // Quem realiza na unidade do horário novo, e os dias com horário livre pela
   // escolha — as respostas guardam a chave a que se referem.
-  const [pessoasDe, setPessoasDe] = useState<{ chave: string; pessoas: { id: string; nome: string; atual: boolean }[] } | null>(null)
+  const [pessoasDe, setPessoasDe] = useState<{ chave: string; pessoas: PessoaDoRemarcar[] } | null>(null)
   const chaveDasPessoas = modo === 'remarcar' ? unidade : null
-  const outras = pessoasDe && pessoasDe.chave === chaveDasPessoas ? pessoasDe.pessoas.filter(x => !x.atual) : []
+  // A mesma profissional só onde ela atende; noutra unidade, quem estiver livre.
+  const { comAMesma, ofereceComQuem, outras } = comQuemNoRemarcar({
+    outraUnidade, comAMesmaNaUnidade: !!escolhida?.comAMesma, ofereceSemPreferencia,
+    pessoas: pessoasDe && pessoasDe.chave === chaveDasPessoas ? pessoasDe.pessoas : null,
+  })
+  const semPreferencia = !outraPessoa && (semPreferenciaEscolhida || !comAMesma)
+  const escolhaAtual: EscolhaDoComQuem = { semPreferencia, profissionalId: outraPessoa || null }
   useEffect(() => {
     if (chaveDasPessoas === null) return
     let vivo = true
@@ -243,7 +247,7 @@ export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, wha
           )}
           {outraUnidade && !comAMesma && !outraPessoa && (
             <p data-outra-unidade-quem-atende style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', lineHeight: 1.45 }}>
-              {profissional ? `${profissional} não atende em ${escolhida?.nome ?? 'nesta unidade'}: o` : 'O'} horário novo fica com quem estiver livre lá.
+              {avisoDeQuemFicaNoRemarcar({ profissional, procedimento, unidade: escolhida?.nome ?? null, atendeLa: !!escolhida?.comAMesma })}
             </p>
           )}
           {ofereceComQuem && (

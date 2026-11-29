@@ -22,6 +22,7 @@ import { claimsVelhas, renovaNestaRequisicao, COOKIE_DA_RENOVACAO } from '@/lib/
 import { sessaoDeSuporte, sessaoVigente, registrarAcessoDoSuporte } from '@/lib/suporte/sessao'
 import { marcarSessaoDeSuporte } from '@/lib/suporte/requisicao'
 import { nomeComSuporte } from '@/lib/suporte/regras'
+import { temComissaoNoNome } from '@/lib/comissoes/comissao-no-nome'
 
 // Resolve permissões + campos derivados do membro a partir das claims do JWT.
 // Durante a transição, role_id/provides_services vêm do banco (getCachedMember)
@@ -174,6 +175,10 @@ async function buildContext(authId: string, meta: Partial<JwtClaims>): Promise<T
   // é a segunda parede.
   if (!isNetworkAdmin) permissions = { ...permissions, ...Object.fromEntries(MODULOS_SO_DA_ADMIN.map(m => [m, 'NONE'])) }
 
+  // A comissão no nome dela abre as Minhas comissões: a GRAVADA se lê na hora
+  // (D8 da 47ª — no cache do membro, a primeira só valia quando ele vencia).
+  const comissaoDeVenda = member ? await temComissaoNoNome(member, permissions.financial) : false
+
   return {
     userId: authId,
     internalUserId: member?.id ?? null,
@@ -189,7 +194,7 @@ async function buildContext(authId: string, meta: Partial<JwtClaims>): Promise<T
     reportTabs,
     providesServices: member?.providesServices ?? false,
     atendeEm: member?.atendeEm ?? [],
-    comissaoDeVenda: member?.comissaoDeVenda ?? false,
+    comissaoDeVenda,
     isNetworkAdmin,
     semCargo: member?.semCargo === true,
     isClient,

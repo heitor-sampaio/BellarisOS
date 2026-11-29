@@ -187,8 +187,8 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/regras/fidelidade.md:203-204`, `:433`
 - Antes: KA-38
 
-**RV-03.** O voucher de produto se entrega na ficha, e sai uma embalagem do estoque da unidade de onde ele sai. O brinde pode não ser produto ("Nenhum — brinde ou serviço fora do estoque"): a recompensa é o nome, e o "Entregar brinde" só marca o voucher como usado.
-- Fonte: princípio 1
+**RV-03.** O voucher de produto se entrega na ficha, e sai uma embalagem do estoque da unidade de onde ele sai. O brinde pode não ser produto ("Nenhum — brinde ou serviço fora do estoque"): a recompensa é o nome, e o "Entregar brinde" só marca o voucher como usado. Sem estoque, a entrega sai e o saldo fica negativo, com aviso, como o insumo do atendimento (AT-15 e ES-24 do Atendimento); a entrada seguinte cobre a falta. A recusa por falta de estoque (PR-03 e PV-10 de Vendas e financeiro) é da venda: o brinde já foi pago em pontos.
+- Fonte: princípio 1; a entrega sem estoque: decisão do Claude, 29/11 (47ª simulação, Time E, E10), pela AT-15 e pela ES-24
 - Onde: `docs/regras/fidelidade.md:207-214`
 - Antes: KA-39
 

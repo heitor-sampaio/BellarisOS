@@ -256,8 +256,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:570-575`; `docs/revisao.md:271-272`
 - Antes: KB-23
 
-**CB-07.** Quando a unidade tem preço próprio para o procedimento, a comissão sai desse preço, que é o gravado no agendamento ou na venda, e não do preço da rede.
-- Fonte: princípio 3
+**CB-07.** Quando a unidade tem preço próprio para o procedimento, a comissão sai desse preço, que é o gravado no agendamento ou na venda, e não do preço da rede. A sessão de pacote ou de plano feita em outra unidade fica com a base da CB-06 (o preço da venda), não com o preço próprio da unidade do atendimento.
+- Fonte: princípio 3; a sessão em outra unidade: decisão do Claude, 29/11 (47ª simulação, Time C, C04), pela CB-06
 - Onde: `docs/regras/atendimento.md:1564-1580`
 - Antes: KC-21
 
@@ -276,8 +276,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:567-569`
 - Antes: KB-22
 
-**CB-11.** Cada lançamento do extrato mostra a base de quando foi lançado. O cancelamento do pacote ou do plano, ou a devolução de parte da venda de produto, muda a base dos lançamentos que vêm depois, não a dos anteriores: a liberação diz "base cheia: R$ 1.100,00 · 3%", e o acerto do cancelamento, "R$ 110,00 (R$ 1.100,00, na proporção do que ficou (10%))".
-- Fonte: princípio 3
+**CB-11.** Cada lançamento do extrato mostra a base de quando foi lançado. O cancelamento do pacote ou do plano, ou a devolução de parte da venda de produto, muda a base dos lançamentos que vêm depois, não a dos anteriores: a liberação diz "base cheia: R$ 1.100,00 · 3%", e o acerto do cancelamento, "R$ 110,00 (R$ 1.100,00, na proporção do que ficou (10%))". Na venda de produto, a comissão segue o que ficou (PR-08 de Vendas e financeiro): o produto devolvido sai num ajuste, e o produto a 0% não tem linha. A troca é a devolução em crédito interno e uma venda nova paga com ele, cada uma com a sua comissão.
+- Fonte: princípio 3; a devolução de parte e a troca: decisão do Claude, 29/11 (47ª simulação, Time E), pela PR-08
 - Onde: `docs/regras/comissoes.md:191-203`
 - Antes: KA-23
 

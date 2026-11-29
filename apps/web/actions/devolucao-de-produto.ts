@@ -24,19 +24,20 @@ import { recusaDaQuantidadeQueVolta } from '@/lib/vendas/quantidades'
 import { lerPreviaDaDevolucao, type PontosDaDevolucaoNaTela, type PreviaDaDevolucao, type VendaParaDevolver } from '@/lib/produtos/devolucao'
 import { pontosDaDevolucao, textoDosPontosDaDevolucao } from '@/lib/fidelidade/pontos-da-devolucao'
 import { textoDosPontosDoEstorno } from '@/lib/fidelidade/pontos-do-estorno'
+import { descricaoDoQueFicou } from '@/lib/vendas/descricao-do-que-ficou'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
 async function vendaAoAlcance(
   admin: ReturnType<typeof createAdminClient>, ctx: Awaited<ReturnType<typeof getTenantContext>>, vendaId: unknown,
-): Promise<{ id: string; clientId: string; descricao: string } | null> {
+): Promise<{ id: string; clientId: string; descricao: string; gravada: string | null } | null> {
   if (typeof vendaId !== 'string' || !UUID.test(vendaId)) return null
   const v = await ler(admin.from('product_sales')
     .select('id, tenant_id, branch_id, client_id, descricao, estornada_em, products(name)')
     .eq('id', vendaId).maybeSingle(), 'buscar a venda')
   if (!v || v.tenant_id !== ctx.tenantId || !alcancaUnidade(ctx, v.branch_id as string) || v.estornada_em) return null
   const nome = (v.products as unknown as { name: string } | null)?.name ?? 'Produto'
-  return { id: v.id as string, clientId: v.client_id as string, descricao: (v.descricao as string | null) ?? nome }
+  return { id: v.id as string, clientId: v.client_id as string, descricao: (v.descricao as string | null) ?? nome, gravada: (v.descricao as string | null) ?? null }
 }
 
 /** A venda deu pontos (algum pagamento dela tem o GANHO no extrato)? */
@@ -63,15 +64,12 @@ export async function vendaParaDevolver(transacaoId: string): Promise<{ error?: 
     const itens = await lerTodas((de, ate) => admin.from('product_sale_items')
       .select('id, quantity, devolvidas, sort_order, products(name)')
       .eq('sale_id', venda.id).order('sort_order').order('id').range(de, ate), 'ler os itens da venda')
-    return {
-      venda: {
-        id: venda.id, descricao: venda.descricao,
-        itens: (itens ?? []).map(i => ({
-          id: i.id as string, quantidade: Number(i.quantity), devolvidas: Number(i.devolvidas ?? 0),
-          produto: (i.products as unknown as { name: string } | null)?.name ?? 'Produto',
-        })),
-      },
-    }
+    const lidos = (itens ?? []).map(i => ({
+      id: i.id as string, quantidade: Number(i.quantity), devolvidas: Number(i.devolvidas ?? 0),
+      produto: (i.products as unknown as { name: string } | null)?.name ?? 'Produto',
+    }))
+    // D10 da 47ª (PR-08): a venda devolvida em parte se descreve pelo que ficou.
+    return { venda: { id: venda.id, descricao: descricaoDoQueFicou(venda.gravada, lidos) ?? venda.descricao, itens: lidos } }
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }

@@ -1243,6 +1243,16 @@
   `profissionalId`: o servidor confere que ela realiza, atende lá e está livre
   no horário), e o agendamento deixa de ser "Sem preferência". Prova:
   `e2e/portal-cliente-remarcar-com-quem.spec.ts`.
+  **Noutra unidade, pela lista dela** (D12 da 47ª, decisão do Claude, 29/11,
+  pela AG-50 e pela AG-52): escolhida outra unidade, a de hoje segue como "Só
+  com X" se realiza o procedimento LÁ, e os chips aparecem com mais alguém na
+  lista dessa unidade (`comQuemNoRemarcar`, `lib/clientes/com-quem-no-remarcar.ts`).
+  Quando ela não segue, o aviso diz por quê: atende lá e não realiza o
+  procedimento ("X não realiza Peeling em Batel: o horário novo fica com quem
+  estiver livre lá.") ou não atende lá ("X não atende em Batel: …") —
+  `avisoDeQuemFicaNoRemarcar`; prova `tests/app-remarcar-outra-unidade-nao-realiza.test.ts`.
+  Prova: `tests/app-remarcar-em-outra-unidade-com-a-mesma.test.ts`,
+  `e2e/portal-cliente-remarcar-pelo-nucleo.spec.ts` ("D12").
   **E diz quem atende ANTES de confirmar, sem contar o próprio horário** (A56
   da 11ª simulação, 2026-11-10; princípio 3: a Bruna virou Carla e a cliente
   só soube depois): escolhido o horário em "Sem preferência", "Com Bia (a
@@ -1531,6 +1541,16 @@
   depois continua no cartão do agendamento já marcado, como "Sala X
   (desativada)" (`nomeDaSalaNoCartao`, princípio 3). Prova:
   `tests/agenda-reagendar-remarcar-e-salas.test.ts`.
+  **E a sala que o procedimento não usa mais** (D2 da 47ª, decisão do Claude,
+  29/11, pela AG-43 e pela PC-10): o marcado guarda a sala que tinha, mas
+  remarcar o horário confere a sala como a criação (`recusaDaSala`), e a que não
+  serve mais é recusada ("A sala do agendamento não é usada para este
+  procedimento: escolha outra sala."). A janela de remarcar diz "Sala X não é
+  usada para este procedimento." e oferece só então o seletor `room_id`, com as
+  salas que servem e estão livres no horário novo, ou "Sem sala definida"
+  (`[data-sala-que-nao-serve]`); a escolhida passa pelas peças e pela ocupação.
+  Prova: `tests/agenda-remarcar-confere-a-sala-do-procedimento.test.ts`,
+  `e2e/agenda-salas.spec.ts` ("D2").
 - **O concluído adiantado libera o resto do horário e a sala** (A31 da 5ª
   simulação): o CONCLUÍDO ocupa só até a conclusão (`fimDaOcupacao`,
   `lib/appointments/core.ts`), em `primeiroConflito`/`horarioOcupado` (logo
@@ -1615,6 +1635,12 @@
   aviso do modal ("…das 15:00 às 16:00, na unidade Moinhos.") e a recusa
   (`recusaDoConflito`: "…nesse horário, na unidade Moinhos.") dizem onde,
   quando é OUTRA unidade. Prova: `e2e/agenda-conflito-atritos.spec.ts`.
+  **No relógio da outra unidade** (D3 da 47ª, decisão do Claude, 29/11, pela
+  FU-02): com fuso diferente, a hora sai no fuso dela, com o nome — "das 08:00
+  às 09:00 (horário de Campo Grande), na unidade Naviraí"
+  (`trechoDoConflito`, `lib/agenda/trecho-do-conflito.ts`; o conflito traz o
+  `fuso` da unidade, `conflitosDoHorario`). Prova:
+  `tests/agenda-conflito-no-relogio-da-outra-unidade.test.ts`.
   **E cita TODOS os que bloqueiam** (A28 da 7ª simulação, 2026-11-05;
   princípio 3: citava só um dos dois): "X já tem atendimento das 10:00 às
   10:30 e das 10:30 às 11:00." — `conflitosDoHorario` (`lib/appointments/core.ts`,
@@ -1918,7 +1944,8 @@
     (`salaUnicaDoHorario`, `lib/appointments/salas.ts`). Ocupada, a sessão vai
     sem sala e o checkout diz "A Sala do laser está ocupada em 14/11 às 14:00:
     essa sessão vai sem sala." (`avisoDaSala`, um aviso na tela). No remarcar do
-    app, a sala que o agendamento tinha fica se segue livre no horário novo;
+    app, a sala que o agendamento tinha fica se segue livre no horário novo e
+    serve ao procedimento (D2 da 47ª, decisão do Claude, 29/11);
     ocupada, vale a única livre, senão sem sala (a cliente não escolhe sala).
     **O agendar do app também** (decisão do Claude, 28/11; gravava sempre sem
     sala): `createClientAppointment` grava a sala única livre e sem bloqueio no
@@ -4656,8 +4683,11 @@ O resto do fluxo:
     depois de salva, D6 da 29ª; o link público também expira; o app da
     cliente expira no `after()`, depois da resposta — dentro da action
     recarregaria a tela dela e tiraria o "Respostas enviadas"; prova:
-    `tests/ficha-de-saude-expira-o-cache.test.ts`; no registro mais recente, um
-    formulário só; D2 da 27ª: lá era sempre só leitura). Quem não o tem
+    `tests/ficha-de-saude-expira-o-cache.test.ts`; a ficha atual, a que se
+    responde e com a pendência "Falta responder", é um bloco próprio acima dos
+    registros (`[data-ficha-de-saude-atual]`), e cada registro a mostra só
+    leitura e sem a pendência, `semPendencia` — A5 da 47ª, FI-08, decisão do
+    Claude, 29/11; prova: `tests/ficha-prontuario-pendencia-no-bloco-atual.test.ts`). Quem não o tem
     conclui com o Atendimento em Gerenciar (2026-11-18), sem o clínico — a
     obrigatória em branco a barra como a qualquer um, e quem responde é quem
     tem o Prontuário; a recusa diz isso, com os nomes: "Quem responde a ficha
@@ -4977,6 +5007,45 @@ O resto do fluxo:
   (`APELIDOS_DE_ABA`, `lib/configuracoes/abas.ts`). Prova:
   `tests/configuracoes-aba-antiga-das-fichas.test.ts`, `e2e/ficha-unica.spec.ts`.
 
+## Correções de 29/11 nas fichas e no registro (47ª; decisões do Claude, 29/11)
+
+- **O atendimento encerrado desenha o retrato do registro** (D5 e D6 da 47ª;
+  PT-01, PT-11, princípio 3): concluído, cancelado ou falta, com a ficha
+  gravada em `form_data.ficha`, a tela do atendimento mostra as perguntas e o
+  nome DAQUELE dia, como o Prontuário (`fichaDaTelaDoAtendimento`,
+  `lib/atendimento/ficha-do-registro.ts`) — o campo que saiu continua, o
+  renomeado tem o nome de antes, o novo não aparece. O "Editar registro" abre
+  o mesmo retrato, com as respostas, e a correção grava sobre ele
+  (`fichaParaCorrigir` em `salvarFichaDoProcedimento`): corrigir a resposta não
+  troca as perguntas do dia pelas de hoje. Sem a ficha gravada, a tela segue
+  com a ficha de hoje do procedimento (o teste A30 de
+  `e2e/atendimento-ficha-do-procedimento.spec.ts` a pede à vista). Prova:
+  `tests/ficha-do-atendimento-encerrado-le-o-retrato.test.ts`.
+- **A ficha de saúde respondida para o agendamento que conta como pendente
+  tem o selo da pendente** (D7 da 47ª; FI-08, AT-03): sem a obrigatória de
+  agora, a janela do agendamento diz "Ficha de saúde pendente", não
+  "respondida em …" — a conta do "Finalizar"
+  (`obrigatoriasDaFichaDeSaudeQueFaltam`). Prova:
+  `tests/ficha-de-saude-respondida-que-conta-como-pendente.test.ts`.
+  O selo do bloco na agenda (`selosDaFicha`, `lib/pre-atendimento/selos.ts`)
+  faz a mesma conta, em lote, para o agendamento que ainda vai acontecer; o
+  encerrado guarda o de respondida. Prova:
+  `tests/agenda-selo-da-ficha-de-saude-pendente.test.ts`.
+- **O construtor só rotula a condição que vale** (D9 da 47ª; FI-03): o
+  'só com "Sim"' do cartão do campo e o "Mostrar só quando" leem
+  `condicaoQueVale` (`lib/anamnesis.ts`, a mesma de `campoVisivel`): a
+  condição do campo que saiu não esconde nada e não se rotula. Prova:
+  `tests/construtor-condicao-do-campo-que-saiu.test.ts`.
+- **O "Ativa" da ficha de atendimento é selo** (A4 da 47ª; princípio 7,
+  design.md "O selo não se clica"): na lista de Configurações → Fichas, a
+  etiqueta não se clica; "Desativar"/"Ativar" é o comando ao lado. Prova:
+  `tests/fichas-de-atendimento-selo-ativa-nao-se-clica.test.ts`.
+- **O registro encerrado não diz a pendência de hoje** (A5 da 47ª; FI-08): a
+  tela do atendimento concluído, cancelado ou de falta lê a ficha de saúde sem
+  o "Falta responder: …" (`semPendencia` do `AnamneseGeralCartao`); a
+  pendência fica no atendimento em aberto e no bloco atual da ficha de saúde.
+  Prova: `tests/ficha-de-saude-pendencia-fora-do-registro-encerrado.test.ts`.
+
 ## O que nunca fazer aqui
 
 ❌ Oferecer numa lista (horário, sala, pessoa) o que o servidor recusaria no horário — o ocupado, o bloqueado, a sala ocupada — ou quem está fora do horário dela na unidade: sai da lista, e só a JÁ escolhida fica, marcada (o Heitor, 26/11, R13/R14: "Só mostra os horarios, salas e pessoas que estão livres"; R15: "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)") — e o fora do horário é a conta do aviso do encaixe (foraDoHorarioDeQuemAtende), não outra
@@ -5100,6 +5169,7 @@ O resto do fluxo:
 ❌ Deletar anexo clínico de client_documents pela tela (é apagado_em), ou ler client_documents numa tela sem .is('apagado_em', null)
 ❌ Pôr anexo clínico (exame, laudo, receita, foto, termo) na aba Documentos da ficha — ele mora no Prontuário (PR1b)
 ❌ Trocar a evolução, a intercorrência ou a ficha do atendimento CONCLUÍDO fora de prontuario_corrigir_registro (a versão de antes se perderia — PR2b)
+❌ Desenhar ou corrigir a ficha do atendimento encerrado pela ficha de hoje do procedimento quando o registro tem o retrato (form_data.ficha): é fichaDaTelaDoAtendimento / fichaParaCorrigir (D5/D6 da 47ª)
 ❌ Abrir prontuario_anotacoes ou prontuario_versoes à sessão, ou dar UPDATE/DELETE nelas (o gatilho recusa; só o servidor lê e grava)
 ❌ Política para a sessão (leitura ou escrita) em medical_records, medical_record_entries, injectable_maps ou injectable_applications — a RLS não aplica o módulo: lê e grava só o servidor —, ou assinar medical_record_entries no Realtime (é prontuario_sinais); e escrita pela sessão em procedures, procedure_products e products (ATD-P01/P02/E01, 18/11; e2e/rls-sessao-so-le-prontuario-e-automacoes.spec.ts)
 ❌ Escrever "pré-atendimento" ou "anamnese" em texto que se lê — é "ficha de saúde" (tests/ficha-de-saude-no-texto trava)

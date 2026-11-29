@@ -579,6 +579,7 @@ export function AdminDashboardView({
         {/* "Novos clientes" só na rede (o Heitor, 18/11): no recorte de uma unidade, o número não existe. */}
         {can('clients') && newClients !== null && <KpiCard
           label="Novos clientes"
+          dica={DEFINICOES.novosClientes}
           value={newClients}
           format="int"
           sub={totalClientsEver === null ? undefined : `${totalClientsEver.toLocaleString('pt-BR')} ${unidadeRecortada ? 'clientes da rede' : 'no total'}`}

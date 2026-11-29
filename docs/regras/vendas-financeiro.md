@@ -1236,7 +1236,12 @@ plano").
     2 usadas antes do sistema." e, nas sessões, "Usada antes do sistema"; o
     Histórico, "Pacote de antes registrado" sem valor; o app da cliente,
     "Pacote de antes: 4 de 6 restantes" (`restantesDoPacoteDeFora`) — sem
-    pagamento nem recibo.
+    pagamento nem recibo. No cartão da ficha, um número só (A2 da 47ª,
+    decisão do Claude, 29/11, princípio 7): a barra diz "4 de 6 restantes", e
+    embaixo só o que ela não diz, "2 usadas antes do sistema · 1 agendada"
+    (`contagemDoPacoteDeFora`, `lib/pacotes/de-fora.ts`; saíram o "2 / 6
+    sessões" e o "4 sessões restantes"). Prova:
+    `tests/ficha-pacote-de-antes-um-numero-so.test.ts`.
   - **A validade já passada se aceita, e a janela avisa** (decisão A2 da 37ª,
     do Claude, 27/11, pelo princípio 2 e a fala do Heitor de 25/11): "Esta
     validade já passou: o pacote nasce vencido." (`[data-pacote-nasce-vencido]`,
@@ -1513,7 +1518,8 @@ faturamento." Até aqui a única saída era o ajuste, sem receita nem caixa.
   - Venda estornada não se estorna de novo ("Esta venda já foi estornada.").
   - **A venda toda A RECEBER (nada pago) se CANCELA** (sobra da F3,
     2026-11-01): o lançamento em aberto de uma venda de produto tem
-    "Cancelar venda" (nos dois financeiros), que abre a mesma janela como
+    "Cancelar venda" (nos dois financeiros; o botão com o nome, como o
+    "Estornar" — era só o ícone, A6 da 47ª), que abre a mesma janela como
     "Cancelar esta venda de produto?" — "O produto voltou ao estoque?" e o
     motivo — e passa pela mesma `produto_estornar_venda` (o a receber sai
     `Estornada`, o produto volta ou vira perda, a venda sai das Vendas).
@@ -1559,7 +1565,14 @@ faturamento." Até aqui a única saída era o ajuste, sem receita nem caixa.
   R$ 390 da venda que vale R$ 190; migration `20261205200001`), e a tela da
   comanda mostra o item pelo vendido, a linha "Devolvido: 1× Sérum −R$ X"
   (`[data-devolvido-da-venda]`, `linhaDaComanda().devolvido`) e o total do que
-  vale. O que ainda está com a
+  vale. **E na descrição** (D10 da 47ª; decisão do Claude, 29/11, pela PR-08 e
+  a VE-07): as Vendas (a lista e o CSV) e a janela "Devolver parte da venda"
+  dizem o que ficou ("1× Sérum + 1× Protetor"; o item que voltou inteiro sai) —
+  `public.descricao_que_ficou` em `metrics_vendas` (migration
+  `20261226400001`) e `descricaoDoQueFicou` (`lib/vendas/descricao-do-que-ficou.ts`).
+  A descrição gravada (`product_sales.descricao`) não muda, nem a do lançamento:
+  são o retrato do vendido e do pago; a comanda e o extrato da comissão seguem
+  com o vendido e o devolvido / o ajuste à parte. O que ainda está com a
   cliente se devolve de novo (em parte, ou o estorno da venda inteira, que
   devolve só o que restou — `produto_estornar_venda` desconta o já devolvido).
   Devolver tudo o que resta é o estorno da venda ("É a venda inteira…"); a

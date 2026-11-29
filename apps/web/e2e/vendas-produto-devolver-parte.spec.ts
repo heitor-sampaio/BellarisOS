@@ -153,6 +153,32 @@ test('D9: a comanda da venda devolvida em parte vale o vendido menos o devolvido
   })
 })
 
+// D10 da 47ª (PR-08: a venda devolvida em parte "passa a valer o vendido menos o
+// devolvido … em tudo o que a usa"; VE-07): as Vendas já davam o valor e as
+// unidades de agora, e a descrição seguia a de antes ("2× Sérum + 1× Protetor").
+// A gravada não muda (o retrato do vendido); as Vendas e a janela de devolver
+// dizem o que ficou. A comanda segue com o vendido e o devolvido à parte (D9).
+test('D10: depois da devolução de parte, as Vendas e a janela de devolver descrevem o que ficou', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { data: vs, error } = await db().rpc('metrics_vendas', {
+    p_tenant: rede!.tenantId, p_branch_ids: null, p_from: new Date(Date.now() - 86_400_000).toISOString(), p_to: new Date(Date.now() + 86_400_000).toISOString(),
+  })
+  expect(error).toBeNull()
+  const v = (vs as { id: string; descricao: string }[]).find(x => x.id === vendaPix)
+  expect(v!.descricao).toBe(`1× ${nomeSerum} + 1× ${nomeProtetor}`)
+  const { data: gravada } = await db().from('product_sales').select('descricao').eq('id', vendaPix).single<{ descricao: string }>()
+  expect(gravada!.descricao, 'a gravada é o retrato do vendido').toBe(`2× ${nomeSerum} + 1× ${nomeProtetor}`)
+
+  await como(browser, async p => {
+    await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
+    const linha = p.locator('tr', { hasText: `2× ${nomeSerum}` }).filter({ hasNotText: /Estorno parcial/ }).filter({ has: p.getByTitle('Estornar') }).first()
+    await linha.getByTitle('Estornar').click()
+    await p.getByRole('dialog', { name: 'Estornar esta venda de produto?' }).getByRole('button', { name: 'Devolver só parte da venda' }).click()
+    const parte = p.getByRole('dialog', { name: 'Devolver parte da venda' })
+    await expect(parte.getByText(`1× ${nomeSerum} + 1× ${nomeProtetor}`, { exact: true })).toBeVisible()
+  })
+})
+
 test('A34 + forma do usado vazia: no cartão, o pagamento volta inteiro e o que fica é lançado de novo na forma que quem devolve escolhe', async ({ browser }) => {
   test.setTimeout(120_000)
   let venda = ''

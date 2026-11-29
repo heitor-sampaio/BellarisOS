@@ -241,6 +241,38 @@ test('o servidor recusa a sala que não faz o procedimento, a desativada e a ocu
   expect((data ?? []).map(a => a.room_id)).toEqual([id('Sala 3')])
 })
 
+// D2 da 47ª (AG-43: o servidor confere a sala "usada para o procedimento" em todo caminho que encaixa; PC-10: o
+// marcado guarda o que tinha): o agendamento marcado na Sala 4 antes de o procedimento sair dela, ao REMARCAR, não
+// fica lá calado — o núcleo recusa, e a janela oferece as salas que servem, livres no horário novo.
+test('D2: remarcar não guarda a sala que o procedimento perdeu — oferece as que servem', async ({ browser }) => {
+  const salas = await salasDaUnidade(rede!.branchId)
+  const id = (nome: string) => salas.find(s => s.name === nome)!.id
+  const { data: ag, error } = await db().from('appointments').insert({
+    branch_id: rede!.branchId, client_id: cliente, procedure_id: rede!.procedureId, professional_id: segunda!.userId,
+    room_id: id(`Sala 4 ${marca}`), scheduled_at: as('17:00'), duration_min: 60, price: 100, status: 'SCHEDULED', source: 'INTERNAL',
+  }).select('id').single<{ id: string }>()
+  expect(error, 'o marcado na sala de antes').toBeNull()
+  await como(browser, gestora!.estado, async p => {
+    const avisos = await chamarAcao(p, 'actions/appointments.ts', 'avisosDoRemarcar', `/${slug}/agenda`, [ag!.id, as('17:30')])
+    expect(avisos.texto, 'diz qual sala não serve').toContain(`"salaQueNaoServe":"Sala 4 ${marca}"`)
+    expect(avisos.texto, 'e oferece a que serve, livre').toContain('"name":"Sala 3"')
+    const remarcar = (campos: Record<string, string>) => chamarAcaoComFormulario(p, 'actions/appointments.ts', 'rescheduleAppointment',
+      `/${slug}/agenda`, [undefined], { _appointmentId: ag!.id, _slug: slug, scheduled_at: as('17:30'), professional_id: '', ...campos })
+    const naSalaDeAntes = await remarcar({})
+    expect(naSalaDeAntes.texto).toContain('A sala do agendamento não é usada para este procedimento: escolha outra sala.')
+    expect(new Date((await db().from('appointments').select('scheduled_at').eq('id', ag!.id).single<{ scheduled_at: string }>()).data!.scheduled_at).toISOString(),
+      'recusado, o horário ficou').toBe(as('17:00'))
+    // A mesma sala mandada de novo não passa (é a que não serve).
+    const naMesma = await remarcar({ room_id: id(`Sala 4 ${marca}`) })
+    expect(naMesma.texto).toContain('A sala do agendamento não é usada para este procedimento: escolha outra sala.')
+    const naSala3 = await remarcar({ room_id: id('Sala 3') })
+    expect(naSala3.texto).toContain('"success":true')
+  })
+  const depois = (await db().from('appointments').select('room_id, scheduled_at').eq('id', ag!.id).single<{ room_id: string; scheduled_at: string }>()).data!
+  expect(depois.room_id, 'foi para a Sala 3').toBe(id('Sala 3'))
+  expect(new Date(depois.scheduled_at).toISOString()).toBe(as('17:30'))
+})
+
 test('unidade sem nenhuma sala: o agendar não mostra o campo', async ({ browser }) => {
   await como(browser, gestora!.estado, async p => {
     await p.goto(`/${slugVazia}/agenda?date=${DIA}`)

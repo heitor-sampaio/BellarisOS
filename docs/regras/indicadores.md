@@ -1066,6 +1066,11 @@ o nome e a definição — nunca divide os números da agenda (A41 da 24ª,
 ticket contam pelo dia do PAGAMENTO; os atendimentos, pela hora MARCADA (ou a
 conclusão, quando veio antes) — dicas nos cartões do dashboard da rede, do da
 unidade e da Visão geral dos Relatórios. Prova: `e2e/indicadores-dicas-das-taxas.spec.ts`.
+**E todo número de Relatórios → Clientes** (D11 da 47ª, DI-03): o Total
+ativos, os Novos no período (também o "Novos Clientes" da Visão geral), os
+Atendidos, a Primeira vez e a Retenção têm a dica, com a conta deles
+(`clientesAtivas`, `novosClientes`, `atendidosNoPeriodo`, `primeiraVez`,
+`retencao`). Prova: `tests/relatorios-clientes-numeros-com-dica.test.ts`.
 
 **O "Status dos agendamentos do período" da Visão geral** (J-57, 2026-10-30)
 conta o período INTEIRO, até o fim dele (o núcleo com `fullTo`, a janela da

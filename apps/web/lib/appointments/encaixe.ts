@@ -15,6 +15,7 @@ import { fusoValido } from '@/lib/unidades/fuso'
 import { normalizarHorario, intervalosDoDia, diaDaSemana, avisoForaDoHorario } from '@/lib/agenda/horario'
 import { conferirPecasDoAgendamento, conflitosDoHorario } from '@/lib/appointments/core'
 import { bloqueiosQueBatem } from '@/lib/agenda/bloqueios'
+import { trechoDoConflito } from '@/lib/agenda/trecho-do-conflito'
 import { avisoDoBloqueioDaProfissional, avisoDoBloqueioDaSala, avisoDosBloqueios } from '@/lib/agenda/bloqueio'
 
 export interface AvisosDoHorario {
@@ -26,7 +27,6 @@ export interface AvisosDoHorario {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** "a, b e c". */
 const emLista = (itens: string[]) => itens.length <= 1 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`
-const hora = (d: Date, fuso?: string) => { const p = partsInTZ(d, fuso); return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}` }
 
 export async function avisosDoHorarioCore(ctx: TenantContext, a: {
   branchId: string; professionalId: string; scheduledAt: string; procedureId: string | null; durationMin: number
@@ -75,7 +75,7 @@ export async function avisosDoHorarioCore(ctx: TenantContext, a: {
     tenantId: ctx.tenantId!, professionalId: a.professionalId, inicio, duracaoMin: duracao, excluir: a.excluir ?? null,
   })
   // A30: o outro atendimento de OUTRA unidade diz qual (a recepção desta não vê aquela agenda).
-  const trechos = choques.map(ch => `das ${hora(ch.inicio, fuso)} às ${hora(ch.fim, fuso)}${ch.unidadeId !== a.branchId && ch.unidade ? `, na unidade ${ch.unidade}` : ''}`)
+  const trechos = choques.map(ch => trechoDoConflito(ch, a.branchId, fuso))
   const conflito = trechos.length ? `${nome} já tem atendimento ${emLista(trechos)}.` : null
 
   // O bloqueio pontual (decisão 3 da 7ª): da profissional e, com a sala, da

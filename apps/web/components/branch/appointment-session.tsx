@@ -1626,7 +1626,7 @@ export function AppointmentSession({
       client={{ name: client.name, document: client.document, birthDate: client.birthDate, phone: client.phone }}
       generalAnamnesis={canViewRecords ? (
         <AnamneseGeralCartao ref={anamneseDoCartao} embedded anamnese={anamnesis} fichaAtual={fichaPreAtendimento} clientId={client.id} canEdit={canEditRecords}
-          key={anamneseDoRascunho ? 'rascunho' : 'gravada'} rascunho={anamneseDoRascunho} onMudou={setAnamneseDigitada} />
+          key={anamneseDoRascunho ? 'rascunho' : 'gravada'} rascunho={anamneseDoRascunho} onMudou={setAnamneseDigitada} semPendencia={isDone} />
       ) : null}
       procedureNode={procedureNode}
       insumos={insumosNode ?? null}
@@ -2627,12 +2627,12 @@ export function AppointmentSession({
                       em branco com as obrigatórias marcadas (A30). */}
                   {/* D8 da 26ª: sem escrever o clínico, também se LÊ (era o formulário editável, e o digitado se perdia). */}
                   {(editLocked || !canEditRecords) ? (
-                    canViewRecords && <AnamneseGeralCartao ref={anamneseDoCartao} anamnese={anamnesis} fichaAtual={fichaPreAtendimento} clientId={client.id} canEdit={false} />
+                    canViewRecords && <AnamneseGeralCartao ref={anamneseDoCartao} anamnese={anamnesis} fichaAtual={fichaPreAtendimento} clientId={client.id} canEdit={false} semPendencia={isDone} />
                   ) : isDone ? (
                     // Concluída, a ficha de saúde também se LÊ no "Editar registro": a correção do registro não a
                     // grava (`generateEvaluationPlan` concluída não leva a anamnese), e o "Salvar" dela ao lado do
                     // "Salvar" do registro eram dois "Salvar" na mesma tela (e2e/prontuario-anotacoes-e-versoes).
-                    canViewRecords && <AnamneseGeralCartao ref={anamneseDoCartao} anamnese={anamnesis} fichaAtual={fichaPreAtendimento} clientId={client.id} canEdit={false} />
+                    canViewRecords && <AnamneseGeralCartao ref={anamneseDoCartao} anamnese={anamnesis} fichaAtual={fichaPreAtendimento} clientId={client.id} canEdit={false} semPendencia={isDone} />
                   ) : (
                     // A31 da 6ª simulação: sem o prontuário a anamnese nem é lida
                     // (`anamnesis` vem nula) — e a recepção recebia o formulário

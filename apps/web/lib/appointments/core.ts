@@ -120,6 +120,8 @@ export interface ConflitoDeHorario {
   inicio: Date; fim: Date
   /** A unidade do outro atendimento (A30): o da rede atende em várias, e a recepção de uma não vê a agenda da outra. */
   unidadeId: string; unidade: string
+  /** O fuso da unidade do outro atendimento: a hora dele sai no relógio dela (D3 da 47ª, FU-02). */
+  fuso: string
 }
 
 export async function primeiroConflito(admin: Admin, a: ConsultaDeHorario): Promise<ConflitoDeHorario | null> {
@@ -138,7 +140,7 @@ export async function conflitosDoHorario(admin: Admin, a: ConsultaDeHorario): Pr
   // Qualquer duração (`podemOcuparDesde`), em páginas: nada se corta calado.
   const candidatos = await lerTodas((de, ate) => {
     let q = admin.from('appointments')
-      .select('id, scheduled_at, duration_min, status, completed_at, branch_id, branches!inner(tenant_id, name)')
+      .select('id, scheduled_at, duration_min, status, completed_at, branch_id, branches!inner(tenant_id, name, fuso)')
       .eq('branches.tenant_id', a.tenantId)
       .not('status', 'in', IGNORED_STATUS)
       .lt('scheduled_at', new Date(fim).toISOString())
@@ -149,13 +151,13 @@ export async function conflitosDoHorario(admin: Admin, a: ConsultaDeHorario): Pr
     return q.order('scheduled_at', { ascending: false }).order('id').range(de, ate)
   }, 'conferir o horário') as unknown as {
     scheduled_at: string; duration_min: number | null; status: string; completed_at: string | null
-    branch_id: string; branches: { name: string } | null
+    branch_id: string; branches: { name: string; fuso: string | null } | null
   }[]
   const batem: ConflitoDeHorario[] = []
   for (const c of candidatos) {
     const oIni = new Date(c.scheduled_at).getTime()
     const oFim = fimDaOcupacao(c)
-    if (bateNaOcupacao(ini, fim, oIni, oFim)) batem.push({ inicio: new Date(oIni), fim: new Date(oFim), unidadeId: c.branch_id, unidade: c.branches?.name ?? '' })
+    if (bateNaOcupacao(ini, fim, oIni, oFim)) batem.push({ inicio: new Date(oIni), fim: new Date(oFim), unidadeId: c.branch_id, unidade: c.branches?.name ?? '', fuso: fusoValido(c.branches?.fuso) })
   }
   return batem.sort((x, y) => x.inicio.getTime() - y.inicio.getTime())
 }

@@ -582,15 +582,16 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                             </button>
                           )}
                         {/* A venda de produto toda a receber não tem o que estornar: se
-                            CANCELA (a mesma pergunta do produto, produto_estornar_venda). */}
+                            CANCELA (a mesma pergunta do produto, produto_estornar_venda). A6 da 47ª:
+                              com o nome, como o Estornar (era só o ícone de 30 px). */}
                         {!tx.is_paid && !isReversed && !!tx.product_sale_id && canReverse && (
-                          <button type="button" onClick={() => setAEstornar({ id: tx.id, descricao: tx.description, valor: tx.amount, vendaDeProduto: true, cancelarVenda: true })} title="Cancelar venda" aria-label="Cancelar venda" style={{
-                            width: 30, height: 30, borderRadius: 7,
+                          <button type="button" data-cancelar-venda onClick={() => setAEstornar({ id: tx.id, descricao: tx.description, valor: tx.amount, vendaDeProduto: true, cancelarVenda: true })} title="Cancelar venda" style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                            fontSize: 'var(--text-xs-sz)', fontWeight: 700, padding: '5px 10px', borderRadius: 7,
                             border: '1px solid var(--border)', background: 'var(--surface)',
-                            color: 'var(--text-faint)', cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap',
                           }}>
-                            <XCircle size={12} />
+                            <XCircle size={12} aria-hidden /> Cancelar venda
                           </button>
                         )}
                         </div>

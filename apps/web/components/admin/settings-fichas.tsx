@@ -47,6 +47,7 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
   const router = useRouter()
   const [view, setViewDaTela] = useState<View>({ mode: 'list' })
   const [busy, setBusy] = useState<string | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
   const setView = (v: View) => { setViewDaTela(v); aoEditar?.(v.mode !== 'list') }
 
   function done() {
@@ -56,16 +57,18 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
 
   async function handleDelete(id: string, name: string) {
     if (!confirm(`Excluir a ficha de atendimento "${name}"? Os procedimentos que a usam ficam sem ficha de atendimento.`)) return
-    setBusy(id)
-    await apagarFicha(id)
+    setBusy(id); setErro(null)
+    const r = await apagarFicha(id)
     setBusy(null)
+    if (r.error) { setErro(r.error); return }
     router.refresh()
   }
 
   async function toggleActive(f: ItemDeFicha) {
-    setBusy(f.id)
-    await definirFichaAtiva(f.id, !f.isActive)
+    setBusy(f.id); setErro(null)
+    const r = await definirFichaAtiva(f.id, !f.isActive)
     setBusy(null)
+    if (r.error) { setErro(r.error); return }
     router.refresh()
   }
 
@@ -102,6 +105,8 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
         </button>
       </div>
 
+      {erro && <p role="alert" style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--danger)', fontWeight: 600 }}>{erro}</p>}
+
       {forms.length === 0 ? (
         <div className="card" style={{ padding: '40px 24px', textAlign: 'center' }}>
           <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-squircle)', background: 'var(--brand-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
@@ -124,14 +129,14 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
                   {!f.isActive && ' · inativa'}
                 </p>
               </div>
-              <button
-                type="button" onClick={() => toggleActive(f)} disabled={busy === f.id}
-                style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 700, padding: '4px 10px', borderRadius: 99, cursor: 'pointer',
-                  border: `1px solid ${f.isActive ? 'var(--success-border)' : 'var(--border)'}`,
-                  background: f.isActive ? 'var(--success-bg)' : 'var(--bg-app)',
-                  color: f.isActive ? 'var(--success)' : 'var(--text-muted)' }}
-              >
+              {/* A4 da 47ª (design.md, "O selo não se clica"): o selo diz o estado;
+                  desativar e ativar são comandos com nome (um clique no selo desativava a ficha). */}
+              <span data-selo-da-ficha className={f.isActive ? 'chip chip-success' : 'chip chip-muted'}>
                 {f.isActive ? 'Ativa' : 'Inativa'}
+              </span>
+              <button type="button" data-ativar-ficha={f.isActive ? undefined : ''} data-desativar-ficha={f.isActive ? '' : undefined}
+                className={f.isActive ? 'btn-ghost' : 'btn-secondary'} onClick={() => toggleActive(f)} disabled={busy === f.id}>
+                {f.isActive ? 'Desativar' : 'Ativar'}
               </button>
               <button
                 type="button" title="Editar a ficha de atendimento"

@@ -216,9 +216,12 @@ export async function situacaoDoPreAtendimento(appointmentId: string): Promise<S
   // D16 da 41ª (FI-14, "sempre"): respondida para este agendamento, a janela
   // ainda manda (o botão abre outra para ele) — com o que o envio precisa.
   if (deste) {
+    // D7 da 47ª (FI-08, AT-03): respondida numa versão sem a obrigatória de
+    // agora, ela conta como pendente — a mesma conta do "Finalizar".
+    const fichaDeSaudePendente = (await obrigatoriasDaFichaDeSaudeQueFaltam(admin, ctx.tenantId!, ap.client_id as string)).length > 0
     return {
       estado: 'RESPONDIDO', respondidoEm: deste.respondido_em as string | null, podeLink, podeCompletarNascimento, ...cadastro,
-      pelaConversa, clienteId: ap.client_id as string,
+      pelaConversa, clienteId: ap.client_id as string, fichaDeSaudePendente,
     }
   }
   // Nenhuma ficha mandada (o envio automático da rede desligado, ou respondida

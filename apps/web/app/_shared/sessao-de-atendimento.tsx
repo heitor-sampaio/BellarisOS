@@ -20,7 +20,7 @@ import { ehInsumo } from '@/lib/estoque/uso'
 import { AppointmentSession } from '@/components/branch/appointment-session'
 import type { SessionAppointment, SessionClient, SessionProduct, AvailableProduct, SessionProfessional, HistoryEntry, LotesDosInsumos } from '@/components/branch/appointment-session'
 import type { LoteParaBaixa, ParteDaBaixa } from '@/lib/estoque/fefo'
-import { normalizeFormSchema, type AnamnesisRow } from '@/lib/anamnesis'
+import type { AnamnesisRow } from '@/lib/anamnesis'
 import { emAbertoDoPlano } from '@/lib/checkout/em-aberto-do-plano'
 import { andamentoDosPlanos } from '@/lib/plano-de-tratamento/andamento-do-plano'
 import { unidadesDosInsumos, procedimentosParaPlano } from '@/lib/checkout/procedimentos-do-plano'
@@ -30,6 +30,7 @@ import { fichaDeSaudeVencida } from '@/lib/pre-atendimento/validade'
 import { responsavelDaFicha } from '@/lib/clients/menor'
 import { fichaDePreAtendimento } from '@/lib/pre-atendimento/ficha'
 import { oQueFaltaSemOClinico } from '@/lib/atendimento/obrigatorias-no-servidor'
+import { fichaDaTelaDoAtendimento } from '@/lib/atendimento/ficha-do-registro'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { ler, lerTodas } from '@/lib/db'
 import { registrarAcessoAoProntuario } from '@/lib/prontuario/acessos'
@@ -595,21 +596,23 @@ export async function SessaoDeAtendimento({
   const procForm = apptRaw.procedures as unknown as { form_id?: string | null } | null
   const fichaId = canViewRecords ? (procForm?.form_id ?? null) : null
 
-  let ficha: { name: string; rows: AnamnesisRow[] } | null = null
-  let respostasDaFicha: Record<string, unknown> = {}
-  if (fichaId) {
-    const formRow = await ler(admin
-      .from('forms')
-      .select('name, schema')
-      .eq('id', fichaId)
-      .eq('tenant_id', ctx.tenantId!)
-      .maybeSingle(), 'buscar a ficha de atendimento')
-    if (formRow) {
-      ficha = { name: formRow.name as string, rows: normalizeFormSchema(formRow.schema).rows }
-      const salvas = (mreRaw?.form_data as { ficha?: { answers?: Record<string, unknown> } } | null)?.ficha
-      if (salvas?.answers && typeof salvas.answers === 'object') respostasDaFicha = salvas.answers
-    }
-  }
+  // D5 da 47ª (PT-01, princípio 3): o atendimento ENCERRADO desenha o retrato
+  // gravado no registro (`form_data.ficha`), como o Prontuário — a ficha de
+  // hoje do procedimento pode ter perdido, renomeado ou ganhado campos, ou ter
+  // sido trocada. O "Editar registro" abre o mesmo retrato (D6).
+  const formRow = fichaId ? await ler(admin
+    .from('forms')
+    .select('name, schema')
+    .eq('id', fichaId)
+    .eq('tenant_id', ctx.tenantId!)
+    .maybeSingle(), 'buscar a ficha de atendimento') : null
+  const daTela = fichaDaTelaDoAtendimento({
+    encerrado:  ['COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(apptRaw.status as string),
+    formData:   canViewRecords ? mreRaw?.form_data ?? null : null,
+    fichaAtual: formRow ? { name: formRow.name as string, schema: formRow.schema } : null,
+  })
+  const ficha: { name: string; rows: AnamnesisRow[] } | null = daTela.ficha
+  const respostasDaFicha: Record<string, unknown> = daTela.respostas
 
   // As fotos clínicas deste atendimento (A30, 2026-10-27): anexo clínico,
   // então só para quem vê o prontuário dele — e o acesso já foi registrado

@@ -272,6 +272,17 @@ export function campoVazio(v: unknown): boolean {
 }
 
 /**
+ * A condição do campo que VALE: a que aponta para um campo que ainda está na
+ * ficha (D9 da 47ª; FI-03). A que aponta para um campo que saiu não esconde
+ * nada — e o construtor não a rotula. Nula sem condição.
+ */
+export function condicaoQueVale(f: AnamnesisField, campos: AnamnesisField[]): CondicaoDoCampo | null {
+  const c = f.mostrarSe
+  if (!c) return null
+  return campos.some(x => x.id === c.campo && x.id !== f.id) ? c : null
+}
+
+/**
  * O campo está à vista com estas respostas? Sem condição, sempre; com
  * `mostrarSe`, só quando o campo de que depende tem aquele valor (na
  * múltipla escolha, entre as marcadas). A condição que aponta para um campo
@@ -279,9 +290,8 @@ export function campoVazio(v: unknown): boolean {
  * pior que mostrá-la.
  */
 export function campoVisivel(f: AnamnesisField, respostas: Record<string, unknown>, campos: AnamnesisField[]): boolean {
-  const c = f.mostrarSe
+  const c = condicaoQueVale(f, campos)
   if (!c) return true
-  if (!campos.some(x => x.id === c.campo && x.id !== f.id)) return true
   const v = respostas[c.campo]
   return Array.isArray(v) ? v.includes(c.valor) : typeof v === 'string' && v === c.valor
 }

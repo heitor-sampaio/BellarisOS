@@ -47,7 +47,29 @@ const RECUSA: Record<string, string> = {
   equipe:        'Este e-mail já está em uso por outra conta.',
   cpf:           'Este e-mail já tem uma conta no BellarisOS com outro CPF. Confira o e-mail e o CPF da cliente.',
   documento:     'Este e-mail já tem uma conta no BellarisOS com outro documento. Confira o e-mail e o documento da cliente.',
-  ja_nesta_rede: 'Esta pessoa já tem acesso ao app por outra ficha desta rede.',
+}
+
+/**
+ * O login já é de outra ficha DESTA rede (`ja_nesta_rede`; um login, no máximo
+ * uma ficha por rede — §5). A1 da 47ª (princípio 7): a frase única "Esta
+ * pessoa já tem acesso…" fazia pensar em ficha duplicada quando era só o
+ * e-mail em uso por outra pessoa. Com o mesmo documento é a mesma pessoa, que
+ * já tem acesso por lá; com outro, o e-mail é o login dela, e se pede outro.
+ * O nome é o da ficha da mesma rede, que quem dá o acesso já vê (decisão do
+ * Claude, 29/11).
+ */
+async function recusaDoLoginDestaRede(admin: Admin, tenantId: string, authId: string, doc: DocumentoDoAcesso): Promise<string> {
+  const outra = await ler(admin.from('clients').select('name, document, documento_tipo, documento_numero')
+    .eq('auth_id', authId).eq('tenant_id', tenantId).limit(1).maybeSingle(), 'buscar a ficha do login') as
+    { name: string; document: string | null; documento_tipo: string | null; documento_numero: string | null } | null
+  if (!outra) return 'Este e-mail já é o login de outra ficha desta rede. Use outro e-mail.'
+  const soDigitos = (s: string | null) => (s ?? '').replace(/\D/g, '')
+  const semEspaco = (s: string | null) => (s ?? '').replace(/\s/g, '').toUpperCase()
+  const mesmo = doc.tipo === 'CPF'
+    ? soDigitos(outra.document) !== '' && soDigitos(outra.document) === soDigitos(doc.numero)
+    : outra.documento_tipo === doc.tipo && semEspaco(outra.documento_numero) !== '' && semEspaco(outra.documento_numero) === semEspaco(doc.numero)
+  if (mesmo) return `Esta pessoa já tem acesso ao app pela ficha de ${outra.name} (o mesmo ${doc.tipo === 'CPF' ? 'CPF' : 'documento'}).`
+  return `Este e-mail já é o login de ${outra.name}. Use outro e-mail.`
 }
 
 /** O que aconteceu com o e-mail para criar a senha (só quando o documento foi recusado). */
@@ -70,6 +92,7 @@ export async function criarLoginDoCliente(
   const conta = existente?.[0]
   if (conta) {
     if (conta.motivo === 'ligar') return { authId: conta.auth_id, novo: false }
+    if (conta.motivo === 'ja_nesta_rede') return { error: await recusaDoLoginDestaRede(admin, tenantId, conta.auth_id, doc) }
     return { error: RECUSA[conta.motivo] ?? RECUSA.equipe! }
   }
 

@@ -17,6 +17,8 @@ import { precoDoProcedimentoNaUnidade } from '@/lib/procedimentos/preco-na-unida
 import { recusaDoCancelar } from '@/lib/appointments/quem-cancela'
 import { textoDaRemarcacao } from '@/lib/appointments/texto-da-remarcacao'
 import { recusaDoCreditoDoAgendamento } from '@/lib/creditos/credito'
+import { recusaDaSala } from '@/lib/appointments/salas'
+import { RECUSA_DA_SALA_QUE_NAO_SERVE } from '@/lib/agenda/so-o-que-esta-livre'
 
 /**
  * REMARCAR e CANCELAR um agendamento — os núcleos que a agenda (actions/
@@ -60,6 +62,12 @@ export async function remarcarCore(admin: Admin, ctx: TenantContext, input: {
   scheduledAt: string
   /** Vazio: fica o profissional de antes. */
   professionalId?: string | null
+  /**
+   * A sala do horário novo, quando a janela a ofereceu (a do agendamento não
+   * serve mais ao procedimento — D2 da 47ª): `null` = sem sala. Ausente: fica a
+   * que o agendamento tem.
+   */
+  roomId?: string | null
 }): Promise<{ ok: true; deAgendadoPara: string } | { error: string }> {
   const existente = await agendamentoAoAlcance(admin, ctx, input.appointmentId)
   if (!existente) return { error: 'Agendamento não encontrado.' }
@@ -82,6 +90,26 @@ export async function remarcarCore(admin: Admin, ctx: TenantContext, input: {
   // O profissional novo vinha do formulário sem conferência nenhuma.
   const recusa = await conferirPecasDoAgendamento(admin, ctx, { professionalId: input.professionalId || null })
   if (recusa) return { error: recusa }
+
+  // A SALA (AG-43; D2 da 47ª): remarcar é encaixar de novo, e a sala se confere
+  // como na criação (`recusaDaSala`: ativa na unidade e usada para o
+  // procedimento). O marcado guarda o que tinha (PC-10) — só o horário novo
+  // confere a sala que fica; a escolhida na janela (a do agendamento não servia
+  // mais) passa pelas peças. A sala é opcional (H1): `null` tira a sala.
+  const novoHorario = inicio.getTime() !== new Date(existente.scheduled_at).getTime()
+  const trocaASala = input.roomId !== undefined && (input.roomId || null) !== existente.room_id
+  const sala = trocaASala ? (input.roomId || null) : existente.room_id
+  if (trocaASala || (novoHorario && existente.room_id)) {
+    const ag = await ler(admin.from('appointments').select('procedure_id').eq('id', existente.id).maybeSingle(),
+      'buscar o procedimento do agendamento') as { procedure_id: string | null } | null
+    const procedureId = ag?.procedure_id ?? null
+    if (trocaASala && input.roomId) {
+      const recusaDaEscolhida = await conferirPecasDoAgendamento(admin, ctx, { branchId: existente.branch_id, roomId: input.roomId, procedureId })
+      if (recusaDaEscolhida) return { error: recusaDaEscolhida }
+    } else if (!trocaASala && existente.room_id && await recusaDaSala(admin, { branchId: existente.branch_id, roomId: existente.room_id, procedureId })) {
+      return { error: RECUSA_DA_SALA_QUE_NAO_SERVE }
+    }
+  }
   // Outra profissional (o arraste para outra coluna — A22 da 8ª): ela tem de
   // atender NA UNIDADE do agendamento (o "Atende" por unidade, decisão 2).
   const trocaDe = input.professionalId && input.professionalId !== existente.professional_id ? input.professionalId : null
@@ -100,9 +128,9 @@ export async function remarcarCore(admin: Admin, ctx: TenantContext, input: {
   }) : null
   // A30: o outro atendimento de OUTRA unidade diz qual.
   if (choque) return { error: recusaDoConflito(choque, existente.branch_id) }
-  // E a sala, quando o agendamento tem uma.
-  if (existente.room_id && await horarioOcupado(admin, {
-    tenantId: ctx.tenantId!, roomId: existente.room_id, branchId: existente.branch_id, excluir: existente.id,
+  // E a sala, quando o agendamento tem uma (a escolhida, se trocou).
+  if (sala && await horarioOcupado(admin, {
+    tenantId: ctx.tenantId!, roomId: sala, branchId: existente.branch_id, excluir: existente.id,
     inicio, duracaoMin: existente.duration_min || 60,
   })) {
     return { error: 'Esta sala já está ocupada nesse horário.' }
@@ -111,10 +139,10 @@ export async function remarcarCore(admin: Admin, ctx: TenantContext, input: {
   // mover PARA dentro dele não se faz — o horário novo, de quem atende e da sala
   // do agendamento; só a troca de quem atende, o bloqueio de quem recebe. Ficar
   // onde está (um bloqueio criado depois) não é mover: o que já está marcado continua.
-  const novoHorario = inicio.getTime() !== new Date(existente.scheduled_at).getTime()
-  if (novoHorario || trocaDe) {
+  // A sala escolhida no remarcar entra também (é o horário novo dela).
+  if (novoHorario || trocaDe || trocaASala) {
     const bloqueado = await recusaDoBloqueioNoHorario(admin, {
-      professionalId: profissional, roomId: novoHorario ? existente.room_id : null,
+      professionalId: profissional, roomId: novoHorario || trocaASala ? sala : null,
       inicio, duracaoMin: existente.duration_min || 60, branchId: existente.branch_id,
     })
     if (bloqueado) return { error: bloqueado }
@@ -129,6 +157,7 @@ export async function remarcarCore(admin: Admin, ctx: TenantContext, input: {
   const remarcadas = await gravar(admin.from('appointments').update({
     scheduled_at:    inicio.toISOString(),
     professional_id: input.professionalId || undefined,
+    ...(trocaASala ? { room_id: input.roomId || null } : {}),
     updated_at:      new Date().toISOString(),
     ...(mudaOHorario ? { status: 'SCHEDULED', confirmed_at: null, arrived_at: null } : {}),
   }).eq('id', existente.id).not('status', 'in', ABERTOS_NAO).neq('status', 'IN_PROGRESS').select('id'), 'reagendar') as { id: string }[] | null

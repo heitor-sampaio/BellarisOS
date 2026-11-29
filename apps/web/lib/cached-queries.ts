@@ -54,13 +54,12 @@ export type CachedMember = {
    */
   isActive: boolean
   /**
-   * Tem comissão no nome dela: o percentual de venda próprio (`users.comissao_venda_pct`)
-   * OU alguma linha em `commissions` (a venda do plano e a do produto pagam pela regra
-   * da REDE, sem o percentual no cadastro — recomendação do Claude que o Heitor
-   * aprovou em 23/11: "vamos pela sua recomendação"). Abre as Minhas comissões (a vista pessoal). A primeira comissão
-   * de quem não tinha nenhuma aparece no menu quando o cache do membro vence (até 1 h).
+   * Tem o percentual de venda próprio (`users.comissao_venda_pct`). A comissão
+   * GRAVADA (`commissions`) não mora aqui: se lê na hora, em
+   * `temComissaoNoNome` (lib/comissoes/comissao-no-nome.ts — D8 da 47ª: a
+   * primeira comissão de quem não tinha nenhuma só valia quando este cache vencia).
    */
-  comissaoDeVenda: boolean
+  pctDeVendaProprio: boolean
 }
 
 export function getCachedMember(authId: string) {
@@ -74,8 +73,6 @@ export function getCachedMember(authId: string) {
         .maybeSingle(), 'buscar o usuário')
       if (!data) return null
       const pctDeVenda = Number((data as { comissao_venda_pct?: number | string | null }).comissao_venda_pct ?? 0) > 0
-      const temComissao = pctDeVenda
-        || (await ler(admin.from('commissions').select('id').eq('professional_id', data.id).limit(1), 'ver se ela tem comissão') ?? []).length > 0
       const roleRef = data.tenant_roles as unknown as { label: string; key: string | null; is_system: boolean | null } | null
       return {
         id: data.id,
@@ -89,14 +86,15 @@ export function getCachedMember(authId: string) {
         branchId: (data.branch_id as string | null) ?? null,
         outrasUnidades: ((data as { outras_unidades?: string[] | null }).outras_unidades ?? []) as string[],
         isActive: data.is_active !== false,
-        comissaoDeVenda: temComissao,
+        pctDeVendaProprio: pctDeVenda,
       }
     },
     // `v2`: o formato ganhou o `ehAdminDaRede` (F70) — a entrada antiga, sem
     // ele, valeria "não é Admin" por até uma hora depois do deploy. `v3`: as
     // `outrasUnidades` (EQ1a), pelo mesmo motivo. `v4`: a `comissaoDeVenda` (sem o "só os meus", 23/11). `v5`: ela vale
     // também para quem tem comissão no nome sem o percentual próprio (23/11). `v6`: o `semCargo` (o "Não definido").
-    [`member-v6-${authId}`],
+    // `v7`: a `comissaoDeVenda` vira `pctDeVendaProprio` (a comissão gravada se lê na hora, D8 da 47ª).
+    [`member-v7-${authId}`],
     { revalidate: 3600, tags: [`user:${authId}`] },
   )()
 }

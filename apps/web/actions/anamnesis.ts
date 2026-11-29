@@ -10,6 +10,7 @@ import { ANAMNESIS_BUCKET, ensurePrivateBucket, getSignedUrl, getSignedUrls } fr
 import { ler, mensagemDoErro } from '@/lib/db'
 import { retratarInjetaveis } from '@/lib/injetaveis/alcance'
 import { corrigirRegistro } from '@/lib/prontuario/corrigir'
+import { fichaParaCorrigir } from '@/lib/atendimento/ficha-do-registro'
 import { logHistory } from '@/lib/appointments/avisos'
 
 
@@ -145,24 +146,39 @@ export async function salvarFichaDoProcedimento(params: {
       return { error: 'Este agendamento foi cancelado ou a cliente não compareceu: não há ficha do atendimento a preencher.' }
     }
 
-    // Ficha vinculada ao procedimento (para snapshot dos campos)
-    const proc = await ler(admin
-      .from('procedures')
-      .select('form_id')
-      .eq('id', appt.procedure_id)
-      .maybeSingle(), 'buscar o procedimento')
-    const formId = (proc?.form_id as string | null) ?? null
-    if (!formId) return { error: 'Este procedimento não tem ficha vinculada.' }
+    // D6 da 47ª (PT-11, princípio 3): a correção do CONCLUÍDO grava sobre o
+    // retrato do registro (as perguntas do dia), não sobre a ficha de hoje do
+    // procedimento — que pode ter mudado ou ter sido trocada.
+    const gravada = appt.status === 'COMPLETED'
+      ? fichaParaCorrigir({ formData: (await ler(admin
+          .from('medical_record_entries')
+          .select('form_data')
+          .eq('appointment_id', params.appointmentId)
+          .maybeSingle(), 'buscar a ficha gravada do atendimento'))?.form_data ?? null, atual: null })
+      : null
 
-    const form = await ler(admin
-      .from('forms')
-      .select('id, name, schema')
-      .eq('id', formId)
-      .eq('tenant_id', ctx.tenantId!)
-      .maybeSingle(), 'buscar a ficha de atendimento')
-    if (!form) return { error: 'Ficha não encontrada.' }
+    let base = gravada
+    if (!base) {
+      // Ficha vinculada ao procedimento (para snapshot dos campos)
+      const proc = await ler(admin
+        .from('procedures')
+        .select('form_id')
+        .eq('id', appt.procedure_id)
+        .maybeSingle(), 'buscar o procedimento')
+      const formId = (proc?.form_id as string | null) ?? null
+      if (!formId) return { error: 'Este procedimento não tem ficha vinculada.' }
 
-    const rows = normalizeFormSchema(form.schema).rows
+      const form = await ler(admin
+        .from('forms')
+        .select('id, name, schema')
+        .eq('id', formId)
+        .eq('tenant_id', ctx.tenantId!)
+        .maybeSingle(), 'buscar a ficha de atendimento')
+      if (!form) return { error: 'Ficha não encontrada.' }
+      base = { formId: form.id as string, name: form.name as string, rows: normalizeFormSchema(form.schema).rows }
+    }
+
+    const rows = base.rows
 
     // O planejador de injetáveis guarda o planejamento da cliente usado e o
     // RETRATO dos pontos dele agora, lido do banco (2026-10-29) — nunca os
@@ -173,7 +189,7 @@ export async function salvarFichaDoProcedimento(params: {
     })
     if ('error' in retratadas) return { error: retratadas.error }
 
-    const fichaNova = { formId: form.id, name: form.name, rows, answers: retratadas.answers }
+    const fichaNova = { formId: base.formId, name: base.name, rows, answers: retratadas.answers }
 
     // A correção do CONCLUÍDO guarda a versão de antes (bloco Prontuário,
     // PR2b): uma transação, `prontuario_corrigir_registro`. Sem mudança, nada.
