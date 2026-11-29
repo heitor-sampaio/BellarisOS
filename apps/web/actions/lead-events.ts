@@ -1,9 +1,10 @@
 'use server'
 
-import { getTenantContext, assertPermission } from '@/lib/auth'
+import { getTenantContext, assertPermission, can } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { LEAD_EVENT_COLS, type LeadEvent } from '@/lib/lead-events'
 import { conversaAoAlcance } from '@/lib/inbox/alcance'
+import { fatosDaClienteNaLinhaDoTempo, juntarNaLinhaDoTempo, type LinhaDoFato } from '@/lib/crm/fatos-da-cliente'
 
 /**
  * Linha do tempo de um card, do mais recente para o mais antigo.
@@ -20,7 +21,7 @@ export async function getLeadEvents(leadId: string): Promise<LeadEvent[]> {
   // A oportunidade tem de ser da rede: o id vem do navegador.
   const { data: lead, error: erroLead } = await admin
     .from('leads')
-    .select('id')
+    .select('id, client_id, created_at')
     .eq('id', leadId)
     .eq('tenant_id', ctx.tenantId!)
     .maybeSingle()
@@ -37,7 +38,20 @@ export async function getLeadEvents(leadId: string): Promise<LeadEvent[]> {
     .limit(200)
 
   if (error) throw new Error(`Falha ao carregar o histórico: ${error.message}`)
-  return (data ?? []) as LeadEvent[]
+  const doCard = (data ?? []) as LeadEvent[]
+  if (!lead.client_id) return doCard
+
+  // D4 da 48ª (OP-01): o que a cliente ligada fez desde que a oportunidade
+  // nasceu. A agenda, a quem tem a Agenda ou os Clientes em Ver; a compra, a
+  // quem vê o card. Falhou a leitura: o histórico do card segue sozinho.
+  const { data: linhas, error: erroFatos } = await admin.rpc('crm_fatos_da_cliente', {
+    p_tenant: ctx.tenantId!, p_cliente: lead.client_id, p_desde: lead.created_at,
+  })
+  if (erroFatos) { console.error('[getLeadEvents] fatos da cliente:', erroFatos.message); return doCard }
+  const fatos = fatosDaClienteNaLinhaDoTempo((linhas ?? []) as LinhaDoFato[], {
+    veAgenda: can(ctx, 'agenda', 'VIEW') || can(ctx, 'clients', 'VIEW'),
+  })
+  return juntarNaLinhaDoTempo(doCard, fatos)
 }
 
 /**

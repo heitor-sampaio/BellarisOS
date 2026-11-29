@@ -11,6 +11,13 @@ export const TEXTO_DA_SESSAO_NA_DESISTENCIA =
   'Se esta sessão já foi paga (pacote, plano ou pré-pago), ela conta como usada: não fica de novo para a cliente.'
 
 /**
+ * D7 da 48ª (AT-21: "Cancelar ANTES de iniciar, ou marcar a falta, devolve o
+ * que estava pago. A janela de cancelar avisa isso."): o retorno do cancelar
+ * antes de iniciar, no formato da pergunta da falta (`perguntaDaFalta`).
+ */
+export const TEXTO_DO_PAGO_QUE_VOLTA = 'O que estava pago (pacote, plano, pré-pago) volta para ela.'
+
+/**
  * A18 da 35ª (princípio 3; PT-13/PT-19: a APLICAÇÃO registrada neste
  * atendimento é o que foi aplicado): a janela da desistência oferecia baixar
  * "o que já foi aplicado" com a dose do insumo no procedimento (20 UI), e o

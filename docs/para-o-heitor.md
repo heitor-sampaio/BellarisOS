@@ -955,3 +955,28 @@ O que você precisa saber:
 - **Uma pergunta nova, a R57**: o atendimento concluído sem ficha gravada deveria ficar sem ficha, como o Prontuário, mas
   um teste antigo pede a ficha de hoje à vista. A R54, a R55 e a R56 seguem abertas na página.
 - **Testes alterados:** nenhum.
+
+## 30. A 48ª simulação (29/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram o funil comercial do começo ao fim, o mês que
+fecha, os pedidos da cliente pela LGPD e a ficha arquivada, a agenda que não acontece e o que vence. O dinheiro e as
+comissões fecharam nos cinco times. Foram 16 defeitos, 1 deles grave. Um deles voltou de rodadas antigas: o cargo novo
+que gravava os níveis no cargo de antes. O resumo está no DEVLOG (29/11).
+
+O que você precisa saber:
+- **As suas quatro respostas estão feitas.**
+  - R54: o botão diz "Dividir o pagamento" e, depois da primeira divisão, "Mais uma forma".
+  - R55: o extrato das comissões diz "Comissão" e "sobre o valor inteiro".
+  - R56: os dois testes do calendário conferem o mesmo em qualquer dia.
+  - R57: o atendimento encerrado sem ficha gravada fica sem ficha, como o Prontuário.
+- **A sessão do plano interrompida conta como usada.** Antes aparecia "Cancelada", e o plano ficava em 0 de 3.
+- **A tela de Cargos grava no cargo que acabou de ser criado.** Em produção, os níveis de um cargo novo tinham ido para
+  outro cargo.
+- **A oportunidade mostra o que a cliente fez depois que ela nasceu**: check-in, atendimento, falta, compra e compra
+  cancelada. A compra cancelada diz "R$ 0,00 vendido".
+- **Os campos da ficha de atendimento só se preenchem depois que a tela termina de carregar.** Antes, a escolha feita
+  nesse meio se perdia.
+- **Testes alterados**, todos pelas suas respostas de 29/11:
+  - R57: o E2E da ficha do procedimento.
+  - R56: os dois do calendário.
+  - R55: 12 arquivos, só o texto.

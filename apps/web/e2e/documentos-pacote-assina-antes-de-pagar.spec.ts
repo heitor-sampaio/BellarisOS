@@ -210,6 +210,38 @@ test('colhido o contrato no papel, o "Continuar" vende e a tela diz que vendeu',
   })
 })
 
+// A1 da 48ª (documentos.md, PC2: "Assinado com ESTE combinado … a venda fecha"; princípio 7): colhida a
+// assinatura NA TELA (o aparelho entregue à cliente), a venda só fechou com um segundo clique numa rede.
+// O "Continuar" de "Documento assinado" (o aparelho que volta à equipe) vende, como no papel.
+test('colhido o contrato na tela, o "Continuar" vende e a tela diz que vendeu', async ({ browser }) => {
+  const cliente = await novaCliente('Tela ad')
+  await como(browser, caixa!.estado, async p => {
+    const dlg = await abrirVendaNoPdv(p, `/${slug}`, cliente)
+    const aba = dlg.getByRole('button', { name: 'Pacote', exact: true })
+    if (await aba.count()) await aba.click()
+    await dlg.getByLabel('Pacote', { exact: true }).selectOption(pacote)
+    await pagoNoPix(dlg)
+    await euVendi(dlg)
+    await dlg.getByRole('button', { name: /^Vender por/ }).click()
+    await dlg.locator('[data-contrato-antes-de-vender]').getByRole('button', { name: 'Colher assinatura' }).click()
+    await p.getByText(/Conferi o documento de identidade/).click()
+    await p.getByRole('button', { name: 'Entregar ao cliente' }).click()
+    const tela = p.locator('dialog[data-tela-da-cliente]')
+    await tela.getByText(/li e concordo com este documento/).click()
+    const quadro = tela.locator('canvas').last()
+    const caixaDoQuadro = (await quadro.boundingBox())!
+    await p.mouse.move(caixaDoQuadro.x + 40, caixaDoQuadro.y + 60); await p.mouse.down()
+    for (const [x, y] of [[140, 40], [240, 110], [360, 50]]) await p.mouse.move(caixaDoQuadro.x + x!, caixaDoQuadro.y + y!, { steps: 5 })
+    await p.mouse.up()
+    await tela.getByRole('button', { name: 'Assinar documento' }).click()
+    await expect(tela.getByRole('heading', { name: 'Documento assinado' })).toBeVisible({ timeout: 20_000 })
+    await tela.getByRole('button', { name: 'Continuar' }).click()
+    await expect(p.getByText(/Venda registrada:/).first(), 'a tela diz que vendeu').toBeVisible({ timeout: 20_000 })
+    await expect.poll(() => vendidosDe(cliente), { timeout: 20_000 }).toHaveLength(1)
+    await expect(p.getByRole('button', { name: /^Vender por/ }), 'sem um segundo "Vender por"').toHaveCount(0)
+  })
+})
+
 // A6 da 34ª (princípio 7): depois de assinar o contrato, a venda voltava zerada (a aba, quem vendeu, a
 // forma). O que foi escolhido espera a assinatura guardado na aba do navegador — e volta ao recarregar.
 test('a venda que espera o contrato volta como estava depois de recarregar', async ({ browser }) => {

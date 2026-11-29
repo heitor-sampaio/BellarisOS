@@ -60,6 +60,14 @@ describe('D5: a tela do atendimento encerrado desenha o retrato', () => {
     expect(rotulos(t.ficha!.rows)).toEqual(['Reação da pele', 'Fototipo'])
     expect(t.respostas).toEqual({ obs: 'Pele oleosa', reacao: 'Leve' })
   })
+  // R57 (o Heitor, 29/11: "Sem ficha nenhuma, como o Prontuário"): o
+  // encerrado sem a ficha gravada não mostra a ficha de hoje do procedimento —
+  // a ficha nova vale dos próximos atendimentos em diante.
+  it('encerrado sem a ficha gravada: nenhuma ficha, como o Prontuário', async () => {
+    const { fichaDaTelaDoAtendimento } = await import('@/lib/atendimento/ficha-do-registro')
+    expect(fichaDaTelaDoAtendimento({ encerrado: true, formData: null, fichaAtual: DE_HOJE })).toEqual({ ficha: null, respostas: {} })
+    expect(fichaDaTelaDoAtendimento({ encerrado: true, formData: { notes: 'x' }, fichaAtual: DE_HOJE })).toEqual({ ficha: null, respostas: {} })
+  })
   it('sem ficha nenhuma, nada', async () => {
     const { fichaDaTelaDoAtendimento } = await import('@/lib/atendimento/ficha-do-registro')
     expect(fichaDaTelaDoAtendimento({ encerrado: false, formData: null, fichaAtual: null })).toEqual({ ficha: null, respostas: {} })

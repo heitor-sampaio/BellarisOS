@@ -7,7 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler, gravar, mensagemDoErro } from '@/lib/db'
 import { paraAnamneseGeral, respostasDaFicha, oQueFaltaNaFicha, anamneseRespondida } from '@/lib/anamnese-geral'
 import { gravarAnamneseGeral, preAtendimentoPendente, dadosDaOfertaNoApp, expirarAFichaDaCliente } from '@/lib/pre-atendimento/ficha'
-import { ofereceAFichaNoApp } from '@/lib/pre-atendimento/oferta-no-app'
+import { ofereceAFichaNoApp, abreAFichaPeloAgendamento } from '@/lib/pre-atendimento/oferta-no-app'
 
 /**
  * A cliente responde o pré-atendimento pelo app (2026-10-20). Só o DELA: a
@@ -101,7 +101,8 @@ export async function abrirMinhaFichaDeSaude(appointmentId: string): Promise<Res
     const ag = await ler(admin.from('appointments').select('id, status, scheduled_at, clients!inner(tenant_id)')
       .eq('id', appointmentId).eq('client_id', ctx.clientId).maybeSingle(), 'buscar o agendamento') as
       { id: string; status: string; scheduled_at: string; clients: { tenant_id: string } } | null
-    if (!ag || !['SCHEDULED', 'CONFIRMED'].includes(ag.status) || new Date(ag.scheduled_at).getTime() < Date.now()) {
+    // A mesma regra da busca do Início e da página da ficha (D6 da 48ª).
+    if (!ag || !abreAFichaPeloAgendamento(ag)) {
       return { error: 'Agendamento não encontrado.' }
     }
     if (await preAtendimentoPendente(admin, ctx.clientId)) return { ok: true }

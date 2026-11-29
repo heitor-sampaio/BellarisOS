@@ -2469,6 +2469,14 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     próximo agendamento, que tem de ser DELA e estar marcado), não sozinho, e
     a ficha abre na tela de sempre (`/cliente/pre-atendimento`). Com pendente,
     o Início mostra o dele, como antes. Prova: `tests/pendencias-area-1.test.ts`.
+    **O cartão sai pelo agendamento que a action abre** (D6 da 48ª; decisão
+    do Claude, 29/11, princípio 3): o Início oferecia pelo agendamento do
+    cartão, que inclui o "Na clínica" e o "Em atendimento", e o clique dava
+    "Agendamento não encontrado.". O Início e a página da ficha escolhem por
+    `agendamentoDaFichaDeSaude` (o próximo DELA, agendado ou confirmado, por
+    vir — `STATUS_QUE_ABREM_A_FICHA`), e a action confere por
+    `abreAFichaPeloAgendamento`, a mesma regra. Prova:
+    `tests/oferta-da-ficha-de-saude-no-inicio.test.ts`.
   - **A ficha não se responde vazia** (D2 da simulação de 2026-10-28,
     decisões do Heitor): a cliente (app e link) não envia sem resposta
     nenhuma nem com pergunta obrigatória em branco — `oQueFaltaNaFicha`
@@ -5045,6 +5053,29 @@ O resto do fluxo:
   o "Falta responder: …" (`semPendencia` do `AnamneseGeralCartao`); a
   pendência fica no atendimento em aberto e no bloco atual da ficha de saúde.
   Prova: `tests/ficha-de-saude-pendencia-fora-do-registro-encerrado.test.ts`.
+
+## Correções de 29/11 no plano, no cancelar e no cartão do tratamento (48ª; decisões do Claude, 29/11)
+
+- **A ficha conta as sessões do plano pela fonte única** (D1 da 48ª; AT-20,
+  AT-21, princípio 3): o cartão do plano na ficha (o fallback sem pacote) lê
+  total, feitas e agendadas de `getFinanceiroDoPlano` (`metrics_financeiro_do_plano`);
+  contava só os concluídos, e a sessão gasta pela desistência deixava o plano
+  em 0/3. A ficha de tratamento e "Gerenciar sessões" leem cada sessão pelo
+  agendamento DELA (`treatment_plan_sessions.appointment_id`, com `started_at`;
+  era o n-ésimo agendamento do plano pela data), e a cancelada depois de
+  iniciada (`sessaoDoPlanoInterrompida`, `lib/plano-de-tratamento/sessoes-feitas.ts`)
+  diz "Usada em … (atendimento interrompido)", sem "Cancelada" e sem "Agendar".
+  Prova: `tests/plano-sessao-interrompida-na-ficha.test.ts`.
+- **Cancelar antes de iniciar diz que o pago volta** (D7 da 48ª; AT-21, "A
+  janela de cancelar avisa isso"): a janela da agenda (com o "já pago" do
+  agendamento) e a da tela do atendimento (sessão de pacote, de plano ou
+  pré-pago) dizem "O que estava pago (pacote, plano, pré-pago) volta para ela."
+  (`TEXTO_DO_PAGO_QUE_VOLTA`), como a pergunta da falta. Prova:
+  `tests/cancelar-antes-de-iniciar-avisa-o-pago.test.ts`.
+- **O cartão do tratamento só promete agendar a quem agenda** (D12 da 48ª;
+  AG-32, CLAUDE.md §14): sem a Agenda em Gerenciar (ou com a ficha arquivada),
+  "Abrir para ver as sessões". Prova:
+  `tests/cartao-do-tratamento-oferece-o-que-pode.test.ts`.
 
 ## O que nunca fazer aqui
 

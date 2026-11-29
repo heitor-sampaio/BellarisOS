@@ -1774,6 +1774,84 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-29 — A 48ª simulação, as correções dela e as respostas R54 a R57
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma. Os temas foram estes:
+- o funil comercial do começo ao fim (das oportunidades ao dinheiro), em Macaé;
+- o mês que fecha (despesas, A pagar, A receber, crediário, estorno do mês anterior), em Barretos;
+- os pedidos da cliente pela LGPD e a ficha arquivada, em Jequié;
+- a agenda que não acontece (falta, cancelamento, remarcação em cadeia, bloqueios), em Sete Lagoas;
+- o que vence (pacote, plano, crédito, voucher, pontos, documento, ficha de saúde), em Ariquemes (UTC−4).
+
+O dinheiro e as comissões fecharam nos cinco times, menos o gráfico da "Receita por categoria" (D3). Foram 16 defeitos
+(1 ALTA, 5 MÉDIA, 10 BAIXA), 2 atritos e 1 regressão (D2). Salvo onde se diz o contrário, as decisões são do Claude
+(29/11), pelos princípios e pelo catálogo.
+
+**O que mudou no sistema.**
+- **O plano, o atendimento e a agenda.**
+  - A sessão do plano que foi iniciada e interrompida conta como usada: a ficha de tratamento, o "Gerenciar sessões", o
+    cartão do plano e o Início do app dizem "Usada em … (atendimento interrompido)" (D1, AT-21). Aparecia "Cancelada", e
+    o plano ficava em 0/3. As telas pegam o agendamento de cada sessão, e não mais o n-ésimo do plano pela data.
+  - A janela de cancelar antes de iniciar avisa "O que estava pago (pacote, plano, pré-pago) volta para ela." quando
+    há algo pago, na agenda e na tela do atendimento (D7).
+  - O cartão do tratamento diz "Abrir para ver as sessões" a quem não agenda e na ficha arquivada (D12).
+  - Os campos da ficha de atendimento ficam desligados até a tela hidratar, como os botões do atendimento. O
+    "Fototipo" escolhido logo que a tela abria não chegava às respostas, e o "Finalizar" pedia de novo. A verificação
+    achou isto: o E2E `atendimento-ficha-do-procedimento:136` caía sempre contra o build.
+- **O quadro de oportunidades e os cargos.**
+  - A tela de Cargos grava os níveis no cargo que acabou de ser criado (D2, uma regressão da D5 da 27ª e da A10 da 31ª).
+    Em produção, os níveis do "Comercial com agenda" se gravaram no modelo "Financeiro", porque a tela seguia o endereço
+    reescrito com o cargo de antes. Agora ela só segue o que ela mesma escreveu, e o cargo criado vence o endereço que
+    voltou ao montar.
+  - A linha do tempo da oportunidade traz o que a cliente ligada fez desde que ela nasceu (D4, OP-01): check-in,
+    atendimento, falta, cancelamento, compra e compra cancelada. Os fatos da agenda só aparecem a quem tem a Agenda ou os
+    Clientes em Ver (`crm_fatos_da_cliente`).
+  - A oportunidade cuja compra foi cancelada diz "R$ 0,00 vendido" (D5, OP-30). Dizia "R$ 480,00 estimado".
+- **Os números e o Financeiro.**
+  - Em Relatórios, o gráfico da receita por categoria mostra a categoria negativa numa linha embaixo das barras, com o
+    valor (D3, RE-04). O estorno de outubro feito em novembro cai em "Outro" (−R$ 500), e a conta já fechava. Só o
+    gráfico tirava a linha.
+  - O "Tudo em ordem" do dashboard da rede só aparece sem aviso nenhum (D8).
+  - O "Ticket médio" do Financeiro da unidade tem a dica da conta (D9, TM-02).
+  - "vale 1 dia" no voucher e "1 ponto" nos pontos: no PDV, no resgate, no cancelar pacote, na Auditoria e no pacote da
+    LGPD (D10).
+  - Na lista de lançamentos da unidade, o nome e a descrição quebram linha, e as ações cabem no cartão a 1440 px (A2).
+- **A LGPD, o app da cliente e o PDV.**
+  - O card "Responda a sua ficha de saúde" do Início do app, a página da ficha e a action escolhem o agendamento pela
+    mesma regra (D6). O card oferecia pelo agendamento "Na clínica", e a action recusava ("Agendamento não
+    encontrado.").
+  - O "Ver ficha" do PDV só aparece a quem abre a ficha (D11).
+  - A janela do Exportar dados só diz "Pronto" com o "Baixar" nela, e a resposta velha não vence a nova (D13, LG-10).
+- **As respostas do Heitor (29/11).**
+  - R57 ("Sem ficha nenhuma, como o Prontuário"): o atendimento encerrado sem a ficha gravada não mostra a ficha de hoje
+    do procedimento.
+  - R56 ("Pode corrigir, conferindo o mesmo"): os dois testes que dependiam do calendário conferem o mesmo em qualquer
+    dia.
+  - R54 ('"Dividir o pagamento", depois "Mais uma forma"'): o botão que divide o pagamento à vista.
+  - R55 ("Troca os nomes"): no extrato das comissões, "Liberação" vira "Comissão" e "base cheia" vira "sobre o valor
+    inteiro", na tela e na planilha.
+- **Não eram defeito.**
+  - D14: o gráfico de 6 meses (com o selo da PI-06) só existe no dashboard da unidade. O da rede tem outro gráfico, o do
+    período.
+  - D15: sem motivo, o "Marcar como perdida" segue ativo e diz "Escolha o motivo da perda para marcar como perdido."
+    (A14). `e2e/crm-motivo-da-perda` exige isso.
+  - D16: o chip de "Quem realiza" é um botão com o nome dentro, e a criação grava como a edição. Ganhou um E2E da criação.
+  - A1: depois de colher o contrato na tela, o "Continuar" vende sozinho, e quem tem a Agenda em Gerenciar vê "Venda
+    registrada. Agendar a 1ª sessão agora?". Ganhou um E2E do caminho na tela.
+- **Catálogo:** OC-01, OC-07, AT-21, FI-08, AG-20, PP-07, PA-21, PA-26, FN-17, CN-02, LU-05, FO-02, FO-06, OP-01, OP-30,
+  LG-10, LG-14, LG-15, RE-04, FP-03, CR-07, CB-01, CB-11.
+- **Sugestões:** as nº 233–242.
+- **Migrations:** `20261227200001_crm_card_da_compra_cancelada` (o vendido menos o cancelado no quadro) e
+  `20261227200002_crm_fatos_da_cliente` (o que a cliente fez, na linha do tempo).
+
+**Testes alterados** (cada um com a regra do Heitor de 29/11):
+- R57: `e2e/atendimento-ficha-do-procedimento:161`.
+- R56: `e2e/financeiro-atritos-da-9` (A15) e `e2e/agenda-unidade-da-9` (A17).
+- R55, só o texto: 5 E2E de comissões e 7 testes de unidade (a lista está no commit).
+
+Nenhum teste foi apagado.
+
 ### 2026-11-29 — A 47ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

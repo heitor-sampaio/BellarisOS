@@ -18,6 +18,7 @@ import { quemRespondeu } from '@/lib/anamnese-geral'
 import { situacaoDaExecucao } from '@/lib/plano-de-tratamento/situacao'
 import { usadasAntesDoSistema } from '@/lib/pacotes/de-fora'
 import { sessaoInterrompida, textoDaSessaoInterrompida } from '@/lib/plano-de-tratamento/sessao-no-app'
+import { sessaoDoPlanoInterrompida } from '@/lib/plano-de-tratamento/sessoes-feitas'
 import { useFuso } from '@/components/shared/fuso'
 
 // -- Helpers -------------------------------------------------------------------
@@ -78,6 +79,8 @@ function SessionItem({
   const isDone     = apptStatus === 'COMPLETED'
   const isActive   = apptStatus === 'IN_PROGRESS'
   const isBooked   = apptStatus === 'SCHEDULED' || apptStatus === 'CONFIRMED' || apptStatus === 'ARRIVED'
+  // D1 da 48ª (AT-21): a sessão gasta pela desistência no meio é usada, não "Cancelada".
+  const interrompida = sessaoDoPlanoInterrompida(appt ? { status: appt.status, started_at: appt.startedAt } : null)
 
   const dotColor = isDone ? 'var(--success)' : isActive ? 'var(--warning)' : isBooked ? 'var(--info)' : 'var(--border)'
   const dotBg    = isDone ? 'var(--success-bg)' : isActive ? 'var(--warning-soft)' : isBooked ? 'var(--info-soft)' : 'var(--bg-app)'
@@ -117,7 +120,7 @@ function SessionItem({
             {appt ? (
               <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <Calendar size={10} style={{ flexShrink: 0 }} />
-                {fmtDateTime(appt.scheduledAt, fuso)}
+                {interrompida ? textoDaSessaoInterrompida(appt!.scheduledAt, fuso) : fmtDateTime(appt.scheduledAt, fuso)}
               </p>
             ) : (
               <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)', marginTop: 3 }}>Aguardando agendamento</p>
@@ -134,7 +137,7 @@ function SessionItem({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            {apptStatus && (
+            {apptStatus && !interrompida && (
               <span style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: APPT_STATUS[apptStatus]?.color ?? 'var(--text-faint)' }}>
                 {APPT_STATUS[apptStatus]?.label ?? apptStatus}
               </span>
@@ -145,7 +148,7 @@ function SessionItem({
                 Agendar
               </button>
             )}
-            {(isDone || isBooked || isActive) && appt?.id && (
+            {(isDone || isBooked || isActive || interrompida) && appt?.id && (
               <button
                 type="button"
                 onClick={() => router.push(rotaAtendimento(pathname, slug, appt.id))}

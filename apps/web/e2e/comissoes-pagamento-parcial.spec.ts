@@ -161,7 +161,7 @@ test('A21: o CSV e o "Minhas comissões" dizem pago e a pagar por lançamento', 
     const [cab, ...resto] = csv.replace(/^﻿/, '').split('\r\n').map(camposDoCsv)
     const col = (nome: string) => cab!.indexOf(nome)
     expect(col("Pago em")).toBeGreaterThanOrEqual(0)
-    const daCamila = resto.filter(l => l[col('Tipo')] === 'Liberação' && l[col('Valor')] !== '20,00')
+    const daCamila = resto.filter(l => l[col('Tipo')] === 'Comissão' && l[col('Valor')] !== '20,00')
     const limpezaCsv = daCamila.find(l => l[col('Procedimento')]?.includes('Limpeza'))!
     const drenagemCsv = daCamila.find(l => l[col('Procedimento')]?.includes('Drenagem'))!
     expect(limpezaCsv[col('Situação')]).toBe('Paga')

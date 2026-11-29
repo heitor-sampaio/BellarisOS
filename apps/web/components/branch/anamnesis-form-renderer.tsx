@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { useHidratado } from '@/lib/use-hidratado'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Save, Upload, X, ImageIcon, CheckCircle2, Syringe, ExternalLink } from 'lucide-react'
@@ -260,6 +261,10 @@ function FieldView({ field: f, value, canEdit, appointmentId, slug, injetaveis, 
   onChange: (v: AnswerValue) => void
   onToggle: (opt: string) => void
 }) {
+  // A resposta dada antes de a tela hidratar não chegava às respostas (o
+  // "Fototipo" voltava a "Selecione…", na 48ª): como os botões do atendimento,
+  // o campo fica desligado até o navegador hidratar a tela.
+  const hidratado = useHidratado()
   // Seção (título)
   if (f.type === 'section') {
     return (
@@ -298,19 +303,19 @@ function FieldView({ field: f, value, canEdit, appointmentId, slug, injetaveis, 
       {f.help && <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)', marginTop: -3, marginBottom: 6 }}>{f.help}</p>}
 
       {f.type === 'text' && (
-        <input id={idDoCampo} className="field" value={str} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} />
+        <input id={idDoCampo} className="field" disabled={!hidratado} value={str} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} />
       )}
       {f.type === 'textarea' && (
-        <textarea id={idDoCampo} className="field" rows={3} value={str} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} style={{ resize: 'vertical' }} />
+        <textarea id={idDoCampo} className="field" disabled={!hidratado} rows={3} value={str} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} style={{ resize: 'vertical' }} />
       )}
       {f.type === 'number' && (
-        <input id={idDoCampo} type="number" className="field" value={str} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} />
+        <input id={idDoCampo} type="number" className="field" disabled={!hidratado} value={str} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} />
       )}
       {f.type === 'date' && (
-        <input id={idDoCampo} type="date" className="field" value={str} onChange={e => onChange(e.target.value)} />
+        <input id={idDoCampo} type="date" className="field" disabled={!hidratado} value={str} onChange={e => onChange(e.target.value)} />
       )}
       {f.type === 'select' && (
-        <select id={idDoCampo} className="field" value={str} onChange={e => onChange(e.target.value)}>
+        <select id={idDoCampo} className="field" disabled={!hidratado} value={str} onChange={e => onChange(e.target.value)}>
           <option value="">Selecione…</option>
           {(f.options ?? []).map(o => <option key={o} value={o}>{o}</option>)}
         </select>
@@ -319,7 +324,7 @@ function FieldView({ field: f, value, canEdit, appointmentId, slug, injetaveis, 
         <div role="radiogroup" aria-labelledby={idDoRotulo} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {(f.options ?? []).map(o => (
             <label key={o} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 'var(--text-base-sz)', color: 'var(--text-soft)' }}>
-              <input type="radio" name={f.id} checked={str === o} onChange={() => onChange(o)} style={{ accentColor: 'var(--brand)' }} />
+              <input type="radio" name={f.id} disabled={!hidratado} checked={str === o} onChange={() => onChange(o)} style={{ accentColor: 'var(--brand)' }} />
               {o}
             </label>
           ))}
@@ -331,7 +336,7 @@ function FieldView({ field: f, value, canEdit, appointmentId, slug, injetaveis, 
             const checked = Array.isArray(value) && value.includes(o)
             return (
               <label key={o} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 'var(--text-base-sz)', color: 'var(--text-soft)' }}>
-                <input type="checkbox" checked={checked} onChange={() => onToggle(o)} style={{ accentColor: 'var(--brand)', width: 15, height: 15 }} />
+                <input type="checkbox" disabled={!hidratado} checked={checked} onChange={() => onToggle(o)} style={{ accentColor: 'var(--brand)', width: 15, height: 15 }} />
                 {o}
               </label>
             )

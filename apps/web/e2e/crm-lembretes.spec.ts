@@ -120,3 +120,54 @@ test('A42: o cron avisa quem tem o lead do retorno do dia, uma vez, sem mover o 
   await rodar()
   expect(await avisos()).toHaveLength(1)
 })
+
+// D5 e D4 da 48ª (crm-inbox:OP-30 e OP-01). No Estúdio Bergamota, o pacote de R$ 480,00 da A05 foi cancelado e
+// estornado, e o card ganho voltou a "R$ 480,00 estimado"; e a linha do tempo do card não dizia que ela comprou,
+// fez o check-in, foi atendida ou faltou. O sinal do quadro dá o vendido que ficou (R$ 0,00, sem o "Comprou X"), e os
+// fatos da cliente ligada vêm do servidor, desde que a oportunidade nasceu.
+test('D5 e D4 da 48ª: a compra cancelada dá R$ 0,00 vendido, e os fatos da cliente entram na linha do tempo do card', async () => {
+  const b = db()
+  const ana = await rede.criarCliente('Ana compra cancelada')
+  const { data: f } = await b.from('crm_funnels').insert({ tenant_id: rede.tenantId, name: 'Vendas d5', is_default: false, position: 1 }).select('id').single<{ id: string }>()
+  const { data: etapa } = await b.from('crm_stages').insert({ tenant_id: rede.tenantId, funnel_id: f!.id, name: 'Novo', color: '#c34d6b', position: 0, outcome: 'OPEN' }).select('id').single<{ id: string }>()
+  const { data: lead } = await b.from('leads').insert({
+    tenant_id: rede.tenantId, name: nome('Ana d5'), phone: '5548' + String(Date.now()).slice(-9), crm_stage_id: etapa!.id, client_id: ana,
+    // Nascida há uma hora: os fatos abaixo ficam entre ela e agora.
+    created_at: new Date(Date.now() - 3_600_000).toISOString(),
+  }).select('id, created_at').single<{ id: string; created_at: string }>()
+  const depois = (s: number) => new Date(new Date(lead!.created_at).getTime() + s * 1000).toISOString()
+
+  const { data: modelo } = await b.from('service_packages').insert({
+    tenant_id: rede.tenantId, name: `3 limpezas ${marca}`, price: 480, procedure_id: rede.procedureId, total_sessions: 3,
+  }).select('id').single<{ id: string }>()
+  const { data: pacote, error: ePacote } = await b.from('client_packages').insert({
+    client_id: ana, branch_id: rede.branchId, package_id: modelo!.id, total_sessions: 3, price: 480, purchased_at: depois(1),
+  }).select('id').single<{ id: string }>()
+  expect(ePacote).toBeNull()
+  // Cancelado sem sessão usada: o cancelado é o preço inteiro (`pacote_cancelar_devolvendo`).
+  expect((await b.from('client_packages').update({ cancelado_em: depois(2), valor_cancelado: 480 }).eq('id', pacote!.id)).error).toBeNull()
+
+  const { data: sinais } = await b.rpc('crm_sinais_do_quadro', { p_tenant: rede.tenantId, p_clientes: [ana] })
+  const sinal = ((sinais ?? []) as { client_id: string; compra: string | null; compra_valor: number | string | null }[]).find(x => x.client_id === ana)
+  expect(Number(sinal?.compra_valor), 'o vendido que ficou').toBe(0)
+  expect(sinal?.compra ?? null, 'a cancelada inteira não sugere "Comprou X"').toBeNull()
+
+  // A agenda: atendida (com o check-in) e uma falta, depois do nascimento da oportunidade.
+  const ag = (campos: Record<string, unknown>) => b.from('appointments').insert({
+    branch_id: rede.branchId, client_id: ana, procedure_id: rede.procedureId, professional_id: rede.professionalId,
+    duration_min: 30, price: 100, ...campos,
+  })
+  expect((await ag({ status: 'COMPLETED', scheduled_at: depois(3), arrived_at: depois(4), completed_at: depois(5) })).error).toBeNull()
+  expect((await ag({ status: 'NO_SHOW', scheduled_at: depois(6) })).error).toBeNull()
+
+  const { data: fatos, error: eFatos } = await b.rpc('crm_fatos_da_cliente', { p_tenant: rede.tenantId, p_cliente: ana, p_desde: lead!.created_at })
+  expect(eFatos).toBeNull()
+  const tipos = ((fatos ?? []) as { tipo: string }[]).map(x => x.tipo)
+  expect(tipos, 'do mais recente ao mais antigo').toEqual(['FALTOU', 'ATENDIDA', 'CHECK_IN', 'CANCELOU_COMPRA', 'COMPROU'])
+  // Outra rede não lê a cliente.
+  const { data: deFora } = await b.rpc('crm_fatos_da_cliente', { p_tenant: '00000000-0000-0000-0000-000000000000', p_cliente: ana, p_desde: lead!.created_at })
+  expect(deFora ?? []).toHaveLength(0)
+
+  await b.from('leads').delete().eq('id', lead!.id)
+  await b.from('crm_funnels').delete().eq('id', f!.id)
+})

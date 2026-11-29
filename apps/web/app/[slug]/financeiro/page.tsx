@@ -274,6 +274,7 @@ export default async function FinancialPage({
         totais={totais}
         totaisAnteriores={totaisAnteriores}
         ticketMedio={ticket.total.valor}
+        clientesQuePagaram={ticket.total.clientesQuePagaram}
         estoqueNoResultado={estoque.total}
         estoqueNoResultadoAnterior={estoqueAnterior.total}
         aReceberEmAberto={aReceberEmAberto.total}

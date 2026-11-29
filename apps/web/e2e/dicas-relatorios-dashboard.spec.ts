@@ -88,6 +88,16 @@ test.describe('Dashboards: a explicação fica na dica', () => {
     await moraNaDica(page, ticket, 'Como o ticket médio é contado', /Pago pelas clientes ÷/)
   })
 
+  // D9 da 48ª (TM-02): o Ticket médio do Financeiro da unidade tinha o número sem a dica.
+  test('o Financeiro da unidade: a conta do ticket médio mora na dica', async ({ page }) => {
+    const [unidade] = await unidadesAtivas()
+    test.skip(!unidade, 'a rede de teste não tem unidade ativa')
+    await page.goto(`/${unidade!.slug}/financeiro?period=month`)
+    const ticket = page.getByText('Ticket médio', { exact: true }).first().locator('xpath=ancestor::div[contains(@class,"card")][1]')
+    await expect(ticket).toBeVisible({ timeout: 30_000 })
+    await moraNaDica(page, ticket, 'Como o ticket médio é contado', /Pago pelas clientes ÷/)
+  })
+
   test.describe('no celular', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
     test('a dica do quadro de clientes abre no toque', async ({ page }) => {

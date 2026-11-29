@@ -30,7 +30,7 @@ import { tagsParaAUrl } from '@/lib/tags/filtro-na-url'
  * não dizia que a comissão era sobre dinheiro que ainda não tinha entrado).
  */
 
-const TIPO: Record<LancamentoDoExtrato['kind'], string> = { LIBERACAO: 'Liberação', AJUSTE: 'Ajuste', ESTORNO: 'Estorno', AGUARDANDO: 'Aguardando' }
+const TIPO: Record<LancamentoDoExtrato['kind'], string> = { LIBERACAO: 'Comissão', AJUSTE: 'Ajuste', ESTORNO: 'Estorno', AGUARDANDO: 'Aguardando' }
 const SITUACAO: Record<LancamentoDoExtrato['status'], string> = { OPEN: 'A pagar', PAID: 'Paga', AGUARDANDO: 'Aguardando o pagamento integral' }
 const CHIP: Record<LancamentoDoExtrato['status'], string> = { OPEN: 'chip chip-muted', PAID: 'chip chip-success', AGUARDANDO: 'chip chip-warning' }
 const METODOS = [

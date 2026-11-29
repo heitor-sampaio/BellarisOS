@@ -20,7 +20,7 @@ const fixo: LancamentoDoExtrato = {
 
 describe('a base da comissão em R$ fixo diz o que vale para o fixo', () => {
   it('a taxa e os insumos marcados na rede não aparecem como descontados no fixo', () => {
-    expect(rotuloDaBaseDoLancamento(fixo)).toBe('base cheia (sem taxa nem insumo descontados; os pontos e o voucher usados não saem dela)')
+    expect(rotuloDaBaseDoLancamento(fixo)).toBe('sobre o valor inteiro (sem tirar a taxa nem o insumo; os pontos e o voucher usados não saem dele)')
   })
   it('com "Sobre o valor pago", os pontos e o voucher saem da base do fixo', () => {
     expect(rotuloDaBaseDoLancamento({ ...fixo, baseComPontos: 'VALOR_PAGO' }))

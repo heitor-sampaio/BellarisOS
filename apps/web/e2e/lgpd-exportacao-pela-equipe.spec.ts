@@ -84,6 +84,32 @@ test('quem tem Clientes em Gerenciar exporta pela ficha: o pedido é da equipe, 
   expect(pacote.comunicacoes.find(c => c.titulo.includes(marca))?.data).toBe('2026-11-03T10:45:00-03:00') // A24 da 25ª: no fuso da rede, o mesmo instante
 })
 
+// D13 da 48ª (LG-10, "com o download na janela"): reaberta, a janela dizia "Pronto"
+// e o "Baixar" só aparecia depois de "Atualizar". "Pronto" vem junto com o download.
+test('a janela reaberta com o pacote pronto já diz "Pronto" com o "Baixar", sem "Atualizar"', async ({ browser }) => {
+  test.setTimeout(120_000)
+  await comSessao(browser, recepcao!, async p => {
+    await p.goto(`/admin/clients/${cliente}`)
+    const abrir = async () => {
+      await p.getByRole('button', { name: 'Mais ações' }).click()
+      await p.getByRole('button', { name: 'Exportar dados (LGPD)' }).click()
+      return p.getByRole('dialog', { name: 'Exportar dados (LGPD)' })
+    }
+    let dlg = await abrir()
+    await dlg.getByRole('button', { name: /^(Gerar o pacote|Gerar de novo)$/ }).click()
+    await expect(dlg.getByText(/Em preparo|Pronto/)).toBeVisible()
+    await expect.poll(async () => (await pedidos()).at(-1)?.status, { timeout: 60_000 }).toBe('completed')
+    await dlg.getByRole('button', { name: 'Fechar' }).click()
+    await expect(dlg).toHaveCount(0)
+
+    dlg = await abrir()
+    await expect(dlg.getByText('Pronto', { exact: true })).toBeVisible()
+    // No instante em que diz "Pronto", o download já está na janela.
+    expect(await dlg.getByRole('link', { name: 'Baixar PDF' }).count()).toBe(1)
+    expect(await dlg.getByRole('link', { name: 'Baixar JSON' }).count()).toBe(1)
+  })
+})
+
 test('sem o Prontuário em Gerenciar não inclui o prontuário; quem só vê não exporta', async ({ browser }) => {
   const antes = (await pedidos()).length
   await comSessao(browser, recepcao!, async p => {

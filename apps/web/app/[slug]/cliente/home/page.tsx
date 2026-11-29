@@ -9,7 +9,7 @@ import { CalendarDays, ChevronRight, ClipboardList, FileSignature, MapPin, Messa
 import { formatBRL, formatDia } from '@estetica-os/utils'
 import { aUnidadeDoEndereco, comMensagem } from '@/lib/clientes/a-unidade'
 import { CartaoDaUnidade } from '@/components/client-portal/cartao-da-unidade'
-import { preAtendimentoPendente, dadosDaOfertaNoApp } from '@/lib/pre-atendimento/ficha'
+import { preAtendimentoPendente, dadosDaOfertaNoApp, agendamentoDaFichaDeSaude } from '@/lib/pre-atendimento/ficha'
 import { ofereceAFichaNoApp } from '@/lib/pre-atendimento/oferta-no-app'
 import { OfertaDaFichaDeSaude } from '@/components/client-portal/oferta-da-ficha-de-saude'
 import { configDaRede, saldoDoCliente } from '@/lib/fidelidade/leitura'
@@ -299,10 +299,11 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
   const preAtendimento = await preAtendimentoPendente(admin, ctx.clientId!)
   // 15ª A33 = 16ª A11: sem pendente (o envio automático desligado), o Início
   // oferece a ficha a quem tem atendimento marcado e não tem ficha válida — o
-  // pendente nasce no clique dela.
-  const proximoFuturo = nextAppt && !jaPassou(new Date(nextAppt.scheduled_at)) ? nextAppt.id : null
-  const ofertaDaFicha = !preAtendimento && proximoFuturo && redeDoCliente
-    ? ofereceAFichaNoApp({ pendente: false, proximoAgendamentoId: proximoFuturo, ...(await dadosDaOfertaNoApp(admin, redeDoCliente, ctx.clientId!)) })
+  // pendente nasce no clique dela. D6 da 48ª: pelo agendamento que a action
+  // abre (o agendado ou confirmado por vir), não pelo do cartão ("Na clínica").
+  const agendamentoDaFicha = !preAtendimento && redeDoCliente ? await agendamentoDaFichaDeSaude(admin, ctx.clientId!) : null
+  const ofertaDaFicha = agendamentoDaFicha && redeDoCliente
+    ? ofereceAFichaNoApp({ pendente: false, proximoAgendamentoId: agendamentoDaFicha, ...(await dadosDaOfertaNoApp(admin, redeDoCliente, ctx.clientId!)) })
     : null
 
   return (
@@ -771,6 +772,9 @@ function PlanoFechado({ plano, financeiro, slug, fuso }: { plano: ActivePlan; fi
   const hora = (iso: string, f = fuso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: f })
   const situacao = (a: ActivePlan['treatment_plan_sessions'][number]['appointments']) => {
     if (a?.status === 'COMPLETED') return { texto: `Feita em ${dia(a.completed_at ?? a.scheduled_at, fusoDe(a))}`, cor: 'var(--success)' }
+    // D1 da 48ª (AT-21): ligada a um agendamento CANCELADO, só a desistência no
+    // meio (o cancelado antes de iniciar se solta) — a sessão foi usada.
+    if (a?.status === 'CANCELLED') return { texto: `Usada em ${dia(a.scheduled_at, fusoDe(a))} (atendimento interrompido)`, cor: 'var(--text-muted)' }
     if (a && ['SCHEDULED', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS'].includes(a.status)) {
       // A9 da 26ª: o relógio, fora do de Brasília.
       const relogio = relogioForaDeBrasilia(fusoDe(a))

@@ -187,7 +187,7 @@ describe('A8: vinculosDoExtrato', () => {
   ]
   it('o estorno diz qual liberação desfaz, e a liberação seguinte diz que é de novo', () => {
     const v = vinculosDoExtrato(linhas, hora)
-    expect(v.get('e1')).toBe('desfaz a liberação das 06:42')
+    expect(v.get('e1')).toBe('desfaz a comissão das 06:42')
     expect(v.get('l2')).toBe('de novo, depois do estorno das 06:45')
     expect(v.has('l1')).toBe(false)
   })

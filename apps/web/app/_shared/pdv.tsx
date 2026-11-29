@@ -14,6 +14,7 @@ import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { PdvTela, type ComandaEscolhida } from '@/components/shared/pdv/pdv-tela'
 import type { VendaDoPdv } from '@/components/shared/pdv/nova-venda'
 import { can, podeReceber, podeVerFechamento } from '@/lib/auth'
+import { abreAFicha } from '@/lib/clientes/ficha-so-do-prontuario'
 import { pacotesAVenda } from '@/lib/pacotes/leitura'
 import { procedimentosAVenda } from '@/lib/pre-pago/leitura'
 import { produtosAVenda } from '@/lib/produtos/leitura'
@@ -256,6 +257,7 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
           novaVenda={novaVenda}
           vende={vende}
           podeVerFechamento={podeVerFechamento(ctx)}
+          podeAbrirAFicha={abreAFicha(ctx)}
           recebidaAgora={recebida && recebida.paga && recebida.origem === 'ATENDIMENTO' ? recebida : null}
           tagsDaRede={tagsDaRede}
           tags={tags}

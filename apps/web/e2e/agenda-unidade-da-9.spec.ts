@@ -158,7 +158,10 @@ test('A17: a sala bloqueada o dia inteiro tira os horários da grade do Agendar,
     // A sala bloqueada não aparece na lista daquele dia: escolhida num dia em
     // que está livre, ela FICA (marcada "bloqueada") quando a data muda para o
     // dia do bloqueio — e o horário dela sai da grade (era riscado).
-    await modal.locator('#ag-quando').fill(`${diaEmQueAUnidadeAbre(8)}T10:00`)
+    // O dia livre é o seguinte ao bloqueado em que a unidade abre (R56, o Heitor,
+    // 29/11: "Pode corrigir, conferindo o mesmo"): com o +7 num domingo, o +7 e
+    // o +8 viravam a mesma segunda, e a sala não estava livre.
+    await modal.locator('#ag-quando').fill(`${diaEmQueAUnidadeAbre(1, new Date(`${dia}T12:00:00-03:00`))}T10:00`)
     await modal.locator('#ag-sala').selectOption({ label: SALA })
     await modal.locator('#ag-quando').fill(`${dia}T10:00`)
     await expect(modal.locator('#ag-sala option:checked')).toHaveText(`${SALA} (bloqueada)`)

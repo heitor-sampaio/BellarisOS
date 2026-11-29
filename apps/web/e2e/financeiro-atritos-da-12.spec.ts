@@ -169,6 +169,23 @@ test('A36, A37 e A38: a 1440 px as ações da linha cabem, o "A pagar" fica na l
   })
 })
 
+// A2 da 48ª (design.md, "Tabela com coluna de ações cabe no cartão"): a regra da
+// A36 valia só na tabela da rede; a lista de lançamentos da UNIDADE cortava as ações.
+test('A2 da 48ª: a 1440 px, as ações da lista do Financeiro da unidade cabem no cartão', async ({ browser }) => {
+  await como(browser, dona, async p => {
+    await p.goto(`/${slug}/financeiro?aba=movimentacoes&period=month`)
+    const lista = p.locator('[data-aba-do-financeiro="movimentacoes"] .table-wrap')
+    await expect(lista.locator('[data-lancamento]').first()).toBeVisible({ timeout: 30_000 })
+    const semRolar = await lista.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+    expect(semRolar, 'a tabela não passa da largura do cartão').toBe(true)
+    const caixa = (await lista.boundingBox())!
+    for (const botao of await lista.locator('tr[data-lancamento] td:last-child :is(button, a)').all()) {
+      const b = (await botao.boundingBox())!
+      expect(b.x + b.width, `"${(await botao.textContent())?.trim()}" dentro do cartão`).toBeLessThanOrEqual(caixa.x + caixa.width + 1)
+    }
+  })
+})
+
 test('A42 e A43: quem tem o Financeiro em Ver lê "Ver a lista"; as contas a pagar de qualquer mês têm lista', async ({ browser }) => {
   await como(browser, contadora, async p => {
     await p.goto('/admin/financeiro?period=month')

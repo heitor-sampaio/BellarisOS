@@ -1,4 +1,4 @@
-import type { LeadChange, LeadEventType } from '@/lib/lead-events'
+import type { LeadChange, LeadEvent } from '@/lib/lead-events'
 
 /**
  * O que a linha do tempo do card lê do `changes` gravado (D11 da 30ª
@@ -7,7 +7,7 @@ import type { LeadChange, LeadEventType } from '@/lib/lead-events'
  * teste usam. O de → para vem de `trocarResponsavelCore`, e o motivo, de
  * `camposDaPerda` — os dois já gravavam, e a tela não mostrava.
  */
-type Evento = { type: LeadEventType; changes: LeadChange[] | null }
+type Evento = { type: LeadEvent['type']; changes: LeadChange[] | null }
 
 const SEM_RESPONSAVEL = 'Sem responsável'
 

@@ -1,6 +1,25 @@
 import { fichaDeSaudeVencida } from '@/lib/pre-atendimento/validade'
 
 /**
+ * Por qual agendamento a ficha se abre no app (D6 da 48ª; decisão do Claude,
+ * 29/11, pelo princípio 3): o DELA, agendado ou confirmado, com o horário por
+ * vir — "o próximo agendamento, que tem de ser DELA e estar marcado". É UMA
+ * regra: a busca do Início e da página da ficha (`agendamentoDaFichaDeSaude`)
+ * lê estes status, e `abrirMinhaFichaDeSaude` confere por ela. O Início
+ * oferecia pelo agendamento do cartão, que inclui o "Na clínica" e o "Em
+ * atendimento" (`STATUS_DO_PROXIMO`), e a action recusava: "Agendamento não
+ * encontrado.".
+ */
+export const STATUS_QUE_ABREM_A_FICHA = ['SCHEDULED', 'CONFIRMED'] as const
+
+export function abreAFichaPeloAgendamento(
+  a: { status: string; scheduled_at: string } | null, agora: Date = new Date(),
+): boolean {
+  return !!a && (STATUS_QUE_ABREM_A_FICHA as readonly string[]).includes(a.status)
+    && new Date(a.scheduled_at).getTime() > agora.getTime()
+}
+
+/**
  * O app oferece a ficha de saúde à cliente (15ª A33 = 16ª A11): com o envio
  * automático desligado (o padrão — princípio 6), o pendente nunca nascia, e a
  * cliente com atendimento marcado não tinha onde responder. Com atendimento

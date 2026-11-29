@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowRight, Sparkles, UserCheck, UserCog, Clock, Building2, Pencil, CalendarPlus,
+  DoorOpen, CircleCheck, UserX, CalendarX, ShoppingBag, Undo2,
 } from 'lucide-react'
 import { formatDurationLong, secondsSince } from '@estetica-os/utils'
 import { getLeadEvents, getContactEvents, getClientEvents } from '@/actions/lead-events'
@@ -16,8 +17,15 @@ const dataHoraNoFuso = (fuso: string) => new Intl.DateTimeFormat('pt-BR', {
   hour: '2-digit', minute: '2-digit',
 })
 
-function Icone({ type }: { type: LeadEvent['type'] }) {
+function Icone({ type, fato }: { type: LeadEvent['type']; fato?: NonNullable<LeadEvent['fato']>['tipo'] }) {
   const props = { size: 12 }
+  // D4 da 48ª (OP-01): o que a cliente ligada fez.
+  if (fato === 'CHECK_IN')              return <DoorOpen {...props} />
+  if (fato === 'ATENDIDA')            return <CircleCheck {...props} />
+  if (fato === 'FALTOU')              return <UserX {...props} />
+  if (fato === 'CANCELADO')           return <CalendarX {...props} />
+  if (fato === 'COMPROU')             return <ShoppingBag {...props} />
+  if (fato === 'CANCELOU_COMPRA')     return <Undo2 {...props} />
   if (type === 'CONVERTED')           return <UserCheck {...props} />
   if (type === 'STAGE_CHANGED')       return <ArrowRight {...props} />
   if (type === 'UNIT_CHANGED')        return <Building2 {...props} />
@@ -52,6 +60,16 @@ function local(etapa: string | null, funil: string | null, mostrarFunil: boolean
 
 function Descricao({ e }: { e: LeadEvent }) {
   const forte = { fontWeight: 700, color: 'var(--text)' }
+
+  // D4 da 48ª (OP-01): o que a cliente ligada fez — "Comprou Pacote X — R$ 480,00".
+  if (e.fato) {
+    return (
+      <span data-fato-da-cliente={e.fato.tipo}>
+        <span style={forte}>{e.fato.titulo}</span>
+        {e.fato.detalhe && <span style={{ color: 'var(--text-muted)' }}> — {e.fato.detalhe}</span>}
+      </span>
+    )
+  }
 
   if (e.type === 'STAGE_CHANGED') {
     // Mudou de funil? Então o nome do funil deixa de ser detalhe e vira a
@@ -172,8 +190,9 @@ export function LeadTimeline({
   }, [chave, leadId, conversationId, clientId])
 
   // O evento mais recente é o começo do tempo parado — é o número que diz se o
-  // card está esquecido, e é a pergunta que a lista inteira responde.
-  const paradoDesde = eventos?.[0]?.created_at ?? null
+  // card está esquecido, e é a pergunta que a lista inteira responde. Só o que
+  // se fez NO card conta: a compra da cliente não é movimento da oportunidade.
+  const paradoDesde = eventos?.find(e => !e.fato)?.created_at ?? null
 
   return (
     <div>
@@ -225,7 +244,7 @@ export function LeadTimeline({
                     color: 'var(--brand)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <Icone type={e.type} />
+                    <Icone type={e.type} fato={e.fato?.tipo} />
                   </span>
                   {!ultimo && (
                     <span style={{ flex: 1, width: 1, background: 'var(--hairline)', minHeight: 12 }} />
@@ -240,9 +259,9 @@ export function LeadTimeline({
                     <span title={DATA_HORA.format(new Date(e.created_at))}>
                       {DATA_HORA.format(new Date(e.created_at))}
                     </span>
-                    {' · '}
-                    {/* Card que nasceu de uma mensagem recebida não tem autor. */}
-                    {e.actor_name ?? 'entrada automática'}
+                    {/* O fato da cliente não tem autor na oportunidade. Card que nasceu de uma
+                        mensagem recebida também não: "entrada automática". */}
+                    {!e.fato && <>{' · '}{e.actor_name ?? 'entrada automática'}</>}
                   </p>
                 </div>
               </li>

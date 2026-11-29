@@ -7,7 +7,10 @@ import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { createRole, updateRole, deleteRole, duplicarCargo } from '@/actions/roles'
 import { saveRolePermissions } from '@/actions/permissions'
-import { cargoEscolhido, cargoPedidoPeloEndereco, comOsCriados } from '@/lib/cargos/cargo-escolhido'
+import {
+  cargoEscolhido, cargoPedidoPeloEndereco, comOsCriados,
+  lembrarCargoCriado, cargosCriadosLembrados, esquecerCargoCriado, anotarCargoEscrito, escritaDoCargo, cargoDaMontagem,
+} from '@/lib/cargos/cargo-escolhido'
 import { acessosDoSalvo, resumoDoCargo } from '@/lib/cargos/acessos-salvos'
 import { rotuloDosRelatorios } from '@/lib/cargos/relatorios-no-resumo'
 import {
@@ -75,6 +78,8 @@ function buildLevels(perms: Partial<Record<AppModule, RoleModulePermission>>): L
  * servidor devolve (e a que remonta) já abre nele.
  */
 function escreverCargoNoEndereco(id: string | null) {
+  // D2 da 48ª: o que a tela escreveu é o que ela segue (cargoPedidoPeloEndereco).
+  anotarCargoEscrito(id)
   const url = new URL(window.location.href)
   if (id) url.searchParams.set('cargo', id)
   else url.searchParams.delete('cargo')
@@ -84,17 +89,24 @@ function escreverCargoNoEndereco(id: string | null) {
 export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, canSeeTeam, foraDoPlano = [], abasForaDoPlano = [] }: RolesEditorProps) {
   // D5 da 27ª (princípio 3): o cargo que a action acabou de criar vale na lista
   // (e abre no editor) sem esperar a lista do servidor.
-  const [criados, setCriados] = useState<EditorRole[]>([])
+  // D2 da 48ª: a tela que remonta (a resposta da action descartada pelo
+  // roteador) nasce com os criados lembrados — sem eles, abria no primeiro editável.
+  const [criados, setCriados] = useState<EditorRole[]>(() => cargosCriadosLembrados())
   const roles = comOsCriados(cargosDoServidor, criados)
   // A18 da 20ª (princípio 3): o escolhido mora no endereço (`?cargo=`) —
   // recarregada a tela, a matriz voltava ao primeiro cargo, e o recém-criado
   // ficava só na lista.
   const pedido = useSearchParams().get('cargo')
-  const [selectedId, setSelectedIdNoEstado] = useState<string | null>(() => cargoEscolhido(roles, pedido))
+  // D2 da 48ª: o cargo que esta página acabou de criar vence o endereço que voltou;
+  // sem `?cargo=` (o endereço que se perdeu ao remontar), o último que a tela escreveu.
+  const [selectedId, setSelectedIdNoEstado] = useState<string | null>(() => cargoEscolhido(roles, cargoDaMontagem(pedido)))
   // A10 da 31ª (princípio 7): o cargo que o endereço pede e a lista ainda não
   // tem (a tela montou antes de a lista chegar com o criado) fica esperando —
   // o escolhido caía no primeiro editável e ficava nele.
-  const [esperando, setEsperando] = useState<string | null>(() => (pedido && pedido !== cargoEscolhido(roles, pedido) ? pedido : null))
+  const [esperando, setEsperando] = useState<string | null>(() => {
+    const p = cargoDaMontagem(pedido)
+    return p && p !== cargoEscolhido(roles, p) ? p : null
+  })
   const [pedidoVisto, setPedidoVisto] = useState(pedido)
   function setSelectedId(id: string | null) {
     setEsperando(null)
@@ -112,7 +124,13 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
   // A10 da 31ª: o endereço manda. O pedido que muda nele passa a esperar; quando
   // a lista traz o cargo pedido (e nada está por salvar), a tela abre nele.
   if (pedido !== pedidoVisto) { setPedidoVisto(pedido); setEsperando(pedido) }
-  const trocarPeloEndereco = cargoPedidoPeloEndereco({ roles, esperando, selecionado: selectedId, ocupado: dirty || !!pendingSelect })
+  // D2 da 48ª (princípios 3 e 7): depois que esta tela escreveu um cargo no
+  // endereço, ela só segue o que escreveu — o roteador reescrevia `?cargo=` com
+  // o endereço de antes, e a tela voltava sozinha ao cargo de antes.
+  const [escritasNaMontagem] = useState(() => escritaDoCargo().escritas)
+  const escrita = escritaDoCargo()
+  const escritoNestaTela = escrita.escritas > escritasNaMontagem ? escrita.ultimoEscrito : undefined
+  const trocarPeloEndereco = cargoPedidoPeloEndereco({ roles, esperando, selecionado: selectedId, ocupado: dirty || !!pendingSelect, escritoNestaTela })
   if (trocarPeloEndereco) { setEsperando(null); setSelectedIdNoEstado(trocarPeloEndereco) }
   else if (esperando && esperando === selectedId) setEsperando(null)
 
@@ -143,11 +161,18 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
   // D5 da 27ª: o cargo criado (ou a cópia) entra na lista e abre — a cópia com
   // os acessos do original, que a action copiou.
   function aoCriarCargo(role: EditorRole, copiaDe?: string) {
+    lembrarCargoCriado(role)
     setCriados(c => [...c.filter(r => r.id !== role.id), role])
     if (copiaDe) {
       setSalvos(s => ({ ...s, [role.id]: { perms: permsDe(copiaDe), tabs: salvos[copiaDe]?.tabs ?? tabsByRole[copiaDe] ?? [] } }))
     }
     requestSelect(role.id)
+  }
+
+  // O excluído nesta tela não volta pela lembrança dos criados (D2 da 48ª).
+  function aoExcluirCargo(id: string) {
+    esquecerCargoCriado(id)
+    setCriados(c => c.filter(r => r.id !== id))
   }
 
   return (
@@ -160,6 +185,7 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
         dirtyId={dirty ? selectedId : null}
         onSelect={requestSelect}
         onCriado={aoCriarCargo}
+        onExcluido={aoExcluirCargo}
         showForm={criando}
         setShowForm={setCriando}
       />
@@ -212,7 +238,7 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
 // ─── Lista de cargos ─────────────────────────────────────────────────────────
 
 function RoleListPanel({
-  roles, selectedId, permsByRole, canSeeTeam, dirtyId, onSelect, onCriado, showForm, setShowForm,
+  roles, selectedId, permsByRole, canSeeTeam, dirtyId, onSelect, onCriado, onExcluido, showForm, setShowForm,
 }: {
   roles: EditorRole[]
   selectedId: string | null
@@ -222,6 +248,7 @@ function RoleListPanel({
   onSelect: (id: string) => void
   /** O cargo que o criar ou o duplicar acabou de gravar (D5 da 27ª): entra na lista e abre. */
   onCriado: (role: EditorRole, copiaDe?: string) => void
+  onExcluido: (id: string) => void
   /** O formulário do cargo novo aberto (estado do pai: o painel da direita muda junto). */
   showForm: boolean
   setShowForm: (aberto: boolean) => void
@@ -271,7 +298,8 @@ function RoleListPanel({
     setError(null)
     startTransition(async () => {
       const res = await deleteRole(role.id)
-      if (res && 'error' in res) setError(res.error)
+      if (res && 'error' in res) { setError(res.error); return }
+      onExcluido(role.id)
     })
   }
 

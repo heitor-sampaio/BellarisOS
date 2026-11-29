@@ -271,7 +271,7 @@ describe('A8: o CSV de comissões', () => {
     const iLig = campos(l[0]!).indexOf('Ligação')
     expect(iLig).toBeGreaterThan(0)
     expect(campos(l[1]!)[iLig]).toBe('')
-    expect(campos(l[2]!)[iLig]).toBe('desfaz a liberação das 13:45')
+    expect(campos(l[2]!)[iLig]).toBe('desfaz a comissão das 13:45')
     expect(campos(l[3]!)[iLig]).toBe('de novo, depois do estorno das 13:53')
   })
 })

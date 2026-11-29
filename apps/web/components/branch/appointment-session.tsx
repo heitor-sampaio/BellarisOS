@@ -55,7 +55,7 @@ import { pagamentoConfirmadoEmTexto, rotuloDaFormaDoPagamento, type FormaDoPagam
 import { Dica } from '@/components/shared/dica'
 import { avisoDoMenor, ehMenorDeIdade, linhaDoResponsavel, type ResponsavelLegal } from '@/lib/clients/menor'
 import { textoDoRegistroTravado, TEXTO_DO_CLINICO_SO_LEITURA } from '@/lib/atendimento/registro-travado'
-import { TEXTO_DA_SESSAO_NA_DESISTENCIA, insumosDaDesistencia } from '@/lib/atendimento/desistencia'
+import { TEXTO_DA_SESSAO_NA_DESISTENCIA, TEXTO_DO_PAGO_QUE_VOLTA, insumosDaDesistencia } from '@/lib/atendimento/desistencia'
 import { lotesDaBaixa, textoDosLotesDaBaixa, type LoteParaBaixa, type ParteDaBaixa } from '@/lib/estoque/fefo'
 import { textoDoPlanoDoConcluido } from '@/lib/plano-de-tratamento/textos'
 import { mesDeClienteDesde } from '@/lib/clientes/cliente-desde'
@@ -395,8 +395,10 @@ function OQueFaltaParaFinalizar({ grupos, onFechar, quemResponde = null, leAFich
   )
 }
 
-function CancelModal({ appointmentId, slug, onClose, desistencia = null, estoque = [] }: {
+function CancelModal({ appointmentId, slug, onClose, desistencia = null, estoque = [], pagoVolta = false }: {
   appointmentId: string; slug: string; onClose: () => void
+  /** D7 da 48ª (AT-21): o cancelado antes de iniciar usa algo já pago (pacote, plano, pré-pago), que volta. */
+  pagoVolta?: boolean
   /** Os insumos do estoque da unidade: o produto aplicado no mapa e não marcado entra por eles (A18 da 35ª). */
   estoque?: AvailableProduct[]
   /**
@@ -450,6 +452,11 @@ function CancelModal({ appointmentId, slug, onClose, desistencia = null, estoque
             {/* A11 da 25ª (princípio 3): o motivo vai no aviso do cancelamento (textoDoCancelado). */}
             <p data-motivo-vai-a-cliente style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 4 }}>Vai também no aviso à cliente.</p>
           </div>
+          {pagoVolta && !desistencia && (
+            <p data-pago-volta style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
+              {TEXTO_DO_PAGO_QUE_VOLTA}
+            </p>
+          )}
           {desistencia && (
             <div data-desistencia style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', borderRadius: 'var(--radius-field-token)', background: 'var(--bg-app)', border: '1px solid var(--border)' }}>
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
@@ -1797,7 +1804,8 @@ export function AppointmentSession({
       {showCancel  && (
         <CancelModal appointmentId={appointment.id} slug={slug} onClose={() => setShowCancel(false)}
           desistencia={status === 'IN_PROGRESS' && canManage ? { insumos: confirmedInsumos, registraClinico: canEditRecords } : null}
-          estoque={availableProducts} />
+          estoque={availableProducts}
+          pagoVolta={status !== 'IN_PROGRESS' && (isPartOfPlan || isPackageSession || isPrePago)} />
       )}
       {oQueFalta   && <OQueFaltaParaFinalizar grupos={oQueFalta} onFechar={() => setOQueFalta(null)} quemResponde={canEditRecords ? null : quemRespondeAFicha ?? faltaSemVerOClinico?.quem ?? []} leAFicha={canViewRecords} />}
       {showFinish  && (

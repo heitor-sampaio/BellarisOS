@@ -42,7 +42,7 @@ describe('10: os pontos seguem a escolha da rede em toda comissão', () => {
   })
   it('com "Sobre o preço", os pontos ficam na base, como antes', () => {
     expect(rotuloDaBaseDoLancamento({ ...lancamento, baseComPontos: 'PRECO' }))
-      .toBe('base cheia (sem taxa nem insumo descontados; os pontos e o voucher usados não saem dela)')
+      .toBe('sobre o valor inteiro (sem tirar a taxa nem o insumo; os pontos e o voucher usados não saem dele)')
   })
   it('Configurações → Comissões diz que a escolha vale no atendimento, nas sessões e nas vendas', () => {
     expect(OPCOES_DA_BASE_COM_PONTOS.VALOR_PAGO.explicacao).toContain('nas sessões de pacote e de plano e nas vendas')

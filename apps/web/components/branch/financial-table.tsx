@@ -356,8 +356,9 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                       </td>
 
                       {/* Descrição */}
-                      <td data-label="" style={{ padding: '13px 16px', maxWidth: 260 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {/* A2 da 48ª (a regra da A36 da 12ª): o limite de largura mora dentro — o de um td a tabela ignora. */}
+                      <td data-label="" style={{ padding: '13px 16px' }}>
+                        <div data-descricao-do-lancamento style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 260, overflowWrap: 'anywhere' }}>
                           <div style={{
                             width: 28, height: 28, borderRadius: 8, flexShrink: 0,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -389,8 +390,11 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                       </td>
 
                       {/* Cliente */}
-                      <td data-label="Cliente" data-par style={{ padding: '13px 16px', fontSize: 'var(--text-sm-sz)', color: tx.cliente?.name ? 'var(--text)' : 'var(--text-faint)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {tx.cliente?.name ?? '—'}
+                      {/* A2 da 48ª: o nome quebra em até duas linhas (o nowrap fazia dele a largura mínima da coluna). */}
+                      <td data-label="Cliente" data-par style={{ padding: '13px 16px', fontSize: 'var(--text-sm-sz)', color: tx.cliente?.name ? 'var(--text)' : 'var(--text-faint)' }}>
+                        <span data-cliente-do-lancamento title={tx.cliente?.name ?? undefined} style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', maxWidth: 180, overflowWrap: 'anywhere' }}>
+                          {tx.cliente?.name ?? '—'}
+                        </span>
                       </td>
 
                       {/* Categoria */}
@@ -497,9 +501,9 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                         )}
                       </td>
 
-                      {/* Ações */}
+                      {/* Ações — A2 da 48ª: quebram a linha em vez de passar do cartão. */}
                       <td data-label="" style={{ padding: '13px 16px' }}>
-                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap', minWidth: 120 }}>
                           {!tx.is_paid && !isReversed && canPay && (
                             <button type="button" onClick={() => tx.type === 'INCOME'
                               ? setNoCartao({ id: tx.id, descricao: tx.description ?? 'Lançamento', metodo: tx.payment_method ?? null, valor: Number(tx.amount), cliente: tx.cliente?.name ?? null })

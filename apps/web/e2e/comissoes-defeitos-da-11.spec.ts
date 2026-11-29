@@ -86,7 +86,7 @@ test('D7: cada lançamento do extrato com a base da hora dele — a liberação 
     await p.goto('/admin/financeiro/comissoes')
     await p.getByRole('button', { name: /Extrato/ }).first().click()
     const lib = p.locator('[data-lancamento="LIBERACAO"]').filter({ hasText: nomePacote })
-    await expect(lib).toContainText(/base cheia[^:]*: R\$\s1\.100,00/)
+    await expect(lib).toContainText(/sobre o valor inteiro[^:]*: R\$\s1\.100,00/)
     await expect(lib).not.toContainText('proporção')
     const aj = p.locator('[data-lancamento="AJUSTE"]').filter({ hasText: nomePacote })
     await expect(aj).toContainText(/R\$\s110,00 \(R\$\s1\.100,00, na proporção do que ficou \(10%\)\)/)

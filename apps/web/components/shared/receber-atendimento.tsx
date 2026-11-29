@@ -289,7 +289,7 @@ export function FormularioDeReceberAtendimento({
               {/* O "quanto vale o ponto" mora na dica (2026-11-16 — era uma linha fixa). */}
               <Dica rotulo="Quanto vale o ponto">
                 Cada ponto vale {brl(previa.valorDoPonto)}.
-                {previa.minimo > 0 && ` Mínimo de ${previa.minimo} pontos.`}
+                {previa.minimo > 0 && ` Mínimo de ${formatarPontos(previa.minimo)}.`}
                 {previa.tetoPct < 100 && ` Pontos pagam até ${String(previa.tetoPct).replace('.', ',')}% do valor.`}
               </Dica>
             </span>

@@ -35,16 +35,21 @@ export function retratoDaFicha(formData: unknown): RetratoDaFicha | null {
 
 /**
  * A ficha que a tela do atendimento desenha. Encerrado (concluído, cancelado,
- * falta) e com o retrato gravado: o retrato. Senão, a ficha de hoje do
- * procedimento, com as respostas já salvas — é ela que se preenche.
+ * falta): o retrato gravado — e, sem ele, ficha nenhuma, como o Prontuário
+ * (R57, o Heitor, 29/11: "Sem ficha nenhuma, como o Prontuário"; a ficha que o
+ * procedimento ganhou depois vale dos próximos atendimentos em diante). Em
+ * andamento, a ficha de hoje do procedimento, com as respostas já salvas — é
+ * ela que se preenche.
  */
 export function fichaDaTelaDoAtendimento({ encerrado, formData, fichaAtual }: {
   encerrado:  boolean
   formData:   unknown
   fichaAtual: { name: string; schema: unknown } | null
 }): { ficha: { name: string; rows: AnamnesisRow[] } | null; respostas: Record<string, unknown> } {
-  const retrato = encerrado ? retratoDaFicha(formData) : null
-  if (retrato) return { ficha: { name: retrato.name, rows: retrato.rows }, respostas: retrato.answers }
+  if (encerrado) {
+    const retrato = retratoDaFicha(formData)
+    return retrato ? { ficha: { name: retrato.name, rows: retrato.rows }, respostas: retrato.answers } : { ficha: null, respostas: {} }
+  }
   if (!fichaAtual) return { ficha: null, respostas: {} }
   const salvas = (formData as { ficha?: { answers?: unknown } } | null | undefined)?.ficha?.answers
   return {

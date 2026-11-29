@@ -157,13 +157,14 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   (MENSAL | QUINZENAL | SEMANAL). O padrão é a **base cheia**, e a tela diz
   com essas palavras (J-46, 2026-10-30: a Admin da rede achava que a comissão
   descontava taxa e insumo): a configuração e o extrato usam a MESMA frase,
-  `rotuloDaBase` — "base cheia (sem taxa nem insumo descontados)" ou o que
-  saiu dela —, o extrato pelo retrato de cada linha (`comissoes_extrato`
+  `rotuloDaBase` — "sobre o valor inteiro (sem tirar a taxa nem o insumo)"
+  ou o que saiu dela (R55, o Heitor, 29/11: "Troca os nomes"; era "base cheia
+  (sem taxa nem insumo descontados)", e a linha "Liberação" virou "Comissão") —, o extrato pelo retrato de cada linha (`comissoes_extrato`
   devolve `desconta_taxa`/`desconta_insumos`; migration `20261029001502`), e
   o CSV ganhou a coluna "O que saiu da base". **E a frase diz os PONTOS** (A10
   da 7ª simulação, 2026-11-05; princípio 3: a Tânia lia R$ 480 — 40% de
-  R$ 1.200 — sobre R$ 1.180 pagos e achou erro): "base cheia (sem taxa nem
-  insumo descontados; os pontos e o voucher usados não saem dela)" na regra
+  R$ 1.200 — sobre R$ 1.180 pagos e achou erro): "sobre o valor inteiro (sem
+  tirar a taxa nem o insumo; os pontos e o voucher usados não saem dele)" na regra
   "Sobre o preço", ou "base sem os pontos e o voucher usados…" no "Sobre o valor
   pago" (`rotuloDaBase` com `base_com_pontos`). No extrato vale o retrato da
   linha (`comissoes_extrato_linhas` devolve `base_com_pontos`), em TODA origem.

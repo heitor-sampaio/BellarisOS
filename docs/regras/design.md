@@ -135,6 +135,12 @@ Princípios inegociáveis:
   coluna; e o limite de largura mora num `span` de dentro, porque o `maxWidth`
   de um `td` a tabela ignora. Prova: `e2e/financeiro-atritos-da-12.spec.ts`
   ("A36"), medido depois de um estorno (a linha mais longa).
+  Vale também na lista de lançamentos da UNIDADE (A2 da 48ª: a correção da 12ª
+  foi só na da rede): o nome da cliente quebra em até duas linhas, o limite da
+  descrição mora dentro da célula e as ações quebram a linha
+  (`financial-table.tsx`). Teste:
+  `tests/financeiro-lista-da-unidade-cabe-no-cartao.test.ts`; E2E: o mesmo spec
+  ("A2 da 48ª").
 - **A ação que fecha o trabalho de uma tela longa fica à vista no celular**
   (D1 da 10ª): a barra presa no rodapé, com o `safe-area`, abaixo da topbar e
   do Copilot na ordem das camadas, e um espaço no fim da página — como a

@@ -157,7 +157,7 @@ export function rotuloDaBase(c: {
   // quem não desconta taxa nem insumo (o "R$ 90,00 fixo" vem na regra, ao lado).
   if (c.regra_tipo === 'FIXED_AMOUNT') {
     if (saemOsPontos) return 'base sem os pontos e o voucher usados (sem taxa nem insumo descontados)'
-    return `base cheia (sem taxa nem insumo descontados${pontos === 'PRECO' ? '; os pontos e o voucher usados não saem dela' : ''})`
+    return `sobre o valor inteiro (sem tirar a taxa nem o insumo${pontos === 'PRECO' ? '; os pontos e o voucher usados não saem dele' : ''})`
   }
   if (c.desconta_taxa && c.desconta_insumos) {
     if (saemOsPontos) return 'base sem a taxa da maquininha, sem os insumos e sem os pontos e o voucher usados'
@@ -172,7 +172,7 @@ export function rotuloDaBase(c: {
     return `base sem o custo dos insumos${pontos === 'PRECO' ? ' (os pontos e o voucher usados não saem dela)' : ''}`
   }
   if (saemOsPontos) return 'base sem os pontos e o voucher usados (sem taxa nem insumo descontados)'
-  return `base cheia (sem taxa nem insumo descontados${pontos === 'PRECO' ? '; os pontos e o voucher usados não saem dela' : ''})`
+  return `sobre o valor inteiro (sem tirar a taxa nem o insumo${pontos === 'PRECO' ? '; os pontos e o voucher usados não saem dele' : ''})`
 }
 
 // ─── Taxas da maquininha ─────────────────────────────────────────────────────
@@ -304,11 +304,11 @@ export function rotuloDaTaxaDoProcedimento(e: TaxaDoProcedimento, redeDescontaTa
   if (e === 'REDE') {
     return redeDescontaTaxa
       ? 'Como a rede: hoje a comissão sai da base sem a taxa da maquininha.'
-      : 'Como a rede: hoje a comissão sai da base cheia, sem descontar a taxa.'
+      : 'Como a rede: hoje a comissão é sobre o valor inteiro, sem descontar a taxa.'
   }
   return e === 'SIM'
     ? 'Neste procedimento a comissão sai da base sem a taxa da maquininha, seja qual for a regra da rede.'
-    : 'Neste procedimento a comissão sai da base cheia, seja qual for a regra da rede.'
+    : 'Neste procedimento a comissão é sobre o valor inteiro, seja qual for a regra da rede.'
 }
 
 const EscolhaDaTaxa = z.enum(['REDE', 'SIM', 'NAO'])

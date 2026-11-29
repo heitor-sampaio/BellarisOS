@@ -55,6 +55,7 @@ import { registrarAcessoAoProntuario, acessosAoProntuario } from '@/lib/prontuar
 import { anotacoesEVersoes } from '@/lib/prontuario/anotacoes-e-versoes'
 import { nomeDosProcedimentos } from '@/lib/plano-de-tratamento/nome'
 import { getEmAbertoDosPacotes } from '@/lib/metrics/pacote-em-aberto'
+import { getFinanceiroDoPlano } from '@/lib/metrics/plano'
 import { abaDaFicha } from '@/lib/clientes/aba-da-ficha'
 import { assertAbreAFicha, fichaSoDoProntuario, soOProntuarioDaFicha } from '@/lib/clientes/ficha-so-do-prontuario'
 import { lerAcessoPendente } from '@/lib/clients/acesso-pendente'
@@ -285,10 +286,9 @@ export default async function AdminClientProfilePage({
     type RawSess     = { id: string; treatment_plan_session_procedures: RawSessProc[] }
     const plan       = activePlansRaw[0] as unknown as { id: string; status: string; treatment_plan_sessions: RawSess[] }
     const sessions   = plan.treatment_plan_sessions ?? []
-    const totalSess  = sessions.length
-    const completedSess = (appts ?? []).filter(
-      (a: { status: string; treatment_plan_id: string | null }) => a.status === 'COMPLETED' && a.treatment_plan_id === plan.id
-    ).length
+    // D1 da 48ª (AT-21, princípio 3): as sessões pela fonte única (`metrics_financeiro_do_plano`):
+    // a feita é a concluída OU a iniciada e interrompida; era só a concluída (0/3 com uma gasta).
+    const sessoesDoPlano = (await getFinanceiroDoPlano(ctx.tenantId!, plan.id)).sessoes
     const firstProc  = sessions[0]?.treatment_plan_session_procedures?.[0] ?? null
     const allProcNames = [...new Set(sessions.flatMap(s =>
       s.treatment_plan_session_procedures.map(p => p.procedures?.name ?? '—')
@@ -298,11 +298,9 @@ export default async function AdminClientProfilePage({
     activePackage = {
       id:            plan.id,
       name:          planName,
-      totalSessions: totalSess,
-      usedSessions:  completedSess,
-      scheduledSessions: (appts ?? []).filter(
-        (a: { status: string; treatment_plan_id: string | null }) => ['SCHEDULED', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS'].includes(a.status) && a.treatment_plan_id === plan.id
-      ).length,
+      totalSessions: sessoesDoPlano.total,
+      usedSessions:  sessoesDoPlano.feitas,
+      scheduledSessions: sessoesDoPlano.agendadas,
       procedureId:   firstProc?.procedure_id ?? '',
       procedureName: planName,
       price:         Number(firstProc?.price ?? 0),

@@ -713,6 +713,11 @@ export default async function AdminDashboardPage({
           {vencidasDoRecorte && <ParcelasVencidas vencidas={vencidasDoRecorte}
             href={`/admin/financeiro?aba=a-receber&aberto=vencidas${unidadeId ? `&unidade=${unidadeId}` : ''}#movimentacoes`} />}
         </>}
+        // D8 da 48ª: os avisos acima contam no "Tudo em ordem".
+        avisosDoTopo={{
+          parcelasVencidas: vencidasDoRecorte?.quantidade ?? 0,
+          abertosDeAntes: abertos.abertos.total, semChegada: abertos.semChegada.total,
+        }}
         userName={ctx.userName}
         leadFunnel={leadFunnel}
         funnels={funisAtivos.map(f => ({ id: f.id, name: f.name }))}

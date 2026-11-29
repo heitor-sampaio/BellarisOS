@@ -20,7 +20,7 @@ import type { MenorDoAgendamento } from '@/components/shared/selo-do-menor'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { textoDeQuemConclui } from '@/lib/equipe/textos-de-quem-pode'
-import { TEXTO_DA_SESSAO_NA_DESISTENCIA } from '@/lib/atendimento/desistencia'
+import { TEXTO_DA_SESSAO_NA_DESISTENCIA, TEXTO_DO_PAGO_QUE_VOLTA } from '@/lib/atendimento/desistencia'
 import { naParede, daParede } from '@/lib/datetime'
 import { motivoDoConfirmarDesligado } from '@/lib/agenda/motivo-do-confirmar'
 import { buscaDoReagendar } from '@/components/shared/novo-agendamento-da-url'
@@ -643,6 +643,12 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                 />
                 {/* A11 da 25ª (princípio 3): o motivo vai no aviso do cancelamento (textoDoCancelado). */}
                 <p data-motivo-vai-a-cliente style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>Vai também no aviso à cliente.</p>
+                {/* D7 da 48ª (AT-21): antes de iniciar, o que estava pago volta — como na falta. */}
+                {!emAtendimento && appointment.pagoAntes && (
+                  <p data-pago-volta style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text)', lineHeight: 1.5 }}>
+                    {TEXTO_DO_PAGO_QUE_VOLTA}
+                  </p>
+                )}
                 {emAtendimento && (
                   <p data-sessao-paga-conta style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text)', lineHeight: 1.5 }}>
                     {TEXTO_DA_SESSAO_NA_DESISTENCIA}

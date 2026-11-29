@@ -45,7 +45,7 @@ export function PontosNaVenda({ fidelidade, vendido, escolha, conta, aVista, aoM
           {aVista && fidelidade.saldo > 0 && (
             <Dica rotulo="Quanto vale o ponto">
               Cada ponto vale {brl(fidelidade.valorDoPonto)}.
-              {fidelidade.minimo > 0 && ` Mínimo de ${fidelidade.minimo} pontos.`}
+              {fidelidade.minimo > 0 && ` Mínimo de ${formatarPontos(fidelidade.minimo)}.`}
               {fidelidade.tetoPct < 100 && ` Pontos pagam até ${String(fidelidade.tetoPct).replace('.', ',')}% do valor.`}
             </Dica>
           )}

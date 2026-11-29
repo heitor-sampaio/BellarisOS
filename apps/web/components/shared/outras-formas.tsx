@@ -7,10 +7,12 @@ import { CampoDaBandeira, CampoDaMaquininha } from '@/components/shared/campo-da
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { SaldoDoCredito } from '@/components/shared/saldo-do-credito'
 import { DicaDasVezes } from '@/components/shared/resumo-das-vezes'
-import { parteVazia, recusaDasOutras, valorDaParte, valorDaPrincipal, type EstadoDaParte } from '@/lib/checkout/varias-formas'
+import { parteVazia, recusaDasOutras, rotuloDoDividir, valorDaParte, valorDaPrincipal, type EstadoDaParte } from '@/lib/checkout/varias-formas'
 
 /**
- * O "+ Outra forma" do à vista (D1 da 18ª; o Heitor, 2026-11-16: "Ok"): a
+ * O "Dividir o pagamento" do à vista (D1 da 18ª; o Heitor, 2026-11-16: "Ok";
+ * o nome é da R54, o Heitor, 29/11: '"Dividir o pagamento", depois "Mais uma
+ * forma"' — era "+ Outra forma", que parecia uma forma a mais): a
  * cliente paga parte numa forma e parte em outra. A primeira forma — o bloco
  * escolhido em cima — fica com o que falta, e a tela diz quanto; cada outra
  * forma pede o valor dela (e, no cartão, a maquininha, as vezes e a bandeira,
@@ -72,7 +74,7 @@ export function OutrasFormas({ metodoPrincipal, total, outras, aoMudar, metodos,
       {/* Sem teto (o Heitor, 25/11: "o usuario vai precisar clicar em um botão, então ele fez de proposito"). */}
       <button type="button" className="btn-ghost" data-outra-forma onClick={() => aoMudar([...outras, parteVazia()])}
         style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6 }}>
-        <Plus size={13} aria-hidden /> Outra forma
+        <Plus size={13} aria-hidden /> {rotuloDoDividir(outras.length)}
       </button>
     </div>
   )

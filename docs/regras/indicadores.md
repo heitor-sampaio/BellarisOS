@@ -1810,6 +1810,31 @@ Prova: `tests/relatorios-filtro-de-tags.test.ts`,
   `tests/reativar-ver-mais-no-proprio-quadro.test.ts`; E2E:
   `e2e/indicadores-reativar-clientes-da-rede.spec.ts` ("A18 da 43ª").
 
+## Correções de 29/11 (decisões do Claude)
+
+- **A categoria (e a forma) que fica negativa aparece nos Relatórios** (D3 da
+  48ª; RE-01, RE-06, princípio 3): o estorno de um pagamento de outro período
+  desconta na categoria e na forma desse pagamento (a receita "Outro" de
+  outubro, estornada em novembro, é "Outro −R$ 500,00" em novembro), e a soma
+  das linhas é a receita. A composição do Financeiro já mostrava; o gráfico de
+  barras dos Relatórios (`HBarChart`) tirava a linha negativa, e sobrava só
+  "Serviços" ao lado de uma receita menor. Agora o negativo fica numa linha
+  embaixo das barras, com o valor (`[data-negativo-do-grafico]`). As funções
+  não mudaram. Teste: `tests/relatorios-receita-por-categoria-com-o-estorno.test.ts`;
+  E2E: `e2e/financeiro-composicao.spec.ts` ("D3 da 48ª").
+- **O "Tudo em ordem" do dashboard da rede só sem aviso nenhum** (D8 da 48ª;
+  princípio 3): contava só os planos pendentes e o estoque baixo, e aparecia ao
+  lado do aviso vermelho da parcela vencida. Conta todo aviso do topo e da
+  lista: as parcelas vencidas, os atendimentos de dias anteriores abertos e os
+  sem chegada, os lotes vencendo, os planos e o estoque baixo
+  (`haAvisosNoDashboard`, `lib/dashboard/avisos.ts`). Teste:
+  `tests/dashboard-tudo-em-ordem-so-sem-aviso.test.ts`.
+- **O Ticket médio do Financeiro da unidade tem a dica** (D9 da 48ª; TM-02):
+  "Como o ticket médio é contado", com a conta ("Pago pelas clientes ÷ 2
+  clientes que pagaram"), como nas outras telas. Teste:
+  `tests/financeiro-ticket-medio-com-a-dica.test.ts`; E2E:
+  `e2e/dicas-relatorios-dashboard.spec.ts` ("o Financeiro da unidade").
+
 ## O que nunca fazer aqui
 
 ```

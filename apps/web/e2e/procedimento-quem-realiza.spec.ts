@@ -117,6 +117,29 @@ test.describe.serial('quem realiza o procedimento', () => {
     expect((data ?? []).map(l => l.user_id).sort()).toEqual([bia!.userId, cris!.userId].sort())
   })
 
+  // D16 da 48ª (PC-14; por-01: "Isso já deve estar na hora da criação"): na CRIAÇÃO,
+  // o "Quem realiza" marcado clicando no NOME do chip grava, como na edição.
+  test('a criação do procedimento grava quem realiza, marcado pelo nome no chip', async ({ browser }) => {
+    const novo = `${PREFIXO} Novo ${marca}`
+    await como(browser, gestora!.estado, async p => {
+      await p.goto('/admin/procedures')
+      await p.getByRole('button', { name: 'Novo procedimento' }).first().click()
+      const dialogo = p.locator('dialog[open]')
+      await dialogo.locator('input[name="name"]').fill(novo)
+      await dialogo.locator('select[name="category"]').selectOption('Outros')
+      await dialogo.locator('input[name="duration_min"]').fill('30')
+      await dialogo.locator('input[name="price"]').fill('100,00')
+      const grupo = dialogo.getByRole('group', { name: 'Quem realiza' })
+      await grupo.getByText(/Bia/).click()
+      await expect(grupo.getByRole('button', { name: /Bia/ })).toHaveAttribute('aria-pressed', 'true')
+      await dialogo.getByRole('button', { name: 'Criar procedimento' }).click()
+      await expect(dialogo).toBeHidden({ timeout: 15_000 })
+    })
+    const { data: proc } = await db().from('procedures').select('id').eq('tenant_id', rede!.tenantId).eq('name', novo).single<{ id: string }>()
+    const { data } = await db().from('procedure_professionals').select('user_id').eq('procedure_id', proc!.id)
+    expect((data ?? []).map(l => l.user_id)).toEqual([bia!.userId])
+  })
+
   // A3 da 38ª simulação (plataforma:AD-13, princípio 3): salvar sem mudar quem realiza
   // não apaga e recria as ligações — a Auditoria dizia "Apagou 2" / "Criou 2 profissionais do procedimento".
   test('salvar sem mudar quem realiza não grava as ligações de novo', async ({ browser }) => {

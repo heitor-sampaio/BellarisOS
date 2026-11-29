@@ -158,7 +158,9 @@ test.describe('a rede que monta plano: o atendimento avulso (ramo da avaliação
     await como(browser, c!, async p => {
       await p.goto(`/${c!.slug}/agenda/${id}`)
       await expect(p.getByText('Registro bloqueado para edição')).toBeVisible()
-      await expect(p.getByText(FICHA).first(), 'a ficha do procedimento continua à vista').toBeVisible()
+      // R57 (o Heitor, 29/11: "Sem ficha nenhuma, como o Prontuário"): o
+      // concluído sem a ficha gravada não mostra a ficha de hoje do procedimento.
+      await expect(p.getByText(FICHA), 'sem a ficha gravada, nenhuma ficha, como o Prontuário').toHaveCount(0)
       await expect(p.locator('[data-anamnese-geral] textarea, [data-anamnese-geral] input'), 'a anamnese se lê, não se preenche').toHaveCount(0)
       await expect(p.getByRole('button', { name: 'Gerar plano · a cliente vai pensar' })).toBeVisible()
       await expect(p.locator('[data-plano-da-avaliacao-concluida]'), 'a tela diz que o registro fica como está').toBeVisible()

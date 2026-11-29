@@ -1,13 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { Download, FileDown, RefreshCw, X } from 'lucide-react'
 import { formatDateTime } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { Dica } from '@/components/shared/dica'
-import {
-  exportacaoDaFicha, exportarDadosPelaEquipe, baixarExportacaoPelaEquipe, type ExportacaoDaFicha,
-} from '@/actions/lgpd'
+import { exportacaoDaFicha, exportarDadosPelaEquipe, baixarExportacaoPelaEquipe } from '@/actions/lgpd'
+import { lerAJanelaDaExportacao, tituloDoPacote, type EstadoDaJanelaDaExportacao } from '@/lib/lgpd/janela-da-exportacao'
 import { useFuso } from '@/components/shared/fuso'
 
 /**
@@ -22,30 +21,31 @@ export function ExportarLgpdDaFicha({ clientId, podeIncluirProntuario, onFechar 
   onFechar: () => void
 }) {
   const fuso = useFuso()
-  const [pacote, setPacote]   = useState<ExportacaoDaFicha | null>(null)
+  // D13 da 48ª: o pacote, os links e a recusa chegam juntos (`lerAJanelaDaExportacao`) —
+  // "Pronto" não aparece antes do "Baixar".
+  const [estado, setEstado]   = useState<EstadoDaJanelaDaExportacao | null>(null)
   const [carregou, setCarregou] = useState(false)
-  const [links, setLinks]     = useState<{ pdf?: string; json?: string } | null>(null)
   const [incluir, setIncluir] = useState(false)
   const [erro, setErro]       = useState<string | null>(null)
   const [gravando, iniciar]   = useTransition()
+  // A resposta de uma leitura anterior (ao abrir, e o "Atualizar" logo depois) não vence a mais nova.
+  const leitura = useRef(0)
+  const pacote = estado?.pacote ?? null
+  const links = estado?.links ?? null
 
   const ler = useCallback(async () => {
-    const p = await exportacaoDaFicha(clientId)
-    setPacote(p)
+    const esta = ++leitura.current
+    const e = await lerAJanelaDaExportacao(() => exportacaoDaFicha(clientId), baixarExportacaoPelaEquipe)
+    if (esta !== leitura.current) return
+    setEstado(e)
+    setErro(e.erro)
     setCarregou(true)
-    if (p?.status === 'completed' && p.temArquivos) {
-      const r = await baixarExportacaoPelaEquipe(p.id)
-      if (r.error) setErro(r.error)
-      else setLinks({ pdf: r.pdf, json: r.json })
-    } else {
-      setLinks(null)
-    }
   }, [clientId])
 
   useEffect(() => {
     let vivo = true
     // A leitura é assíncrona: o estado só muda quando a resposta chega.
-    ler().catch(() => { if (vivo) { setCarregou(true); setErro('Não foi possível carregar o pacote.') } }) // eslint-disable-line react-hooks/set-state-in-effect -- a busca ao abrir a janela
+    ler().catch(() => { if (vivo) { setCarregou(true); setErro('Não foi possível carregar o pacote.') } })
     return () => { vivo = false }
   }, [ler])
 
@@ -78,11 +78,10 @@ export function ExportarLgpdDaFicha({ clientId, podeIncluirProntuario, onFechar 
         <div style={{ padding: '18px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           {!carregou && <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-faint)' }}>Carregando…</p>}
 
-          {pacote && (
+          {estado && pacote && (
             <div className="card" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <p style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text)' }}>
-                {emPreparo ? 'Em preparo — costuma ficar pronto em poucos minutos.'
-                  : pacote.status === 'completed' ? 'Pronto' : 'Não foi gerado'}
+                {tituloDoPacote(estado)}
               </p>
               <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
                 Pedido em {formatDateTime(pacote.requestedAt, fuso)}{pacote.pedidoPor ? ` por ${pacote.pedidoPor}` : ''}

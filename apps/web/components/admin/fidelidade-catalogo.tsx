@@ -7,7 +7,7 @@ import { Gift, Loader2, Pencil, Plus } from 'lucide-react'
 import { rotaNoPortal } from '@/lib/rotas'
 import { catalogoDeRecompensas, salvarRecompensa } from '@/actions/fidelidade'
 import { erroParaTela } from '@/lib/erro-na-tela'
-import { avisoDaRecompensaAcimaDosPontos, explicacaoDoCatalogo, formatarPontos, valorDosPontosNoFormulario } from '@/lib/fidelidade/formato'
+import { avisoDaRecompensaAcimaDosPontos, explicacaoDoCatalogo, formatarPontos, validadeDaRecompensa, valorDosPontosNoFormulario } from '@/lib/fidelidade/formato'
 import { ROTULO_DO_TIPO, TIPOS_DE_RECOMPENSA, descricaoDoVoucher, type TipoDeRecompensa } from '@/lib/fidelidade/voucher'
 import type { Recompensa } from '@/lib/fidelidade/leitura'
 import { avisoDaValidadeDoVoucher, avisoDoCustoDaRecompensa } from '@/lib/fidelidade/recompensa'
@@ -88,7 +88,7 @@ export function FidelidadeCatalogo({ inicial, podeEditar, trocaPeloPortal = fals
                 <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
                   {ROTULO_DO_TIPO[r.type as TipoDeRecompensa] ?? r.type}
                   {(r.type === 'DESCONTO_VALOR' || r.type === 'DESCONTO_PERCENTUAL') && ` · ${descricaoDoVoucher(r)}`}
-                  {` · vale ${r.validity_days} ${r.validity_days === 1 ? 'dia' : 'dias'}`}
+                  {` · ${validadeDaRecompensa(r.validity_days)}`}
                 </p>
               </div>
               <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 800, color: 'var(--brand)', whiteSpace: 'nowrap' }}>

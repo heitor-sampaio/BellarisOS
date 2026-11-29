@@ -341,7 +341,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:641-645`, `:665-673`; `apps/web/lib/lgpd/aviso-do-pedido.ts:22-45`
 - Antes: KB-41, KB-42
 
-**LG-10.** Quem tem Clientes em Gerenciar exporta os dados da cliente pela ficha ("Mais ações" → "Exportar dados (LGPD)"): o mesmo pacote, preparado em segundo plano, com o download na janela (link de 10 minutos); o pedido fica registrado com quem o fez, e não aparece nos pedidos da cliente no app nem na Visão geral. O prontuário só entra com o Prontuário em Gerenciar (o pedido já nasce liberado e o acesso ao prontuário fica registrado; baixar o pacote com prontuário pede o mesmo). A sessão de suporte não exporta.
+**LG-10.** Quem tem Clientes em Gerenciar exporta os dados da cliente pela ficha ("Mais ações" → "Exportar dados (LGPD)"): o mesmo pacote, preparado em segundo plano, com o download na janela (link de 10 minutos; a janela só diz "Pronto" com o "Baixar" já nela); o pedido fica registrado com quem o fez, e não aparece nos pedidos da cliente no app nem na Visão geral. O prontuário só entra com o Prontuário em Gerenciar (o pedido já nasce liberado e o acesso ao prontuário fica registrado; baixar o pacote com prontuário pede o mesmo). A sessão de suporte não exporta.
 - Fonte: decisão do Claude
 - Onde: `docs/regras/crm-inbox.md:625-636`
 - Antes: KB-43, KB-44, KB-45, KB-46
@@ -361,13 +361,13 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1712`
 - Antes: KE-64
 
-**LG-14.** No app, o "Meus dados" diz numa linha que a eliminação dos dados e a revogação do consentimento se pedem à rede, pelo nome dela. Não há botão para isso: o sistema não registra esses pedidos (LG-01), e a rede responde à mão.
-- Fonte: decisão do Claude, 25/11 (o Heitor revisa), pelo princípio 7 e pela LG-01; o nome da rede: a Q06 (o CA1, "Concordo") (A23 da 29ª simulação: a cliente procurou no app onde pedir a exclusão e a revogação)
+**LG-14.** No app, o "Meus dados" diz numa linha que a eliminação dos dados e a revogação do consentimento se pedem à rede, pelo nome dela. Não há botão para isso: o sistema não registra esses pedidos (LG-01), e a rede responde à mão. O termo assinado continua válido depois do pedido de revogação, e o /verificar segue dizendo que ele é autêntico: o documento registra o que foi assinado naquele dia.
+- Fonte: decisão do Claude, 25/11 (o Heitor revisa), pelo princípio 7 e pela LG-01; o nome da rede: a Q06 (o CA1, "Concordo") (A23 da 29ª simulação: a cliente procurou no app onde pedir a exclusão e a revogação); o termo depois do pedido de revogação: decisão do Claude, 29/11 (48ª simulação, C06), por esta regra e pela LG-15 (os documentos assinados seguem válidos no /verificar)
 - Onde: a regra entra em `docs/regras/crm-inbox.md` com a correção da A23 (25/11); o "Meus dados" do app (`apps/web/components/client-portal/data-request-card.tsx`)
 - Antes: (sem número: A23 da 29ª simulação)
 
-**LG-15.** O pedido de eliminação que chega pelo contato da rede (LG-01) se responde à mão, e arquivar a ficha (CL-26) é o que a tela oferece para isso: arquivar não é eliminar. A ficha sai das listas e segue achável pela busca da topbar, com "Arquivada"; as guardas legais ficam (o prontuário por 20 anos, o fiscal por 5: LG-03); e os documentos assinados seguem válidos no /verificar. O arquivar não pede motivo, então nada registra que ele foi a resposta a um pedido de eliminação (a sugestão nº 106).
-- Fonte: decisão do Claude, 26/11 (33ª simulação, Decisão B) — pela LG-01 e pela LG-14 (a eliminação é sob pedido, sem botão) e pela CL-26 (B11 da 33ª: a cliente "ligou e pediu" para apagar, e quem tem Clientes em Gerenciar arquivou a ficha; está certo, e não é defeito)
+**LG-15.** O pedido de eliminação que chega pelo contato da rede (LG-01) se responde à mão, e arquivar a ficha (CL-26) é o que a tela oferece para isso: arquivar não é eliminar. A ficha sai das listas e segue achável pela busca da topbar, com "Arquivada"; as guardas legais ficam (o prontuário por 20 anos, o fiscal por 5: LG-03); e os documentos assinados seguem válidos no /verificar. O arquivar não pede motivo, então nada registra que ele foi a resposta a um pedido de eliminação (a sugestão nº 106). Arquivar não cancela pedido da titular: o pedido de exportação aberto segue até a resposta, e a cliente arquivada baixa o pacote pelo app.
+- Fonte: decisão do Claude, 26/11 (33ª simulação, Decisão B) — pela LG-01 e pela LG-14 (a eliminação é sob pedido, sem botão) e pela CL-26 (B11 da 33ª: a cliente "ligou e pediu" para apagar, e quem tem Clientes em Gerenciar arquivou a ficha; está certo, e não é defeito); o pedido da arquivada: decisão do Claude, 29/11 (48ª simulação, C09: pedido às 08:13, arquivada às 08:34, liberado às 08:35 e baixado pelo app)
 - Onde: (ainda não está em `docs/regras/crm-inbox.md`; o sistema já faz isso, visto na 33ª simulação); LG-01, LG-03, LG-14, CL-26
 - Antes: (nova, 26/11)
 
@@ -599,7 +599,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### A oportunidade e quem mexe nela
 
-**OP-01.** O quadro mostra um funil por vez, com as etapas em colunas; o card se arrasta de etapa, e o menu "…" move de etapa ou de funil. O card tem responsável, origem (da lista da rede), valor, procedimentos, "Retornar em" com o que fazer, observações e a linha do tempo (inclusive o que a cliente ligada fez); dele se agenda, se vai para a conversa e se marca ganho ou perdido (com motivo da lista da rede).
+**OP-01.** O quadro mostra um funil por vez, com as etapas em colunas; o card se arrasta de etapa, e o menu "…" move de etapa ou de funil. O card tem responsável, origem (da lista da rede), valor, procedimentos, "Retornar em" com o que fazer, observações e a linha do tempo (inclusive o que a cliente ligada fez desde que a oportunidade nasceu: o check-in, o atendimento, a falta, o cancelamento, a compra e a compra cancelada — os da agenda só a quem tem a Agenda ou os Clientes em Ver; decisão do Claude, 29/11); dele se agenda, se vai para a conversa e se marca ganho ou perdido (com motivo da lista da rede).
 - Fonte: o Heitor, 2026-11-13: "o resto fica como está"
 - Onde: `docs/revisao.md:859-860`, `:881`
 - Antes: KF-20, KF-21
@@ -754,8 +754,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1564-1573`
 - Antes: KE-29
 
-**OP-30.** Para o CRM, "comprou" é o pacote vendido (não o trazido de fora), o pré-pago e o plano no PRIMEIRO recebimento — não no aceite. O card da cliente que comprou mostra o valor VENDIDO ("R$ 8.400,00 vendido": o pacote menos o cancelado, o pré-pago, os procedimentos vendidos do plano menos o cancelado), não o preço do procedimento de interesse.
-- Fonte: o Heitor, 2026-11-18: "Uma coisa só foi vendida se foi paga."
+**OP-30.** Para o CRM, "comprou" é o pacote vendido (não o trazido de fora), o pré-pago e o plano no PRIMEIRO recebimento — não no aceite. O card da cliente que comprou mostra o valor VENDIDO ("R$ 8.400,00 vendido": o pacote menos o cancelado, o pré-pago, os procedimentos vendidos do plano menos o cancelado), não o preço do procedimento de interesse. A compra cancelada inteira diz "R$ 0,00 vendido", e não volta a "estimado" (D5 da 48ª). O valor é de cada card, na ordem vendido → estimado → de tabela, e a linha diz qual dos três é; não há total que some os valores dos cards (nem na aba Oportunidades, nem no resumo do quadro, que só conta, OP-17), porque somar os três tipos juntos chutaria um número (princípio 4).
+- Fonte: o Heitor, 2026-11-18: "Uma coisa só foi vendida se foi paga."; a ordem dos três e a linha que diz qual é: decisão do Claude, 25/11, pelo princípio 3 (`apps/web/lib/crm/valor-do-card.ts`); sem total que some os três: decisão do Claude, 29/11 (48ª simulação, Time A), pelo princípio 4
 - Onde: `docs/regras/crm-inbox.md:1568-1571`, `:1689`
 - Antes: KE-30, KE-31
 

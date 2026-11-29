@@ -226,7 +226,7 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 
 ## A base da comissão (CB)
 
-**CB-01.** O padrão é a base cheia, e a tela diz isso com estas palavras: "base cheia (sem taxa nem insumo descontados; os pontos e o voucher usados não saem dela)" com "Sobre o preço", ou "base sem os pontos e o voucher usados…" com "Sobre o valor pago". A configuração, o extrato e o CSV (coluna "O que saiu da base") usam a mesma frase, e o extrato diz a de cada linha como ela foi gravada.
+**CB-01.** O padrão é a base cheia, e a tela diz isso com estas palavras: "sobre o valor inteiro (sem tirar a taxa nem o insumo; os pontos e o voucher usados não saem dele)" com "Sobre o preço", ou "base sem os pontos e o voucher usados…" com "Sobre o valor pago". A configuração, o extrato e o CSV (coluna "O que saiu da base") usam a mesma frase, e o extrato diz a de cada linha como ela foi gravada. A linha da comissão lançada se chama "Comissão" (na tela e no CSV), e o estorno diz "desfaz a comissão das HH:MM" (R55, o Heitor, 29/11: "Troca os nomes"; eram "Liberação" e "base cheia").
 - Fonte: princípio 3
 - Onde: `docs/regras/comissoes.md:131-143`
 - Antes: KA-19
@@ -276,7 +276,7 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:567-569`
 - Antes: KB-22
 
-**CB-11.** Cada lançamento do extrato mostra a base de quando foi lançado. O cancelamento do pacote ou do plano, ou a devolução de parte da venda de produto, muda a base dos lançamentos que vêm depois, não a dos anteriores: a liberação diz "base cheia: R$ 1.100,00 · 3%", e o acerto do cancelamento, "R$ 110,00 (R$ 1.100,00, na proporção do que ficou (10%))". Na venda de produto, a comissão segue o que ficou (PR-08 de Vendas e financeiro): o produto devolvido sai num ajuste, e o produto a 0% não tem linha. A troca é a devolução em crédito interno e uma venda nova paga com ele, cada uma com a sua comissão.
+**CB-11.** Cada lançamento do extrato mostra a base de quando foi lançado. O cancelamento do pacote ou do plano, ou a devolução de parte da venda de produto, muda a base dos lançamentos que vêm depois, não a dos anteriores: a comissão diz "sobre o valor inteiro (…): R$ 1.100,00 · 3%", e o acerto do cancelamento, "R$ 110,00 (R$ 1.100,00, na proporção do que ficou (10%))". Na venda de produto, a comissão segue o que ficou (PR-08 de Vendas e financeiro): o produto devolvido sai num ajuste, e o produto a 0% não tem linha. A troca é a devolução em crédito interno e uma venda nova paga com ele, cada uma com a sua comissão.
 - Fonte: princípio 3; a devolução de parte e a troca: decisão do Claude, 29/11 (47ª simulação, Time E), pela PR-08
 - Onde: `docs/regras/comissoes.md:191-203`
 - Antes: KA-23
@@ -330,8 +330,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:12-17`, `:26-31`, `:56-59`
 - Antes: KA-01, KA-07
 
-**CN-02.** Só espera o que a cliente ainda deve à rede. No crediário (entrada mais parcelas), a comissão sai quando entra a última parcela. O atendimento avulso concluído sem pagamento espera o pagamento. O avulso pago em duas formas fica pago com as duas. Não há receber parte de uma parcela: o "pago em parte" (CR-08 de Vendas e financeiro) vem de um estorno, e a comissão segue esperando até a parcela ficar paga inteira.
-- Fonte: o Heitor, 2026-11-01: "f2 ok, concordamos"; a parcela paga em parte: decisão do Claude, 27/11 (36ª, Decisão C), pela própria CN-02 e pela CN-03
+**CN-02.** Só espera o que a cliente ainda deve à rede. No crediário (entrada mais parcelas), a comissão sai quando entra a última parcela. O atendimento avulso concluído sem pagamento espera o pagamento. O avulso pago em duas formas fica pago com as duas. Não há receber parte de uma parcela: o "pago em parte" (CR-08 de Vendas e financeiro) vem de um estorno, e a comissão segue esperando até a parcela ficar paga inteira. A comissão que espera ainda não foi lançada: fica fora do lucro até sair (LU-05 de Indicadores).
+- Fonte: o Heitor, 2026-11-01: "f2 ok, concordamos"; a parcela paga em parte: decisão do Claude, 27/11 (36ª, Decisão C), pela própria CN-02 e pela CN-03; a que espera fora do lucro: decisão do Claude, 29/11 (48ª simulação, B06), pela LU-05
 - Onde: `docs/regras/comissoes.md:18-22`, `:31-34`
 - Antes: KA-02
 

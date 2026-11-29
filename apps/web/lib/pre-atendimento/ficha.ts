@@ -6,7 +6,7 @@ import { normalizeFormSchema } from '@/lib/anamnesis'
 import { avisoDoPreAtendimento } from '@/lib/pre-atendimento/aviso'
 import { respostasDaFicha, alergiasDaAnamnese, avisoDeAlergia, paraAnamneseGeral, type FichaDePreAtendimento, type OrigemDaAnamnese, type AnamneseGeral } from '@/lib/anamnese-geral'
 import { obrigatoriasNovasQueFaltam } from '@/lib/atendimento/obrigatorias'
-import { ofereceAFichaNoApp } from '@/lib/pre-atendimento/oferta-no-app'
+import { ofereceAFichaNoApp, STATUS_QUE_ABREM_A_FICHA } from '@/lib/pre-atendimento/oferta-no-app'
 import { notifyUser } from '@/lib/notifications/notify'
 import { lerFusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 
@@ -255,19 +255,31 @@ export async function dadosDaOfertaNoApp(admin: Admin, tenantId: string, clientI
 }
 
 /**
+ * O agendamento por onde a ficha de saúde se abre no app (D6 da 48ª): o
+ * próximo DELA, agendado ou confirmado, com o horário por vir
+ * (`STATUS_QUE_ABREM_A_FICHA`, a regra que `abrirMinhaFichaDeSaude` confere).
+ * O Início e a página da ficha escolhem por aqui — não pelo agendamento do
+ * cartão do Início, que inclui o "Na clínica". Devolve o id, ou null.
+ */
+export async function agendamentoDaFichaDeSaude(admin: Admin, clientId: string): Promise<string | null> {
+  const proximo = await ler(admin.from('appointments').select('id').eq('client_id', clientId)
+    .in('status', [...STATUS_QUE_ABREM_A_FICHA])
+    .gt('scheduled_at', new Date().toISOString()).order('scheduled_at').order('id').limit(1),
+    'buscar o agendamento da ficha de saúde') as { id: string }[] | null
+  return proximo?.[0]?.id ?? null
+}
+
+/**
  * A16 da 35ª (FI-09): a página "Responda a sua ficha", aberta pelo endereço,
  * oferece a ficha como o cartão do Início — o agendamento futuro DELA (o que
  * `abrirMinhaFichaDeSaude` aceita) e a mesma oferta (`ofereceAFichaNoApp`).
  * O pendente segue nascendo no clique dela. Devolve o agendamento, ou null.
  */
 export async function ofertaDaFichaDaCliente(admin: Admin, clientId: string): Promise<string | null> {
-  const [cliente, proximo] = await Promise.all([
+  const [cliente, ag] = await Promise.all([
     ler(admin.from('clients').select('tenant_id').eq('id', clientId).maybeSingle(), 'buscar a ficha da cliente') as Promise<{ tenant_id: string | null } | null>,
-    ler(admin.from('appointments').select('id').eq('client_id', clientId).in('status', ['SCHEDULED', 'CONFIRMED'])
-      .gt('scheduled_at', new Date().toISOString()).order('scheduled_at').order('id').limit(1),
-      'buscar o próximo agendamento') as Promise<{ id: string }[] | null>,
+    agendamentoDaFichaDeSaude(admin, clientId),
   ])
-  const ag = proximo?.[0]?.id ?? null
   if (!cliente?.tenant_id || !ag) return null
   return ofereceAFichaNoApp({ pendente: false, proximoAgendamentoId: ag, ...(await dadosDaOfertaNoApp(admin, cliente.tenant_id, clientId)) })
 }

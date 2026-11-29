@@ -126,7 +126,7 @@ describe('CB-04: a linha do produto em R$ por unidade não mostra a base que a c
     expect(nb(baseERegraDoLancamento({ ...serum, regraTipo: 'PERCENTAGE', regraValor: 10, amount: 32.4 }, 'Rúbia')))
       .toBe('base sem a taxa da maquininha: R$ 324,00 · 10% do vendido — do produto')
     const fixo = { ...serum, origem: 'AVULSO', itemDoProduto: null, regraDe: null, regraValor: 90, preco: 380, base: 380, procedimento: 'Peeling', baseComPontos: 'PRECO' as const }
-    expect(nb(baseERegraDoLancamento(fixo, 'Rúbia'))).toBe('base cheia (sem taxa nem insumo descontados; os pontos e o voucher usados não saem dela): R$ 380,00 · R$ 90,00 fixo')
+    expect(nb(baseERegraDoLancamento(fixo, 'Rúbia'))).toBe('sobre o valor inteiro (sem tirar a taxa nem o insumo; os pontos e o voucher usados não saem dele): R$ 380,00 · R$ 90,00 fixo')
   })
   it('a tela do extrato escreve a linha por ela', () => {
     const t = nodeFs.readFileSync(nodePath.join(__dirname, '..', 'components', 'shared', 'financeiro-comissoes.tsx'), 'utf8')

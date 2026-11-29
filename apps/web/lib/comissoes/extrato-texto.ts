@@ -131,7 +131,7 @@ export function baseERegraDoLancamento(l: LancamentoDoExtrato, nomeDaPessoa: str
   ].filter(Boolean).join(' · ')
 }
 
-const TIPO: Record<LancamentoDoExtrato['kind'], string> = { LIBERACAO: 'Liberação', AJUSTE: 'Ajuste', ESTORNO: 'Estorno', AGUARDANDO: 'Aguardando' }
+const TIPO: Record<LancamentoDoExtrato['kind'], string> = { LIBERACAO: 'Comissão', AJUSTE: 'Ajuste', ESTORNO: 'Estorno', AGUARDANDO: 'Aguardando' }
 const SITUACAO: Record<LancamentoDoExtrato['status'], string> = { OPEN: 'A pagar', PAID: 'Paga', AGUARDANDO: 'Aguardando o pagamento integral' }
 /**
  * A situação de uma linha do extrato (A17 da 22ª simulação, princípio 3): o
@@ -274,7 +274,7 @@ export function vinculosDoExtrato(
       .sort((a, b) => quando(b) - quando(a))[0]
     if (!alvo) continue
     desfeitas.add(alvo.id)
-    vinculos.set(e.id, `desfaz a liberação das ${hora(alvo.releasedAt, alvo)}`)
+    vinculos.set(e.id, `desfaz a comissão das ${hora(alvo.releasedAt, alvo)}`)
   }
   for (const l of liberacoes) {
     if (desfeitas.has(l.id) || !l.appointmentId) continue

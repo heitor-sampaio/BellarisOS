@@ -519,7 +519,8 @@ function fraseDoRegistroDa17(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, cl
     // P4 da 37ª (AD-08): o ajuste diz o motivo gravado nele, lido agora.
     const motivo = r.registro_id ? texto(nomes.motivosDosPontos?.[r.registro_id]) : null
     const porque = motivo ? ` (motivo: ${motivo})` : ''
-    return pontos > 0 ? `Creditou ${n} pontos${dela ? ` a ${dela}` : ''}${porque}` : `Debitou ${n} pontos${dela ? ` de ${dela}` : ''}${porque}`
+    const pts = Math.abs(pontos) === 1 ? 'ponto' : 'pontos'
+    return pontos > 0 ? `Creditou ${n} ${pts}${dela ? ` a ${dela}` : ''}${porque}` : `Debitou ${n} ${pts}${dela ? ` de ${dela}` : ''}${porque}`
   }
   if (r.tabela === 'comanda_itens' && r.operacao === 'criou') {
     const q = numero(r.depois.quantidade) ?? 1
@@ -1761,7 +1762,7 @@ function abatimentosDasEntradas(rs: readonly Recebimento[], voucher: VoucherDaGr
     : pagoEmPontos
   const pontos = !houvePontos ? null
     : pontosEmReais > 0 ? `${brl(pontosEmReais)} em pontos`
-    : pontosDebitados > 0 ? `${pontosDebitados.toLocaleString('pt-BR')} pontos`
+    : pontosDebitados > 0 ? `${pontosDebitados.toLocaleString('pt-BR')} ${pontosDebitados === 1 ? 'ponto' : 'pontos'}`
     : null
   const partes = [
     ...(desconto > 0 ? [`desconto de ${brl(desconto)}`] : []),

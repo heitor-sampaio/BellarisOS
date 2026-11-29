@@ -21,7 +21,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 8 | Crédito pré-pago também de produto (hoje só de procedimento) | 27ª (Time D) |
 | 9 | O de → para da etapa do funil na Auditoria | 27ª (Time E); 31ª (também a regra de comissão: procedimento, quem e valor, A9); 32ª, Time A; 34ª, Time D (a maquininha e a regra de comissão, Leopoldina); 35ª, Time C (a etapa e também o responsável, Eulália: C01, C10, C12, C13); 36ª, Time B (o "Atende" e a regra de comissão de 30% para 35%, sem o valor antigo); 38ª, Time A (a regra de comissão do procedimento, A06); também na 39ª, B05 e Time E (M1–M8: o prazo do app, o preço e a duração do procedimento); também na 40ª, Times A ("Criou o procedimento" sem os valores, "Criou o membro" sem o cargo; o horário, o preço e a duração, a taxa e o horário do membro) e E (o "Atende em") |
 | 10 | Ranking por quem vendeu nos Relatórios | 27ª (Time E) |
-| 11 | Outra base de CEP (o 66035-000 não foi encontrado; na 28ª também 76804-000, 74210-000 e 64049-000) | 27ª, A; A37 da 26ª; 28ª, A, B e C; 31ª; 32ª, Time E; 34ª, Times A, C e E (78580-000 sem logradouro, 75110-000 e 45028-000); 35ª, Times A (76900-000) e B (15010-000); 36ª, Times A, B, C e E (78300-000, 64200-000, 63100-000, Itabuna e Ilhéus, Mossoró); 37ª, Times A, B, C e D (78700-000, 37700-000, 58400-000 e o de Arapiraca); também na 39ª, Times B, C e D (99700-000, 47800-000, 96400-000 e 96450-000); também na 40ª, Time C; também na 43ª, Times A, C e E; também na 44ª, Times A, B, C, D e E (53990-000, 56900-000, 89700-000, 68500-000 e 85501-000); também na 46ª simulação, Times B e E (39800-000, de Teófilo Otoni, sem cidade nem UF; os outros, "CEP não encontrado") |
+| 11 | Outra base de CEP (o 66035-000 não foi encontrado; na 28ª também 76804-000, 74210-000 e 64049-000) | 27ª, A; A37 da 26ª; 28ª, A, B e C; 31ª; 32ª, Time E; 34ª, Times A, C e E (78580-000 sem logradouro, 75110-000 e 45028-000); 35ª, Times A (76900-000) e B (15010-000); 36ª, Times A, B, C e E (78300-000, 64200-000, 63100-000, Itabuna e Ilhéus, Mossoró); 37ª, Times A, B, C e D (78700-000, 37700-000, 58400-000 e o de Arapiraca); também na 39ª, Times B, C e D (99700-000, 47800-000, 96400-000 e 96450-000); também na 40ª, Time C; também na 43ª, Times A, C e E; também na 44ª, Times A, B, C, D e E (53990-000, 56900-000, 89700-000, 68500-000 e 85501-000); também na 46ª simulação, Times B e E (39800-000, de Teófilo Otoni, sem cidade nem UF; os outros, "CEP não encontrado"); também na 48ª simulação, Times A, B, C, D e E (a UN-08 manda escrever a cidade e a UF) |
 | 12 | Uma resposta da ficha de saúde que a rede marca como alerta (ex.: "Grávida = Sim"), além da alergia | 28ª, C10 (ligada à nº 4) |
 | 13 | Comparar as fotos Antes e Depois lado a lado | 28ª, C07 |
 | 14 | Os pontos e as recompensas da cliente na tela do atendimento | 28ª, Time E |
@@ -55,7 +55,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 42 | O histórico do agendamento cancelado (quem, quando, o de → para) na janela dele | 29ª, B12 |
 | 43 | O app ativar os avisos com um botão "Receber avisos no celular" | 29ª, B14 (ligada ao A20) |
 | 44 | O "retorno em N dias" propor o horário na conclusão, sem agendar sozinho | 29ª, C01 (AT-19) |
-| 45 | Revogar o consentimento e pedir a exclusão pelo app | 29ª, C09 e C11 (LG-01/LG-03) |
+| 45 | Revogar o consentimento e pedir a exclusão pelo app | 29ª, C09 e C11 (LG-01/LG-03); também na 48ª simulação, Time C (C06: o termo assinado sem caminho para revogar, LG-14/LG-15) |
 | 46 | A comissão em aberto da pessoa no repasse do desativar | 29ª, Time D (ligada ao A11) |
 | 47 | O de → para da troca de forma (estorno e novo lançamento) numa linha só da Auditoria | 29ª, E10 |
 | 48 | A validade e as sessões na linha do pacote de antes, na ficha | 29ª, E02 (ligada ao A24) |
@@ -95,8 +95,8 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 82 | No "Receber o plano", sugerir o pacote que cobre PARTE do plano (hoje só o equivalente inteiro, DP-05) | 31ª, D14 |
 | 83 | Na janela de venda do pacote, antes de vender, os termos que vão nascer | 31ª, D17 |
 | 84 | "Pote" na lista fixa de embalagens do estoque (ES-05) | 31ª, D2 |
-| 85 | Fechar a unidade um dia só (feriado), sem mexer no horário da semana | 32ª, Time B; 36ª, Time A (dois papéis: o feriado bloqueado pessoa por pessoa); também na 39ª, Time C (C11: um bloqueio por pessoa e por sala) |
-| 86 | O app dizer "a unidade não abre neste dia" em vez de só "Nenhum horário disponível" | 32ª, B08 |
+| 85 | Fechar a unidade um dia só (feriado), sem mexer no horário da semana | 32ª, Time B; 36ª, Time A (dois papéis: o feriado bloqueado pessoa por pessoa); também na 39ª, Time C (C11: um bloqueio por pessoa e por sala); também na 48ª simulação, Time D (o feriado de 02/12 em 5 bloqueios, AG-19) |
+| 86 | O app dizer "a unidade não abre neste dia" em vez de só "Nenhum horário disponível" | 32ª, B08; também na 48ª simulação, Time D (D09) |
 | 87 | Escolher a origem ao criar a oportunidade pelo painel do inbox (hoje nasce "Orgânico") | 32ª, Time A |
 | 88 | A hora da unidade no topo do portal (hoje só a data) | 32ª, Time D (UTC−5) |
 | 89 | O antes e depois da taxa da maquininha na Auditoria | 32ª, Time D (ligada à nº 9); 34ª, Time D (Leopoldina); também na 40ª, Time A |
@@ -110,13 +110,13 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 97 | "Respondida pela equipe em dd/mm" dizer quem respondeu | 33ª, A07 |
 | 98 | A variável opcional vazia sumir com a pontuação em volta ("Desconto: ." → nada) | 33ª, B03; 36ª, Time E (o termo de adulta com ", , CPF ."); 37ª, Time D (o "Desconto:" vazio e o "(registro )") |
 | 99 | O Termo de uso de imagem assinado valer por um prazo da rede, sem pedir de novo a cada agendamento | 33ª, B09 |
-| 100 | O "vs anterior" dizer o período comparado, e a Auditoria do lançamento à mão citar a data do pagamento | 33ª, Time C (A12, Decisão C); também na 44ª, Time D (D09: a data do pagamento lançado à mão) |
+| 100 | O "vs anterior" dizer o período comparado, e a Auditoria do lançamento à mão citar a data do pagamento | 33ª, Time C (A12, Decisão C); também na 44ª, Time D (D09: a data do pagamento lançado à mão); também na 48ª simulação, Time B (o "vs anterior" sem dizer que compara o mesmo pedaço do período, PI-01) |
 | 101 | A ficha do atendimento concluído sem pagamento mostrar o saldo ("R$ 300 a receber") | 33ª, C06; 34ª, Time A (também o valor no "Aguardando o pagamento no PDV") |
 | 102 | Ligar a ficha a uma oportunidade depois de cadastrada, por quem tem o CRM | 33ª, C13; 35ª, C04 |
 | 103 | Confirmar antes de renomear uma tag para o nome de outra ("vai juntar com X em N registros") | 33ª, Time D (A14); também na 40ª, B08 ("Cliente ouro" juntada em VIP); também na 45ª simulação, Time B (TG-11: renomear para o nome de outra junta as duas sem perguntar) |
 | 104 | Um modelo de automação "Faltou: aviso no celular" | 33ª, Time E |
 | 105 | A recusa pelo limite do plano levar a Configurações → Assinatura | 33ª, Time E (A7) |
-| 106 | Arquivar a cliente e arquivar a tag com motivo opcional e confirmação | 33ª, Times B e D (Decisão B, A14); também na 40ª, Time B |
+| 106 | Arquivar a cliente e arquivar a tag com motivo opcional e confirmação | 33ª, Times B e D (Decisão B, A14); também na 40ª, Time B; também na 48ª simulação, Time C (C06, citada junto da nº 45) |
 | 107 | Avisar a cliente no sino quando o pacote da LGPD refeito ficar pronto | 33ª, D2 |
 | 108 | O Unificar gravar também o 'Indicada por' e o responsável legal digitados no cadastro | 33ª, D18 |
 | 109 | Marcar na Auditoria as linhas 'Corrigiu o custo do lote' gravadas pela baixa antes da correção | 33ª, D7 |
@@ -212,8 +212,8 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 199 | Um indicador "clientes de antes atendidas pela primeira vez no sistema", separado da "Primeira vez" da rede, para a rede que migrou | 43ª simulação, Time E (decisão do Claude sobre a CC-09) |
 | 200 | O cartão de comissões de quem tem saldo negativo dizer de onde ele vem ("estorno do Pix da Dirce, R$ 40") | 43ª simulação, Time B (Lucimar; a CF-16 leva o negativo ao próximo fechamento) |
 | 201 | O "Trocar pagamento" do contrato também na janela do agendamento (hoje a janela só tem o "Definir pagamento", quando falta o combinado; trocar fica na ficha e na tela do atendimento) | 43ª simulação, correção da D4 (Time D, D10) |
-| 202 | Cliente no lançamento manual de receita (o saldo de antes do sistema), para ele aparecer na ficha, no check-in e no PDV dela (hoje o lançamento não tem cliente: FN-17, e o A receber "Inclui sem cliente": FN-11) | 44ª simulação, Time D (D05 e D13) |
-| 203 | Confirmar o "Negar" da parte do prontuário na LGPD (hoje só o liberar pede confirmação, LG-06) | 44ª simulação, Time B (B10; ligada à nº 166) |
+| 202 | Cliente no lançamento manual de receita (o saldo de antes do sistema), para ele aparecer na ficha, no check-in e no PDV dela (hoje o lançamento não tem cliente: FN-17, e o A receber "Inclui sem cliente": FN-11) | 44ª simulação, Time D (D05 e D13); também na 48ª simulação, Time B (a receita manual sem o campo Cliente) |
+| 203 | Confirmar o "Negar" da parte do prontuário na LGPD (hoje só o liberar pede confirmação, LG-06) | 44ª simulação, Time B (B10; ligada à nº 166); também na 48ª simulação, Time C (C03) |
 | 204 | Ligar a ficha de saúde a um procedimento (hoje ela é a mesma para qualquer atendimento, FI-04) | 44ª simulação, Time B; também na 45ª simulação, Time D (O4: a ficha de saúde não se amarra ao Peeling) |
 | 205 | A busca do /admin dizer a unidade na linha do procedimento e do produto que não está em todas | 44ª simulação, Time E (vizinha da nº 54; BA-04) |
 | 206 | Um atalho para o plano de tratamento na ficha da cliente | 44ª simulação, Time C (C06) |
@@ -243,3 +243,13 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 230 | Mostrar, na leitura do registro, as respostas da ficha anterior quando a ficha do procedimento foi trocada no meio do atendimento (hoje ficam gravadas, FI-07) | 47ª simulação, Time D (D11) |
 | 231 | No remarcar, escolher outra sala também quando a do agendamento só está ocupada no horário novo (hoje a escolha aparece quando ela não serve mais ao procedimento; ocupada, a janela pede outro horário) | 47ª simulação, as correções (D2) |
 | 232 | A ficha de saúde dentro do registro de um atendimento passado mostrar as respostas daquele dia (hoje mostra a ficha de saúde atual da cliente: não há retrato dela por atendimento) | 47ª simulação, as correções (A5) |
+| 233 | Desfazer a falta e reabrir o cancelado (hoje o caminho é "Reagendar", que cria outro agendamento e outro termo, AG-36/AG-38; vizinha da nº 122) | 48ª simulação, Time D (D03, D05; dois papéis) |
+| 234 | Escolher a data no "Pagar" da despesa (pagar hoje a conta que saiu ontem; hoje a baixa vale com a data de hoje, FN-17) | 48ª simulação, Time B |
+| 235 | A ficha de saúde respondida dizer até quando vale | 48ª simulação, Time E (E11, E12) |
+| 236 | Estender a validade de um pacote ou pré-pago já vendido | 48ª simulação, Time E (E01) |
+| 237 | O saldo do crédito interno à vista no PDV | 48ª simulação, Time E (E07) |
+| 238 | Um endereço direto para cada oportunidade (`/oportunidades/<id>`) | 48ª simulação, Time A |
+| 239 | O topo da agenda da UNIDADE com cancelados e faltas, como o da rede (OC-09) | 48ª simulação, Time D |
+| 240 | A confirmação do arquivar citar o pacote e o crédito em aberto (hoje cita só os agendamentos, CL-26) | 48ª simulação, Time C (C05) |
+| 241 | O download do pacote LGPD pelo app entrar na Auditoria | 48ª simulação, Time C |
+| 242 | No agendar da equipe com menos de 24h, dizer que a cliente não vai poder mudar pelo app (AG-53; vizinha da nº 31) | 48ª simulação, Time D (D07) |

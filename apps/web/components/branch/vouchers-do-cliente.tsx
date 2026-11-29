@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { Gift, Loader2, Ticket } from 'lucide-react'
 import { cancelarVoucher, entregarVoucherProduto, resgatarRecompensa, vouchersDoClienteAcao } from '@/actions/fidelidade'
 import { erroParaTela } from '@/lib/erro-na-tela'
-import { formatarPontos, faltamPontos } from '@/lib/fidelidade/formato'
+import { formatarPontos, faltamPontos, validadeDaRecompensa } from '@/lib/fidelidade/formato'
 import { ROTULO_DO_TIPO, descricaoDoVoucher, situacaoDoVoucher, type TipoDeRecompensa } from '@/lib/fidelidade/voucher'
 import type { Recompensa, VoucherDoCliente } from '@/lib/fidelidade/leitura'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
@@ -109,7 +109,7 @@ export function VouchersDoCliente({
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text)' }}>{r.name}</p>
                   <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>
-                    {ROTULO_DO_TIPO[r.type as TipoDeRecompensa] ?? r.type} · vale {r.validity_days} dias
+                    {ROTULO_DO_TIPO[r.type as TipoDeRecompensa] ?? r.type} · {validadeDaRecompensa(r.validity_days)}
                   </p>
                   {falta && <p data-faltam-pontos style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', fontWeight: 700 }}>{falta}</p>}
                 </div>

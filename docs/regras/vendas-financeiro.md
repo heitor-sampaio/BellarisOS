@@ -596,7 +596,9 @@ comanda (PDV-P1).
   PLANO também usa (FD2a/FD2b, "Os pontos e o voucher na comanda do plano",
   acima — RC-1 da varredura de 18/11: o texto dizia que ainda não usava).
 - **A comanda recebe em mais de uma forma** (D1 da 18ª; o Heitor,
-  2026-11-16: "Ok"): no à vista, o "+ Outra forma" (`OutrasFormas`,
+  2026-11-16: "Ok"): no à vista, o "Dividir o pagamento" — "Mais uma forma"
+  depois da primeira divisão (R54, o Heitor, 29/11; era "+ Outra forma",
+  que parecia uma forma a mais) — (`OutrasFormas`,
   `CamposDoPagamento variasFormas`) acrescenta formas, cada uma com o valor
   dela, quantas quem recebe quiser — sem teto e sem aviso (o Heitor, 25/11,
   sobre o limite de 5 formas: "Não precisa de aviso, essa não é uma ação

@@ -1015,6 +1015,17 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   alterações?" decide) ou se a pessoa já escolheu outro. Prova:
   `tests/cargos-o-endereco-escolhe-o-cargo-novo.test.ts`, o caso "A10 da 31ª"
   de `e2e/permissoes-f70.spec.ts` (escrito, não rodado).
+  **O endereço que volta sozinho não tira a tela do cargo novo** (D2 da 48ª,
+  regressão das duas de cima; decisão do Claude, 29/11 — no banco, o
+  "Comercial com agenda" do Estúdio Bergamota foi criado e, 58 s depois, a
+  agenda, os clientes e o CRM em Gerenciar foram para o "Financeiro"): depois
+  que a tela escreveu um cargo no `?cargo=`, ela só segue o que ELA escreveu
+  (o roteador pode devolver o endereço de antes do pedido); e o cargo criado e
+  o último escrito ficam lembrados enquanto a página está aberta, para a tela
+  que remonta abrir neles (`lembrarCargoCriado`, `cargoLembrado`; o excluído
+  sai, `esquecerCargoCriado`). Prova:
+  `tests/cargos-o-cargo-novo-fica-escolhido.test.ts`, o caso "D2 da 48ª" de
+  `e2e/permissoes-f70.spec.ts` (escrito, não rodado).
   **A 21ª simulação** (A16, A17, A24; `tests/cargos-atritos-da-21.test.ts`):
   o que falta escolher (as abas de Relatórios: "Falta escolher ao menos um
   relatório em Relatórios…", `textoDoQueFaltaNoCargo`; conta só as abas que

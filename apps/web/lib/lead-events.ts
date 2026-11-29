@@ -18,9 +18,13 @@ export interface LeadChange {
   para:  string | null
 }
 
+/** O que a cliente ligada fez (D4 da 48ª, OP-01): não se grava em `lead_events`. */
+export type TipoDoFato = 'CHECK_IN' | 'ATENDIDA' | 'FALTOU' | 'CANCELADO' | 'COMPROU' | 'CANCELOU_COMPRA'
+
 export interface LeadEvent {
   id:               string
-  type:             LeadEventType
+  /** `CLIENTE`: o fato da cliente ligada, juntado pelo servidor (`lib/crm/fatos-da-cliente.ts`). */
+  type:             LeadEventType | 'CLIENTE'
   from_stage_name:  string | null
   to_stage_name:    string | null
   from_funnel_name: string | null
@@ -28,6 +32,7 @@ export interface LeadEvent {
   actor_name:       string | null
   changes:          LeadChange[] | null
   created_at:       string
+  fato?:            { tipo: TipoDoFato; titulo: string; detalhe: string | null }
 }
 
 export const LEAD_EVENT_COLS =

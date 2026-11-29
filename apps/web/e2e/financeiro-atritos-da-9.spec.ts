@@ -20,6 +20,16 @@ let rede: OutraRede | null = null
 let slug = ''
 let dona: MembroDeTeste | null = null
 let despesa = ''
+// A despesa vence daqui a dois dias (R56, o Heitor, 29/11: "Pode corrigir,
+// conferindo o mesmo"): nos dois últimos dias do mês ela cai no mês seguinte,
+// e o "Este mês" não a mostrava — o A15 a procura no mês em que ela vence.
+const vencimento = new Date(Date.now() + 2 * 86_400_000)
+function mesDoVencimento(): { de: string; ate: string } {
+  const [a, m] = vencimento.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).split('-').map(Number)
+  const ultimo = new Date(Date.UTC(a!, m!, 0)).getUTCDate()
+  const mm = String(m).padStart(2, '0')
+  return { de: `${a}-${mm}-01`, ate: `${a}-${mm}-${String(ultimo).padStart(2, '0')}` }
+}
 let receita = ''
 
 async function como(browser: Browser, m: MembroDeTeste, fn: (p: Page) => Promise<void>) {
@@ -36,7 +46,7 @@ test.beforeAll(async () => {
   dona = await criarMembro(`fa9d${marca}`, { tenant: rede.tenantId, donoDaRede: true, rotulo: 'Dona', permissoes: [] })
   const { data: d, error: eD } = await b.from('financial_transactions').insert({
     branch_id: rede.branchId, type: 'EXPENSE', category: 'Contas (energia, água, internet)', description: `Luz fa9${marca}`,
-    amount: 780, is_paid: false, due_date: new Date(Date.now() + 2 * 86_400_000).toISOString(), created_by: 'e2e',
+    amount: 780, is_paid: false, due_date: vencimento.toISOString(), created_by: 'e2e',
   }).select('id').single<{ id: string }>()
   expect(eD).toBeNull()
   despesa = d!.id
@@ -70,7 +80,8 @@ test('A14: a despesa tem "Boleto" entre as formas, e a parcelada pede um vencime
 
 test('A15: o "Pagar" da despesa pergunta a forma (com o Boleto) e grava', async ({ browser }) => {
   await como(browser, dona!, async p => {
-    await p.goto(`/${slug}/financeiro?aba=movimentacoes#lancamentos`)
+    const { de, ate } = mesDoVencimento()
+    await p.goto(`/${slug}/financeiro?aba=movimentacoes&period=custom&from=${de}&to=${ate}#lancamentos`)
     await p.locator(`[data-lancamento="${despesa}"]`).getByRole('button', { name: 'Pagar' }).click()
     const dlg = p.getByRole('dialog', { name: 'Pagar despesa' })
     await expect(dlg.getByRole('button', { name: 'Confirmar pagamento' })).toBeDisabled()

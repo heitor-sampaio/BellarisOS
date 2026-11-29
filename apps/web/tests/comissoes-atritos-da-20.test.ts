@@ -32,7 +32,7 @@ describe('D3: o estorno se liga à liberação feita na conclusão', () => {
 
   it('a liberação da conclusão (sem lançamento) é a que o estorno desfaz', () => {
     const v = vinculosDoExtrato(extrato, hora)
-    expect(v.get('e1')).toBe('desfaz a liberação das 11:39')
+    expect(v.get('e1')).toBe('desfaz a comissão das 11:39')
     expect(v.get('l2')).toBe('de novo, depois do estorno das 11:45')
   })
 

@@ -135,7 +135,7 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:333-341`, `:714-716`
 - Antes: KB-01, KC-06
 
-**RE-04.** A composição do Financeiro (a receita por forma de pagamento, a receita e a despesa por categoria) segue a regra do dinheiro: conta o que foi pago, no dia em que entrou ou saiu. O estorno nunca aparece ali como despesa.
+**RE-04.** A composição do Financeiro (a receita por forma de pagamento, a receita e a despesa por categoria) segue a regra do dinheiro: conta o que foi pago, no dia em que entrou ou saiu. O estorno nunca aparece ali como despesa. O estorno de um pagamento de outro período desconta na categoria e na forma do pagamento estornado (RE-06), mesmo que a linha fique negativa; nos Relatórios a linha negativa aparece embaixo das barras, com o valor, e a soma das linhas é a receita (D3 da 48ª, decisão do Claude, 29/11).
 - Fonte: princípio 5
 - Onde: `docs/regras/indicadores.md:393-400`
 - Antes: KB-07
@@ -197,8 +197,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:283-288`
 - Antes: KA-23
 
-**LU-05.** As comissões entram no lucro no período em que foram lançadas, e o pagamento delas não mexe no lucro: R$ 100 de comissão lançados em outubro e pagos em novembro tiram R$ 100 do lucro de outubro, e a despesa paga de novembro aparece só nas despesas (o caixa) de novembro.
-- Fonte: decisão do Claude
+**LU-05.** As comissões entram no lucro no período em que foram lançadas, e o pagamento delas não mexe no lucro: R$ 100 de comissão lançados em outubro e pagos em novembro tiram R$ 100 do lucro de outubro, e a despesa paga de novembro aparece só nas despesas (o caixa) de novembro. O lucro conta a comissão lançada, não a prevista: a que espera a última parcela do crediário (CN-02 de Comissões) fica fora do lucro até ser lançada.
+- Fonte: decisão do Claude; a comissão à espera: decisão do Claude, 29/11 (48ª simulação, B06), pela CN-02
 - Onde: `docs/regras/indicadores.md:289-300`
 - Antes: KA-24
 
@@ -328,8 +328,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 
 ## A agenda e a ocupação nos números (OC)
 
-**OC-01.** Um atendimento aconteceu na hora marcada ou, se foi concluído antes dela (chegou cedo, o encaixe adiantou), na hora da conclusão; o concluído depois da hora marcada continua no dia marcado. Todo indicador de atendimento conta por esse dia: o dashboard, os Relatórios (também os atendimentos comerciais da aba Oportunidades), a retenção, os rankings, a receita por categoria e as clientes a reativar.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — "a hora que vier primeiro, a marcada ou a da conclusão"
+**OC-01.** Um atendimento aconteceu na hora marcada ou, se foi concluído antes dela (chegou cedo, o encaixe adiantou), na hora da conclusão; o concluído depois da hora marcada continua no dia marcado. Todo indicador de atendimento conta por esse dia e por essa hora: o dashboard (também o "Aproveitamento", em que o concluído antes da hora marcada já é um horário que passou, OC-07), os Relatórios (também os atendimentos comerciais da aba Oportunidades), a retenção, os rankings, a receita por categoria e as clientes a reativar.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — "a hora que vier primeiro, a marcada ou a da conclusão"; o Aproveitamento: é esta regra (texto de 29/11, 48ª simulação, Time D: o time esperou 20% e a tela deu 44%, com 3 concluídos adiantados)
 - Onde: `docs/regras/indicadores.md:163-175`, `:1391-1392`; `DEVLOG.md:11486-11488`
 - Antes: KA-15, KE-24
 
@@ -358,8 +358,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:385-388`
 - Antes: KB-06
 
-**OC-07.** O dashboard da rede mostra a "Taxa de aproveitamento": os atendimentos concluídos ÷ os marcados ATÉ AGORA (só os horários que já passaram). Ela se chama "Aproveitamento", não "Ocupação", porque a ocupação da unidade é outra conta. Relatórios → Agenda mostra a "Taxa de Conclusão", que conta o período inteiro, até o fim dele, com os que ainda vão acontecer. As dicas das duas dizem por que elas diferem.
-- Fonte: decisão do Claude
+**OC-07.** O dashboard da rede mostra a "Taxa de aproveitamento": os atendimentos concluídos ÷ os marcados ATÉ AGORA (só os horários que já passaram; o concluído antes da hora marcada conta na hora da conclusão, OC-01, e por isso já passou: 4 concluídos, 3 deles adiantados, com 3 cancelados e 2 faltas dão 4 ÷ 9 = 44%). Ela se chama "Aproveitamento", não "Ocupação", porque a ocupação da unidade é outra conta. Relatórios → Agenda mostra a "Taxa de Conclusão", que conta o período inteiro, até o fim dele, com os que ainda vão acontecer. As dicas das duas dizem por que elas diferem.
+- Fonte: decisão do Claude; o concluído adiantado: é a OC-01 (texto de 29/11, 48ª simulação, Time D)
 - Onde: `docs/regras/indicadores.md:905-906`, `:918-925`, `:1017-1018`
 - Antes: KD-02
 
@@ -442,8 +442,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:506-515`, `:534-538`
 - Antes: KB-17
 
-**FO-02.** Onde a tela junta os funis (o painel de Relatórios → Oportunidades e a coluna "Conv." do ranking por vendedor, com as oportunidades de cada vendedor), a conversão é as ganhas de qualquer funil sobre as oportunidades criadas no período, só dos funis ativos: o funil arquivado não entra. Sem etapa de ganho em nenhum funil ativo, mostra "—". Os motivos de perda dos Relatórios também contam só as oportunidades dos funis ativos. O ranking por vendedor conta cada oportunidade no responsável de AGORA (o mesmo do filtro de responsável do quadro), não em quem a criou.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — ele respondeu "mudar" ao cartão da conversão na revisão das decisões das frentes (2026-11-02); a forma da mudança e os motivos de perda são do Claude; o responsável de agora no ranking: decisão do Claude, 28/11 (45ª simulação, Time A, A09), pelo princípio 3 (é o que o filtro de responsável mostra) e pela fala do Heitor de 23/11 ("talvez o melhor caminho seja pelo filtro de dono da oportunidade"); no código, `leads.owner_id` (`metrics_comercial`)
+**FO-02.** Onde a tela junta os funis (o painel de Relatórios → Oportunidades e a coluna "Conv." do ranking por vendedor, com as oportunidades de cada vendedor), a conversão é as ganhas de qualquer funil sobre as oportunidades criadas no período, só dos funis ativos: o funil arquivado não entra. Sem etapa de ganho em nenhum funil ativo, mostra "—". Os motivos de perda dos Relatórios também contam só as oportunidades dos funis ativos. O ranking por vendedor conta cada oportunidade no responsável de AGORA (o mesmo do filtro de responsável do quadro), não em quem a criou. A oportunidade que trocou de funil conta uma vez só, no funil em que está agora, no quadro e nos Relatórios. A coluna "Agend." do ranking credita o agendamento a quem agendou, não ao responsável de agora: é o trabalho de agendar, como o "Agendados pelo comercial" (FO-06).
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — ele respondeu "mudar" ao cartão da conversão na revisão das decisões das frentes (2026-11-02); a forma da mudança e os motivos de perda são do Claude; o responsável de agora no ranking: decisão do Claude, 28/11 (45ª simulação, Time A, A09), pelo princípio 3 (é o que o filtro de responsável mostra) e pela fala do Heitor de 23/11 ("talvez o melhor caminho seja pelo filtro de dono da oportunidade"); no código, `leads.owner_id` (`metrics_comercial`); o funil de agora e o "Agend." de quem agendou: decisão do Claude, 29/11 (48ª simulação, A11), por esta regra (cada oportunidade uma vez, só os funis ativos) e pela FO-06
 - Onde: `docs/regras/indicadores.md:516-524`, `:1391`; `DEVLOG.md:14174`, `:14574-14575`
 - Antes: KB-18, KE-23
 
@@ -462,8 +462,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1170-1178`
 - Antes: KE-01
 
-**FO-06.** O comparecimento da aba Oportunidades conta só os agendamentos (não cancelados) cujo horário já passou: o agendamento de amanhã não entra como falta. Sem nenhum que já devia ter acontecido, a tela mostra "—", não 0%. O "Agendados pelo comercial" conta todo agendamento de origem comercial (AG-17 do Atendimento) do período, inclusive o cancelado depois: é o trabalho do comercial; o que aconteceu é o comparecimento.
-- Fonte: princípio 4; o que conta "Agendados pelo comercial": decisão do Claude, 27/11 (35ª, Decisão C4), pela AG-17
+**FO-06.** O comparecimento da aba Oportunidades conta só os agendamentos (não cancelados) cujo horário já passou: o agendamento de amanhã não entra como falta. Sem nenhum que já devia ter acontecido, a tela mostra "—", não 0%. O "Agendados pelo comercial" conta todo agendamento de origem comercial (AG-17 do Atendimento) do período, inclusive o cancelado depois: é o trabalho do comercial; o que aconteceu é o comparecimento. Pela mesma razão, a coluna "Agend." do ranking por vendedor (FO-02) conta o agendamento em quem agendou.
+- Fonte: princípio 4; o que conta "Agendados pelo comercial": decisão do Claude, 27/11 (35ª, Decisão C4), pela AG-17; o "Agend." de quem agendou: decisão do Claude, 29/11 (48ª simulação, A11)
 - Onde: `docs/regras/indicadores.md:1180-1184`
 - Antes: KE-02
 

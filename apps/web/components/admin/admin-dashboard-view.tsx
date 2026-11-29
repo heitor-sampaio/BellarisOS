@@ -23,6 +23,7 @@ import { ALL_MODULES, MODULE_LABELS } from '@/lib/permissions'
 import { DashboardEmptyState } from '@/components/shared/dashboard-empty-state'
 import { LotesVencendo, type LoteNoDashboard } from '@/components/shared/lotes-vencendo'
 import { useFuso } from '@/components/shared/fuso'
+import { haAvisosNoDashboard } from '@/lib/dashboard/avisos'
 import { FunnelSelect } from '@/components/shared/funnel-select'
 
 // --- Types -------------------------------------------------------------------
@@ -77,6 +78,8 @@ export interface AdminDashboardProps {
    * tudo, sempre": só existiam no dashboard da unidade). Vem pronto do servidor.
    */
   avisoDosAbertos?: ReactNode
+  /** Quantos avisos do topo a página mostra (D8 da 48ª): sem eles, nada de "Tudo em ordem" ao lado. */
+  avisosDoTopo?: { parcelasVencidas: number; abertosDeAntes: number; semChegada: number }
   /**
    * "Clientes no período" e "Reativar clientes" (F7b, H3): só existiam no
    * dashboard da unidade. Vêm prontos do servidor, com os números de lib/metrics.
@@ -464,6 +467,7 @@ export function AdminDashboardView({
   evolutionData,
   branchOccupancy,
   avisoDosAbertos,
+  avisosDoTopo,
   quadrosDeClientes,
   topProcedures, topProceduresByRevenue, topRecurring, topProfessionals, topProfessionalsByRevenue, topProfessionalsByCommission, verComissoesDaEquipe, recorteProprio = false, procedureMargins,
   bestRatedPros, worstRatedPros, bestRatedProcedures, worstRatedProcedures,
@@ -483,7 +487,13 @@ export function AdminDashboardView({
   const maxRevenue  = Math.max(...branchStats.map(b => b.revenue), 1)
   const sortedStats = [...branchStats].sort((a, b) => b.revenue - a.revenue)
 
-  const hasAlerts = pendingPlans.length > 0 || lowStockItems.length > 0
+  // D8 da 48ª (princípio 3): todo aviso que a tela mostra tira o "Tudo em ordem".
+  const hasAlerts = haAvisosNoDashboard({
+    planosPendentes: pendingPlans.length, estoqueBaixo: lowStockItems.length,
+    lotesVencendo: lotesVencendo.length,
+    parcelasVencidas: avisosDoTopo?.parcelasVencidas ?? 0,
+    abertosDeAntes: avisosDoTopo?.abertosDeAntes ?? 0, semChegada: avisosDoTopo?.semChegada ?? 0,
+  })
   // IND-02 (varredura de 18/11): o número é o total do banco, não o tamanho da lista.
   const totalDePlanos = Math.max(pendingPlansTotal ?? 0, pendingPlans.length)
 

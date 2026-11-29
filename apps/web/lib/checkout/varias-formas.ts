@@ -58,3 +58,12 @@ export function recusaDasOutras(outras: EstadoDaParte[], total: number | undefin
   }
   return null
 }
+
+/**
+ * O nome do botão que divide o pagamento (R54, o Heitor, 29/11: '"Dividir o
+ * pagamento", depois "Mais uma forma"'): antes da primeira divisão, o que ele
+ * faz; depois, mais uma forma. Era "+ Outra forma", que parecia uma forma a mais.
+ */
+export function rotuloDoDividir(quantasOutras: number): string {
+  return quantasOutras === 0 ? 'Dividir o pagamento' : 'Mais uma forma'
+}

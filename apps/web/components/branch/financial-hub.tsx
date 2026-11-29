@@ -22,6 +22,7 @@ import { ContaDoResultado } from '@/components/shared/conta-do-resultado'
 import type { EmAberto } from '@/lib/metrics/queries'
 import { NotaDoVencimento, DicaDoVencimento } from '@/components/shared/nota-do-vencimento'
 import { Dica } from '@/components/shared/dica'
+import { DEFINICOES } from '@/lib/metrics/definicoes'
 import { ParcelasDaOperadora, LinkDasParcelas } from '@/components/shared/parcelas-da-operadora'
 import { AvisosDasTaxas, CsvDoFechamentoDoDia } from '@/components/shared/caixa-no-financeiro'
 import type { TaxasDoPeriodo } from '@/lib/metrics/queries'
@@ -75,6 +76,8 @@ interface Props {
   totaisAnteriores: TotaisDoPeriodo
   /** Ticket médio do período: o pago pelas clientes ÷ as que pagaram (lib/metrics). Nulo = "—". */
   ticketMedio:      number | null
+  /** As clientes que pagaram no período: a base do ticket, na dica (TM-02, D9 da 48ª). */
+  clientesQuePagaram?: number
   /** A compra de estoque paga e o insumo consumido do período (o lucro desconta o insumo, não a compra). */
   estoqueNoResultado:         EstoqueNoResultado
   estoqueNoResultadoAnterior: EstoqueNoResultado
@@ -152,12 +155,14 @@ const PERIOD_OPTIONS = [
 // --- KPI Card -----------------------------------------------------
 
 function KpiCardFull({
-  label, curr, prev, icon, iconBg, valueColor, invertDelta = false, format = fmtBRL, highlight = false, chave, nota, dica,
+  label, curr, prev, icon, iconBg, valueColor, invertDelta = false, format = fmtBRL, highlight = false, chave, nota, dica, rotuloDaDica,
 }: {
   /** `data-kpi`, para o teste achar o cartão. */
   chave?:        string
   /** A explicação do número: no "i" ao lado do rótulo, não na tela (2026-11-16). */
   dica?:         React.ReactNode
+  /** O nome da dica, quando é a de um número do sistema ("Como o ticket médio é contado"). */
+  rotuloDaDica?: string
   /** Uma linha a mais embaixo (o "pelo vencimento" e o próximo, no A receber/A pagar). */
   nota?:         React.ReactNode
   label:         string
@@ -196,7 +201,7 @@ function KpiCardFull({
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <p style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-overline)', fontWeight: 700, color: labelColor, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-          <span>{label}</span>{dica && <Dica rotulo={`Sobre ${label.toLowerCase()}`}>{dica}</Dica>}
+          <span>{label}</span>{dica && <Dica rotulo={rotuloDaDica ?? `Sobre ${label.toLowerCase()}`}>{dica}</Dica>}
         </p>
         <div style={{
           width: 26, height: 26, borderRadius: 7, flexShrink: 0,
@@ -332,7 +337,7 @@ function CommissionsCard({ entries }: { entries: CommissionEntry[] }) {
 // --- Main Hub -----------------------------------------------------
 
 export function FinancialHub({
-  totais, totaisAnteriores, ticketMedio, estoqueNoResultado, estoqueNoResultadoAnterior, aReceberEmAberto, aReceberSemCliente, concluidosSemPagamento, pdvDosConcluidos = null, aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, composicao,
+  totais, totaisAnteriores, ticketMedio, clientesQuePagaram = 0, estoqueNoResultado, estoqueNoResultadoAnterior, aReceberEmAberto, aReceberSemCliente, concluidosSemPagamento, pdvDosConcluidos = null, aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, composicao,
   branchId, branchName, slug,
   period, periodLabel, periodStart,
   customFrom, customTo,
@@ -567,6 +572,9 @@ export function FinancialHub({
           <KpiCardFull
             label="Ticket médio"
             curr={avgTicket} prev={0}
+            // D9 da 48ª (TM-02): a mesma dica das outras telas, com a conta.
+            rotuloDaDica={DEFINICOES.ticket.rotulo}
+            dica={<>{DEFINICOES.ticket.texto}{' '}<span data-conta-do-ticket>{`Pago pelas clientes ÷ ${clientesQuePagaram} ${clientesQuePagaram === 1 ? 'cliente que pagou' : 'clientes que pagaram'}.`}</span></>}
             icon={<BarChart2 size={13} style={{ color: 'var(--info)' }} />}
             iconBg="var(--info-soft)"
             valueColor="var(--info)"

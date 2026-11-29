@@ -10,6 +10,9 @@
  * faria o banco recusar um pagamento legítimo.
  */
 
+// D10 da 48ª: o mesmo plural da tela ("1 ponto").
+import { formatarPontos } from './formato'
+
 export interface RegrasDeResgate {
   /** R$ por ponto. */
   valorDoPonto: number
@@ -70,8 +73,8 @@ export function calcularDescontoComPontos(entrada: {
 
   if (pedido <= 0) return semDesconto
   if (!(regras.valorDoPonto > 0)) return { ...semDesconto, motivo: 'Os pontos desta rede não valem desconto.' }
-  if (pedido < regras.minimo)     return { ...semDesconto, motivo: `O mínimo para usar pontos é ${regras.minimo} pontos.` }
-  if (pedido > Math.max(0, saldo)) return { ...semDesconto, motivo: `Saldo de pontos insuficiente: o cliente tem ${Math.max(0, saldo)} pontos.` }
+  if (pedido < regras.minimo)     return { ...semDesconto, motivo: `O mínimo para usar pontos é ${formatarPontos(regras.minimo)}.` }
+  if (pedido > Math.max(0, saldo)) return { ...semDesconto, motivo: `Saldo de pontos insuficiente: o cliente tem ${formatarPontos(Math.max(0, saldo))}.` }
 
   const descontoC = Math.min(descontoEmCentavos(pedido, regras.valorDoPonto), precoC)
   const tetoC     = Math.round(precoC * regras.tetoPct / 100)

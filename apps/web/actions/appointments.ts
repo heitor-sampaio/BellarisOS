@@ -81,6 +81,7 @@ import { avisosDoHorarioCore, type AvisosDoHorario } from '@/lib/appointments/en
 import { recusaDoHorarioPassado } from '@/lib/appointments/horario-passado'
 import { ehODiaDoAgendamento } from '@/lib/agenda/chegada'
 import { recusaDeQuemNaoAtende, textoDaTroca } from '@/lib/appointments/troca-de-profissional'
+import { sessaoDoPlanoInterrompida } from '@/lib/plano-de-tratamento/sessoes-feitas'
 
 import {
   getUserName, logHistory, fmtDateTime, loadApptCtx, notifyNewAppointment, notifyCancelledAppointment, notifyRescheduledAppointment, notifyCheckin, notifyCompleted, notifyPayment,
@@ -1615,13 +1616,13 @@ export async function getPlannedSessionAppointments(planId: string): Promise<{
     .select(`
       id, sort_order, appointment_id,
       treatment_plan_session_procedures(procedure_id, sort_order, procedures(name, duration_min)),
-      appointments:appointment_id(id, status, scheduled_at, completed_at, professional:users!professional_id(name))
+      appointments:appointment_id(id, status, scheduled_at, completed_at, started_at, professional:users!professional_id(name))
     `)
     .eq('plan_id', planId)
     .order('sort_order'), 'carregar as sessões do plano')
 
   type RawSessProc = { procedure_id: string; sort_order: number; procedures: { name: string; duration_min: number | null } | null }
-  type RawAppt = { id: string; status: string; scheduled_at: string; completed_at: string | null; professional: { name: string } | null } | null
+  type RawAppt = { id: string; status: string; scheduled_at: string; completed_at: string | null; started_at: string | null; professional: { name: string } | null } | null
   type RawSess = { id: string; sort_order: number; appointment_id: string | null; treatment_plan_session_procedures: RawSessProc[]; appointments: RawAppt }
 
   const sessions = ((rawSessions ?? []) as unknown as RawSess[]).map((s, i) => {
@@ -1631,7 +1632,9 @@ export async function getPlannedSessionAppointments(planId: string): Promise<{
     const procNames  = procs.map(p => (p.procedures as { name?: string } | null)?.name ?? '—').join(' + ')
     const appt       = s.appointments
     const apptStatus = appt?.status ?? null
-    const status     = apptStatus ?? 'AVAILABLE'
+    // D1 da 48ª (AT-21): a sessão gasta pela desistência no meio é USADA — a janela diz
+    // "Usada em … (atendimento interrompido)" (`sessaoInterrompida`) e não a oferece para agendar.
+    const status     = sessaoDoPlanoInterrompida(appt) ? 'USED' : apptStatus ?? 'AVAILABLE'
 
     return {
       id:               s.id,

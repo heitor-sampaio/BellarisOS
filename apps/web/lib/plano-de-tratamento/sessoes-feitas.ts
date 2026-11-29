@@ -16,6 +16,15 @@ export function sessaoFeitaDoPlano(a: AgendamentoDaSessaoFeita | null | undefine
   return a.status === 'COMPLETED' || (a.status === 'CANCELLED' && a.started_at != null)
 }
 
+/**
+ * A sessão do plano gasta pela desistência no meio (AT-21; D1 da 48ª): o
+ * agendamento dela cancelado DEPOIS de iniciado. É uma das feitas — a tela diz
+ * "Usada em … (atendimento interrompido)", não "Cancelada".
+ */
+export function sessaoDoPlanoInterrompida(a: AgendamentoDaSessaoFeita | null | undefined): boolean {
+  return !!a && a.status === 'CANCELLED' && a.started_at != null
+}
+
 export interface SessoesDoPlano { total: number; feitas: number }
 
 /** As sessões de cada plano pedido (todo plano pedido aparece, com zero se não tiver sessão). */

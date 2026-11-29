@@ -122,7 +122,7 @@ test('D3: na tela e no CSV, "base" é a efetiva, com o preço e o que saiu dela'
     const [cab, ...resto] = csv.replace(/^﻿/, '').split('\r\n').map(l => l.split(';'))
     const col = (nome: string) => cab!.indexOf(nome)
     expect(col('Preço')).toBeGreaterThanOrEqual(0)
-    const micro = resto.find(l => l[col('Procedimento')]?.includes('Microagulhamento') && l[col('Tipo')] === 'Liberação')!
+    const micro = resto.find(l => l[col('Procedimento')]?.includes('Microagulhamento') && l[col('Tipo')] === 'Comissão')!
     expect(micro[col('Preço')]).toBe('420,00')
     expect(micro[col('Base')]).toBe('413,70')
     expect(micro[col('Taxa da maquininha')]).toBe('6,30')

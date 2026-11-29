@@ -41,7 +41,8 @@ export function valorDoCard(lead: {
   lead_procedures: { procedures: { price: number } | null }[]
 }): { valor: number; tipo: TipoDoValor; rotulo: string } | null {
   const com = (valor: number, tipo: TipoDoValor) => ({ valor, tipo, rotulo: ROTULO[tipo] })
-  if (lead.compra_valor != null && lead.compra_valor > 0) return com(lead.compra_valor, 'vendido')
+  // Houve compra, mesmo cancelada: o vendido que ficou, ainda que R$ 0,00 (D5 da 48ª, OP-30).
+  if (lead.compra_valor != null && Number.isFinite(lead.compra_valor)) return com(lead.compra_valor, 'vendido')
   const estimado = lead.value == null || lead.value === '' ? null : Number(lead.value)
   if (estimado != null && Number.isFinite(estimado)) return com(estimado, 'estimado')
   const tabela = lead.lead_procedures.reduce((s, lp) => s + (lp.procedures?.price ?? 0), 0)

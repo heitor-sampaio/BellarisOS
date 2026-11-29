@@ -72,6 +72,11 @@ export function pontosEmReais(pontos: number, valorDoPonto: number): number {
   return Math.round(pontos * valorDoPonto * 100) / 100
 }
 
+/** A validade da recompensa, a mesma na configuração e na ficha (D10 da 48ª): "vale 1 dia", "vale 30 dias". */
+export function validadeDaRecompensa(dias: number): string {
+  return `vale ${dias} ${dias === 1 ? 'dia' : 'dias'}`
+}
+
 /** "1.240 pontos", "1 ponto", "−30 pontos". */
 export function formatarPontos(pontos: number): string {
   const abs = Math.abs(pontos).toLocaleString('pt-BR')

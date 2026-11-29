@@ -143,7 +143,7 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
  * e o "Receber". Não existe pagamento sem forma (PDV8): o "Receber" espera a
  * forma escolhida.
  */
-export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = 0, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, recebidaAgora = null, tagsDaRede = [], tags = [] }: {
+export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = 0, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, podeAbrirAFicha, recebidaAgora = null, tagsDaRede = [], tags = [] }: {
   basePath:      string
   /** `ativa: false`: a unidade desativada (não entra no "Em qual unidade é a venda?"). */
   unidades:      { id: string; name: string; ativa?: boolean }[]
@@ -164,6 +164,8 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
   vende?:        boolean
   /** Vê o Fechamento do dia (`podeVerFechamento`): o "Fechar o dia" do topo. */
   podeVerFechamento?: boolean
+  /** D11 da 48ª: abre a ficha da cliente (`abreAFicha`) — sem ela, a comanda não mostra o "Ver ficha". */
+  podeAbrirAFicha: boolean
   /** A2 da 19ª: a comanda que acabou de ser recebida (`?recebida=`) — a tela diz o que entrou. */
   recebidaAgora?: ComandaDoPdv | null
   /** O filtro de Tags da lista (A15 da 45ª, CLAUDE.md §1): as opções da rede e as marcadas (`?tags=`). */
@@ -353,7 +355,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
             </div>
           ) : (
             <ComandaNaTela e={escolhida} hora={hora} slugDaUnidade={slugDaUnidade} vende={vende}
-              fichaHref={rotaCliente(pathname, slugDaUnidade, escolhida.comanda.clienteId)}
+              fichaHref={podeAbrirAFicha ? rotaCliente(pathname, slugDaUnidade, escolhida.comanda.clienteId) : null}
               hrefDaAssinatura={id => rotaNoPortal(pathname, slugDaUnidade, `/documentos/${id}/assinar`)}
               // A2 da 19ª: a recebida vai na URL, e a tela diz o que entrou.
               aoReceber={() => { router.push(href({ recebida: escolhida.comanda.id })); router.refresh() }}
@@ -378,7 +380,8 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
   vende: boolean
   hora: (iso: string | null) => string
   slugDaUnidade: string
-  fichaHref: string
+  /** Nulo: a pessoa não abre a ficha (D11 da 48ª), e o "Ver ficha" não aparece. */
+  fichaHref: string | null
   hrefDaAssinatura: (documentoId: string) => string
   aoReceber: () => void
   aoEstornar: () => void
@@ -428,7 +431,7 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
           </p>
         </div>
         <span style={{ flex: 1 }} />
-        <Link href={fichaHref} style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 'var(--text-xs-sz)', textDecoration: 'none' }}>Ver ficha</Link>
+        {fichaHref && <Link href={fichaHref} style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 'var(--text-xs-sz)', textDecoration: 'none' }}>Ver ficha</Link>}
       </div>
       <div className="pdv-comanda-corpo">
         <div className="pdv-itens" style={{ padding: '18px 22px' }}>

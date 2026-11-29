@@ -632,7 +632,9 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   cadastro que ela não recebe (D6 da 30ª; princípio 3): com `semOCadastro`, o `AttendanceRecordCard`
   mostra só o nome, e as linhas CPF, Nascimento e Telefone somem; "Não informado" fica para o nulo de
   verdade. Prova: `tests/ficha-so-do-prontuario.test.ts`, `tests/cartao-do-atendimento-identidade.test.ts`,
-  `e2e/clinico-so-com-prontuario.spec.ts`.
+  `e2e/clinico-so-com-prontuario.spec.ts`. **O "Ver ficha" da comanda do PDV segue a mesma régua** (D11
+  da 48ª; CLAUDE.md §14, o botão que a pessoa não pode usar some): só com `abreAFicha` (`podeAbrirAFicha`,
+  `app/_shared/pdv.tsx`). Prova: `tests/pdv-ver-ficha-so-a-quem-abre.test.ts`.
 - **A ficha monta só a aba aberta** (C77, F65): as duas fichas (`app/[slug]/clients/[id]` e
   `app/admin/clients/[id]`) leem o `?aba=` (`abaDaFicha`, `lib/clientes/aba-da-ficha.ts` — as chaves da
   tela; o resto é a Visão geral) e montam sempre o que a Visão geral e o topo usam; a linha do tempo só
@@ -817,6 +819,12 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   `prontuario_acessos`; baixar o pacote com prontuário pede o mesmo. O
   suporte não exporta (`bloqueioDoSuporte`). O pacote da equipe não aparece
   nos pedidos da cliente no app. Prova: `e2e/lgpd-exportacao-pela-equipe.spec.ts`.
+  **"Pronto" vem com o "Baixar"** (D13 da 48ª; decisão do Claude, 29/11, princípio 3): a janela
+  punha o pacote na tela antes de pedir os links, e reaberta dizia "Pronto" sem o download. O pacote,
+  os links e a recusa chegam juntos (`lerAJanelaDaExportacao`, `lib/lgpd/janela-da-exportacao.ts`), e
+  o título diz "Pronto" só com o download à mão; gerado sem ele (com o prontuário a quem não o
+  baixa, o prazo vencido), "Gerado", com a recusa. Prova:
+  `tests/lgpd-exportacao-da-ficha-pronto-com-o-baixar.test.ts`.
 - **O pedido feito pelo app avisa a equipe, e a ficha aponta onde responder**
   (A49 da 9ª simulação, 2026-11-07: a Beatriz procurou o pedido da Marina na
   ficha e no sino; ele estava em Configurações → LGPD). O `requestDataExport`
@@ -2290,6 +2298,27 @@ o contato junto.
   constante do pacote (`rotuloDoProntuarioNoApp` e `prontuarioNaSolicitacao`,
   `lib/lgpd/situacao-do-prontuario.ts`). Prova:
   `tests/lgpd-o-app-diz-por-que-o-prontuario-ficou-fora.test.ts`.
+
+## Correções de 29/11 no card (48ª; decisões do Claude)
+
+- **A compra cancelada diz o vendido que ficou** (D5; OP-30, "o pacote menos
+  o cancelado"; princípio 3): o pacote cancelado e estornado deixava o card
+  ganho em "R$ 480,00 estimado". O sinal do quadro (`crm_sinais_do_quadro`)
+  conta o pacote, o pré-pago e o plano pago também cancelados, com o que
+  ficou (o pacote menos o cancelado, o pré-pago menos as unidades
+  canceladas, o plano menos o cancelado), e `valorDoCard` diz "vendido" com
+  R$ 0,00. A cancelada inteira não sugere "Comprou X" e perde para uma compra
+  que ficou. Prova: `tests/crm-card-da-compra-cancelada.test.ts`.
+- **A linha do tempo do card diz o que a cliente ligada fez** (D4; OP-01):
+  desde que a oportunidade nasceu, o check-in, o atendimento (com quem), a
+  falta, o cancelamento do agendamento, a compra (o pacote vendido, não o de
+  fora; o pré-pago; o plano no primeiro recebimento) e a compra cancelada
+  (`crm_fatos_da_cliente`, lido pelo servidor em `getLeadEvents`). O que é da
+  agenda aparece a quem tem a Agenda ou os Clientes em Ver; a compra, a quem
+  vê o card. São de todas as unidades da rede, como o Histórico da ficha
+  (H5). O "sem movimento há" conta só o que se fez no card. Prova:
+  `tests/crm-linha-do-tempo-com-o-que-a-cliente-fez.test.ts`, o caso "D5 e
+  D4 da 48ª" de `e2e/crm-lembretes.spec.ts` (escrito, não rodado).
 
 ## O que nunca fazer aqui
 

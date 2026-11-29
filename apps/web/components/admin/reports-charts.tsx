@@ -50,14 +50,30 @@ export function HBarChart({
 }) {
   // Zeros ficam no gráfico: uma unidade que faturou R$ 0 no período precisa
   // aparecer na comparação. Escondê-la fazia o ranking parecer completo quando
-  // faltava justamente a linha que interessava. Só negativos saem, porque a
-  // barra horizontal não os representa.
+  // faltava justamente a linha que interessava. O negativo (o estorno de um
+  // pagamento de outro período, na categoria e na forma dele — RE-06) não é
+  // barra: fica numa linha embaixo, com o valor, para a soma do que a tela
+  // mostra ser a receita (D3 da 48ª; princípio 3). Antes ele sumia.
   const rows = data.filter(d => d.value >= 0).sort((a, b) => b.value - a.value)
-  if (!rows.length || rows.every(d => d.value === 0)) return <EmptyChart msg={emptyMsg} />
+  const negativos = data.filter(d => d.value < 0).sort((a, b) => a.value - b.value)
+  const temBarras = rows.some(d => d.value !== 0)
+  if (!temBarras && !negativos.length) return <EmptyChart msg={emptyMsg} />
 
   const h = Math.max(100, Math.min(rows.length * 46, 400))
   const largura = categoryAxisWidth(rows.map(r => r.name), { fontPx: 11 })
+  const linhasNegativas = negativos.length > 0 && (
+    <div data-negativos-do-grafico style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '8px 4px 4px', borderTop: temBarras ? '1px solid var(--hairline)' : undefined }}>
+      {negativos.map(d => (
+        <div key={d.name} data-negativo-do-grafico style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 'var(--text-2xs)' }}>
+          <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{d.name}</span>
+          <span style={{ color: 'var(--danger)', fontWeight: 700, whiteSpace: 'nowrap' }}>−{formatValue(Math.abs(d.value))}</span>
+        </div>
+      ))}
+    </div>
+  )
+  if (!temBarras) return <>{linhasNegativas}</>
   return (
+    <>
     <ResponsiveContainer width="100%" height={h}>
       <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 92, left: 8, bottom: 4 }}>
         <CartesianGrid strokeDasharray="3 0" horizontal={false} stroke="var(--hairline,var(--hairline))" />
@@ -88,6 +104,8 @@ export function HBarChart({
         />
       </BarChart>
     </ResponsiveContainer>
+    {linhasNegativas}
+    </>
   )
 }
 

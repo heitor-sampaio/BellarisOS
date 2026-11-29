@@ -424,6 +424,55 @@ test('D5 da 27ª: criado o cargo, o editor abre nele e o nível clicado grava no
   }
 })
 
+// D2 da 48ª (REGRESSÃO da D5 da 27ª e da A10 da 31ª; princípios 3 e 7): no Estúdio Bergamota, criado o
+// "Comercial com agenda", a agenda, os clientes e o CRM em Gerenciar foram para o "Financeiro". As duas de cima
+// não pegavam porque, aqui, a resposta do criar chega antes de qualquer outra mudança do endereço; lá, o roteador
+// reescreveu `?cargo=` com o endereço de antes do pedido, e a tela seguiu essa volta. O endereço volta sozinho
+// para o cargo de antes: o editor fica no novo, e o nível clicado grava nele.
+test('D2 da 48ª: criado o cargo, o endereço que volta sozinho para o cargo de antes não tira o editor do novo', async ({ browser }) => {
+  const b = db()
+  const dona = await criarMembro(`f70d2${marca}`, { tenant: rede!.tenantId, donoDaRede: true, rotulo: 'Dona', permissoes: [] })
+  await b.from('tenants').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', rede!.tenantId)
+  const antes = `${PREFIXO} Antes d2 ${marca}`
+  const novo = `${PREFIXO} Comercial d2 ${marca}`
+  const { data: cargoAntes } = await b.from('tenant_roles')
+    .insert({ tenant_id: rede!.tenantId, key: `E2E_D2_${marca}`.toUpperCase(), label: antes }).select('id').single<{ id: string }>()
+  try {
+    await como(browser, dona.estado, async p => {
+      await p.goto(`/admin/settings?tab=permissions&cargo=${cargoAntes!.id}`)
+      await expect(p.getByRole('heading', { name: `O que ${antes} acessa` })).toBeVisible({ timeout: 20_000 })
+      await p.getByRole('button', { name: 'Novo' }).click()
+      await p.getByPlaceholder('Ex.: Agenda e caixa').fill(novo)
+      await p.getByRole('button', { name: 'Criar', exact: true }).click()
+      await expect(p.getByRole('heading', { name: `O que ${novo} acessa` })).toBeVisible({ timeout: 20_000 })
+      await p.waitForLoadState('networkidle')
+      // O roteador devolve o endereço de antes do pedido (o `replaceState` do Next leva a mudança à tela).
+      await p.evaluate(id => {
+        const u = new URL(window.location.href)
+        u.searchParams.set('cargo', id)
+        window.history.replaceState(window.history.state, '', u.toString())
+      }, cargoAntes!.id)
+      await p.waitForLoadState('networkidle')
+      await expect(p.getByRole('heading', { name: `O que ${novo} acessa` }), 'o editor segue no cargo novo').toBeVisible()
+      for (const modulo of ['agenda', 'clients', 'crm']) {
+        await p.locator(`[data-modulo="${modulo}"]`).getByRole('button', { name: 'Gerenciar', exact: true }).click()
+      }
+      await p.getByRole('button', { name: 'Salvar acessos' }).click()
+      await expect(p.getByText(`Cargo “${novo}” salvo.`)).toBeVisible({ timeout: 20_000 })
+    })
+    const { data: criado } = await b.from('tenant_roles').select('id').eq('tenant_id', rede!.tenantId).eq('label', novo).single<{ id: string }>()
+    const nivel = async (role: string, modulo: string) => (await b.from('role_permissions').select('level')
+      .eq('role_id', role).eq('module', modulo).maybeSingle<{ level: string }>()).data?.level ?? 'NONE'
+    for (const modulo of ['agenda', 'clients', 'crm']) {
+      expect(await nivel(criado!.id, modulo), `${modulo} em Gerenciar foi para o cargo novo`).toBe('MANAGE')
+      expect(await nivel(cargoAntes!.id, modulo), `${modulo}: o cargo de antes não mudou`).toBe('NONE')
+    }
+  } finally {
+    await b.from('tenant_roles').delete().eq('tenant_id', rede!.tenantId).in('label', [antes, novo])
+    await dona.limpar()
+  }
+})
+
 // A10 da 31ª (princípio 7): no banco (25/11), duplicado e renomeado o "Comercial", os níveis foram para o
 // "Financeiro" — o primeiro editável. Criar dois seguidos, duplicar e renomear: o editor fica no último criado.
 test('criar dois seguidos e duplicar com renomear — o editor fica no cargo novo, e o nível grava nele', async ({ browser }) => {

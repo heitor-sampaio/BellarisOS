@@ -168,7 +168,7 @@ describe('comissão do procedimento (2026-10-15): a geral, a mesma para todos', 
 // taxa e o insumo; o padrão é a base cheia, e a tela tem de dizer.
 describe('rotuloDaBase', () => {
   it('sem nada descontado, a base é cheia — e diz isso', () => {
-    expect(rotuloDaBase({ desconta_taxa: false, desconta_insumos: false })).toBe('base cheia (sem taxa nem insumo descontados)')
+    expect(rotuloDaBase({ desconta_taxa: false, desconta_insumos: false })).toBe('sobre o valor inteiro (sem tirar a taxa nem o insumo)')
   })
   it('diz o que sai da base', () => {
     expect(rotuloDaBase({ desconta_taxa: true, desconta_insumos: false })).toBe('base sem a taxa da maquininha')
@@ -183,7 +183,7 @@ describe('rotuloDaBase', () => {
 describe('rotuloDaBase com os pontos (A10)', () => {
   it('sobre o preço: a base é cheia, e os pontos não saem dela', () => {
     expect(rotuloDaBase({ desconta_taxa: false, desconta_insumos: false, base_com_pontos: 'PRECO' }))
-      .toBe('base cheia (sem taxa nem insumo descontados; os pontos e o voucher usados não saem dela)')
+      .toBe('sobre o valor inteiro (sem tirar a taxa nem o insumo; os pontos e o voucher usados não saem dele)')
   })
   it('sobre o valor pago: os pontos saem da base', () => {
     expect(rotuloDaBase({ desconta_taxa: false, desconta_insumos: false, base_com_pontos: 'VALOR_PAGO' }))
@@ -219,9 +219,9 @@ describe('Descontar a taxa da maquininha por procedimento (o Heitor, 18/11, ao i
     })
     it('"Como a rede" diz o que a rede faz hoje', () => {
       expect(rotuloDaTaxaDoProcedimento('REDE', true)).toBe('Como a rede: hoje a comissão sai da base sem a taxa da maquininha.')
-      expect(rotuloDaTaxaDoProcedimento('REDE', false)).toBe('Como a rede: hoje a comissão sai da base cheia, sem descontar a taxa.')
+      expect(rotuloDaTaxaDoProcedimento('REDE', false)).toBe('Como a rede: hoje a comissão é sobre o valor inteiro, sem descontar a taxa.')
       expect(rotuloDaTaxaDoProcedimento('SIM', false)).toBe('Neste procedimento a comissão sai da base sem a taxa da maquininha, seja qual for a regra da rede.')
-      expect(rotuloDaTaxaDoProcedimento('NAO', true)).toBe('Neste procedimento a comissão sai da base cheia, seja qual for a regra da rede.')
+      expect(rotuloDaTaxaDoProcedimento('NAO', true)).toBe('Neste procedimento a comissão é sobre o valor inteiro, seja qual for a regra da rede.')
     })
     it('a entrada leva a escolha, e recusa o que não é uma das três', () => {
       expect(EntradaDaComissaoDoProcedimento.safeParse({ modo: 'GERAL', geral: { tipo: 'PERCENTAGE', valor: 10 }, descontaTaxa: 'NAO' }).success).toBe(true)

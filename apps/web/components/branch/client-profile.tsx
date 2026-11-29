@@ -2158,7 +2158,8 @@ export function ClientProfile({
                   {/* A18 da 9ª: nada dizia que o cartão abre — e é por ele que se agendam as sessões. */}
                   {abreOTratamento(pacote) && (
                   <p data-tratamento-que-abre style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-xs-sz)', fontWeight: 700, marginTop: 10 }}>
-                    {pacote.sessoesPresas ? 'Abrir para ver as sessões' : 'Abrir para ver e agendar as sessões'} <ChevronRight size={14} aria-hidden="true" />
+                    {/* D12 da 48ª: só promete agendar a quem agenda (a Agenda em Gerenciar, ficha ativa). */}
+                    {!podeAgendar || arquivada ? 'Abrir para ver as sessões' : pacote.sessoesPresas ? 'Abrir para ver as sessões' : 'Abrir para ver e agendar as sessões'} <ChevronRight size={14} aria-hidden="true" />
                   </p>
                   )}
                 </div>

@@ -13,6 +13,7 @@ import { previaDoCancelamentoDoPlano, cancelarPlano } from '@/actions/treatment-
 import { fimDoCancelamento, type EscolhaDosAgendamentos, type PreviaDoCancelamento } from '@/lib/pacotes/cancelamento'
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { Dica } from '@/components/shared/dica'
+import { formatarPontos } from '@/lib/fidelidade/formato'
 import {
   EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, type EscolhaDaDevolucaoEstado,
 } from '@/components/shared/escolha-da-devolucao'
@@ -192,7 +193,7 @@ function CancelarConjunto({ tipo, id, onFechar, onCancelado }: { tipo: 'PACOTE' 
                 color: 'var(--text)', background: previa.pontos.saldo < previa.pontos.ganhos ? 'var(--warning-soft)' : 'var(--bg-app)',
                 border: `1px solid ${previa.pontos.saldo < previa.pontos.ganhos ? 'var(--warning-border)' : 'var(--border)'}`,
               }}>
-                Os pagamentos deste {nome} deram <strong>{previa.pontos.ganhos.toLocaleString('pt-BR')} pontos</strong>, e a cliente tem{' '}
+                Os pagamentos deste {nome} deram <strong>{formatarPontos(previa.pontos.ganhos)}</strong>, e a cliente tem{' '}
                 <strong>{previa.pontos.saldo.toLocaleString('pt-BR')}</strong> hoje. O estorno tira os pontos do que voltar, na proporção
                 {previa.pontos.saldo < previa.pontos.ganhos ? ' — e o saldo pode ficar negativo (ela já trocou ou usou parte deles)' : ''}.
                 Com crédito interno, os pontos ficam.

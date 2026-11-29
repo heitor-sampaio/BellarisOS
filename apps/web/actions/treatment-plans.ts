@@ -2135,6 +2135,8 @@ export interface TreatmentFileSession {
     scheduledAt:  string
     status:       string
     completedAt:  string | null
+    /** D1 da 48ª: quando foi iniciado — o cancelado depois de iniciado é a sessão gasta (AT-21). */
+    startedAt:    string | null
     notes:        string | null
   } | null
 }
@@ -2175,7 +2177,7 @@ export async function getTreatmentPlanDetails(planId: string, clientId: string):
     // `maybeSingle` onde era `single`: profissional ou avaliação apagados
     // continuam sendo "sem nome"/"sem avaliação", como antes; falha de leitura
     // é que deixou de virar ficha em branco.
-    const [professional, evalAppt, sessionsRaw, appts, medRecord] = await Promise.all([
+    const [professional, evalAppt, sessionsRaw, medRecord] = await Promise.all([
       plan.professional_id
         ? ler(admin.from('users').select('name').eq('id', plan.professional_id).maybeSingle(), 'buscar o profissional')
         : Promise.resolve(null),
@@ -2184,15 +2186,13 @@ export async function getTreatmentPlanDetails(planId: string, clientId: string):
         ? ler(admin.from('appointments').select('id, scheduled_at, notes').eq('id', plan.evaluation_appointment_id).maybeSingle(), 'buscar a avaliação')
         : Promise.resolve(null),
 
+      // D1 da 48ª: cada sessão com o agendamento DELA (`appointment_id`, a régua de
+      // `metrics_financeiro_do_plano`). Era o n-ésimo agendamento do plano pela data —
+      // o cancelado antes de iniciar (que se solta da sessão) tomava o lugar de uma.
       ler(admin.from('treatment_plan_sessions')
-        .select('id, sort_order, treatment_plan_session_procedures(procedure_id, price, procedures(name, duration_min))')
+        .select('id, sort_order, treatment_plan_session_procedures(procedure_id, price, procedures(name, duration_min)), appointments:appointment_id(id, scheduled_at, status, completed_at, started_at, notes)')
         .eq('plan_id', planId)
         .order('sort_order'), 'carregar as sessões do plano'),
-
-      ler(admin.from('appointments')
-        .select('id, scheduled_at, status, completed_at, notes')
-        .eq('treatment_plan_id', planId)
-        .order('scheduled_at'), 'carregar os agendamentos do plano'),
 
       ler(admin.from('medical_records')
         .select('general_anamnesis')
@@ -2200,12 +2200,14 @@ export async function getTreatmentPlanDetails(planId: string, clientId: string):
         .maybeSingle(), 'buscar a ficha de saúde do cliente'),
     ])
 
-    // 3. Zipa sessões com agendamentos pela ordem (sort_order ↔ scheduled_at asc)
-    const sortedAppts = (appts ?? []).slice().sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
-    const sessions: TreatmentFileSession[] = (sessionsRaw ?? []).map((s, i) => {
+    // 3. Cada sessão com o agendamento ligado a ela
+    type RawAppt = { id: string; scheduled_at: string; status: string; completed_at: string | null; started_at: string | null; notes: string | null }
+    const sessions: TreatmentFileSession[] = (sessionsRaw ?? []).map(s => {
       type RawProc = { procedure_id: string; price: number; procedures: { name: string; duration_min: number } | null }
       const procs = (s.treatment_plan_session_procedures as unknown as RawProc[] | null) ?? []
-      const appt  = sortedAppts[i] ?? null
+      // O embed por chave estrangeira vem como objeto (o tipo do cliente o diz lista).
+      const lido  = (s as unknown as { appointments: RawAppt | RawAppt[] | null }).appointments
+      const appt  = Array.isArray(lido) ? (lido[0] ?? null) : lido
       return {
         id:        s.id,
         sortOrder: s.sort_order,
@@ -2219,6 +2221,7 @@ export async function getTreatmentPlanDetails(planId: string, clientId: string):
           scheduledAt: appt.scheduled_at,
           status:      appt.status,
           completedAt: appt.completed_at ?? null,
+          startedAt:   appt.started_at ?? null,
           notes:       appt.notes ?? null,
         } : null,
       }
