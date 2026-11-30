@@ -14,7 +14,7 @@ import { termoDaUrl } from '@/lib/texto'
 import { ler } from '@/lib/db'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { lotesComSaldo, lotesVencendo, paresComLoteEsgotado, type LoteDoProduto } from '@/lib/estoque/lotes'
-import { contarSituacoes, DETALHE_DO_GIRO, DICA_DO_GIRO, DICA_DO_VALOR, giroNaTela } from '@/lib/estoque/situacao'
+import { contarSituacoes, DETALHE_DO_GIRO, DICA_DO_GIRO, DICA_DO_VALOR } from '@/lib/estoque/situacao'
 import { CartoesDoEstoque, linhasDaValidade, loteNoCartao, type CartaoDoEstoque } from '@/components/shared/cartoes-do-estoque'
 import { produtosDoEstoque, listasDoEstoque, marcasEFornecedoresDosProdutos, type ProdutoDoEstoque } from '@/lib/estoque/produtos-da-tela'
 import { CadastroDoEstoque } from '@/components/admin/cadastro-do-estoque'
@@ -234,10 +234,10 @@ export default async function BranchStockPage({
             },
             {
               id:      'giro',
-              detalhe: `${fmtBRL(valorGiro)} de ${DETALHE_DO_GIRO}`,
+              detalhe: DETALHE_DO_GIRO as string | undefined,
               dica:    DICA_DO_GIRO,
               label: `GIRO — ${now.toLocaleDateString('pt-BR', { timeZone: fuso, month: 'short', year: '2-digit' }).toUpperCase()}`,
-              value: giroNaTela({ consumo: valorGiro, valorEmEstoque: valorEstoque }),
+              value: fmtBRL(valorGiro),
               icon:  <ShoppingCart size={18} style={{ color: 'var(--brand)' }} />,
               iconBg: 'var(--brand-soft)', color: 'var(--text)',
               labelColor: 'var(--text-muted)', brand: false,

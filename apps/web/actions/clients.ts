@@ -17,6 +17,7 @@ import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { atualizarClienteCore } from '@/lib/clients/atualizar'
 import { pessoaDoCrmDoTelefone, ligarPessoaDoCrmAoCliente, type PessoaDoCrm } from '@/lib/clients/pessoa-do-crm'
+import { ligarContatoDoTelefoneAFicha } from '@/lib/contatos/ligacao-pelo-telefone'
 import { levarAFichaAoContato } from '@/lib/contatos/ficha-no-contato'
 import { criarLoginDoCliente, darAcessoAoCliente, desfazerLogin, ligarLoginAoCliente, documentoDoAcesso, type DocumentoDoAcesso, type EmailParaCriarSenha } from '@/lib/clients/acesso'
 import { CPF_INVALIDO, documentoDaFicha, documentoEstrangeiroRepetido } from '@/lib/clients/documento'
@@ -226,7 +227,10 @@ async function addClientInterno(ctx: TenantContext, formData: FormData): Promise
   // A29 da 22ª = A39 da 23ª: o endereço (opcional) do Novo cliente.
   const endereco = enderecoDoFormulario(formData)
 
-  const doTelefone = await perguntaDoTelefone(admin, ctx, fone, respostasDoFormulario(formData), !!(leadId || conversationId),
+  const respostas = respostasDoFormulario(formData)
+  // "Não, é outra pessoa": a ficha nova não se liga ao contato do telefone (D9 da 50ª, abaixo).
+  const respondeuQueEOutra = respostas.pessoaDoCrm.startsWith('outra:')
+  const doTelefone = await perguntaDoTelefone(admin, ctx, fone, respostas, !!(leadId || conversationId),
     { cpf: document, nome: name, nascimento: birthDate })
   if ('pergunta' in doTelefone) return doTelefone.pergunta
   // "Unificar com a ficha de X": grava nela só o que foi preenchido agora, sem
@@ -295,6 +299,14 @@ async function addClientInterno(ctx: TenantContext, formData: FormData): Promise
 
   // O cadastro pelo card do quadro (sem conversa) também já disse quem é: o contato do card recebe a ficha (D4 da 38ª).
   if (leadId && !conversationId) await levarAFichaAoContato(admin, ctx, { leadId }, client.id as string)
+
+  // D9 da 50ª (TG-10, IN-04): ninguém disse de quem é a ficha — quem cadastra
+  // sem o CRM não recebe a pergunta "É a mesma pessoa do contato X?". O contato
+  // do telefone se liga a ela quando ela é a única ficha ativa do número (a
+  // ligação automática), e as tags dos dois se juntam.
+  if (!pessoaDoCrm && !leadId && !conversationId && !respondeuQueEOutra) {
+    await ligarContatoDoTelefoneAFicha(admin, ctx, fone.digitos, client.id as string)
+  }
 
   // 5) Conversão de lead: liga o lead e dispara Meta CAPI (CompleteRegistration)
   if (leadDaConversao) {

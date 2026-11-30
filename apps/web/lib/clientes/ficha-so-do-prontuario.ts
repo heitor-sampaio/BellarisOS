@@ -62,7 +62,7 @@ export function soOProntuarioDaFicha(p: ClientProfileProps): ClientProfileProps 
     generalAnamnesis: p.generalAnamnesis, fichaDeSaudeAtual: p.fichaDeSaudeAtual,
     podeEditarFichaDeSaude: p.podeEditarFichaDeSaude, alergias: p.alergias,
     anexosClinicos: p.anexosClinicos, podeAnexarClinico: p.podeAnexarClinico,
-    anotacoesEVersoes: p.anotacoesEVersoes, podeAnotar: p.podeAnotar,
+    anotacoesEVersoes: p.anotacoesEVersoes, podeAnotar: p.podeAnotar, anotacoesDosPlanos: p.anotacoesDosPlanos,
     lotesDosAtendimentos: p.lotesDosAtendimentos, podeAbrirLote: false,
     planejamentosQueAbrem: p.planejamentosQueAbrem, acessosAoProntuario: p.acessosAoProntuario,
     abreOAtendimento: p.abreOAtendimento, portalNoPlano: p.portalNoPlano,

@@ -21,7 +21,7 @@ import { AgendaMonthView } from './agenda-month-view'
 import { rescheduleAppointment } from '@/actions/appointments'
 import type { CalendarEvent } from './agenda-month-view'
 import { ocupacaoEmPct, capacidadeEmMinutos, janelaDaGrade, intervalosDoDia, diaDaSemana, type Horario, type BlocoOcupado } from '@/lib/agenda/horario'
-import { baseDaOcupacao, descontosDaOcupacao, minutosAgendadosNoPeriodo } from '@/lib/metrics/ocupacao'
+import { baseDaOcupacao, descontosDaOcupacao, minutosAgendadosNoPeriodo, textoDaOcupacao } from '@/lib/metrics/ocupacao'
 import { DEFINICOES } from '@/lib/metrics/definicoes'
 import { Dica } from '@/components/shared/dica'
 import { atendimentosPorExtenso } from '@/lib/agenda/grade'
@@ -146,7 +146,8 @@ function calcKPIs(
     ...(ocupadoForaDosProfissionais[p.id] ?? []),
     ...blocosDosBloqueios(bloqueios.filter(b => b.professionalId === p.id)),
   ])
-  const occupancy    = ocupacaoEmPct(bookedMin, horarioDaUnidade, horarios, from, to, ocupados, fuso) ?? 0
+  // Sem capacidade (ninguém atende), nulo: a tela diz "—", não 0% (D5 da 50ª; DI-06).
+  const occupancy    = ocupacaoEmPct(bookedMin, horarioDaUnidade, horarios, from, to, ocupados, fuso)
   // A53 da 9ª: a base, para a tela dizer a conta (a mesma capacidade de ocupacaoEmPct).
   const base = professionals.length
     ? baseDaOcupacao({
@@ -369,7 +370,7 @@ export function AgendaCalendar({
             <span style={{ fontWeight: 700, color: 'var(--text)' }}>{totalCount}</span> {atendimentosPorExtenso(totalCount)}
             {medeOcupacao ? <>
               {' · '}
-              <span style={{ fontWeight: 700, color: occupancy >= 80 ? 'var(--brand)' : 'var(--text)' }}>{occupancy}%</span> de ocupação
+              <span style={{ fontWeight: 700, color: occupancy !== null && occupancy >= 80 ? 'var(--brand)' : 'var(--text)' }}>{textoDaOcupacao(occupancy)}</span> de ocupação
               {/* A53 da 9ª: a conta da ocupação. A15 da 21ª: na linha, com os
                   descontos, ela quebrava em parênteses aninhados — vai para a dica. */}
               {baseDaOcupacaoDaTela && <> <Dica rotulo={DEFINICOES.ocupacao.rotulo}>
@@ -485,7 +486,7 @@ export function AgendaCalendar({
           {/* Week view: occupancy */}
           {view === 'semana' && totalCount > 0 && (
             <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', fontWeight: 600 }}>
-              {totalCount} {atendimentosPorExtenso(totalCount)}{medeOcupacao && <> · {occupancy}% de ocupação</>}
+              {totalCount} {atendimentosPorExtenso(totalCount)}{medeOcupacao && <> · {textoDaOcupacao(occupancy)} de ocupação</>}
             </span>
           )}
         </div>

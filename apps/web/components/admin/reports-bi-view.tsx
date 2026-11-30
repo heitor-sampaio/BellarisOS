@@ -44,7 +44,7 @@ import {
   type TableColumn,
 } from './reports-charts'
 import {
-  resultadoDoPeriodo, variacaoDaMargemPp, variacaoPercentual, mediaPorExecucao, participacaoPct, taxaDeConclusao, taxaDeRetencao, giroDoEstoque, statusDosAgendamentos, maisRealizado, consumoComPerdas,
+  resultadoDoPeriodo, variacaoDaMargemPp, variacaoPercentual, mediaPorExecucao, participacaoPct, taxaDeConclusao, taxaDeRetencao, statusDosAgendamentos, maisRealizado, consumoComPerdas,
   type EstoqueNoResultado,
 } from '@/lib/metrics/resultado'
 import { useFuso } from '@/components/shared/fuso'
@@ -709,7 +709,7 @@ function TabVendas(p: ReportsBiProps) {
                 ? <>:{' '}<strong style={{ color: 'var(--text)' }}>{fmtBRLFull(p.core.revenueCash)}</strong> (Financeiro).</>
                 : <> (no Financeiro, que pede o Financeiro em Ver).</>}{' '}A diferença é a regra: o crédito
               interno vendido é venda e conta aqui, e o que a cliente paga com ele não conta de novo (a venda paga só com crédito não entra, e a
-              parte paga com crédito sai do valor da linha); o pacote, o pré-pago e o plano parcelados entram aqui
+              parte paga com crédito sai do valor da linha); o atendimento avulso, o pacote, o pré-pago e o plano parcelados entram aqui
               inteiros, no dia da primeira parcela paga, e no caixa só o que já foi recebido; a sessão de pacote, de plano e a unidade pré-paga não são venda de novo;
               o voucher e os pontos da fidelidade pagam parte da venda (contam aqui) e não entram no caixa; o desconto da venda fica fora dos dois.
             </span>
@@ -1268,7 +1268,6 @@ function TabEstoque(p: ReportsBiProps) {
   const totalStockValue = e.valorEmEstoque
   // Consumo ao custo do MOVIMENTO, a mesma conta do giro do dashboard.
   const consumoValue    = r.consumoTotal
-  const giro            = giroDoEstoque({ consumo: consumoValue, valorEmEstoque: totalStockValue })
   const criticos        = e.criticos
   const zerados         = e.zerados
   const topConsumed     = e.maisConsumidos.map(x => ({ name: x.nome, value: x.valor }))
@@ -1327,7 +1326,7 @@ function TabEstoque(p: ReportsBiProps) {
             rotuloDoSobre="O que o Consumo com perdas soma" sobre="Insumo consumido + perdas, ao custo do lote" />
         </>}
         {<>
-          <KpiCard label="Giro (%)" value={giro} format="pct" accent={giro == null ? undefined : giro >= 50 ? 'var(--success)' : 'var(--warning)'} />
+          {/* R58 (o Heitor, 29/11: "Faz tudo em reais"): o giro em porcentagem saiu; o giro é o Consumo no Período, em R$. */}
           {/* D22 da 31ª (princípio 3): conta PRODUTOS, como o "Produtos zerados" (D19 da 8ª) — a linha de cada
               unidade, na tabela abaixo, conta o produto NELA, e a soma das linhas não é este número. */}
           <KpiCard label="Produtos críticos" value={criticos} format="int" accent="var(--warning)"

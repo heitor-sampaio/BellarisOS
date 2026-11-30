@@ -108,13 +108,13 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 
 ### O bloqueio pontual
 
-**AG-19.** "Bloquear horário" fica no cabeçalho da agenda da unidade e da agenda da rede com uma unidade na tela; a "Minha agenda" (a vista pessoal) só mostra o bloqueio (SM2). Bloqueia-se uma pessoa que atende ou uma sala, com início e fim (ou "Dia inteiro") e motivo obrigatório. Vale o fim que a pessoa escolher: acima de um ano, a janela avisa ao lado do fim ("Acima do comum (mais de 1 ano). Confira: o valor vale como está.") e grava; só se recusa acima de 100 anos ("No máximo 36.500 dias (100 anos, o limite das datas).") — era "até um ano". O bloqueio aparece na grade e na Semana, e abre a janela "Horário bloqueado" com "Desfazer bloqueio". O feriado se faz com o bloqueio "Dia inteiro": não há cadastro de feriado à parte.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-05: "concordo"; acima de um ano avisa: o Heitor, 25/11, perguntado se um bloqueio mais longo (uma licença) recusa ou avisa, escolheu "Acima de 1 ano avisa"; o comum (um ano, o teto de antes) e o impossível (acima de 100 anos): decisão do Claude, 25/11; o feriado pelo bloqueio "Dia inteiro": decisão do Claude, 28/11 (42ª, Decisão A-3) — fechar a unidade um dia só é a sugestão nº 85
+**AG-19.** "Bloquear horário" fica no cabeçalho da agenda da unidade e da agenda da rede com uma unidade na tela; a "Minha agenda" (a vista pessoal) só mostra o bloqueio (SM2). Bloqueia-se uma pessoa que atende ou uma sala, com início e fim (ou "Dia inteiro") e motivo obrigatório. Vale o fim que a pessoa escolher: acima de um ano, a janela avisa ao lado do fim ("Acima do comum (mais de 1 ano). Confira: o valor vale como está.") e grava; só se recusa acima de 100 anos ("No máximo 36.500 dias (100 anos, o limite das datas).") — era "até um ano". O bloqueio aparece na grade e na Semana, e abre a janela "Horário bloqueado" com "Desfazer bloqueio". O feriado se faz com o bloqueio "Dia inteiro": não há cadastro de feriado à parte; o que já estava marcado no dia fica onde está, e o bloqueio avisa quantos atinge (AG-20).
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-05: "concordo"; acima de um ano avisa: o Heitor, 25/11, perguntado se um bloqueio mais longo (uma licença) recusa ou avisa, escolheu "Acima de 1 ano avisa"; o comum (um ano, o teto de antes) e o impossível (acima de 100 anos): decisão do Claude, 25/11; o feriado pelo bloqueio "Dia inteiro": decisão do Claude, 28/11 (42ª, Decisão A-3) — fechar a unidade um dia só é a sugestão nº 85; o feriado sobre o já marcado: decisão do Claude, 29/11 (50ª simulação, Time E), pela AG-20 e pelo princípio 6 (nada se move sozinho)
 - Onde: `docs/regras/atendimento.md:149-160`, `:231-233`, `:241-247`
 - Antes: AG-26, AG-34
 
 **AG-20.** O horário bloqueado não se marca: agendar, remarcar, arrastar, mudar de unidade, trocar ou repassar quem atende, o checkout do plano e o Copilot recusam o horário que cai num bloqueio de quem atende ou da sala, o do dia inteiro também ("Bruna está com o horário bloqueado das 12:00 às 13:00 (Almoço). Escolha outro horário."). As janelas de agendar e de remarcar dizem "Não vai ser agendado/remarcado: …" e desligam o "Confirmar", com o motivo ao lado ("Escolha outro horário: este está bloqueado."). A sala que o sistema escolhe sozinho não entra bloqueada: o agendamento vai sem sala. A sala bloqueada no horário não aparece na lista de salas (também no encaixe); se a sala foi escolhida antes e o horário muda para um bloqueio dela, a janela diz "Não vai ser agendado: …". O fora do horário de quem atende ou da unidade não é bloqueio e segue encaixe. Iniciar um atendimento dentro de um bloqueio avisa e segue; bloquear um período (também o dia inteiro) que já tem atendimento não mexe nele, e o aviso diz quantos continuam — contando só os que se sobrepõem ao período (começam antes do fim dele e terminam depois do começo, pela duração do agendamento).
-- Fonte: o Heitor, 26/11 (R07), no chat: "r07 se ta bloqueado não dá pra marcar" (era "o bloqueio só avisa", princípio 2); a sala escolhida sozinha que vai sem sala: decisão do Claude, 26/11; o que o aviso conta: decisão do Claude, 27/11 (D3 da 36ª); o bloqueio de dia inteiro sobre o já marcado: decisão do Claude, 27/11 (39ª simulação, Decisão C); a sala bloqueada fora da lista: decisão do Claude, 29/11 (48ª simulação, D12), por esta regra (não se oferece o que não se pode marcar)
+- Fonte: o Heitor, 26/11 (R07), no chat: "r07 se ta bloqueado não dá pra marcar" (era "o bloqueio só avisa", princípio 2); a sala escolhida sozinha que vai sem sala: decisão do Claude, 26/11; o que o aviso conta: decisão do Claude, 27/11 (D3 da 36ª); o bloqueio de dia inteiro sobre o já marcado: decisão do Claude, 27/11 (39ª simulação, Decisão C); a sala bloqueada fora da lista: decisão do Claude, 29/11 (48ª simulação, D12), por esta regra (não se oferece o que não se pode marcar); o feriado "Dia inteiro" sobre agendamentos que já existiam (ficam, e o aviso conta quantos): confirmado, decisão do Claude, 29/11 (50ª simulação, Time E), pelo princípio 6
 - Onde: `docs/regras/atendimento.md:169-175`, `:179-184`, `:248-253`
 - Antes: AG-29, AG-30, AG-32, AG-35
 
@@ -278,8 +278,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1010-1022`, `:1258-1261`
 - Antes: AG-143, AG-165, AG-184
 
-**AG-52.** No agendar do app, com mais de um profissional na unidade, há "Sem preferência": a data mostra os horários de todos juntos, e o servidor escolhe quem está livre, com menos atendimentos no dia (no empate, o primeiro pelo nome). A cliente só escolhe (e o "Sem preferência" só sorteia) entre quem realiza o procedimento; outra pessoa é recusada. Com um só profissional, o passo nem aparece. Confirmado, o app diz com quem ficou.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — D-16, 2026-10-30
+**AG-52.** No agendar do app, com mais de um profissional na unidade, há "Sem preferência": a data mostra os horários de todos juntos, e o servidor escolhe quem está livre, com menos atendimentos no dia (no empate, o primeiro pelo nome). A cliente só escolhe (e o "Sem preferência" só sorteia) entre quem realiza o procedimento; outra pessoa é recusada. Com um só profissional, o passo nem aparece. Confirmado, o app diz com quem ficou; antes de confirmar, não diz (dizer antes é só do remarcar, AG-54). A comissão é de quem o sistema escolheu.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — D-16, 2026-10-30; o dizer só depois de confirmar e a comissão de quem ficou: confirmado, decisão do Claude, 29/11 (50ª simulação, Time E, E12)
 - Onde: `docs/regras/atendimento.md:962-983`, `:1651-1654`
 - Antes: AG-164, AG-165, AG-166, PC-28
 
@@ -638,15 +638,15 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:781-783`, `:1690`, `:1930`, `:1939`, `docs/revisao.md:713`, `docs/revisao.md:1982`
 - Antes: PT-01, PT-04, AG-198
 
-**PT-02.** Dado clínico (evolução, anexos clínicos, a anotação clínica do plano, a ficha de saúde) só vai à tela de quem tem o Prontuário (Ver ou Gerenciar), venha da tela que vier. Na ficha da cliente, ele só vai à tela na aba Prontuário (a exceção é o texto da alergia, FI-06).
-- Fonte: decisão do Claude
+**PT-02.** Dado clínico (evolução, anexos clínicos, a anotação clínica do plano, a ficha de saúde) só vai à tela de quem tem o Prontuário (Ver ou Gerenciar), venha da tela que vier (o aviso da ficha respondida, FI-11, está em aberto: R60). Na ficha da cliente, ele só vai à tela na aba Prontuário (a exceção é o texto da alergia, FI-06). A anotação clínica do plano, quem tem o Prontuário a vê na aba Prontuário da ficha, sem precisar dos Tratamentos (que seguem do Atendimento).
+- Fonte: decisão do Claude; a anotação do plano na aba Prontuário: decisão do Claude, 29/11 (50ª simulação, Time C, A6), pelo CLAUDE.md §11 (o clínico é do Prontuário em Gerenciar, sem precisar atender; UM1–UM5, o Heitor, 23/11: "concordo")
 - Onde: `docs/regras/atendimento.md:1920`, `:1989`
-- Antes: PT-02, PT-08
+- Antes: PT-02, PT-08; antes de 29/11: quem tinha só o Prontuário, sem o Atendimento, não achava caminho até a anotação do plano (A6 da 50ª)
 
 **PT-03.** Saiu em 23/11 (SM1: sem o "só os meus").
 
-**PT-04.** Todo acesso a dado clínico fica registrado (a ficha com os anexos clínicos, a tela do atendimento, o plano com a anotação clínica ou a ficha de saúde, a liberação do prontuário no pacote LGPD, os mapas de injetáveis), só quando o dado vai à tela. A mesma pessoa relendo a mesma cliente no mesmo ponto em 30 minutos é um registro só — conta a pessoa, a cliente e o ponto, e não o que o ponto abriu (qual atendimento, qual plano) —, também quando a tela monta duas partes ao mesmo tempo (as duas leituras entram uma vez); falha no registro não trava o atendimento. O registro não se altera, sobrevive ao membro desativado e guarda a marca "via suporte".
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); o que conta nos 30 minutos e as leituras ao mesmo tempo: decisão do Claude, 25/11 (o Heitor revisa), pelo princípio 3 (D7 da 29ª simulação: o acesso saía em dobro)
+**PT-04.** Todo acesso a dado clínico fica registrado (a ficha com os anexos clínicos, a tela do atendimento, o plano com a anotação clínica ou a ficha de saúde, a liberação do prontuário no pacote LGPD, os mapas de injetáveis), só quando o dado vai à tela. A mesma pessoa relendo a mesma cliente no mesmo ponto em 30 minutos é um registro só — conta a pessoa, a cliente e o ponto, e não o que o ponto abriu (qual atendimento, qual plano) —, também quando a tela monta duas partes ao mesmo tempo (as duas leituras entram uma vez); dois pontos diferentes dentro dos 30 minutos são dois registros, no "Quem abriu" e na Auditoria; falha no registro não trava o atendimento. O registro não se altera, sobrevive ao membro desativado e guarda a marca "via suporte".
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); o que conta nos 30 minutos e as leituras ao mesmo tempo: decisão do Claude, 25/11 (o Heitor revisa), pelo princípio 3 (D7 da 29ª simulação: o acesso saía em dobro); dois pontos em 30 minutos, dois registros: decisão do Claude, 29/11 (50ª simulação, Time C), pela própria PT-04 (o que se junta é a mesma abertura no MESMO ponto)
 - Onde: `docs/regras/atendimento.md:1976`, `:1985`, `:1996`, `:2012`, `:2042-2044`; `prontuario_registrar_acesso` (migration `20261118500001`)
 - Antes: PT-07, PT-09, PT-11
 
@@ -756,7 +756,7 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1721`
 - Antes: FI-07
 
-**FI-06.** A alergia é "Tem alguma alergia?" Sim/Não; no "Sim", "Quais alergias?", obrigatória. O alerta sai do "Sim"; o "Não" não avisa; o texto livre avisa como está escrito — o sistema não interpreta texto (as anotações da ficha da cliente aparecem no atendimento como estão, sem virar alerta). A alergia aparece em destaque na ficha (em qualquer aba, registrando o acesso) e no atendimento, só a quem vê o prontuário, e a faixa acompanha as respostas digitadas.
+**FI-06.** A alergia é "Tem alguma alergia?" Sim/Não; no "Sim", "Quais alergias?", obrigatória. O alerta sai do "Sim"; o "Não" não avisa; o texto livre avisa como está escrito — o sistema não interpreta texto (as anotações da ficha da cliente aparecem no atendimento como estão, sem virar alerta). A alergia aparece em destaque na ficha (em qualquer aba, registrando o acesso), no atendimento e no aviso da ficha respondida (FI-11), e a faixa acompanha as respostas digitadas.
 - Fonte: o Heitor, 2026-11-02: "…alergia: opção de sim ou não; se sim, campo texto livre para detalhamento e alerta"
 - Onde: `docs/regras/atendimento.md:783-793`, `:1868`, `:1891`, `:1989`
 - Antes: FI-09, FI-28, AG-199, AG-200, PT-08
@@ -782,7 +782,7 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Antes: FI-15, FI-27
 
 **FI-11.** Quando a cliente responde (app ou link), o profissional do agendamento é avisado no sino e no celular; o aviso diz a alergia, se houver.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele). Em aberto (R60, 29/11): o D1 da 50ª (a alergia chegou pelo sino a quem atende sem o Prontuário) contraria a PT-02, também decisão do Claude, e um E2E exige a alergia no aviso; a pergunta foi ao Heitor
 - Onde: `docs/regras/atendimento.md:1751`
 - Antes: FI-16
 
@@ -993,8 +993,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:2889`, `:3032`, `:3044`, `:3960-3965`
 - Antes: ES-40, ES-41; antes de 26/11: os Relatórios contavam o zerado pelas embalagens, e o frasco aberto com 8 ml era "zerado"
 
-**ES-21.** Quem tem o Estoque em Ver vê o Valor e o Giro nos dois portais (quem não deve ver custo não recebe o módulo). O giro conta só os insumos dos atendimentos, sem a venda de produto, e a tela diz isso. O giro é o consumo do período dividido pelo valor em estoque de agora, em % (sem valor em estoque, "—", DI-06 dos Indicadores).
-- Fonte: princípio 1; a conta do giro: decisão do Claude, 29/11 (46ª simulação, Time A), pelo código (`giroDoEstoque`, `apps/web/lib/metrics/resultado.ts`)
+**ES-21.** Quem tem o Estoque em Ver vê o Valor e o Giro nos dois portais (quem não deve ver custo não recebe o módulo). O giro conta só os insumos dos atendimentos, sem a venda de produto, e a tela diz isso. O giro é o consumo do período em R$, em todo lugar (o cartão do Estoque, o dashboard da rede e o "Consumo no Período" dos Relatórios); não existe giro em %.
+- Fonte: princípio 1; o giro em reais: o Heitor, 2026-11-29 (R58): "o objetivo é saber quanto R$ foi gasto/consumigo/girado/movimentado, não é uma métrica de comparação. Faz tudo em reais." (era "em %", decisão do Claude na 46ª)
 - Onde: `docs/regras/atendimento.md:3013`, `:3239`
 - Antes: ES-43, ES-44
 

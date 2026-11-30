@@ -213,8 +213,8 @@ Este é o catálogo das regras de Vendas e financeiro que valem HOJE: o PDV e as
 
 ### Receber a parcela
 
-**CR-06.** A parcela se recebe no PDV. Escolhida a cliente na Nova venda, o PDV mostra o que ela tem em aberto nesta unidade: as parcelas do crediário com o vencimento (a vencida em destaque) e o valor a receber; "Receber esta parcela" pede a forma (sem Crediário nem A receber), a bandeira, a maquininha e as vezes do crédito. A comanda paga com parcelas em aberto mostra "Parcelas desta venda", uma por linha, com o "Receber" ao lado, para quem pode receber. O topo das Abertas diz "N vendas com parcelas a receber"; o link abre só essas vendas, em "Fechadas hoje", e a tela diz que está filtrada e oferece "Ver todas as fechadas hoje".
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "Blz pode ser assim"
+**CR-06.** A parcela se recebe no PDV. Escolhida a cliente na Nova venda, o PDV mostra o que ela tem em aberto nesta unidade: as parcelas do crediário com o vencimento (a vencida em destaque) e o valor a receber; "Receber esta parcela" pede a forma (sem Crediário nem A receber), a bandeira, a maquininha e as vezes do crédito. A comanda paga com parcelas em aberto mostra "Parcelas desta venda", uma por linha, com o "Receber" ao lado, para quem pode receber. O topo das Abertas diz "N vendas com parcelas a receber"; o link abre só essas vendas, em "Fechadas hoje", e a tela diz que está filtrada e oferece "Ver todas as fechadas hoje". O PDV de uma unidade não mostra as parcelas que a mesma cliente tem em outra unidade (o PDV da rede também é de uma unidade por vez); a rede as vê juntas no "A receber da cliente" do Financeiro.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "Blz pode ser assim"; as parcelas de outra unidade: decisão do Claude, 29/11 (50ª simulação, Time B), por "nesta unidade" desta regra — mostrá-las à parte é a sugestão nº 257
 - Onde: `docs/regras/vendas-financeiro.md:86-93`, `:108-109`, `:227-237`, `:419-420`, `:441-443`; `docs/revisao.md:611`, `:1992`
 - Antes: KA-40, KG-15, KA-41, KA-47
 
@@ -659,8 +659,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:2172`, `:2179`, `:2502`, `:3215-3216`
 - Antes: KE-27, KF-16, KE-28
 
-**MQ-02.** A parcela k vence na data da venda + k × N dias corridos; N é o prazo de recebimento da maquininha, 30 dias por padrão, e mudar o prazo só vale para as vendas seguintes. O prazo é o que a rede digita, de 1 dia para cima: acima de 120 dias a tela avisa ("Acima do comum (mais de 120 dias). Confira: o valor vale como está.") e o valor vale; só o que o registro não guarda é recusado. Cada parcela tem o seu valor e a sua taxa (a da maquininha para aquele número de vezes); os centavos que sobram da divisão, no valor e na taxa, vão na última parcela, e a soma fecha com a venda.
-- Fonte: o Heitor, 2026-11-03: "como a operadora paga de verdade e configurável o prazo"; o aviso no lugar do teto: princípio 2 (o Heitor, 2026-11-04: "no máximo, avisar"); o aviso começar no teto de antes (120 dias): decisão do Claude, 25/11
+**MQ-02.** A parcela k vence na data da venda + k × N dias corridos; N é o prazo de recebimento da maquininha, 30 dias por padrão, e mudar o prazo só vale para as vendas seguintes. O prazo é o que a rede digita, de 1 dia para cima: acima de 120 dias a tela avisa ("Acima do comum (mais de 120 dias). Confira: o valor vale como está.") e o valor vale; só o que o registro não guarda é recusado. Cada parcela tem o seu valor e a sua taxa (a da maquininha para aquele número de vezes); os centavos que sobram da divisão, no valor e na taxa, vão na última parcela, e a soma fecha com a venda. No "A receber da operadora", a parcela conta pelo líquido (o valor menos a taxa dela), com o bruto ao lado (MQ-05).
+- Fonte: o Heitor, 2026-11-03: "como a operadora paga de verdade e configurável o prazo"; o líquido da parcela no A receber da operadora: decisão do Claude, 29/11 (50ª simulação, Time D), pela MQ-05; o aviso no lugar do teto: princípio 2 (o Heitor, 2026-11-04: "no máximo, avisar"); o aviso começar no teto de antes (120 dias): decisão do Claude, 25/11
 - Onde: `docs/regras/vendas-financeiro.md:2186`, `:2191`, `:2265`, `:3341`; `apps/web/lib/financeiro/vezes-do-cartao.ts:43-60`
 - Antes: KE-30, KE-29
 
@@ -675,7 +675,7 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Antes: KE-32, KE-33
 
 **MQ-05.** As parcelas da operadora não aparecem para a cliente (nem na ficha, nem no app, nem no Fechamento): ela não deve nada. O Financeiro mostra os dois a receber, cada um com o seu nome, "A receber da cliente" e "A receber da operadora". A lista da operadora tem todo o em aberto, de qualquer vencimento, mais o que vence no período, agrupada pelo mês do depósito, e o cartão tem "Ver as parcelas". O "A receber da operadora" e o fluxo de caixa contam o líquido (o que a operadora deposita), com o bruto ao lado; no cartão da operadora, o número grande é o que ela ainda vai depositar, e o total do período fica embaixo.
-- Fonte: decisão do Claude; o líquido no número (é o que entra na conta) e o bruto embaixo, no fluxo e no cartão da operadora: confirmado, decisão do Claude, 26/11 (34ª, Decisão D), pelos princípios 3 e 5
+- Fonte: decisão do Claude; o líquido no número (é o que entra na conta) e o bruto embaixo, no fluxo e no cartão da operadora: confirmado, decisão do Claude, 26/11 (34ª, Decisão D), pelos princípios 3 e 5; de novo na 50ª simulação (Time D: líquido R$ 1.462,32, bruto R$ 1.520), decisão do Claude, 29/11, com a MQ-02 (cada parcela com a sua taxa)
 - Onde: `docs/regras/vendas-financeiro.md:2047`, `:2516`, `:2528`
 - Antes: KE-34, KE-35
 

@@ -42,6 +42,8 @@ test('sem agendamento, cliente atendida nem estoque, as taxas dizem "—"', asyn
     await p.goto('/admin/reports?period=month&tab=clientes')
     await expect(kpi(p, 'Taxa de Retenção')).toContainText('—')
     await p.goto('/admin/reports?period=month&tab=estoque')
-    await expect(kpi(p, 'Giro (%)')).toContainText('—')
+    // R58 (o Heitor, 2026-11-29: "Faz tudo em reais"): o "Giro (%)" saiu; o consumo é em R$.
+    await expect(p.getByText('Consumo no Período', { exact: true }).first()).toBeVisible()
+    await expect(p.getByText('Giro (%)', { exact: true })).toHaveCount(0)
   })
 })

@@ -108,7 +108,7 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:622-634`, `:756-757`
 - Antes: KC-01
 
-**DI-06.** Número ou taxa sem base para dividir mostra "—", não 0% nem zero: a taxa de conclusão (no total e por unidade), a retenção, o giro, o ticket (também o da rede sem nenhuma cliente que pagou), a conversão e a ocupação do dia sem capacidade (ninguém atende hoje).
+**DI-06.** Número ou taxa sem base para dividir mostra "—", não 0% nem zero: a taxa de conclusão (no total e por unidade), a retenção, o ticket (também o da rede sem nenhuma cliente que pagou), a conversão e a ocupação do dia sem capacidade (ninguém atende hoje).
 - Fonte: princípio 4
 - Onde: `docs/regras/indicadores.md:997-1001`, `:1421-1422`
 - Antes: KD-07, KE-28
@@ -516,8 +516,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:778-800`, `:822-833`, `:858-869`; `DEVLOG.md:1998`, `:2209`
 - Antes: KC-14
 
-**VE-03.** O valor de cada venda é o vendido menos o cancelado, o devolvido e o desconto comercial. O parcelado (o cartão em várias vezes, a entrada + parcelas e o crediário) é UMA venda e entra inteiro no dia da primeira parcela paga (ver a Q03). O plano vale a soma dos procedimentos dele, já com o desconto rateado. Pontos e voucher são forma de pagamento, não desconto.
-- Fonte: decisão do Claude
+**VE-03.** O valor de cada venda é o vendido menos o cancelado, o devolvido e o desconto comercial. O parcelado (o cartão em várias vezes, a entrada + parcelas e o crediário) é UMA venda e entra inteiro no dia da primeira parcela paga (ver a Q03). O plano vale a soma dos procedimentos dele, já com o desconto rateado. Pontos e voucher são forma de pagamento, não desconto. O pré-pago vendido no crediário (sem atendimento) é venda e entra inteiro, como o parcelado; sem atendimento nem "Quem vendeu", não nasce comissão (princípio 5).
+- Fonte: decisão do Claude; o pré-pago no crediário sem atendimento: confirmado, decisão do Claude, 29/11 (50ª simulação, Time D, D12), pela CR-06 de Vendas e financeiro e pelo princípio 5
 - Onde: `docs/regras/indicadores.md:790-793`, `:825-830`, `:868-869`
 - Antes: KC-15
 
@@ -643,10 +643,10 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1037-1050`
 - Antes: KD-14
 
-**DB-04.** O dashboard da rede pode mostrar uma unidade só ("ver esta unidade", pelo endereço da página): o título é a unidade, os números são os dela (o núcleo, as séries, os rankings, o hoje, o estoque), os quadros "por unidade" saem como na rede de uma unidade só, e "Ver a rede inteira" volta guardando o período. Só se recorta uma unidade ao alcance da pessoa; um valor desconhecido mostra a rede; com uma unidade só não há recorte. O nome da unidade no "Ranking de unidades" leva a esse recorte. O funil de oportunidades continua o da rede.
-- Fonte: decisão do Claude
+**DB-04.** O dashboard da rede pode mostrar uma unidade só ("ver esta unidade", pelo endereço da página): o título é a unidade, os números são os dela (o núcleo, as séries, os rankings, o hoje, o estoque), os quadros "por unidade" saem como na rede de uma unidade só, e "Ver a rede inteira" volta guardando o período. Só se recorta uma unidade ao alcance da pessoa; um valor desconhecido mostra a rede; com uma unidade só não há recorte. O nome da unidade no "Ranking de unidades" leva a esse recorte. O funil de oportunidades continua o da rede. O Financeiro e as Comissões da rede seguem o mesmo critério: com uma unidade filtrada (`?unidade=`), o título é o da unidade.
+- Fonte: decisão do Claude; o título do Financeiro e das Comissões com `?unidade=`: decisão do Claude, 29/11 (50ª simulação, Time B, A3), pelo princípio 3
 - Onde: `docs/regras/indicadores.md:947-955`
-- Antes: KD-15
+- Antes: KD-15; antes de 29/11: o Financeiro e as Comissões diziam "da Rede" no título com uma unidade filtrada (A3 da 50ª)
 
 **DB-05.** Os Relatórios também guardam a unidade escolhida no endereço da página (o seletor de unidade a grava), como o dashboard; e o endereço em português ("relatorios", no portal da rede e no da unidade) leva aos Relatórios, com o que veio no endereço. O `?unidade=` é o recorte do portal da rede; no portal da unidade ele não é endereço de nada e se ignora: a tela segue a unidade do portal, sem mostrar dado de fora.
 - Fonte: decisão do Claude; o `?unidade=` no portal da unidade: decisão do Claude, 27/11 (38ª, Decisão 12), pelo drill-down só da rede (CLAUDE.md §6) — avisar é a sugestão nº 56
@@ -689,8 +689,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 
 ## O filtro de Tags nos Relatórios (TF)
 
-**TF-01.** Os Relatórios têm o filtro "Tags" ao lado do período, com as tags da rede como opções; a rede sem tag nenhuma não vê o filtro. A escolha fica no endereço da página, trocar a tag volta à primeira página, e a tag escolhida que saiu da lista da rede continua marcada, para dar para desmarcar.
-- Fonte: o Heitor, 2026-11-13: "Então ela cria uma tag com o que ela quiser e depois, onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags."
+**TF-01.** Os Relatórios têm o filtro "Tags" ao lado do período, com as tags da rede como opções; a rede sem tag nenhuma não vê o filtro. A escolha fica no endereço da página, trocar a tag volta à primeira página, e a tag escolhida que saiu da lista da rede continua marcada, para dar para desmarcar — também a que saiu por ter sido renomeada ou juntada a outra (TG-11 de CRM): fica marcada e conta 0, sem sumir sozinha.
+- Fonte: o Heitor, 2026-11-13: "Então ela cria uma tag com o que ela quiser e depois, onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags."; a tag renomeada ou juntada: decisão do Claude, 29/11 (50ª simulação, Time A), pelo princípio 6
 - Onde: `docs/regras/indicadores.md:1454-1468`; `CLAUDE.md` §1
 - Antes: KE-34
 

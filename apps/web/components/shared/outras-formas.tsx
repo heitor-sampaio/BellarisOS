@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react'
 import { formatBRL, parseDinheiro, formatDinheiroCampo } from '@estetica-os/utils'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { CampoDaBandeira, CampoDaMaquininha } from '@/components/shared/campo-da-bandeira'
+import { AvisoDaTaxa } from '@/components/shared/aviso-da-taxa'
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { SaldoDoCredito } from '@/components/shared/saldo-do-credito'
 import { DicaDasVezes } from '@/components/shared/resumo-das-vezes'
@@ -127,9 +128,12 @@ function OutraForma({ parte, numero, metodos, clienteId, semMaquininha, rotulo, 
               </select>
               {/* A8 da 30ª (MQ-17): o limite e o valor de cada parcela, junto de todo campo de vezes. */}
               {valor !== undefined && <DicaDasVezes total={valor} vezes={parte.vezes} opcoes={opcoesDeVezes} />}
+              {/* D7 da 50ª (MQ-17): a taxa e o líquido desta forma, como na 1ª — o combinado do contrato não tem taxa (MQ-15). */}
+              {!semMaquininha && <AvisoDaTaxa vezes={parte.vezes} bandeira={parte.bandeira} maquininha={parte.maquininha} total={valor} />}
             </label>
           )}
-          <CampoDaBandeira metodo={parte.metodo} valor={parte.bandeira} aoMudar={v => aoMudar({ bandeira: v })} maquininha={parte.maquininha} total={valor} />
+          <CampoDaBandeira metodo={parte.metodo} valor={parte.bandeira} aoMudar={v => aoMudar({ bandeira: v })} maquininha={parte.maquininha} total={valor}
+            semTaxa={semMaquininha} />
         </div>
       )}
     </div>

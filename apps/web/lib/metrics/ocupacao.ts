@@ -107,3 +107,12 @@ export function descontosDaOcupacao(
   }
   return saida
 }
+
+/**
+ * O texto da ocupação (D5 da 50ª; DI-06, OC-04; princípio 4): sem capacidade
+ * (`ocupacaoEmPct` nulo — ninguém atende no período), "—"; nunca "0%", que diz
+ * que o dia foi vazio (a Minha agenda já dizia "—"). A agenda da unidade escreve por aqui.
+ */
+export function textoDaOcupacao(pct: number | null): string {
+  return pct === null ? '—' : `${pct}%`
+}

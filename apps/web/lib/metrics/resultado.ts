@@ -211,11 +211,6 @@ export function taxaDeRetencao(r: { clientsServed: number; returningClients: num
   return percent(r.returningClients, r.clientsServed)
 }
 
-/** Giro do estoque: o consumo de insumo do período ÷ o valor em estoque, em %. */
-export function giroDoEstoque(n: { consumo: number; valorEmEstoque: number }): number | null {
-  return percent(n.consumo, n.valorEmEstoque)
-}
-
 /**
  * O total da LISTA do financeiro (o que está filtrado na tela, J-48 de
  * 2026-10-30): o pago que entrou menos o pago que saiu, COM SINAL, sem os dois

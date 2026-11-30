@@ -283,6 +283,13 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   (`private.comissao_base_do_pagamento`, e o bloco do AVULSO de
   `comissao_conta_detalhe`). No modo "sobre o pago" (PAGAMENTO), o avulso
   vale na proporção do que os lançamentos vivos já cobrem do preço.
+  **O que está em aberto pesa na média com 0%** (D6 da 50ª; decisão do
+  Claude, 29/11, pelo princípio 4 e pela CT-04): na linha INTEGRAL, o crediário
+  e o a receber ainda sem forma entram no peso da taxa sem taxa nenhuma — a D13
+  (R$ 150, entrada de R$ 50 no Pix a 0,8% e R$ 100 a receber) tem previsto
+  sobre R$ 149,60 (− R$ 0,40), não R$ 148,80 (o Pix sobre os R$ 150). Vale no
+  avulso e nas vendas (`comissao_conta_detalhe`, migration `20261229300001`).
+  Pago tudo, a conta é a de sempre: muda só o previsto do que aguarda.
   **Taxas da maquininha** — desde a F67 (C75), POR MAQUININHA: a tabela
   `maquininhas` (débito e crédito de 1x ao limite da maquininha em `taxas` — até 1.200x, acima de 12 avisa, o Heitor, 25/11 —, sem teto desde a F16-3,
   e a comissão sobre o líquido nunca fica negativa; cada bandeira pode ter
@@ -759,10 +766,11 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
     marcada, o título diz isso ("· sem o filtro de tags",
     `[data-fechamentos-sem-tags]`, com a explicação na Dica; decisão do
     Claude, 25/11, princípio 3). Com tag marcada
-    o "Fechar e pagar" sai e a linha diz "limpe as tags para fechar e pagar"
-    — o fechamento paga TODAS as comissões da pessoa, e o botão ao lado de um
-    a pagar filtrado pagaria um valor que a tela não mostra (princípio 3;
-    decisão do Claude, catálogo de 24/11).
+    o "Fechar e pagar" fica desligado, com "Limpe as tags para fechar." ao
+    lado (A1 da 50ª, princípio 7: era uma frase que explicava o fechamento no
+    lugar do botão) — o fechamento paga TODAS as comissões da pessoa, e o botão
+    ao lado de um a pagar filtrado pagaria um valor que a tela não mostra
+    (princípio 3; decisão do Claude, catálogo de 24/11).
   - "Fechar e pagar" (`fecharComissoes`, `financial: MANAGE`; a vista pessoal
     não fecha) chama `comissao_fechar`, que numa transação reivindica o que
     está ABERTO e não fechado até o fim do período (ou até agora),

@@ -22,6 +22,9 @@ comanda (PDV-P1).
   comanda escolhida, com o "Receber" em blocos de forma de pagamento
   (`FormasDePagamento`). No topo, o que entrou hoje (`getFechamentoDoDia`) e
   quantas estão abertas.
+  Com uma tag no filtro, o vazio da lista diz a aba ("Nenhuma comanda aberta
+  com essas tags.", "… fechada hoje …", "… hoje …"; `vazioComTags`, A2 da 50ª —
+  decisão do Claude, 29/11, pela PV-02 e pelo princípio 7).
 - **A comanda é o CABEÇALHO da venda** (`public.comandas`: rede, unidade,
   cliente, número da rede, origem `ATENDIMENTO`/`PLANO`/`VENDA`). O dinheiro
   continua nas tabelas e funções de sempre. "Paga" NÃO se grava: é o
@@ -617,6 +620,10 @@ comanda (PDV-P1).
   podem passar do valor dela. O crediário e o a receber não se dividem
   (princípio 7: a entrada é uma forma só). O crédito interno vendido segue
   numa forma.
+  **Cada forma diz a taxa dela** (D7 da 50ª; MQ-17, decisão do Claude,
+  29/11): a 2ª forma no crédito em diante tem o aviso da taxa e do líquido
+  (`AvisoDaTaxa`, a quem tem o Financeiro em Ver), como a 1ª; o combinado do
+  contrato segue sem taxa (MQ-15), também no débito da outra forma.
   **Receber a parcela ou o a receber também** (A1 da 21ª): o "Receber" da
   parcela no PDV, da ficha e do financeiro tem o "+ Outra forma". A linha em
   aberto vira a primeira forma e as outras nascem como cópias pagas dela
@@ -2546,7 +2553,7 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   dos cartões de Relatórios → Vendas, "O Total vendido é a venda, no dia em
   que foi feita; o caixa do período é o dinheiro, no dia em que entrou: R$ X
   (Financeiro). A diferença é a regra…" — o crédito interno vendido, o
-  pacote e o plano inteiros, a sessão que não é venda de novo
+  atendimento avulso, o pacote e o plano parcelados inteiros (A4 da 50ª), a sessão que não é venda de novo
   (`[data-ponte-vendas-caixa]`; o caixa é o `revenueCash` do núcleo). Prova:
   ("A30").
 - **"Novo lançamento" é de quem lança** (D7 da 5ª simulação, 2026-11-01):

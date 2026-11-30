@@ -2,6 +2,7 @@ import { getTenantContext, assertRecurso, can, vistaPessoal } from '@/lib/auth'
 import { semAcesso } from '@/lib/sem-acesso'
 import { unidadesParaLer, nomeNaTela } from '@/lib/unidades/da-tela'
 import { ComissoesDaEquipe } from '@/app/_shared/comissoes-da-equipe'
+import { tituloDoFinanceiroDaRede } from '@/lib/financeiro/titulo-do-financeiro'
 
 /** Financeiro → Comissões, no portal da rede: todas as unidades, com filtro. */
 export default async function ComissoesDaRedePage({
@@ -44,7 +45,10 @@ export default async function ComissoesDaRedePage({
       voltarRotulo={minhas ? 'Dashboard' : 'Financeiro'}
       periodoPedido={sp.periodo}
       tagsPedidas={sp.tags}
-      abas={{ base: '/admin/financeiro', titulo: unidades.length > 1 ? 'Financeiro da Rede' : 'Financeiro' }}
+      // A3 da 50ª: com uma unidade filtrada, o título diz a unidade (como o Financeiro).
+      abas={{ base: '/admin/financeiro', titulo: tituloDoFinanceiroDaRede({
+        umaUnidade: unidades.length <= 1, unidade: unidades.length > 1 ? unidades.find(u => u.id === unidadeAtual)?.name ?? null : null,
+      }) }}
     />
   )
 }

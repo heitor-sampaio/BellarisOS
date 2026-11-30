@@ -53,6 +53,7 @@ import { ler } from '@/lib/db'
 import { fidelidadeDoPerfil } from '@/lib/fidelidade/leitura'
 import { registrarAcessoAoProntuario, acessosAoProntuario } from '@/lib/prontuario/acessos'
 import { anotacoesEVersoes } from '@/lib/prontuario/anotacoes-e-versoes'
+import { anotacoesDosPlanos } from '@/lib/prontuario/anotacoes-dos-planos'
 import { nomeDosProcedimentos } from '@/lib/plano-de-tratamento/nome'
 import { getEmAbertoDosPacotes } from '@/lib/metrics/pacote-em-aberto'
 import { getFinanceiroDoPlano } from '@/lib/metrics/plano'
@@ -316,6 +317,8 @@ export default async function ClientProfilePage({
   const documents = docsComuns.map(paraOItem)
   const anexosClinicos = docsClinicos.map(paraOItem)
   // PR2: as anotações e as versões de antes, só na aba que as mostra.
+  // A6 da 50ª (PT-02, §11): a anotação clínica dos planos, a quem tem o Prontuário — sem o Atendimento, os Tratamentos não abrem.
+  const anotacoesDosPlanosDaFicha = noProntuario ? await anotacoesDosPlanos(admin, ctx, id) : []
   const anotacoesEVersoesDaFicha = canViewRecords && aba === 'fichas'
     ? await anotacoesEVersoes(admin, ctx.tenantId!, recordForms.map(r => r.appointmentId))
     : undefined
@@ -574,6 +577,7 @@ export default async function ClientProfilePage({
       anexosClinicosFora={anexosClinicosFora}
       anexosClinicos={anexosClinicos}
       anotacoesEVersoes={anotacoesEVersoesDaFicha}
+      anotacoesDosPlanos={anotacoesDosPlanosDaFicha}
       podeAnotar={can(ctx, 'medical_records', 'MANAGE') && canViewRecords}
       podeVerProntuario={canViewRecords}
       planejamentosQueAbrem={planejamentosQueAbrem}

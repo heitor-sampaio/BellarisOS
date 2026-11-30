@@ -20,6 +20,7 @@ import { AnotacoesDoAtendimento, RegistroEditado } from './anotacoes-do-atendime
 import { CorrecaoDoRegistro } from './correcao-do-registro'
 import { FotosDoAtendimento, type FotoDoAtendimento } from './fotos-do-atendimento'
 import type { AnotacoesEVersoes } from '@/lib/prontuario/anotacoes-e-versoes'
+import type { AnotacaoDoPlano } from '@/lib/prontuario/anotacoes-dos-planos'
 import { ExportarLgpdDaFicha } from './exportar-lgpd-da-ficha'
 import { AnamneseGeralCartao } from './anamnese-geral'
 import { alergiasDaAnamnese, type AnamneseGeral, type FichaDePreAtendimento } from '@/lib/anamnese-geral'
@@ -330,6 +331,8 @@ export interface ClientProfileProps {
   internalCredits:       ProfileInternalCredit[]
   documents:             ClientDocumentItem[]
   recordForms?:          ProfileRecordEntry[]
+  /** A6 da 50ª: a anotação clínica dos planos, na aba Prontuário (a quem tem o Prontuário). */
+  anotacoesDosPlanos?:   AnotacaoDoPlano[]
   /** Quem vê o prontuário: a aba aparece mesmo sem atendimento registrado. */
   podeVerProntuario?:    boolean
   /** Os planejamentos de injetáveis retratados nas fichas que quem vê pode abrir (2026-10-29). */
@@ -1605,7 +1608,7 @@ function FinanceiroTab({
 export function ClientProfile({
   soProntuario = false, client, branchId, stats, upcomingAppointments, recentAppointments, allAppointments = [],
   fidelidade, activePackage, outrosPacotes = [],
-  transactions, internalCredits, documents, recordForms = [], lotesDosAtendimentos = {}, podeAbrirLote = false, anexosClinicosFora = 0, anexosClinicos = [], anotacoesEVersoes = { anotacoes: {}, versoes: {} }, podeAnotar = false, pedidoLgpd = null, podeVerProntuario = false, planejamentosQueAbrem = [], acessosAoProntuario = null, generalAnamnesis = null, podeEditarFichaDeSaude = false, fichaDeSaudeAtual = null, alergias = null, canGrantCredit, branches, currentBranchId, slug, canManageProcedures, podeAnexarClinico = false, podeAnexarComum = false, portalNoPlano = false, veFinanceiro = false, isNetworkWide, unidadeDoPlano, unidadesDoPlano = [], perguntaAUnidade = false, clientHistory, opportunities = [], veOportunidades = true,
+  transactions, internalCredits, documents, recordForms = [], lotesDosAtendimentos = {}, podeAbrirLote = false, anexosClinicosFora = 0, anexosClinicos = [], anotacoesEVersoes = { anotacoes: {}, versoes: {} }, anotacoesDosPlanos = [], podeAnotar = false, pedidoLgpd = null, podeVerProntuario = false, planejamentosQueAbrem = [], acessosAoProntuario = null, generalAnamnesis = null, podeEditarFichaDeSaude = false, fichaDeSaudeAtual = null, alergias = null, canGrantCredit, branches, currentBranchId, slug, canManageProcedures, podeAnexarClinico = false, podeAnexarComum = false, portalNoPlano = false, veFinanceiro = false, isNetworkWide, unidadeDoPlano, unidadesDoPlano = [], perguntaAUnidade = false, clientHistory, opportunities = [], veOportunidades = true,
   planProcedures = [], planProducts = [], podeReceber = false, podeMontarPlano = false, podeEditarInjetaveis = false, termos = null,
   prePagos = [], podeAgendar = false, abreOAtendimento = false, podeCancelarPacote = false, pacoteVencido = null, quemDesfaz = null, pagoComCredito = 0, podeRemarcar = false, podeEstornar = false, podeReceberParcela = false, podeEditarCadastro = false, quemCompletaOCadastro: quemCompleta = null, podeExportarProntuario = false, podeVerPlanos = false, podeIniciarAtendimento = false,
   aReceber = { itens: [], total: { n: 0, valor: 0 } }, comandaParaReceber = null, planosNaoRecebidos = [], podeReceberAtendimento = false,
@@ -2567,6 +2570,23 @@ export function ClientProfile({
               />
             ))}
             </>
+          )}
+          {/* A6 da 50ª (PT-02, CLAUDE.md §11): a anotação clínica dos planos mora no Prontuário —
+              quem o tem sem o Atendimento não abre os Tratamentos (decisão do Claude, 29/11). */}
+          {anotacoesDosPlanos.length > 0 && (
+            <section data-anotacoes-dos-planos aria-label="Observações dos planos" className="card" style={{ padding: 0, overflow: 'hidden' }}>
+              <h3 style={{ padding: '14px 20px', borderBottom: '1px solid var(--hairline)', fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Observações dos planos</h3>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {anotacoesDosPlanos.map((a, i) => (
+                  <li key={a.planoId} data-anotacao-do-plano={a.planoId} style={{ padding: '12px 20px', borderTop: i > 0 ? '1px solid var(--hairline)' : 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 700, color: 'var(--text-muted)' }}>
+                      {a.nome ? `${a.nome} · ` : 'Plano de '}{formatarNoFuso(a.criadoEm, 'dd/MM/yyyy', fuso)}
+                    </span>
+                    <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{a.texto}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {/* PR1b: o exame, o laudo, a receita e o termo — e a foto de
               atendimento que não está acima — moram aqui, não em Documentos. */}

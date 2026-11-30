@@ -585,6 +585,17 @@ export function vazioDasAbertas(unidade: string | null | undefined, outras: read
   return 'Nenhuma comanda aberta. Ela nasce quando um atendimento é iniciado e tem o que cobrar.'
 }
 
+/**
+ * A2 da 50ª simulação (PV-02; princípio 7): com uma tag, o vazio dizia
+ * "Nenhuma comanda com essas tags" na aba Abertas, e as pagas estavam em
+ * "Todas". O vazio diz a aba, como o vazio sem tag.
+ */
+export function vazioComTags(situacao: SituacaoDoPdv): string {
+  if (situacao === 'ABERTAS') return 'Nenhuma comanda aberta com essas tags.'
+  if (situacao === 'PAGAS') return 'Nenhuma comanda fechada hoje com essas tags.'
+  return 'Nenhuma comanda hoje com essas tags.'
+}
+
 export function abertasNasOutrasEmTexto(outras: readonly AbertasNaOutraUnidade[]): { id: string; texto: string }[] {
   return outras.filter(o => o.abertas > 0).map(o => ({
     id: o.id,

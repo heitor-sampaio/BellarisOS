@@ -208,7 +208,17 @@
     `conversaAoAlcance`; sem o CRM não pergunta): a mais recente segue a
     conversão de sempre (CONVERTED, o clique do anúncio, a API de
     Conversões), as outras ganham `client_id` e CONVERTED. "Não" cadastra sem
-    ligar. **O contato só da Importação** (sem oportunidade nem conversa)
+    ligar. **Sem a pergunta** (quem cadastra não tem o CRM, ou não alcança nada
+    da pessoa — o "Cadastrar «termo» como cliente" do Ctrl K leva ao mesmo
+    cadastro), vale a ligação automática (§9.2.1): o contato do telefone, ainda
+    sem ficha, passa a ser da ficha nova quando ela é a ÚNICA ficha ativa do
+    número, e as tags dos dois se juntam (D9 da 50ª; decisão do Claude, 29/11,
+    pela TG-10 e pela regra do Heitor de 18/11, "liga sozinha quando bater com
+    uma ficha só"). Só o telefone; duas fichas ativas no número, dois contatos
+    nele ou o contato de outra ficha, não liga; as oportunidades e as conversas
+    não mudam (`ligarContatoDoTelefoneAFicha`, `lib/contatos/ligacao-pelo-telefone.ts`).
+    Prova: `tests/cadastro-liga-o-contato-do-telefone.test.ts`,
+    `e2e/tags-da-pessoa.spec.ts` ("D9"). **O contato só da Importação** (sem oportunidade nem conversa)
     também pergunta, a quem vê o CRM (A25 da 15ª simulação): a pessoa já
     existe no CRM. "Sim" acerta o NOME do contato para o da ficha (vale para
     toda pessoa ligada assim). Resposta em `_pessoaDoCrm` (`mesma:`/`outra:<contato>`). Quem

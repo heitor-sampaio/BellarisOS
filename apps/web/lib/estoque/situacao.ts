@@ -1,5 +1,4 @@
 import { medidaNoPlural } from '@/lib/estoque/medidas'
-import { giroDoEstoque } from '@/lib/metrics/resultado'
 
 /**
  * Como o saldo de um produto numa unidade se MOSTRA e em que situação está —
@@ -169,16 +168,4 @@ export const DETALHE_DO_GIRO = 'insumos dos atendimentos, sem a venda de produto
  * custo); o Giro, a de `metrics_giro_estoque` (o consumo dos atendimentos).
  */
 export const DICA_DO_VALOR = 'Quanto vale o que está na prateleira: o saldo de cada produto ao custo do lote de onde ele veio (o custo da entrada). A parte que nenhum lote com custo cobre vale o último custo do produto. Não é o preço de venda.'
-export const DICA_DO_GIRO = 'O custo dos insumos usados nos atendimentos deste mês (ao custo de cada movimento) dividido pelo valor em estoque de agora, em %. Não entram a venda de produto (o custo dela está em “Insumos e produtos vendidos”, no Financeiro e nos Relatórios), a perda, o ajuste nem a transferência entre unidades.'
-
-/**
- * O número do cartão Giro (D6 da 49ª; ES-21, princípio 3): o % dos Relatórios →
- * Estoque — o consumo do período ÷ o valor em estoque de agora, pela MESMA
- * função (`giroDoEstoque`, lib/metrics). O cartão mostrava o consumo em R$ com
- * o nome "Giro", e os Relatórios, 19,6%. Sem valor em estoque, "—" (DI-06).
- * Decisão do Claude, 29/11: o consumo em R$ fica no detalhe do cartão.
- */
-export function giroNaTela(n: { consumo: number; valorEmEstoque: number }): string {
-  const giro = giroDoEstoque(n)
-  return giro == null ? '—' : `${giro.toFixed(1).replace('.', ',')}%`
-}
+export const DICA_DO_GIRO = 'O custo dos insumos usados nos atendimentos deste mês, ao custo de cada movimento. Não entram a venda de produto (o custo dela está em “Insumos e produtos vendidos”, no Financeiro e nos Relatórios), a perda, o ajuste nem a transferência entre unidades.'

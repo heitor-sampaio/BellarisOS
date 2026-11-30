@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { taxaDeConclusao, taxaDeRetencao, giroDoEstoque, conversaoDasOportunidades } from '@/lib/metrics/resultado'
+import { taxaDeConclusao, taxaDeRetencao, conversaoDasOportunidades } from '@/lib/metrics/resultado'
 
 /**
  * As quatro divisões que ainda eram feitas NA TELA de Relatórios vão para
@@ -28,14 +28,7 @@ describe('taxaDeRetencao (aba Clientes)', () => {
   })
 })
 
-describe('giroDoEstoque (aba Estoque)', () => {
-  it('o consumo do período ÷ o valor em estoque, em %', () => {
-    expect(giroDoEstoque({ consumo: 50, valorEmEstoque: 200 })).toBe(25)
-  })
-  it('sem estoque não há giro', () => {
-    expect(giroDoEstoque({ consumo: 10, valorEmEstoque: 0 })).toBeNull()
-  })
-})
+// O giro em % saiu dos Relatórios (R58, o Heitor, 2026-11-29: "Faz tudo em reais").
 
 describe('conversão por vendedor (aba Comercial)', () => {
   it('a mesma conta da oportunidade, sobre as dele', () => {

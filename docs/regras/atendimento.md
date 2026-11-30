@@ -4353,13 +4353,15 @@ indicada é a do consolidado do levantamento):
   número gravado não muda; as linhas "Corrigiu" de antes ficam na Auditoria.
   Migration `20261212200001`. Prova: `tests/estoque-saldo-e-lotes-batem.test.ts`,
   `e2e/lotes-baixa.spec.ts` ("o lote que entra cobre a falta").
-- **O Giro do Estoque é o % dos Relatórios** (D6 da 49ª; ES-21; princípio 3: o
-  cartão "Giro" mostrava o consumo em R$, e os Relatórios, o %): o valor do cartão é
-  `giroDoEstoque` (`lib/metrics/resultado.ts`, consumo ÷ valor em estoque de
-  agora), formatado por `giroNaTela` (`lib/estoque/situacao.ts`), nas duas
-  telas; o consumo em R$ fica no detalhe ("R$ … de insumos dos
-  atendimentos…"). Sem valor em estoque, "—". Decisão do Claude, 29/11. Prova:
-  `tests/estoque-giro-em-porcentagem.test.ts`.
+- **O Giro é em reais, em todo lugar** (R58; o Heitor, 2026-11-29: "o objetivo
+  é saber quanto R$ foi gasto/consumigo/girado/movimentado, não é uma métrica de
+  comparação. Faz tudo em reais."): o cartão "Giro" do Estoque (unidade e rede)
+  e o do dashboard da rede são o consumo dos insumos dos atendimentos em R$
+  (`metrics_giro_estoque`), e os Relatórios → Estoque mostram o mesmo número
+  como "Consumo no Período". Não existe giro em %: o "Giro (%)" dos Relatórios
+  saiu, com a função dele. A D6 da 49ª (o cartão do Estoque em %) foi desfeita.
+  Prova: `tests/estoque-giro-em-reais.test.ts`,
+  `e2e/estoque-lotes-da-9.spec.ts` ("o Giro do Estoque é o consumo em R$").
 - **O Ajuste mostra a conta em R$ antes de aplicar** (A2 da 49ª; ES-26;
   princípio 3: a sobra do Sérum entrou a R$ 41,00 sem a tela dizer): embaixo da
   variação, "a R$ 41,00/frasco = R$ 41,00" (`[data-custo-do-ajuste]`,
@@ -5111,6 +5113,19 @@ O resto do fluxo:
   AG-32, CLAUDE.md §14): sem a Agenda em Gerenciar (ou com a ficha arquivada),
   "Abrir para ver as sessões". Prova:
   `tests/cartao-do-tratamento-oferece-o-que-pode.test.ts`.
+
+## Correções de 29/11 no prontuário (50ª; decisões do Claude, 29/11)
+
+- **A anotação clínica do plano está na aba Prontuário** (A6 da 50ª; PT-02;
+  CLAUDE.md §11, "o clínico … é do Prontuário em Gerenciar, sem precisar
+  atender"): quem tem o Prontuário em Ver lê as "Observações de quem atende"
+  dos planos da cliente (os das unidades ao alcance) no bloco "Observações dos
+  planos" da aba Prontuário (`anotacoesDosPlanos`,
+  `lib/prontuario/anotacoes-dos-planos.ts`; `[data-anotacoes-dos-planos]`),
+  também na ficha só do prontuário. Os Tratamentos seguem do Atendimento; o
+  acesso é o da aba (`ficha`). Prova:
+  `tests/prontuario-anotacao-do-plano-sem-o-atendimento.test.ts`,
+  `e2e/clinico-so-com-prontuario.spec.ts` ("A6 da 50ª").
 
 ## O que nunca fazer aqui
 

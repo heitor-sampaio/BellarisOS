@@ -193,17 +193,17 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Antes: KB-13; antes de 26/11: "a tira das opções", e a Agenda, o quadro, o Financeiro e os Relatórios a tiravam também do filtro
 
 **TG-09.** A tag é da PESSOA, e ela pode ter várias: uma lista só por pessoa, marcada na ficha, no painel do inbox ou no card, que vale em todo filtro (Clientes, inbox, quadro, campanhas, automações, Copilot, Financeiro, Agenda, Relatórios). O contato e a ficha dele têm as mesmas tags; a pessoa sem ficha tem as do contato. A oportunidade não tem tag própria: o card mostra e edita as da pessoa. Marcar a tag no card é mexer na oportunidade: quem tem o CRM em Gerenciar marca, mesmo com Clientes só em Ver, e a tag vai para a pessoa (sem ficha, o contato).
-- Fonte: o Heitor, 2026-11-18: "a tag é da pessoa e pode ter mais de uma tag"; quem marca pelo card: decisão do Claude, 28/11 (45ª simulação, Time B, B11), pela OP-03 (editar a oportunidade é do CRM em Gerenciar) e pelo código (`gravarTagsDaOportunidade`, `apps/web/lib/tags/da-pessoa.ts:73`)
+- Fonte: o Heitor, 2026-11-18: "a tag é da pessoa e pode ter mais de uma tag"; quem marca pelo card: decisão do Claude, 28/11 (45ª simulação, Time B, B11), pela OP-03 (editar a oportunidade é do CRM em Gerenciar) e pelo código (`gravarTagsDaOportunidade`, `apps/web/lib/tags/da-pessoa.ts:73`); a tag marcada no card de um contato sem ficha é do contato e passa à ficha quando ele vira cliente, por qualquer caminho (TG-10): decisão do Claude, 29/11 (50ª simulação, Time A, A09), por esta regra
 - Onde: `docs/regras/crm-inbox.md:398-408`, `:1159`, `:1720`
 - Antes: KB-14, KB-15, KD-13, KE-53
 
-**TG-10.** Quando a ficha e o contato se encontram ("Cadastrar cliente" do card, "É a mesma pessoa", a conversa da ficha, a ligação automática), as tags dos dois se juntam, sem repetir. Um contato que já é de outra ficha nunca é religado.
-- Fonte: decisão do Claude
+**TG-10.** Quando a ficha e o contato se encontram ("Cadastrar cliente" do card, o "Cadastrar como cliente" da busca, "É a mesma pessoa", a conversa da ficha, a ligação automática), as tags dos dois se juntam, sem repetir: a tag do contato passa à ficha, e os dois são uma pessoa só. Um contato que já é de outra ficha nunca é religado.
+- Fonte: decisão do Claude; o "Cadastrar como cliente" da busca segue a mesma regra: decisão do Claude, 29/11 (50ª simulação, Time A, A09 e D9), pela TG-09 (a tag é da pessoa: o Heitor, 18/11)
 - Onde: `docs/regras/crm-inbox.md:414`
 - Antes: KB-16
 
-**TG-11.** Renomear uma tag troca o nome em todas as pessoas de uma vez; se o nome novo já existe, as duas viram uma (fica a que existia, sem repetir na pessoa). O fluxo de automação publicado que cita o nome antigo não é reescrito: a tela lista quais ajustar. O uso de cada tag, na aba Tags, conta pessoas (as fichas e os contatos sem ficha).
-- Fonte: decisão do Claude
+**TG-11.** Renomear uma tag troca o nome em todas as pessoas de uma vez; se o nome novo já existe, as duas viram uma (fica a que existia, sem repetir na pessoa). O fluxo de automação publicado que cita o nome antigo não é reescrito: a tela lista quais ajustar. O uso de cada tag, na aba Tags, conta pessoas (as fichas e os contatos sem ficha): o contato que virou cliente conta uma vez, pela ficha. O filtro que já estava no endereço com o nome velho fica marcado, conta 0 e espera a pessoa desmarcar; não some sozinho (TF-01 de Indicadores).
+- Fonte: decisão do Claude; o contato que virou cliente conta uma vez: decisão do Claude, 29/11 (50ª simulação, Time A, A09 e D9), pela TG-09 e pela TG-10; o filtro com o nome velho: decisão do Claude, 29/11 (50ª simulação, Time A), pela TF-01 e pelo princípio 6 (nada se move sozinho)
 - Onde: `docs/regras/crm-inbox.md:436-440`, `:1750`
 - Antes: KB-18, KB-19, KB-20, KE-57
 

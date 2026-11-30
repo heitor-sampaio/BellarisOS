@@ -185,3 +185,69 @@ test('o quadro mostra as tags da pessoa no card (a oportunidade não tem tag pr�
     await expect(p.locator('[data-lead-card]').filter({ hasText: nome }), 'o card mostra a tag da pessoa').toContainText(VIP)
   })
 })
+
+test('D9: a ficha cadastrada por quem NÃO tem o CRM (o "Cadastrar como cliente" do Ctrl K) se liga ao contato do telefone e leva a tag dele', async ({ browser }) => {
+  // A Calixta: o contato nasceu com a oportunidade e a tag no card; quem
+  // cadastra só tem Clientes e Agenda (sem a pergunta "É a mesma pessoa do
+  // contato X?", que é de quem tem o CRM). A ficha é a única ativa do número:
+  // a ligação automática liga o contato a ela, e o uso conta uma pessoa.
+  const telefone = fone(10)
+  const k = await db().from('contacts').insert({
+    tenant_id: rede.tenantId, name: `${PREFIXO} Calixta ${marca}`, phone: telefone, identifiers: [telefone], tags: [NOIVA],
+  }).select('id').single<{ id: string }>()
+  expect(k.error).toBeNull()
+  const l = await db().from('leads').insert({
+    tenant_id: rede.tenantId, name: `${PREFIXO} Calixta ${marca}`, phone: telefone, contato_id: k.data!.id, crm_stage_id: etapa,
+  }).select('id').single<{ id: string }>()
+  expect(l.error).toBeNull()
+
+  const balcao = await criarMembro(`tgpb${marca}`, {
+    tenant: rede.tenantId, rotulo: 'Balcão', permissoes: [{ modulo: 'clients', nivel: 'MANAGE' }, { modulo: 'agenda', nivel: 'MANAGE' }],
+  })
+  try {
+    const nacional = telefone.slice(2)
+    const ctx = await browser.newContext({ storageState: balcao.estado })
+    try {
+      const p = await ctx.newPage()
+      const r = await chamarAcaoComFormulario(p, 'actions/clients.ts', 'addClient', '/admin/clients/new', [undefined], {
+        _branchId: rede.branchId, _slug: 'admin', tags: '[]', email: '', document: '', document_type: 'CPF', birth_date: '', gender: '', notes: '',
+        name: `${PREFIXO} Calixta Peixoto ${marca}`, phone: `(${nacional.slice(0, 2)}) ${nacional.slice(2, 7)}-${nacional.slice(7)}`,
+      })
+      expect(r.texto, 'o cadastro não pergunta nem recusa').toMatch(/"success":true/)
+    } finally { await ctx.close() }
+
+    const nova = (await db().from('clients').select('id, tags').eq('tenant_id', rede.tenantId)
+      .eq('name', `${PREFIXO} Calixta Peixoto ${marca}`).single<{ id: string; tags: string[] }>()).data!
+    expect((await doContato(k.data!.id)).client_id, 'o contato é da ficha nova').toBe(nova.id)
+    expect(await daFicha(nova.id), 'a ficha nasce com a tag do contato').toEqual([NOIVA])
+    const { data: lead } = await db().from('leads').select('client_id').eq('id', l.data!.id).single<{ client_id: string | null }>()
+    expect(lead!.client_id, 'a oportunidade não muda (converter é de quem tem o CRM)').toBeNull()
+  } finally { await balcao.limpar() }
+})
+
+test('D9: com DUAS fichas ativas no número (a nova e a de outra pessoa), o cadastro sem o CRM não liga o contato', async ({ browser }) => {
+  const telefone = fone(11)
+  const k = await db().from('contacts').insert({
+    tenant_id: rede.tenantId, name: `${PREFIXO} Mãe ${marca}`, phone: telefone, identifiers: [telefone], tags: [VIP],
+  }).select('id').single<{ id: string }>()
+  expect(k.error).toBeNull()
+  const nacional = telefone.slice(2)
+  const formatado = `(${nacional.slice(0, 2)}) ${nacional.slice(2, 7)}-${nacional.slice(7)}`
+  const filha = await ficha('Filha do número', formatado)
+
+  const balcao = await criarMembro(`tgpc${marca}`, {
+    tenant: rede.tenantId, rotulo: 'Balcão', permissoes: [{ modulo: 'clients', nivel: 'MANAGE' }, { modulo: 'agenda', nivel: 'MANAGE' }],
+  })
+  try {
+    const ctx = await browser.newContext({ storageState: balcao.estado })
+    try {
+      const p = await ctx.newPage()
+      const r = await chamarAcaoComFormulario(p, 'actions/clients.ts', 'addClient', '/admin/clients/new', [undefined], {
+        _branchId: rede.branchId, _slug: 'admin', tags: '[]', email: '', document: '', document_type: 'CPF', birth_date: '', gender: '', notes: '',
+        name: `${PREFIXO} Mãe do número ${marca}`, phone: formatado, _jaExiste: `cadastrar:${filha}`,
+      })
+      expect(r.texto, '"Cadastrar mesmo assim"').toMatch(/"success":true/)
+    } finally { await ctx.close() }
+    expect(await doContato(k.data!.id), 'o contato segue sem ficha, com a tag dele').toEqual({ client_id: null, tags: [VIP] })
+  } finally { await balcao.limpar() }
+})

@@ -49,6 +49,7 @@ import { FiltroDeTags } from '@/components/shared/filtro-de-tags'
 import { tagsParaAUrl } from '@/lib/tags/filtro-na-url'
 import type { ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
 import { textoDaTaxaDoLancamento } from '@/lib/financeiro/taxa-do-lancamento'
+import { tituloDoFinanceiroDaRede } from '@/lib/financeiro/titulo-do-financeiro'
 
 // --- Types -------------------------------------------------------------------
 
@@ -802,7 +803,8 @@ export function AdminFinancialView({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ fontSize: 'var(--text-title)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text)' }}>
-            {umaUnidade ? 'Financeiro' : 'Financeiro da Rede'}
+            {/* A3 da 50ª: com uma unidade filtrada, o título diz a unidade (como o dashboard, DB-04). */}
+            {tituloDoFinanceiroDaRede({ umaUnidade, unidade: statDaUnidade?.name ?? null })}
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-base-sz)', marginTop: 3 }}>
             {/* A14 da 37ª (UU-01): com uma unidade, sem o "1 unidade" (como o dashboard). */}

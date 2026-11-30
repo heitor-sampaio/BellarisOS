@@ -246,6 +246,25 @@ test.describe.serial('dado clínico só com prontuário', () => {
     })
   })
 
+  test('A6 da 50ª: a anotação do plano na aba Prontuário, a quem tem o Prontuário sem o Atendimento (PT-02, CLAUDE.md §11)', async ({ browser }) => {
+    // Os Tratamentos pedem o Atendimento (getPlanosDoCliente); a anotação
+    // clínica do plano é do Prontuário, e mora na aba Prontuário da ficha.
+    const clinico = await criarMembro(`clsopl${marca}`, {
+      tenant: f!.outra.tenantId, rotulo: 'Clinico so prontuario plano',
+      permissoes: [{ modulo: 'clients', nivel: 'VIEW' }, { modulo: 'medical_records', nivel: 'MANAGE' }],
+    })
+    criado.membros.push(clinico)
+    await comSessao(browser, clinico.estado, async p => {
+      await conteudo(p, `/admin/clients/${f!.clienteId}?aba=fichas`)
+      await expect(p.locator('[data-anotacoes-dos-planos]')).toContainText(NOTA)
+    })
+    await comSessao(browser, f!.recepcao.estado, async p => {
+      const html = await conteudo(p, `/admin/clients/${f!.clienteId}?aba=fichas`)
+      expect(html).toContain('Paciente Clinico')
+      expect(html, 'sem o Prontuário, nada da anotação').not.toContain(NOTA)
+    })
+  })
+
   test('o Prontuário sem o Clientes acha a cliente pela busca e abre a ficha só no Prontuário, sem o cadastro (CLAUDE.md §11, 23/11)', async ({ browser }) => {
     // "O clínico (ficha de saúde, evolução, fotos) é do Prontuário em Gerenciar,
     // sem precisar atender": as fichas exigiam o Clientes em Ver, e quem só

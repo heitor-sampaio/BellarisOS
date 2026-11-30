@@ -231,9 +231,14 @@ export function FinanceiroComissoes(p: PropsDaTela) {
                   </div>
                 </div>
                 {p.podeFechar && r.aPagar > 0 && comTag && (
-                  <p data-fechar-sem-tag style={{ padding: '0 16px 14px', fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-                    O fechamento paga todas as comissões da pessoa: limpe as tags para fechar e pagar.
-                  </p>
+                  // A1 da 50ª (princípio 7): o botão fica no lugar, desligado, com o porquê em poucas palavras —
+                  // o fechamento paga TODAS as comissões da pessoa, e a tag recorta o a pagar (princípio 3).
+                  <div data-fechar-sem-tag style={{ padding: '0 16px 14px', display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>Limpe as tags para fechar.</span>
+                    <button type="button" className="btn-primary" disabled>
+                      Fechar e pagar
+                    </button>
+                  </div>
                 )}
                 {p.podeFechar && r.aPagar > 0 && !comTag && (
                   <Fechar profissional={r} periodo={p.periodoAtual} rotuloDoPeriodo={p.periodos.find(x => x.chave === p.periodoAtual)?.rotulo ?? ''} emCurso={!!p.periodoEmCurso}

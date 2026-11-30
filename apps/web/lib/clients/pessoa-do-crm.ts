@@ -5,7 +5,7 @@ import { gravar, ler } from '@/lib/db'
 import { can } from '@/lib/auth'
 import { leadAoAlcance } from '@/lib/crm/alcance'
 import { conversaAoAlcance } from '@/lib/inbox/alcance'
-import { formasParaAcharAPessoa } from '@/lib/importacao/normalizar'
+import { formasDoTelefone } from '@/lib/contatos/ligacao-pelo-telefone'
 import { registrarEventoLead } from '@/lib/lead-events'
 import { ligarContatoAoCliente } from '@/lib/clients/cliente-rapido'
 
@@ -35,12 +35,6 @@ export type PessoaDoCrm = {
   soContato: boolean
   /** A oportunidade escolhida está perdida (a tela diz isso). */
   perdida: boolean
-}
-
-/** O telefone do cadastro (dígitos de `telefoneDoCadastro`) no formato do WhatsApp, com as variantes do nono dígito. */
-function formasDoTelefone(digitos: string): string[] {
-  const whatsapp = digitos.length === 10 || digitos.length === 11 ? `55${digitos}` : digitos
-  return formasParaAcharAPessoa(whatsapp)
 }
 
 export async function pessoaDoCrmDoTelefone(admin: Admin, ctx: TenantContext, digitos: string): Promise<PessoaDoCrm | null> {

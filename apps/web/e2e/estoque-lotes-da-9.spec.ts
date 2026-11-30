@@ -130,19 +130,20 @@ test('A13: o giro do Estoque diz que conta só os insumos dos atendimentos', asy
 })
 
 /**
- * D6 da 49ª simulação (2026-11-29; ES-21, princípio 3): o cartão "Giro" do Estoque
- * mostrava o consumo em R$, e os Relatórios → Estoque, o % (consumo ÷ valor em
- * estoque de agora). O cartão mostra o mesmo % (giroDoEstoque), nas duas telas, e o
- * consumo em R$ fica no detalhe.
+ * R58 (o Heitor, 2026-11-29: "o objetivo é saber quanto R$ foi
+ * gasto/consumigo/girado/movimentado, não é uma métrica de comparação. Faz tudo
+ * em reais."): o cartão "Giro" do Estoque é o consumo em R$, nas duas telas (a D6
+ * da 49ª o tinha passado ao %).
  */
-test('o Giro do Estoque é o % dos Relatórios, com o consumo em R$ no detalhe', async ({ browser }) => {
+test('o Giro do Estoque é o consumo em R$, nas duas telas', async ({ browser }) => {
   const { data: unidade } = await db().from('branches').select('slug').eq('id', rede!.branchId).single()
   await como(browser, gerente!, async p => {
     for (const tela of ['/admin/estoque', `/${unidade!.slug}/estoque`]) {
       await p.goto(tela)
       const giro = p.locator('[data-kpi="giro"]')
-      await expect(giro, tela).toContainText(/\d+,\d%|—/, { timeout: 20_000 })
-      await expect(giro, tela).toContainText(/R\$\s[\d.,]+ de insumos dos atendimentos/)
+      await expect(giro, tela).toContainText(/R\$\s[\d.,]+/, { timeout: 20_000 })
+      await expect(giro, tela).not.toContainText('%')
+      await expect(giro, tela).toContainText('insumos dos atendimentos')
     }
   })
 })

@@ -294,14 +294,14 @@
     dividia por conta própria até a frente F (`tests/metrics-medias-das-tabelas`
     trava). **As taxas dos Relatórios também** (decisão do Heitor, 2026-10-29):
     a taxa de conclusão da agenda (no total e por unidade, `taxaDeConclusao`),
-    a retenção (`taxaDeRetencao`), o giro do estoque (`giroDoEstoque`), a
+    a retenção (`taxaDeRetencao`), a
     conversão por vendedor das Oportunidades (`conversaoDasOportunidades`, em
     `getPainelComercial`) e a variação contra o período anterior dos cartões
     (`variacaoPercentual`) moram em `lib/metrics/resultado.ts`; a tela só
     formata. Os números não mudaram (`tests/metrics-divisoes-dos-relatorios`
-    trava). O cartão "Giro" do Estoque (unidade e rede) é o mesmo
-    `giroDoEstoque`, em % (`giroNaTela`, `lib/estoque/situacao.ts`; D6 da 49ª,
-    decisão do Claude, 29/11; `atendimento.md` §9.5).
+    trava). O giro do estoque NÃO é taxa: é o consumo em R$ em todo lugar
+    (R58, o Heitor, 2026-11-29: "Faz tudo em reais"; `atendimento.md` §9.5) —
+    o "Giro (%)" dos Relatórios saiu, com o `giroDoEstoque`.
   - **Lucro e margem também moram em lib/metrics** (`resultadoDoPeriodo`,
     `variacaoDaMargemPp` em `lib/metrics/resultado.ts`): **lucro = receita paga
     − (despesa paga − compra de estoque paga) − insumo consumido** (o Heitor,
@@ -797,9 +797,13 @@ batendo — ou mudar junto, com o porquê.
 resolve a A44): a cliente é da rede, e nenhuma unidade "tem" clientes novas.
 `new_clients` de `metrics_core`, `metrics_by_branch` e
 `metrics_new_clients_series` é NULO fora do recorte da rede inteira (nulo ou
-todas as unidades ativas, `public.recorte_e_a_clinica`; na rede de UMA
+todas as unidades CONTADAS, `public.recorte_e_a_clinica`; na rede de UMA
 unidade, a unidade é a rede e o número existe) — migration
-`20261123600001`. A tela esconde o que é nulo (`newClients: number | null`
+`20261123600001`. As contadas são as ativas e as desativadas que a tela ainda
+lê (UN-13: o que ficou ou movimento no período, a régua de `unidadesParaLer`;
+`public.unidade_desativada_e_lida`, com o período do núcleo — D3 da 50ª,
+decisão do Claude, 29/11, migration `20261229200001`): com a Tiradentes
+desativada e com dado, o recorte da São João mostrava os Novos clientes. A tela esconde o que é nulo (`newClients: number | null`
 em `lib/metrics/queries.ts`): o cartão "Novos clientes", a etapa "Novos
 clientes" dos quadros de clientes, a coluna "Novos" do ranking de unidades e
 o gráfico "Novos clientes ao longo do tempo" dos Relatórios. O quadro da
@@ -1158,7 +1162,7 @@ link (princípio 7). Prova: `tests/aba-comercial-funil.test.ts`,
 
 **Taxa sem denominador é "—", não 0%** (ind-10, revisão de 2026-11-02:
 "0% diz que foi ruim; '—' diz que não houve"): a taxa de conclusão (no
-total e por unidade), a retenção e o giro dos Relatórios mostram "—" quando
+total e por unidade) e a retenção dos Relatórios mostram "—" quando
 a função de `lib/metrics` devolve nulo, como o ticket e a conversão. Prova:
 `e2e/relatorios-taxa-sem-denominador.spec.ts`.
 
@@ -1836,6 +1840,24 @@ Prova: `tests/relatorios-filtro-de-tags.test.ts`,
   clientes que pagaram"), como nas outras telas. Teste:
   `tests/financeiro-ticket-medio-com-a-dica.test.ts`; E2E:
   `e2e/dicas-relatorios-dashboard.spec.ts` ("o Financeiro da unidade").
+- **Nenhum núcleo leva à tela o dinheiro que a pessoa não vê** (D2 da 50ª;
+  FV-02): sem o Financeiro, os Relatórios mandavam no núcleo do "Status dos
+  agendamentos" (`agendaDoPeriodo`) o caixa, as despesas e as comissões. Todo
+  núcleo da seção passa por `semODinheiroQueNaoVe` (`lib/metrics/visao-geral.ts`).
+  Teste: `tests/relatorios-o-dinheiro-nem-sai-do-servidor.test.ts`.
+- **A ocupação sem capacidade é "—" também no topo da agenda** (D5 da 50ª;
+  DI-06, princípio 4): a agenda da unidade trocava o nulo de `ocupacaoEmPct`
+  por 0 e dizia "0% de ocupação" num dia sem ninguém atendendo
+  (`textoDaOcupacao`, `lib/metrics/ocupacao.ts`). Teste:
+  `tests/agenda-ocupacao-sem-capacidade.test.ts`.
+- **O título do Financeiro da rede diz a unidade filtrada** (A3 da 50ª;
+  princípio 3, pela DB-04): "Financeiro — <unidade>" no Financeiro e nas
+  Comissões da rede com uma unidade escolhida (`tituloDoFinanceiroDaRede`,
+  `lib/financeiro/titulo-do-financeiro.ts`). Teste:
+  `tests/financeiro-da-rede-titulo-com-a-unidade.test.ts`.
+- **A dica do Total vendido cita o atendimento avulso parcelado** (A4 da 50ª;
+  VE-03): ele também entra inteiro no dia da primeira parcela paga. Teste:
+  `tests/vendas-a-ponte-cita-o-avulso-parcelado.test.ts`.
 
 ## O que nunca fazer aqui
 

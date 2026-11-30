@@ -308,8 +308,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:614-620`
 - Antes: KB-30
 
-**CT-04.** O pagamento feito em várias formas é UM pagamento: a base soma os descontos e os pontos de todas as formas, e a taxa é a média das taxas de cada forma, pesada pelo valor de cada uma.
-- Fonte: decisão do Claude
+**CT-04.** O pagamento feito em várias formas é UM pagamento: a base soma os descontos e os pontos de todas as formas, e a taxa é a média das taxas de cada forma, pesada pelo valor de cada uma — a taxa de cada parte desconta da parte dela, e a base é a soma das partes (Pix + cartão: o Pix desconta a do Pix, o cartão a do cartão). A forma sem taxa não desconta nada.
+- Fonte: decisão do Claude; a taxa de cada parte na parte dela: confirmado, decisão do Claude, 29/11 (50ª simulação, Time D, D05 e D10)
 - Onde: `docs/regras/comissoes.md:215-221`
 - Antes: KA-25
 
@@ -330,8 +330,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:12-17`, `:26-31`, `:56-59`
 - Antes: KA-01, KA-07
 
-**CN-02.** Só espera o que a cliente ainda deve à rede. No crediário (entrada mais parcelas), a comissão sai quando entra a última parcela. O atendimento avulso concluído sem pagamento espera o pagamento. O avulso pago em duas formas fica pago com as duas. Não há receber parte de uma parcela: o "pago em parte" (CR-08 de Vendas e financeiro) vem de um estorno, e a comissão segue esperando até a parcela ficar paga inteira. A comissão que espera ainda não foi lançada: fica fora do lucro até sair (LU-05 de Indicadores).
-- Fonte: o Heitor, 2026-11-01: "f2 ok, concordamos"; a parcela paga em parte: decisão do Claude, 27/11 (36ª, Decisão C), pela própria CN-02 e pela CN-03; a que espera fora do lucro: decisão do Claude, 29/11 (48ª simulação, B06), pela LU-05
+**CN-02.** Só espera o que a cliente ainda deve à rede. No crediário (entrada mais parcelas), a comissão sai quando entra a última parcela. O atendimento avulso concluído sem pagamento espera o pagamento. O avulso pago em duas formas fica pago com as duas. Não há receber parte de uma parcela: o "pago em parte" (CR-08 de Vendas e financeiro) vem de um estorno, e a comissão segue esperando até a parcela ficar paga inteira. A comissão que espera ainda não foi lançada: fica fora do lucro até sair (LU-05 de Indicadores). O previsto da que espera desconta só a taxa do que já entrou (a entrada no Pix desconta o Pix dela, não o Pix sobre o valor inteiro); a parte a receber, ainda sem forma, fica sem taxa até o recebimento, e a comissão se refaz quando a forma chegar.
+- Fonte: o Heitor, 2026-11-01: "f2 ok, concordamos"; a parcela paga em parte: decisão do Claude, 27/11 (36ª, Decisão C), pela própria CN-02 e pela CN-03; a que espera fora do lucro: decisão do Claude, 29/11 (48ª simulação, B06), pela LU-05; o previsto com parte a receber: decisão do Claude, 29/11 (50ª simulação, Time D, D6), pelo princípio 4 (não chutar número)
 - Onde: `docs/regras/comissoes.md:18-22`, `:31-34`
 - Antes: KA-02
 

@@ -287,8 +287,12 @@ test.describe.serial('documentos: pagamento no contrato do procedimento', () => 
       await form.getByRole('radio', { name: 'Pix', exact: true }).click()
       await form.getByRole('button', { name: 'Salvar pagamento' }).click()
       // A janela relê os documentos: o contrato montado espera a assinatura.
-      await expect(lista).toContainText('Falta assinar')
-      await expect(lista.locator('[data-colher-assinatura]')).toBeVisible()
+      // R59 (o Heitor, 2026-11-29: "Pode corrigir, conferindo o mesmo"): a espera é no item DO
+      // CONTRATO — o termo de outro caso já dizia "Falta assinar", e o teste seguia com a tela
+      // ainda em "Salvando…", lendo o banco antes de o pagamento gravar.
+      const doContrato = lista.locator('li', { has: page.locator(`a[href*="/documentos/${c5!.id}/assinar"]`) })
+      await expect(doContrato).toContainText('Falta assinar')
+      await expect(doContrato.locator('[data-colher-assinatura]')).toBeVisible()
     })
     const { data: d } = await db().from('issued_documents').select('status, payment_snapshot').eq('id', c5!.id).single<{ status: string; payment_snapshot: unknown }>()
     expect(d!.status).toBe('PENDENTE')

@@ -1,5 +1,6 @@
 import type { AppModule, PermissionLevel } from '@estetica-os/types'
 import { hasLevel } from '@/lib/permissions'
+import type { MetricsCore } from './queries'
 
 /**
  * Os cartões da Visão geral dos Relatórios, e quais pedem o Financeiro.
@@ -47,4 +48,19 @@ export function veOCaixaNosRelatorios(niveis: Niveis): boolean {
 export function cartoesDaVisaoGeral(niveis: Niveis): CartaoDaVisaoGeral[] {
   const caixa = veOCaixaNosRelatorios(niveis)
   return CARTOES_DA_VISAO_GERAL.filter(c => caixa || !CARTOES_DO_CAIXA.includes(c))
+}
+
+/**
+ * O núcleo sem o dinheiro que a pessoa não vê (D2 da 50ª; FV-02): sem o
+ * Financeiro, o caixa, o a receber e as despesas; sem ver as comissões de
+ * todos, as comissões. A agenda, as clientes e o resto ficam. É por aqui que
+ * passa TODO núcleo que a seção dos Relatórios manda à tela — o valor que a
+ * tela esconde nem sai do servidor. Devolve uma cópia.
+ */
+export function semODinheiroQueNaoVe(nucleo: MetricsCore, o: { veCaixa: boolean; verComissoes: boolean }): MetricsCore {
+  return {
+    ...nucleo,
+    ...(o.veCaixa ? {} : { revenueCash: 0, revenuePending: 0, expensesCash: 0 }),
+    ...(o.verComissoes ? {} : { commissionsOpen: 0, commissionsPaid: 0 }),
+  }
 }

@@ -33,7 +33,7 @@ import {
 } from '@/lib/metrics/vendas'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
 import { tagsDaAba, tagsDaUrl } from '@/lib/metrics/tags-do-relatorio'
-import { cartoesDaVisaoGeral, veOCaixaNosRelatorios } from '@/lib/metrics/visao-geral'
+import { cartoesDaVisaoGeral, veOCaixaNosRelatorios, semODinheiroQueNaoVe } from '@/lib/metrics/visao-geral'
 import { quemCadastraATaxa } from '@/lib/financeiro/quem-cadastra-a-taxa-no-servidor'
 
 
@@ -271,15 +271,17 @@ export async function ReportsBiSection({
   // relatórios, e mostrava a comissão da equipe inteira a quem não vê o
   // Financeiro. O dado nem sai do servidor.
   const verComissoes = can(ctxDoCargo, 'financial', 'VIEW')
-  if (!verComissoes) {
-    relatorio.comissoesPorProfissional = []
-    for (const nucleo of [core, corePrev]) { nucleo.commissionsOpen = 0; nucleo.commissionsPaid = 0 }
-  }
+  if (!verComissoes) relatorio.comissoesPorProfissional = []
 
   // Sem o Financeiro, a entrada e a saída não chegam ao navegador: nem os
-  // cartões da Visão geral, nem a ponte do caixa na aba Vendas.
+  // cartões da Visão geral, nem a ponte do caixa na aba Vendas. TODO núcleo que
+  // vai à tela passa por `semODinheiroQueNaoVe` — também o do "Status dos
+  // agendamentos" (D2 da 50ª: ele levava o caixa, as despesas e as comissões).
+  const doCargo = { veCaixa, verComissoes }
+  const coreDaTela = semODinheiroQueNaoVe(core, doCargo)
+  const corePrevDaTela = semODinheiroQueNaoVe(corePrev, doCargo)
+  const agendaDoPeriodoDaTela = agendaDoPeriodo ? semODinheiroQueNaoVe(agendaDoPeriodo, doCargo) : null
   if (!veCaixa) {
-    for (const nucleo of [core, corePrev]) { nucleo.revenueCash = 0; nucleo.revenuePending = 0; nucleo.expensesCash = 0 }
     relatorio.receitaPorUnidade = []
     relatorio.receitaPorForma = []
     relatorio.receitaPorCategoria = []
@@ -407,9 +409,9 @@ export async function ReportsBiSection({
         retention={retention}
         newClientsSeries={newClientsSeries}
         evolutionData={evolutionData}
-        core={core}
-        agendaDoPeriodo={agendaDoPeriodo}
-        corePrev={corePrev}
+        core={coreDaTela}
+        agendaDoPeriodo={agendaDoPeriodoDaTela}
+        corePrev={corePrevDaTela}
         ticketMedio={ticket?.total.valor ?? null}
         estoqueNoResultado={{ atual: estoque?.total ?? SEM_ESTOQUE_NO_RESULTADO, anterior: estoqueAnterior?.total ?? SEM_ESTOQUE_NO_RESULTADO }}
         verComissoes={verComissoes}

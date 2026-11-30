@@ -18,7 +18,7 @@ import {
   SITUACOES_DO_PDV, seloDaComanda, emAbertoDaComanda, detalheDaComanda, formasDaComandaEmTexto, partesDoRecebidoDaComanda, descontosDaComanda, pagoSoComFidelidadeEmTexto,
   estornoAnteriorEmTexto, valorNaLista, produtosEstornadosEmTexto, pagoJuntoEmTexto, rotuloDoPagamentoDaComanda,
   estornoDaVendaEmTexto, recebidaAgoraEmTexto, voucherDoProdutoEstornadoEmTexto, vendaEstornadaEmTexto, rotuloDoDiaNoPdv, textoDasComValorEmAberto,
-  abertasNasOutrasEmTexto, vazioDasAbertas, hrefDasComValorEmAberto, comandasDoFiltro, FILTRO_COM_VALOR_EM_ABERTO,
+  abertasNasOutrasEmTexto, vazioDasAbertas, vazioComTags, hrefDasComValorEmAberto, comandasDoFiltro, FILTRO_COM_VALOR_EM_ABERTO,
   rotuloDoTotalDaComanda, separarAsQueNaoValem, tituloDoPdv, verboDaComandaPaga, type AbertasNaOutraUnidade, type SaiDaComanda, type ComandaDoPdv, type SituacaoDoPdv,
 } from '@/lib/pdv/situacoes'
 import { NovaVenda, type VendaDoPdv } from '@/components/shared/pdv/nova-venda'
@@ -292,7 +292,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
             <div style={{ padding: '24px 16px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
               <p style={{ textAlign: 'center', color: 'var(--text-faint)', fontSize: 'var(--text-sm-sz)' }}>
                 {busca.trim() ? `Nenhuma comanda de “${busca.trim()}”.`
-                  : tags.length ? 'Nenhuma comanda com essas tags.'
+                  : tags.length ? vazioComTags(situacao)
                   : situacao === 'ABERTAS' ? vazioDasAbertas(naRede ? unidades.find(u => u.id === unidadeId)?.name : null, abertasNasOutras)
                   : situacao === 'PAGAS' ? (so ? 'Nenhuma venda de hoje com parcelas a receber.' : 'Nenhuma comanda fechada hoje.') : 'Nenhuma comanda hoje.'}
               </p>
