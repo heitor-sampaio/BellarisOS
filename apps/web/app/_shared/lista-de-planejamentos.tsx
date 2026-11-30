@@ -18,7 +18,7 @@ import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
  * `branchId` nulo = rede inteira.
  */
 export async function ListaDePlanejamentos({
-  branchId, branchName, basePath, tags = [],
+  branchId, branchName, basePath, tags = [], recorte = null,
 }: {
   branchId:   string | null
   branchName: string | null
@@ -26,6 +26,11 @@ export async function ListaDePlanejamentos({
   basePath:   string
   /** O filtro de Tags (`?tags=`; A15 da 45ª): os planos das clientes com todas. */
   tags?:      string[]
+  /**
+   * A9 da 52ª (CLAUDE.md §6): na rede, a unidade do `?unidade=` (já conferida:
+   * da rede e ao alcance) — recorta a lista, e o portal segue o da rede.
+   */
+  recorte?:   { id: string; nome: string } | null
 }) {
   const ctx = await getTenantContext()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
@@ -36,7 +41,7 @@ export async function ListaDePlanejamentos({
   // decide o caixa que recebe e a agenda onde as sessões caem. Por isso o
   // portal da rede pergunta a unidade ao criar, em vez de recusar depois.
   const [{ planos }, unidades, tagsDaRede] = await Promise.all([
-    listarPlanejamentos({ branchId, tags }),
+    listarPlanejamentos({ branchId: branchId ?? recorte?.id ?? null, tags }),
     branchId ? Promise.resolve([]) : getCachedNetworkBranches(ctx.tenantId!),
     comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!)),
   ])
@@ -50,6 +55,7 @@ export async function ListaDePlanejamentos({
       planosIniciais={planos}
       branchId={branchId ?? ''}
       branchName={branchName}
+      recorte={branchId ? null : recorte}
       basePath={basePath}
       unidades={unidadesQueMonta}
       podeEditar={branchId ? montaPlano(ctx, branchId) : unidadesQueMonta.length > 0}

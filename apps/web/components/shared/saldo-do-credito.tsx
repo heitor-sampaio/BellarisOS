@@ -5,17 +5,28 @@ import { saldoDoCreditoDaCliente } from '@/actions/credito-na-tela'
 import { textoDoSaldoDoCredito } from '@/lib/creditos/saldo-na-tela'
 
 /**
- * "Crédito na clínica: R$ 450,00 · depois deste pagamento: R$ 360,00" (A36 da
- * 8ª simulação): junto da forma "Crédito interno" em toda tela de cobrança. O
- * saldo é o do banco; sem saldo que cubra, a tela avisa antes de o banco recusar.
+ * O saldo do crédito interno da cliente, lido do banco (nulo enquanto não
+ * chega, ou sem a cliente).
  */
-export function SaldoDoCredito({ clienteId, valor }: { clienteId: string; valor: number }) {
-  const [saldo, setSaldo] = useState<number | null>(null)
+export function useSaldoDoCredito(clienteId: string | undefined): number | null {
+  const [lido, setLido] = useState<{ clienteId: string; saldo: number } | null>(null)
   useEffect(() => {
+    if (!clienteId) return
     let vivo = true
-    saldoDoCreditoDaCliente(clienteId).then(r => { if (vivo && typeof r.saldo === 'number') setSaldo(r.saldo) })
+    saldoDoCreditoDaCliente(clienteId).then(r => { if (vivo && typeof r.saldo === 'number') setLido({ clienteId, saldo: r.saldo }) })
     return () => { vivo = false }
   }, [clienteId])
+  return lido && lido.clienteId === clienteId ? lido.saldo : null
+}
+
+/**
+ * "Crédito na clínica: R$ 450,00 · depois deste pagamento: R$ 360,00" (A36 da
+ * 8ª simulação): junto da forma "Crédito interno" em toda tela de cobrança. O
+ * saldo é o do banco; sem saldo que cubra, a tela diz quanto falta antes de o
+ * banco recusar.
+ */
+export function SaldoDoCredito({ clienteId, valor }: { clienteId: string; valor: number }) {
+  const saldo = useSaldoDoCredito(clienteId)
   if (saldo === null) return null
   const t = textoDoSaldoDoCredito(saldo, valor)
   return (

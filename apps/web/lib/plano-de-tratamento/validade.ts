@@ -12,6 +12,17 @@ export function validoAteDaProposta(criadoEm: string, validadeDias: number): Dat
   return new Date(new Date(criadoEm).getTime() + validadeDias * 86_400_000)
 }
 
+/**
+ * D3 da 52ª (decisão do Claude, 30/11; PL-23, princípio 3): a proposta guarda a
+ * validade de quando foi proposta (`treatment_plans.validade_dias`, gravada no
+ * banco quando o plano vira PROPOSTO). A configuração da rede vale das próximas
+ * propostas em diante; o plano sem os dias gravados segue a da rede. Puro.
+ */
+export function diasDaValidadeDoPlano(doPlano: number | string | null | undefined, daRede: number): number {
+  const n = Number(doPlano)
+  return doPlano != null && Number.isFinite(n) && n > 0 ? n : daRede
+}
+
 export function propostaVencida(criadoEm: string, validadeDias: number, agora = Date.now()): boolean {
   return validoAteDaProposta(criadoEm, validadeDias).getTime() < agora
 }

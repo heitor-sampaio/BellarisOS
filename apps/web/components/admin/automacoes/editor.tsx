@@ -64,7 +64,7 @@ const EXECUTAVEIS: TipoDeNo[] = [
 ]
 
 export function EditorDeAutomacao({
-  automacao, podeEditar, soPausa = false, podeEnsaiar = podeEditar,
+  automacao, podeEditar, soPausa = false, podeEnsaiar = podeEditar, relogioDoSilencio = 'horário de Brasília',
 }: {
   automacao: AutomacaoCompleta; podeEditar: boolean
   /**
@@ -75,6 +75,8 @@ export function EditorDeAutomacao({
   soPausa?: boolean
   /** O ensaio não grava nem manda nada: na sessão de suporte, continua (docs/regras/automacoes.md). */
   podeEnsaiar?: boolean
+  /** De que relógio é o silêncio ("horário de Manaus" — D4 da 52ª, `relogioDoSilencio`). */
+  relogioDoSilencio?: string
 }) {
   const router = useRouter()
   const [nome, setNome]         = useState(automacao.nome)
@@ -434,6 +436,10 @@ export function EditorDeAutomacao({
               <ShieldCheck size={15} style={{ color: 'var(--text-muted)', flexShrink: 0, marginTop: 2 }} />
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                 {limitesAntesDeLigar(limites)}{' '}
+                {/* D4 da 52ª (EV-04): o silêncio diz de que relógio é. */}
+                {limites.silencioDe && limites.silencioAte && (
+                  <><span data-relogio-do-silencio>Silêncio no {relogioDoSilencio}.</span>{' '}</>
+                )}
                 {/* A15 da 20ª: a unidade que atende dentro do silêncio, com o horário dela. */}
                 {antesDeLigar.unidades && silencioNoHorarioDasUnidades(limites, antesDeLigar.unidades) && (
                   <><span data-silencio-no-horario>{silencioNoHorarioDasUnidades(limites, antesDeLigar.unidades)}</span>{' '}</>
@@ -617,6 +623,7 @@ export function EditorDeAutomacao({
             onChange={l => { setLimites(l); setSujo(true) }}
             onFechar={() => setGaveta(null)}
             somenteLeitura={!podeEditar}
+            relogio={relogioDoSilencio}
           />
         ) : gaveta === 'versoes' ? (
           <PainelDeVersoes

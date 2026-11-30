@@ -114,6 +114,22 @@ export function limiteParaAlterar(scheduledAt: string, prazoHoras: number, fuso:
   return diaEHoraNoPortal(limite, fuso, ano(limite) !== ano(horario))
 }
 
+/**
+ * O prazo da rede em horas (A2 da 52ª; AG-53, princípio 7): "1 hora", "24
+ * horas" — era "1 horas". Puro.
+ */
+export function horasDoPrazo(prazoHoras: number): string {
+  return prazoHoras === 1 ? '1 hora' : `${prazoHoras} horas`
+}
+
+/**
+ * O " (24 horas antes do horário)" depois do limite; com o prazo 0 (a rede
+ * deixa alterar até o horário), nada — era "(0 horas antes do horário)". Puro.
+ */
+export function prazoEntreParenteses(prazoHoras: number): string {
+  return prazoHoras > 0 ? ` (${horasDoPrazo(prazoHoras)} antes do horário)` : ''
+}
+
 /** Ainda dá para cancelar ou remarcar pelo app: falta pelo menos o prazo da rede. */
 export function aindaDaParaAlterar(scheduledAt: string, prazoHoras: number, agora: number = Date.now()): boolean {
   return new Date(scheduledAt).getTime() - agora >= prazoHoras * 3600_000

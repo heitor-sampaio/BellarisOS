@@ -1,7 +1,7 @@
 import 'server-only'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
-import type { LinhaDoHistorico } from '@/lib/clients/historico-do-agendamento'
+import type { LinhaDoHistorico, RemarcacaoGravada, TrocaGravada } from '@/lib/clients/historico-do-agendamento'
 
 /**
  * Quem fez cada ação nos agendamentos da ficha (J-27): as linhas de
@@ -17,4 +17,49 @@ export async function historicoDosAgendamentos(
     .in('appointment_id', ids)
     .order('created_at')
     .limit(1000), 'ler quem fez cada ação nos agendamentos')) ?? []) as LinhaDoHistorico[]
+}
+
+/**
+ * As remarcações dos agendamentos da ficha, com o horário de antes
+ * (`metadata.de_scheduled_at`): o evento "Agendamento" da linha do tempo diz o
+ * horário que foi agendado, não o remarcado (D5 da 52ª; `horarioQueFoiAgendado`).
+ */
+export async function remarcacoesDosAgendamentos(
+  admin: ReturnType<typeof createAdminClient>, ids: string[],
+): Promise<RemarcacaoGravada[]> {
+  if (ids.length === 0) return []
+  return ((await ler(admin.from('appointment_history')
+    .select('appointment_id, created_at, metadata')
+    .eq('action', 'RESCHEDULED')
+    .in('appointment_id', ids)
+    .order('created_at')
+    .limit(1000), 'ler as remarcações dos agendamentos')) ?? []) as RemarcacaoGravada[]
+}
+
+/**
+ * As trocas de profissional e de unidade dos agendamentos da ficha, com o "de"
+ * gravado: o "Agendamento" da linha do tempo diz quem atendia e o relógio da
+ * unidade de quando foi agendado (D5 da 52ª; `profissionalQueFoiAgendado`,
+ * `unidadeQueFoiAgendada`).
+ */
+export async function trocasDosAgendamentos(
+  admin: ReturnType<typeof createAdminClient>, ids: string[],
+): Promise<TrocaGravada[]> {
+  if (ids.length === 0) return []
+  return ((await ler(admin.from('appointment_history')
+    .select('appointment_id, action, created_at, metadata')
+    .in('action', ['REASSIGNED', 'BRANCH_CHANGED'])
+    .in('appointment_id', ids)
+    .order('created_at')
+    .limit(1000), 'ler as trocas dos agendamentos')) ?? []) as TrocaGravada[]
+}
+
+/** O nome de quem atendia quando foi agendado e não atende mais (D5 da 52ª), da rede da ficha. */
+export async function nomesDosProfissionais(
+  admin: ReturnType<typeof createAdminClient>, tenantId: string, ids: string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map()
+  const linhas = (await ler(admin.from('users').select('id, name').eq('tenant_id', tenantId).in('id', ids),
+    'ler quem atendia quando foi agendado')) as { id: string; name: string }[] | null
+  return new Map((linhas ?? []).map(l => [l.id, l.name]))
 }

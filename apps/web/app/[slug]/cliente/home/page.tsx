@@ -27,7 +27,7 @@ import { recusaDaSessaoNaoLiberadaNoApp } from '@/lib/pacotes/regras'
 import { getEmAbertoDosPacotes } from '@/lib/metrics/pacote-em-aberto'
 import { quemMarcaAsSessoes } from '@/lib/plano-de-tratamento/textos'
 import { agendavelPeloApp } from '@/lib/clientes/agendavel-no-app'
-import { validoAteDaProposta, avisoDaPropostaVencida } from '@/lib/plano-de-tratamento/validade'
+import { validoAteDaProposta, avisoDaPropostaVencida, diasDaValidadeDoPlano } from '@/lib/plano-de-tratamento/validade'
 import { textoDoIndiqueUmaAmiga } from '@/lib/fidelidade/indicacao'
 import { nomeDoPlanoNoApp, descontoDoPlanoNoApp } from '@/lib/plano-de-tratamento/nome'
 import { combinadoDoPlano, totalComOCombinado } from '@/lib/plano-de-tratamento/desconto-combinado'
@@ -131,6 +131,8 @@ type ActivePlan = {
   id:         string
   status:     string
   created_at: string
+  /** D3 da 52ª: os dias de validade de quando foi proposto (nulo: o plano de antes). */
+  validade_dias?: number | null
   /** A55 da 12ª: o nome que a clínica deu e o desconto, no cartão. */
   name?:      string | null
   desconto?:  number | string | null
@@ -185,7 +187,7 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
       .order('purchased_at', { ascending: false })
       .limit(5), 'buscar os pacotes'),
     ler(admin.from('treatment_plans')
-      .select('id, status, created_at, name, desconto, desconto_combinado_tipo, desconto_combinado_valor, treatment_plan_sessions(sort_order, appointments!treatment_plan_sessions_appointment_id_fkey(status, scheduled_at, completed_at, branches(fuso)), treatment_plan_session_procedures(price, sort_order, procedures(name, visible_on_client_app, is_active)))')
+      .select('id, status, created_at, validade_dias, name, desconto, desconto_combinado_tipo, desconto_combinado_valor, treatment_plan_sessions(sort_order, appointments!treatment_plan_sessions_appointment_id_fkey(status, scheduled_at, completed_at, branches(fuso)), treatment_plan_session_procedures(price, sort_order, procedures(name, visible_on_client_app, is_active)))')
       .eq('client_id', ctx.clientId!)
       .in('status', ['PROPOSED', 'ACCEPTED'])
       .order('created_at', { ascending: false })
@@ -700,7 +702,7 @@ function PlanoProposto({ plano, slug, fala, validadeDias, fuso, whatsapp, telefo
   const valor = itens.reduce((t, i) => t + Math.round(Number(i.price ?? 0) * 100), 0) / 100
   // 22ª A20: o total com o desconto do plano combinado (princípio 3).
   const combinado = totalComOCombinado(valor, combinadoDoPlano(plano))
-  const validoAte = validoAteDaProposta(plano.created_at, validadeDias)
+  const validoAte = validoAteDaProposta(plano.created_at, diasDaValidadeDoPlano(plano.validade_dias, validadeDias))
   const vencido = jaPassou(validoAte)
   const dia = validoAte.toLocaleDateString('pt-BR', { timeZone: fuso })
   return (

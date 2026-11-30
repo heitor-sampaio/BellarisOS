@@ -280,8 +280,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:2856`, `:3227`; `docs/revisao.md:2074`
 - Antes: KF-28
 
-**DP-07.** No plano, o desconto se divide entre os procedimentos, sem nenhum passar do preço de antes, pelo maior resto: o centavo que sobra da divisão cai na sessão de maior resto, e a soma bate com o total; contrato, sessões, comissão e fidelidade usam o preço vendido. Aplicar de novo parte sempre do preço de antes, e desconto 0 desfaz. O desconto combinado no editor do plano vale a partir do aceite: dali em diante a comanda, a agenda, a ficha, o app e o contrato mostram o preço com desconto, e o pagamento do plano abre com ele e ainda pode ajustá-lo; antes do aceite, os preços são os de tabela e as telas mostram o total com o combinado.
-- Fonte: decisão do Claude; o centavo na sessão de maior resto: decisão do Claude, 29/11 (46ª simulação, Time B, B05), pelo código (`plano_aplicar_desconto`)
+**DP-07.** No plano, o desconto se divide entre os procedimentos, sem nenhum passar do preço de antes, pelo maior resto: o centavo que sobra da divisão cai na sessão de maior resto, e, no empate do resto, na primeira sessão; a soma bate com o total. Esse preço de cada sessão é um só: o PDV, o "Receber o plano", o contrato, o app e o banco mostram o mesmo; contrato, sessões, comissão e fidelidade usam o preço vendido. Aplicar de novo parte sempre do preço de antes, e desconto 0 desfaz. O desconto combinado no editor do plano vale a partir do aceite: dali em diante a comanda, a agenda, a ficha, o app e o contrato mostram o preço com desconto, e o pagamento do plano abre com ele e ainda pode ajustá-lo; antes do aceite, os preços são os de tabela e as telas mostram o total com o combinado.
+- Fonte: decisão do Claude; o centavo na sessão de maior resto: decisão do Claude, 29/11 (46ª simulação, Time B, B05), pelo código (`plano_aplicar_desconto`); o empate na primeira sessão e o mesmo preço em todas as telas: decisão do Claude, 30/11 (52ª simulação, Decisão 11, D6), pelo princípio 3
 - Onde: `docs/regras/vendas-financeiro.md:2906`, `:2912`
 - Antes: KF-37, KF-38
 

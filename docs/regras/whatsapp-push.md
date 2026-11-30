@@ -50,6 +50,12 @@
   modelo desligado; a rede liga se quiser"); as promoções são campanhas (push,
   D-3). Era o texto da especificação original ("confirmação, lembrete 24h
   antes, promoções"), corrigido na auditoria das regras (2026-11-18).
+- **A confirmação do atendimento pelo app avisa quem atendeu, com o nome
+  da cliente** (A14 da 52ª; R1): "Rita Souza confirmou o atendimento de
+  Limpeza de pele (5★)." — sem artigo no procedimento, que o nome não diz o
+  gênero (`textoDaConfirmacaoDoAtendimento`,
+  `lib/notifications/confirmacao-do-atendimento.ts`). Prova:
+  `tests/sino-da-equipe-confirmacao-do-atendimento.test.ts`.
 - **O plano proposto avisa a cliente** (A12 da 20ª simulação, 2026-11-17;
   princípio 3, como a "Foto nova"): "Plano novo" — "<unidade> preparou um
   plano de tratamento para você.", sem nada do procedimento (o aviso aparece

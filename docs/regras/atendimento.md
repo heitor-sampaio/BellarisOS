@@ -1210,7 +1210,10 @@
   terminou em …", e no cartão da agenda "Alterar até …", com a seta de que o
   cartão abre. O limite que cai em outro ano que o do horário diz o ano
   ("terça-feira, 08/12/2026 às 02:00", decisão do Claude, 25/11, pelo princípio
-  3: o prazo pode passar de um ano, e "08/12" se leria como o dezembro seguinte). **Fora do prazo, a saída é inteira** (A53 da 7ª simulação,
+  3: o prazo pode passar de um ano, e "08/12" se leria como o dezembro seguinte).
+  Com o prazo 1, "1 hora"; com o prazo 0, sem o parêntese ("até terça-feira,
+  03/11 às 10:00."), e a recusa diz "só até o horário" (A2 da 52ª, princípio 7;
+  `horasDoPrazo`, `prazoEntreParenteses`; prova: `tests/app-prazo-para-alterar-em-horas.test.ts`). **Fora do prazo, a saída é inteira** (A53 da 7ª simulação,
   2026-11-05; a regra do prazo fica): o cartão da lista diz "Prazo do app
   encerrado: fale com <a rede> para alterar" (`[data-prazo-encerrado]`; o
   nome da rede, CA1), e o detalhe (`[data-fora-do-prazo]`) diz até quando
@@ -3225,6 +3228,18 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   `SessionScheduler` filtra pela `unidadesAoAlcance` (`actions/appointments.ts`,
   `alcancaUnidade`); com uma só, ela vem escolhida. Prova:
   `tests/sessao-do-atendimento-o-que-a-tela-diz.test.ts`.
+- **O plano sem nome se chama pelos procedimentos** (A10 da 52ª; PL-19, CQ-13
+  das Comissões; decisão do Claude, 30/11, pelo princípio 3): o plano criado sem
+  nome nasce "Plano de tratamento", e Tratamentos e o extrato das comissões
+  ("Venda do plano …") não diziam qual. Sem um nome dado pela rede, os
+  procedimentos dele na ordem, até três ("Limpeza de pele + Peeling", "A + B + C
+  + 1 mais"): `nomeDoPlano` (`lib/plano-de-tratamento/nome.ts`) e, no extrato,
+  `private.nome_do_plano` (migration `20261231300002`). Prova:
+  `tests/plano-sem-nome-pelos-procedimentos.test.ts`.
+- **Tratamentos da rede com `?unidade=`** (A9 da 52ª, CLAUDE.md §6): o
+  drill-down recorta a lista pela unidade (id ou endereço, da rede e ao
+  alcance; a desativada com o que ficou também), e a recarga da busca fica
+  nela. Prova: `tests/tratamentos-da-rede-filtra-pela-unidade-da-url.test.ts`.
 - **Tratamentos filtra pela situação** (PT1f): Rascunho, Proposto, Aceito
   (falta assinar), Falta pagar, Em andamento, Concluído, Cancelado
   (`situacaoComercialDoPlano`, `lib/plano-de-tratamento/situacao.ts`; o banco
@@ -4735,7 +4750,11 @@ O resto do fluxo:
     de `quemRespondeAFichaDeSaude`) —, com "Entendi" no lugar do "Responder
     agora", que levava a campos que ela não escreve (A17 da 31ª; decisão do
     Claude, 26/11, princípio 7; a trava fica). Prova:
-    `tests/atendimento-ficha-de-saude-quem-responde.test.ts`. **Também na
+    `tests/atendimento-ficha-de-saude-quem-responde.test.ts`. Com o
+    atendimento iniciado (o Finalizar, o gerar o plano), a frase não oferece
+    o app — "…, ou a cliente, pelo link." —, que só abre a ficha com o
+    agendamento marcado ou confirmado (A4 da 52ª, princípio 3;
+    `textoDeQuemRespondeAFicha(quem, { iniciado: true })`). **Também na
     avaliação** (D17 da 33ª, FI-07): lá a ficha de saúde de quem só LÊ o
     prontuário é o cartão de leitura, que não estava ligado à conferência — a
     tela chegava ao "Confirmar conclusão" e só o servidor recusava; o cartão

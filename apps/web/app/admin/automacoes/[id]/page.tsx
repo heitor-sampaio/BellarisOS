@@ -4,6 +4,8 @@ import { getTenantContext, assertPermission, can } from '@/lib/auth'
 import { getAutomacao } from '@/actions/automacoes'
 import { EditorDeAutomacao } from '@/components/admin/automacoes/editor'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { unidadesParaCriar } from '@/lib/unidades/da-tela'
+import { relogioDoSilencio } from '@/lib/automacoes/relogio-do-silencio'
 
 export default async function AutomacaoPage({
   params,
@@ -25,12 +27,16 @@ export default async function AutomacaoPage({
   // ligada mostra "Desligar": o suporte só pausa (auditoria das regras, 18/11).
   // O ensaio continua (não grava nem manda nada — docs/regras/automacoes.md).
   const gerencia = can(ctx, 'automations', 'MANAGE') && mexeNaConfigDaRede(ctx)
+  // D4 da 52ª (EV-04, EV-06): o silêncio diz de que relógio é — o fuso das
+  // unidades ativas ("horário de Manaus"; fusos diferentes, o de cada unidade).
+  const unidades = await unidadesParaCriar<{ fuso: string | null }>(ctx.tenantId!, 'fuso')
   return (
     <EditorDeAutomacao
       automacao={automacao}
       podeEditar={gerencia && !ctx.suporte}
       soPausa={gerencia && !!ctx.suporte}
       podeEnsaiar={gerencia}
+      relogioDoSilencio={relogioDoSilencio(unidades.map(u => u.fuso))}
     />
   )
 }

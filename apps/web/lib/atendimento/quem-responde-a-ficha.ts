@@ -13,5 +13,6 @@ import { textoDeQuemRespondeAFicha } from '@/lib/equipe/textos-de-quem-pode'
  */
 export function aQuemPedirAFichaDeSaude(ctx: TenantContext, branchId: string | null): (() => Promise<string>) | undefined {
   return can(ctx, 'medical_records', 'MANAGE') ? undefined
-    : async () => textoDeQuemRespondeAFicha(await quemRespondeAFichaDeSaude(ctx.tenantId!, branchId))
+    // A4 da 52ª: é a recusa do finalizar e do gerar o plano — o atendimento já começou.
+    : async () => textoDeQuemRespondeAFicha(await quemRespondeAFichaDeSaude(ctx.tenantId!, branchId), { iniciado: true })
 }

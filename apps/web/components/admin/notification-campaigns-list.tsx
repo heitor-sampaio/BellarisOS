@@ -4,6 +4,7 @@ import { useState, useMemo, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Archive, Eye, Pause, Play, Clock, Zap } from 'lucide-react'
 import { archiveCampaign, pauseCampaign, activateCampaign } from '@/actions/notification-campaigns'
+import { campanhaSeArquiva } from '@/lib/notifications/acoes-da-campanha'
 import type { NotificationCampaign, CampaignStatus, CampaignType } from '@/actions/notification-campaigns'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { SegSelect } from '@/components/shared/seg-select'
@@ -272,7 +273,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                               onClick={() => handleAction(c.id, () => pauseCampaign(c.id))}
                             />
                           )}
-                          {podeEditar && !['ARCHIVED', 'COMPLETED'].includes(c.status) && (
+                          {podeEditar && campanhaSeArquiva(c.status) && (
                             <IconBtn
                               icon={<Archive size={14} />}
                               title="Arquivar"

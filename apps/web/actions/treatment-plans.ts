@@ -25,7 +25,8 @@ import { recusaDasParcelasDaRede } from '@/lib/financeiro/crediario-da-rede'
 import { getFinanceiroDoPlano, type FinanceiroDoPlano } from '@/lib/metrics/plano'
 import type { CheckoutPlan } from '@/components/branch/checkout-wizard'
 import { semAcesso } from '@/lib/sem-acesso'
-import { textoDaValidadeNaEquipe } from '@/lib/plano-de-tratamento/validade'
+import { textoDaValidadeNaEquipe, diasDaValidadeDoPlano } from '@/lib/plano-de-tratamento/validade'
+import { nomeDoPlano } from '@/lib/plano-de-tratamento/nome'
 import { catalogoDePacotes } from '@/lib/pacotes/leitura'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import type { PacoteParaComparar } from '@/lib/checkout/pacote-equivalente'
@@ -662,7 +663,7 @@ export async function getCabecalhoDoPlano(planId: string): Promise<{
 
   const { data, error } = await admin
     .from('treatment_plans')
-    .select('id, name, status, branch_id, created_at, clients(id, name), branches!branch_id(name, slug)')
+    .select('id, name, status, branch_id, created_at, validade_dias, clients(id, name), branches!branch_id(name, slug)')
     .eq('id', planId)
     .maybeSingle()
   // Erro de consulta não é "plano não existe": sem checar, a tela mandaria de
@@ -679,7 +680,9 @@ export async function getCabecalhoDoPlano(planId: string): Promise<{
       ler(admin.from('tenants').select('plano_validade_dias').eq('id', ctx.tenantId!).maybeSingle(), 'ler a validade do plano proposto'),
       fusoDaUnidade(ctx.tenantId, (data.branch_id as string | null) ?? null),
     ])
-    const dias = Number((rede as { plano_validade_dias?: number | null } | null)?.plano_validade_dias ?? 30)
+    // D3 da 52ª: os dias de quando foi proposto; o plano de antes segue a da rede.
+    const dias = diasDaValidadeDoPlano((data as { validade_dias?: number | null }).validade_dias,
+      Number((rede as { plano_validade_dias?: number | null } | null)?.plano_validade_dias ?? 30))
     validadeDaProposta = textoDaValidadeNaEquipe(data.created_at as string, dias, fuso)
   }
 
@@ -758,7 +761,7 @@ export async function listarPlanejamentos(opcoes?: {
       .from('treatment_plans')
       .select(`id, name, status, created_at, branch_id, desconto_combinado_tipo, desconto_combinado_valor, cancelamento,
            ${tags.length ? 'clients:clients!treatment_plans_client_id_fkey!inner(id, name, phone, document)' : 'clients(id, name, phone, document)'},
-           treatment_plan_sessions(treatment_plan_session_procedures(price))`)
+           treatment_plan_sessions(sort_order, treatment_plan_session_procedures(price, sort_order, procedures(name)))`)
       .in('branch_id', alcance.map(b => b.id))
     if (tags.length) query = query.filter('clients.tags', 'cs', literalDeArrayDoPostgres(tags))
     if (opcoes?.status) query = query.eq('status', opcoes.status)
@@ -769,7 +772,7 @@ export async function listarPlanejamentos(opcoes?: {
   }, 'carregar os planejamentos')
 
   type RawCli  = { id: string; name: string; phone: string | null; document: string | null }
-  type RawSess = { treatment_plan_session_procedures: { price: number }[] }
+  type RawSess = { sort_order: number | null; treatment_plan_session_procedures: { price: number; sort_order: number | null; procedures: { name: string | null } | null }[] }
 
   // A busca pela regra única da busca de cliente (F73; sem acento, telefone e documento por dígitos).
   const termo = (opcoes?.busca ?? '').trim()
@@ -785,7 +788,10 @@ export async function listarPlanejamentos(opcoes?: {
       // Documento e telefone só servem à busca abaixo — não vão para a tela.
       const plano = {
         id:       p.id as string,
-        nome:     (p.name as string | null) ?? 'Plano de tratamento',
+        // A10 da 52ª: sem um nome dado pela rede, os procedimentos do plano.
+        nome:     nomeDoPlano(p.name as string | null, [...sessoes].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+          .flatMap(s => [...(s.treatment_plan_session_procedures ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)))
+          .map(pr => pr.procedures?.name)),
         status:   p.status as string,
         situacao: situacoes.get(p.id as string) ?? 'RASCUNHO',
         criadoEm: p.created_at as string,

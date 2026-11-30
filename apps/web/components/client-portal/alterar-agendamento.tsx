@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarClock, XCircle, MessageCircle, Phone } from 'lucide-react'
 import { gruposDeHorario } from '@/lib/appointments/periodos-do-dia'
-import { limiteParaAlterar } from '@/lib/clientes/agenda-do-portal'
+import { limiteParaAlterar, horasDoPrazo, prazoEntreParenteses } from '@/lib/clientes/agenda-do-portal'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { instanteNoFuso } from '@/lib/datetime'
 import { textoDoRemarcado, AVISO_DO_HORARIO_NOVO_NO_APP } from '@/lib/clientes/textos-do-app'
@@ -149,9 +149,12 @@ export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, wha
     return (
       <div data-fora-do-prazo className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          {/* A14 da 39ª: o espaço vai com a nota do fuso — sem ela, ficava "horário) ." */}
-          O prazo para alterar pelo app terminou em {limite} ({prazoHoras} horas antes do horário)<NotaDoFuso fuso={fusoDoAgendamento} prefixo=" · " />. A equipe ainda
-          cancela ou remarca: para isso, fale com ela.
+          {/* A14 da 39ª: o espaço vai com a nota do fuso — sem ela, ficava "horário) ."
+              A2 da 52ª: "1 hora", e com o prazo 0 sem o parêntese. */}
+          {prazoHoras > 1
+            ? <>O prazo para alterar pelo app terminou em {limite} ({prazoHoras} horas antes do horário)<NotaDoFuso fuso={fusoDoAgendamento} prefixo=" · " />.</>
+            : <>O prazo para alterar pelo app terminou em {limite}{prazoEntreParenteses(prazoHoras)}<NotaDoFuso fuso={fusoDoAgendamento} prefixo=" · " />.</>}
+          {' '}A equipe ainda cancela ou remarca: para isso, fale com ela.
         </p>
         {telefone && (
           <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', fontWeight: 600 }}>
@@ -211,7 +214,8 @@ export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, wha
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-        Pelo app, você cancela ou remarca até {limite} ({prazoHoras} horas antes do horário).{' '}
+        {/* A2 da 52ª: "1 hora", e com o prazo 0 sem o parêntese. */}
+        Pelo app, você cancela ou remarca até {limite}{prazoEntreParenteses(prazoHoras)}.{' '}
         {/* A10 da 26ª: o relógio do agendamento, fora do de Brasília. */}
         <NotaDoFuso fuso={fusoDoAgendamento} />
       </p>
@@ -342,7 +346,7 @@ export function AlterarAgendamento({ appointmentId, scheduledAt, prazoHoras, wha
               color: 'var(--text)', background: 'var(--warning-soft)', borderRadius: 'var(--radius-field-token)',
               padding: '10px 14px', fontSize: 'var(--text-sm-sz)', lineHeight: 1.45,
             }}>
-              Este horário fica a menos de {prazoHoras} horas: depois de remarcar, para mudar de novo ou cancelar, {fala.faleCom}.
+              Este horário fica a menos de {horasDoPrazo(prazoHoras)}: depois de remarcar, para mudar de novo ou cancelar, {fala.faleCom}.
             </p>
           )}
           {/* A1 da 31ª (AG-42, princípio 3): o efeito à vista ANTES de confirmar. */}

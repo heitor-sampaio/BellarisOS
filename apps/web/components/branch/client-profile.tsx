@@ -1793,6 +1793,8 @@ export function ClientProfile({
           onClose={() => setTreatmentModalOpen(false)}
           onCancelarPacote={pacoteCancelavel ? () => { setTreatmentModalOpen(false); setCancelandoPacote(true) } : undefined}
           onCancelarPlano={planoCancelavel ? () => { setTreatmentModalOpen(false); setCancelandoPacote(true) } : undefined}
+          // A6 da 52ª (DP-08): a quem não cancela o plano aceito, quem cancela (os nomes do cartão).
+          quemCancelaOPlano={!planoCancelavel && pacoteAberto.planId && pacoteAberto.planStatus === 'ACCEPTED' ? quemCancelaDoCartao(pacoteAberto) ?? [] : undefined}
           podeIniciarAtendimento={podeIniciarAtendimento}
         />
       )}

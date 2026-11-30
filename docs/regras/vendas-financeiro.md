@@ -204,6 +204,13 @@ comanda (PDV-P1).
     contrato assinado ou dispensado com motivo, o PDV não recebe
     (`recusaDosDocumentosDoPlano` na action — que emite antes de conferir, e
     quem chama direto não escapa — e `plano_checkout` no banco).
+  - **As sessões do "Receber o plano" já vêm com o desconto** (D6 da 52ª,
+    DP-07, princípio 3): o mesmo rateio do banco (pelos procedimentos, maior
+    resto, o desempate na primeira — decisão do Claude 11 da 52ª), refeito a
+    cada mudança do desconto (`sessoesComODesconto`,
+    `lib/checkout/sessoes-com-o-desconto.ts`); embaixo, o subtotal de tabela,
+    o desconto e o total. Era o preço de tabela em cada sessão (200 na tela,
+    180 no contrato e no app). Prova: `tests/plano-receber-sessoes-com-o-desconto.test.ts`.
   - **Os pontos e o voucher na comanda do plano** (FD2a/FD2b, leva 2): o
     bloco "Fidelidade" do receber (`useFidelidadeNaVenda`, o das outras
     vendas), no à vista, sobre o plano depois do desconto. A action confere
@@ -1114,7 +1121,10 @@ plano").
     (`cancelarPlano` e `previaDoCancelamentoDoPlano`, `actions/treatment-plans.ts`).
     Quem recebe e não cancela lê "Cancelar o plano é de quem tem o Financeiro em
     Gerenciar: …" (`quemDesfazNoCaixa`), com os nomes de quem alcança a
-    unidade DO PLANO (ou do pacote), não a do portal (`quemCancelaNosCartoes`,
+    unidade DO PLANO (ou do pacote), não a do portal — também na ficha de
+    tratamento e no "Gerenciar" das sessões, no lugar do botão (A6 da 52ª,
+    `textoDeQuemCancelaOPlano`, `[data-quem-cancela-o-plano]`; o botão segue
+    escondido, CLAUDE.md §14) (`quemCancelaNosCartoes`,
     `lib/plano-de-tratamento/quem-cancela-na-ficha.ts`; D5 da 42ª, DP-08: o
     plano de Arapongas aberto no portal de Apucarana nomeava só quem não pode
     cancelá-lo). **Também na página do plano**
@@ -1662,7 +1672,11 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   (`EscolhaDaDevolucao soEstorno`): estorno parcial (o pagamento fica com o
   usado e um "Estorno parcial" leva o resto, com os pontos na proporção) ou o
   pagamento inteiro estornado e o usado lançado de novo — no CARTÃO, só este
-  (r2-fin-03). O crédito que voltou sai do saldo dela (`internal_credits`
+  (r2-fin-03). O usado lançado de novo se chama "<descrição> — parte usada da
+  compra de DD/MM" (A8 da 52ª, decisão do Claude, 30/11; era "o usado, lançado
+  de novo no estorno", texto interno que a cliente lia no app). O mesmo nome
+  no cancelamento do PACOTE e do PLANO (era "o usado, lançado de novo no
+  cancelamento"). O crédito que voltou sai do saldo dela (`internal_credits`
   negativo), e a venda guarda `estornado_em` e o retrato. Confirmar manda o
   "volta" que a janela mostrou (`p_esperado`); o banco recusa se mudou.
   Decidido pelo princípio 3: o crédito é um saldo só, então "o que ela não
@@ -3615,7 +3629,11 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   se compara com a PARTE posta no crédito** (A2 da 42ª; princípios 3 e 7): a 1ª
   forma fica com o que falta das outras, e é essa parte que se debita; o checkout
   do plano comparava com o plano inteiro e dizia "recusado" com o Pix cobrindo o
-  resto. Prova: `tests/credito-saldo-na-tela.test.ts`.
+  resto. Prova: `tests/credito-saldo-na-tela.test.ts`. **Sem saldo nenhum, a
+  mesma frase** (A5 da 52ª, decisão do Claude, 30/11; CI-04): "Crédito interno:
+  R$ 0,00 — não cobre R$ 150,00 (faltam R$ 150,00)."; e a recusa do banco
+  (`on_transaction_credit_use`) diz o saldo, o pagamento e o que falta. Prova:
+  `tests/credito-sem-saldo-diz-quanto-falta.test.ts`.
 - **O crédito comprado conta no Pago no sistema na compra, e a ficha diz** (A29
   da 10ª simulação, 2026-11-10: logo depois da venda do vale, o LTV foi a R$ 650
   sem nota): com um crédito interno comprado (`internal_credits.credito_vendido_id`),
@@ -3829,6 +3847,13 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   - **O plano proposto mostra a validade na tela da equipe** (D16, PL-23):
     "Proposta válida até…" / "Proposta vencida em…: … o plano ainda se aceita"
     (`textoDaValidadeNaEquipe`, `[data-validade-da-proposta]`).
+    **A validade é a de quando foi proposto** (D3 da 52ª; decisão do Claude,
+    30/11, por analogia com SA-05 e MQ-02, princípio 3): a cliente via a data
+    mudar a cada mexida em Configurações → Geral. O plano guarda os dias ao
+    virar PROPOSTO (`treatment_plans.validade_dias`, gatilho
+    `plano_guarda_a_validade`, migration `20261231300001`); a configuração nova
+    vale das próximas propostas; o plano de antes segue a da rede
+    (`diasDaValidadeDoPlano`). Prova: `tests/plano-validade-gravada-na-proposta.test.ts`.
   - **O passo "Contrato e pagamento" diz o saldo** (D7, DP-03): "Recebido em
     parte · R$ X a receber" quando o plano tem a receber
     (`rotuloDoPassoDoPagamento`); a situação do plano não muda (PL-20).

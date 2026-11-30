@@ -44,8 +44,19 @@ export function textoDeQuemConclui(quem: string[] | null | undefined): string {
  * obrigatória da ficha de saúde em branco barra quem conclui sem o
  * Prontuário, e a recusa diz quem a responde.
  */
-export function textoDeQuemRespondeAFicha(quem: string[] | null | undefined): string {
-  return `Quem responde a ficha de saúde é quem tem o Prontuário em Gerenciar${entreParenteses(quem)}, ou a cliente, pelo app ou pelo link.`
+export function textoDeQuemRespondeAFicha(quem: string[] | null | undefined, opcoes: { iniciado?: boolean } = {}): string {
+  // A4 da 52ª (princípio 3): com o atendimento iniciado, o app não oferece mais
+  // a ficha (só com o agendamento marcado ou confirmado, D6 da 48ª) — sem "pelo app".
+  return `Quem responde a ficha de saúde é quem tem o Prontuário em Gerenciar${entreParenteses(quem)}, ou a cliente, ${opcoes.iniciado ? 'pelo link' : 'pelo app ou pelo link'}.`
+}
+
+/**
+ * DP-08 (A6 da 52ª): onde o "Cancelar plano" não aparece a quem não cancela, a
+ * frase de quem cancela — a permissão e os nomes (os de quem alcança a unidade
+ * do plano, D5 da 42ª).
+ */
+export function textoDeQuemCancelaOPlano(quem: string[] | null | undefined): string {
+  return `Cancelar o plano é de quem tem o Financeiro em Gerenciar${quem?.length ? `: ${emLista(quem)}` : ''}.`
 }
 
 /**

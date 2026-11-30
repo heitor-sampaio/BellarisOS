@@ -45,12 +45,14 @@ function fmtBRL(v: number) {
 }
 
 export function PlanejamentosClient({
-  planosIniciais, branchId, branchName, basePath,
+  planosIniciais, branchId, branchName, basePath, recorte = null,
   unidades = [], podeEditar, podeBuscarCliente = false, tagsDaRede = [], tagsEscolhidas = [],
 }: {
   planosIniciais:    PlanoDaLista[]
   branchId:          string
   branchName:        string | null
+  /** A9 da 52ª: na rede, a unidade do `?unidade=` — a lista e a recarga ficam nela. */
+  recorte?:          { id: string; nome: string } | null
   /** Rota da lista — `/admin/planejamentos` ou `/<slug>/planejamentos`. */
   basePath:          string
   /** Unidades da rede — só vem preenchida no portal da rede, onde não há "a atual". */
@@ -106,8 +108,11 @@ export function PlanejamentosClient({
   // vêm da URL (o FiltroDeTags navega), e a lista relê com elas — pela chave,
   // que não muda a cada render como a lista.
   const chaveDasTags = tagsEscolhidas.join('\u0000')
+  // A9 da 52ª: na rede, a lista fica na unidade do `?unidade=` (o portal segue o da rede).
+  const unidadeDaLista = branchId || recorte?.id || ''
   useEffect(() => {
     const tags = chaveDasTags ? chaveDasTags.split('\u0000') : []
+    const branchId = unidadeDaLista
     const t = setTimeout(() => {
       startBusca(async () => {
         const res = await listarPlanejamentos({ busca, situacao: situacao || undefined, branchId: branchId || null, tags })
@@ -115,7 +120,7 @@ export function PlanejamentosClient({
       })
     }, 300)
     return () => clearTimeout(t)
-  }, [busca, situacao, branchId, chaveDasTags])
+  }, [busca, situacao, unidadeDaLista, chaveDasTags])
 
   async function criar() {
     if (!novaUnidade) { setErro('Escolha a unidade do plano.'); return }
@@ -148,7 +153,7 @@ export function PlanejamentosClient({
             )}
           </div>
           <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', marginTop: 4 }}>
-            {branchName ?? fala('Rede')} · {planos.length} plano{planos.length !== 1 ? 's' : ''}
+            {branchName ?? recorte?.nome ?? fala('Rede')} · {planos.length} plano{planos.length !== 1 ? 's' : ''}
           </p>
         </div>
         {podeEditar && (

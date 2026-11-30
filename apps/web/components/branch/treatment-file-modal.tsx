@@ -20,6 +20,7 @@ import { usadasAntesDoSistema } from '@/lib/pacotes/de-fora'
 import { sessaoInterrompida, textoDaSessaoInterrompida } from '@/lib/plano-de-tratamento/sessao-no-app'
 import { sessaoDoPlanoInterrompida } from '@/lib/plano-de-tratamento/sessoes-feitas'
 import { useFuso } from '@/components/shared/fuso'
+import { textoDeQuemCancelaOPlano } from '@/lib/equipe/textos-de-quem-pode'
 
 // -- Helpers -------------------------------------------------------------------
 
@@ -263,13 +264,18 @@ interface Props {
   onCancelarPacote?: () => void
   /** Cancelar o plano fechado (D4 da 9ª): a mesma janela do pacote, para quem tem o financeiro em Gerenciar. */
   onCancelarPlano?: () => void
+  /**
+   * DP-08 (A6 da 52ª): a quem não cancela o plano aceito, quem cancela (os nomes
+   * de quem alcança a unidade do plano). Ausente: nada a dizer.
+   */
+  quemCancelaOPlano?: string[] | null
   /** D12 da 25ª: o "Iniciar" das sessões é de quem tem o Atendimento em Gerenciar. */
   podeIniciarAtendimento?: boolean
 }
 
 // -- Modal principal -----------------------------------------------------------
 
-export function TreatmentFileModal({ client, activePackage, branches, currentBranchId, slug, canManageProcedures, isNetworkWide, onClose, onCancelarPacote, onCancelarPlano, podeIniciarAtendimento = false }: Props) {
+export function TreatmentFileModal({ client, activePackage, branches, currentBranchId, slug, canManageProcedures, isNetworkWide, onClose, onCancelarPacote, onCancelarPlano, quemCancelaOPlano, podeIniciarAtendimento = false }: Props) {
   const fuso = useFuso()
   const [details,      setDetails]      = useState<TreatmentFileDetails | null>(null)
   // Nasce carregando quando há plano: a busca inicial sai no efeito abaixo.
@@ -355,6 +361,7 @@ export function TreatmentFileModal({ client, activePackage, branches, currentBra
         podeIniciar={podeIniciarAtendimento}
         agendarSessaoId={agendarSessao}
         onCancelarPlano={onCancelarPlano}
+        quemCancelaOPlano={quemCancelaOPlano}
         emAberto={activePackage.emAberto ?? null}
         sessoesPresas={!!activePackage.sessoesPresas}
       />
@@ -567,10 +574,15 @@ export function TreatmentFileModal({ client, activePackage, branches, currentBra
                         />
                       ))}
                     </div>
-                    {onCancelarPlano && (
+                    {onCancelarPlano ? (
                       <button type="button" className="btn-ghost" onClick={onCancelarPlano} style={{ marginTop: 10 }}>
                         Cancelar plano
                       </button>
+                    ) : activePackage.planStatus === 'ACCEPTED' && quemCancelaOPlano !== undefined && (
+                      // A6 da 52ª (DP-08): no lugar do botão, quem cancela.
+                      <p data-quem-cancela-o-plano style={{ marginTop: 10, fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
+                        {textoDeQuemCancelaOPlano(quemCancelaOPlano)}
+                      </p>
                     )}
                   </div>
                 </>

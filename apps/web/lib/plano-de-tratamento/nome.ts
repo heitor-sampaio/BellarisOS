@@ -32,6 +32,21 @@ export function nomeDoPlanoNoApp(nome: string | null | undefined): string {
   return (nome ?? '').trim() || 'Plano de tratamento'
 }
 
+/**
+ * O nome do plano nas listas da equipe (A10 da 52ª; PL-19, CQ-13 das
+ * Comissões): o plano criado sem nome nasce "Plano de tratamento"
+ * (`createTreatmentPlan`), e Tratamentos e o extrato ("Venda do plano Plano de
+ * tratamento") não diziam qual. Sem um nome dado pela rede, os procedimentos
+ * dele, na ordem (a régua de `nomeDosProcedimentos`). O banco diz o mesmo em
+ * `private.nome_do_plano`. Puro.
+ */
+export const NOME_GENERICO_DO_PLANO = 'Plano de tratamento'
+export function nomeDoPlano(nome: string | null | undefined, procedimentos: (string | null | undefined)[]): string {
+  const dado = (nome ?? '').trim()
+  if (dado && dado !== NOME_GENERICO_DO_PLANO) return dado
+  return nomeDosProcedimentos(procedimentos) ?? NOME_GENERICO_DO_PLANO
+}
+
 /** "Com desconto de R$ 70,00" — só quando o plano teve desconto. */
 export function descontoDoPlanoNoApp(desconto: number | string | null | undefined): string | null {
   const v = Number(desconto ?? 0)

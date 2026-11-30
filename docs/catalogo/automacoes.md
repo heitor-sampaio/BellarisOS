@@ -251,9 +251,9 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:351-354`
 - Antes: KB-06
 
-**EV-06.** No silêncio noturno, a mensagem espera o fim do silêncio e não é descartada. Na automação nova, o silêncio vai de 21:00 a 08:00. Vale o relógio da unidade da mensagem; sem agendamento, o da rede.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo, o resto fica como está"
-- Onde: `docs/regras/automacoes.md:355-357`, `:450-451`; `docs/revisao.md:1103-1104`
+**EV-06.** No silêncio noturno, a mensagem espera o fim do silêncio e não é descartada. Na automação nova, o silêncio vai de 21:00 a 08:00. Vale o relógio da unidade da mensagem; sem agendamento, o da rede. O painel Limites ("Não mandar mensagem entre") e a janela da automação dizem de que relógio é o silêncio, pelo nome do fuso da unidade ("horário de Manaus"), num rótulo curto, como a EV-04 faz com a hora digitada.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo, o resto fica como está"; o nome do relógio: decisão do Claude, 30/11 (52ª simulação, Decisão 4, D4), pela EV-04 e pelo princípio 3
+- Onde: `docs/regras/automacoes.md:355-357`, `:450-451`; `docs/revisao.md:1103-1104`; `apps/web/components/admin/automacoes/painel-de-limites.tsx`, `editor.tsx`
 - Antes: KB-07, KC-11
 
 **EV-07.** O teto é de 3 mensagens por cliente por dia, por automação, na automação nova. Quando passa do teto, a execução para. O ensaio não conta, e o teto não tem máximo. O teto conta as execuções do dia concluídas ou esperando; o envio que falhou não falou com a cliente e não conta (como o aviso guardado no sino, AX-04).

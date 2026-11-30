@@ -82,6 +82,7 @@ import { recusaDoHorarioPassado } from '@/lib/appointments/horario-passado'
 import { ehODiaDoAgendamento } from '@/lib/agenda/chegada'
 import { recusaDeQuemNaoAtende, textoDaTroca } from '@/lib/appointments/troca-de-profissional'
 import { sessaoDoPlanoInterrompida } from '@/lib/plano-de-tratamento/sessoes-feitas'
+import { textoDaConfirmacaoDoAtendimento } from '@/lib/notifications/confirmacao-do-atendimento'
 
 import {
   getUserName, logHistory, fmtDateTime, loadApptCtx, notifyNewAppointment, notifyCancelledAppointment, notifyRescheduledAppointment, notifyCheckin, notifyCompleted, notifyPayment,
@@ -2212,7 +2213,7 @@ export async function confirmAndRateAppointment(params: {
 
     const appt = await ler(admin
       .from('appointments')
-      .select('id, client_id, professional_id, procedure_id, status, client_confirmed_at, procedures(name)')
+      .select('id, client_id, professional_id, procedure_id, status, client_confirmed_at, procedures(name), clients(name)')
       .eq('id', params.appointmentId)
       .maybeSingle(), 'buscar o agendamento')
 
@@ -2258,15 +2259,16 @@ export async function confirmAndRateAppointment(params: {
 
     // Avisa o profissional que o cliente confirmou/avaliou (não bloqueia a resposta).
     const professionalId = (appt.professional_id ?? null) as string | null
-    const procedureName  = ((appt.procedures as unknown as { name?: string } | null)?.name ?? 'Atendimento')
+    const procedureName  = (appt.procedures as unknown as { name?: string } | null)?.name ?? null
+    const clientName     = (appt.clients as unknown as { name?: string } | null)?.name ?? null
     if (professionalId) {
       after(async () => {
         const a = createAdminClient()
-        const stars = professionalRating ? ` (${professionalRating}★)` : ''
         await notifyUser(a, professionalId, {
           type: 'appointment_completed',
           title: 'Atendimento confirmado',
-          body: `O cliente confirmou o ${procedureName}${stars}.`,
+          // A14 da 52ª: quem confirmou, sem "o cliente" nem artigo no procedimento.
+          body: textoDaConfirmacaoDoAtendimento(clientName, procedureName, professionalRating),
           data: { appointment_id: params.appointmentId },
         })
       })

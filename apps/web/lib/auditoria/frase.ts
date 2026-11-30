@@ -254,7 +254,7 @@ const CAMPO: Record<string, string> = {
   ultimo_disparo_agenda: 'último disparo', unidades_devolvidas: 'unidades devolvidas', unit_price: 'preço unitário',
   units_per_package: 'rendimento da embalagem', uploaded_by: 'quem anexou', usadas_antes: 'sessões usadas antes do sistema',
   used_stock_movement_id: 'baixa do estoque', user_agent: 'navegador', uso: 'uso', utm_campaign: 'campanha de origem',
-  utm_medium: 'meio de origem', utm_source: 'fonte de origem', validity_days: 'validade', valor_devolvido: 'valor devolvido',
+  utm_medium: 'meio de origem', utm_source: 'fonte de origem', validity_days: 'validade', validade_dias: 'validade da proposta', valor_devolvido: 'valor devolvido',
   valor_referencia: 'valor de referência', vencimento_avisado_em: 'aviso do vencimento', via: 'por onde', view: 'vista',
   voltou: 'voltou ao estoque', voucher_id: 'voucher', waba_id: 'conta do WhatsApp', website: 'site',
   whatsapp_number_id: 'número de WhatsApp',

@@ -2095,6 +2095,17 @@ o contato junto.
   unidade e o resto (plano, pacote), no da tela. Prova:
   `tests/ficha-linha-do-tempo-no-relogio-da-unidade.test.ts`,
   `tests/ficha-linha-do-tempo-pagamento-no-relogio-da-unidade.test.ts`.
+- **O "Agendamento" da linha do tempo diz como foi agendado** (D5 da 52ª,
+  decisão do Claude, 30/11; princípio 3): o horário, quem atendia e o relógio
+  da unidade de então, não os de agora. Cada um é o "de" da PRIMEIRA linha do
+  histórico que o mudou: a remarcação (`de_scheduled_at`, desde a A2 da 31ª;
+  `horarioQueFoiAgendado`), a troca de profissional (`old_professional_id`, ou
+  `de` no repasse; `profissionalQueFoiAgendado`) e a troca de unidade
+  (`old_branch_id`; `unidadeQueFoiAgendada`), nas duas fichas. Sem o "de"
+  gravado, a linha não diz o horário nem o nome (princípio 4); o relógio fica
+  o da unidade de agora. Prova:
+  `tests/ficha-agendamento-no-horario-agendado.test.ts`,
+  `e2e/ficha-historico-autor-e-avaliacao.spec.ts`.
 
 ## Correções de 25/11 no card e nos funis (decisões do Claude)
 

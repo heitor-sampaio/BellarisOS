@@ -11,7 +11,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 
 | # | Sugestão | De onde veio |
 |---|---|---|
-| 1 | Estorno parcial de um atendimento (devolver parte do valor recebido, sem estornar o lançamento inteiro) | 27ª, B08 (e item 16 da 26ª); 32ª, D06 |
+| 1 | Estorno parcial de um atendimento (devolver parte do valor recebido, sem estornar o lançamento inteiro) | 27ª, B08 (e item 16 da 26ª); 32ª, D06; também na 52ª simulação, Time B (B10: o avulso estornado em parte, com a fidelidade tirando só os pontos da parte devolvida; hoje não existe, EX-06/PR-07) |
 | 2 | Cobrar na comanda um valor diferente do preço do procedimento | 27ª, B13 |
 | 3 | A agenda de uma unidade mostrar, de quem atende em duas, o horário ocupado na outra | 27ª, B05 |
 | 4 | A alergia da ficha de saúde no modal do agendamento | 27ª (Time C); item 3 da 26ª |
@@ -277,3 +277,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 264 | O formulário do pacote mostrar as partes por sessão (PA-11), como a ficha já mostra | 51ª simulação, Time B (Aureliana) |
 | 265 | A planilha de oportunidades reconhecer o responsável pelo primeiro nome quando só um membro o tem, com aviso (hoje vale o da tela, com aviso: IM-09 e IM-07) | 51ª simulação, Time D (D06, D09) |
 | 266 | O "Adicionar produto" da venda dizer que cria outra linha (o time vendeu um item a mais sem perceber) | 51ª simulação, Time E (E11) |
+| 267 | O aviso à cliente (no sino e no celular) quando ela paga o pacote, como o do pagamento do atendimento (hoje o aviso do próprio fato é do agendamento e do pagamento do atendimento, NC-01) | 52ª simulação, Time A (A10) |
+| 268 | Um fato para as automações de "pacote vendido" e outro de "campanha enviada" (hoje fora do catálogo de fatos, GT-01) | 52ª simulação, Time A |
+| 269 | O valor em R$ ao lado dos pontos no extrato e na ficha (hoje só os pontos) | 52ª simulação, Time B |
+| 270 | O cartão da sessão de plano no app mostrar o valor da sessão, e não o do plano inteiro (ou dizer de quê é o valor: "plano de R$ 580"); revê a D4 da 21ª, que pôs o valor do plano no cartão (AG-56, AC-05) | 52ª simulação, Times C (C10) e E (E02), A3 |

@@ -24,9 +24,9 @@ import { regrasDoPacoteDaRede, pacoteVencidoDaFicha } from '@/lib/pacotes/regras
 import { sessoesPresas } from '@/lib/pacotes/regras'
 import { ClientProfile } from '@/components/branch/client-profile'
 import { pedidoLgpdDaFicha } from '@/lib/lgpd/aviso-do-pedido'
-import { eventosDeConfirmacaoEChegada, eventoDaAvaliacao, eventosDeRemarcacao, comAutores, comOFusoDoAgendamento, linkDoAtendimento } from '@/lib/clients/historico-do-agendamento'
+import { eventosDeConfirmacaoEChegada, eventoDaAvaliacao, eventosDeRemarcacao, comAutores, comOFusoDoAgendamento, linkDoAtendimento, horarioQueFoiAgendado, profissionalQueFoiAgendado, unidadeQueFoiAgendada, subtituloDoAgendamento, nomeDeQuemAtendia } from '@/lib/clients/historico-do-agendamento'
 import { notasDosProcedimentos } from '@/lib/avaliacao/leitura'
-import { historicoDosAgendamentos } from '@/lib/clients/autores-do-historico'
+import { historicoDosAgendamentos, remarcacoesDosAgendamentos, trocasDosAgendamentos, nomesDosProfissionais } from '@/lib/clients/autores-do-historico'
 import { BUSINESS_TZ } from '@/lib/datetime'
 import { marcarOsDeAntes } from '@/lib/clientes/proximos-da-ficha'
 import { prePagosDoCliente } from '@/lib/pre-pago/leitura'
@@ -367,8 +367,20 @@ export default async function ClientProfilePage({
     ((appts ?? []) as { id: string; client_confirmed_at?: string | null }[]).filter(a => a.client_confirmed_at).map(a => a.id))
   // 3. Agendamentos
   // F64: a hora do agendamento no relógio da unidade DELE (a ficha é da clínica, H5).
+  // D5 da 52ª (princípio 3): o "Agendamento" diz como foi agendado — o horário, quem atendia e o
+  // relógio da unidade de então —, não o remarcado nem o trocado.
+  const idsDosAgendamentos = (appts ?? []).map(a => a.id as string)
+  const [remarcacoes, trocas] = !naLinhaDoTempo ? [[], []] : await Promise.all([
+    remarcacoesDosAgendamentos(admin, idsDosAgendamentos), trocasDosAgendamentos(admin, idsDosAgendamentos),
+  ])
+  const unidadeDaEpoca = new Map((appts ?? []).map(a => [a.id as string,
+    unidadeQueFoiAgendada(a.id, (a as { branch_id?: string | null }).branch_id ?? null, trocas)] as [string, string | null]))
+  const quemAtendia = new Map((appts ?? []).map(a => [a.id as string,
+    profissionalQueFoiAgendado(a.id, (a as { professional_id?: string | null }).professional_id ?? null, trocas)] as [string, { id: string | null } | null]))
+  const nomesDeQuemAtendia = !naLinhaDoTempo ? new Map<string, string>()
+    : await nomesDosProfissionais(admin, ctx.tenantId!, [...new Set([...quemAtendia.values()].map(q => q?.id).filter((id): id is string => !!id))])
   const fusoDoAgendamento = new Map<string, string>()
-  for (const b of naLinhaDoTempo ? new Set((appts ?? []).map(a => (a as { branch_id?: string | null }).branch_id ?? null)) : []) {
+  for (const b of naLinhaDoTempo ? new Set([...(appts ?? []).map(a => (a as { branch_id?: string | null }).branch_id ?? null), ...unidadeDaEpoca.values()]) : []) {
     fusoDoAgendamento.set(b ?? '', await fusoDaUnidade(ctx.tenantId, b))
   }
   for (const a of (appts ?? [])) {
@@ -413,11 +425,14 @@ export default async function ClientProfilePage({
       })
     } else {
       const evDate = a.created_at ?? a.scheduled_at
+      const agendadoPara = horarioQueFoiAgendado(a.id, a.scheduled_at, remarcacoes)
       history.push({
         id: uid('as'), date: evDate,
         type: 'APPOINTMENT_SCHEDULED',
         title: `Agendamento: ${label}`,
-        subtitle: `${formatarNoFuso(a.scheduled_at, "dd/MM/yyyy 'às' HH:mm", fusoDoAgendamento.get((a as { branch_id?: string | null }).branch_id ?? ''))} · ${prof}`,
+        subtitle: subtituloDoAgendamento(
+          agendadoPara ? formatarNoFuso(agendadoPara, "dd/MM/yyyy 'às' HH:mm", fusoDoAgendamento.get(unidadeDaEpoca.get(a.id) ?? '')) : null,
+          nomeDeQuemAtendia(quemAtendia.get(a.id) ?? null, (a as { professional_id?: string | null }).professional_id ?? null, prof, nomesDeQuemAtendia)),
         amount: null,
         link: linkDoAtendimento(abreOAtendimento, `/${slug}`, a.id),
         agendamentoId: a.id,

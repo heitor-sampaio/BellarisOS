@@ -22,6 +22,7 @@ import { dayKeyTZ, partsInTZ } from '@/lib/datetime'
 import { lerFusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { recusaDoCreditoDoAgendamento } from '@/lib/creditos/credito'
 import { falaDaRede, type FalaDaRede } from '@/lib/clientes/fala-da-rede'
+import { horasDoPrazo } from '@/lib/clientes/agenda-do-portal'
 
 /**
  * A cliente cancela e remarca pelo portal (2026-10-21, decisão do Heitor): até
@@ -58,7 +59,8 @@ async function agendamentoDaCliente(appointmentId: string) {
 function recusaDoPrazo(scheduledAt: string, prazoHoras: number, fala: FalaDaRede): string | null {
   const falta = new Date(scheduledAt).getTime() - Date.now()
   if (falta < prazoHoras * 3600_000) {
-    return `Pelo app, só até ${prazoHoras} horas antes do horário. Para mudar agora, ${fala.faleCom}.`
+    // A2 da 52ª: "1 hora"; com o prazo 0, até o horário.
+    return `Pelo app, só até ${prazoHoras > 0 ? `${horasDoPrazo(prazoHoras)} antes do horário` : 'o horário'}. Para mudar agora, ${fala.faleCom}.`
   }
   return null
 }

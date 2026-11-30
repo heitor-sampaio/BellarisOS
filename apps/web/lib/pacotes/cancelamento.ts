@@ -167,9 +167,10 @@ export function historicoDoCancelamento(
   }
   const restantes = Number(c.restantes ?? 0)
   const devolver = num(c.devolver)
+  // A8 da 52ª (princípio 7): o que voltou à cliente, sem a mecânica do estorno
+  // (o pagamento inteiro estornado e o usado lançado de novo seguem no Financeiro).
   const comoVoltou = devolver > 0
     ? c.destino === 'CREDITO' ? `${brl(devolver)} em crédito interno`
-      : c.estorno === 'INTEIRO' ? `${brl(devolver)} estornados (o pagamento inteiro estornado e o usado lançado de novo)`
       : `${brl(devolver)} estornados`
     : 'nada a devolver'
   const partes = [

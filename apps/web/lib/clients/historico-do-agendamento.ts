@@ -114,6 +114,90 @@ export function eventosDeRemarcacao(
   }))
 }
 
+/** Uma remarcação gravada em `appointment_history`, com o horário de antes (`de_scheduled_at`, A2 da 31ª). */
+export interface RemarcacaoGravada {
+  appointment_id: string; created_at: string
+  metadata?: Record<string, unknown> | null
+}
+
+/**
+ * O horário que foi AGENDADO, para o evento "Agendamento" da linha do tempo
+ * (D5 da 52ª; princípio 3: o histórico registra o fato como ocorreu — ele
+ * mostrava o horário de agora, o remarcado). Sem remarcação, o de agora; com,
+ * o "de" da primeira. A primeira sem o "de" gravado (antes da A2 da 31ª) não
+ * deixa saber: nulo, e a linha fica sem o horário (princípio 4). Decisão do
+ * Claude, 30/11. Puro.
+ */
+export function horarioQueFoiAgendado(
+  agendamentoId: string, atual: string, remarcacoes: readonly RemarcacaoGravada[],
+): string | null {
+  const primeira = remarcacoes
+    .filter(r => r.appointment_id === agendamentoId)
+    .reduce<RemarcacaoGravada | null>((antes, r) => (!antes || r.created_at < antes.created_at ? r : antes), null)
+  if (!primeira) return atual
+  const de = primeira.metadata?.de_scheduled_at
+  return typeof de === 'string' && de ? de : null
+}
+
+/** Uma troca de profissional (REASSIGNED) ou de unidade (BRANCH_CHANGED) gravada, com o "de" no metadata. */
+export interface TrocaGravada extends RemarcacaoGravada { action: string }
+
+function primeiraTroca(trocas: readonly TrocaGravada[], agendamentoId: string, action: string): TrocaGravada | null {
+  return trocas
+    .filter(t => t.appointment_id === agendamentoId && t.action === action)
+    .reduce<TrocaGravada | null>((antes, t) => (!antes || t.created_at < antes.created_at ? t : antes), null)
+}
+
+/**
+ * Quem atendia quando foi agendado (D5 da 52ª; princípio 3): sem troca, quem
+ * atende agora; com, o "de" da primeira (`old_professional_id` — nulo é "sem
+ * profissional"; o repasse da desativação grava `de`). A troca sem o "de"
+ * gravado não deixa saber: nulo, e a linha fica sem o nome (princípio 4).
+ * Decisão do Claude, 30/11. Puro.
+ */
+export function profissionalQueFoiAgendado(
+  agendamentoId: string, atual: string | null, trocas: readonly TrocaGravada[],
+): { id: string | null } | null {
+  const primeira = primeiraTroca(trocas, agendamentoId, 'REASSIGNED')
+  if (!primeira) return { id: atual }
+  const m = primeira.metadata ?? {}
+  if ('old_professional_id' in m) return { id: typeof m.old_professional_id === 'string' && m.old_professional_id ? m.old_professional_id : null }
+  if (typeof m.de === 'string' && m.de) return { id: m.de }
+  return null
+}
+
+/**
+ * A unidade de quando foi agendado, para o horário sair no relógio DELA (D5 da
+ * 52ª; FU-02): sem troca, a de agora; com, a de antes da primeira
+ * (`old_branch_id`). Sem a de antes gravada, fica a de agora. Decisão do
+ * Claude, 30/11. Puro.
+ */
+export function unidadeQueFoiAgendada(
+  agendamentoId: string, atual: string | null, trocas: readonly TrocaGravada[],
+): string | null {
+  const antes = primeiraTroca(trocas, agendamentoId, 'BRANCH_CHANGED')?.metadata?.old_branch_id
+  return typeof antes === 'string' && antes ? antes : atual
+}
+
+/**
+ * O nome de quem atendia (D5 da 52ª): o de agora, se é a mesma pessoa; "—" se
+ * foi agendado sem profissional, como a linha sempre disse; senão o nome lido.
+ * Sem saber quem era (ou sem o nome), nulo. Puro.
+ */
+export function nomeDeQuemAtendia(
+  atendia: { id: string | null } | null, atualId: string | null, nomeAtual: string, nomes: ReadonlyMap<string, string>,
+): string | null {
+  if (!atendia) return null
+  if (atendia.id === atualId) return nomeAtual
+  if (!atendia.id) return '—'
+  return nomes.get(atendia.id) ?? null
+}
+
+/** O subtítulo do "Agendamento": o horário e quem atendia, o que se sabe dos dois. Puro. */
+export function subtituloDoAgendamento(horario: string | null, quemAtendia: string | null): string | null {
+  return [horario, quemAtendia].filter(Boolean).join(' · ') || null
+}
+
 /**
  * As linhas da foto clínica no histórico do atendimento: só para quem tem o Prontuário em Ver (o Heitor, 27/11:
  * "O historico do atendimento é parte do prontuario."; "Somem só as linhas clínicas (as da foto); as da agenda e

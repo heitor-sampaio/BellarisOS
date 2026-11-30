@@ -20,12 +20,14 @@ import { Dica } from '@/components/shared/dica'
  * padrão voltava — no motor e na tela reaberta.
  */
 export function PainelDeLimites({
-  limites, onChange, onFechar, somenteLeitura,
+  limites, onChange, onFechar, somenteLeitura, relogio = 'horário de Brasília',
 }: {
   limites:  LimitesDaAutomacao
   onChange: (l: LimitesDaAutomacao) => void
   onFechar: () => void
   somenteLeitura?: boolean
+  /** De que relógio é o silêncio: "horário de Manaus" (D4 da 52ª, `relogioDoSilencio`). */
+  relogio?: string
 }) {
   const semSilencio = !limites.silencioDe || !limites.silencioAte
   const semTeto = !limites.tetoPorClienteDia
@@ -85,6 +87,12 @@ export function PainelDeLimites({
               onChange={e => onChange({ ...limites, silencioAte: e.target.value || null })}
             />
           </div>
+          {/* D4 da 52ª (EV-04, EV-06): o silêncio diz de que relógio é. */}
+          {!semSilencio && (
+            <p data-relogio-do-silencio style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', fontWeight: 'var(--weight-semibold)', marginTop: 5 }}>
+              {relogio.charAt(0).toUpperCase() + relogio.slice(1)}
+            </p>
+          )}
           {semSilencio && (
             <p data-limite-silencio style={{ fontSize: 'var(--text-overline)', color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.5 }}>
               <strong>Sem silêncio: a mensagem sai a qualquer hora.</strong>

@@ -18,6 +18,7 @@ import { clientesDaCampanha } from '@/lib/notifications/clientes-da-campanha'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { Dica } from '@/components/shared/dica'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
+import { campanhaSeArquiva } from '@/lib/notifications/acoes-da-campanha'
 
 export const dynamic = 'force-dynamic'
 
@@ -125,7 +126,7 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
               <button type="submit" className="btn-secondary">Pausar</button>
             </form>
           )}
-          {podeEditar && !['ARCHIVED', 'COMPLETED'].includes(campaign.status) && (
+          {podeEditar && campanhaSeArquiva(campaign.status) && (
             <form action={async () => { 'use server'; await archiveCampaign(id) }}>
               <button type="submit" className="btn-ghost" style={{ color: 'var(--text-muted)' }}>Arquivar</button>
             </form>

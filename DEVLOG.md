@@ -1774,6 +1774,52 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-30 — A 52ª simulação e as correções dela
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma:
+- as automações e a campanha, em Tefé (fuso de Manaus);
+- a fidelidade, no Ateliê Tucumã;
+- os ajustes do app da cliente, no Studio Araticum;
+- o crédito interno, no Instituto Urucum;
+- os planos de tratamento, em Corumbá e Aquidauana (fuso de Campo Grande).
+
+Os dinheiros fecharam nas cinco redes. Foram 6 defeitos (3 MÉDIA, 3 BAIXA) e 14 atritos, sem regressão da 51ª. As
+decisões são do Claude (30/11).
+
+**O que mudou no sistema.**
+- **A validade do plano proposto se fixa quando ele vira proposta** (D3, PL-23): `treatment_plans.validade_dias`,
+  gravado pelo gatilho `plano_guarda_a_validade` com a validade da rede daquele momento; mudar a validade da rede depois
+  vale só para as propostas novas. As três telas leem por `diasDaValidadeDoPlano`; o plano de antes segue a da rede.
+- **O "Receber o plano" lista as sessões com o desconto rateado** (D6, DP-07), pelo mesmo rateio de
+  `plano_aplicar_desconto` (`sessoesComODesconto`): o PDV, o contrato, o app e o banco dizem o mesmo preço.
+- **O silêncio das automações diz de que relógio é** ("Horário de Manaus"; fusos diferentes, "horário de cada unidade"),
+  no painel Limites e na janela de ligar (D4, EV-06, `relogioDoSilencio`).
+- **O "Agendamento" da linha do tempo da ficha diz como foi agendado** (D5): o horário, quem atendia e o relógio da
+  unidade de então, pelo "de" da primeira remarcação e da primeira troca.
+- "O que já aconteceu" diz a situação em português e "Cliente arquivada" (A1); o app diz "1 hora" e, com prazo 0, não
+  fala em "0 horas" (A2); com o atendimento iniciado, a ficha de saúde se responde "pelo link" (A4); o crédito sem
+  saldo diz quanto falta, na tela e na recusa do banco (A5); quem não cancela o plano aceito vê quem cancela na ficha e
+  nas sessões (A6, DP-08); o pagamento do usado no estorno da venda de crédito e no cancelamento do pacote e do plano
+  se chama "<descrição> — parte usada da compra de DD/MM", e o histórico do cancelamento perdeu o parêntese interno
+  (A8); `/admin/planejamentos?unidade=` filtra a unidade (A9); o plano sem nome se chama pelos procedimentos, também
+  no extrato das comissões (A10, `private.nome_do_plano`); a campanha Concluída se arquiva (A12); as recusas de saldo
+  do banco dizem "a cliente tem" e "1 ponto" (A13); o sino diz "Rita Souza confirmou o atendimento de Limpeza de pele."
+  (A14).
+- NÃO ERA: D2 (a sessão de pré-pago comprado com crédito conta na receita dos atendimentos pela RA-05, a fala de 03/11;
+  virou a R67) e A11 (os cargos criados sem a Agenda estão sem a Agenda; os com Ver são os que o roteiro mandou criar).
+  JÁ DECIDIDO: A3 (o valor do plano no cartão da sessão, D4 da 21ª; virou a sugestão nº 270).
+- **Para o Heitor:** R66 (o aviso da automação a quem tem o app e nenhum aparelho com os avisos ligados — D1, a
+  correção esbarra em dois testes antigos), R67 (D2), R68 (o botão do crédito sem saldo desligado — A5), R69 (as
+  Movimentações da venda estornada em parte — A7) e R70 ("a cliente tem" no resgate de pontos do app — A13). A R65
+  segue esperando: a completa (1864 + 924 passaram) derrubou só os três testes dela, de novo no último dia do mês.
+- **Catálogo:** EV-06, PL-23, DP-07. **Sugestões:** as nº 267–270, e a nº 1 ganhou a 52ª.
+- **Migrations:** `20261231200001_recusas_de_saldo_a_cliente_e_quanto_falta`,
+  `20261231300001_plano_guarda_a_validade_da_proposta`, `20261231300002_nome_do_plano_pelos_procedimentos`.
+
+**Testes alterados:** nenhum dos que já existiam. `e2e/ficha-historico-autor-e-avaliacao.spec.ts` ganhou um caso (D5).
+
+
 ### 2026-11-30 — A 51ª simulação, as correções dela e as respostas R60 a R64
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

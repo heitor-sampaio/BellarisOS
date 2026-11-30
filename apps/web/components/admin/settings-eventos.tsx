@@ -11,6 +11,7 @@ import {
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { rotuloDoEvento } from '@estetica-os/types'
+import { situacaoDoFato } from '@/lib/automacoes/situacao-do-fato'
 
 /**
  * Painel de conferência da corrente de eventos.
@@ -59,7 +60,7 @@ function dia(iso: string | null, fuso = 'America/Sao_Paulo'): string {
 }
 
 /** Resumo de uma linha de evento em uma frase, sem abrir o payload. */
-function resumir(dados: Record<string, unknown>): string {
+function resumir(nome: string, dados: Record<string, unknown>): string {
   const pedacos: string[] = []
   for (const chave of ['clienteNome', 'nome', 'produtoNome', 'profissionalNome', 'provedor', 'rotulo']) {
     const v = dados[chave]
@@ -67,7 +68,8 @@ function resumir(dados: Record<string, unknown>): string {
     if (typeof v === 'string' && v.trim()) { pedacos.push(chave === 'provedor' ? nomeDoProvedor(v) : v); break }
   }
   if (typeof dados.valor === 'number')  pedacos.push(`R$ ${dados.valor.toLocaleString('pt-BR')}`)
-  if (typeof dados.status === 'string') pedacos.push(dados.status)
+  // A1 da 52ª: a situação pelo nome da tela, nunca o código ("COMPLETED").
+  if (typeof dados.status === 'string') pedacos.push(situacaoDoFato(nome, dados.status))
   if (Array.isArray(dados.alterou) && dados.alterou.length) {
     pedacos.push(`alterou: ${(dados.alterou as string[]).join(', ')}`)
   }
@@ -277,7 +279,7 @@ export function SettingsEventos({
                       </div>
                       <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 3 }}>
                         {quando(ev.ocorridoEm, fuso)} · {ev.atorNome ?? ATOR_ROTULO[ev.atorTipo] ?? ev.atorTipo}
-                        {resumir(ev.dados) && ` · ${resumir(ev.dados)}`}
+                        {resumir(ev.nome, ev.dados) && ` · ${resumir(ev.nome, ev.dados)}`}
                       </p>
                     </div>
                   </button>

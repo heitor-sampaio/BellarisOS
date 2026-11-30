@@ -12,7 +12,7 @@ import { documentosDoPlanoNoPortal } from '@/lib/documentos/leitura'
 import { situacaoDaSessaoNoApp, rotaDoAgendarDaSessaoNoApp } from '@/lib/plano-de-tratamento/sessao-no-app'
 import { nomeDaSessao, nomeDoPlanoNoApp, descontoDoPlanoNoApp } from '@/lib/plano-de-tratamento/nome'
 import { combinadoDoPlano, totalComOCombinado } from '@/lib/plano-de-tratamento/desconto-combinado'
-import { propostaVencida, validoAteDaProposta, avisoDaPropostaVencida } from '@/lib/plano-de-tratamento/validade'
+import { propostaVencida, validoAteDaProposta, avisoDaPropostaVencida, diasDaValidadeDoPlano } from '@/lib/plano-de-tratamento/validade'
 import { quemMarcaAsSessoes } from '@/lib/plano-de-tratamento/textos'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import { redeTemContratoDePlano } from '@/lib/documentos/plano'
@@ -52,11 +52,11 @@ export default async function PlanoDaClientePage({ params, searchParams }: {
   if (!cliente) notFound()
 
   const plano = await ler(admin.from('treatment_plans')
-    .select('id, status, name, desconto, desconto_combinado_tipo, desconto_combinado_valor, created_at, branches!inner(tenant_id, slug, is_active), treatment_plan_sessions(id, sort_order, appointments!treatment_plan_sessions_appointment_id_fkey(status, scheduled_at, completed_at), treatment_plan_session_procedures(price, sort_order, procedures(id, name, is_active)))')
+    .select('id, status, name, desconto, desconto_combinado_tipo, desconto_combinado_valor, created_at, validade_dias, branches!inner(tenant_id, slug, is_active), treatment_plan_sessions(id, sort_order, appointments!treatment_plan_sessions_appointment_id_fkey(status, scheduled_at, completed_at), treatment_plan_session_procedures(price, sort_order, procedures(id, name, is_active)))')
     .eq('id', id).eq('client_id', ctx.clientId!).eq('branches.tenant_id', cliente.tenant_id)
     .in('status', ['PROPOSED', 'ACCEPTED', 'COMPLETED'])
     .maybeSingle(), 'buscar o plano') as {
-      id: string; status: 'PROPOSED' | 'ACCEPTED' | 'COMPLETED'; name: string | null; desconto: number | null; created_at: string
+      id: string; status: 'PROPOSED' | 'ACCEPTED' | 'COMPLETED'; name: string | null; desconto: number | null; created_at: string; validade_dias: number | null
       desconto_combinado_tipo: string | null; desconto_combinado_valor: number | string | null
       /** D6 da 42ª: a unidade DO plano — o "Agendar" da sessão abre nela. */
       branches: { tenant_id: string; slug: string; is_active: boolean } | null
@@ -76,7 +76,8 @@ export default async function PlanoDaClientePage({ params, searchParams }: {
   const [validade, financeiro, documentos, redeTemContrato] = await Promise.all([
     proposto
       ? ler(admin.from('tenants').select('plano_validade_dias').eq('id', cliente.tenant_id).maybeSingle(), 'ler a validade do plano proposto')
-          .then(t => Number((t as { plano_validade_dias?: number | null } | null)?.plano_validade_dias ?? 30))
+          // D3 da 52ª: os dias de quando foi proposto; o plano de antes segue a da rede.
+          .then(t => diasDaValidadeDoPlano(plano.validade_dias, Number((t as { plano_validade_dias?: number | null } | null)?.plano_validade_dias ?? 30)))
       : Promise.resolve(30),
     proposto ? Promise.resolve(null) : getFinanceiroDoPlano(cliente.tenant_id, plano.id),
     proposto ? Promise.resolve([]) : documentosDoPlanoNoPortal(cliente.tenant_id, ctx.clientId!, plano.id),

@@ -370,7 +370,7 @@ function OQueFaltaParaFinalizar({ grupos, onFechar, quemResponde = null, leAFich
           </p>
           {faltaNaSaude && (
             <p data-quem-responde-a-ficha role="note" style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', lineHeight: 'var(--leading-snug)' }}>
-              {leAFicha ? 'Você lê a ficha de saúde, mas não a responde. ' : ''}{textoDeQuemRespondeAFicha(quemResponde)}
+              {leAFicha ? 'Você lê a ficha de saúde, mas não a responde. ' : ''}{textoDeQuemRespondeAFicha(quemResponde, { iniciado: true })}
             </p>
           )}
           {faltaNaFicha && (
@@ -1329,7 +1329,7 @@ export function AppointmentSession({
       if (f.saude.length) grupos.push({ onde: ONDE_NA_SAUDE, rotulos: f.saude })
       if (f.ficha.length) grupos.push({ onde: ONDE_NA_FICHA, rotulos: f.ficha })
       const mensagem = grupos.map(g => `${g.onde.toLowerCase()}: ${g.rotulos.map(r => `"${r}"`).join(', ')}`).join('; ')
-      const quem = f.saude.length ? ` ${textoDeQuemRespondeAFicha(f.quem)}` : ''
+      const quem = f.saude.length ? ` ${textoDeQuemRespondeAFicha(f.quem, { iniciado: true })}` : ''
       return { mensagem: `Falta responder ${mensagem}.${quem}`, grupos }
     }
     // TODAS de uma vez (A30 da 6ª simulação: era uma por clique). A tela rola

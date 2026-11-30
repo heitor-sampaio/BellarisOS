@@ -1051,3 +1051,31 @@ O que você precisa saber:
   - R63: `tests/busca-universal` (confere com a Admin da rede);
   - R64: `tests/equipe-comissao-abre-por-um-botao` e `tests/equipe-tabela-cabe-da-25` mudaram;
     `tests/equipe-chip-da-venda-cabe` saiu, porque media a largura do texto que não fica mais à vista.
+
+## 34. A 52ª simulação (30/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram:
+- as automações e a campanha;
+- a fidelidade;
+- os ajustes do app da cliente;
+- o crédito interno;
+- os planos de tratamento.
+
+Os dinheiros fecharam nas cinco redes. Foram 6 defeitos, nenhum grave, e 14 atritos. O resumo está no DEVLOG (30/11).
+
+O que você precisa saber:
+- **A validade do plano proposto não muda mais diante da cliente.** Ela via a data trocar cada vez que a rede mexia na
+  validade. Agora cada proposta guarda a validade de quando foi feita; a validade nova vale para as próximas.
+- **O "Receber o plano" mostra o preço de cada sessão com o desconto**, igual ao PDV, ao contrato e ao app.
+- **Textos que a cliente lia e eram de quem fez o sistema** saíram: "o usado, lançado de novo no estorno" virou "parte
+  usada da compra de 12/11", e "0 horas antes do horário" sumiu.
+- **Cinco perguntas novas na página (R66 a R70).** Em cada uma, a correção esbarra num teste antigo ou numa regra sua,
+  e não mexi:
+  - R66: o aviso da automação a quem tem o app e nenhum aparelho com os avisos ligados conta como enviado?
+  - R67: a sessão de um pré-pago comprado com crédito interno conta na receita dos atendimentos? Hoje conta, pela sua
+    regra de 03/11; o avulso pago com crédito não conta.
+  - R68: o botão de receber fica desligado quando o crédito interno não cobre o valor?
+  - R69: as Movimentações mostram a venda estornada em parte pelo valor de antes, com o estorno ligado a ela?
+  - R70: "a cliente tem" também no resgate de pontos?
+- A R65 (os três testes do último dia do mês) continua esperando a sua resposta.
+- **Nenhum teste existente mudou.**

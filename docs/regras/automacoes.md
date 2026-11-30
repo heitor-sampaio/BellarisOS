@@ -34,6 +34,12 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   aba Eventos de Configurações (`settings` em Gerenciar); `?tab=eventos` nos
   dois portais leva para lá (`redirect`), e a busca acha "Automações → O que
   já aconteceu". Prova: `e2e/configuracoes-grupos-e-eventos.spec.ts`.
+  **A linha do fato fala português** (A1 da 52ª; princípio 7): a situação
+  sai pelo nome da tela (`situacaoDoFato`: o do plano no fato de plano, o
+  da agenda nos outros — "Concluído", nunca "COMPLETED"), e os fatos da
+  cliente são "Cliente cadastrada", "Cadastro da cliente alterado",
+  "Cliente arquivada" (o verbo da ficha) e "Cliente reativada" (decisão do
+  Claude, 30/11). Prova: `tests/automacoes-o-que-ja-aconteceu-em-portugues.test.ts`.
 - **A corrente e as execuções não se leem sem as Automações** (varredura de
   18/11, do Claude, pelo F63 e pelo "Realtime … assina um SINAL" do
   CLAUDE.md §4): pela sessão, `domain_events`, `automation_runs`,
@@ -570,6 +576,12 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
     atende das 07:00 às 22:00: parte desse horário está no silêncio."
     (`silencioNoHorarioDasUnidades`, pelo horário das unidades ativas;
     `[data-silencio-no-horario]`). O silêncio continua o da rede.
+  - **O silêncio diz de que relógio é** (D4 da 52ª; EV-04 e EV-06; decisão
+    do Claude, 30/11): o painel Limites, embaixo de "Não mandar mensagem
+    entre", e a janela "Ligar a automação?" ("Silêncio no horário de
+    Manaus.") dizem o fuso das unidades ativas; com fusos diferentes, "horário
+    de cada unidade" (`relogioDoSilencio`, `lib/automacoes/relogio-do-silencio.ts`;
+    `[data-relogio-do-silencio]`). Prova: `tests/automacoes-relogio-do-silencio.test.ts`.
 - **Na sessão de suporte, a automação só PAUSA** (D18 do levantamento das
   regras, o Heitor, 2026-11-11, opção a: "o suporte não liga automação nem muda
   os limites"; e o "só pausa" da auditoria das regras, 2026-11-18: o suporte
@@ -810,7 +822,10 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
 - **As ações da lista de campanhas têm nome** (A22 da 11ª: "Ativar" e
   "Arquivar" eram ícones lado a lado): "Ver", "Ativar", "Pausar", "Arquivar"
   escritos no botão. Prova: `e2e/automacoes-atritos-da-11.spec.ts`,
-  `tests/automacoes-atritos-da-11.test.ts`.
+  `tests/automacoes-atritos-da-11.test.ts`. **A Concluída também se arquiva**
+  (A12 da 52ª; CP-09): só a já arquivada não tem "Arquivar", na lista e no
+  detalhe (`campanhaSeArquiva`, `lib/notifications/acoes-da-campanha.ts`).
+  Prova: `tests/campanha-concluida-se-arquiva.test.ts`.
 - **A campanha e a automação dizem quando usar uma ou outra** (A9 da 14ª,
   F71; princípio 7): a tela de campanhas diz "Campanha é um aviso a um público
   de uma vez…; para reagir a um fato de cada cliente…, use as Automações", e

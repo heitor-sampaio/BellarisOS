@@ -51,6 +51,7 @@ import { documentoNaTela } from '@/lib/clients/documento-na-tela'
 import { useFidelidadeNaVenda } from '@/components/shared/pontos-na-venda'
 import type { FidelidadeDaVenda } from '@/lib/fidelidade/conta-na-venda'
 import { Dica } from '@/components/shared/dica'
+import { sessoesComODesconto } from '@/lib/checkout/sessoes-com-o-desconto'
 import { rotuloDaOpcaoDeParcelas } from '@/lib/financeiro/parcelas-do-crediario'
 
 // -- Types ---------------------------------------------------------------------
@@ -239,6 +240,8 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
   const [perguntaDoVendedor, setPerguntaDoVendedor] = useState<string | null>(null)
   const contaDesc = contaDoDesconto(total, desconto)
   const liquido   = contaDesc.liquido
+  // D6 da 52ª (DP-07): cada sessão com o desconto da tela — o mesmo rateio do banco, do contrato e do app.
+  const sessoesNaTela = sessoesComODesconto(plan.sessions, contaDesc.liquido)
   // FD2a/FD2b na comanda do plano (2026-11-14): os pontos e o voucher, no à
   // vista, sobre o plano depois do desconto — o mesmo bloco das outras vendas.
   const fid = useFidelidadeNaVenda(plan.fidelidade, liquido, formaPgto)
@@ -713,7 +716,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
           Plano de tratamento — {plan.sessions.length} {plan.sessions.length === 1 ? 'sessão' : 'sessões'}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {plan.sessions.map((sess, i) => (
+          {sessoesNaTela.map((sess, i) => (
             <div key={sess.id} data-sessao-do-checkout={i + 1} style={{
               borderRadius: 10, background: 'var(--bg-app)', border: '1px solid var(--hairline)', overflow: 'hidden',
             }}>
@@ -753,9 +756,9 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
           </p>
         )}
 
-        {/* D2 da 25ª (princípio 3): as sessões vêm ao preço de TABELA; com o
-            desconto combinado, o subtotal, o desconto e o total que fica — o
-            mesmo valor do contrato e do que se recebe. */}
+        {/* D2 da 25ª (princípio 3): com o desconto, o subtotal de tabela, o
+            desconto e o total que fica — o mesmo valor do contrato e do que se
+            recebe. As sessões acima já vêm com o desconto (D6 da 52ª) e somam o total. */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--hairline)' }}>
           {contaDesc.reais > 0 && (
             <>

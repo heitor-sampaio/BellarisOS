@@ -25,6 +25,7 @@ import type { Horario } from '@/lib/agenda/horario'
 import { ocupanteDoHorario } from '@/lib/agenda/horario-livre'
 import { AvisoDoPacoteEmAberto } from '@/components/shared/aviso-do-pacote-em-aberto'
 import { sessaoInterrompida, textoDaSessaoInterrompida } from '@/lib/plano-de-tratamento/sessao-no-app'
+import { textoDeQuemCancelaOPlano } from '@/lib/equipe/textos-de-quem-pode'
 
 // -- Types ---------------------------------------------------------------------
 
@@ -74,6 +75,8 @@ interface Props {
    * no dinheiro.
    */
   onCancelarPlano?: () => void
+  /** DP-08 (A6 da 52ª): a quem não cancela o plano aceito, quem cancela. Ausente: nada a dizer. */
+  quemCancelaOPlano?: string[] | null
   /** A41 da 11ª: o crediário deste pacote ainda em aberto (só a quem recebe). */
   emAberto?: { valor: number; parcelas: number; unidadeId?: string | null; liberaAsSessoes?: boolean } | null
   /** A5 da 37ª: a rede só libera depois de pago, e o pacote tem dinheiro em aberto — sem "Agendar". */
@@ -361,7 +364,7 @@ export function TreatmentSessionsModal({
   clientPackageId, planId, planStatus,
   packageName, totalSessions,
   clientId, procedureId, procedureName, price, durationMin,
-  slug, branches, currentBranchId, onClose, onCancelarPlano, emAberto = null, agendarSessaoId = null, podeIniciar = false, sessoesPresas = false,
+  slug, branches, currentBranchId, onClose, onCancelarPlano, quemCancelaOPlano, emAberto = null, agendarSessaoId = null, podeIniciar = false, sessoesPresas = false,
 }: Props) {
   const fuso = useFuso()
   const router = useRouter()
@@ -590,6 +593,14 @@ export function TreatmentSessionsModal({
         </div>
 
         {/* Footer — cancelar o plano (D4 da 9ª): a janela do cancelamento, a mesma do pacote. */}
+        {/* A6 da 52ª (DP-08): a quem não cancela, quem cancela, no lugar do botão. */}
+        {!podeCancelarPlano && isPlanMode && planStatus === 'ACCEPTED' && quemCancelaOPlano !== undefined && (
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '14px 24px' }}>
+            <p data-quem-cancela-o-plano style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
+              {textoDeQuemCancelaOPlano(quemCancelaOPlano)}
+            </p>
+          </div>
+        )}
         {podeCancelarPlano && (
           <div style={{ borderTop: '1px solid var(--hairline)', padding: '14px 24px' }}>
             <button type="button" className="btn-ghost" onClick={() => { onClose(); onCancelarPlano!() }}>

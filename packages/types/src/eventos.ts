@@ -449,10 +449,11 @@ export const ROTULOS_DE_EVENTO: Record<NomeDeEvento, string> = {
   'agendamento.remarcado':       'Agendamento remarcado',
 
   // Clientes
-  'cliente.criado':          'Cliente cadastrado',
-  'cliente.dados_alterados': 'Cadastro do cliente alterado',
-  'cliente.desativado':      'Cliente desativado',
-  'cliente.reativado':       'Cliente reativado',
+  // A1 da 52ª: a cliente no feminino, com o verbo da ficha ("Arquivar cliente").
+  'cliente.criado':          'Cliente cadastrada',
+  'cliente.dados_alterados': 'Cadastro da cliente alterado',
+  'cliente.desativado':      'Cliente arquivada',
+  'cliente.reativado':       'Cliente reativada',
 
   // CRM
   'lead.criado':      'Oportunidade criada',
