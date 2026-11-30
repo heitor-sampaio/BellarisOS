@@ -1001,3 +1001,20 @@ O que você precisa saber:
 - **Um teste dos documentos cai às vezes** (`documentos-contrato-pagamento:255`): ele confere o banco antes de a tela
   terminar de salvar. O sistema está certo; o teste é que tem pressa. Só mexo nele com o seu sim: a pergunta R59.
 - **Testes alterados:** nenhum.
+
+## 32. A 50ª simulação (29/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram as tags em cada tela, a rede como a soma
+das unidades, o clínico fora da aba Prontuário, cada forma de pagamento até a comissão e os horários livres. O
+dinheiro, o lucro e as comissões fecharam ao centavo nas cinco redes. Foram 12 defeitos, 2 deles graves, e 6 atritos.
+O resumo está no DEVLOG (29/11).
+
+O que você precisa saber:
+- **R58 feita:** o Giro do estoque é em reais em todo lugar, como você pediu. O "Giro (%)" saiu dos Relatórios.
+- **R59 feita:** o teste do contrato espera o próprio contrato.
+- **Os Relatórios mandavam ao navegador o caixa, as despesas e as comissões de quem não tem o Financeiro.** A tela não
+  mostrava, mas os números chegavam. Corrigido.
+- **Três perguntas novas na página (R60 a R62):** a alergia no aviso da ficha respondida a quem atende sem o
+  Prontuário (é o defeito grave que ficou, porque um teste seu exige a alergia ali); o Ticket médio no dashboard de quem
+  não tem o Financeiro; e o crédito interno para pagar parcela do Crediário.
+- **Testes alterados:** só os da R58 e da R59, com as suas falas de hoje.

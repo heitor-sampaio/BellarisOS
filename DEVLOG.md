@@ -1774,6 +1774,50 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-29 — A 50ª simulação, as correções dela e as respostas R58 e R59
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma:
+- a tag no número de cada tela e nos caminhos que ninguém varreu, em Palmeira dos Índios;
+- a rede é a soma das partes, em São João del-Rei e Tiradentes (duas unidades, uma desativada no fim);
+- o clínico fora da aba Prontuário e cada olhada contada, em Primavera do Leste (fuso de Cuiabá);
+- cada forma de pagamento até a comissão, em Pomerode;
+- o mesmo horário livre em cada porta, em Parauapebas.
+
+O dinheiro, o lucro e as comissões fecharam ao centavo nas cinco redes, e o "Quem abriu" bateu com a Auditoria (56 =
+56). Foram 12 defeitos (2 ALTA, 6 MÉDIA, 4 BAIXA) e 6 atritos, sem regressão da 49ª. As decisões são do Claude (29/11).
+
+**O que mudou no sistema.**
+- **R58 (o Heitor, 29/11: "Faz tudo em reais").** O Giro do estoque é o consumo em R$ em todo lugar: o cartão do
+  Estoque (unidade e rede) voltou aos reais, o dashboard já era, e o "Giro (%)" saiu dos Relatórios.
+- **R59.** O teste do pagamento do contrato (D4 da 43ª) espera o "Falta assinar" do próprio contrato.
+- **Os Relatórios não mandam mais o caixa, as despesas e as comissões ao navegador de quem não tem o Financeiro**
+  (D2): o núcleo do "Status dos agendamentos" ia inteiro.
+- **A unidade desativada com dado continua contada no recorte** (D3, UN-13): o recorte da outra unidade não vira "a
+  rede" nos números (os Novos clientes não aparecem nele). Os rótulos seguem a D-19.
+- A agenda diz "—" de ocupação num dia sem capacidade (D5); o Financeiro e as Comissões da rede com ?unidade= dizem
+  "Financeiro — <unidade>" (A3); a dica do Total vendido cita o avulso parcelado (A4).
+- O previsto da comissão com parte a receber desconta só a taxa do que entrou (D6); a 2ª forma do pagamento dividido
+  mostra a taxa do crédito (D7); com tag no filtro, o "Fechar e pagar" fica desligado com "Limpe as tags para fechar."
+  (A1); o vazio do PDV com tag diz a aba (A2).
+- A ficha cadastrada por quem não tem o CRM se liga ao contato do telefone quando é a única ficha do número, e leva a
+  tag dele (D9; TG-10, IN-04).
+- Quem tem o Prontuário lê a anotação clínica dos planos na aba Prontuário, sem precisar dos Tratamentos (A6).
+- NÃO ERA: D8 (o débito está na dica do "A receber da operadora"), D10 (CF-06), D12 (o "2/5 do frasco" está certo),
+  A5 (o chip "Venda:" é só de quem vende), a busca de "toxina" sem o módulo Procedimentos (AL-01), o empate do
+  "Sem preferência" (AG-52).
+- **Para o Heitor** (página das perguntas): R60, a alergia no aviso da ficha respondida a quem não tem o Prontuário
+  (D1, ALTA; um E2E exige a alergia); R61, o Ticket médio no dashboard de quem não tem o Financeiro (D4); R62, o crédito
+  interno na parcela do Crediário (D11).
+- **Catálogo:** FI-06, FI-11 (em aberto, R60), PT-02, PT-04, AG-19, AG-20, AG-52, TG-09, TG-10, TG-11, TF-01, CR-06,
+  UN-13, DB-04, CT-04, MQ-02, MQ-05, CN-02, VE-03, ES-21, DI-06. **Sugestões:** as nº 252–261.
+- **Migrations:** `20261229200001_novos_clientes_com_a_unidade_desativada`,
+  `20261229300001_comissao_previsto_so_a_taxa_do_que_entrou`.
+
+**Testes alterados** (pela R58 e pela R59): apagado `tests/estoque-giro-em-porcentagem.test.ts`; mudaram
+`tests/metrics-divisoes-dos-relatorios.test.ts`, `e2e/relatorios-taxa-sem-denominador.spec.ts`,
+`e2e/estoque-lotes-da-9.spec.ts` e `e2e/documentos-contrato-pagamento.spec.ts`.
+
 ### 2026-11-29 — A 49ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
