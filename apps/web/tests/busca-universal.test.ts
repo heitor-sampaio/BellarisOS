@@ -55,10 +55,12 @@ describe('paginasDaBusca — o catálogo vem do menu e das abas', () => {
     expect(keys).not.toContain('settings')
   })
 
+  // A aba da rede toda é da Admin da rede; na rede, quem não é a Admin e só chegaria a elas não acha
+  // Configurações (R63, o Heitor, 30/11: "A busca segue o menu (a proposta)").
   it('aba de Configurações pede MANAGE no módulo dela', () => {
-    const so = paginasDaBusca(null, com({ settings: 'VIEW' })).map(p => p.key)
+    const so = paginasDaBusca(null, com({ settings: 'VIEW' }), null, { adminDaRede: true }).map(p => p.key)
     expect(so).not.toContain('settings:fidelidade')
-    const gere = paginasDaBusca(null, com({ settings: 'MANAGE' }))
+    const gere = paginasDaBusca(null, com({ settings: 'MANAGE' }), null, { adminDaRede: true })
     expect(gere.find(p => p.key === 'settings:fidelidade')).toMatchObject({
       titulo: 'Configurações → Fidelidade',
       href:   '/admin/settings?tab=fidelidade',

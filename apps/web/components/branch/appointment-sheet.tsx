@@ -15,6 +15,8 @@ import { ehODiaDoAgendamento } from '@/lib/agenda/chegada'
 import { textoDoConcluido } from '@/lib/agenda/hora-real'
 import { PreAtendimentoDoAgendamento } from './pre-atendimento-do-agendamento'
 import { DocumentosDaJanela } from './documentos-da-janela'
+import type { DocumentoDaJanela } from '@/lib/documentos/na-janela'
+import { faltaAssinarNaJanela } from '@/lib/appointments/falta-assinar-na-janela'
 import { MudarDeUnidade, TrocarProfissional, UsarOQueJaFoiPago } from './janela-do-agendamento-acoes'
 import type { MenorDoAgendamento } from '@/components/shared/selo-do-menor'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
@@ -289,6 +291,9 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   const mostraChegou = aindaNaoChegou && !isProfessional && ehODia && podeGerenciar
   const chegaAoInicio = appointment.status === 'ARRIVED' || (appointment.status === 'CONFIRMED' && !isProfessional)
   const mostraIniciar = chegaAoInicio && podeAtenderEste
+  // D12 da 51ª (§14): o termo que bloqueia por assinar desliga o Iniciar, como na tela do atendimento (A7 da 45ª).
+  const [documentosDaJanela, setDocumentosDaJanela] = useState<DocumentoDaJanela[] | null>(null)
+  const faltaAssinar = faltaAssinarNaJanela(documentosDaJanela)
   const principal = mostraChegarEIniciar ? 'chegarEIniciar'
     : appointment.status === 'ARRIVED' ? 'iniciar'
     : appointment.status === 'CONFIRMED' && mostraChegou ? 'chegou'
@@ -412,7 +417,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
 
         {/* Os termos e contratos: assinados ou não, e o que bloqueia o início (A34). */}
         {/* D5 da 46ª (DQ-07): o concluído também — o termo que só avisa segue por assinar. O cancelado e a falta, não: os abertos foram cancelados (DE-10). */}
-        {(isActive || appointment.status === 'COMPLETED') && <DocumentosDaJanela appointmentId={appointment.id} slug={slug} concluido={appointment.status === 'COMPLETED'} />}
+        {(isActive || appointment.status === 'COMPLETED') && <DocumentosDaJanela appointmentId={appointment.id} slug={slug} concluido={appointment.status === 'COMPLETED'} aoLer={setDocumentosDaJanela} />}
 
         {/* A ficha de pré-atendimento: pendente (com o link) ou respondida. */}
         {/* D9 da 26ª: mandar a ficha é da Agenda em Gerenciar (§9.4, envio manual) — quem só vê não vê o bloco. */}
@@ -457,13 +462,18 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                 check-in e o mesmo início, num gesto (A21, 2026-10-27). Ela não
                 via "Iniciar" no "Agendado", e a janela não dizia por quê. No
                 agendamento DELA é o próximo passo, em destaque (A5 da 10ª). */}
+            {(mostraChegarEIniciar || mostraIniciar) && faltaAssinar && (
+              <span data-motivo-do-iniciar style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', fontWeight: 'var(--weight-semibold)' }}>
+                {faltaAssinar}
+              </span>
+            )}
             {mostraChegarEIniciar && (
-              <button disabled={loading} onClick={() => chegarEComecar()} className={principal === 'chegarEIniciar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
+              <button disabled={loading || !!faltaAssinar} onClick={() => chegarEComecar()} title={faltaAssinar ?? undefined} className={principal === 'chegarEIniciar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
                 <Play size={14} /> Check-in e iniciar
               </button>
             )}
             {mostraIniciar && (
-              <button disabled={loading} onClick={() => changeStatus('IN_PROGRESS')} className={principal === 'iniciar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
+              <button disabled={loading || !!faltaAssinar} onClick={() => changeStatus('IN_PROGRESS')} title={faltaAssinar ?? undefined} className={principal === 'iniciar' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
                 <Play size={14} /> Iniciar atendimento
               </button>
             )}

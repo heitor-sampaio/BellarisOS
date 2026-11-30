@@ -667,16 +667,11 @@ export function CRMStageSettings({
         type="button"
         onClick={open}
         title="Configurar funis"
-        style={{
-          width: 34, height: 34, borderRadius: 10,
-          border: '1px solid var(--border)',
-          background: 'var(--surface)',
-          color: 'var(--text-muted)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer',
-        }}
+        className="btn-secondary"
       >
+        {/* A6 da 51ª (princípio 7): o nome à vista, não só o ícone. */}
         <Settings2 size={15} />
+        Configurar funis
       </button>
 
       <dialog

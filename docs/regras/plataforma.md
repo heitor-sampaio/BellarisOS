@@ -930,6 +930,16 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   oferecem Configurações a quem só leria abas da rede toda
   (`soLeriaAsConfiguracoes`, `lib/menu.ts`); a aba da rede toda aberta pela
   URL diz "Esta configuração é só da Admin da rede." e quem muda (A-CONF2).
+  **Cada portal conta as abas DELE** (D3 da 51ª, decisão do Claude, 30/11;
+  CG-13): a aba Unidade só existe no portal da unidade, e quem não é a Admin
+  da rede e tem só Configurações em Gerenciar não vê Configurações no menu da
+  rede (`soLeriaAsConfiguracoes(p, souAdmin, ABAS_DA_REDE)`); o resumo diz
+  "Configurações (só Unidade)" na unidade e não lista Configurações na rede.
+  A busca da rede segue achando as abas dela (`tests/busca-universal.test.ts`).
+  **O aviso "Estas configurações valem para a rede inteira…"** (portal da
+  unidade, a quem é da rede) só aparece na aba da rede toda e para a Admin da
+  rede (`avisoDaRedeNaAba`; A1 da 51ª, decisão do Claude, 30/11, princípio 3):
+  a aba Unidade vale só para a unidade.
   **As Fichas e os Cargos vão até o Ver** (o Heitor, 25/11, "8 - a": "o nível
   passa a se chamar 'Ver': a pessoa abre a aba e lê, como já acontece"):
   `MODULE_LEVELS` oferece Sem acesso e Ver; o Ver abre a aba e lê, e mudar

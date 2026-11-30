@@ -1282,7 +1282,7 @@ descrevem os PREDICADOS de "o que é dela", que valem na vista pessoal.
 **O dinheiro do dashboard da rede é de quem vê o dinheiro** (D2 da 6ª
 simulação, 2026-11-04; sobra da F7 — o exemplo do CLAUDE.md §11, "o time
 comercial vê o funil sem ver o faturamento"): o faturamento, o custo, o lucro,
-o ticket, a evolução, o ranking de unidades, os rankings de procedimento e de
+a evolução, o ranking de unidades, os rankings de procedimento e de
 profissional por receita e por margem, o "Valor gasto" das clientes e o LTV
 por CEP vão a quem tem o Financeiro OU a aba Financeiro dos Relatórios
 (`veDinheiro = can(ctx, 'financial') || podeVerRelatorio(ctx, 'financeiro')`,
@@ -1293,6 +1293,14 @@ Oportunidades via o gráfico e o ranking de unidades (`can('reports')`), e
 quem tinha os Procedimentos, os rankings de receita e margem (`can('procedures')`). O dashboard
 da unidade já pedia o Financeiro. Prova:
 `e2e/indicadores-dashboard-dinheiro-so-com-financeiro.spec.ts`.
+**O Ticket médio do dashboard vai a quem vê os cartões** (R61, o Heitor,
+30/11: "Mostra, como os Relatórios (a proposta)"; a fala de 23/11, "ticket
+médio é parametro/metrica, não é algo/operação financeira"): o cartão aparece
+nos dois dashboards (rede e unidade) também sem o Financeiro, como nos
+Relatórios; na vista pessoal do dinheiro, é o dela. O ticket POR UNIDADE do
+ranking de unidades segue com o ranking (que tem a receita), só com o
+Financeiro. Prova: o mesmo spec (duas clientes, o ticket de R$ 5.000,00 sem a
+receita de R$ 10.000,00) e `tests/dashboard-ticket-medio-sem-o-financeiro.test.ts`.
 
 **O dashboard na vista pessoal** (SM2, 2026-11-23; era o "Dashboard com 'só
 os meus'", D7 de 28/10): sem o módulo e com a vista pessoal dele (acima), os

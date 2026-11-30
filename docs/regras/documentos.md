@@ -995,6 +995,13 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
 
 ---
 
+- **O assinado no PAPEL não se diz eletrônico** (51ª simulação; decisão do Claude, 30/11,
+  pelo princípio 3): o /verificar diz "Assinado no papel, presencialmente, em … — assinatura
+  registrada no sistema.", e o PDF troca o rodapé por "Assinatura no papel registrada" e a nota
+  da Lei 14.063 por uma que diz que foi no papel. Os outros canais seguem "Assinado
+  eletronicamente". Um lugar só: `frasesDaAssinatura` (`lib/documentos/frases-da-assinatura.ts`).
+  Prova: `tests/documento-no-papel-nao-diz-eletronicamente.test.ts`.
+
 ## O que nunca fazer aqui
 
 ```

@@ -8,6 +8,7 @@
 import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { garantirClienteRapido } from '@/lib/clients/cliente-rapido'
+import { emailDaPessoaDoAgendar } from '@/lib/contatos/email-da-pessoa'
 import type { FichaQueJaExiste } from '@/lib/clients/ja-existe-texto'
 import { leadAoAlcance } from '@/lib/crm/alcance'
 import { conversaAoAlcance } from '@/lib/inbox/alcance'
@@ -228,6 +229,9 @@ export async function createCrmAppointment(
       branchId: input.branchId,
       conversationId,
       jaExiste: typeof input.jaExiste === 'string' ? input.jaExiste : null,
+      // A9 da 51ª: a ficha que nasce leva o e-mail que a pessoa já tem (o do
+      // contato e, sem ele, o do card); a que já existe fica como está.
+      emailAoNascer: await emailDaPessoaDoAgendar(admin, ctx.tenantId!, { leadId: input.leadId || null, conversationId }),
     })
     // A ficha que já existe: nada se grava — a janela pergunta (r2-cli-01).
     if (novo.jaExiste) return { jaExiste: novo.jaExiste }

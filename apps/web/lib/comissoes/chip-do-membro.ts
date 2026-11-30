@@ -41,3 +41,15 @@ export function chipDaComissao(c: {
   const daRede = c.vendaDaRede ? daRedeEmTexto(c.vendaDaRede) : 'sem ela, a da rede'
   return `Venda: a do pacote ou produto vendido${daRede ? ` (${daRede})` : ''}`
 }
+
+/**
+ * R64 (o Heitor, 30/11: "quem recebe comissão tem um check quem nào ganha tem
+ * um x"): recebe quem tem a padrão, alguma exceção ou a de venda própria — e
+ * quem só vende (sem a própria, vale a do pacote ou do produto vendido). Não
+ * ganha quem atende sem comissão nenhuma.
+ */
+export function recebeComissao(c: { padrao: string | null; excecoes: number; vendaPct: number | null; atende: boolean }): boolean {
+  if (c.padrao || c.excecoes > 0) return true
+  if (c.vendaPct != null && c.vendaPct > 0) return true
+  return !c.atende
+}

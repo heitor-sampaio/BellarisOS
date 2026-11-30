@@ -325,6 +325,8 @@ export interface LinhaValidada {
   numero: number; dados: DadosDaLinha; erros: string[]
   /** O que ficou de fora da linha que entra (D2): "CPF inválido…: importada sem o CPF". */
   avisos?: string[]
+  /** Os do CARD ("…: a oportunidade entra sem o valor"), à parte: só valem na linha que cria card (A10 da 51ª). */
+  avisosDoCard?: string[]
   /**
    * A14: o telefone desta linha já veio numa linha anterior com OUTRO nome
    * (Karina × Bianca). Na ficha a clínica escolhe juntar ou criar separada; no
@@ -348,12 +350,17 @@ const MAX_OBSERVACAO = 2000
  * A linha do CSV (os valores na ordem das colunas) segundo o mapeamento (o
  * campo de cada coluna, ou null para não importar). `erros` recusam a linha
  * (só o impossível); `avisos` dizem o que ficou de fora, e ela entra (D2).
+ *
+ * `avisosDoCard` (A10 da 51ª; IM-18): o servidor separa os avisos do CARD (o
+ * valor, a etapa, o responsável, o procedimento) — eles só valem para a linha
+ * que cria a oportunidade. Sem a lista (a prévia), vão junto com os outros.
  */
 export function validarLinha(
   destino: Destino,
   mapa: (ChaveDeCampo | null)[],
   valores: string[],
   refs: Referencias = {},
+  opcoes: { avisosDoCard?: string[] } = {},
 ): { dados: DadosDaLinha; erros: string[]; avisos: string[] } {
   const bruto = new Map<ChaveDeCampo, string>()
   mapa.forEach((campo, i) => {
@@ -368,7 +375,7 @@ export function validarLinha(
   /** O campo opcional ilegível: fica de fora, e a linha diz por quê. */
   const semEle = (motivo: string, oQue: string) => { avisos.push(`${motivo}: importada sem ${oQue}.`) }
   /** O campo do CARD que não se acha: a oportunidade entra sem ele. */
-  const doCard = (motivo: string, oQue: string) => { avisos.push(`${motivo}: a oportunidade entra ${oQue}.`) }
+  const doCard = (motivo: string, oQue: string) => { (opcoes.avisosDoCard ?? avisos).push(`${motivo}: a oportunidade entra ${oQue}.`) }
   let telefoneRuim: string | null = null
   // Todos os campos que o destino pode ter: o mapeamento já foi conferido
   // contra as opções desta importação (a tela e a action).

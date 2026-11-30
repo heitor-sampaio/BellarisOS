@@ -86,6 +86,12 @@ export interface ClienteRapidoInput {
    * indicou. Só na ficha que NASCE aqui; conferido (da clínica) antes de gravar.
    */
   indicadaPor?:    string | null
+  /**
+   * O e-mail que a pessoa já tem no CRM (A9 da 51ª): vai só à ficha que NASCE
+   * aqui (no mesmo insert). A ficha que já existe não ganha nada por ele — o
+   * "Unificar" grava só o que a tela mostrou (`complemento`).
+   */
+  emailAoNascer?:  string | null
 }
 
 export interface ClienteRapidoResult {
@@ -201,7 +207,7 @@ export async function garantirClienteRapido(
       name:      nome,
       phone:     telefone,
       is_active: true,
-      ...(input.complemento?.email ? { email: input.complemento.email } : {}),
+      ...(input.complemento?.email || input.emailAoNascer ? { email: input.complemento?.email || input.emailAoNascer } : {}),
       ...(input.complemento?.document ? { document: input.complemento.document } : {}),
       ...(!input.complemento?.document && input.complemento?.estrangeiro
         ? { documento_tipo: input.complemento.estrangeiro.tipo, documento_numero: input.complemento.estrangeiro.numero } : {}),

@@ -152,7 +152,7 @@ Este é o catálogo das regras de Vendas e financeiro que valem HOJE: o PDV e as
 
 ## As formas de pagamento (FP)
 
-**FP-01.** Não existe pagamento sem forma, e o Crediário é uma das formas, com esse nome. Toda tela que vende ou recebe mostra as formas em blocos — Pix, Dinheiro, Débito, Crédito e Crédito interno, e também o Crediário (com o limite de parcelas da rede) e o A receber onde fazem sentido —, e o botão "Receber R$ X" só funciona depois de escolhida a forma. Escolhido o Crediário, a venda fica registrada como Crediário, e o contrato diz "no crediário". Vale igual no PDV e no pagamento do plano.
+**FP-01.** Não existe pagamento sem forma, e o Crediário é uma das formas, com esse nome. Toda tela que vende ou recebe mostra as formas em blocos — Pix, Dinheiro, Débito, Crédito e Crédito interno, e também o Crediário (com o limite de parcelas da rede) e o A receber onde fazem sentido —, e o botão "Receber R$ X" só funciona depois de escolhida a forma. A exceção é a parcela do crediário e o a receber (CR-06): ali o Crédito interno não entra (R62, o Heitor, 30/11: "Fica como está: a parcela não aceita o crédito interno"). Escolhido o Crediário, a venda fica registrada como Crediário, e o contrato diz "no crediário". Vale igual no PDV e no pagamento do plano.
 - Fonte: o Heitor, 13/11: "sempre tem que ter forma de pagamento, o crediario é uma forma de pagamento, não existe pagamento sem forma de pagamento"
 - Onde: `docs/regras/vendas-financeiro.md:53-54`, `:209-216`, `:2157`, `:2564`, `:2637`, `:3226`; `docs/revisao.md:1982`, `:2259-2260`
 - Antes: KA-16, KG-09, KF-03, KE-23
@@ -206,14 +206,14 @@ Este é o catálogo das regras de Vendas e financeiro que valem HOJE: o PDV e as
 - Onde: `docs/regras/vendas-financeiro.md:361-363`, `:2661`, `:2670`, `:3203`
 - Antes: KF-09, KA-46, KF-08
 
-**CR-05.** Cada parcela é um lançamento próprio, com o vencimento dela: a entrada ("— entrada") e uma linha por parcela ("— parcela 2/3"); o que se recebe agora e o que fica a receber nunca vão no mesmo lançamento. Pagar e estornar valem por parcela, no pacote, no pré-pago, no plano e na despesa parcelada. A divisão é sempre a mesma: em centavos, a sobra vai na última parcela, e o dia 31 vira o último dia do mês curto.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
+**CR-05.** Cada parcela é um lançamento próprio, com o vencimento dela: a entrada ("— entrada") e uma linha por parcela ("— parcela 2/3"); o que se recebe agora e o que fica a receber nunca vão no mesmo lançamento. Pagar e estornar valem por parcela, no pacote, no pré-pago, no plano e na despesa parcelada. A divisão é sempre a mesma: em centavos, a sobra vai na última parcela, e o dia que o mês não tem (o 29, o 30 ou o 31) vira o último dia dele: a parcela seguinte à de 29/01 vence em 28/02/2027, e a outra volta ao dia 29.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); o 29 e o 30 como o 31: decisão do Claude, 30/11 (51ª simulação, Decisão 5, B05), pelo código (`somarMeses`, `apps/web/lib/checkout/parcelas.ts`)
 - Onde: `docs/regras/vendas-financeiro.md:691-693`, `:1803`
 - Antes: KD-52, KB-14
 
 ### Receber a parcela
 
-**CR-06.** A parcela se recebe no PDV. Escolhida a cliente na Nova venda, o PDV mostra o que ela tem em aberto nesta unidade: as parcelas do crediário com o vencimento (a vencida em destaque) e o valor a receber; "Receber esta parcela" pede a forma (sem Crediário nem A receber), a bandeira, a maquininha e as vezes do crédito. A comanda paga com parcelas em aberto mostra "Parcelas desta venda", uma por linha, com o "Receber" ao lado, para quem pode receber. O topo das Abertas diz "N vendas com parcelas a receber"; o link abre só essas vendas, em "Fechadas hoje", e a tela diz que está filtrada e oferece "Ver todas as fechadas hoje". O PDV de uma unidade não mostra as parcelas que a mesma cliente tem em outra unidade (o PDV da rede também é de uma unidade por vez); a rede as vê juntas no "A receber da cliente" do Financeiro.
+**CR-06.** A parcela se recebe no PDV. Escolhida a cliente na Nova venda, o PDV mostra o que ela tem em aberto nesta unidade: as parcelas do crediário com o vencimento (a vencida em destaque) e o valor a receber; "Receber esta parcela" pede a forma (sem Crediário, A receber nem Crédito interno — R62, o Heitor, 30/11), a bandeira, a maquininha e as vezes do crédito. A comanda paga com parcelas em aberto mostra "Parcelas desta venda", uma por linha, com o "Receber" ao lado, para quem pode receber. O topo das Abertas diz "N vendas com parcelas a receber"; o link abre só essas vendas, em "Fechadas hoje", e a tela diz que está filtrada e oferece "Ver todas as fechadas hoje". O PDV de uma unidade não mostra as parcelas que a mesma cliente tem em outra unidade (o PDV da rede também é de uma unidade por vez); a rede as vê juntas no "A receber da cliente" do Financeiro.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "Blz pode ser assim"; as parcelas de outra unidade: decisão do Claude, 29/11 (50ª simulação, Time B), por "nesta unidade" desta regra — mostrá-las à parte é a sugestão nº 257
 - Onde: `docs/regras/vendas-financeiro.md:86-93`, `:108-109`, `:227-237`, `:419-420`, `:441-443`; `docs/revisao.md:611`, `:1992`
 - Antes: KA-40, KG-15, KA-41, KA-47
@@ -443,8 +443,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:74-75`, `:971-975`, `:3193-3194`
 - Antes: KB-50, KA-05, KF-51
 
-**PA-25.** A sessão que restou do pacote trazido se agenda e se usa como a de um pacote vendido aqui ("Já pago"). Cada uma vale a sua parte do valor de referência (dividido igual, a sobra na última); a execução conta essa parte no dia da sessão, e sem valor de referência não conta nada; o caixa e o faturamento nunca contam. A tela diz o que é: na ficha "PACOTE DE ANTES · 4 de 6 restantes · 2 usadas antes do sistema" (e um aviso quando não tem valor), nas sessões "Usada antes do sistema", no Histórico "Pacote de antes registrado" sem valor, e no app "Pacote de antes: 4 de 6 restantes", sem pagamento nem recibo.
-- Fonte: princípio 5
+**PA-25.** A sessão que restou do pacote trazido se agenda e se usa como a de um pacote vendido aqui ("Já pago"). Cada uma vale a sua parte do valor de referência (dividido igual pelas sessões do pacote, inclusive as usadas antes do sistema, como a janela diz: R$ 300 num pacote de 5 sessões são R$ 60,00 por sessão; a sobra na última); a execução conta essa parte no dia da sessão, e sem valor de referência não conta nada; o caixa e o faturamento nunca contam. A tela diz o que é: na ficha "PACOTE DE ANTES · 4 de 6 restantes · 2 usadas antes do sistema" (e um aviso quando não tem valor), nas sessões "Usada antes do sistema", no Histórico "Pacote de antes registrado" sem valor, e no app "Pacote de antes: 4 de 6 restantes", sem pagamento nem recibo.
+- Fonte: princípio 5; o divisor (as sessões do pacote, não as que restam): decisão do Claude, 30/11 (51ª simulação, Decisão 4, B04), pela janela da PA-23 (`contaDoPacoteDeFora`, `apps/web/lib/pacotes/de-fora.ts`)
 - Onde: `docs/regras/vendas-financeiro.md:978-997`
 - Antes: KB-51, KB-52
 

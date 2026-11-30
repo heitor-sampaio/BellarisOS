@@ -43,8 +43,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:511-515`, `:522-523`; `docs/regras/plataforma.md:1060-1061`
 - Antes: KB-14, KC-08
 
-**CM-08.** O chip da Equipe diz qual comissão a pessoa tem: quem atende sem padrão, "Sem comissão de atendimento"; quem não atende, "Venda 3%" ou "Venda: a do pacote, produto ou rede"; com padrão, "Comissão 25% · 2 exceções · venda 3%". O resumo da comissão aparece uma vez, só com a janela aberta. O campo do valor da regra mostra um exemplo ("Ex.: 10", "Ex.: 50,00"), não um 0.
-- Fonte: princípio 3
+**CM-08.** Na lista da Equipe, a coluna "Comissão" mostra ✓ para quem recebe comissão (a padrão, uma exceção, a de venda própria, ou quem só vende) e ✗ para quem não ganha (quem atende sem comissão nenhuma, e quem não atende nem vende); ao passar o mouse, a dica mostra o texto completo. O ✓/✗ de quem atende ou vende abre a comissão. O texto diz qual comissão a pessoa tem: quem atende sem padrão, "Sem comissão de atendimento"; quem não atende, "Venda 3%" ou "Venda: a do pacote, produto ou rede"; com padrão, "Comissão 25% · 2 exceções · venda 3%". O resumo da comissão aparece uma vez, só com a janela aberta. O campo do valor da regra mostra um exemplo ("Ex.: 10", "Ex.: 50,00"), não um 0.
+- Fonte: princípio 3; a coluna com ✓ e ✗: o Heitor, 2026-11-30 (R64): "Coloca um header de comissão na coluna, e quem recebe comissão tem um check quem nào ganha tem um x. Ao passar o mouse por cima, mostra um hint com o texto completo."
 - Onde: `docs/regras/comissoes.md:525-533`; `docs/regras/plataforma.md:1125-1127`
 - Antes: KB-18, KC-08
 
@@ -209,8 +209,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:388-390`
 - Antes: KA-45
 
-**CQ-11.** O cadastro do pacote diz que o "De venda" vence: "Vale no lugar da comissão de venda de cada pessoa (Equipe → Comissão)"; sem regra no pacote, a opção é "A de quem vendeu" e a ajuda diz que vale a comissão de venda de quem vendeu (o resumo da lista diz "Venda: a de quem vendeu").
-- Fonte: princípio 3
+**CQ-11.** O cadastro do pacote diz que o "De venda" vence: "Vale no lugar da comissão de venda de cada pessoa (Equipe → Comissão)"; sem regra no pacote, a opção é "A de quem vendeu" e a ajuda diz que vale a comissão de venda de quem vendeu (o resumo da lista diz "Venda: a de quem vendeu"). O "De venda" não tem "Nenhuma" (a de execução tem, CQ-04): as opções são "A de quem vendeu", "Percentual" e "Valor fixo".
+- Fonte: princípio 3; o "De venda" sem "Nenhuma": decisão do Claude (A4 da 25ª: a opção dizia "Nenhuma" e valia a de quem vendeu), dita na regra em 30/11 (51ª simulação, o engano da comissão de venda do pacote)
 - Onde: `docs/regras/comissoes.md:474-481`
 - Antes: KB-10
 

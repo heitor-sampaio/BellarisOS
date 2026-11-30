@@ -8,6 +8,7 @@ import { normalizarCodigo } from '@/lib/documentos/codigo'
 import { iniciaisDoNome } from '@estetica-os/utils'
 import { MolduraDaVerificacao, FormularioDoCodigo } from '../moldura'
 import { ConferirArquivo } from '../conferir-arquivo'
+import { frasesDaAssinatura } from '@/lib/documentos/frases-da-assinatura'
 
 /**
  * O resultado da verificação de um documento — PÚBLICA.
@@ -27,9 +28,6 @@ export const metadata: Metadata = {
 }
 
 const TIPO: Record<string, string> = { TERMO: 'Termo de consentimento', CONTRATO: 'Contrato', CONTRATO_PLANO: 'Contrato de plano', CONTRATO_PACOTE: 'Contrato de pacote', DOCUMENTO: 'Documento' }
-const CANAL: Record<string, string> = {
-  CLINICA: 'presencialmente, na tela', PAPEL: 'presencialmente, no papel', PORTAL: 'pelo portal do cliente', LINK: 'por link enviado ao cliente',
-}
 const SITUACAO: Record<string, string> = {
   A_GERAR: 'Emitido, ainda não assinado', INCOMPLETO: 'Emitido, ainda não assinado', PENDENTE: 'Emitido, ainda não assinado',
   DISPENSADO: 'Dispensado pela equipe — não foi assinado', CANCELADO: 'Cancelado — não foi assinado',
@@ -71,7 +69,7 @@ export default async function ResultadoDaVerificacao({ params }: { params: Promi
         ok={assinado}
         titulo={assinado ? 'Documento autêntico' : SITUACAO[doc.status as string] ?? 'Documento não assinado'}
         texto={assinado
-          ? `Assinado eletronicamente em ${new Date(doc.signed_at as string).toLocaleString('pt-BR', { timeZone: fuso })}${assinatura ? `, ${CANAL[assinatura.channel] ?? ''}` : ''}.`
+          ? frasesDaAssinatura(assinatura?.channel ?? null).verificar(new Date(doc.signed_at as string).toLocaleString('pt-BR', { timeZone: fuso }))
           : 'Este código existe, mas o documento não está valendo como assinado.'}
       />
       <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>

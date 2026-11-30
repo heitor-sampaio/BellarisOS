@@ -46,9 +46,9 @@ Este é o catálogo das regras da busca que valem HOJE: a busca da barra do topo
 
 ## Quem acha o quê (AL)
 
-**AL-01.** A busca não abre exceção: quem não acha um registro na tela dele não o acha aqui. Cada tipo de registro só aparece a quem tem o módulo da tela daquele tipo, e só nas unidades ao alcance da pessoa.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1; o resto fica como está)
-- Onde: `docs/regras/busca.md:16-20`, `:178`; `docs/revisao.md:1555-1556`, `:2158`
+**AL-01.** A busca não abre exceção: quem não acha um registro na tela dele não o acha aqui. Cada tipo de registro só aparece a quem tem o módulo da tela daquele tipo, e só nas unidades ao alcance da pessoa. Sem o Clientes (quem acha a cliente pelo Prontuário em Ver), a cliente se acha só pelo nome — nem pelo telefone, nem pelo CPF, nem pelo e-mail, que ela não vê —, nas ativas e nas arquivadas; com o Clientes em Ver, pelo nome, e-mail, telefone e CPF.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1; o resto fica como está); só pelo nome sem o Clientes: decisão do Claude, 30/11 (51ª simulação, D2), pela CG-17 (o resumo do cargo promete "só pelo nome")
+- Onde: `docs/regras/busca.md:16-20`, `:23-30`, `:178`; `apps/web/tests/busca-sem-clientes-acha-so-pelo-nome.test.ts`; `docs/revisao.md:1555-1556`, `:2158`
 - Antes: KA-03
 
 **AL-02.** Não há "só os meus" na busca: quem tem o módulo acha tudo das unidades ao seu alcance, de qualquer responsável.

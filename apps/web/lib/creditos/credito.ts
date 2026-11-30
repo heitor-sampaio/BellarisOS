@@ -2,7 +2,7 @@ import 'server-only'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { lerRegrasDoPacote, recusaDaSessaoNaoLiberada, recusaDaSessaoNaoLiberadaNoApp } from '@/lib/pacotes/regras'
-import { creditoValeHoje, recusaDaValidadeDoCredito } from '@/lib/creditos/validade'
+import { creditoValeHoje, diaDaValidade, recusaDaValidadeDoCredito } from '@/lib/creditos/validade'
 import { dayKeyTZ } from '@/lib/datetime'
 import { fusoValido } from '@/lib/unidades/fuso'
 
@@ -218,6 +218,8 @@ export interface CreditoParaAgendar {
   preco:        number
   restantes:    number
   venceEm:      string | null
+  /** O último dia em que vale ('YYYY-MM-DD', no fuso da unidade dele; D11 da 51ª): o app não oferece o dia depois. */
+  validoAte?:    string | null
   /** O número da sessão/unidade que o agendamento vai usar e o total da venda ("sessão 2 de 3", D10 da 8ª). */
   numero?:      number
   total?:       number
@@ -276,6 +278,7 @@ export async function creditosDoCliente(
     comprados.push({ compra: v.sold_at ?? '', dia: diaDaCompra(v.sold_at, v.branches?.fuso), c: {
       tipo: 'PRE_PAGO', id: livres[0]!.id, procedureId: v.procedure_id, procedimento: v.procedures?.name ?? 'Procedimento',
       origem: 'Pré-pago', preco: Number(livres[0]!.preco), restantes: livres.length, venceEm: v.expires_at,
+      validoAte: v.expires_at ? diaDaValidade(v.expires_at, fusoValido(v.branches?.fuso)) : null,
       numero: livres[0]!.numero, total: (v.procedure_sale_units ?? []).length,
     } })
   }
@@ -301,6 +304,7 @@ export async function creditosDoCliente(
         origem: p.service_packages?.name ?? 'Pacote',
         preco: primeira.preco != null ? Number(primeira.preco) : Math.round(Number(p.price ?? 0) * 100 / Math.max(1, p.total_sessions)) / 100,
         restantes: sessoes.length, venceEm: p.expires_at,
+        validoAte: p.expires_at ? diaDaValidade(p.expires_at, fusoValido(p.branches?.fuso)) : null,
         numero: primeira.session_number, total: p.total_sessions,
         pacoteId: p.id, unidadeDoPacote: p.branch_id ?? null,
       } as CreditoParaAgendar & { pacoteId: string; unidadeDoPacote?: string | null } })

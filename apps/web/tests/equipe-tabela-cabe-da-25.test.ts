@@ -17,11 +17,13 @@ const WEB = join(__dirname, '..')
 const ler = (rel: string) => readFileSync(join(WEB, rel), 'utf8')
 
 describe('A13(2): a tabela da Equipe cabe no cartão', () => {
-  it('o chip da comissão (o mesmo nas duas telas) quebra em até duas linhas, com o texto inteiro no title', () => {
+  // R64 (o Heitor, 30/11: "Ao passar o mouse por cima, mostra um hint com o texto completo."): o chip virou o ✓ ou o
+  // ✗; o texto inteiro vai no title e, para o leitor de tela, num span escondido — nada de frase larga na coluna.
+  it('o chip da comissão (o mesmo nas duas telas) leva o texto inteiro no title, sem frase à vista (R64)', () => {
     const fonte = ler('components/admin/comissao-do-membro.tsx')
     const chip = fonte.slice(fonte.indexOf('data-comissao={membro.id}') - 600, fonte.indexOf('<dialog'))
-    expect(chip).toMatch(/title=\{`\$\{textoDoChip\}/)
-    expect(chip).toMatch(/<span data-texto-do-chip style=\{\{[^}]*whiteSpace: 'normal'[^}]*WebkitLineClamp: 2[^}]*maxWidth: \d+/)
+    expect(chip).toMatch(/title=\{textoDoChip\}/)
+    expect(chip).toMatch(/<span data-texto-do-chip className="sr-only">\{textoDoChip\}<\/span>/)
   })
   it('o selo "Atende em …" da rede também, e os chips do cargo quebram a linha', () => {
     const fonte = ler('app/admin/team/page.tsx')

@@ -17,6 +17,7 @@ import { rotuloDoEventoDaTrilha } from './evento-da-trilha'
 import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { urlDoAppDaRede } from '@/lib/plataforma/destino'
+import { frasesDaAssinatura } from '@/lib/documentos/frases-da-assinatura'
 
 /**
  * O PDF final de um documento assinado: o documento (desenhado da MESMA árvore
@@ -198,14 +199,12 @@ export async function gerarPdfAssinado(tenantId: string, docId: string): Promise
     p.colocar(texto([{ texto: `${quando(e.created_at as string, fuso)} — ${rotuloDoEventoDaTrilha(e.kind as string, e.details)}${e.channel ? ` (${CANAL[e.channel as string] ?? e.channel})` : ''}` }], { tamanho: 8.5, cinza: true }))
   }
   p.colocar([espaco(8), ...texto([{
-    texto: 'Documento assinado eletronicamente (assinatura eletrônica simples, Lei nº 14.063/2020), com validade entre as partes nos '
-      + 'termos do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001. A integridade e a autenticidade podem ser conferidas pelo '
-      + 'código de verificação no endereço acima.',
+    texto: frasesDaAssinatura(assinatura.channel as string | null).nota,
   }], { tamanho: 8, cinza: true })])
 
   // ── Rodapé em todas as páginas (inclusive as do PDF enviado) ──
   const helvetica = await pdf.embedFont(StandardFonts.Helvetica)
-  const rodape = limparParaWinAnsi(`Assinado eletronicamente · Código ${codigo} · ${url}`)
+  const rodape = limparParaWinAnsi(`${frasesDaAssinatura(assinatura.channel as string | null).rodape} · Código ${codigo} · ${url}`)
   for (const pagina of pdf.getPages()) {
     const tamanho = 7
     const w = helvetica.widthOfTextAtSize(rodape, tamanho)

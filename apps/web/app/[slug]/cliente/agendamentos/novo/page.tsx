@@ -88,7 +88,11 @@ export default async function NewClientAppointmentPage({ params, searchParams }:
     // A6 da 31ª: o saldo do crédito interno, para o Confirmar dizer quando ele vale (no pagamento).
     getCreditoInternoDoCliente(branchTyped.tenant_id, ctx.clientId!),
   ])
-  const procedures = lidos.map(p => ({ ...p, realizam: realizam.get(p.id) ?? [], jaPago: jaPago[p.id] ?? null }))
+  // D11 da 51ª (PP-05): com o último dia do que o agendamento vai usar — o app não oferece o dia depois.
+  const procedures = lidos.map(p => ({
+    ...p, realizam: realizam.get(p.id) ?? [],
+    jaPago: jaPago[p.id]?.texto ?? null, jaPagoAte: jaPago[p.id]?.validoAte ?? null, jaPagoTipo: jaPago[p.id]?.tipo ?? null,
+  }))
   const equipe        = (rawProfessionals ?? []) as { id: string; name: string }[]
 
   // Quando cada uma atende (J-60): a unidade ∩ ela, em texto — a cliente vê

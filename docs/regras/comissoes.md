@@ -620,7 +620,15 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   comissão nas duas unidades. O formulário de novo membro da UNIDADE também
   pede a comissão padrão (A3 da 8ª simulação). Vale para o Admin da rede que atende
   (D2, 2026-10-29): o chip aparece quando ele marca "Atende clientes".
-  **O chip diz QUAL comissão** (A22 da 19ª simulação, princípio 3; era "Sem
+  **Na lista, a coluna "Comissão" mostra ✓ ou ✗** (R64, o Heitor, 30/11: "Coloca um
+  header de comissão na coluna, e quem recebe comissão tem um check quem nào ganha tem
+  um x. Ao passar o mouse por cima, mostra um hint com o texto completo."): ✓ para quem
+  recebe (a padrão, uma exceção, a de venda própria, ou quem só vende — vale a do pacote
+  ou do produto), ✗ para quem atende sem comissão nenhuma e para quem não atende nem vende
+  (`recebeComissao`, `SemComissao`). O ✓/✗ de quem atende ou vende é o botão que abre a
+  comissão; o texto abaixo vai na dica (`title`) e no texto para leitor de tela. Prova:
+  `tests/equipe-coluna-comissao-check-ou-x.test.ts`.
+  **O texto do chip diz QUAL comissão** (A22 da 19ª simulação, princípio 3; era "Sem
   comissão" em toda linha, e a Patrícia deu 25% de atendimento a quem só
   vende): quem atende sem padrão, "Sem comissão de atendimento"; quem não
   atende, "Venda 3%" ou "Venda: a do pacote ou produto vendido (sem ela, a

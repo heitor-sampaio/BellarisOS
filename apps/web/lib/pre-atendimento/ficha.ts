@@ -4,7 +4,8 @@ import type { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { normalizeFormSchema } from '@/lib/anamnesis'
 import { avisoDoPreAtendimento } from '@/lib/pre-atendimento/aviso'
-import { respostasDaFicha, alergiasDaAnamnese, avisoDeAlergia, paraAnamneseGeral, type FichaDePreAtendimento, type OrigemDaAnamnese, type AnamneseGeral } from '@/lib/anamnese-geral'
+import { respostasDaFicha, alergiasDaAnamnese, paraAnamneseGeral, type FichaDePreAtendimento, type OrigemDaAnamnese, type AnamneseGeral } from '@/lib/anamnese-geral'
+import { corpoDoAvisoDaFicha, membroVeOProntuario } from '@/lib/pre-atendimento/aviso-da-ficha'
 import { obrigatoriasNovasQueFaltam } from '@/lib/atendimento/obrigatorias'
 import { ofereceAFichaNoApp, STATUS_QUE_ABREM_A_FICHA } from '@/lib/pre-atendimento/oferta-no-app'
 import { notifyUser } from '@/lib/notifications/notify'
@@ -132,8 +133,9 @@ export async function anamneseDaEquipeParaGravar(admin: Admin, o: {
 
 /**
  * A cliente respondeu a ficha: a profissional do agendamento é avisada (sino e
- * celular), e o aviso diz a alergia, se houver (2026-10-21, decisão do
- * Heitor). Acessório: falhar aqui não desfaz a resposta.
+ * celular). O aviso diz a alergia, se houver (2026-10-21), só a quem tem o
+ * Prontuário em Ver (R60, o Heitor, 30/11). Acessório: falhar aqui não desfaz
+ * a resposta.
  */
 async function avisarAProfissional(admin: Admin, appointmentId: string, anamnese: AnamneseGeral): Promise<void> {
   try {
@@ -144,10 +146,11 @@ async function avisarAProfissional(admin: Admin, appointmentId: string, anamnese
     // A hora no relógio da unidade do agendamento (F62b).
     const quando = new Date(ag.scheduled_at).toLocaleString('pt-BR', { timeZone: await lerFusoDaUnidade(admin, ag.branch_id), day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
     const alergia = alergiasDaAnamnese(anamnese)
+    const veOProntuario = alergia ? await membroVeOProntuario(admin, ag.professional_id) : false
     await notifyUser(admin, ag.professional_id, {
       type: 'pre_atendimento_respondido',
       title: 'Ficha de saúde respondida',
-      body: `${ag.clients?.name ?? 'A cliente'} respondeu a ficha para ${quando}.${avisoDeAlergia(alergia)}`,
+      body: corpoDoAvisoDaFicha({ nome: ag.clients?.name ?? null, quando, alergia, veOProntuario }),
       data: { appointment_id: appointmentId },
     })
   } catch (e) {

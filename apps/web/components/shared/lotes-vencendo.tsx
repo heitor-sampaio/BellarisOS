@@ -22,9 +22,14 @@ export interface LoteNoDashboard {
   href:       string
 }
 
+/** Quantos lotes o quadro lista antes do "e mais N" (ES-30: até três, como o cartão do Estoque — D5 da 51ª). */
+const LOTES_NO_QUADRO = 3
+
 export function LotesVencendo({ lotes, agora, fuso }: { lotes: LoteNoDashboard[]; agora: string; /** O dia de "vencido" (F62b); sem ele, Brasília. */ fuso?: string }) {
   if (!lotes.length) return null
   const hoje = new Date(agora)
+  const listados = lotes.slice(0, LOTES_NO_QUADRO)
+  const resto = lotes.length - listados.length
   return (
     <div data-lotes-vencendo className="card" style={{ padding: 0, overflow: 'hidden', border: '1.5px solid var(--warning-border)' }}>
       <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--warning-border)', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--warning-soft)' }}>
@@ -35,12 +40,12 @@ export function LotesVencendo({ lotes, agora, fuso }: { lotes: LoteNoDashboard[]
         </span>
       </div>
       <div>
-        {lotes.slice(0, 5).map((l, i) => {
+        {listados.map((l, i) => {
           const vencido = loteVencido(l.validade, hoje, fuso)
           return (
             <div key={l.id} style={{
               padding: '11px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-              borderBottom: i < Math.min(lotes.length, 5) - 1 ? '1px solid var(--hairline)' : 'none',
+              borderBottom: i < listados.length - 1 ? '1px solid var(--hairline)' : 'none',
             }}>
               <div style={{ minWidth: 0 }}>
                 <p style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -59,9 +64,9 @@ export function LotesVencendo({ lotes, agora, fuso }: { lotes: LoteNoDashboard[]
             </div>
           )
         })}
-        {lotes.length > 5 && (
-          <div style={{ padding: '10px 18px', borderTop: '1px solid var(--hairline)', fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', textAlign: 'center' }}>
-            +{lotes.length - 5} mais
+        {resto > 0 && (
+          <div data-lotes-vencendo-resto style={{ padding: '10px 18px', borderTop: '1px solid var(--hairline)', fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', textAlign: 'center' }}>
+            {`e mais ${resto}`}
           </div>
         )}
       </div>

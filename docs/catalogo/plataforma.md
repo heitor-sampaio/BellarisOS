@@ -564,8 +564,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:1073-1075`, `:1119-1120`, `:1126-1127`
 - Antes: KC-30
 
-**EQ-17.** No repasse do Desativar, quando ninguém mais atende o agendamento na unidade dele, a linha oferece a quem tem a Equipe em Gerenciar "Marcar <unidade> no Atende de X", só para quem tem aquela unidade entre as suas e só quem a pessoa pode alterar (a Admin da rede não entra na lista de quem não é Admin, EQ-10); a marcação passa pelas mesmas regras da Equipe e, feita, a pessoa aparece no repasse. A outra saída que a linha diz (marcar na Equipe) chama o controle pelo nome que a Equipe mostra, "Atende clientes" — uma caixa só (AG-61 do Atendimento) —, não pela lista antiga "Atende clientes em".
-- Fonte: decisão do Claude (a oferta só a quem tem a unidade: o Heitor, 2026-11-23: "uma pessoa só pode atender nas unidades que faz parte, isso é obvio"; o nome do controle: EQ1c, princípio 7; a Admin fora da lista de quem não pode alterá-la: decisão do Claude, 29/11, 46ª simulação, D1, pelo o Heitor, 2026-10-29: "somente admin pode alterar admin")
+**EQ-17.** No repasse do Desativar, quando ninguém mais atende o agendamento na unidade dele, a linha oferece a quem tem a Equipe em Gerenciar "Marcar <unidade> no Atende de X", só para quem tem aquela unidade entre as suas e só quem a pessoa pode alterar (a Admin da rede não entra na lista de quem não é Admin, EQ-10); a marcação passa pelas mesmas regras da Equipe e, feita, a pessoa aparece no repasse. A outra saída que a linha diz (marcar na Equipe) chama o controle pelo nome que a Equipe mostra, "Atende clientes" — uma caixa só (AG-61 do Atendimento) —, não pela lista antiga "Atende clientes em". A oferta é só de quem realiza o procedimento do agendamento (a AG-67 pede as três condições): sem ninguém assim, a linha fica só com "Deixar com X (sem repasse)" e "Cancelar este agendamento".
+- Fonte: decisão do Claude (a oferta só a quem tem a unidade: o Heitor, 2026-11-23: "uma pessoa só pode atender nas unidades que faz parte, isso é obvio"; o nome do controle: EQ1c, princípio 7; a Admin fora da lista de quem não pode alterá-la: decisão do Claude, 29/11, 46ª simulação, D1, pelo o Heitor, 2026-10-29: "somente admin pode alterar admin"); a oferta só a quem realiza o procedimento, e sem ninguém só "Deixar" e "Cancelar": decisão do Claude, 30/11 (51ª simulação, Decisão 1, A05), pela AG-67 e pelo código (`emOutraUnidade`, `apps/web/lib/equipe/repasse.ts:261`)
 - Onde: `docs/regras/plataforma.md:1106-1113`; `docs/revisao.md:2236`; `apps/web/components/admin/desativar-membro.tsx:307`, `:345`
 - Antes: KC-31
 
@@ -601,8 +601,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: CLAUDE.md §11 (`:680-685`)
 - Antes: KE-25
 
-**CG-06.** Ninguém dá um cargo com mais acesso que o próprio, nas duas Equipes (a da rede e a da unidade): o cargo acima aparece desligado na lista ("Financeiro (tem módulos que você não tem)", com a nota "Só quem tem esses módulos pode dar este cargo.") e o servidor recusa. "Acima" é ter, em algum módulo, um nível maior, ou uma aba de Relatórios que a pessoa não vê. Manter o cargo que o membro já tem não é dar. A Admin da rede dá qualquer cargo.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-11: opção (b) (H7 do levantamento das regras)
+**CG-06.** Ninguém dá um cargo com mais acesso que o próprio, nas duas Equipes (a da rede e a da unidade): o cargo acima aparece desligado na lista ("Financeiro (tem módulos que você não tem)", com a nota "Só quem tem esses módulos pode dar este cargo.") e o servidor recusa. "Acima" é ter, em algum módulo, um nível maior, ou uma aba de Relatórios que a pessoa não vê. Manter o cargo que o membro já tem não é dar. Igual não é acima: a pessoa dá o próprio cargo, e os que não passam dele em nada ("Não definido" e o cargo sem módulo nenhum inclusive). A Admin da rede dá qualquer cargo.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-11: opção (b) (H7 do levantamento das regras); igual não é acima, e o próprio cargo se dá: decisão do Claude, 30/11 (51ª simulação, Decisão 2 e o engano da trava de cargo da Silvina), pela própria CG-06 ("acima" é ter um nível maior)
 - Onde: `docs/regras/plataforma.md:932-944`; CLAUDE.md §11 (`:686-689`); `docs/revisao.md:1180`, `:1262`, `:2115`
 - Antes: KC-17, KE-26
 
@@ -636,9 +636,9 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:1085-1105`; `docs/revisao.md:1302-1337`, `:2228-2232`
 - Antes: KC-11
 
-**CG-13.** A linha de Configurações na matriz de Cargos diz o que o nível dá a quem não é a Admin da rede: a aba Unidade (os dados, o horário e as salas das unidades dela); as integrações, os funis, as fichas, os documentos e o resto da configuração da rede toda são só da Admin da rede.
-- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"
-- Onde: `docs/regras/plataforma.md:866-874`; CLAUDE.md §11
+**CG-13.** A linha de Configurações na matriz de Cargos diz o que o nível dá a quem não é a Admin da rede: a aba Unidade (os dados, o horário e as salas das unidades dela); as integrações, os funis, as fichas, os documentos e o resto da configuração da rede toda são só da Admin da rede. Cada portal conta as abas dele: a aba Unidade só existe no portal da unidade, e no portal da rede quem não é a Admin da rede e só teria abas da rede toda não vê Configurações no menu (nem o resumo do cargo a lista ali).
+- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"; cada portal conta as suas abas: decisão do Claude, 30/11 (51ª simulação, D3), pela CG-17
+- Onde: `docs/regras/plataforma.md:866-874`, `:933-938`; CLAUDE.md §11
 - Antes: KC-09
 
 **CG-14.** O texto de cada linha da matriz e o resumo do cargo descrevem o sistema depois da revisão: o PDV, "oportunidade", a aba "Oportunidades", a Ficha de saúde e as fotos no Prontuário, "as unidades dela". Nenhuma permissão muda por causa do texto.
@@ -656,10 +656,10 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:879-885`, `:894-895`, `:1063-1064`, `:1093-1094`, `:1115-1116`
 - Antes: KC-10
 
-**CG-17.** O resumo do cargo diz QUAIS abas de Configurações a pessoa usa, sem contar as da rede toda (que são só da Admin da rede); a quem só leria abas da rede toda, o menu das duas barras e a busca não oferecem Configurações. As Fichas e os Cargos vão até o Ver na matriz: o Ver abre a aba e lê, e mudar é só da Admin da rede; o resumo diz "Fichas e Cargos em Ver: abre as duas abas e lê.". A nota de Configurações diz as abas da rede toda como da rede ("As abas Tags e Importações são da rede toda: só a Admin da rede as muda."), não como vindas da permissão.
-- Fonte: princípio 3; as Fichas e os Cargos em Ver: o Heitor, 25/11, "8 - a" ("o nível passa a se chamar 'Ver': a pessoa abre a aba e lê, como já acontece"); a nota das abas da rede toda: decisão do Claude, 26/11 (33ª simulação, D11), pelo princípio 3
-- Onde: `docs/regras/plataforma.md:848-858`, `:868-880`
-- Antes: KC-05; antes de 26/11: a nota dava as abas da rede toda como vindas da permissão
+**CG-17.** O resumo do cargo diz QUAIS abas de Configurações a pessoa usa, sem contar as da rede toda (que são só da Admin da rede); a quem só leria abas da rede toda, o menu das duas barras e a busca não oferecem Configurações — a busca de cada portal segue o menu dele (na rede, a aba Unidade não conta). As Fichas e os Cargos vão até o Ver na matriz: o Ver abre a aba e lê, e mudar é só da Admin da rede; o resumo diz "Fichas e Cargos em Ver: abre as duas abas e lê.". O resumo nomeia as abas que o cargo abre em cada portal: "Configurações (só Unidade)" na unidade, "Configurações (só LGPD)" a quem tem Clientes em Ver. A tela não explica por que só aquelas abas (sem nota sobre as abas da rede toda).
+- Fonte: princípio 3; as Fichas e os Cargos em Ver: o Heitor, 25/11, "8 - a" ("o nível passa a se chamar 'Ver': a pessoa abre a aba e lê, como já acontece"); sem a nota que explicava as abas: o Heitor, 26/11: "isso não é ser intuitivo, é ser explicativo e não isso que eu quero." (A1 da 36ª; `apps/web/tests/configuracoes-abas-do-acesso.test.ts`); as abas de cada portal no resumo: decisão do Claude, 30/11 (51ª simulação, D3 e D9), pela própria CG-17; a busca segue o menu: o Heitor, 30/11 (R63): "A busca segue o menu (a proposta)"
+- Onde: `docs/regras/plataforma.md:848-858`, `:868-880`, `:893-900`, `:933-938`; `apps/web/lib/configuracoes/abas.ts` (`rotuloDasAbasAlcancadas`)
+- Antes: KC-05; antes de 26/11: a nota dava as abas da rede toda como vindas da permissão; antes de 30/11: a regra pedia a nota "As abas Tags e Importações são da rede toda: só a Admin da rede as muda.", que a A1 da 36ª já tinha tirado da tela
 
 **CG-18.** Em Relatórios, o cargo escolhe quais abas a pessoa vê. Cargo sem nenhuma aba que valha fica sem Relatórios: a entrada some do menu, e o resumo do cargo diz por quê.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo, o resto fica como está"
@@ -701,9 +701,9 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/design.md:160-169`; `docs/revisao.md:1463-1466`, `:2140`
 - Antes: KE-46
 
-**CG-26.** O cargo de sistema "Não definido" se dá pela Equipe e não abre nada: aparece por último no seletor de cargo das duas Equipes, ao criar e ao editar, e quem tem a Equipe em Gerenciar o dá (ele está abaixo de todos). Quem o tem fica sem módulo nenhum, venha a matriz que vier, e sem caixa nenhuma no inbox; o painel diz "Você está sem cargo e ainda não tem acesso a nenhum módulo. Quem tem a Equipe em Gerenciar define o seu cargo." Quem atende segue na agenda para receber horários (o "Atende" não é permissão), sem abrir a agenda nem os atendimentos. Valem as regras de sempre da Admin da rede (só outra Admin dá e altera; a última Admin ativa não é rebaixada).
-- Fonte: o Heitor, 2026-11-18 (item 20 do escopo): "pode criar, e quem tem cargo não definido não tem permissão de nada" (`DEVLOG.md:1974`); quem atende segue atendendo: decisão do Claude (26ª, princípio 3 e CLAUDE.md §11)
-- Onde: `docs/regras/plataforma.md:1010-1024`
+**CG-26.** O cargo de sistema "Não definido" se dá pela Equipe e não abre nada: aparece por último no seletor de cargo das duas Equipes, ao criar e ao editar, e quem tem a Equipe em Gerenciar o dá (ele está abaixo de todos). Quem o tem fica sem módulo nenhum, venha a matriz que vier, e sem caixa nenhuma no inbox; o painel diz "Você está sem cargo e ainda não tem acesso a nenhum módulo. Quem tem a Equipe em Gerenciar define o seu cargo." Quem atende segue na agenda para receber horários (o "Atende" não é permissão), sem abrir a agenda nem os atendimentos. Valem as regras de sempre da Admin da rede (só outra Admin dá e altera; a última Admin ativa não é rebaixada). Na tela de Cargos, o cartão dele diz "Sem acesso: é o cargo de quem ainda não tem um", e não a frase do cargo da rede sem módulo (CG-28): um é o cargo de sistema, sem matriz; o outro, um cargo da rede com a matriz toda em "Sem acesso".
+- Fonte: o Heitor, 2026-11-18 (item 20 do escopo): "pode criar, e quem tem cargo não definido não tem permissão de nada" (`DEVLOG.md:1974`); quem atende segue atendendo: decisão do Claude (26ª, princípio 3 e CLAUDE.md §11); a frase dele diferente da do cargo sem módulo: decisão do Claude, 30/11 (51ª simulação, Decisão 3), pela CG-28
+- Onde: `docs/regras/plataforma.md:1010-1024`; `apps/web/lib/cargos/de-sistema.ts` (`resumoDoCargoDeSistema`)
 - Antes: (sem número: `docs/inventario/leitura.md` §4)
 
 **CG-27.** Criar um cargo é clicar em "Novo", dar o nome no campo que se abre ali mesmo, na lista de cargos (o campo tem rótulo, "Nome do cargo"), e clicar em "Criar". Nenhuma frase explica o caminho.

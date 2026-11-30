@@ -22,7 +22,12 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
   acha tudo da abrangência. Cliente final é recusado.
   A ficha da cliente abre também com o Prontuário em Ver, só na aba Prontuário
   (`crm-inbox.md`): a cliente se acha com ele (`TAMBEM_ABRE`), e a linha, sem
-  o Clientes, leva só o nome (`semOCadastro`), como a ficha.
+  o Clientes, leva só o nome (`semOCadastro`), como a ficha. E sem o Clientes
+  ela se acha SÓ PELO NOME (D2 da 51ª, decisão do Claude, 30/11; CG-17, como o
+  resumo do cargo diz): o telefone, o CPF e o e-mail que ela não vê não a acham —
+  `buscarTudo` pede o tipo `cliente_pelo_nome` à `busca_universal` e
+  `p_so_nome` à `busca_clientes_arquivados` (migration `20261230100001`).
+  Prova: `tests/busca-sem-clientes-acha-so-pelo-nome.test.ts`.
 - **Conversas passam por `idsDaPaginaDoInbox`** (`lib/inbox/pagina.ts`), a
   MESMA conta da lista do inbox (as caixas do cargo; sem dono nem modo desde a SM3)
   — não por uma consulta à parte.
@@ -56,7 +61,11 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
 - **Páginas vêm do menu e das abas** (`lib/menu.ts`,
   `lib/configuracoes/abas.ts`), com a mesma regra de visibilidade — nunca de
   uma lista escrita à mão. Os apelidos ("negócio" → Oportunidades) moram em
-  `lib/busca/paginas.ts`.
+  `lib/busca/paginas.ts`. **A busca segue o menu** (R63, o Heitor, 30/11: "A
+  busca segue o menu (a proposta)"): Configurações só se acha onde o menu do
+  portal a mostra — cada portal conta as abas DELE (`soLeriaAsConfiguracoes`
+  com `ABAS_DA_REDE` na rede), e na rede a aba Unidade não conta. Prova:
+  `tests/busca-configuracoes-segue-o-menu-da-rede.test.ts`.
 - **As configurações se acham pelo nome que as pessoas usam** (A18 da 8ª
   simulação, 2026-11-06: "Funil" abria o quadro, "Termos" os documentos
   emitidos, e "Cargos" e "Taxas" não achavam nada no portal da unidade):

@@ -212,9 +212,9 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:242-247`, `:258`, `:301-308`
 - Antes: KA-26
 
-**LU-08.** O resultado do Financeiro se explica na tela: embaixo do "Resultado líquido" (da rede e de cada unidade) e do "Lucro Líquido" (da unidade) vem a conta inteira, "Receita R$ 89,00 − despesas operacionais R$ 0,00 − insumos e produtos R$ 80,00 − taxas da maquininha R$ 0,00 − comissões lançadas R$ 0,00 = R$ 9,00"; quando as despesas pagas passam das operacionais, a tela diz que a compra de estoque e o pagamento das comissões ficam no caixa.
-- Fonte: princípio 3
-- Onde: `docs/regras/indicadores.md:310-321`
+**LU-08.** O resultado do Financeiro se explica na tela: na dica do cartão do "Resultado líquido" (da rede e de cada unidade) e do "Lucro Líquido" (da unidade) vem a conta inteira, "Receita R$ 89,00 − despesas operacionais R$ 0,00 − insumos e produtos R$ 80,00 − taxas da maquininha R$ 0,00 − comissões lançadas R$ 0,00 = R$ 9,00"; quando as despesas pagas passam das operacionais, a tela diz que a compra de estoque e o pagamento das comissões ficam no caixa. Os insumos e as taxas da maquininha não têm cartão próprio: o resultado fecha com a conta da dica, não com a soma dos cartões ao lado.
+- Fonte: princípio 3; a conta na dica: o Heitor, 2026-11-16: "pode tirar esse monte de aviso e explicação, se quiser manter bota em um tooltipzinho que só aparece se passar o mouse em cima." (`DEVLOG.md:4558`; `e2e/financeiro-dicas.spec.ts`); o resultado que não é a soma dos cartões: decisão do Claude, 30/11 (51ª simulação, o engano do Resultado líquido), pelo princípio 3
+- Onde: `docs/regras/indicadores.md:310-321`; `apps/web/components/shared/conta-do-resultado.tsx`
 - Antes: KA-27
 
 **LU-09.** Cada conta de custo tem um nome só: o cartão do dashboard da rede é "Despesas pagas do mês" (o caixa); a linha do gráfico "Evolução do Período" é "Custo do lucro", e a legenda embaixo do gráfico diz o que ela soma ("Custo do lucro = despesas operacionais + insumos e produtos vendidos + taxas da maquininha + comissões lançadas."); o cartão de Relatórios → Financeiro é "Insumos e produtos vendidos", o mesmo número da linha do DRE.
@@ -264,8 +264,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:191-197`; `DEVLOG.md:11317-11319`; `apps/web/e2e/dicas-relatorios-dashboard.spec.ts`
 - Antes: KA-17
 
-**TM-03.** O ticket médio é métrica, não dinheiro do Financeiro: aparece a quem não tem o Financeiro, na Visão geral e nas abas Clientes e Procedimentos dos Relatórios (e, pela mesma fala, no dashboard — ver "Divergências").
-- Fonte: o Heitor, 2026-11-23: "ticket médio é parametro/metrica, não é algo/operação financeira"
+**TM-03.** O ticket médio é métrica, não dinheiro do Financeiro: aparece a quem não tem o Financeiro, na Visão geral e nas abas Clientes e Procedimentos dos Relatórios, e no cartão dos dois dashboards (rede e unidade); na vista pessoal, é o dela. O ticket por unidade do ranking de unidades segue com o ranking, só com o Financeiro.
+- Fonte: o Heitor, 2026-11-23: "ticket médio é parametro/metrica, não é algo/operação financeira"; o dashboard, o Heitor, 2026-11-30 (R61): "Mostra, como os Relatórios (a proposta)"
 - Onde: `docs/revisao.md:2243`; `docs/regras/indicadores.md:1236-1239`; `DEVLOG.md:1846`
 - Antes: KE-06
 
@@ -462,8 +462,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1170-1178`
 - Antes: KE-01
 
-**FO-06.** O comparecimento da aba Oportunidades conta só os agendamentos (não cancelados) cujo horário já passou: o agendamento de amanhã não entra como falta. Sem nenhum que já devia ter acontecido, a tela mostra "—", não 0%. O "Agendados pelo comercial" conta todo agendamento de origem comercial (AG-17 do Atendimento) do período, inclusive o cancelado depois: é o trabalho do comercial; o que aconteceu é o comparecimento. Pela mesma razão, a coluna "Agend." do ranking por vendedor (FO-02) conta o agendamento em quem agendou.
-- Fonte: princípio 4; o que conta "Agendados pelo comercial": decisão do Claude, 27/11 (35ª, Decisão C4), pela AG-17; o "Agend." de quem agendou: decisão do Claude, 29/11 (48ª simulação, A11)
+**FO-06.** O comparecimento da aba Oportunidades conta só os agendamentos de origem comercial (AG-17 do Atendimento: também o marcado fora do card, com a oportunidade aberta), não cancelados, cujo horário já passou: o agendamento de amanhã não entra como falta. Sem nenhum que já devia ter acontecido, a tela mostra "—", não 0%. O "Agendados pelo comercial" conta todo agendamento de origem comercial (AG-17 do Atendimento) do período, inclusive o cancelado depois: é o trabalho do comercial; o que aconteceu é o comparecimento. Pela mesma razão, a coluna "Agend." do ranking por vendedor (FO-02) conta o agendamento em quem agendou.
+- Fonte: princípio 4; o que conta "Agendados pelo comercial": decisão do Claude, 27/11 (35ª, Decisão C4), pela AG-17; o "Agend." de quem agendou: decisão do Claude, 29/11 (48ª simulação, A11); o comparecimento só dos de origem comercial, dito na regra: decisão do Claude, 30/11 (51ª simulação, o engano do comparecimento), pela AG-17 e pelo código (`apps/web/lib/metrics/painel-comercial.ts`)
 - Onde: `docs/regras/indicadores.md:1180-1184`
 - Antes: KE-02
 
@@ -757,7 +757,6 @@ O texto de `docs/regras/` (ou de outro catálogo) contra a regra de hoje — par
 - CC-07: `docs/regras/indicadores.md:968-969` diz que, recortada a uma unidade, a tela diz "N clientes da rede" também "no cartão de novos clientes"; desde 18/11 ("Só na rede", CC-02) esse cartão não aparece no recorte de uma unidade.
 - DB-01: `docs/regras/indicadores.md:1026-1029` diz que, sem a Agenda, o quadro não mostra as etapas da Agenda porque não conta os agendamentos para quem não tem a Agenda; a vista pessoal (23/11, `docs/revisao.md:2215`; `docs/regras/indicadores.md:1097-1099`) conta os agendamentos DELA para quem atende sem a Agenda: a etapa some só para quem não tem a Agenda nem a vista pessoal.
 - FV-01: `docs/regras/indicadores.md:1116-1118` ainda dá o dinheiro do dashboard a quem tem "o Financeiro OU a aba Financeiro dos Relatórios"; desde 23/11 a aba Financeiro só vale com o Financeiro (o próprio texto, `:1118-1119`, diz que "na prática" é só o Financeiro). O texto deve dizer só o Financeiro.
-- TM-03, FV-01: `docs/regras/indicadores.md:1111-1117` põe o ticket na lista do dinheiro do dashboard que só vai a quem tem o Financeiro; a sua fala de 23/11 ("ticket médio é parametro/metrica, não é algo/operação financeira", `docs/revisao.md:2243`) tira o ticket do Financeiro, como já é nos Relatórios. O ticket do dashboard deve seguir a mesma regra.
 - VP-03: `docs/regras/indicadores.md:1136-1153` lista como dinheiro dela só o atendimento, o produto, o pacote e o pré-pago que ela vendeu; o mesmo arquivo em `:1211-1214` define a venda dela com o PLANO também, como a comissão de venda (catálogo das Comissões, a comissão de quem está em "Quem vendeu"). O trecho deve incluir o plano.
 - VP-05: `docs/regras/indicadores.md:1164` fala em "planos aguardando checkout"; o plano nesse estado se chama "Proposto" em toda tela (`docs/regras/atendimento.md:2414-2415`; `DEVLOG.md:4102-4103`, `:2131-2132`).
 - VP-05: `docs/regras/indicadores.md:1155` e `:1163` contam "os novos clientes" dela na vista pessoal sem dizer que, desde 18/11, o número só existe no recorte da rede inteira (CC-02); no dashboard de uma unidade, numa rede com duas ou mais, ele não aparece.

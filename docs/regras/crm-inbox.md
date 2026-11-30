@@ -801,11 +801,17 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   (`quemResponde`, `lib/lgpd/aviso-do-pedido.ts`). A aba LGPD está nos DOIS
   portais (D8 da 25ª): quem tem só unidades abre a da unidade, o aviso e a
   ficha a levam lá (`caminhoDaAbaLgpd`, `lib/lgpd/caminho-da-aba.ts`). **A aba
-  abre para quem responde** (a revisão de 24/11, Q09: Clientes em Gerenciar) e
-  para quem libera o prontuário (o Prontuário em Gerenciar) — não para quem só
-  tem Configurações (`ABAS_DE_CONFIGURACAO`: o módulo `clients`, com o
-  `medical_records`); e o menu mostra Configurações a quem tem um dos dois
+  abre com Clientes em Ver** (LG-08 e Q08: "Ver vê, Gerenciar mexe"; D1 da 51ª,
+  decisão do Claude, 30/11 — o texto daqui dizia Clientes em Gerenciar, e quem
+  só via lia "Você não tem acesso a esta área") e para quem libera o
+  prontuário (o Prontuário em Gerenciar) — não para quem só tem Configurações
+  (`ABAS_DE_CONFIGURACAO`: o módulo `clients` com `nivel: 'VIEW'`, e o
+  `medical_records`). Responder ao pedido segue de quem tem Clientes em
+  Gerenciar (Q09), e é a ela que o aviso e a ficha levam. As páginas de
+  Configurações deixam entrar quem abre alguma aba do portal
+  (`abreAlgumaAba`), e o menu mostra Configurações a quem tem um dos dois
   (`soLeriaAsConfiguracoes`). Prova: `tests/lgpd-quem-responde.test.ts`,
+  `tests/configuracoes-lgpd-de-quem-ve-e-o-que-cada-portal-oferece.test.ts`,
   `e2e/lgpd-atritos-da-9.spec.ts`. Fluxo: o cliente solicita
   em `/[slug]/cliente/perfil`, `actions/lgpd.ts` grava o pedido e processa em
   `after()` (não há fila no projeto) — e SÓ a action grava: até a F63 a
@@ -2329,6 +2335,58 @@ o contato junto.
   (H5). O "sem movimento há" conta só o que se fez no card. Prova:
   `tests/crm-linha-do-tempo-com-o-que-a-cliente-fez.test.ts`, o caso "D5 e
   D4 da 48ª" de `e2e/crm-lembretes.spec.ts` (escrito, não rodado).
+
+## Correções de 30/11 no PDF da LGPD (51ª; decisões do Claude)
+
+- **O PDF diz o que o JSON diz** (D7; LG-11, princípio 3): a transação leva
+  a forma de pagamento (o mesmo `rotuloDaForma` do `formaDePagamento`; sem
+  forma, nada), e a "Conta no aplicativo" o último acesso — "primeiro acesso
+  em 29/11/2026 — último acesso em 30/11/2026, 10:12"
+  (`linhaDaTransacaoNoPdf`, `lib/lgpd/linhas-do-pdf.ts`; `linhaDaContaNoApp`).
+- **"pela equipe", não "por a equipe"** (D10): o PDF diz quem respondeu a
+  ficha com a contração (`porQuem`); o JSON segue com `respondidaPor: 'a
+  equipe'`. Prova: `tests/lgpd-pdf-diz-o-que-o-json-diz.test.ts`.
+
+## Correções de 30/11 no CRM (51ª; decisões do Claude)
+
+- **As etapas de desfecho são do funil, não da permissão** (D8; princípio
+  3): com o CRM em Ver, o card que comprou dizia "(este funil não tem etapa
+  de ganho)" num funil com o Fechado. O quadro lê o ganho e o perdido do funil
+  sempre (`desfechosDoFunil`, `lib/crm/desfechos-do-funil.ts`); o "Mover
+  para…", o menu e o arraste seguem só com o CRM em Gerenciar. Prova:
+  `tests/crm-card-comprou-diz-o-ganho-a-quem-so-ve.test.ts`.
+- **O botão "Configurar funis" diz o nome** (A6; princípio 7): era só o
+  ícone. Prova: `tests/crm-configurar-funis-com-rotulo.test.ts`.
+- **"Outro" por último também nas origens** (A8; princípio 7): a origem nova
+  entrava depois de "Outro", e o motivo novo, antes. `origensDaRede` passa por
+  `motivosComOutroPorUltimo`, na configuração e em toda escolha. Prova:
+  `tests/crm-origens-outro-por-ultimo.test.ts`.
+- **O e-mail da pessoa chega à ficha que nasce do card** (A9; princípio 3): o
+  "Cadastrar como cliente" do card vem com o e-mail do contato e, sem ele, o do
+  card (`emailParaAFicha`, a regra do inbox, A16 da 5ª; o quadro lê
+  `emailsDasPessoas`). A ficha que o "Agendar" do CRM cria nasce com ele
+  (`emailDaPessoaDoAgendar` → `garantirClienteRapido.emailAoNascer`); a ficha
+  que já existe não ganha nada por ele. O card segue mostrando a sua cópia.
+  Prova: `tests/crm-email-da-pessoa-chega-a-ficha.test.ts`.
+- **O aviso do card só na linha que cria o card** (A10; IM-18): o relatório
+  dizia "a oportunidade entra com…" também na linha de quem já tinha card
+  aberto no funil (IM-06). O servidor separa os avisos do card
+  (`validarLinha(…, { avisosDoCard })`) e só os junta quando o card nasce; sem
+  card, a linha não conta "com aviso" por eles.
+  Prova: `tests/importacao-aviso-do-card-so-com-o-card.test.ts`.
+- **A prévia também (IM-12)**: a linha que não cria card não mostra os avisos
+  do card, e o destino dela diz por quê, curto. São dois casos: a pessoa que a
+  linha encontra já tem oportunidade aberta no funil escolhido ("· já tem
+  oportunidade aberta neste funil"), ou uma linha anterior da mesma pessoa
+  cria o card ("· a oportunidade é a da linha N"; o "junta com a linha N" já
+  diz isso). A mesma pessoa é o mesmo telefone, com ou sem o nono dígito, ou,
+  no contato só com e-mail, o mesmo e-mail. A linha anterior cujo card vai para
+  uma etapa fechada (ganho, perdido) não conta. Quem já tem o card aberto vem
+  do servidor (`cruzamentoDaImportacao`, com a etapa da tela) e sai da MESMA
+  conta da importação (`contatosComOportunidadeAberta`,
+  `lib/importacao/oportunidade-aberta.ts`). Sem "Criar oportunidade no funil",
+  nenhuma linha mostra aviso do card. O botão conta pessoas, não cards, e não
+  muda. Prova: `tests/importacao-previa-sem-card-novo.test.ts`.
 
 ## O que nunca fazer aqui
 

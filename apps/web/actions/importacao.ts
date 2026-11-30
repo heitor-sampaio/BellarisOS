@@ -12,6 +12,8 @@ import { podeTrocarResponsavel } from '@/lib/crm/responsavel'
 import type { LinhaDoRelatorio } from '@/lib/importacao/processar'
 import { podeTrazerPacoteDeFora } from '@/lib/pacotes/de-fora'
 import { mexeNaConfigDaRede, recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { contatosComOportunidadeAberta, etapasAbertasDoFunil } from '@/lib/importacao/oportunidade-aberta'
+import { ehUuid } from '@/lib/id-da-rota'
 
 /**
  * O importador de contatos (CSV), 2026-10-13. O navegador lê o arquivo, mapeia
@@ -176,13 +178,21 @@ export interface CruzamentoDaLinha { numero: number; nome: string; como: 'cpf' |
  * `lib/importacao/processar.ts`). Só lê. As linhas vêm da prévia (já
  * normalizadas); a importação valida tudo de novo. O nome vai junto: entre as
  * fichas sem CPF do telefone, vale a de mesmo nome (D4 da 29ª).
+ *
+ * Com a etapa (a importação cria oportunidade), diz também as linhas da pessoa
+ * que JÁ tem oportunidade aberta no funil (IM-06): a pessoa é a do CRM, achada
+ * como a importação a acha (o cruzamento de contatos), e a conta é a mesma
+ * (`contatosComOportunidadeAberta`). E as etapas abertas do funil: a linha cujo
+ * card vai para uma etapa fechada não segura o card da linha seguinte da mesma
+ * pessoa. A10 da 51ª, decisão do Claude, 30/11.
  */
 export async function cruzamentoDaImportacao(entrada: {
   destino: Destino; linhas: { numero: number; phone?: string; document?: string; email?: string; name?: string }[]
-}): Promise<{ itens: CruzamentoDaLinha[] } | { error: string }> {
+  etapaId?: string | null
+}): Promise<{ itens: CruzamentoDaLinha[]; comOportunidadeAberta: number[]; etapasAbertas: string[] | null } | { error: string }> {
   const ctx = await getTenantContext()
   const destino: Destino = entrada?.destino === 'contatos' ? 'contatos' : 'clientes'
-  if (!can(ctx, destino === 'clientes' ? 'clients' : 'crm', 'MANAGE')) return { itens: [] }
+  if (!can(ctx, destino === 'clientes' ? 'clients' : 'crm', 'MANAGE')) return { itens: [], comOportunidadeAberta: [], etapasAbertas: null }
   const linhas = (Array.isArray(entrada?.linhas) ? entrada.linhas : []).slice(0, MAX_LINHAS)
   const texto = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '')
   const corpo = linhas
@@ -191,12 +201,26 @@ export async function cruzamentoDaImportacao(entrada: {
       const fone = texto(l.phone).replace(/\D/g, '')
       return { numero: l.numero, cpf: texto(l.document).replace(/\D/g, ''), fone, fones: fone ? variantesDoTelefone(fone) : [], email: texto(l.email), nome: texto(l.name) }
     })
-  if (!corpo.length) return { itens: [] }
+  if (!corpo.length) return { itens: [], comOportunidadeAberta: [], etapasAbertas: null }
+  const admin = createAdminClient()
+  type Achado = { numero: number; id: string; nome: string | null; como: CruzamentoDaLinha['como'] }
+  const cruzar = async (d: Destino) => (await ler(admin.rpc('importacao_cruzamento', {
+    p_tenant: ctx.tenantId!, p_destino: d, p_linhas: corpo,
+  }), 'cruzar a planilha com o cadastro') as Achado[] | null) ?? []
+  let achados: Achado[]
   try {
-    const achados = await ler(createAdminClient().rpc('importacao_cruzamento', {
-      p_tenant: ctx.tenantId!, p_destino: destino, p_linhas: corpo,
-    }), 'cruzar a planilha com o cadastro') as { numero: number; nome: string | null; como: CruzamentoDaLinha['como'] }[] | null
-    return { itens: (achados ?? []).map(a => ({ numero: a.numero, nome: a.nome ?? 'sem nome', como: a.como })) }
+    achados = await cruzar(destino)
+  } catch (e) {
+    return { error: mensagemDoErro(e) }
+  }
+  const itens = achados.map(a => ({ numero: a.numero, nome: a.nome ?? 'sem nome', como: a.como }))
+  const etapaId = ehUuid(entrada?.etapaId) ? entrada.etapaId : null
+  if (!etapaId || !can(ctx, 'crm', 'MANAGE')) return { itens, comOportunidadeAberta: [], etapasAbertas: null }
+  try {
+    const pessoas = destino === 'contatos' ? achados : await cruzar('contatos')
+    const com = await contatosComOportunidadeAberta(admin, ctx.tenantId!, pessoas.map(p => p.id), etapaId)
+    const linhasCom = pessoas.filter(p => com.has(p.id)).map(p => p.numero).sort((a, b) => a - b)
+    return { itens, comOportunidadeAberta: linhasCom, etapasAbertas: await etapasAbertasDoFunil(admin, ctx.tenantId!, etapaId) }
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }

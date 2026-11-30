@@ -569,3 +569,48 @@ test('o CRM em Gerenciar, sem ser a Admin da rede, não importa nem distribui le
   })
   expect(await importacao(`distribui-${marca}.csv`)).toBeUndefined()
 })
+
+// A10 da 51ª (IM-06, IM-12): a prévia diz o que vai acontecer. A linha que não
+// cria card — a pessoa já tem oportunidade aberta no funil, ou uma linha
+// anterior dela cria o card — não mostra os avisos do card, e o destino diz por quê.
+test('A10 da 51ª: a prévia não mostra os avisos do card na linha que não cria card, e o destino diz por quê', async ({ browser }) => {
+  const s4 = sufixo.slice(-4)
+  const ana = `${PREFIXO} Ana Card ${marca}`
+  const bia = `${PREFIXO} Bia Card ${marca}`
+  const primeiro = `card-1-${marca}.csv`
+  const segundo = `card-2-${marca}.csv`
+  const comCard = async (p: Page, nome: string, arquivo: Buffer) => {
+    await abrirArquivo(p, nome, arquivo)
+    await p.getByRole('button', { name: 'Como contatos do CRM', exact: true }).click()
+    await p.getByLabel('Criar oportunidade no funil').check()
+    await p.getByLabel('Etapa', { exact: true }).selectOption(etapa)
+    await p.getByRole('button', { name: 'Continuar', exact: true }).click()
+    await p.getByRole('button', { name: 'Continuar', exact: true }).click()
+  }
+  await como(browser, admin, async p => {
+    await comCard(p, primeiro, Buffer.from(`Nome,Celular\n${ana},(41) 97777-${s4}\n`, 'utf-8'))
+    await p.getByRole('button', { name: /Importar 1 linha/ }).click()
+    await expect(p.locator('[data-importacao]')).toContainText('Concluída', { timeout: 60_000 })
+  })
+  expect(await importacao(primeiro)).toMatchObject({ novas: 1, oportunidades: 1 })
+
+  await como(browser, admin, async p => {
+    await comCard(p, segundo, Buffer.from([
+      'Nome,Celular,Valor',
+      `${ana},(41) 97777-${s4},aaa`,
+      `${bia},(41) 96666-${s4},bbb`,
+      `${bia},(41) 96666-${s4},ccc`,
+    ].join('\n'), 'utf-8'))
+    const previa = p.locator('[data-previa]')
+    const destino = (n: number) => previa.locator('[data-amostra-da-importacao] li').nth(n).locator('[data-destino-da-linha]')
+    await expect(destino(0)).toContainText('já tem oportunidade aberta neste funil')
+    await expect(destino(2)).toContainText('junta com a linha 3 (o mesmo telefone)')
+    const avisos = previa.locator('[data-importadas-com-aviso]')
+    await expect(avisos).toContainText(`${bia}: Valor ilegível ("bbb"): a oportunidade entra sem o valor.`)
+    await expect(avisos).not.toContainText('"aaa"')
+    await expect(avisos).not.toContainText('"ccc"')
+    await p.getByRole('button', { name: /Importar 3 linhas/ }).click()
+    await expect(p.locator('[data-importacao]')).toContainText('Concluída', { timeout: 60_000 })
+  })
+  expect(await importacao(segundo)).toMatchObject({ oportunidades: 1, com_erro: 0 })
+})

@@ -1,5 +1,5 @@
 import { camposDoDestino, sugerirMapeamento, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
-import { nomeDiferente } from '@/lib/importacao/normalizar'
+import { nomeDiferente, variantesDoTelefone } from '@/lib/importacao/normalizar'
 
 /**
  * A22 da 25ª simulação (princípio 3: nada de regra escondida): sem uma coluna
@@ -250,6 +250,26 @@ export function destinoDeCadaLinha(p: {
   prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string } }[]
   cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email' }[]
   naoCompletar: ReadonlySet<number>
+  /** A linha que não cria card diz por quê (`linhasSemCardNovo`); sem ele, nada muda. */
+  semCardNovo?: ReadonlyMap<number, SemCardNovo>
+}): Map<number, string> {
+  const saida = destinoDaPessoa(p)
+  if (!p.semCardNovo) return saida
+  for (const [n, s] of p.semCardNovo) {
+    const texto = saida.get(n)
+    if (texto === undefined) continue
+    if ('aberta' in s) saida.set(n, `${texto} · já tem oportunidade aberta neste funil`)
+    // "junta com a linha N" já diz que a pessoa (e o card) é a daquela linha.
+    else if (!texto.startsWith('junta com a linha')) saida.set(n, `${texto} · a oportunidade é a da linha ${s.linha}`)
+  }
+  return saida
+}
+
+function destinoDaPessoa(p: {
+  destino: Destino
+  prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string } }[]
+  cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email' }[]
+  naoCompletar: ReadonlySet<number>
 }): Map<number, string> {
   const pelo = (como: 'cpf' | 'telefone' | 'email') => como === 'cpf' ? 'o mesmo CPF' : como === 'email' ? 'o mesmo e-mail' : 'o mesmo telefone'
   const cruzado = new Map(p.cruzados.map(c => [c.numero, c]))
@@ -283,4 +303,55 @@ export function destinoDeCadaLinha(p: {
     else saida.set(l.numero, 'contato novo')
   }
   return saida
+}
+
+/**
+ * Por que a linha pronta NÃO cria card, na prévia (IM-12: "A prévia diz o que
+ * vai acontecer"; A10 da 51ª, decisão do Claude, 30/11). A importação não cria
+ * a segunda oportunidade aberta da pessoa no funil escolhido (IM-06,
+ * `contatosComOportunidadeAberta`). Daí as duas:
+ * - `aberta`: a pessoa que a linha encontra já tem uma (o servidor diz quais,
+ *   em `cruzamentoDaImportacao`);
+ * - `linha`: uma linha anterior da mesma pessoa (o mesmo telefone, com ou sem o
+ *   nono dígito; no contato só com e-mail, o mesmo e-mail) cria o card — a não
+ *   ser que o card dela vá para uma etapa fechada (ganho, perdido), que não
+ *   conta como aberta. Puro.
+ */
+export type SemCardNovo = { aberta: true } | { linha: number }
+
+export function linhasSemCardNovo(p: {
+  destino: Destino
+  prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; op_etapa?: unknown } }[]
+  comOportunidadeAberta: ReadonlySet<number>
+  /** A etapa da tela: a do card da linha sem a coluna "Etapa". */
+  etapaDaTela?: string | null
+  /** As etapas abertas do funil (do servidor); sem elas, toda etapa conta como aberta. */
+  etapasAbertas?: ReadonlySet<string> | null
+}): Map<number, SemCardNovo> {
+  const saida = new Map<number, SemCardNovo>()
+  const doCard = new Map<string, number>()
+  for (const l of p.prontas) {
+    const fone = typeof l.dados.phone === 'string' ? l.dados.phone : ''
+    const email = p.destino === 'contatos' && typeof l.dados.email === 'string' ? l.dados.email.trim().toLowerCase() : ''
+    const doFone = fone ? variantesDoTelefone(fone).map(v => `f:${v}`) : []
+    if (p.comOportunidadeAberta.has(l.numero)) { saida.set(l.numero, { aberta: true }); continue }
+    // A importação acha a pessoa pelo telefone; sem ele, pelo e-mail.
+    const anterior = (fone ? doFone : email ? [`e:${email}`] : []).map(c => doCard.get(c)).find(n => n !== undefined)
+    if (anterior !== undefined) { saida.set(l.numero, { linha: anterior }); continue }
+    const etapa = typeof l.dados.op_etapa === 'string' ? l.dados.op_etapa : p.etapaDaTela
+    if (p.etapasAbertas && !(etapa && p.etapasAbertas.has(etapa))) continue
+    for (const c of [...doFone, ...(email ? [`e:${email}`] : [])]) if (!doCard.has(c)) doCard.set(c, l.numero)
+  }
+  return saida
+}
+
+/**
+ * Os avisos da linha na prévia: os do CARD (`avisosDoCard`) só na linha que
+ * cria card — como no resultado (`processar.ts`).
+ */
+export function avisosDaLinhaNaPrevia(
+  l: { numero: number; avisos?: string[]; avisosDoCard?: string[] },
+  semCardNovo: ReadonlyMap<number, SemCardNovo>, criaCard = true,
+): string[] {
+  return [...(l.avisos ?? []), ...(criaCard && !semCardNovo.has(l.numero) ? l.avisosDoCard ?? [] : [])]
 }

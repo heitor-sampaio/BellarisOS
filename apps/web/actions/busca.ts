@@ -65,6 +65,11 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
     // A pessoa do CRM sem oportunidade nem conversa (A15): o destino é criar a
     // oportunidade dela, então só para quem cria (o CRM em Gerenciar).
     const comPessoas = tipos.includes('contato') && can(ctx, 'crm', 'MANAGE')
+    // Sem o Clientes (quem a acha pelo Prontuário), a cliente se acha SÓ PELO
+    // NOME (D2/A4 da 51ª; CG-17, BA-05): o telefone e o CPF que ela não vê não a
+    // confirmam. O banco faz a conta (migration 20261230100001).
+    const soPeloNome = !can(ctx, 'clients', 'VIEW')
+    const tiposDoBanco = soPeloNome ? doBanco.map(t => t === 'cliente' ? 'cliente_pelo_nome' : t) : doBanco
 
     // A cliente ARQUIVADA também se acha (A19), marcada, depois das ativas.
     const [linhas, conversas, arquivadas, pessoas] = await Promise.all([
@@ -72,7 +77,7 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
         ? ler(admin.rpc('busca_universal', {
             p_tenant:      ctx.tenantId,
             p_termo:       busca,
-            p_tipos:       doBanco,
+            p_tipos:       tiposDoBanco,
             p_unidade:     unidade,
             // Sem dono: o "só os meus" saiu (SM1, 23/11). A função ainda os recebe.
             p_crm_dono:    null,
@@ -84,7 +89,9 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
         ? conversasQueCasam(admin, ctx, busca)
         : Promise.resolve([] as ResultadoDaBusca[]),
       tipos.includes('cliente')
-        ? ler(admin.rpc('busca_clientes_arquivados', { p_tenant: ctx.tenantId, p_termo: busca, p_limite: POR_TIPO }),
+        ? ler(admin.rpc('busca_clientes_arquivados', {
+            p_tenant: ctx.tenantId, p_termo: busca, p_limite: POR_TIPO, ...(soPeloNome ? { p_so_nome: true } : {}),
+          }),
             'buscar as clientes arquivadas') as Promise<Omit<LinhaDaBusca, 'tipo'>[] | null>
         : Promise.resolve([] as Omit<LinhaDaBusca, 'tipo'>[]),
       comPessoas

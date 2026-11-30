@@ -15,6 +15,7 @@ import { useFalaDaRede } from '@/components/client-portal/rede-do-portal'
 import { formatBRL } from '@estetica-os/utils'
 import { textoDoCreditoNoConfirmar } from '@/lib/clientes/textos-do-app'
 import { descricaoDoHorarioMarcado } from '@/lib/appointments/texto-do-aviso'
+import { recusaDoDiaDepoisDaValidade, type CreditoComValidade } from '@/lib/creditos/validade'
 
 /** O dia no relógio da unidade (F62). */
 const diaNoFuso = (ms: number, fuso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(new Date(ms))
@@ -31,6 +32,9 @@ interface Procedure {
    * "Incluído no pacote X (sessão 2 de 3)" — o crédito que o agendamento usa.
    */
   jaPago?:      string | null
+  /** D11 da 51ª (PP-05): o último dia do pacote ou do pré-pago que ele usa ('YYYY-MM-DD'), e de qual. */
+  jaPagoAte?:   string | null
+  jaPagoTipo?:  CreditoComValidade | null
 }
 
 interface Professional {
@@ -108,6 +112,8 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
   const [{ today, tomorrow }] = useState(() => ({ today: diaNoFuso(Date.now(), fuso), tomorrow: diaNoFuso(Date.now() + 86_400_000, fuso) }))
 
   const quemRealiza = realizam(procedure)
+  // D11 da 51ª: o dia depois da validade do que o agendamento vai usar não tem horário — tem a recusa do servidor.
+  const depoisDaValidade = procedure?.jaPagoTipo ? recusaDoDiaDepoisDaValidade(procedure.jaPagoTipo, procedure.jaPagoAte ?? null, date) : null
   const soUma = !!procedure && quemRealiza.length === 1
 
   function handleSelectProcedure(p: Procedure) {
@@ -133,6 +139,7 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
     setTime('')
     setSlots([])
     if (!newDate || !prof || !procedure) return
+    if (procedure.jaPagoTipo && recusaDoDiaDepoisDaValidade(procedure.jaPagoTipo, procedure.jaPagoAte ?? null, newDate)) return
     startTransition(async () => {
       const res = await getClientAvailableSlots(branchId, prof.id || null, newDate, procedure.duration_min, procedure.id)
       setSlots(res.slots)
@@ -435,6 +442,7 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
               type="date"
               className="field"
               min={today}
+              max={procedure?.jaPagoAte ?? undefined}
               value={date}
               onChange={e => handleDateChange(e.target.value)}
               style={{ maxWidth: 220 }}
@@ -457,7 +465,14 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
                 {/* A9 da 26ª: os horários são os da unidade — o relógio dito fora do de Brasília (princípio 3). */}
                 <NotaDoFuso fuso={fuso} prefixo=" · " />
               </label>
-              {isPending ? (
+              {depoisDaValidade ? (
+                <p data-depois-da-validade style={{
+                  color: 'var(--warning)', background: 'var(--warning-soft)', borderRadius: 'var(--radius-field-token)',
+                  padding: '10px 14px', fontSize: 'var(--text-base-sz)', fontWeight: 700,
+                }}>
+                  {depoisDaValidade}
+                </p>
+              ) : isPending ? (
                 <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>
                   Carregando horários…
                 </p>

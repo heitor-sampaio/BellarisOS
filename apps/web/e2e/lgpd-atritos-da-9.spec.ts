@@ -98,6 +98,23 @@ test('a aba LGPD abre para quem tem Clientes em Gerenciar, e não para quem só 
   })
 })
 
+// D1 da 51ª (LG-08, Q08: "Ver vê, Gerenciar mexe"): quem tem Clientes em Ver lia
+// "Você não tem acesso a esta área" na aba LGPD. A lista é dela.
+test('a aba LGPD abre para quem tem Clientes em Ver, com a lista dos pedidos', async ({ browser }) => {
+  const nome = (await db().from('clients').select('name').eq('id', cliente.clientId).single<{ name: string }>()).data!.name
+  const soVe = await criarMembro(`lg9v${marca}`, { tenant: rede.tenantId, permissoes: [{ modulo: 'clients', nivel: 'VIEW' }] })
+  try {
+    await como(browser, soVe.estado, async p => {
+      await p.goto('/admin/settings?tab=lgpd')
+      await expect(p.getByRole('heading', { name: 'Você não tem acesso a esta área' })).toHaveCount(0)
+      await expect(p.getByRole('link', { name: /^LGPD/ })).toBeVisible()
+      await expect(p.getByText(nome).first()).toBeVisible()
+    })
+  } finally {
+    await soVe.limpar()
+  }
+})
+
 // D2 da 39ª (LG-06, LG-08): o aviso chamava quem tem o Prontuário em Gerenciar, e
 // a aba dela, sem Clientes em Ver, escondia o pedido — a rede teve de dar Clientes
 // ao cargo. Ela vê o pedido com o prontuário a liberar e o Liberar/Negar. Corre

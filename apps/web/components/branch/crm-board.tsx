@@ -34,6 +34,8 @@ import { JanelaModal } from '@/components/shared/janela-modal'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { perdaNoCard } from '@/lib/crm/perda-no-card'
+import { desfechosDoFunil } from '@/lib/crm/desfechos-do-funil'
+import { emailParaAFicha } from '@/lib/contatos/email-para-a-ficha'
 
 // --- Filtros e ordenação -----------------------------------------
 const SEM_DONO = '__sem_dono__'
@@ -394,6 +396,8 @@ export interface Lead {
   name:         string
   phone:        string | null
   email:        string | null
+  /** O e-mail da PESSOA (contacts.email): vai ao "Cadastrar como cliente" (A9 da 51ª). */
+  email_da_pessoa?: string | null
   social_media: string | null
   source:       string | null
   crm_stage_id: string | null
@@ -1130,7 +1134,7 @@ function LeadCard({
               branchId={branchId}
               slug={slug}
               leadId={lead.id}
-              prefill={{ name: lead.name, phone: lead.phone ? maskPhone(lead.phone) : undefined, email: lead.email ?? undefined, tags: lead.tags }}
+              prefill={{ name: lead.name, phone: lead.phone ? maskPhone(lead.phone) : undefined, email: emailParaAFicha(lead.email_da_pessoa, lead.email) ?? undefined, tags: lead.tags }}
               onSuccess={(clientId) => {
                 setConvertOpen(false)
                 if (clientId) router.push(rotaCliente(pathname, lead.branch_slug ?? slug, clientId))
@@ -1177,9 +1181,9 @@ export function CRMBoard({
   const fuso = useFuso()
   // A18/A19 da 7ª simulação: as etapas de desfecho do funil aberto — o botão
   // "Mover para Fechado" da compra, o menu do card e o lugar de soltar no arraste.
-  const desfechos = podeMover
-    ? { ganho: stages.find(s => s.outcome === 'WON') ?? null, perdido: stages.find(s => s.outcome === 'LOST') ?? null }
-    : null
+  // São do funil (D8 da 51ª): quem só vê lê "segue aberta" sem o "(este funil
+  // não tem etapa de ganho)"; mover segue só com `onMoverPara`, de quem move.
+  const desfechos = desfechosDoFunil(stages)
   // O "Agendar" do card (A16): na rede, as unidades dela; na unidade, as da
   // PESSOA (D2 da 41ª, OP-35: com duas, a caixa vem vazia) — sem a lista, ela.
   const unidadesParaAgendar = !podeAgendar ? null

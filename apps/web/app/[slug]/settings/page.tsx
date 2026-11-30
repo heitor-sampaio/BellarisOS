@@ -3,7 +3,7 @@ import { getTenantContext, can, alcancaUnidade } from '@/lib/auth'
 import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
-import { MODULOS_DAS_ABAS, nivelQueAbreAAba } from '@/lib/configuracoes/abas'
+import { abreAlgumaAba } from '@/lib/configuracoes/abas'
 import { Configuracoes, ABAS_DA_UNIDADE } from '@/app/_shared/configuracoes'
 
 /**
@@ -33,8 +33,10 @@ export default async function BranchSettingsPage({
   // CF2: o Eventos é o "O que já aconteceu" das Automações (que são da rede).
   if (tab === 'eventos') redirect('/admin/automacoes/eventos')
   const ctx = await getTenantContext()
-  // Cada módulo no nível que abre a aba dele: as Fichas e os Cargos com o Ver (o Heitor, 25/11, "8 - a").
-  if (!MODULOS_DAS_ABAS.filter(m => m !== 'financial').some(m => can(ctx, m, nivelQueAbreAAba(m)))) throw semAcesso()
+  // Entra quem abre alguma aba da unidade, no nível de cada aba: as Fichas e os
+  // Cargos com o Ver (o Heitor, 25/11, "8 - a"), a LGPD com Clientes em Ver
+  // (LG-08, D1 da 51ª).
+  if (!abreAlgumaAba(ABAS_DA_UNIDADE, (m, n) => can(ctx, m, n))) throw semAcesso()
   // A unidade da tela: é para ela que a aba Importações cadastra os clientes.
   const unidade = await ler(createAdminClient().from('branches').select('id, name')
     .eq('slug', slug).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'buscar a unidade')

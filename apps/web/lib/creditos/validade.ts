@@ -35,6 +35,15 @@ export function creditoValeHoje(expiresAt: string | null | undefined, fuso: stri
 }
 
 /**
+ * O dia escolhido ('YYYY-MM-DD') passa do último dia do crédito (`ate`)? A recusa, ou null. É a mesma frase do
+ * servidor: o agendar do app não oferece o dia depois da validade (D11 da 51ª).
+ */
+export function recusaDoDiaDepoisDaValidade(tipo: CreditoComValidade, ate: string | null, dia: string): string | null {
+  if (!ate || !dia || dia <= ate) return null
+  return `Este ${tipo} vale até ${formatDia(ate) ?? ate}: marque a sessão até esse dia.`
+}
+
+/**
  * Por que o crédito não serve a uma sessão marcada em `quando` (ou hoje, sem
  * ela) — ou null. `fusoDoDia`: o da unidade do AGENDAMENTO (sem ele, o do
  * crédito).
@@ -54,9 +63,7 @@ export function recusaDaValidadeDoCredito(o: {
   if (!creditoValeHoje(o.expiresAt, fuso, o.agora ?? new Date())) return `Este ${o.tipo} venceu em ${rotulo}.`
   if (o.quando) {
     const quando = typeof o.quando === 'string' ? new Date(o.quando) : o.quando
-    if (!Number.isNaN(quando.getTime()) && dayKeyTZ(quando, fusoValido(o.fusoDoDia ?? fuso)) > ate) {
-      return `Este ${o.tipo} vale até ${rotulo}: marque a sessão até esse dia.`
-    }
+    if (!Number.isNaN(quando.getTime())) return recusaDoDiaDepoisDaValidade(o.tipo, ate, dayKeyTZ(quando, fusoValido(o.fusoDoDia ?? fuso)))
   }
   return null
 }

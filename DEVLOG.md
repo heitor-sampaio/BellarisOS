@@ -1774,6 +1774,69 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-30 — A 51ª simulação, as correções dela e as respostas R60 a R64
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, sem a conta da plataforma:
+- a promessa do resumo do cargo contra o que abre, e o desativar com repasse, em Rio de Contas e Mucugê;
+- de qual saldo sai cada sessão e o que volta no cancelamento, em Bonito (fuso de Campo Grande);
+- documentos, LGPD e quem faz o quê, em Pirenópolis;
+- a planilha de oportunidades, os números do funil e a busca, em Viçosa do Ceará;
+- a situação do estoque a cada movimento, em Nova Petrópolis e Gramado.
+
+O dinheiro, as comissões, os saldos dos pacotes, o estoque e os documentos fecharam com a conta à mão nos cinco times.
+Foram 16 defeitos (7 MÉDIA, 9 BAIXA) e 11 atritos, sem regressão da 50ª. As decisões são do Claude (30/11).
+
+**O que mudou no sistema.**
+- **R60 (o Heitor, 30/11: "A alergia só a quem tem o Prontuário").** O aviso da ficha de saúde respondida diz a
+  alergia só a quem tem o Prontuário em Ver (`membroVeOProntuario`, pelo cargo gravado e pelo plano).
+- **R61 ("Mostra, como os Relatórios").** O Ticket médio aparece nos dois dashboards também sem o Financeiro.
+- **R62 ("Fica como está").** A parcela do Crediário não aceita o crédito interno; só a regra escrita mudou.
+- **R63 ("A busca segue o menu (a proposta)").** No portal da rede, quem não é a Admin da rede e só chegaria às abas
+  da rede toda não acha Configurações na busca, como no menu (`soLeriaAsConfiguracoes` com as abas do portal).
+- **R64 ("Coloca um header de comissão na coluna, e quem recebe comissão tem um check quem nào ganha tem um x. Ao
+  passar o mouse por cima, mostra um hint com o texto completo.").** A Equipe ganhou a coluna "Comissão": ✓ para quem
+  recebe (`recebeComissao`), ✗ para quem não ganha (`SemComissao`), e o texto inteiro na dica e no leitor de tela. O
+  ✓/✗ de quem atende ou vende abre a comissão.
+- **A aba LGPD abre com Clientes em Ver** (D1, LG-08 com a Q08 de 24/11); responder segue com Gerenciar.
+- **Sem o Clientes, a busca acha a cliente só pelo nome** (D2, CG-17): nem telefone, CPF ou e-mail, nas ativas e nas
+  arquivadas.
+- **Cada portal conta as abas de Configurações dele** (D3): no portal da rede, quem não é a Admin da rede e só teria abas
+  da rede toda não vê Configurações no menu; o resumo do cargo diz "Configurações (só Unidade)" / "(só LGPD)". O aviso
+  "valem para a rede inteira" só na aba da rede toda (A1).
+- **A comanda do plano cancelado e estornado inteiro sai das Abertas** e diz "Estornada" (D4).
+- **"Lotes vencendo em 30 dias" lista três e "e mais N"** (D5, ES-30); **o Estoque da rede recortado numa unidade lista
+  o que o cartão "Sem estoque" conta**, também o que nunca entrou nela (D6, `linhasNaUnidade`).
+- **O PDF da LGPD diz a forma de pagamento e o último acesso ao app** (D7), em português certo ("pela equipe", D10), e a
+  ficha de origem LEGADO diz "a equipe", como a tela.
+- **O documento assinado no papel não se diz "assinado eletronicamente"** no /verificar nem no PDF
+  (`frasesDaAssinatura`).
+- O card que comprou diz a etapa de ganho a quem tem o CRM em Ver (D8); "Configurar funis" com o nome no botão (A6);
+  "Outro" no fim das origens (A8); o e-mail do contato chega à ficha criada pelo card e pelo "Agendar" (A9); a planilha
+  de oportunidades não mostra os avisos do card na linha que não cria card, nem na prévia (A10, IM-12).
+- O app não oferece o dia depois da validade do pacote (D11); a janela da agenda desliga o "Iniciar atendimento" com o
+  termo que bloqueia por assinar (D12); o formulário de procedimento só oferece os atalhos a quem cria lá (D13).
+- NÃO ERA: D9 (a nota saiu na A1 da 36ª pela fala de 26/11), D14 (o resumo lista telas; o nível está no texto do
+  nível), D15 (a dica "De onde vem Documentos"), D16 (o chip "Venda" é de quem vende, CV-02), A7 (o "Só à vista" está
+  gravado e aparece certo).
+- Fica como está (decisão do Claude): a vista "Por unidade" do Estoque sem unidade escolhida não lista o produto que
+  nunca entrou em unidade nenhuma; ele está no Consolidado.
+- **Para o Heitor:** R63 e R64 foram perguntadas e respondidas no mesmo dia (acima). A completa (1859 + 924 passaram)
+  derrubou três testes antigos só por ser o último dia do mês — o sistema está certo nos três —, e um erro do navegador
+  (`disposeBrowserContext`) que passou ao repetir. Os três de calendário estão na R65.
+- **Catálogo:** EQ-17, CG-06, CG-13, CG-17, CG-26, PA-25, CR-05, PL-12, LG-08, Q09, LG-11, IM-09, DF-02, DT-02, ES-21,
+  ES-30, AG-17, FO-06, LU-08, CQ-11, AL-01, CM-08. **Sugestões:** as nº 262–266.
+- **Migrations:** `20261230100001_busca_sem_clientes_so_pelo_nome`,
+  `20261230200001_pdv_plano_cancelado_estornado_fora_das_abertas`.
+
+**Testes alterados** (pelas falas do Heitor de 30/11): pela R60, `e2e/ficha-pre-atendimento.spec.ts` (o aviso a
+quem não tem o Prontuário não diz a alergia); pela R61, `e2e/indicadores-dashboard-dinheiro-so-com-financeiro.spec.ts` (o
+Ticket médio à vista sem o Financeiro, com uma segunda cliente); pela R63, `tests/busca-universal.test.ts` ("aba de
+Configurações pede MANAGE no módulo dela" confere com a Admin da rede); pela R64, `tests/equipe-comissao-abre-por-um-botao.test.ts`
+(o lápis virou o ✓ ou o ✗) e `tests/equipe-tabela-cabe-da-25.test.ts` (o texto na dica e no leitor de tela). **Apagado**
+pela R64: `tests/equipe-chip-da-venda-cabe.test.ts` (media a largura do texto à vista, que saiu da linha).
+
+
 ### 2026-11-29 — A 50ª simulação, as correções dela e as respostas R58 e R59
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

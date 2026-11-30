@@ -187,3 +187,46 @@ test('OP-01: o valor estimado aparece no card e se edita na janela', async ({ br
       .toBe(1750)
   })
 })
+
+/**
+ * D8 da 51ª (princípio 3: a tela não diz o que não é): no card que comprou,
+ * quem tem o CRM em Ver lia "(este funil não tem etapa de ganho)", e o funil
+ * tem o Fechado. A etapa de ganho é do funil; mover para ela, de quem tem o CRM
+ * em Gerenciar (o botão não aparece a quem só vê).
+ */
+test('D8 da 51ª: com o CRM em Ver, o card que comprou não diz que o funil não tem etapa de ganho', async ({ browser }) => {
+  const soVe = await criarMembro(`cr11v${marca}`, {
+    tenant: rede.tenantId, rotulo: 'Só vê o CRM',
+    permissoes: [{ modulo: 'crm', nivel: 'VIEW' }, { modulo: 'clients', nivel: 'VIEW' }],
+  })
+  try {
+    const cliente = await rede.criarCliente('Isaltina Comprou')
+    const id = await lead('Isaltina Comprou', { client_id: cliente, created_at: new Date(Date.now() - 60_000).toISOString() })
+    const { data: plano, error } = await db().from('treatment_plans').insert({
+      branch_id: rede.branchId, professional_id: rede.professionalId, client_id: cliente, status: 'ACCEPTED',
+      name: nome('Plano D8'), aceito_em: new Date().toISOString(),
+    }).select('id').single<{ id: string }>()
+    expect(error).toBeNull()
+    const { data: s } = await db().from('treatment_plan_sessions').insert({ plan_id: plano!.id, sort_order: 0 }).select('id').single<{ id: string }>()
+    expect((await db().from('treatment_plan_session_procedures').insert({ session_id: s!.id, procedure_id: bio, price: 400 })).error).toBeNull()
+    expect((await db().from('financial_transactions').insert({
+      branch_id: rede.branchId, client_id: cliente, treatment_plan_id: plano!.id, type: 'INCOME', category: 'Serviços',
+      description: 'Plano D8 — entrada', amount: 400, is_paid: true, paid_at: new Date().toISOString(),
+      payment_method: 'PIX', created_by: 'e2e',
+    })).error).toBeNull()
+    await como(browser, soVe, async p => {
+      await p.goto('/admin/oportunidades')
+      const sugestao = p.locator(`[data-lead-id="${id}"] [data-sugere-ganho]`)
+      await expect(sugestao).toContainText('A oportunidade segue aberta.')
+      await expect(sugestao).not.toContainText('não tem etapa de ganho')
+      await expect(sugestao.getByRole('button', { name: 'Mover para Fechado' }), 'mover é de quem tem o CRM em Gerenciar').toHaveCount(0)
+    })
+    // Controle: quem move tem o botão.
+    await como(browser, tatiane, async p => {
+      await p.goto('/admin/oportunidades')
+      await expect(p.locator(`[data-lead-id="${id}"] [data-sugere-ganho]`).getByRole('button', { name: 'Mover para Fechado' })).toBeVisible()
+    })
+  } finally {
+    await soVe.limpar()
+  }
+})

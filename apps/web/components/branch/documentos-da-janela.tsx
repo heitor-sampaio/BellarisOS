@@ -16,10 +16,12 @@ import { useSinais } from '@/components/shared/realtime-refresher'
  * simulação): o título, a situação e se bloqueia o início — a recepção vê antes
  * de iniciar se falta a assinatura. Sem documento, não mostra nada.
  */
-export function DocumentosDaJanela({ appointmentId, slug, concluido = false }: {
+export function DocumentosDaJanela({ appointmentId, slug, concluido = false, aoLer }: {
   appointmentId: string; slug: string
   /** D5 da 46ª (DQ-07): o concluído também mostra os documentos; o aberto não "bloqueia o início" de mais nada. */
   concluido?: boolean
+  /** D12 da 51ª: a janela desliga o Iniciar com o termo que bloqueia por assinar — ela recebe a lista lida. */
+  aoLer?: (docs: DocumentoDaJanela[]) => void
 }) {
   const pathname = usePathname()
   const [docs, setDocs] = useState<DocumentoDaJanela[] | null>(null)
@@ -29,9 +31,9 @@ export function DocumentosDaJanela({ appointmentId, slug, concluido = false }: {
   const recarregar = useCallback(() => setLeitura(n => n + 1), [])
   useEffect(() => {
     let vivo = true
-    documentosDaJanela(appointmentId).then(r => { if (vivo) setDocs(r) }).catch(() => { /* sem a lista, o bloco não aparece */ })
+    documentosDaJanela(appointmentId).then(r => { if (vivo) { setDocs(r); aoLer?.(r) } }).catch(() => { /* sem a lista, o bloco não aparece */ })
     return () => { vivo = false }
-  }, [appointmentId, leitura])
+  }, [appointmentId, leitura, aoLer])
   // A13 da 43ª: a janela aberta acompanha o documento — montado de novo (o
   // cadastro completado), assinado, dispensado: cada um marca o sinal da agenda.
   useSinais(['agenda'], recarregar, true, 500)

@@ -34,12 +34,13 @@ export const ABAS_DE_CONFIGURACAO = [
   // crediário, e o próximo passo do setup ("Taxas da maquininha") levava a uma
   // aba de outro nome. O nome diz as duas coisas; nada saiu da aba.
   { key: 'comissoes',     label: 'Comissões e taxas', module: 'financial', recurso: 'comissoes' },
-  // A LGPD é de quem RESPONDE ao pedido: Clientes em Gerenciar (a cliente é
-  // da rede; revisão de 24/11, Q09 do catálogo de Clientes — "Configurações em
-  // Gerenciar" era o critério de antes de 18/11) — e de quem libera o
-  // prontuário do pacote, o Prontuário em Gerenciar (C31, F70). O aviso e a
-  // ficha levam a ela (`caminhoDaAbaLgpd`).
-  { key: 'lgpd',          label: 'LGPD',         module: 'clients',   alternativas: ['medical_records'] },
+  // A LGPD: a lista dos pedidos é de quem tem Clientes em VER (LG-08; Q08 da
+  // revisão de 24/11, "Ver vê, Gerenciar mexe" — D1 da 51ª); responder ao
+  // pedido pede Clientes em Gerenciar (Q09; "Configurações em Gerenciar" era o
+  // critério de antes de 18/11), e liberar o prontuário do pacote, o
+  // Prontuário em Gerenciar (C31, F70). O aviso e a ficha levam quem responde
+  // a ela (`caminhoDaAbaLgpd`). `nivel`: o nível do `module` que abre a aba.
+  { key: 'lgpd',          label: 'LGPD',         module: 'clients',   nivel: 'VIEW', alternativas: ['medical_records'] },
   // A assinatura do BellarisOS (plano, faturas, pagar). Da rede.
   { key: 'assinatura',    label: 'Assinatura',   module: 'settings' },
   // O suporte do BellarisOS: autorizar o acesso e ver o que ele fez. Da rede.
@@ -52,7 +53,7 @@ export const ABAS_DE_CONFIGURACAO = [
   { key: 'tags',          label: 'Tags',         module: 'clients',   alternativas: ['crm'] },
   { key: 'importacoes',   label: 'Importações',  module: 'clients',   alternativas: ['crm'] },
   { key: 'general',       label: 'Geral',        module: 'settings' },
-] as const satisfies readonly { key: string; label: string; module: AppModule; recurso?: string; alternativas?: readonly AppModule[] }[]
+] as const satisfies readonly { key: string; label: string; module: AppModule; recurso?: string; nivel?: 'VIEW'; alternativas?: readonly AppModule[] }[]
 
 /**
  * As abas em GRUPOS (CF1, docs/revisao.md — o Heitor, 2026-11-13: "Concordo";
@@ -94,22 +95,39 @@ export function abaInicial<T extends { key: ChaveDeAba }>(abas: readonly T[], eh
 /**
  * O nível que abre a aba do módulo: o Gerenciar, se o módulo o oferece; senão,
  * o Ver — as Fichas e os Cargos (o Heitor, 25/11, "8 - a": "a pessoa abre a aba
- * e lê, como já acontece"). Quem chama `abaLiberada` passa `m => can(ctx, m, nivelQueAbreAAba(m))`.
+ * e lê, como já acontece"). A aba que declara `nivel` abre com ele (a LGPD,
+ * com Clientes em Ver). Quem chama `abaLiberada` passa
+ * `(m, n = nivelQueAbreAAba(m)) => can(ctx, m, n)`.
  */
 export function nivelQueAbreAAba(m: AppModule): 'VIEW' | 'MANAGE' {
   return (MODULE_LEVELS[m] ?? []).includes('MANAGE') ? 'MANAGE' : 'VIEW'
 }
 
+/** A pessoa tem o módulo no nível? Sem nível, o que abre a aba do módulo (`nivelQueAbreAAba`). */
+export type PodeNoModulo = (m: AppModule, nivel?: 'VIEW' | 'MANAGE') => boolean
+
 /**
- * A aba abre para quem tem o módulo dela no nível que abre — ou um dos alternativos
+ * A aba abre para quem tem o módulo dela no nível que abre (o `nivel` da aba,
+ * quando ela o declara) — ou um dos alternativos, no nível que abre a aba dele
  * (a de Importações: `clients` ou `crm`). A tela, a busca e o menu usam esta.
  */
-export function abaLiberada(aba: object, gerencia: (m: AppModule) => boolean): boolean {
-  const a = aba as { module: AppModule; alternativas?: readonly AppModule[] }
-  return gerencia(a.module) || (a.alternativas ?? []).some(gerencia)
+export function abaLiberada(aba: object, gerencia: PodeNoModulo): boolean {
+  const a = aba as { module: AppModule; nivel?: 'VIEW'; alternativas?: readonly AppModule[] }
+  return gerencia(a.module, a.nivel) || (a.alternativas ?? []).some(m => gerencia(m))
 }
 
-/** Os módulos que abrem alguma aba (a página de Configurações confere isto). */
+/**
+ * A pessoa abre alguma aba deste portal? É a trava das duas páginas de
+ * Configurações (D1 da 51ª: quem tem só Clientes em Ver lia "Você não tem
+ * acesso a esta área" na aba LGPD, que é dela). O plano não entra: a aba fora
+ * dele some na tela, como antes.
+ */
+export function abreAlgumaAba(abas: readonly ChaveDeAba[], pode: (m: AppModule, nivel: 'VIEW' | 'MANAGE') => boolean): boolean {
+  const noNivel: PodeNoModulo = (m, n) => pode(m, n ?? nivelQueAbreAAba(m))
+  return ABAS_DE_CONFIGURACAO.some(a => abas.includes(a.key) && abaLiberada(a, noNivel))
+}
+
+/** Os módulos que abrem alguma aba. */
 export const MODULOS_DAS_ABAS: AppModule[] = ['settings', 'roles', 'forms', 'documents', 'financial', 'clients', 'crm', 'medical_records']
 
 /**
@@ -157,11 +175,26 @@ export const ABAS_DA_REDE_TODA: readonly ChaveDeAba[] =
   ABAS_DE_CONFIGURACAO.map(t => t.key).filter(k => k !== 'unidade' && k !== 'lgpd')
 
 /**
+ * O aviso "Estas configurações valem para a rede inteira. Alterar aqui muda
+ * para todas as unidades." (portal da unidade, a quem é da rede) só vale na aba
+ * da rede toda e para quem a muda, a Admin da rede (A1 da 51ª, princípio 3;
+ * decisão do Claude, 30/11): a aba Unidade vale só para a unidade, a LGPD não
+ * é configuração, e quem não é a Admin lê na aba da rede toda que ela é só da
+ * Admin da rede.
+ */
+export function avisoDaRedeNaAba(aba: string, souAdmin: boolean): boolean {
+  return souAdmin && (ABAS_DA_REDE_TODA as readonly string[]).includes(aba)
+}
+
+/**
  * O que "Configurações" quer dizer no resumo do cargo (A7 da 7ª simulação,
  * 2026-11-05; princípio 3): quem não tem Configurações em Gerenciar chega à
  * tela só pelas abas dos outros módulos — o Financeiro, só a de Comissões (com
  * as taxas da maquininha). O resumo dizia "Configurações", como se fosse tudo.
- * Nulo = a tela inteira (Configurações em Gerenciar) ou nenhuma aba.
+ * Nulo = nenhuma aba que a pessoa use. Configurações em Gerenciar também diz
+ * as abas (D3 da 51ª; CG-13, o Heitor, 18/11: "Configuração da rede toda só
+ * pela conta admin"): o cargo editável nunca é o da Admin da rede, e sem ela
+ * Configurações em Gerenciar abre, na unidade, a aba Unidade — não a tela toda.
  *
  * Conta só as abas que a pessoa USA sem ser a Admin da rede (A-CONF1 da 25ª):
  * as da rede toda dizem "Esta configuração é só da Admin da rede.", não contam.
@@ -169,9 +202,8 @@ export const ABAS_DA_REDE_TODA: readonly ChaveDeAba[] =
  * ela saiu (o Heitor, 25/11: "ok mas tenha certeza absoluta que ninguem usa").
  */
 export function rotuloDasAbasAlcancadas(
-  abas: readonly ChaveDeAba[], gerencia: (m: AppModule) => boolean,
+  abas: readonly ChaveDeAba[], gerencia: PodeNoModulo,
 ): string | null {
-  if (gerencia('settings')) return null
   const nomes = ABAS_DE_CONFIGURACAO
     .filter(a => abas.includes(a.key) && abaLiberada(a, gerencia))
     .filter(a => !ABAS_DA_REDE_TODA.includes(a.key))
@@ -202,7 +234,7 @@ export function linkDaAbaNaRede(pedida: string, o: { noPortal: readonly ChaveDeA
  * da busca (`SO_NA_REDE`, lib/busca/paginas.ts).
  */
 export function abasSoDaRede(
-  gerencia: (m: AppModule) => boolean, plano: { funcionalidades: readonly string[] } | null | undefined,
+  gerencia: PodeNoModulo, plano: { funcionalidades: readonly string[] } | null | undefined,
 ): { key: ChaveDeAba; label: string; href: string }[] {
   return ABAS_DE_CONFIGURACAO
     .filter(a => ABAS_DA_REDE.includes(a.key) && !ABAS_DA_UNIDADE.includes(a.key))
@@ -238,7 +270,7 @@ export function chaveDaAbaPedida(pedida: string | undefined): string | undefined
 export function motivoDaAbaFechada(pedida: string, o: {
   /** As abas deste portal. */
   noPortal: readonly ChaveDeAba[]
-  gerencia: (m: AppModule) => boolean
+  gerencia: PodeNoModulo
   noPlano: (aba: object) => boolean
   /** Quem tem unidade fixa (as abas da rede, para ela, são da clínica toda). */
   unidadeFixa: boolean
@@ -269,7 +301,8 @@ export function motivoDaAbaFechada(pedida: string, o: {
     return `A aba ${aba.label}: ${CONFIG_DA_REDE}${quem} Você está na aba ${o.abriu}.`
   }
   if (!abaLiberada(aba, o.gerencia)) {
-    return `A aba ${aba.label} pede ${o.nomeDoModulo(aba.module)} em ${nivelQueAbreAAba(aba.module) === 'VIEW' ? 'Ver' : 'Gerenciar'} no cargo, e o seu não tem. Você está na aba ${o.abriu}.`
+    const nivel = (aba as { nivel?: 'VIEW' }).nivel ?? nivelQueAbreAAba(aba.module)
+    return `A aba ${aba.label} pede ${o.nomeDoModulo(aba.module)} em ${nivel === 'VIEW' ? 'Ver' : 'Gerenciar'} no cargo, e o seu não tem. Você está na aba ${o.abriu}.`
   }
   return null
 }

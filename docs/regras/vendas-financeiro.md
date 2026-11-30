@@ -218,6 +218,9 @@ comanda (PDV-P1).
     cancelado (ou recusado) leva a comanda que não foi paga.
   - A comanda do plano está "Paga" quando o receber lançou o dinheiro (à
     vista ou no crediário, como a venda), na hora do primeiro lançamento.
+    O plano cancelado com todo pagamento estornado é "Paga" e "Estornada",
+    como a venda cancelada, fora das Abertas e do aviso do Fechamento (D4 da
+    51ª, decisão do Claude, 30/11; `20261230200001`).
   - **O plano é venda quando é PAGO** (`metrics_vendas`; o Heitor, 18/11:
     "Obviamente que no recebimento. Uma coisa só foi vendida se foi paga."):
     a data da venda do plano é a do primeiro recebimento PAGO dele (o
@@ -263,8 +266,10 @@ comanda (PDV-P1).
   (`parcelasEmAbertoDaCliente`, `lib/pdv/parcelas-da-cliente.ts`: "Parcela 2
   de 3 do crediário: R$ …", o vencimento — a vencida em destaque — e o
   "A receber: R$ …" de uma venda a receber). "Receber esta parcela" abre a
-  janela com as formas (sem o Crediário), a bandeira, a maquininha e as vezes
-  do crédito; sem forma, o botão espera. A action é `receberParcelaNoPdv`
+  janela com as formas (sem o Crediário, o A receber e o Crédito interno), a
+  bandeira, a maquininha e as vezes do crédito; sem forma, o botão espera. O
+  crédito interno não paga parcela (R62, o Heitor, 30/11: "Fica como está: a
+  parcela não aceita o crédito interno"). A action é `receberParcelaNoPdv`
   (`actions/pdv.ts`): `podeReceber`, a forma conferida (`''` → "Escolha a
   forma de pagamento."; Crediário/A receber recusados), o id pela rede e pelo
   alcance (`lancamentoAoAlcance`) e só receita; a baixa é a de sempre,
@@ -1343,7 +1348,9 @@ o procedimento avulso pago antes.
   29/11/2026: marque a sessão até esse dia."; vencido hoje, "Este pacote
   venceu em …"). A validade é um dia, no fuso da unidade do crédito, não a
   hora gravada em `expires_at` (`lib/creditos/validade.ts`); o "Incluído" do
-  modal e o do avulso só oferecem o que vale. Prova:
+  modal e o do avulso só oferecem o que vale. No app, a data do agendar vai
+  só até o último dia do crédito que ele vai usar, e o dia depois mostra a
+  recusa no lugar dos horários (D11 da 51ª). Prova:
   `tests/credito-vale-no-dia-marcado.test.ts`; depois do insert ele é ligado por compare-and-swap
   (`appointment_id` nulo), e quem perde a corrida tem o agendamento desfeito.
   Com conflito de horário, histórico e evento, como todo agendamento.

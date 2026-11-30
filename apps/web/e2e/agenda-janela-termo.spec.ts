@@ -86,6 +86,46 @@ test('a janela do agendamento diz o termo que bloqueia e se está assinado', asy
   })
 })
 
+// D12 (= A5) da 51ª (CLAUDE.md §14, "Botão que a pessoa não pode usar: a tela esconde"): com o termo que bloqueia por
+// assinar, o "Iniciar atendimento" da janela ficava ativo e a recusa vinha depois do clique; a tela do atendimento já o
+// desligava com "Falta assinar: …". Quem tem o Atendimento em Gerenciar lê o mesmo na janela; o "Check-in" segue.
+test('D12 da 51ª: o termo que bloqueia por assinar desliga o "Iniciar atendimento" da janela, com o motivo', async ({ browser }) => {
+  const atende = await criarMembro(`ajta${marca}`, {
+    tenant: rede!.tenantId, branchId: rede!.branchId, rotulo: 'Atende',
+    permissoes: [{ modulo: 'agenda', nivel: 'MANAGE' }, { modulo: 'atendimento', nivel: 'MANAGE' }, { modulo: 'clients', nivel: 'VIEW' }],
+  })
+  try {
+    expect((await db().from('appointments').update({ status: 'CONFIRMED' }).eq('id', agendamento)).error).toBeNull()
+    const ctx = await browser.newContext({ storageState: atende.estado })
+    try {
+      const p = await ctx.newPage()
+      await p.goto(`/${slug}/agenda?date=${DIA}`)
+      await p.locator(`[data-agendamento="${agendamento}"]`).first().click()
+      const janela = p.getByRole('dialog', { name: 'Agendamento' })
+      await expect(janela.locator('[data-documentos-do-agendamento]')).toContainText('bloqueia o início')
+      await expect(janela.getByRole('button', { name: 'Iniciar atendimento' })).toBeDisabled()
+      await expect(janela.locator('[data-motivo-do-iniciar]')).toHaveText(`Falta assinar: ${titulo('Termo de toxina')}`)
+    } finally { await ctx.close() }
+    // Assinado, o Iniciar volta.
+    expect((await db().from('issued_documents').update({ status: 'DISPENSADO', closed_reason: 'Assinou no papel', closed_at: new Date().toISOString() })
+      .eq('id', docs[0]!)).error).toBeNull()
+    const ctx2 = await browser.newContext({ storageState: atende.estado })
+    try {
+      const p = await ctx2.newPage()
+      await p.goto(`/${slug}/agenda?date=${DIA}`)
+      await p.locator(`[data-agendamento="${agendamento}"]`).first().click()
+      const janela = p.getByRole('dialog', { name: 'Agendamento' })
+      await expect(janela.locator('[data-documentos-do-agendamento]')).toContainText('Dispensado')
+      await expect(janela.getByRole('button', { name: 'Iniciar atendimento' })).toBeEnabled()
+      await expect(janela.locator('[data-motivo-do-iniciar]')).toHaveCount(0)
+    } finally { await ctx2.close() }
+  } finally {
+    await db().from('issued_documents').update({ status: 'PENDENTE', closed_reason: null, closed_at: null }).eq('id', docs[0]!)
+    await db().from('appointments').update({ status: 'SCHEDULED' }).eq('id', agendamento)
+    await atende.limpar()
+  }
+})
+
 test('o concluído segue com os documentos na janela, e o dispensado diz o motivo', async ({ browser }) => {
   // D5 (DQ-07, princípio 3): o termo que só avisa, ainda por assinar, sumia da
   // janela do agendamento concluído. A4 (DE-15): o dispensado dizia só "Dispensado".

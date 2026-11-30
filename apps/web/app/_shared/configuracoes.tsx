@@ -56,7 +56,7 @@ import { maquininhasDaRede, taxaDoPixDaRede } from '@/lib/financeiro/vezes-da-re
 import { maximoDeParcelasDaRede } from '@/lib/financeiro/crediario-da-rede'
 import {
   ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, ABAS_DA_REDE_TODA, abaNoPlano, abaLiberada, type ChaveDeAba,
-  chaveDaAbaPedida, motivoDaAbaFechada, linkDaAbaNaRede, abasSoDaRede, abasEmGrupos, nivelQueAbreAAba, abaInicial,
+  chaveDaAbaPedida, motivoDaAbaFechada, linkDaAbaNaRede, abasSoDaRede, abasEmGrupos, nivelQueAbreAAba, abaInicial, avisoDaRedeNaAba,
 } from '@/lib/configuracoes/abas'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import Link from 'next/link'
@@ -123,7 +123,7 @@ export async function Configuracoes({
   const umaUnidade = await redeTemUmaUnidade(ctx.tenantId!)
   const fala = await falaDaTela(ctx.tenantId)
 
-  const tabs = TABS.filter(t => abas.includes(t.key) && abaLiberada(t, m => can(ctx, m, nivelQueAbreAAba(m))) && abaNoPlano(t, ctx.plano))
+  const tabs = TABS.filter(t => abas.includes(t.key) && abaLiberada(t, (m, n = nivelQueAbreAAba(m)) => can(ctx, m, n)) && abaNoPlano(t, ctx.plano))
 
   // O pedido de LGPD esperando a liberação do prontuário aparece no NOME da
   // aba (2026-10-21): só dentro dela, ninguém sabia que havia pedido.
@@ -161,7 +161,7 @@ export async function Configuracoes({
   // tela trocava pela primeira, calada (a gerente lia as Tags no lugar das Comissões).
   const abaFechada = requested && requested !== activeTab
     ? motivoDaAbaFechada(requested, {
-        noPortal: abas, gerencia: m => can(ctx, m, nivelQueAbreAAba(m)), noPlano: a => abaNoPlano(a, ctx.plano),
+        noPortal: abas, gerencia: (m, n = nivelQueAbreAAba(m)) => can(ctx, m, n), noPlano: a => abaNoPlano(a, ctx.plano),
         unidadeFixa: ctx.branchId !== null, nomeDoModulo: m => MODULE_LABELS[m],
         abriu: tabs.find(t => t.key === activeTab)?.label ?? primeira.label,
         // A-CONF2 da 25ª: a aba da rede toda diz que é só da Admin da rede, e quem muda.
@@ -178,7 +178,7 @@ export async function Configuracoes({
   // unidade, quem é da rede tem à mão as abas que só a clínica toda tem
   // (Comissões e taxas, Fidelidade, LGPD…) — antes, só pela busca ou pelo /admin.
   const abasDaRede = unidadeDaTela && mexeNaConfigDaRede(ctx)
-    ? abasSoDaRede(m => can(ctx, m, nivelQueAbreAAba(m)), ctx.plano)
+    ? abasSoDaRede((m, n = nivelQueAbreAAba(m)) => can(ctx, m, n), ctx.plano)
     : []
 
   // Quem não é a Admin da rede (18/11; era a unidade fixa, H7) abre a aba da
@@ -386,7 +386,7 @@ export async function Configuracoes({
         </Dica>
       </div>
 
-      {aviso && !umaUnidade && (
+      {aviso && !umaUnidade && avisoDaRedeNaAba(activeTab, mexeNaConfigDaRede(ctx)) && (
         <div style={{
           display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 24,
           background: 'var(--warning-soft)', borderRadius: 'var(--radius-field-token)', padding: '10px 14px',

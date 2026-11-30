@@ -17,8 +17,9 @@ describe('A13: a comissão do membro abre por um botão', () => {
   it('tem a curva do botão, não a da pílula', () => {
     expect(botao).toMatch(/borderRadius: 'var\(--radius-field\)'/)
   })
-  it('tem o lápis de editar', () => {
-    expect(botao).toMatch(/<Pencil size=\{\d+\} aria-hidden="true"/)
+  // R64 (o Heitor, 30/11: "quem recebe comissão tem um check quem nào ganha tem um x"): o ✓ ou o ✗ no lugar do lápis.
+  it('tem o ✓ ou o ✗ (R64)', () => {
+    expect(botao).toMatch(/<Check size=\{\d+\} aria-hidden="true" \/> : <X size=\{\d+\} aria-hidden="true" \/>/)
   })
   it('o nome da ação: "Editar a comissão de …"', () => {
     expect(botao).toMatch(/aria-label=\{`Editar a comissão de \$\{membro\.nome\}`\}/)

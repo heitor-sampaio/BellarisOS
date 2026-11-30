@@ -53,9 +53,11 @@ interface ProcedureModalProps {
   categorias?: string[]
   /** A comissão do procedimento — só para o financeiro da rede. */
   comissao?: DadosDaComissao
+  /** D13 da 51ª: os atalhos para criar o documento e o insumo, só a quem cria lá. */
+  podeCriar?: { documentos: boolean; insumo: boolean }
 }
 
-export function ProcedureModal({ salas = [], profissionais = [], branches, products, fichas = [], existing, trigger, pontosDeFidelidade = false, modelos, categorias, comissao }: ProcedureModalProps) {
+export function ProcedureModal({ salas = [], profissionais = [], branches, products, fichas = [], existing, trigger, pontosDeFidelidade = false, modelos, categorias, comissao, podeCriar }: ProcedureModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const router    = useRouter()
   const umaUnidade = useUmaUnidade()
@@ -150,6 +152,7 @@ export function ProcedureModal({ salas = [], profissionais = [], branches, produ
               modelos={modelos}
               categorias={categorias}
               comissao={comissao}
+              podeCriar={podeCriar}
               onSuccess={handleSuccess}
               onCancel={close}
             />}

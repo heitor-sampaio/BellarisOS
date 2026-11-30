@@ -123,6 +123,29 @@ test('A14: a rede nasce com as origens de sempre e cadastra a dela, que a "Nova 
   })
 })
 
+// A8 da 51ª (princípio 7): o motivo novo entrava antes de "Outro" e a origem
+// nova, depois. "Outro" vem sempre por último, também nas origens.
+test('A8 da 51ª: a origem criada entra antes de "Outro", na configuração e na "Nova oportunidade"', async ({ browser }) => {
+  const nova = `Panfleto ${marca}`
+  await como(browser, dona, async p => {
+    await p.goto('/admin/oportunidades')
+    await p.getByTitle('Configurar funis').click()
+    const secao = p.locator('dialog[open] [data-origens-do-lead]')
+    await secao.getByLabel('Nova origem').fill(nova)
+    await secao.getByRole('button', { name: 'Adicionar origem' }).click()
+    const chips = secao.locator('button[aria-pressed]')
+    await expect(chips.filter({ hasText: nova })).toBeVisible()
+    await expect(chips.last()).toHaveText('Outro')
+    await p.keyboard.press('Escape')
+
+    await p.reload()
+    await p.getByRole('button', { name: 'Nova oportunidade' }).click()
+    const opcoes = p.locator('dialog[open] select[name="source"] option')
+    await expect(opcoes.filter({ hasText: nova })).toHaveCount(1)
+    await expect(opcoes.last()).toHaveText('Outro')
+  })
+})
+
 test('A15: o "Revisar" da campanha mostra os filtros do público', async ({ browser }) => {
   const { data, error } = await db().from('notification_campaigns').insert({
     tenant_id: rede.tenantId, name: nome('Campanha A15'), type: 'IMMEDIATE', title: 'Oi', body: 'Novidade',

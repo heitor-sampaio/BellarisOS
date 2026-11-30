@@ -18,6 +18,7 @@ import { planoParaOTitular, linhaDoPlano, linhaDaComunicacao, type PlanoLido } f
 import { responsavelNoPacote, documentoNoPacote } from '@/lib/lgpd/responsavel'
 import { insumosDosAtendimentos, insumosEmTexto, type InsumoDoAtendimento } from '@/lib/lgpd/insumos'
 import { fotosDoProntuario, linhasDasFotosNoPdf, type DocumentoDaFoto, type FotoDoPacote } from '@/lib/lgpd/fotos'
+import { linhaDaTransacaoNoPdf, porQuem, type TransacaoDoPacote } from '@/lib/lgpd/linhas-do-pdf'
 
 /**
  * Monta o pacote de dados pessoais de um cliente (LGPD art. 18, II e V).
@@ -169,7 +170,7 @@ const STATUS_LABEL: Record<string, string> = {
 const SITUACAO_DA_FICHA: Record<string, string> = { PENDENTE: 'Pendente', RESPONDIDO: 'Respondida', CANCELADO: 'Cancelada' }
 const TIPO_DA_FICHA: Record<string, string> = { COMPLETO: 'Ficha completa', CONFIRMAR: 'Confirmação ("algo mudou?")' }
 const QUEM_RESPONDEU: Record<string, string> = {
-  CLIENTE_APP: 'a cliente, pelo app', CLIENTE_LINK: 'a cliente, pelo link', EQUIPE: 'a equipe',
+  CLIENTE_APP: 'a cliente, pelo app', CLIENTE_LINK: 'a cliente, pelo link', EQUIPE: 'a equipe', LEGADO: 'a equipe',
 }
 
 export type ExportResult = { jsonPath: string; pdfPath: string; expiresAt: Date }
@@ -485,7 +486,12 @@ export async function buildClientExport(
         // D6 da 10ª: o da planilha importada (cliente_desde), senão o cadastro; com os dois, o cadastro também.
         ['Cliente desde', dataDeClienteDesde({ clienteDesde: client.cliente_desde, createdAt: client.created_at }, fuso) ?? '—'],
         ...(client.cliente_desde ? [['Cadastro no sistema', fmtDate(client.created_at)] as [string, string]] : []),
-        ['Conta no aplicativo', linhaDaContaNoApp({ primeiroAcessoEm: client.app_account_created_at ? fmtDate(client.app_account_created_at) : null, temLogin: !!client.auth_id })],
+        ['Conta no aplicativo', linhaDaContaNoApp({
+          primeiroAcessoEm: client.app_account_created_at ? fmtDate(client.app_account_created_at) : null,
+          // D7 da 51ª (LG-11): o último acesso, que só o JSON trazia.
+          ultimoAcessoEm: client.last_app_login_at ? fmtDateTime(client.last_app_login_at) : null,
+          temLogin: !!client.auth_id,
+        })],
       ],
     },
     {
@@ -501,8 +507,7 @@ export async function buildClientExport(
     {
       title: `Transações financeiras (${(transactions ?? []).length})`,
       emptyLabel: 'Nenhuma transação registrada.',
-      lines: (transactions ?? []).map(t =>
-        `${fmtDate(t.paid_at ?? t.created_at)} — ${t.type === 'INCOME' ? 'Receita' : 'Despesa'} — ${String(t.description ?? '')} — ${fmtMoney(t.amount)} — ${t.is_paid ? 'pago' : 'em aberto'} — unidade: ${unit(t.branch_id)}`),
+      lines: (transactions ?? []).map(t => linhaDaTransacaoNoPdf(t as TransacaoDoPacote, unit(t.branch_id), fmtDate)),
     },
     {
       title: `Créditos internos (${(credits ?? []).length})`,
@@ -557,7 +562,7 @@ export async function buildClientExport(
       title: `Fichas de saúde (${fichasDeSaude.length})`,
       emptyLabel: 'Nenhuma ficha de saúde enviada.',
       lines: fichasDeSaude.map(p => `${fmtDate(p.enviadaEm)} — ${p.tipo} — ${p.situacao}`
-        + (p.respondidaEm ? ` em ${fmtDateTime(p.respondidaEm)}` : '') + (p.respondidaPor ? ` por ${p.respondidaPor}` : '')),
+        + (p.respondidaEm ? ` em ${fmtDateTime(p.respondidaEm)}` : '') + (p.respondidaPor ? ` ${porQuem(p.respondidaPor)}` : '')),
     },
     {
       title: `Planos de tratamento (${planos.length})`,
@@ -590,7 +595,7 @@ export async function buildClientExport(
         title: `Prontuário — fichas de saúde respondidas (${fichas.length})`,
         emptyLabel: 'Nenhuma ficha de saúde respondida.',
         lines: fichas.flatMap(p => [
-          `${fmtDateTime(p.respondidaEm)} — ${p.ficha}${p.respondidaPor ? ` — por ${p.respondidaPor}` : ''}`,
+          `${fmtDateTime(p.respondidaEm)} — ${p.ficha}${p.respondidaPor ? ` — ${porQuem(p.respondidaPor)}` : ''}`,
           ...p.respostas.map(r => `   ${r.pergunta}: ${r.resposta.replace(/\s+/g, ' ').trim()}`),
         ]),
       },

@@ -106,6 +106,44 @@ test('PDV4/PT1c: o PDV recebe o plano aceito — a forma, o contrato, e só ent�
   expect(ags ?? [], 'receber não agenda').toHaveLength(0)
 })
 
+// D4 da 51ª (decisão do Claude, 30/11): o plano cancelado com o pagamento estornado inteiro não deve nada — a comanda
+// é "Paga" e "Estornada", como a da venda cancelada, e sai das Abertas (e do "Há N comandas abertas" do Fechamento).
+// O cancelamento muda a situação do plano ANTES de estornar: o gatilho que leva a comanda não paga ainda vê o dinheiro.
+test('D4 da 51ª: o plano cancelado e estornado inteiro sai das Abertas e diz "Estornada"', async ({ browser }) => {
+  const { planId } = await rede!.criarPlanoProposto('Desfeito', { semTermo: true })
+  await como(monta!, browser, async p => {
+    await p.goto(`/${slug}/planejamentos/${planId}`)
+    expect((await chamarAcao(p, 'actions/treatment-plans.ts', 'aceitarPlano', `/${slug}/planejamentos/${planId}`, [planId])).status).toBe(200)
+  })
+  await como(balcao!, browser, async p => {
+    const rota = `/${slug}/pdv`
+    await p.goto(rota)
+    await chamarAcao(p, 'actions/treatment-plans.ts', 'checkoutTreatmentPlan', rota, [planId, { forma: 'AVISTA', metodo: 'PIX' }, [], slug])
+  })
+  const { data: pago } = await db().from('financial_transactions').select('id').eq('treatment_plan_id', planId).eq('is_paid', true).single()
+  expect(pago, 'o plano recebido').toBeTruthy()
+  // A ordem do cancelamento: a situação do plano, depois o estorno inteiro.
+  expect((await db().from('treatment_plans').update({ status: 'CANCELLED', cancelado_em: new Date().toISOString() }).eq('id', planId)).error).toBeNull()
+  expect((await db().from('financial_transactions').update({ notes: 'Estornada' }).eq('id', pago!.id)).error).toBeNull()
+
+  const { data: comanda } = await db().from('comandas').select('id, cancelada_em').eq('treatment_plan_id', planId).single()
+  const de = new Date(Date.now() - 86_400_000).toISOString()
+  const ate = new Date(Date.now() + 86_400_000).toISOString()
+  const ler = async (situacao: string) => ((await db().rpc('pdv_comandas', {
+    p_tenant: rede!.tenantId, p_branch: rede!.branchId, p_situacao: situacao, p_de: de, p_ate: ate,
+  })).data ?? []) as { id: string; paga: boolean; estornada: boolean }[]
+  expect((await ler('ABERTAS')).map(c => c.id), 'não deve nada: fora das Abertas').not.toContain(comanda!.id)
+  expect((await ler('PAGAS')).find(c => c.id === comanda!.id), 'Paga e Estornada, no dia em que o dinheiro entrou')
+    .toMatchObject({ paga: true, estornada: true })
+
+  await como(balcao!, browser, async p => {
+    await p.goto(`/${slug}/pdv`)
+    await expect(p.locator('[data-lista-de-comandas] .pdv-linha', { hasText: 'Cliente Desfeito' })).toHaveCount(0)
+    await p.getByRole('link', { name: 'Fechadas hoje' }).click()
+    await expect(p.locator('[data-lista-de-comandas] .pdv-linha', { hasText: 'Cliente Desfeito' })).toContainText('Estornada')
+  })
+})
+
 test('PDV4: o plano proposto não se recebe sem o aceite, e o aceito não se recebe duas vezes', async ({ browser }) => {
   const { planId } = await rede!.criarPlanoProposto('Duas', { semTermo: true })
   const pix = { forma: 'AVISTA', metodo: 'PIX' }

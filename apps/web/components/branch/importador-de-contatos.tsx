@@ -13,7 +13,7 @@ import { validarLinha, marcarRepetidas, nomeDiferente, avisoDaMenorNaPlanilha, a
 import { maskPhone } from '@estetica-os/utils'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
-import { avisoSemClienteDesde, destinoDeCadaLinha, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
+import { avisoSemClienteDesde, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
 import { ehPortalDaRede, rotaClientes, rotaOportunidades } from '@/lib/rotas'
@@ -158,19 +158,14 @@ export function ImportadorDeContatos(p: Props) {
   const validadas = useMemo<LinhaValidada[]>(() => {
     if (passo < 3 || !arquivo) return []
     // O número é o da PLANILHA (linha em branco e célula de várias linhas contam).
-    return marcarRepetidas(destino, arquivo.linhas.map((l, i) => ({ numero: arquivo.numeros[i] ?? i + 2, ...validarLinha(destino, mapa, l, refs) })))
+    // Os avisos do card à parte: só valem na linha que cria card (A10 da 51ª).
+    return marcarRepetidas(destino, arquivo.linhas.map((l, i) => {
+      const avisosDoCard: string[] = []
+      return { numero: arquivo.numeros[i] ?? i + 2, ...validarLinha(destino, mapa, l, refs, { avisosDoCard }), avisosDoCard }
+    }))
   }, [passo, arquivo, destino, mapa, refs])
   const prontas = validadas.filter(l => !l.erros.length).length
   const comErro = validadas.length - prontas
-  // D2 (F35): as que entram sem algum campo, a menor sem responsável (A5) e o
-  // responsável que não vai para a ficha da adulta — a mesma conta do resultado (D6 da 43ª).
-  const comAviso = destino === 'clientes'
-    ? validadas.filter(l => !l.erros.length).map(l => {
-        const menor = avisoDaMenorNaPlanilha(l.dados)
-        const naoGravado = avisoDoResponsavelNaoGravado(l.dados)
-        return { ...l, avisos: [...(l.avisos ?? []), ...(naoGravado ? [naoGravado] : []), ...(menor ? [menor] : [])] }
-      }).filter(l => l.avisos.length)
-    : validadas.filter(l => !l.erros.length && (l.avisos ?? []).length)
   const nomeDe = (l: LinhaValidada) => (l.dados.name as string | undefined) || 'sem nome'
   const nomeDoProcedimento = (id: string) => p.procedimentos.find(x => x.id === id)?.name ?? 'Procedimento'
 
@@ -178,8 +173,11 @@ export function ImportadorDeContatos(p: Props) {
   // encontra na rede, pela regra da importação — antes só o resultado final
   // dizia "1 completado". E a ficha completada pelo TELEFONE (sem CPF) se
   // desmarca (cli-07: a filha com o telefone da mãe completava a ficha dela).
-  const chaveDoCruzamento = passo === 3 ? `${destino}|${validadas.length}|${mapa.join(',')}|${arquivo?.nome ?? ''}` : ''
-  const [cruzamento, setCruzamento] = useState<{ chave: string; itens: CruzamentoDaLinha[] } | null>(null)
+  const etapaDoCard = comOportunidade ? etapaId || null : null
+  const chaveDoCruzamento = passo === 3 ? `${destino}|${etapaDoCard ?? ''}|${validadas.length}|${mapa.join(',')}|${arquivo?.nome ?? ''}` : ''
+  const [cruzamento, setCruzamento] = useState<{
+    chave: string; itens: CruzamentoDaLinha[]; comOportunidadeAberta: number[]; etapasAbertas: string[] | null
+  } | null>(null)
   // O que a pessoa marcou ou desmarcou na prévia (true = juntar), por arquivo.
   const [escolhas, setEscolhas] = useState<{ chave: string; m: Map<number, boolean> }>(() => ({ chave: '', m: new Map() }))
   useEffect(() => {
@@ -192,13 +190,18 @@ export function ImportadorDeContatos(p: Props) {
       email: (l.dados.email as string | undefined) ?? undefined,
       name: (l.dados.name as string | undefined) ?? undefined,
     }))
-    cruzamentoDaImportacao({ destino, linhas })
-      .then(r => { if (vivo && 'itens' in r) setCruzamento({ chave: chaveDoCruzamento, itens: r.itens }) })
+    cruzamentoDaImportacao({ destino, linhas, etapaId: comOportunidade ? etapaId : null })
+      .then(r => {
+        if (vivo && 'itens' in r) {
+          setCruzamento({ chave: chaveDoCruzamento, itens: r.itens, comOportunidadeAberta: r.comOportunidadeAberta, etapasAbertas: r.etapasAbertas })
+        }
+      })
       .catch(() => { /* sem o cruzamento, a prévia só não diz quem junta */ })
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a chave resume as linhas
   }, [chaveDoCruzamento])
-  const cruzados = cruzamento?.chave === chaveDoCruzamento ? cruzamento.itens : null
+  const cruzamentoAtual = cruzamento?.chave === chaveDoCruzamento ? cruzamento : null
+  const cruzados = cruzamentoAtual?.itens ?? null
   // O mesmo telefone sem CPF vem desmarcado, a não ser que o nome case (o
   // Heitor, 25/11: "Vem desmarcada, a não ser que o nome case").
   const escolhasDoArquivo = escolhas.chave === chaveDoCruzamento ? escolhas.m : null
@@ -216,8 +219,25 @@ export function ImportadorDeContatos(p: Props) {
   const completamQuemExiste = destino === 'clientes'
     ? (cruzados ?? []).filter(i => i.como === 'cpf' || !naoCompletar.has(i.numero)).length
     : (cruzados ?? []).length
+  // A10 da 51ª (IM-06, IM-12): a linha que não cria card — a pessoa já tem
+  // oportunidade aberta no funil, ou uma linha anterior dela cria o card —
+  // não mostra os avisos do card, e o destino diz por quê.
+  const semCardNovo = useMemo(() => etapaDoCard ? linhasSemCardNovo({
+    destino, prontas: validadas.filter(l => !l.erros.length),
+    comOportunidadeAberta: new Set(cruzamentoAtual?.comOportunidadeAberta ?? []),
+    etapaDaTela: etapaDoCard, etapasAbertas: cruzamentoAtual?.etapasAbertas ? new Set(cruzamentoAtual.etapasAbertas) : null,
+  }) : new Map(), [destino, validadas, cruzamentoAtual, etapaDoCard])
   // A13 da 33ª (IM-12): o destino de CADA linha pronta, pela mesma conta do botão.
-  const destinos = destinoDeCadaLinha({ destino, prontas: validadas.filter(l => !l.erros.length), cruzados: cruzados ?? [], naoCompletar })
+  const destinos = destinoDeCadaLinha({ destino, prontas: validadas.filter(l => !l.erros.length), cruzados: cruzados ?? [], naoCompletar, semCardNovo })
+  // D2 (F35): as que entram sem algum campo, a menor sem responsável (A5) e o
+  // responsável que não vai para a ficha da adulta — a mesma conta do resultado (D6 da 43ª).
+  const comAviso = validadas.filter(l => !l.erros.length).map(l => {
+    const avisos = avisosDaLinhaNaPrevia(l, semCardNovo, !!etapaDoCard)
+    if (destino !== 'clientes') return { ...l, avisos }
+    const menor = avisoDaMenorNaPlanilha(l.dados)
+    const naoGravado = avisoDoResponsavelNaoGravado(l.dados)
+    return { ...l, avisos: [...avisos, ...(naoGravado ? [naoGravado] : []), ...(menor ? [menor] : [])] }
+  }).filter(l => l.avisos.length)
   // A prévia mostra as linhas aos poucos (sem barra de rolagem na área de conteúdo — design.md).
   const [linhasAVista, setLinhasAVista] = useState(10)
 

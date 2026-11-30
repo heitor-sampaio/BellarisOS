@@ -393,8 +393,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:572-578`, `:584-589`, `:703-704`, `:840`; `CLAUDE.md:440`; `docs/revisao.md:799`
 - Antes: KB-17, KC-41
 
-**DF-02.** O `/verificar` é público: qualquer pessoa, sem entrar no sistema, digita o código e vê a situação, a rede, a unidade, as iniciais de quem assinou e as impressões digitais (SHA-256) do documento e do PDF — nunca CPF, nome completo, IP ou o conteúdo. "Conferir um arquivo" confere o PDF no próprio navegador, sem enviá-lo.
-- Fonte: decisão do Claude
+**DF-02.** O `/verificar` é público: qualquer pessoa, sem entrar no sistema, digita o código e vê a situação, a rede, a unidade, as iniciais de quem assinou e as impressões digitais (SHA-256) do documento e do PDF — nunca CPF, nome completo, IP ou o conteúdo. "Conferir um arquivo" confere o PDF no próprio navegador, sem enviá-lo. Diz também por onde foi assinado ("presencialmente, na tela", "presencialmente, no papel", "pelo portal do cliente", "por link enviado ao cliente"); o assinado no papel mostra as iniciais como o assinado na tela.
+- Fonte: decisão do Claude; o assinado no papel como o da tela: decisão do Claude, 30/11 (51ª simulação, Decisão 8, C07), pela DA-10
 - Onde: `docs/regras/documentos.md:579-582`; `docs/revisao.md:799-800`, `:2055`; `CLAUDE.md:440`
 - Antes: KB-18, KC-41
 
@@ -432,8 +432,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:675-683`, `:705-706`, `:750-756`; `docs/revisao.md:801`, `:2055`; `DEVLOG.md:6208-6221`; `apps/web/components/shared/painel-de-documentos.tsx` (`FiltroDeTags`)
 - Antes: KB-28, KC-39
 
-**DT-02.** A tela Documentos só lê: abre a quem tem Clientes em Ver, com os documentos das unidades ao alcance da pessoa. A janela do documento mostra a trilha (sem o CPF de quem assinou), o PDF e "Abrir na ficha"; as ações ficam na ficha.
-- Fonte: decisão do Claude ("Mantém: … a tela Documentos só de leitura")
+**DT-02.** A tela Documentos só lê: abre a quem tem Clientes em Ver, com os documentos das unidades ao alcance da pessoa. A janela do documento mostra a trilha (sem o CPF de quem assinou), o PDF e "Abrir na ficha"; as ações ficam na ficha. O texto do documento é o que a cliente assinou, com o CPF completo que o modelo pôs; quem mascara o CPF de quem assinou é a evidência (a trilha e a página de evidências do PDF).
+- Fonte: decisão do Claude ("Mantém: … a tela Documentos só de leitura"); o CPF no texto assinado: decisão do Claude, 30/11 (51ª simulação, Decisão 8)
 - Onde: `docs/regras/documentos.md:684-688`; `docs/revisao.md:801`, `:2055`
 - Antes: KB-29, KC-39
 

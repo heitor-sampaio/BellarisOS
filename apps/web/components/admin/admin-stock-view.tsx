@@ -16,6 +16,7 @@ import { SegSelect } from '@/components/shared/seg-select'
 import { BotaoAplicadoEm, LotesEsgotados } from '@/components/admin/aplicacoes-do-lote'
 import { CorrigirCustoDoLote } from '@/components/admin/corrigir-custo-do-lote'
 import { useFuso } from '@/components/shared/fuso'
+import { linhasNaUnidade } from '@/lib/estoque/linhas-na-unidade'
 import { Dica } from '@/components/shared/dica'
 import {
   situacaoDoEstoque, saldoParaMostrar, minimoParaMostrar, emEmbalagens, estoqueBaixo, minimoEhDoCadastro, rotuloDoMinimo,
@@ -310,6 +311,9 @@ export function AdminStockView({ products, branches, productCategories = [], mar
     })
   }
 
+  // D6 da 51ª: recortada numa unidade, a lista mostra os produtos que o cartão
+  // "Sem estoque" conta — também o que nunca entrou nela (linhasNaUnidade).
+  const unidadeDoFiltro = branchId ? branches.find(b => b.id === branchId) ?? null : null
   const filtered = useMemo(() => {
     return products
       .filter(p => {
@@ -321,17 +325,15 @@ export function AdminStockView({ products, branches, productCategories = [], mar
         if (fornecedor && !(p.fornecedorIds ?? []).includes(fornecedor)) return false
 
         // filtro por unidade (só relevante na view por-unidade, mas aplica em ambas)
-        if (branchId) {
-          if (!p.branches.some(b => b.branchId === branchId)) return false
-        }
+        const naUnidade = unidadeDoFiltro ? linhasNaUnidade(p, unidadeDoFiltro) : null
+        if (naUnidade && naUnidade.length === 0) return false
 
         // filtro por status (baseado em qualquer unidade)
         if (status !== 'all') {
-          const stocksToCheck = branchId
-            ? p.branches.filter(b => b.branchId === branchId)
-            : p.branches
+          const stocksToCheck = naUnidade ?? p.branches
 
-          const situacoes = stocksToCheck.map(b => situacaoDe(p, b))
+          // Sem linha de saldo em unidade nenhuma é "Sem estoque", como o cartão conta (D10 da 6ª).
+          const situacoes: SituacaoDoEstoque[] = stocksToCheck.length ? stocksToCheck.map(b => situacaoDe(p, b)) : ['SEM_ESTOQUE']
           if (status === 'zero'  && !situacoes.includes('SEM_ESTOQUE')) return false
           if (status === 'baixo' && !situacoes.some(estoqueBaixo))       return false
           if (status === 'ok'    && !situacoes.includes('OK'))          return false
@@ -343,17 +345,17 @@ export function AdminStockView({ products, branches, productCategories = [], mar
         const cmp = a.name.localeCompare(b.name, 'pt-BR')
         return sortDir === 'asc' ? cmp : -cmp
       })
-  }, [products, search, category, marca, fornecedor, branchId, status, sortDir])
+  }, [products, search, category, marca, fornecedor, unidadeDoFiltro, status, sortDir])
 
   // Para "por unidade": expande em linhas produto × unidade
   const rowsByUnit = useMemo(() => {
     const rows: (ProductStock & { branch: BranchStock })[] = []
     for (const p of filtered) {
-      const bList = branchId ? p.branches.filter(b => b.branchId === branchId) : p.branches
+      const bList = unidadeDoFiltro ? linhasNaUnidade(p, unidadeDoFiltro) : p.branches
       for (const b of bList) rows.push({ ...p, branch: b })
     }
     return rows
-  }, [filtered, branchId])
+  }, [filtered, unidadeDoFiltro])
 
   const thStyle: React.CSSProperties = {
     fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)',

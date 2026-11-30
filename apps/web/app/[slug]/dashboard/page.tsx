@@ -239,8 +239,10 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
         })
       : Promise.resolve({ total: 0, lista: [], comVisita: 0, recentesSemVisita: 0 }),
 
-    // Ticket médio = o pago pelas clientes ÷ as que pagaram (2026-10-29): dinheiro.
-    mostraDinheiro
+    // Ticket médio = o pago pelas clientes ÷ as que pagaram (2026-10-29). Vai a
+    // toda fileira de cartões, como nos Relatórios (R61, o Heitor, 30/11); na
+    // vista pessoal do dinheiro, o dela.
+    (mostraDinheiro || mostraAgenda)
       ? getTicketMedio(doDinheiro)
       : Promise.resolve(null),
   ])
@@ -599,7 +601,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
         ))}
 
         {/* Ticket médio */}
-        {mostraDinheiro && (
+        {(
         <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <p className="overline" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <span>Ticket médio</span>

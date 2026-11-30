@@ -73,6 +73,33 @@ test('A5: "Insumos utilizados" sem insumo leva ao cadastro no Estoque', async ({
   })
 })
 
+// D13 da 51ª (CLAUDE.md §14, "Botão que a pessoa não pode usar: a tela esconde"): os atalhos do formulário levavam a
+// "Você não tem acesso a esta área" quem não tem o destino. O modelo de documento é da Admin da rede; o insumo, do
+// Estoque em Gerenciar.
+test('D13 da 51ª: sem o Estoque nem a configuração da rede, o formulário não oferece os atalhos', async ({ browser }) => {
+  const soProcedimentos = await criarMembro(`txp${marca}`, {
+    tenant: A.tenantId, rotulo: 'Só procedimentos', permissoes: [{ modulo: 'procedures', nivel: 'MANAGE' }],
+  })
+  try {
+    await como(browser, soProcedimentos, async p => {
+      await p.goto('/admin/procedures')
+      await p.getByRole('button', { name: 'Novo procedimento' }).first().click()
+      const dialogo = p.locator('dialog[open]')
+      await expect(dialogo.getByText('Nenhum insumo cadastrado no estoque ainda.')).toBeVisible()
+      await expect(dialogo.getByRole('link', { name: /Cadastrar insumo no Estoque/ })).toHaveCount(0)
+      await expect(dialogo.getByText('Nenhum termo cadastrado.')).toBeVisible()
+      await expect(dialogo.locator('[data-criar-modelo]')).toHaveCount(0)
+    })
+    await como(browser, dona, async p => {
+      await p.goto('/admin/procedures')
+      await p.getByRole('button', { name: 'Novo procedimento' }).first().click()
+      const dialogo = p.locator('dialog[open]')
+      await expect(dialogo.getByRole('link', { name: /Cadastrar insumo no Estoque/ })).toHaveAttribute('href', '/admin/estoque')
+      await expect(dialogo.locator('[data-criar-modelo]').first()).toHaveText('Abrir Configurações → Documentos')
+    })
+  } finally { await soProcedimentos.limpar() }
+})
+
 test('A7: salvar a ficha de pré-atendimento confirma', async ({ browser }) => {
   await como(browser, dona, async p => {
     await p.goto('/admin/settings?tab=fichas')

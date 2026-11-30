@@ -21,6 +21,7 @@ import { BuscaNaUrl } from '@/components/shared/busca-na-url'
 import { contemSemAcento } from '@/lib/texto'
 import { falaDaTela, umaUnidadeSo } from '@/lib/unidades/uma-so'
 import { Dica } from '@/components/shared/dica'
+import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 
 function formatBRL(v: string | number) {
   return parseFloat(String(v)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -64,6 +65,9 @@ export async function CatalogoDeProcedimentos({ termo }: { termo: string }) {
   // 18/11, "só pela conta admin") — a MESMA regra da action, senão o chip
   // abria um modal que não salvava.
   const podeComissao = podeMudarComissaoDoProcedimento(ctx)
+  // D13 da 51ª (§14): os atalhos do formulário só a quem cria lá — o modelo de documento é configuração da rede
+  // toda (a Admin da rede, o Heitor, 18/11); o insumo, do Estoque em Gerenciar.
+  const podeCriar = { documentos: mexeNaConfigDaRede(ctx), insumo: can(ctx, 'stock', 'MANAGE') }
 
   const admin = createAdminClient()
 
@@ -238,7 +242,7 @@ export async function CatalogoDeProcedimentos({ termo }: { termo: string }) {
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             {/* As categorias: a mesma trava de criar procedimento (PR1). */}
             <CategoriasDeProcedimento ativas={categorias.length} />
-            <ProcedureModal salas={salasDoCadastro} profissionais={profissionaisDoCadastro} branches={branchList} products={productList} fichas={fichas} pontosDeFidelidade={pontosPorProcedimento} modelos={modelos} categorias={categorias} comissao={comissaoNova} />
+            <ProcedureModal podeCriar={podeCriar} salas={salasDoCadastro} profissionais={profissionaisDoCadastro} branches={branchList} products={productList} fichas={fichas} pontosDeFidelidade={pontosPorProcedimento} modelos={modelos} categorias={categorias} comissao={comissaoNova} />
           </div>
         )}
       </div>
@@ -402,7 +406,7 @@ export async function CatalogoDeProcedimentos({ termo }: { termo: string }) {
                       <td data-label="" style={{ padding: '13px 16px' }}>
                         {canEdit && (
                           <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
-                            <ProcedureModal
+                            <ProcedureModal podeCriar={podeCriar}
                               salas={salasDoCadastro}
                               profissionais={profissionaisDoCadastro}
                               branches={branchList}
@@ -441,7 +445,7 @@ export async function CatalogoDeProcedimentos({ termo }: { termo: string }) {
             Nenhum procedimento cadastrado na rede ainda.
           </p>
           {/* A4 da 8ª: só para quem cadastra (aparecia também a quem só vê). */}
-          {canEdit && <ProcedureModal salas={salasDoCadastro} profissionais={profissionaisDoCadastro} branches={branchList} products={productList} fichas={fichas} pontosDeFidelidade={pontosPorProcedimento} modelos={modelos} categorias={categorias} comissao={comissaoNova} />}
+          {canEdit && <ProcedureModal podeCriar={podeCriar} salas={salasDoCadastro} profissionais={profissionaisDoCadastro} branches={branchList} products={productList} fichas={fichas} pontosDeFidelidade={pontosPorProcedimento} modelos={modelos} categorias={categorias} comissao={comissaoNova} />}
         </div>
       )}
     </div>

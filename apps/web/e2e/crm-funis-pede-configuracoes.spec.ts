@@ -76,6 +76,14 @@ test('"Configurar funis" só aparece para a Admin da rede', async ({ browser }) 
   })
 })
 
+// A6 da 51ª (princípio 7: o nome certo à vista): o botão era só o ícone.
+test('A6 da 51ª: o botão que abre a configuração dos funis diz "Configurar funis"', async ({ browser }) => {
+  await como(browser, configuradora, async p => {
+    await p.goto(tela())
+    await expect(p.getByTitle('Configurar funis')).toHaveText('Configurar funis')
+  })
+})
+
 test('sem ser a Admin da rede, as actions de funil, etapa e motivo de perda recusam', async ({ browser }) => {
   const funil = `${PREFIXO} Funil ${marca}`
   const motivo = `${PREFIXO} Motivo ${marca}`

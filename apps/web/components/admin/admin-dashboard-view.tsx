@@ -598,7 +598,8 @@ export function AdminDashboardView({
           anterior={rotulo.anterior}
           icon={<Users size={16} color="var(--brand)" />}
         />}
-        {veCartoesDeDinheiro && <KpiCard
+        {/* R61 (o Heitor, 30/11): o ticket é métrica, não operação financeira — vai a quem vê os cartões. */}
+        {<KpiCard
           label="Ticket médio"
           dica={DEFINICOES.ticket}
           value={ticketMedio}

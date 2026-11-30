@@ -2,11 +2,11 @@
 
 import { useCallback, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Ban, Banknote, Pencil, Percent, Plus, Trash2, X } from 'lucide-react'
+import { Ban, Banknote, Check, Percent, Plus, Trash2, X } from 'lucide-react'
 import { parseDinheiro } from '@estetica-os/utils'
 import { salvarRegrasDoProfissional } from '@/actions/comissoes'
 import { rotuloDaRegra, recusaDoValorDaComissao, type RegraDeComissao, type TipoDeRegra } from '@/lib/comissoes/config'
-import { chipDaComissao, type VendaDaRede } from '@/lib/comissoes/chip-do-membro'
+import { chipDaComissao, recebeComissao, type VendaDaRede } from '@/lib/comissoes/chip-do-membro'
 import { resumoDaComissaoDoMembro } from '@/lib/equipe/textos-do-cadastro'
 import { Dica } from '@/components/shared/dica'
 
@@ -63,23 +63,20 @@ export function ComissaoDoMembro({ membro, regras, procedimentos, comGeral = [],
   const semRegra = atende && !padrao
   // A22 da 19ª: o chip diz QUAL comissão falta — a de atendimento (quem atende) ou a de venda.
   const textoDoChip = chipDaComissao({ padrao: padrao ? rotuloDaRegra(padrao) : null, excecoes, vendaPct, atende, vendaDaRede })
+  // R64 (o Heitor, 30/11): na coluna "Comissão", ✓ para quem recebe e ✗ para quem não ganha; a frase vai na dica.
+  const recebe = recebeComissao({ padrao: padrao ? rotuloDaRegra(padrao) : null, excecoes, vendaPct, atende })
 
   return (
     <>
-      {/* A13 da 35ª (design.md, "a curva que distingue um badge de um botão"): o que abre a comissão
-          é botão — a curva do botão e o lápis; a cor e o texto dizem qual comissão falta (A22 da 19ª). */}
-      <button type="button" onClick={abrir} title={`${textoDoChip} — Editar a comissão de ${membro.nome}`} aria-label={`Editar a comissão de ${membro.nome}`}
-        className={semRegra ? 'chip chip-warning' : 'chip chip-muted'}
-        style={{ cursor: 'pointer', textAlign: 'left', borderRadius: 'var(--radius-field)', gap: 6 }}
-        data-comissao={membro.id}>
-        {/* A13 da 25ª (design.md, "Tabela com coluna de ações cabe no cartão"): o chip é nowrap, e
-            o texto longo ("Venda: a do pacote, produto ou…") fazia dele a largura da coluna de ações
-            — a 1440 px a Equipe cortava. Quebra em até duas linhas; o limite mora no span.
-            A11 da 34ª: 200 px cortava a venda com a da rede (~90 caracteres) no meio; 300 a leva inteira. */}
-        <span data-texto-do-chip style={{ whiteSpace: 'normal', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', maxWidth: 300 }}>
-          {textoDoChip}
-        </span>
-        <Pencil size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+      {/* R64 (o Heitor, 30/11: "quem recebe comissão tem um check quem nào ganha tem um x. Ao passar o mouse por
+          cima, mostra um hint com o texto completo."): o botão é o ✓ ou o ✗; a frase inteira vai na dica (title) e no
+          texto para leitor de tela. A13 da 35ª: a curva do botão (é o que abre a comissão). */}
+      <button type="button" onClick={abrir} title={textoDoChip} aria-label={`Editar a comissão de ${membro.nome}`}
+        className={recebe ? 'chip chip-success' : semRegra ? 'chip chip-warning' : 'chip chip-muted'}
+        style={{ cursor: 'pointer', borderRadius: 'var(--radius-field)', padding: '4px 8px' }}
+        data-comissao={membro.id} data-recebe={recebe ? 'sim' : 'nao'}>
+        {recebe ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
+        <span data-texto-do-chip className="sr-only">{textoDoChip}</span>
       </button>
 
       <dialog ref={dialogRef} className="modal modal-flex" style={{ maxWidth: 560, textAlign: 'left' }}
@@ -314,5 +311,19 @@ export function CampoDeValor({ tipo, valor, onChange, rotulo }: {
         onChange={e => onChange(e.target.value)} style={{ paddingLeft: pct ? undefined : 36, paddingRight: pct ? 30 : undefined }} />
       {pct && <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>%</span>}
     </div>
+  )
+}
+
+/**
+ * O ✗ da coluna "Comissão" para quem não atende nem vende (R64, o Heitor, 30/11):
+ * não ganha comissão nenhuma, e não há o que abrir. A frase vai na dica (title).
+ */
+export function SemComissao() {
+  return (
+    <span className="chip chip-muted" title="Sem comissão" data-sem-comissao
+      style={{ borderRadius: 'var(--radius-field)', padding: '4px 8px' }}>
+      <X size={14} aria-hidden="true" />
+      <span className="sr-only">Sem comissão</span>
+    </span>
   )
 }

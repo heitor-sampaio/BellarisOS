@@ -1,4 +1,8 @@
 import type { ResolvedPermissions } from '@estetica-os/types'
+import { hasLevel } from '@/lib/permissions'
+import {
+  ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, ABAS_DA_REDE_TODA, abaLiberada, nivelQueAbreAAba, type ChaveDeAba,
+} from '@/lib/configuracoes/abas'
 
 /**
  * Definição única dos itens de menu e do que os libera.
@@ -84,8 +88,9 @@ const veMinhasComissoes = (p: ResolvedPermissions, v?: DaPessoa) => !has(p, 'fin
 const rotuloDeConfiguracoes = (comFinanceiro: boolean) => (p: ResolvedPermissions) =>
   has(p, 'settings') || has(p, 'roles') || has(p, 'forms') || has(p, 'documents') || (comFinanceiro && p.financial === 'MANAGE')
     // D8 da 25ª: quem libera o prontuário chega à aba LGPD — não é "Tags e importações".
-    // E quem responde ao pedido de dados, Clientes em Gerenciar (revisão de 24/11, Q09).
-    || p.medical_records === 'MANAGE' || p.clients === 'MANAGE'
+    // E quem tem Clientes: a lista dos pedidos de dados é de quem tem Clientes
+    // em Ver (LG-08, Q08 da revisão de 24/11; D1 da 51ª).
+    || p.medical_records === 'MANAGE' || has(p, 'clients')
     ? 'Configurações'
     : 'Tags e importações'
 
@@ -170,9 +175,10 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   // e quem administra o financeiro da rede, à aba de comissões.
   {
     key: 'settings', group: 'gestao', label: rotuloDeConfiguracoes(true), href: '/admin/settings',
-    // Importações abre também com clientes ou CRM em Gerenciar (a aba delas).
+    // Importações abre também com clientes ou CRM em Gerenciar (a aba delas);
+    // a LGPD, com Clientes em Ver (LG-08, D1 da 51ª).
     visible: p => has(p, 'settings') || has(p, 'roles') || has(p, 'forms') || has(p, 'documents') || p.financial === 'MANAGE'
-      || p.clients === 'MANAGE' || p.crm === 'MANAGE' || p.medical_records === 'MANAGE',
+      || has(p, 'clients') || p.crm === 'MANAGE' || p.medical_records === 'MANAGE',
   },
 ]
 
@@ -211,7 +217,7 @@ export const BRANCH_MENU: readonly MenuEntry[] = [
   {
     key: 'settings', group: 'gestao', label: rotuloDeConfiguracoes(false), href: '/settings',
     visible: p => has(p, 'settings') || has(p, 'roles') || has(p, 'forms') || has(p, 'documents')
-      || p.clients === 'MANAGE' || p.crm === 'MANAGE' || p.medical_records === 'MANAGE',
+      || has(p, 'clients') || p.crm === 'MANAGE' || p.medical_records === 'MANAGE',
   },
 ]
 
@@ -233,14 +239,19 @@ export const SO_NO_MENU_DA_REDE: readonly MenuEntry[] =
  * isso vale também para quem tem "A rede inteira" (A-CONF1 da 25ª; era a A26
  * da 15ª, que olhava a abrangência). O item sai do menu, da busca e do resumo
  * do cargo (CLAUDE.md §14, "botão que a pessoa não pode usar: a tela
- * esconde"). Fica para quem usa alguma aba: Configurações em Gerenciar (a
- * Unidade, a Geral para ler), o Prontuário em Gerenciar (a LGPD, D8 da 25ª)
- * ou Clientes em Gerenciar (a LGPD: quem responde ao pedido de dados, revisão
- * de 24/11, Q09). A tela continua de pé pela URL, com a frase.
- * `souAdmin`: o cargo de sistema (`mexeNaConfigDaRede(ctx)`).
+ * esconde"). Fica para quem usa alguma aba DO PORTAL que não é da rede toda:
+ * a Unidade (Configurações em Gerenciar, só no portal da unidade — CG-13; D3
+ * da 51ª: na rede, ela abria uma tela em que nenhuma aba lhe servia) e a LGPD
+ * (Clientes em Ver, LG-08; o Prontuário em Gerenciar, D8 da 25ª). A tela
+ * continua de pé pela URL, com a frase.
+ * `souAdmin`: o cargo de sistema (`mexeNaConfigDaRede(ctx)`). `abas`: as do portal.
  */
-export function soLeriaAsConfiguracoes(p: ResolvedPermissions, souAdmin: boolean): boolean {
-  return !souAdmin && !(p.settings === 'MANAGE' || p.medical_records === 'MANAGE' || p.clients === 'MANAGE')
+export function soLeriaAsConfiguracoes(
+  p: ResolvedPermissions, souAdmin: boolean, abas: readonly ChaveDeAba[] = ABAS_DA_UNIDADE,
+): boolean {
+  if (souAdmin) return false
+  const pode = (m: keyof ResolvedPermissions, n: 'VIEW' | 'MANAGE' = nivelQueAbreAAba(m)) => hasLevel(p[m], n)
+  return !ABAS_DE_CONFIGURACAO.some(a => abas.includes(a.key) && !ABAS_DA_REDE_TODA.includes(a.key) && abaLiberada(a, pode))
 }
 
 /**
@@ -269,7 +280,7 @@ export function menuDaRedeFor(
   pessoa: DaPessoa | undefined,
   o: { adminDaRede: boolean },
 ): MenuSection[] {
-  const menu = ADMIN_MENU.filter(e => e.key !== 'settings' || !soLeriaAsConfiguracoes(permissions, !!o.adminDaRede))
+  const menu = ADMIN_MENU.filter(e => e.key !== 'settings' || !soLeriaAsConfiguracoes(permissions, !!o.adminDaRede, ABAS_DA_REDE))
   return menuSectionsFor(menu, permissions, plano, pessoa)
 }
 

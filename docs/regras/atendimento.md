@@ -2106,6 +2106,9 @@ de decisões) — **implementadas na F65 (2026-11-12)**:
   rede: `recusaDaConfigDaRede`, o Heitor, 2026-11-18 — era "com a rede"). O formulário só existe com a janela ABERTA (A4 da 8ª: eram N+1
   formulários no DOM). Prova: `e2e/procedimentos-por-permissao.spec.ts`,
   `e2e/procedimentos-atritos-da-8.spec.ts` (A35 e A20, revistos).
+- **Os atalhos do formulário só a quem cria lá** (D13 da 51ª, CLAUDE.md §14):
+  "Abrir Configurações → Documentos" só à Admin da rede (`mexeNaConfigDaRede`)
+  e "Cadastrar insumo no Estoque" só a quem tem o Estoque em Gerenciar.
 - **Os nomes do formulário** (PR2/PR3): "Permitir auto agendamento" (era
   "Visível no app do cliente"; a coluna `visible_on_client_app` é a mesma) e
   "Ficha de atendimento" (era "Ficha"; a mesma lista).
@@ -2372,8 +2375,14 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     a última resposta é a mais recente entre a ficha de saúde gravada e os pendentes
     respondidos.
     **A cliente respondeu (app ou link): a PROFISSIONAL do agendamento é
-    avisada** (sino e celular; o aviso diz a alergia, se houver — decisão do
-    Heitor, 2026-10-21), dentro de `gravarAnamneseGeral`.
+    avisada** (sino e celular), dentro de `gravarAnamneseGeral`. O aviso diz a
+    alergia, se houver, só a quem tem o Prontuário em Ver (R60, o Heitor, 30/11:
+    "A alergia só a quem tem o Prontuário (a proposta)"); a quem atende sem
+    ele, só "Ana respondeu a ficha para 01/12, 10:00." (`corpoDoAvisoDaFicha`,
+    `membroVeOProntuario`, `lib/pre-atendimento/aviso-da-ficha.ts`, pelo cargo
+    gravado; a Admin da rede pelo cargo de sistema). Prova:
+    `tests/ficha-aviso-alergia-so-com-o-prontuario.test.ts`,
+    `e2e/ficha-pre-atendimento.spec.ts`.
   - **A cliente responde no app** (`/[slug]/cliente/pre-atendimento`, o
     cartão da tela inicial e um aviso no celular ao ser agendada — genérico,
     sem nada de saúde, só quando ESTE agendamento abriu o pendente) **ou pelo
@@ -3107,7 +3116,9 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     a conta é a do "Finalizar" (`obrigatoriasDaFichaDeSaudeQueFaltam`), só o
     sim ou não. O "Iniciar" desligado por documento diz "Falta assinar: …" à
     vista (`[data-motivo-do-iniciar]`), não só no `title` (A7). Prova:
-    `tests/ficha-de-saude-pendente-antes-do-fim.test.ts`.
+    `tests/ficha-de-saude-pendente-antes-do-fim.test.ts`. A janela da agenda
+    faz igual: o "Iniciar atendimento" e o "Check-in e iniciar" desligam com o
+    mesmo motivo; o "Check-in" segue (D12 da 51ª; `faltaAssinarNaJanela`).
     **As dores dizem no campo** "obrigatório para gerar o plano" (A18). Na avaliação ABERTA,
     gera e aceita o plano quem tem o Atendimento em Gerenciar, com a unidade
     ao alcance (UM3; `montaPlano`, `RECUSA_QUEM_ATENDE`: "Gerar e aceitar o
@@ -3971,6 +3982,11 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     no dashboard e "0.7334" nos Relatórios. O lote leva o saldo pronto
     (`LoteVencendo.saldo`, `saldoDoLoteNaTela` em `lib/estoque/situacao.ts`),
     e o quadro o mostra. Prova: `tests/estoque-o-que-a-tela-diz.test.ts`.
+    **Até três lotes, depois "e mais N"** (D5 da 51ª; ES-30, como o cartão
+    "Validade em 30 dias" do Estoque): o quadro listava até cinco, e o resto
+    era "+N mais" (`LOTES_NO_QUADRO`, `[data-lotes-vencendo-resto]`; o
+    número do cabeçalho segue o total). Decisão do Claude, 30/11. Prova:
+    `tests/estoque-lotes-vencendo-no-dashboard-ate-tres.test.ts`.
   - **Sem produto nenhum, a tela diz isso** (A2 da 6ª simulação,
     2026-11-04): "Nenhum produto cadastrado", que os insumos vêm antes dos
     procedimentos que os usam, e o "Novo produto" ali mesmo
@@ -3992,6 +4008,19 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     (`metrics_relatorio`, migration `20261104002102`). Era `= 0` sobre as linhas que existiam: o Gel em −1 un
     e a luva sem entrada não contavam. Prova:
     `e2e/estoque-negativo-e-sem-saldo.spec.ts`.
+    **E a lista recortada numa unidade mostra o que o cartão conta** (D6 da
+    51ª; princípio 3): o Estoque da rede com `?unidade=` ("Por unidade")
+    dizia "SEM ESTOQUE 5" sobre "Nenhum produto encontrado" — a lista lia só
+    os produtos com linha de saldo na unidade. A linha é UMA,
+    `linhasNaUnidade` (`lib/estoque/linhas-na-unidade.ts`), na lista, no
+    filtro de situação e no cartão: o produto ativo que nunca entrou na
+    unidade aparece "Sem estoque", com o mínimo do cadastro; o desativado,
+    só onde ainda tem saldo (D1 do levantamento), como no portal da
+    unidade. O filtro "Sem estoque" conta também o produto sem linha de
+    saldo em unidade nenhuma. Decisão do Claude, 30/11. Prova:
+    `tests/estoque-por-unidade-lista-o-que-o-cartao-conta.test.ts`,
+    `e2e/estoque-zerados-uma-conta.spec.ts` ("o Estoque da rede recortado
+    numa unidade…").
     **E é UMA conta de PRODUTOS em todo lugar** (D19 da 8ª simulação,
     2026-11-06; decidido pelo princípio 3): Relatórios → Estoque contava pares
     unidade × produto e dizia "Itens zerados 1" (o Hidratante × Água Verde)
@@ -5245,6 +5274,7 @@ O resto do fluxo:
 ❌ Gravar o custo de um movimento por UPDATE depois do insert (a Auditoria lê como "Corrigiu o custo do lote"): o custo vai no insert, pelo gatilho ANTES (D7 da 33ª)
 ❌ Entrada com lote que enche o lote sem pagar a falta que ficou sem lote (a soma dos lotes passa do saldo), ou gravar as embalagens da entrada somando ao saldo de antes em vez de arredondar o rendimento (D5 da 33ª)
 ❌ Contar "zerado" por current_stock num produto com unidade de consumo — é o saldo da tela (saldo_de_consumo, D6 da 33ª)
+❌ Recortar a lista do Estoque numa unidade pelas linhas de branch_product_stock que existem (o que nunca entrou nela some, e o cartão o conta): é linhasNaUnidade, a mesma do cartão (D6 da 51ª)
 ❌ Dizer no Histórico ou nas Movimentações o lote ligado como se cobrisse o movimento inteiro — é o que cada lote cobriu (textoDasPartes, D5 da 33ª)
 ❌ Saída calculada no app (conclusão, voucher) sem mandar o saldo LIDO (antes_embalagens/antes_rendimento) e sem comNovaTentativa — o banco confere e recusa com PT409
 ❌ Mostrar no ajuste o saldo em embalagens arredondadas, ou ler a contagem do inventário tirando dela o "já consumido do frasco aberto" (estoque_ajuste, o de antes): a contagem vale EXATA na unidade digitada — estoque_ajuste_em (D3 da 7ª)

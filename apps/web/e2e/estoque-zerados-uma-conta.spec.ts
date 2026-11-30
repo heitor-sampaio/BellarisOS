@@ -116,3 +116,22 @@ test('o zerado é pelo saldo que a tela mostra (o rendimento) — 8 ml num frasc
   expect(r.estoque_por_unidade.find(u => u.branch_id === rede!.branchId)?.zerados).toBe(3)
   expect(r.estoque_por_unidade.find(u => u.branch_id === batel)?.zerados, 'o Ácido tem 8 ml no Batel').toBe(1)
 })
+
+// D6 da 51ª simulação (princípio 3: o cartão e a lista da mesma tela contam o mesmo).
+test('o Estoque da rede recortado numa unidade lista os produtos que o "Sem estoque" conta — também o que nunca entrou nela', async ({ browser }) => {
+  // Na principal nada entrou: o Hidratante e a Luva não têm linha de saldo nela (era "SEM ESTOQUE" sobre "Nenhum produto encontrado").
+  const slugPrincipal = (await db().from('branches').select('slug').eq('id', rede!.branchId).single<{ slug: string }>()).data!.slug
+  await comoDona(browser, async p => {
+    await p.goto(`/admin/estoque?unidade=${slugPrincipal}`)
+    const sem = p.locator('.card', { hasText: 'SEM ESTOQUE' }).first()
+    await expect(sem).toContainText('produtos sem saldo nesta unidade', { timeout: 20_000 })
+    await expect(p.getByText('Nenhum produto encontrado')).toHaveCount(0)
+    for (const nome of [`${PREFIXO} Hidratante ${marca}`, `${PREFIXO} Luva ${marca}`]) {
+      await expect(p.getByRole('row').filter({ hasText: nome }).first()).toContainText('Sem estoque')
+    }
+    // No Batel, o que tem saldo fica com a linha dele, e a Luva aparece sem saldo.
+    await p.goto(`/admin/estoque?unidade=e2e-ezu-batel-${marca}`)
+    await expect(p.getByRole('row').filter({ hasText: `${PREFIXO} Luva ${marca}` }).first()).toContainText('Sem estoque', { timeout: 20_000 })
+    await expect(p.getByRole('row').filter({ hasText: `${PREFIXO} Hidratante ${marca}` }).first()).toContainText('4 un')
+  })
+})

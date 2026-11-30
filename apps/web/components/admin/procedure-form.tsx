@@ -131,6 +131,11 @@ interface ProcedureFormProps {
   categorias?: string[]
   /** A comissão do procedimento — só para quem muda (financeiro da rede). Ausente, a seção nem aparece. */
   comissao?: DadosDaComissao
+  /**
+   * D13 da 51ª (§14): os atalhos para criar o que falta, só a quem cria lá — o modelo de documento (configuração da
+   * rede toda: a Admin da rede) e o insumo (o Estoque em Gerenciar).
+   */
+  podeCriar?: { documentos: boolean; insumo: boolean }
 }
 
 /**
@@ -275,7 +280,7 @@ export function ProcedureForm(props: ProcedureFormProps) {
   return props.existing ? <EditProcedureForm {...props} /> : <CreateProcedureForm {...props} />
 }
 
-function ProcedureFormInner({ salas = [], profissionais = [], branches, products, fichas = [], existing, onSuccess, onCancel, isEdit, state, formAction, pending, pontosDeFidelidade = false, modelos, categorias, comissao }: InnerProps) {
+function ProcedureFormInner({ salas = [], profissionais = [], branches, products, fichas = [], existing, onSuccess, onCancel, isEdit, state, formAction, pending, pontosDeFidelidade = false, modelos, categorias, comissao, podeCriar = { documentos: false, insumo: false } }: InnerProps) {
   const pathname = usePathname()
   const router = useRouter()
   // A16 da 17ª (princípio 7): criar o termo ou o produto abre em OUTRA aba, e
@@ -555,7 +560,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
           nome="consent_template_id" rotulo="Termo de consentimento"
           opcoes={modelos?.termos ?? []} inicial={existing?.consent_template_id ?? null}
           vazio="Nenhum termo cadastrado."
-          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} aoCriar={() => setFoiCriar(true)}
+          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} podeCriar={podeCriar.documentos} aoCriar={() => setFoiCriar(true)}
           aoMudar={id => { setTermoEscolhido(id); setOutrosMarcados(m => semOTermoEOContrato(m, { termo: id, contrato: '' })) }}
         />
         <SeletorDeModelo
@@ -563,7 +568,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
           opcoes={modelos?.contratos ?? []} inicial={existing?.contract_template_id ?? null}
           vazio="Nenhum contrato de procedimento cadastrado."
           sempre="só no atendimento avulso (a sessão de pacote e a de plano não pedem)"
-          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} aoCriar={() => setFoiCriar(true)}
+          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} podeCriar={podeCriar.documentos} aoCriar={() => setFoiCriar(true)}
           aoMudar={id => { setContratoEscolhido(id); setOutrosMarcados(m => semOTermoEOContrato(m, { termo: '', contrato: id })) }}
         />
         {/* A11 da 39ª (princípio 3): sem documento a oferecer, o bloco não
@@ -732,12 +737,14 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
         {products.length === 0 && (
           <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-faint)', padding: '8px 0' }}>
             {/* A17 da 26ª: a lista é a dos INSUMOS — o produto de venda direta não entra nela. */}
-            Nenhum insumo cadastrado no estoque ainda.{' '}
+            Nenhum insumo cadastrado no estoque ainda.
+            {/* D13 da 51ª: o atalho só a quem cadastra no Estoque (o Estoque em Gerenciar). */}
+            {podeCriar.insumo && (<>{' '}
             <Link href={rotaNoPortal(pathname, null, '/estoque')} target="_blank" onClick={() => setFoiCriar(true)}
               style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>
               Cadastrar insumo no Estoque
             </Link>
-            {' '}— o insumo precisa existir lá antes de entrar aqui. {ABRE_EM_OUTRA_ABA}
+            {' '}— o insumo precisa existir lá antes de entrar aqui. {ABRE_EM_OUTRA_ABA}</>)}
           </p>
         )}
 
@@ -1031,10 +1038,12 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
  * atendimento — é isso que muda o dia da recepção, e quem liga o modelo
  * precisa ver sem abrir Configurações. Todo documento nasce ao agendar (DC4).
  */
-function SeletorDeModelo({ nome, rotulo, opcoes, inicial, vazio, sempre, criar, aoCriar, aoMudar }: {
+function SeletorDeModelo({ nome, rotulo, opcoes, inicial, vazio, sempre, criar, podeCriar = false, aoCriar, aoMudar }: {
   nome: string; rotulo: string; opcoes: OpcaoDeModeloDoProcedimento[]; inicial: string | null; vazio: string
   /** A22 da 16ª: sem modelo nenhum, o caminho até a aba Documentos, clicável. */
   criar?: string
+  /** D13 da 51ª: o caminho só a quem cria o modelo (a Admin da rede). */
+  podeCriar?: boolean
   /** A16 da 17ª: abriu a outra aba — a lista se relê na volta. */
   aoCriar?: () => void
   /** O que vale para o campo, escolhido ou não (o contrato: só no avulso). */
@@ -1063,7 +1072,7 @@ function SeletorDeModelo({ nome, rotulo, opcoes, inicial, vazio, sempre, criar, 
         <option value="">Nenhum</option>
         {visiveis.map(o => <option key={o.id} value={o.id}>{o.nome}{o.ativo ? '' : ' (inativo)'}</option>)}
       </select>
-      {visiveis.length === 0 && criar && (
+      {visiveis.length === 0 && criar && podeCriar && (
         <Link href={criar} target="_blank" data-criar-modelo onClick={aoCriar}
           style={{ fontSize: 'var(--text-2xs)', color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>
           Abrir Configurações → Documentos

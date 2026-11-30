@@ -13,6 +13,7 @@ import { trazerPacoteCore, jaTemOPacoteDeFora } from '@/lib/pacotes/trazer'
 import { mensagemDoErro } from '@/lib/db'
 import { referenciasDaRede } from './referencias'
 import { avisoDaLinhaJuntada } from './o-que-entra'
+import { contatosComOportunidadeAberta } from './oportunidade-aberta'
 
 /**
  * Grava uma importação de contatos em segundo plano (2026-10-13).
@@ -158,7 +159,9 @@ export async function processarImportacao(importacaoId: string, ctx: TenantConte
       if (!linhas?.length) break
 
       for (const l of linhas) {
-        const { dados, erros: problemas, avisos: daLinha } = validarLinha(p.destino, p.mapeamento, l.valores, refs)
+        // Os avisos do card à parte (A10 da 51ª): só valem se o card nascer.
+        const doCard: string[] = []
+        const { dados, erros: problemas, avisos: daLinha } = validarLinha(p.destino, p.mapeamento, l.valores, refs, { avisosDoCard: doCard })
         const nome = (dados.name as string | undefined) ?? null
         // A repetida é só da ficha (clientes): no contato, a segunda linha junta à pessoa (D-10).
         // A14: o mesmo telefone com OUTRO nome não é repetida — vira a ficha
@@ -182,7 +185,9 @@ export async function processarImportacao(importacaoId: string, ctx: TenantConte
             placar[r.resultado === 'nova' ? 'novas' : r.resultado === 'completada' ? 'completadas' : 'sem_mudanca']++
             if (r.oportunidade) placar.oportunidades++
             // D2 (F35): a linha entrou, e o que ficou de fora dela vai para o relatório.
-            const todos = [...(daLinha ?? []), ...r.avisos]
+            // A10 da 51ª (IM-18): sem card (a pessoa já tem um aberto no funil),
+            // o "a oportunidade entra com…" não é da linha.
+            const todos = [...(daLinha ?? []), ...(r.oportunidade ? doCard : []), ...r.avisos]
             if (todos.length) {
               placar.com_aviso++
               if (avisos.length < MAX_ERROS) avisos.push({ linha: l.numero, nome, motivo: todos.join(' ') })
@@ -505,16 +510,10 @@ async function gravarContato(admin: Admin, tenantId: string, ctx: TenantContext,
   return { resultado: 'nova' }
 }
 
-/** Importar de novo não duplica a oportunidade: a pessoa já tem uma aberta no mesmo funil? */
+/**
+ * Importar de novo não duplica a oportunidade: a pessoa já tem uma aberta no
+ * mesmo funil? A conta é a da prévia (`contatosComOportunidadeAberta`).
+ */
 async function temOportunidadeAberta(admin: Admin, tenantId: string, contatoId: string, etapaId: string): Promise<boolean> {
-  const etapa = await ler(admin.from('crm_stages').select('funnel_id').eq('id', etapaId).eq('tenant_id', tenantId).maybeSingle(), 'buscar a etapa')
-  if (!etapa) return false
-  const doFunil = await ler(admin.from('crm_stages').select('id, outcome')
-    .eq('funnel_id', etapa.funnel_id as string), 'ler as etapas do funil') as { id: string; outcome: string | null }[] | null
-  const abertas = (doFunil ?? []).filter(e => !e.outcome || e.outcome === 'OPEN').map(e => e.id)
-  if (!abertas.length) return false
-  const { count, error } = await admin.from('leads').select('id', { count: 'exact', head: true })
-    .eq('tenant_id', tenantId).eq('contato_id', contatoId).in('crm_stage_id', abertas)
-  if (error) throw new Error(`Conferir a oportunidade aberta: ${error.message}`)
-  return (count ?? 0) > 0
+  return (await contatosComOportunidadeAberta(admin, tenantId, [contatoId], etapaId)).has(contatoId)
 }

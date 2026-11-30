@@ -17,6 +17,7 @@ import { lotesComSaldo, lotesVencendo, paresComLoteEsgotado, type LoteDoProduto 
 import { CartoesDoEstoque, linhasDaValidade, loteNoCartao, type CartaoDoEstoque } from '@/components/shared/cartoes-do-estoque'
 import { contarSituacoes, DETALHE_DO_GIRO, DICA_DO_GIRO, DICA_DO_VALOR } from '@/lib/estoque/situacao'
 import { produtosDoEstoque, listasDoEstoque, marcasEFornecedoresDosProdutos, type ProdutoDoEstoque } from '@/lib/estoque/produtos-da-tela'
+import { linhasNaUnidade } from '@/lib/estoque/linhas-na-unidade'
 import { CadastroDoEstoque } from '@/components/admin/cadastro-do-estoque'
 
 const fmtBRL = (v: number) =>
@@ -152,14 +153,17 @@ export default async function AdminEstoquePage({
   // -- KPIs ------------------------------------------------------------
 
   // Com uma unidade recortada, só o saldo dela conta — um produto zerado no
-  // Centro e cheio no Jardins é problema de quem opera o Centro.
+  // Centro e cheio no Jardins é problema de quem opera o Centro. D6 da 51ª: as
+  // MESMAS linhas que a lista mostra (linhasNaUnidade: o que nunca entrou na
+  // unidade aparece sem saldo; o desativado, só onde ainda tem saldo).
   const saldosVisiveis = (p: (typeof products)[number]) =>
-    unidadeId ? p.branches.filter(b => b.branchId === unidadeId) : p.branches
+    unidade ? linhasNaUnidade(p, unidade) : p.branches
+  const produtosDoRecorte = unidade ? products.filter(p => linhasNaUnidade(p, unidade).length > 0) : products
 
   // No mínimo OU abaixo (o alerta de sempre), no rendimento — J-43. Sem
   // estoque é não ter saldo POSITIVO no recorte: o negativo e o produto sem
   // nenhuma linha de saldo contam (D10, lib/estoque/situacao.ts).
-  const { baixo: abaixoMinimo, semEstoque } = contarSituacoes(products.map(p => ({
+  const { baixo: abaixoMinimo, semEstoque } = contarSituacoes(produtosDoRecorte.map(p => ({
     saldos:  saldosVisiveis(p).map(b => ({ embalagens: b.currentStock, rendimento: b.currentRendimento, minimo: b.minStock })),
     medidas: { unit: p.unit, consumption_unit: p.consumptionUnit, units_per_package: p.unitsPerPackage },
   })))

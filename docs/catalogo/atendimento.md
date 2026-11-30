@@ -96,8 +96,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:283-297`, `:1328-1332`, `:1486-1491`, CLAUDE.md §11
 - Antes: AG-47, AG-111, AG-112
 
-**AG-17.** A origem do agendamento: feito pela equipe é "interno"; pela cliente no app, "app da cliente"; e é "comercial" quando a cliente tem uma oportunidade ABERTA, por qualquer porta da equipe e qualquer abrangência de quem agenda (pelo card, sempre). Fora do plano com oportunidades, nada se liga. O funil comercial (avaliações agendadas × comparecimento) se mede pelos agendamentos de origem comercial.
-- Fonte: decisão do Claude
+**AG-17.** A origem do agendamento: feito pela equipe é "interno"; pela cliente no app, "app da cliente"; e é "comercial" quando a cliente tem uma oportunidade ABERTA, por qualquer porta da equipe (a agenda e a ficha também, não só o card) e qualquer abrangência de quem agenda (pelo card, sempre). Fora do plano com oportunidades, nada se liga. O funil comercial (avaliações agendadas × comparecimento) se mede pelos agendamentos de origem comercial.
+- Fonte: decisão do Claude; a agenda e a ficha também: decisão do Claude, 30/11 (51ª simulação, o engano do comparecimento da D01), pela própria AG-17 ("por qualquer porta da equipe")
 - Onde: `docs/regras/atendimento.md:855`, `:874-881`, `:1333-1334`
 - Antes: AG-113, AG-115
 
@@ -572,8 +572,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:2478`
 - Antes: PL-10
 
-**PL-12.** A página do plano é o centro, com os passos ① Aceite ② Documentos ③ Contrato e pagamento ④ Sessões; cada passo diz o estado e leva aonde se faz. A ordem é aceitar → assinar → pagar → agendar.
-- Fonte: o Heitor, 13/11: "faz sentido, pode fechar o plano de tratamento, só inverte uma ordem, primeiro colhe assinatura, depois paga"
+**PL-12.** A página do plano é o centro, com os passos ① Aceite ② Documentos ③ Contrato e pagamento ④ Sessões; cada passo diz o estado e leva aonde se faz. A ordem é aceitar → assinar → pagar → agendar. É a ordem dos passos, não uma trava do agendar: a sessão do plano aceito se agenda antes de pagar (PL-17), e a já agendada fica com o agendamento quando se paga (DP-11 de Vendas e financeiro).
+- Fonte: o Heitor, 13/11: "faz sentido, pode fechar o plano de tratamento, só inverte uma ordem, primeiro colhe assinatura, depois paga"; o agendar antes de pagar: decisão do Claude, 30/11 (51ª simulação, Decisão 6, B13), pela PL-17 (o Heitor, 13/11: "a partir do momento que a cliente aceita o plano, ela precisa daí pagar e agendar as sessões")
 - Onde: `docs/regras/atendimento.md:2362`, `docs/revisao.md:1010`, `docs/revisao.md:2012`
 - Antes: PL-11
 
@@ -638,7 +638,7 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:781-783`, `:1690`, `:1930`, `:1939`, `docs/revisao.md:713`, `docs/revisao.md:1982`
 - Antes: PT-01, PT-04, AG-198
 
-**PT-02.** Dado clínico (evolução, anexos clínicos, a anotação clínica do plano, a ficha de saúde) só vai à tela de quem tem o Prontuário (Ver ou Gerenciar), venha da tela que vier (o aviso da ficha respondida, FI-11, está em aberto: R60). Na ficha da cliente, ele só vai à tela na aba Prontuário (a exceção é o texto da alergia, FI-06). A anotação clínica do plano, quem tem o Prontuário a vê na aba Prontuário da ficha, sem precisar dos Tratamentos (que seguem do Atendimento).
+**PT-02.** Dado clínico (evolução, anexos clínicos, a anotação clínica do plano, a ficha de saúde) só vai à tela de quem tem o Prontuário (Ver ou Gerenciar), venha da tela que vier (também o aviso da ficha respondida, FI-11). Na ficha da cliente, ele só vai à tela na aba Prontuário (a exceção é o texto da alergia, FI-06). A anotação clínica do plano, quem tem o Prontuário a vê na aba Prontuário da ficha, sem precisar dos Tratamentos (que seguem do Atendimento).
 - Fonte: decisão do Claude; a anotação do plano na aba Prontuário: decisão do Claude, 29/11 (50ª simulação, Time C, A6), pelo CLAUDE.md §11 (o clínico é do Prontuário em Gerenciar, sem precisar atender; UM1–UM5, o Heitor, 23/11: "concordo")
 - Onde: `docs/regras/atendimento.md:1920`, `:1989`
 - Antes: PT-02, PT-08; antes de 29/11: quem tinha só o Prontuário, sem o Atendimento, não achava caminho até a anotação do plano (A6 da 50ª)
@@ -781,8 +781,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1733`, `:1859`
 - Antes: FI-15, FI-27
 
-**FI-11.** Quando a cliente responde (app ou link), o profissional do agendamento é avisado no sino e no celular; o aviso diz a alergia, se houver.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele). Em aberto (R60, 29/11): o D1 da 50ª (a alergia chegou pelo sino a quem atende sem o Prontuário) contraria a PT-02, também decisão do Claude, e um E2E exige a alergia no aviso; a pergunta foi ao Heitor
+**FI-11.** Quando a cliente responde (app ou link), o profissional do agendamento é avisado no sino e no celular; o aviso diz a alergia, se houver, só a quem tem o Prontuário em Ver (PT-02); a quem atende sem ele, o aviso diz só que a ficha foi respondida e para quando.
+- Fonte: o aviso, decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); a alergia só com o Prontuário, o Heitor, 2026-11-30 (R60): "A alergia só a quem tem o Prontuário (a proposta)"
 - Onde: `docs/regras/atendimento.md:1751`
 - Antes: FI-16
 
@@ -993,8 +993,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:2889`, `:3032`, `:3044`, `:3960-3965`
 - Antes: ES-40, ES-41; antes de 26/11: os Relatórios contavam o zerado pelas embalagens, e o frasco aberto com 8 ml era "zerado"
 
-**ES-21.** Quem tem o Estoque em Ver vê o Valor e o Giro nos dois portais (quem não deve ver custo não recebe o módulo). O giro conta só os insumos dos atendimentos, sem a venda de produto, e a tela diz isso. O giro é o consumo do período em R$, em todo lugar (o cartão do Estoque, o dashboard da rede e o "Consumo no Período" dos Relatórios); não existe giro em %.
-- Fonte: princípio 1; o giro em reais: o Heitor, 2026-11-29 (R58): "o objetivo é saber quanto R$ foi gasto/consumigo/girado/movimentado, não é uma métrica de comparação. Faz tudo em reais." (era "em %", decisão do Claude na 46ª)
+**ES-21.** Quem tem o Estoque em Ver vê o Valor e o Giro nos dois portais (quem não deve ver custo não recebe o módulo). O giro conta só os insumos dos atendimentos, sem a venda de produto, e a tela diz isso. O giro é o consumo do período em R$, em todo lugar (o cartão do Estoque, o dashboard da rede e o "Consumo no Período" dos Relatórios); não existe giro em %. A aba Estoque dos Relatórios segue o eixo das abas de relatório, não o módulo: quem tem a aba marcada no cargo a abre, com o valor e o custo, mesmo sem o Estoque.
+- Fonte: princípio 1; o giro em reais: o Heitor, 2026-11-29 (R58): "o objetivo é saber quanto R$ foi gasto/consumigo/girado/movimentado, não é uma métrica de comparação. Faz tudo em reais." (era "em %", decisão do Claude na 46ª); a aba dos Relatórios sem o módulo: decisão do Claude, 30/11 (51ª simulação, Decisão 13), pelo CLAUDE.md §11 ("Relatórios tem um eixo a mais": `role_report_tabs`; só a aba Financeiro pede um módulo, `MODULO_DA_ABA` em `apps/web/lib/permissions.ts`)
 - Onde: `docs/regras/atendimento.md:3013`, `:3239`
 - Antes: ES-43, ES-44
 
@@ -1043,8 +1043,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 
 ### Avisos
 
-**ES-30.** O dashboard da unidade tem "Estoque no mínimo ou abaixo" e o da rede "Estoque crítico"; quem tem o Estoque vê "Lotes vencendo em 30 dias" nos dois (até três lotes, depois "e mais N"). O sino avisa quem tem o Estoque em Gerenciar na unidade quando um produto chega ao mínimo ou abaixo (a mesma régua da tela, uma vez a cada cruzamento: o aviso sai logo depois do movimento que cruza, a rotina de hora em hora é só a rede de segurança, e repor acima do mínimo rearma) e avisa uma vez cada lote que vence em 30 dias. Receber uma transferência que deixa o produto no mínimo ou abaixo também é cruzamento: de "Sem estoque" para "Abaixo do mínimo" (0 → 2 com mínimo 3, ES-20) avisa. O aviso do lote sai na rotina (avisar já na entrada do lote é a sugestão nº 181). Quem fez o movimento não recebe o aviso dele (NE-04 de WhatsApp e push).
-- Fonte: princípio 3; quando o aviso sai: decisão do Claude, 27/11 (D1 da 36ª: dois cruzamentos na mesma hora viravam um aviso só); a transferência recebida e o aviso do lote na rotina: decisão do Claude, 28/11 (41ª simulação, Decisões 5 e 6), pela ES-20 e pela própria ES-30; quem fez o movimento: decisão do Claude, 28/11 (41ª simulação, D3), pela NE-04
+**ES-30.** O dashboard da unidade tem "Estoque no mínimo ou abaixo" e o da rede "Estoque crítico"; quem tem o Estoque vê "Lotes vencendo em 30 dias" nos dois (até três lotes, depois "e mais N"). O sino avisa quem tem o Estoque em Gerenciar na unidade quando um produto chega ao mínimo ou abaixo (a mesma régua da tela, uma vez a cada cruzamento: o aviso sai logo depois do movimento que cruza, a rotina de hora em hora é só a rede de segurança, e repor acima do mínimo rearma) e avisa uma vez cada lote que vence em 30 dias. Receber uma transferência que deixa o produto no mínimo ou abaixo também é cruzamento: de "Sem estoque" para "Abaixo do mínimo" (0 → 2 com mínimo 3, ES-20) avisa; a entrada que leva o produto de "Sem estoque" ao mínimo ou abaixo, também. Não é cruzamento novo o produto que já estava no mínimo ou abaixo e cai mais (de "No mínimo" para "Abaixo do mínimo"), nem o mínimo que muda sem o produto cruzar. O "Estoque crítico" da rede tem uma linha por produto em cada unidade (no mínimo, abaixo dele ou sem estoque, com mínimo cadastrado), e o número dele conta todas as linhas; o "Estoque baixo" do Estoque conta cada produto uma vez. O aviso do lote sai na rotina (avisar já na entrada do lote é a sugestão nº 181). Quem fez o movimento não recebe o aviso dele (NE-04 de WhatsApp e push).
+- Fonte: princípio 3; quando o aviso sai: decisão do Claude, 27/11 (D1 da 36ª: dois cruzamentos na mesma hora viravam um aviso só); a transferência recebida e o aviso do lote na rotina: decisão do Claude, 28/11 (41ª simulação, Decisões 5 e 6), pela ES-20 e pela própria ES-30; quem fez o movimento: decisão do Claude, 28/11 (41ª simulação, D3), pela NE-04; o que o "Estoque crítico" conta: decisão do Claude, 26/11 (D22 da 31ª simulação), pelo princípio 3; a entrada que sai de "Sem estoque" e o que já estava baixo: decisão do Claude, 30/11 (51ª simulação, Decisões 11 e 12, E07), pela própria ES-30 ("uma vez a cada cruzamento")
 - Onde: `docs/regras/atendimento.md:2955`, `:2988-3019`, `:3289-3292`
 - Antes: ES-67, ES-68
 

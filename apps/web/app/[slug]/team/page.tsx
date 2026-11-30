@@ -1,7 +1,7 @@
 import { getTenantContext, assertPermission, can, temRecurso, unidadesDoContexto, alcancaUnidade } from '@/lib/auth'
 import { contagemDeMembros } from '@/lib/equipe/contagem'
 import { DesativarMembro } from '@/components/admin/desativar-membro'
-import { ComissaoDoMembro } from '@/components/admin/comissao-do-membro'
+import { ComissaoDoMembro, SemComissao } from '@/components/admin/comissao-do-membro'
 import { regrasDaRede, procedimentosParaComissao, procedimentosComComissaoGeral, configDeComissaoDaRede } from '@/lib/comissoes/leitura'
 import { cargosQueVendem } from '@/lib/vendas/equipe-da-venda'
 import { TeamForm } from '@/components/branch/team-form'
@@ -232,7 +232,7 @@ export default async function TeamPage({
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                {['Membro', 'Cargo', 'Situação', ''].map(h => (
+                {['Membro', 'Cargo', 'Situação', ...(regras ? ['Comissão'] : []), ''].map(h => (
                   <th key={h} style={{
                     padding: '12px 20px', textAlign: 'left',
                     fontSize: 'var(--text-overline)', fontWeight: 'var(--weight-bold)',
@@ -305,15 +305,21 @@ export default async function TeamPage({
                     </span>
                   </td>
 
+                  {/* R64 (o Heitor, 30/11: "Coloca um header de comissão na coluna"): ✓ ou ✗, a frase na dica. */}
+                  {regras && (
+                    <td data-label="Comissão" style={{ padding: '14px 20px' }}>
+                      {(m.provides_services || regras.has(m.id) || (!!m.role_id && quemVende.has(m.role_id as string)) || (m as { comissao_venda_pct?: number | null }).comissao_venda_pct != null)
+                        ? <ComissaoDoMembro membro={{ id: m.id, nome: m.name }} regras={regras.get(m.id) ?? []}
+                            procedimentos={procedimentos} comGeral={comGeral} atende={!!m.provides_services}
+                            vendaPct={(m as { comissao_venda_pct?: number | null }).comissao_venda_pct ?? null} vendaDaRede={vendaDaRede} />
+                        : <SemComissao />}
+                    </td>
+                  )}
+
                   {/* Ações */}
                   <td style={{ padding: '14px 20px', textAlign: 'right' }}>
                     {/* A5 da 22ª: as ações quebram a linha em vez de cortar. */}
                     <div data-acoes-do-membro style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 2 }}>
-                    {regras && (m.provides_services || regras.has(m.id) || (!!m.role_id && quemVende.has(m.role_id as string)) || (m as { comissao_venda_pct?: number | null }).comissao_venda_pct != null) && (
-                      <ComissaoDoMembro membro={{ id: m.id, nome: m.name }} regras={regras.get(m.id) ?? []}
-                        procedimentos={procedimentos} comGeral={comGeral} atende={!!m.provides_services}
-                        vendaPct={(m as { comissao_venda_pct?: number | null }).comissao_venda_pct ?? null} vendaDaRede={vendaDaRede} />
-                    )}
                     {canManage && (
                       <TeamMemberEdit
                         member={{

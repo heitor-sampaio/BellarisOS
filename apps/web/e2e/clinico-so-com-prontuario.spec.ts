@@ -281,6 +281,9 @@ test.describe.serial('dado clínico só com prontuário', () => {
       const r = await chamarAcao(p, 'actions/busca.ts', 'buscarTudo', '/admin/dashboard', ['Paciente Clinico', null])
       expect(r.texto, 'a busca acha a cliente').toContain(f!.clienteId)
       expect(r.texto, 'sem o telefone').not.toContain(telefone.slice(-8))
+      // D2 da 51ª (CG-17): SÓ pelo nome — o telefone que ela não vê não acha a cliente.
+      const peloTelefone = await chamarAcao(p, 'actions/busca.ts', 'buscarTudo', '/admin/dashboard', [telefone.replace(/\D/g, ''), null])
+      expect(peloTelefone.texto, 'o telefone não acha a cliente').not.toContain(f!.clienteId)
 
       const html = await conteudo(p, `/admin/clients/${f!.clienteId}`)
       expect(html, 'a ficha abriu').toContain('Paciente Clinico')

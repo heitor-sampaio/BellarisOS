@@ -1023,7 +1023,9 @@ function MenuPreview({ levels, reportTabs, foraDoPlano }: { levels: Levels; repo
   } as ResolvedPermissions
   // A7 da 7ª simulação: "Configurações" sem Configurações em Gerenciar é só a
   // aba dos outros módulos (o Financeiro, só Comissões e taxas) — o resumo diz.
-  const gerencia = (m: AppModule) => permissions[m] === 'MANAGE'
+  // O nível de cada aba (D1 da 51ª): a LGPD abre com Clientes em Ver.
+  const gerencia = (m: AppModule, n: 'VIEW' | 'MANAGE' = 'MANAGE') =>
+    n === 'VIEW' ? (permissions[m] ?? 'NONE') !== 'NONE' : permissions[m] === 'MANAGE'
   // A9 da 35ª: e "Relatórios" diz quais abas abrem (princípio 3).
   const relatorios = rotuloDosRelatorios(reportTabs)
   const comAbas = (abas: Parameters<typeof rotuloDasAbasAlcancadas>[0]) => (rotulo: string) =>
@@ -1031,10 +1033,12 @@ function MenuPreview({ levels, reportTabs, foraDoPlano }: { levels: Levels; repo
       : rotulo === 'Relatórios' ? relatorios : rotulo
   // A-CONF1 da 25ª: o cargo editável nunca é o de Admin da rede — sem aba que a pessoa use, Configurações
   // não aparece (a configuração da rede toda é só da Admin da rede, CLAUDE.md §11).
+  // D3 da 51ª: cada coluna com as abas do portal dela — na rede não há a aba Unidade.
   const semConfiguracoes = soLeriaAsConfiguracoes(permissions, false)
-  const doMenu = (menu: typeof ADMIN_MENU) => semConfiguracoes ? menu.filter(e => e.key !== 'settings') : menu
-  const network = menuLabelsFor(doMenu(ADMIN_MENU), permissions).map(comAbas(ABAS_DA_REDE))
-  const branch  = menuLabelsFor(doMenu(BRANCH_MENU), permissions).map(comAbas(ABAS_DA_UNIDADE))
+  const semConfiguracoesNaRede = soLeriaAsConfiguracoes(permissions, false, ABAS_DA_REDE)
+  const doMenu = (menu: typeof ADMIN_MENU, sem: boolean) => sem ? menu.filter(e => e.key !== 'settings') : menu
+  const network = menuLabelsFor(doMenu(ADMIN_MENU, semConfiguracoesNaRede), permissions).map(comAbas(ABAS_DA_REDE))
+  const branch  = menuLabelsFor(doMenu(BRANCH_MENU, semConfiguracoes), permissions).map(comAbas(ABAS_DA_UNIDADE))
   const sobreDocumentos = [...network, ...branch].includes('Documentos') ? documentosNoResumo(levels) : null
   // A2 da 22ª: de onde vem Tratamentos, como Documentos.
   const sobreTratamentos = [...network, ...branch].includes('Tratamentos') ? tratamentosNoResumo(levels) : null

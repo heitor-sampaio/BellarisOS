@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getTenantContext, can } from '@/lib/auth'
 import { semAcesso } from '@/lib/sem-acesso'
-import { MODULOS_DAS_ABAS, nivelQueAbreAAba } from '@/lib/configuracoes/abas'
+import { abreAlgumaAba } from '@/lib/configuracoes/abas'
 import { Configuracoes, ABAS_DA_REDE } from '@/app/_shared/configuracoes'
 
 export default async function AdminSettingsPage({
@@ -14,10 +14,10 @@ export default async function AdminSettingsPage({
   if (tab === 'eventos') redirect('/admin/automacoes/eventos')
 
   const ctx = await getTenantContext()
-  // `financial` só alcança a aba de comissões, `clients`/`crm` a de Importações
-  // (cada aba confere o seu módulo).
-  // Cada módulo no nível que abre a aba dele: as Fichas e os Cargos com o Ver (o Heitor, 25/11, "8 - a").
-  if (!MODULOS_DAS_ABAS.some(m => can(ctx, m, nivelQueAbreAAba(m)))) throw semAcesso()
+  // Entra quem abre alguma aba da rede, no nível de cada aba: as Fichas e os
+  // Cargos com o Ver (o Heitor, 25/11, "8 - a"), a LGPD com Clientes em Ver
+  // (LG-08, D1 da 51ª).
+  if (!abreAlgumaAba(ABAS_DA_REDE, (m, n) => can(ctx, m, n))) throw semAcesso()
 
   return (
     <Configuracoes

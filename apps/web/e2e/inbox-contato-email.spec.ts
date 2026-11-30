@@ -126,3 +126,44 @@ test('D4: o cadastro pela conversa dá ao contato o nome e o e-mail da ficha', a
     if (clienteId) await apagarClientes([clienteId])
   }
 })
+
+/**
+ * A9 da 51ª (princípio 3: o dado que a rede já deu não some no caminho): a
+ * planilha completou o e-mail do CONTATO (a 2ª linha do mesmo telefone), e o
+ * card, nascido da 1ª, ficou sem — o "Cadastrar como cliente" do card abria sem
+ * o e-mail. Como o do inbox (A16): o e-mail da pessoa e, sem ele, o do card.
+ */
+test('A9 da 51ª: o "Cadastrar como cliente" do card traz o e-mail que o contato já tem', async ({ page }) => {
+  const db = banco()
+  const tenant = await tenantId()
+  const fone = '5588' + '99' + String(Date.now()).slice(-7)
+  const { data: conv, error } = await db.from('conversations').insert({
+    tenant_id: tenant, channel: 'whatsapp', status: 'open', provider: 'uazapi',
+    contact_name: `${NOME} A9`, contact_phone: fone, contact_external_id: fone, contact_aliases: [fone],
+    last_message_at: new Date().toISOString(), last_message: 'oi',
+  }).select('id, contato_id').single<{ id: string; contato_id: string }>()
+  expect(error, 'criar a conversa').toBeNull()
+  let leadId: string | null = null
+  try {
+    expect((await db.from('contacts').update({ email: `contato-a9-${marca}@exemplo.com` }).eq('id', conv!.contato_id)).error).toBeNull()
+    // O card do funil padrão (o que o quadro abre), sem e-mail na cópia dele.
+    const { data: etapa } = await db.from('crm_stages').select('id, crm_funnels!inner(archived_at, is_default)')
+      .eq('tenant_id', tenant).or('outcome.is.null,outcome.eq.OPEN').is('crm_funnels.archived_at', null).eq('crm_funnels.is_default', true)
+      .order('position').limit(1).single<{ id: string }>()
+    const { data: lead, error: eL } = await db.from('leads').insert({
+      tenant_id: tenant, name: `${NOME} A9`, phone: fone, email: null,
+      crm_stage_id: etapa!.id, contato_id: conv!.contato_id,
+    }).select('id').single<{ id: string }>()
+    expect(eL, 'criar a oportunidade').toBeNull()
+    leadId = lead!.id
+
+    await page.goto('/admin/oportunidades')
+    await page.locator(`[data-lead-id="${leadId}"]`).getByRole('button', { name: 'Cadastrar como cliente' }).click()
+    await expect(page.getByRole('dialog', { name: 'Cadastrar como cliente' }).locator('input[name="email"]'))
+      .toHaveValue(`contato-a9-${marca}@exemplo.com`)
+  } finally {
+    if (leadId) await db.from('lead_events').delete().eq('lead_id', leadId)
+    if (leadId) await db.from('leads').delete().eq('id', leadId)
+    await apagarConversas([conv!.id])
+  }
+})

@@ -737,8 +737,9 @@ export default async function AdminDashboardPage({
         totalCost={veDinheiro ? totalCost : 0}
         totalAppointments={totalAppointments}
         newClients={newClients}
-        ticketMedio={veDinheiro ? ticketMedio : null}
-        clientesQuePagaram={veDinheiro ? clientesQuePagaram : 0}
+        // R61 (o Heitor, 30/11): o ticket vai também a quem não tem o Financeiro, como nos Relatórios.
+        ticketMedio={ticketMedio}
+        clientesQuePagaram={clientesQuePagaram}
         totalClientsEver={totalClientsEver}
         branchCount={branches.length}
         // Recortada a uma unidade, os quadros "por unidade" saem como na

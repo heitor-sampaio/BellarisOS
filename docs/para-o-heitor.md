@@ -1018,3 +1018,36 @@ O que você precisa saber:
   Prontuário (é o defeito grave que ficou, porque um teste seu exige a alergia ali); o Ticket médio no dashboard de quem
   não tem o Financeiro; e o crédito interno para pagar parcela do Crediário.
 - **Testes alterados:** só os da R58 e da R59, com as suas falas de hoje.
+
+## 33. A 51ª simulação (30/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram:
+- a promessa do resumo do cargo contra o que ele abre;
+- de qual saldo sai cada sessão;
+- documentos e LGPD;
+- a planilha de oportunidades e a busca;
+- o estoque a cada movimento.
+
+O dinheiro, as comissões, os pacotes, o estoque e os documentos fecharam com a conta à mão nos cinco times. Foram 16
+defeitos, nenhum grave, e 11 atritos, todos tratados. O resumo está no DEVLOG (30/11).
+
+O que você precisa saber:
+- **R60, R61 e R62 feitas**, como você respondeu.
+  - A alergia vai só a quem tem o Prontuário.
+  - O Ticket médio aparece nos dashboards também sem o Financeiro.
+  - A parcela continua sem o crédito interno.
+  - Os dois testes da R60 e da R61 mudaram junto, com as suas falas de hoje.
+- **Sem o módulo Clientes, a busca acha a cliente só pelo nome**, como o resumo do cargo promete. Antes achava também pelo
+  telefone e pelo CPF.
+- **O documento assinado no papel dizia "assinado eletronicamente"** no /verificar e no PDF. Agora diz que foi no papel.
+- **R63 e R64 feitas**, como você respondeu.
+  - A busca da rede segue o menu: quem não é a Admin da rede e só chegaria às abas da rede toda não acha Configurações.
+  - A Equipe tem a coluna "Comissão" com ✓ ou ✗; o texto completo aparece ao passar o mouse.
+- **Uma pergunta nova na página (R65):** três testes antigos caíram na completa só porque hoje é o último dia do
+  mês; o sistema está certo nos três. Peço para corrigir, conferindo o mesmo.
+- **Testes alterados**, cada um pela sua resposta de hoje:
+  - R60: `e2e/ficha-pre-atendimento`;
+  - R61: `e2e/indicadores-dashboard-dinheiro-so-com-financeiro`;
+  - R63: `tests/busca-universal` (confere com a Admin da rede);
+  - R64: `tests/equipe-comissao-abre-por-um-botao` e `tests/equipe-tabela-cabe-da-25` mudaram;
+    `tests/equipe-chip-da-venda-cabe` saiu, porque media a largura do texto que não fica mais à vista.

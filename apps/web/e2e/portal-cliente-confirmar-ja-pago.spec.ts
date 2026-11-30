@@ -95,3 +95,33 @@ test('D10 e A10 da 15ª: o Confirmar da sessão coberta pelo pacote diz "Incluí
   } finally { await ctx.close() }
   expect(outroProc).toBeTruthy()
 })
+
+// D11 da 51ª (PP-05: "marcar para depois da validade é recusado, em todo caminho"): o app oferecia o horário depois
+// da validade como "Incluído no pacote" e só recusava no Confirmar. A data vai até o último dia do pacote, e o dia
+// depois diz a recusa no lugar dos horários.
+test('D11 da 51ª: o agendar do app não oferece o dia depois da validade do pacote', async ({ browser }) => {
+  const b = db()
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  const depois = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + 2 * 86_400_000))
+  // O pacote vale até hoje (meio-dia de Brasília).
+  expect((await b.from('client_packages').update({ expires_at: new Date(`${hoje}T12:00:00-03:00`).toISOString() })
+    .eq('client_id', cliente!.clientId)).error).toBeNull()
+  const ctx = await browser.newContext({ storageState: cliente!.estado })
+  const p = await ctx.newPage()
+  try {
+    await p.goto(`/${slug}/cliente/agendamentos/novo`)
+    await p.getByRole('button', { name: new RegExp(`Limpeza ${marca}`) }).first().click()
+    const prof = p.getByRole('button', { name: /\[e2e\] Prof/ }).first()
+    await expect(prof.or(p.getByText('Escolha a data e o horário disponível.'))).toBeVisible()
+    if (await prof.isVisible()) await prof.click()
+    const data = p.locator('input[type="date"]')
+    await expect(data).toHaveAttribute('max', hoje)
+    await data.fill(depois)
+    await expect(p.locator('[data-depois-da-validade]')).toContainText('Este pacote vale até')
+    await expect(p.locator('[data-depois-da-validade]')).toContainText('marque a sessão até esse dia')
+    await expect(p.getByRole('button', { name: /^\s*\d{2}:\d{2}\s*$/ }), 'nenhum horário depois da validade').toHaveCount(0)
+  } finally {
+    await ctx.close()
+    await b.from('client_packages').update({ expires_at: null }).eq('client_id', cliente!.clientId)
+  }
+})

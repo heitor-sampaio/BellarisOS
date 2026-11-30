@@ -135,8 +135,10 @@ export function paginasDaBusca(
   const base = naRede ? '/admin' : `/${slug}`
 
   // A26 da 15ª e A-CONF1 da 25ª: quem não é a Admin da rede e só chegaria às abas da rede toda não acha
-  // Configurações, em nenhum dos portais (o menu também não a mostra).
-  const semConfiguracoes = soLeriaAsConfiguracoes(permissions, !!opcoes.adminDaRede)
+  // Configurações, em nenhum dos portais (o menu também não a mostra). Cada portal conta as abas DELE —
+  // a busca segue o menu (R63, o Heitor, 30/11: "A busca segue o menu (a proposta)"): na rede, a aba
+  // Unidade não conta (D3 da 51ª, `menuDaRedeFor`).
+  const semConfiguracoes = soLeriaAsConfiguracoes(permissions, !!opcoes.adminDaRede, naRede ? ABAS_DA_REDE : ABAS_DA_UNIDADE)
   const menu = menuEntriesFor(naRede ? ADMIN_MENU : BRANCH_MENU, permissions, plano, opcoes.pessoa)
     .filter(e => !semConfiguracoes || e.key !== 'settings')
   const paginas: PaginaDaBusca[] = menu.map(e => ({
@@ -172,7 +174,7 @@ export function paginasDaBusca(
   const abasDoPortal = naRede ? ABAS_DA_REDE : ABAS_DA_UNIDADE
   for (const aba of ABAS_DE_CONFIGURACAO) {
     if (semConfiguracoes || !abasDoPortal.includes(aba.key)) continue
-    if (!abaLiberada(aba, m => hasLevel(permissions[m], nivelQueAbreAAba(m)))) continue
+    if (!abaLiberada(aba, (m, n = nivelQueAbreAAba(m)) => hasLevel(permissions[m], n))) continue
     if (!abaNoPlano(aba, plano)) continue
     paginas.push({
       key:      `settings:${aba.key}`,
@@ -187,7 +189,7 @@ export function paginasDaBusca(
   if (!naRede && opcoes.daRede) {
     for (const aba of ABAS_DE_CONFIGURACAO) {
       if (semConfiguracoes || !SO_NA_REDE.includes(aba.key)) continue
-      if (!abaLiberada(aba, m => hasLevel(permissions[m], nivelQueAbreAAba(m)))) continue
+      if (!abaLiberada(aba, (m, n = nivelQueAbreAAba(m)) => hasLevel(permissions[m], n))) continue
       if (!abaNoPlano(aba, plano)) continue
       paginas.push({
         key:      `settings:${aba.key}`,
