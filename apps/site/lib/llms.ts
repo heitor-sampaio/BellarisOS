@@ -1,16 +1,18 @@
 import { cartaoDoPlano, type PlanoDoSite } from '@/lib/planos'
 import type { Pergunta } from '@/lib/perguntas'
 import { DEFINICAO } from '@/lib/dados-estruturados'
+import { prazoDoTeste } from '@/lib/teste-gratis'
 
 /**
  * O `/llms.txt` (GEO, 2026-10-20): o resumo do BellarisOS em Markdown, para as
  * IAs que leem o site antes de responder. Sem texto próprio que desatualize:
  * a definição, os planos (do sistema, com o cartão de preço) e as perguntas
- * são os mesmos da página.
+ * são os mesmos da página, e o prazo do teste é o do sistema.
  */
 export function textoParaIAs(o: {
-  site: string; comecar: string; privacidade: string; planos: PlanoDoSite[] | null; perguntas: Pergunta[]
+  site: string; comecar: string; privacidade: string; planos: PlanoDoSite[] | null; perguntas: Pergunta[]; diasDeTeste?: number | null
 }): string {
+  const prazo = prazoDoTeste(o.diasDeTeste)
   const linhas: string[] = [
     '# BellarisOS',
     '',
@@ -19,7 +21,7 @@ export function textoParaIAs(o: {
     'O sistema operacional da clínica de estética: um sistema só, fácil de usar, no lugar de vários que não conversam entre si — a agenda, a planilha do financeiro, o WhatsApp no celular de alguém, o documento em papel.',
     '',
     `- Site: ${o.site}/`,
-    `- Teste grátis (14 dias, tudo liberado, sem cartão): ${o.comecar}`,
+    `- Teste grátis (${prazo ? `${prazo}, ` : ''}tudo liberado, sem cartão): ${o.comecar}`,
     `- Preços e a calculadora de plano: ${o.site}/#precos`,
     `- Política de privacidade: ${o.privacidade}`,
     '',

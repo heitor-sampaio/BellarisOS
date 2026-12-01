@@ -2,12 +2,16 @@ import type { Metadata, Viewport } from 'next'
 import '@estetica-os/nucleo/estilos/globals.css'
 import './site.css'
 import { SCRIPT_DO_MOVIMENTO } from '@/lib/movimento'
+import { lerDiasDeTeste, prazoDoTeste } from '@/lib/teste-gratis'
 
 const TITULO = 'BellarisOS — o sistema operacional da clínica de estética'
-const DESCRICAO = 'Sistema para clínica de estética: agenda, prontuário, WhatsApp, financeiro e marketing num lugar só, fácil de usar. Teste grátis por 14 dias, sem cartão.'
+/** A descrição (até 160 caracteres) com o prazo do teste do sistema; sem ele, sem prazo. */
+const descricao = (prazo: string | null) =>
+  `Sistema para clínica de estética: agenda, prontuário, WhatsApp, financeiro e marketing num lugar só, fácil de usar. Teste grátis${prazo ? ` por ${prazo}` : ''}, sem cartão.`
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = (process.env.SITE_URL || 'https://bellarisos.com').replace(/\/$/, '')
+  const DESCRICAO = descricao(prazoDoTeste(await lerDiasDeTeste()))
   return {
     metadataBase: new URL(site),
     title: TITULO,

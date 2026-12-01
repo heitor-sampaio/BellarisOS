@@ -5,8 +5,8 @@
 
 A página de quem AINDA NÃO conhece o BellarisOS: quem tem uma clínica de
 estética e chegou por um link, por uma busca ou por indicação. O trabalho dela
-é um só — levar ao **teste grátis de 14 dias** (o `/register` do app da rede:
-a rede criada por quem vai usar, tudo liberado, sem cartão).
+é um só — levar ao **teste grátis** (o `/register` do app da rede: a rede
+criada por quem vai usar, tudo liberado, sem cartão), com o prazo do sistema.
 
 ## Decisões do Heitor (2026-10-16)
 
@@ -72,6 +72,15 @@ clínicas." O site diz isso em três lugares:
   ativos, sem id, sem as cotas —, com cache de dados de 1 h. Se o banco falhar,
   o último valor bom do processo; se nunca houve, a seção diz que os planos
   aparecem em instantes, nunca R$ 0.
+  - **O prazo do teste também é o do sistema** (o Heitor, 01/12: "não só o
+    preço, mas o tempo de periodo de teste também"): `lerDiasDeTeste()`
+    (`lib/teste-gratis.ts`) chama `teste_do_site()` (migration
+    `20270105100001`), que devolve só `platform_settings.dias_de_teste`, o
+    número que a administração grava em Configurações e com que a rede nova
+    nasce (`fimDoTesteParaHoje`). Mesmo cache e mesma reserva dos planos; sem
+    o número, a página diz "teste grátis" sem prazo. Vale no hero, nos preços,
+    na calculadora, no fim, nas perguntas, no `/llms.txt`, na descrição e na
+    imagem de compartilhamento. Trava: `apps/site/tests/teste-gratis.test.ts`.
   - O cartão (`cartaoDoPlano`) traduz limites e adicionais em frases; o
     destaque em rosé é o plano com o Copilot incluído — o que ele tem a mais,
     sem inventar "o mais vendido".
@@ -195,6 +204,7 @@ fonte, raios, sombras de quem flutua).
 
 ```
 ❌ Escrever preço na página (é planos_do_site; o sistema é a fonte)
+❌ Escrever o prazo do teste grátis na página (é teste_do_site; a rede nasce com o da administração)
 ❌ Pergunta na página fora de lib/perguntas.ts (o FAQPage dos dados estruturados tem de ser a mesma, palavra por palavra)
 ❌ JSON-LD num <script> sem jsonLd() (o "<" sem escape fecha a tag)
 ❌ Indicar plano por outra conta que não lib/calculadora (o "mais adequado" é o menor total que cabe, com os adicionais)

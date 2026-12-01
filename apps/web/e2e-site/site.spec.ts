@@ -30,8 +30,14 @@ test('o topo leva ao teste grátis e ao login da clínica', async ({ page }) => 
   const comecar = page.getByRole('link', { name: /Começar grátis/ }).first()
   await expect(comecar).toHaveAttribute('href', `${CLINICA}/register`)
   await expect(page.getByRole('link', { name: 'Entrar' }).first()).toHaveAttribute('href', `${CLINICA}/login`)
-  // O teste grátis é dito com o prazo: é a promessa da chamada.
-  await expect(page.getByText(/14 dias/).first()).toBeVisible()
+  // O teste grátis é dito com o prazo: é a promessa da chamada. O prazo é o do
+  // SISTEMA (platform_settings.dias_de_teste, o Heitor, 01/12: "não só o preço,
+  // mas o tempo de periodo de teste também"), não um número escrito na página.
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } })
+  const { data: cfg, error } = await admin.from('platform_settings').select('dias_de_teste').eq('id', 1).single()
+  if (error) throw error
+  const dias = (cfg as { dias_de_teste: number }).dias_de_teste
+  if (dias > 0) await expect(page.getByText(dias === 1 ? '1 dia com tudo liberado' : `${dias} dias com tudo liberado`).first()).toBeVisible()
 })
 
 test('os preços são os dos planos ATIVOS do sistema', async ({ page }) => {

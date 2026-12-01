@@ -10,16 +10,16 @@ import { Termo } from '@/components/termo'
  * núcleo) — a um clique. Destaque (preenchido em rosé) é o plano com o
  * Copilot incluído: é o que ele tem a mais, dito sem inventar "o mais vendido".
  */
-export function Precos({ planos, comecar }: { planos: PlanoDoSite[] | null; comecar: string }) {
+export function Precos({ planos, comecar, prazo }: { planos: PlanoDoSite[] | null; comecar: string; prazo: string | null }) {
   return (
     <section id="precos" className="site-secao" aria-labelledby="precos-titulo">
       <div className="site-container">
         <div className="site-cabeca site-cabeca-centro" data-revelar>
           <span className="site-overline">✦ Preços</span>
           <h2 id="precos-titulo" className="site-h2">Um preço por mês, do tamanho da sua clínica.</h2>
-          <p className="site-lead">Comece com 14 dias grátis, com tudo liberado. Sem cartão de crédito.</p>
+          <p className="site-lead">Comece com {prazo ? `${prazo} grátis` : 'o teste grátis'}, com tudo liberado. Sem cartão de crédito.</p>
         </div>
-        {planos && planos.length ? <Planos planos={planos} comecar={comecar} /> : (
+        {planos && planos.length ? <Planos planos={planos} comecar={comecar} prazo={prazo} /> : (
           <div className="site-plano" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
             <p className="site-lead">Os planos aparecem aqui em instantes. Enquanto isso, o teste grátis já está aberto.</p>
             <a className="site-botao site-botao-primario" href={comecar}>Começar grátis</a>
@@ -30,7 +30,7 @@ export function Precos({ planos, comecar }: { planos: PlanoDoSite[] | null; come
   )
 }
 
-function Planos({ planos, comecar }: { planos: PlanoDoSite[]; comecar: string }) {
+function Planos({ planos, comecar, prazo }: { planos: PlanoDoSite[]; comecar: string; prazo: string | null }) {
   const cartoes = planos.map(cartaoDoPlano)
   const destaque = cartoes.findIndex(c => c.comCopilot)
   const comparativo = comparativoDosPlanos(planos.map((p, i) => ({
@@ -72,7 +72,7 @@ function Planos({ planos, comecar }: { planos: PlanoDoSite[]; comecar: string })
         As conversas do WhatsApp oficial têm a <Termo dica="tarifa">tarifa da Meta</Termo>, cobrada pela Meta direto na conta da clínica.
       </p>
 
-      <Calculadora planos={planos} comecar={comecar} />
+      <Calculadora planos={planos} comecar={comecar} prazo={prazo} />
 
       <details className="site-comparar" data-revelar>
         <summary>Comparar tudo o que cada plano inclui <ChevronDown size={18} aria-hidden="true" /></summary>

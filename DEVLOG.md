@@ -1774,6 +1774,20 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-01 — O site diz o prazo do teste grátis do sistema
+
+O Heitor (01/12): "não só o preço, mas o tempo de periodo de teste também". O site escrevia "14 dias" no código, em 9
+lugares (a página, os preços, a calculadora, as perguntas e o FAQPage, o `llms.txt`, o `layout` e a imagem de
+compartilhamento), e a administração gravou `platform_settings.dias_de_teste = 7`: a rede nova nascia com 7 dias e o
+site prometia 14 (princípio 3). Agora o site lê o número por `teste_do_site()` (migration `20270105100001`, só o número,
+pela chave pública, como `planos_do_site`), com o mesmo cache de uma hora dos preços; sem o número, diz "teste grátis"
+sem prazo (princípio 4). Regra em `docs/regras/site.md`. Os preços não tinham defeito: nenhum plano foi salvo em 01/12
+(sem `POST /planos` no log nem `plano.salvo` na auditoria), e o site mostrava o gravado.
+
+**Teste novo:** `apps/site/tests/teste-gratis.test.ts` (20 casos; antes, "Cannot find package '@/lib/teste-gratis'" e
+"expected [ '14 dias', '14 dias' ] to deeply equal []"). **Teste alterado:** `apps/web/e2e-site/site.spec.ts:34` exigia
+`/14 dias/`; lê o prazo gravado (o Heitor, 01/12, a fala acima).
+
 ### 2026-12-01 — A 56ª simulação, as respostas R71 a R73 e o deadlock dos sinais
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

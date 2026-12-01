@@ -12,7 +12,7 @@ import { recomendar, escolhasDaCalculadora } from '@/lib/calculadora'
  * plano de menor total que cabe, com a conta (lib/calculadora.ts). Nasce com
  * a clínica de uma unidade já calculada: sem JavaScript, a resposta está lá.
  */
-export function Calculadora({ planos, comecar }: { planos: PlanoDoSite[]; comecar: string }) {
+export function Calculadora({ planos, comecar, prazo }: { planos: PlanoDoSite[]; comecar: string; prazo: string | null }) {
   const [unidades, setUnidades] = useState(1)
   const [pessoas, setPessoas] = useState(5)
   const [whatsapp, setWhatsapp] = useState(1)
@@ -63,7 +63,7 @@ export function Calculadora({ planos, comecar }: { planos: PlanoDoSite[]; comeca
         ) : (
           <div className="site-calc-nenhum" data-nenhum>
             <strong>Nenhum plano de hoje cobre tudo isso de uma vez.</strong>
-            <p>Comece o teste grátis, com tudo liberado por 14 dias, e fale com a gente pela Ajuda, dentro do sistema.</p>
+            <p>Comece o teste grátis, com tudo liberado{prazo ? ` por ${prazo}` : ''}, e fale com a gente pela Ajuda, dentro do sistema.</p>
             <a className="site-botao site-botao-primario" href={comecar}>Começar grátis</a>
           </div>
         )}
