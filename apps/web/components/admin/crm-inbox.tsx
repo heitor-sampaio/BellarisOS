@@ -2019,10 +2019,13 @@ export function CRMInbox({
                   onChange={async (s) => {
                     const antes = selectedConv.status
                     setErroDoStatus(null)
-                    setConversations(prev => prev.map(c => c.id === selectedConv.id ? { ...c, status: s } : c))
+                    // R74 (o Heitor, 01/12): encerrar tira o "aguardando" (o banco faz o mesmo, por gatilho).
+                    setConversations(prev => prev.map(c => c.id === selectedConv.id
+                      ? (s === 'closed' ? { ...c, status: s, awaiting_since: null } : { ...c, status: s }) : c))
                     const r = await setConversationStatus(selectedConv.id, s).catch(() => ({ error: 'Não deu certo. Tente de novo.' }))
                     if (r?.error) {
-                      // Volta ao que estava, e diz por quê.
+                      // Volta o status e diz por quê. O aguardando fica com o que o servidor trouxer
+                      // (o tempo real pode ter trazido um mais novo que o do clique).
                       setConversations(prev => prev.map(c => c.id === selectedConv.id ? { ...c, status: antes } : c))
                       setErroDoStatus(r.error)
                     }

@@ -1,6 +1,6 @@
 import { createAdminClient } from '../supabase/admin'
 import { ler } from '../db'
-import { cotaDoCopilot, lerRecursos, percentualDaCota } from './recursos'
+import { cotaDoCopilot, lerRecursos, percentualDaCota, textoDoPercentualDaCota } from './recursos'
 import { lerAdicionais, recursosEfetivos } from './adicionais'
 
 /**
@@ -39,7 +39,8 @@ export function descreverUsoDoCopilot(u: UsoDoCopilot): string {
   const t = u.tokens >= 1_000_000
     ? `${(u.tokens / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi tokens`
     : `${u.tokens.toLocaleString('pt-BR')} tokens`
-  return `${t} · ${u.percentual === null ? 'sem limite' : `${u.percentual}% da cota`}`
+  const pct = textoDoPercentualDaCota(u.tokens, u.cota)
+  return `${t} · ${pct === null ? 'sem limite' : `${pct} da cota`}`
 }
 
 // ─── Todas as redes (a tela "Uso do Copilot" do sistema, 2026-10-08) ─────────

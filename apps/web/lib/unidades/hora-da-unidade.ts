@@ -1,4 +1,4 @@
-import { horaNoFuso } from '@/lib/datetime'
+import { horaNoFuso, dayKeyTZ } from '@/lib/datetime'
 import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 
 /**
@@ -29,6 +29,25 @@ export function horaNaUnidadeDele(
 /** "18:55 (horário de Cuiabá)", ou só "18:55" no relógio da tela. */
 export function comORelogio({ hora, relogio }: { hora: string; relogio: string | null }): string {
   return relogio ? `${hora} (${relogio})` : hora
+}
+
+/**
+ * A hora do agendamento no relógio da unidade NOVA, quando ela muda de unidade
+ * e a hora na parede muda (A6 da 57ª e a revisão dela; AG-40: o instante fica;
+ * FU-02 e princípio 3): as 15:00 de Porto Velho são "16:00" em Morrinhos. A
+ * mesma hora na parede (o mesmo fuso, ou Manaus e Porto Velho, os dois em
+ * UTC−4) é nulo: nada muda na tela. Quando o DIA muda, a hora vai com ele, na
+ * data curta ("00:30 de qui., 03/12": 23:30 de Manaus em Brasília).
+ */
+export function horaNaUnidadeNova(inicio: Date | string, fusoAtual: string | null | undefined, fusoNovo: string | null | undefined): string | null {
+  const atual = fusoValido(fusoAtual)
+  const novo = fusoValido(fusoNovo)
+  const mesmoDia = dayKeyTZ(inicio, atual) === dayKeyTZ(inicio, novo)
+  const hora = horaNoFuso(inicio, novo)
+  if (mesmoDia && hora === horaNoFuso(inicio, atual)) return null
+  if (mesmoDia) return hora
+  const dia = new Date(inicio).toLocaleDateString('pt-BR', { timeZone: novo, weekday: 'short', day: '2-digit', month: '2-digit' })
+  return `${hora} de ${dia}`
 }
 
 /**

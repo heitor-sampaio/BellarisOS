@@ -1774,6 +1774,88 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-01 — A 57ª simulação, a R74 e os achados da rede de demonstração
+
+A 57ª teve três times (o Heitor, 01/12: "na simulaçoes vamos reduzir o numero de times para 3"), com um dia cheio em cada uma de três
+redes novas, todas no teste grátis:
+- **Rede Mapati, em Maués (America/Manaus):** o dia inteiro de uma unidade, do primeiro horário ao fechamento do caixa;
+- **Rede Babaçu, em Oeiras:** as automações e o app da cliente sem WhatsApp;
+- **Rede Mutamba, em Rolim de Moura (America/Porto_Velho) e Morrinhos:** o dinheiro e o estoque que cruzam as unidades.
+
+O dinheiro, as comissões, o estoque e o lucro fecharam nas três redes, pela tela e pelo SELECT. Nada saiu sem a rede ligar, nenhuma
+tag nasceu sozinha e nada da 56ª voltou. Foram 1 defeito (BAIXA) e 7 atritos. Na mesma rodada entraram os achados da montagem da
+Clínica Aurora (a rede de demonstração) e a R74. As decisões são do Claude (01/12), menos a R74.
+
+**O que mudou no sistema.**
+- **A ficha de saúde respondida pela cliente vira fato (D1, AU-02, GT-04, FI-11).**
+  - A resposta pelo link ou pelo app emite `anamnese.respondida` uma vez só, com a chave do pré-atendimento, a cliente como quem
+    agiu e nenhum dado clínico.
+  - A equipe gravando a ficha continua sem emitir por esse caminho, e a automação desligada não dispara (princípio 6).
+- **O relógio fora de Brasília (FU-04)** passa a aparecer em mais lugares:
+  - no "vs" e no "sem dados anteriores" do Financeiro, dos Relatórios e do painel da rede, como em "vs ontem até 14:45 · Horário
+    de Manaus" (A1, `anteriorComORelogio`);
+  - no recibo e no CSV do fechamento (A2);
+  - na data da sessão do pacote pela ficha e no checkout do plano, que agora montam a grade no relógio da unidade, como o servidor
+    (A3);
+  - no "Mudar de unidade", que diz a hora na unidade nova quando a hora da parede muda: "Fica às 16:00 em Mutamba Morrinhos", e
+    com o dia, se ele mudar (A6, `horaNaUnidadeNova`). Manaus e Porto Velho marcam a mesma hora, então ali nada muda.
+- **O que já aconteceu, nas Automações.** O campo alterado sai como a ficha o chama ("CPF", "gênero", "cidade"), e o dinheiro sai com
+  os centavos (A4 e A5, `lib/automacoes/resumo-do-fato.ts`). O "Alterou: …" do Unificar usa o mesmo mapa e deixou de dizer "sexo" e
+  o nome da coluna.
+- **Comissão na venda, no cadastro do produto.** O parágrafo virou uma linha ("Para todo produto, uma regra sobre o total: sem
+  comissão hoje."), com o link "Mudar" (A7, princípio 7).
+- **R74 (o Heitor, 01/12: "Sai do aguardando; reabre").**
+  - A conversa encerrada não aguarda resposta.
+  - A mensagem recebida numa conversa encerrada a reabre, e ela volta a aguardar.
+  - A mensagem importada não reabre.
+  - Reabrir à mão recalcula o aguardando pela IN-18. Isso é decisão do Claude, 01/12.
+  - Migrations `20270106300001` e `20270106300002`.
+- **Achados da rede de demonstração:**
+  - O recebimento do plano recusa a sessão em horário que já passou (a regra de 25/11, "não dá pra agendar no passado"). Antes,
+    ele passava por fora do `createAppointmentCore`.
+  - O "Salvar plano" só diz "Plano salvo." quando gravou; antes dizia isso também quando a action recusava (CLAUDE.md §14).
+  - Buscar um insumo que já está na lista diz "“Máscara calmante 500 g” já está na lista.", em vez de "Nenhum insumo com…"
+    (princípio 3).
+  - No app da cliente, a linha de quem atendeu, da unidade e do dia, no Histórico, quebra entre as partes, em vez de espremer o
+    nome em três linhas.
+  - A cota do Copilot não diz "0%" com uso real ("0,7%", "menos de 0,1%"), e a conta é feita em inteiros (8,7 mi de 30 mi saía
+    "28%").
+- **O ponto perdido no planejador de injetáveis (achado pela completa, só no build).** O ponto marcado logo depois de
+  "Novo planejamento" sumia: `normalizeFormSchema` dava um id aleatório a cada linha da ficha a cada desenho da página, o
+  formulário usa `key={row.id}`, e toda atualização da árvore remontava o campo, que relia o mapa vazio do servidor. O
+  id da linha agora sai do que está gravado e é igual a cada leitura (`tests/ficha-linhas-com-id-estavel.test.ts`).
+- **Conferidos sem mudança:**
+  - os enganos do relatório e as Decisões do Claude da rodada, que já eram o que o código faz;
+  - o 0% de conversão de novembro na Aurora: o relatório conta a oportunidade pela criação, e as ganhas eram de maio a agosto. O
+    dado da demonstração foi acertado.
+- **O dado da Clínica Aurora, na produção:**
+  - 93 atendimentos passados mudaram de horário no mesmo dia, para a mesma cliente não ficar em dois lugares, sem choque novo de
+    profissional ou sala;
+  - 4 oportunidades de novembro passaram a ganhas;
+  - 12 despesas de dezembro ficaram com a data de lançamento em 28/11.
+  - `rede-de-demonstracao.mjs` não cria mais o choque da cliente.
+- **Os scripts da rede de demonstração entram no repositório:**
+  - `rede-de-demonstracao.mjs`, `-extras.mts` e `-copilot.mts`, com `--local` para o banco local; a produção continua recusada
+    por padrão;
+  - a câmera das mídias do marketing (`e2e-capturas/midias-do-marketing.spec.ts`, `playwright.midias.config.ts`).
+- **O ícone novo** (o Heitor, 01/12: "Ajusta o favicon da pagina e do app pra usar os novos ícones que geramos, de
+  preferencia o rose com busto branco"):
+  - é o emblema branco sobre o degradê rosé do manual da marca;
+  - nos quatro apps web: `favicon.ico`, `icon.svg` e `apple-icon.png` em `app/`. O web usava o triângulo do Next, e
+    sistema e suporte não tinham ícone. O `icon.png` do site, que é o logo dos dados estruturados, foi trocado também;
+  - no app Android: os `assets` do Capacitor e as mipmaps; o fundo do ícone adaptativo passou a rosé, sem margem. O
+    aparelho só mostra o ícone novo com um build novo do app;
+  - o aviso do navegador pedia `/icon-192.png` e `/icon-72.png`, que não existiam, e saía sem ícone. Os dois agora estão
+    em `public/`;
+  - a trava é `tests/icones-da-marca.test.ts`.
+
+**Testes alterados:** nenhum.
+
+**Sugestões novas:**
+- nº 294, uma tela com o que a cliente recebe sem a rede ligar nada;
+- nº 295, a busca de insumo sem acento;
+- nº 296, a visão técnica do fato na língua da tela.
+
 ### 2026-12-01 — O site diz o prazo do teste grátis do sistema
 
 O Heitor (01/12): "não só o preço, mas o tempo de periodo de teste também". O site escrevia "14 dias" no código, em 9

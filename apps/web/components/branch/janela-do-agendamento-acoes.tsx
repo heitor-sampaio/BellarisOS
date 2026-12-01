@@ -11,6 +11,7 @@ import { O_ATENDE_NA_FICHA } from '@/lib/equipe/atende'
 import { NINGUEM_LIVRE_NO_HORARIO } from '@/lib/agenda/so-o-que-esta-livre'
 import { avisoDeQuemNaoRealiza } from '@/lib/procedimentos/aviso-de-quem-realiza'
 import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
+import { textoDoHorarioAoMudar, perguntaDaMudanca, destinoDaMudanca } from '@/lib/agenda/mudar-de-unidade'
 
 /**
  * Trocar quem atende pela janela do agendamento (A22 da 8ª simulação,
@@ -137,7 +138,7 @@ export function MudarDeUnidade({ appointmentId, unidadeAtual, onMudou }: {
     const r = await mudarUnidadeDoAgendamento(appointmentId, { branchId: nova.id, professionalId: quem.id, roomId: sala || null })
     setGravando(false)
     if (r?.error) { setErro(r.error); setConfirmando(false); return }
-    toast.success(`Agendamento mudado para ${nova.nome}, com ${quem.name}.`)
+    toast.success(`Agendamento mudado para ${destinoDaMudanca(nova.nome, nova.horaNova)}, com ${quem.name}.`)
     onMudou()
   }
 
@@ -189,14 +190,15 @@ export function MudarDeUnidade({ appointmentId, unidadeAtual, onMudou }: {
               Nenhuma sala de {nova.nome} está livre nesse horário: o agendamento vai sem sala.
             </p>
           )}
-          <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>O horário fica o mesmo; para mudar o horário, use o Remarcar.</p>
+          {/* A6 da 57ª: com outro relógio na unidade nova, a hora nele ("Fica às 16:00 em …"). */}
+          <p data-horario-na-unidade-nova style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>{textoDoHorarioAoMudar(nova.nome, nova.horaNova)}</p>
         </>
       )}
       {erro && <p role="alert" style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--danger)', fontWeight: 600 }}>{erro}</p>}
       {confirmando && nova && quem ? (
         <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', borderRadius: 'var(--radius-field-token)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)' }}>
           <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text)', fontWeight: 700 }}>
-            Mudar o agendamento{unidadeAtual ? ` de ${unidadeAtual}` : ''} para {nova.nome}, com {quem.name}? A cliente é avisada da unidade nova.
+            {perguntaDaMudanca({ de: unidadeAtual, nome: nova.nome, horaNova: nova.horaNova, quem: quem.name })}
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button type="button" className="btn-secondary" disabled={gravando} onClick={() => setConfirmando(false)}>Voltar</button>

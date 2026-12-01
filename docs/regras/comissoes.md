@@ -341,9 +341,12 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
     toda configuração da rede toda; quem só tem o Estoque não vê a seção, e o
     servidor recusa o campo: "Seu cargo
     não muda a comissão dos produtos."). Com "Uma regra sobre o total", o
-    cadastro não oferece campo: diz "A rede comissiona a venda de produto
-    por uma regra sobre o total (5% do vendido)…" com o caminho para
-    Configurações → Comissões (decisão do Claude na F14, pelos princípios). Em
+    cadastro não oferece campo: diz "Comissão na venda · Para todo produto,
+    uma regra sobre o total: 5% do vendido." (ou "sem comissão hoje") e o
+    link "Mudar" para Configurações → Comissões e taxas (A7 da 57ª: era um
+    parágrafo que explicava a tela; princípio 7, "intuitivo não é
+    explicativo", o Heitor, 26/11; `ComissaoNaVendaDaRede`, prova
+    `tests/comissao-do-produto-sem-paragrafo.test.ts`). Em
     Configurações → Comissões ficam a escolha e a regra geral, e o RESUMO só
     de leitura de cada produto ("10% do vendido", "R$ 3,00 por unidade",
     "regra geral") com o caminho do Estoque — um lugar só para editar

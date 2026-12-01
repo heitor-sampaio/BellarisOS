@@ -730,6 +730,7 @@ export default async function AdminDashboardPage({
         currentPeriod={selectorPeriod}
         // A7 da 54ª: o lado do "vs" diz o período com que se compara.
         comparadoCom={rotuloDoAnterior(periodInfo, fuso, now)}
+        fusoDoRecorte={fuso}
         customFrom={rawFrom}
         customTo={rawTo}
         granularity={granularity}

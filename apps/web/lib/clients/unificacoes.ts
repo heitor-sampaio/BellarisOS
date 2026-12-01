@@ -1,18 +1,18 @@
 import 'server-only'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
+import { camposAlteradosNaTela } from '@/lib/automacoes/resumo-do-fato'
 
 type Admin = ReturnType<typeof createAdminClient>
 
-const ROTULO_DO_CAMPO: Record<string, string> = {
-  phone: 'telefone', email: 'e-mail', birth_date: 'nascimento', document: 'CPF',
-  documento_tipo: 'documento', documento_numero: 'documento', gender: 'sexo', notes: 'observações', tags: 'tags', name: 'nome',
-}
-
-/** "Alterou: telefone, e-mail" — os campos do evento, sem repetir. Nada alterado: a ficha já tinha tudo. */
+/**
+ * "Alterou: telefone, e-mail" — os campos do evento pelo nome que a ficha usa
+ * (princípio 3; o mapa é um só, `ROTULO_DO_CAMPO_DA_FICHA`), sem repetir.
+ * Nada alterado: a ficha já tinha tudo.
+ */
 export function textoDaUnificacao(alterou: string[] | null | undefined): string {
-  const campos = [...new Set((alterou ?? []).map(c => ROTULO_DO_CAMPO[c] ?? c))]
-  return campos.length ? `Alterou: ${campos.join(', ')}` : 'Nada mudou: a ficha já tinha o que foi digitado'
+  const campos = camposAlteradosNaTela(alterou ?? [])
+  return campos ? `Alterou: ${campos}` : 'Nada mudou: a ficha já tinha o que foi digitado'
 }
 
 export interface UnificacaoDaFicha { id: string; date: string; subtitle: string; autor: string | null }

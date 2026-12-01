@@ -143,7 +143,25 @@ export function tokensDaCotaDigitada(texto: string): number | null {
  * esgotou — com 99,6% o Copilot ainda responde. Sem cota, null.
  */
 export function percentualDaCota(tokens: number, cota: number | null): number | null {
-  return cota === null ? null : Math.min(100, Math.floor((tokens / cota) * 100))
+  // Em inteiros: (8,7 mi / 30 mi) × 100 dá 28,999… em ponto flutuante, e o floor tirava um ponto.
+  return cota === null ? null : Math.min(100, Math.floor((tokens * 100) / cota))
+}
+
+/**
+ * O percentual da cota como a tela o escreve (princípio 3: uso real nunca
+ * aparece como "0%"). Para baixo, como `percentualDaCota` ("100%" só
+ * esgotada); abaixo de 10%, com uma casa ("0,7%"); com uso que nem chega a
+ * 0,1%, "menos de 0,1%". Sem cota, null.
+ */
+export function textoDoPercentualDaCota(tokens: number, cota: number | null): string | null {
+  if (cota === null) return null
+  if (tokens <= 0) return '0%'
+  // Em inteiros, como `percentualDaCota`: o ponto flutuante não tira um ponto.
+  const inteiro = Math.min(100, Math.floor((tokens * 100) / cota))
+  if (inteiro >= 10) return `${inteiro}%`
+  const umaCasa = Math.floor((tokens * 1000) / cota) / 10
+  if (umaCasa === 0) return 'menos de 0,1%'
+  return `${umaCasa.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
 }
 
 const CHAVES = new Set<string>(FUNCIONALIDADES.map(f => f.chave))

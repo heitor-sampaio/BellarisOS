@@ -5,7 +5,7 @@ import { PlanoDaRede } from '@/components/admin/plano-da-rede'
 import { nomeDoPlanoNaTela } from '@/lib/redes/texto-do-plano'
 import { diasDoTeste, textoDoFimDoTeste } from '@/lib/redes/dias-do-teste'
 import { AdicionaisDaRede } from '@/components/admin/adicionais-da-rede'
-import { ADICIONAIS } from '@estetica-os/nucleo/lib/planos/recursos'
+import { ADICIONAIS, textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos'
 import { recursosEfetivos } from '@estetica-os/nucleo/lib/planos/adicionais'
 import { brutoDosItens, descreverCondicao, totalComCondicoes, valorComCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
 
@@ -117,7 +117,7 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
           <p style={{ margin: 0, fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
             {copilot.percentual === null
               ? 'Sem limite de uso no seu plano.'
-              : <><strong>{copilot.percentual}% da cota usada</strong>{copilot.percentual >= 100 ? ' — o Copilot volta no começo do próximo mês.' : '.'}</>}
+              : <><strong>{textoDoPercentualDaCota(copilot.tokens, copilot.cota)} da cota usada</strong>{copilot.percentual >= 100 ? ' — o Copilot volta no começo do próximo mês.' : '.'}</>}
           </p>
           {copilot.percentual !== null && (
             <div aria-hidden style={{ height: 6, borderRadius: 'var(--radius-full)', background: 'var(--bg-app)', overflow: 'hidden' }}>

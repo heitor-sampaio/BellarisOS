@@ -6,6 +6,7 @@ import type { PontoDaSerie } from '@/lib/financeiro/barras'
 import { useFuso } from '@/components/shared/fuso'
 import { DetalhesDoPeriodo } from '@/components/shared/detalhes-do-periodo'
 import type { ComposicaoFinanceira } from '@/lib/metrics'
+import { anteriorComORelogio } from '@/lib/metrics/period'
 import { useRouter } from 'next/navigation'
 import {
   TrendingUp, TrendingDown, Wallet,
@@ -106,6 +107,8 @@ interface Props {
   periodLabel:      string
   /** A7 da 54ª: com o que a variação compara, curto ("ontem até 02:30"), de `rotuloDoAnterior`. */
   comparadoCom?:    string | null
+  /** A1 da 57ª (FU-04): o relógio em que o rótulo do anterior foi escrito. */
+  fusoDoRecorte?:   string
   periodStart:      string
   customFrom?:      string
   customTo?:        string
@@ -358,7 +361,7 @@ function CommissionsCard({ entries }: { entries: CommissionEntry[] }) {
 export function FinancialHub({
   totais, totaisAnteriores, ticketMedio, clientesQuePagaram = 0, estoqueNoResultado, estoqueNoResultadoAnterior, aReceberEmAberto, aReceberSemCliente, concluidosSemPagamento, pdvDosConcluidos = null, aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, composicao,
   branchId, branchName, slug,
-  period, periodLabel, comparadoCom = null, periodStart,
+  period, periodLabel, comparadoCom = null, fusoDoRecorte, periodStart,
   customFrom, customTo,
   transactions, soAsVencidas = false, aPagarEmAberto = 0, vencidas, nomeDoCsv, serie, emAberto, emAbertoAnterior,
   commissions,
@@ -374,6 +377,7 @@ export function FinancialHub({
 }: Props) {
   const router              = useRouter()
   const [, startTransition] = useTransition()
+  const fusoDaTela          = useFuso()
 
   // O período muda e a aba fica (FI1).
   function navigatePeriod(p: string, from?: string, to?: string) {
@@ -503,7 +507,7 @@ export function FinancialHub({
   const tituloDeSecao: React.CSSProperties = { fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.01em' }
 
   return (
-    <ComparadoCom.Provider value={comparadoCom}>
+    <ComparadoCom.Provider value={anteriorComORelogio(comparadoCom, fusoDoRecorte ?? fusoDaTela)}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
       {/* Header: título (esquerda) + período e o "Novo lançamento" (direita) — FI7: só ele no topo. */}

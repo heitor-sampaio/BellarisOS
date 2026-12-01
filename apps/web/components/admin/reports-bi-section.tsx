@@ -398,6 +398,7 @@ export async function ReportsBiSection({
         period={period}
         periodLabel={periodLabel}
         comparadoCom={rotuloDoAnterior(periodInfo, fuso, now)}
+        fusoDoRecorte={fuso}
         customFrom={rawFrom}
         customTo={rawTo}
         granularity={granularity}

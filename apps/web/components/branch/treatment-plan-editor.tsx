@@ -117,8 +117,9 @@ interface Props {
   /**
    * Modo planejamento do cliente: o plano já existe e não depende de
    * atendimento, então salvar é por planId — quem hospeda decide como.
+   * Devolve se gravou: o "Plano salvo." só vem com o que gravou (item 8 da Aurora, 01/12).
    */
-  onSalvarPorPlano?:    (sessions: PlanSessionInput[], notes: string) => Promise<void>
+  onSalvarPorPlano?:    (sessions: PlanSessionInput[], notes: string) => Promise<boolean>
   /**
    * Escreve a anotação clínica (as "Observações de quem atende")? É do
    * Prontuário em Gerenciar (PT2, 2026-11-14): quem monta o plano sem ele vê a
@@ -896,8 +897,9 @@ export const TreatmentPlanEditor = forwardRef<TreatmentPlanEditorRef, Props>(fun
             <button type="button" disabled={isPending}
               onClick={() => startTransition(async () => {
                 setMsg(null)
-                await onSalvarPorPlano(toActionSessions(), notes)
-                setMsg('Plano salvo.')
+                // Item 8 da Aurora: a recusa (o erro aparece no topo) não é "Plano salvo.".
+                const salvou = await onSalvarPorPlano(toActionSessions(), notes)
+                if (salvou) setMsg('Plano salvo.')
               })}
               className="btn-primary" style={{ justifyContent: 'center' }}>
               <Save size={13} /> {isPending ? 'Salvando…' : 'Salvar plano'}

@@ -40,6 +40,19 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   cliente são "Cliente cadastrada", "Cadastro da cliente alterado",
   "Cliente arquivada" (o verbo da ficha) e "Cliente reativada" (decisão do
   Claude, 30/11). Prova: `tests/automacoes-o-que-ja-aconteceu-em-portugues.test.ts`.
+  O campo alterado sai pelo nome da ficha da cliente ("alterou: CPF", nunca
+  "document"; `ROTULO_DO_CAMPO_DA_FICHA`) e o dinheiro pelo `formatBRL`, com os
+  centavos (A4 e A5 da 57ª; XF-03; `lib/automacoes/resumo-do-fato.ts`). Prova:
+  `tests/automacoes-o-que-ja-aconteceu-campos-e-dinheiro.test.ts`.
+- **A ficha de saúde respondida pela CLIENTE vira `anamnese.respondida`** (D1
+  da 57ª; AU-02, GT-04, FI-11): pelo app ou pelo link, dentro de
+  `gravarAnamneseGeral`, por `emitirEventoClinico` com o ator `cliente`, o
+  agendamento e a unidade do pré-atendimento e o nome da ficha (nada das
+  respostas). Uma vez por resposta: a chave é
+  `anamnese.respondida:<pré-atendimento>`. A equipe gravando a ficha de saúde
+  não emite por esse caminho (o fato da equipe segue sendo o da ficha do
+  atendimento). Prova: `tests/ficha-de-saude-da-cliente-vira-fato.test.ts`,
+  `e2e/ficha-de-saude-da-cliente-vira-fato.spec.ts`.
 - **A corrente e as execuções não se leem sem as Automações** (varredura de
   18/11, do Claude, pelo F63 e pelo "Realtime … assina um SINAL" do
   CLAUDE.md §4): pela sessão, `domain_events`, `automation_runs`,

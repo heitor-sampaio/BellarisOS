@@ -67,6 +67,9 @@ function MiniStars({ label, value }: { label: string; value: number }) {
 
 type Tab = 'procedimentos' | 'pagamentos' | 'documentos'
 
+/** Uma parte da linha do procedimento (quem atendeu, unidade, dia): não encolhe ao lado das outras; só quebra se for maior que a linha. */
+const PARTE_INTEIRA = { flexShrink: 0, maxWidth: '100%' } as const
+
 const DOC_CATEGORY: Record<string, string> = {
   anamnese:  'Ficha de saúde',
   contrato:  'Contrato',
@@ -157,10 +160,13 @@ export function HistoricoTabs({ slug, procedimentos, deAntes, pagamentos, docume
                 <p style={{ fontWeight: 700, color: 'var(--text)', fontSize: 'var(--text-base-sz)', marginBottom: 3 }}>
                   {p.procedure_name}
                 </p>
-                <div style={{ display: 'flex', gap: 12, fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-                  {p.professional_name && <span>{p.professional_name}</span>}
-                  {p.unidade && <span data-unidade-do-atendimento>{p.unidade}</span>}
-                  <span>
+                {/* Achado 6 da Aurora (01/12): a 390 px as partes se espremiam lado a lado
+                    ("Dra. / Ana / Lima"). A linha quebra ENTRE elas, e cada parte fica inteira
+                    (só a que não cabe numa linha sozinha quebra dentro dela). */}
+                <div data-linha-do-procedimento style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
+                  {p.professional_name && <span data-quem-atendeu style={PARTE_INTEIRA}>{p.professional_name}</span>}
+                  {p.unidade && <span data-unidade-do-atendimento style={PARTE_INTEIRA}>{p.unidade}</span>}
+                  <span data-dia-do-atendimento style={PARTE_INTEIRA}>
                     {new Date(p.scheduled_at).toLocaleDateString('pt-BR', { timeZone: fuso,
                       day: '2-digit', month: 'short', year: 'numeric',
                     })}

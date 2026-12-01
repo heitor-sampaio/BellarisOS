@@ -30,6 +30,11 @@ export async function emitirEventoClinico(
     branchId?:      string | null
     /** Idempotência; sem ela o mesmo fato pode virar dois eventos. */
     chave?:         string
+    /**
+     * Quem agiu foi a CLIENTE (a ficha de saúde respondida pelo app ou pelo
+     * link, D1 da 57ª): o ator é ela, com o nome da ficha dela nesta rede.
+     */
+    porCliente?:    boolean
   },
 ): Promise<void> {
   try {
@@ -55,7 +60,9 @@ export async function emitirEventoClinico(
       branchId:   dados.branchId ?? null,
       entidadeId,
       dados:      payload,
-      ator:       ctx.internalUserId ? atorDoContexto(ctx) : ATOR_SISTEMA,
+      ator:       dados.porCliente && dados.clientId
+        ? { tipo: 'cliente', id: dados.clientId, nome: nomeCliente }
+        : ctx.internalUserId ? atorDoContexto(ctx) : ATOR_SISTEMA,
       chave:      dados.chave,
     })
   } catch (e) {

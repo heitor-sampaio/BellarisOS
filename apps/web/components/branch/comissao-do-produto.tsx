@@ -7,6 +7,11 @@ import { recusaDoValorDaComissao, type ComissaoNoCadastroDoProduto, type TipoDeR
 import { parseDecimal, parseDinheiro, NUMERO_INVALIDO, DINHEIRO_INVALIDO } from '@estetica-os/utils'
 import { Dica } from '@/components/shared/dica'
 
+const caixa = {
+  display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 10, borderTop: '1px solid var(--hairline)',
+} as const
+const rotulo = { fontSize: 'var(--text-xs-sz)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' } as const
+
 const pct = (n: number) => `${String(n).replace('.', ',')}%`
 const textoDoValor = (tipo: TipoDeRegra | null, valor: number | null) => valor == null ? ''
   : tipo === 'FIXED_AMOUNT' ? valor.toFixed(2).replace('.', ',') : String(valor).replace('.', ',')
@@ -21,7 +26,7 @@ const textoDoValor = (tipo: TipoDeRegra | null, valor: number | null) => valor =
  *   servidor diz (`comissaoNoCadastroDoProduto` nulo) e recusa o campo de quem
  *   não pode.
  * - Com "uma regra sobre o total", não há o que registrar no produto: a seção
- *   diz isso e o caminho para mudar, sem campo (decisão desta frente).
+ *   diz o valor que vale e o "Mudar", sem campo (`ComissaoNaVendaDaRede`, A7 da 57ª).
  * - "Por produto": % do vendido ou R$ por unidade; vazio = a regra geral. O
  *   campo `comissao` vai no formulário do produto (JSON), e `updateProduct` /
  *   `createProduct` o gravam junto.
@@ -43,25 +48,8 @@ export function ComissaoDoProduto({ productId }: { productId: string | null }) {
 
   if (!info) return null
 
-  const caixa = {
-    display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 10, borderTop: '1px solid var(--hairline)',
-  } as const
-  const rotulo = { fontSize: 'var(--text-xs-sz)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' } as const
-  const dica = { fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' } as const
 
-  if (info.modo === 'TOTAL') {
-    return (
-      <div data-comissao-do-produto style={caixa}>
-        <span style={rotulo}>Comissão na venda</span>
-        <span style={dica}>
-          A rede comissiona a venda de produto por uma regra sobre o total
-          {info.geralPct != null ? ` (${pct(info.geralPct)} do vendido)` : ' (hoje, sem comissão)'}, a mesma para todo produto.
-          {' '}Para cada produto ter a sua, escolha “Por produto” em{' '}
-          <Link href="/admin/settings?tab=comissoes" style={{ color: 'var(--brand)', fontWeight: 700 }}>Configurações → Comissões e taxas</Link>.
-        </span>
-      </div>
-    )
-  }
+  if (info.modo === 'TOTAL') return <ComissaoNaVendaDaRede geralPct={info.geralPct} />
 
   const texto = valor.trim()
   const lido = !texto ? null : tipo === 'FIXED_AMOUNT' ? parseDinheiro(texto) : parseDecimal(texto, 2)
@@ -103,6 +91,26 @@ export function ComissaoDoProduto({ productId }: { productId: string | null }) {
       {recusa && (
         <span role="alert" data-recusa-da-comissao style={{ fontSize: 'var(--text-2xs)', color: 'var(--danger)', fontWeight: 600 }}>{recusa}</span>
       )}
+    </div>
+  )
+}
+
+/**
+ * "Uma regra sobre o total" (Configurações → Comissões e taxas): a mesma para
+ * todo produto, sem campo no cadastro. A7 da 57ª (princípio 7, o Heitor, 26/11:
+ * "intuitivo não é explicativo"): o rótulo, o valor que vale e o "Mudar"; era um
+ * parágrafo que explicava a tela. Só aparece a quem muda a comissão
+ * (`comissaoNoCadastroDoProduto`), então o "Mudar" vale para quem o vê.
+ */
+export function ComissaoNaVendaDaRede({ geralPct }: { geralPct: number | null }) {
+  return (
+    <div data-comissao-do-produto style={caixa}>
+      <span style={rotulo}>Comissão na venda</span>
+      <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
+        Para todo produto, uma regra sobre o total: {geralPct != null ? `${pct(geralPct)} do vendido` : 'sem comissão hoje'}.
+        {' '}<Link href="/admin/settings?tab=comissoes" aria-label="Mudar em Configurações → Comissões e taxas"
+          style={{ color: 'var(--brand)', fontWeight: 700 }}>Mudar</Link>
+      </span>
     </div>
   )
 }

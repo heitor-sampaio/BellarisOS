@@ -328,6 +328,7 @@ export default async function AdminFinanceiroPage({
         periodLabel={label}
         // A7 da 54ª: o rótulo do período com que os cartões comparam.
         comparadoCom={rotuloDoAnterior(periodo, fuso, agora)}
+        fusoDoRecorte={fuso}
         customFrom={sp.from}
         customTo={sp.to}
         totalRevenue={totalRevenue}

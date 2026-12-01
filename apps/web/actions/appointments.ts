@@ -48,6 +48,7 @@ import { periodRef, dayKeyTZ, partsInTZ, startOfDayTZ, endOfDayTZ, horaNoFuso, i
 import { textoDoMesmoProcedimentoNoDia } from '@/lib/appointments/mesmo-no-dia'
 import { fusoValido } from '@/lib/unidades/fuso'
 import { fusoDaUnidade, fusoDaRede, lerFusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { horaNaUnidadeNova } from '@/lib/unidades/hora-da-unidade'
 import { linhasDoAtendimento } from '@/lib/comissoes/leitura'
 import { semAcesso } from '@/lib/sem-acesso'
 import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
@@ -611,6 +612,11 @@ export interface UnidadeParaMudar {
   /** Quantas pessoas atendem lá e quantas salas servem: a lista vazia diz por quê. */
   quemAtende: number
   salasQueServem: number
+  /**
+   * A hora do agendamento no relógio desta unidade ("16:00"), quando é outro
+   * relógio que o da unidade de agora (A6 da 57ª); com o mesmo, nulo.
+   */
+  horaNova: string | null
 }
 
 /**
@@ -638,6 +644,7 @@ export async function opcoesParaMudarDeUnidade(appointmentId: string): Promise<U
   const duracaoMin = a.duration_min ?? 60
   const unidades = ((await getCachedNetworkBranches(ctx.tenantId!)) as { id: string; name: string }[])
     .filter(u => u.id !== a.branch_id && alcancaUnidade(ctx, u.id))
+  const fusoAtual = await fusoDaUnidade(ctx.tenantId, a.branch_id)
   return Promise.all(unidades.map(async u => {
     // As salas: as que servem ao procedimento lá (`mudarUnidadeCore` recusa a
     // que não serve), pela régua do agendar (`salasParaOHorario`).
@@ -655,6 +662,7 @@ export async function opcoesParaMudarDeUnidade(appointmentId: string): Promise<U
       salas: salas.salas.filter(s => s.livre).map(s => ({ id: s.id, name: s.name })),
       quemAtende: equipe.length,
       salasQueServem: salas.salas.length,
+      horaNova: horaNaUnidadeNova(a.scheduled_at, fusoAtual, await fusoDaUnidade(ctx.tenantId, u.id)),
     }
   }))
 }
@@ -1554,14 +1562,18 @@ export async function unidadesAoAlcance(ids: string[]): Promise<string[]> {
 
 export async function getSchedulingBranchProfessionals(
   branchId: string,
-): Promise<{ professionals: { id: string; name: string }[] }> {
+): Promise<{
+  professionals: { id: string; name: string }[]
+  /** O relógio da unidade (A3 da 57ª; FU-02 e FU-04): a hora escolhida é a dela, e a tela diz qual é. */
+  fuso?: string
+}> {
   const ctx   = await getTenantContext()
   assertPermission(ctx, 'agenda', 'VIEW')
   const admin = createAdminClient()
 
   const branch = await ler(admin
     .from('branches')
-    .select('id')
+    .select('id, fuso')
     .eq('id', branchId)
     .eq('tenant_id', ctx.tenantId!)
     .maybeSingle(), 'buscar a unidade')
@@ -1569,7 +1581,7 @@ export async function getSchedulingBranchProfessionals(
 
   const data = await getCachedBranchProfessionals(branchId, ctx.tenantId!)
 
-  return { professionals: data as { id: string; name: string }[] }
+  return { professionals: data as { id: string; name: string }[], fuso: fusoValido((branch as { fuso?: string | null }).fuso) }
 }
 
 // --- Sessões de pacote --------------------------------------------

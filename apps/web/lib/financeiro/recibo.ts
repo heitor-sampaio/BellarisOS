@@ -7,6 +7,7 @@ import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { descontosDosLancamentos } from '@/lib/financeiro/desconto-do-lancamento'
 import { parcelasEmTexto } from '@/lib/checkout/resumo-do-pagamento'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 
 /**
  * O RECIBO de um pagamento (ven-06 da revisão, 2026-11-02; o Heitor: "Um
@@ -25,9 +26,19 @@ export interface LancamentoDoRecibo {
 }
 
 // No relógio da unidade que recebeu (F62b); sem ela, Brasília.
-const dataHora = (iso: string, fuso = 'America/Sao_Paulo') => new Date(iso).toLocaleString('pt-BR', {
+const dataHora = (iso: string, fuso: string = FUSO_PADRAO) => new Date(iso).toLocaleString('pt-BR', {
   timeZone: fuso, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })
+
+/**
+ * A data e a hora do recibo no relógio da unidade e, fora de Brasília, qual é
+ * (A2 da 57ª; FU-04): "01/12/2026, 14:33 (horário de Manaus)". Em Brasília, só
+ * a hora, como o "gerado em" do pacote da LGPD.
+ */
+export function dataHoraDoRecibo(iso: string, fuso: string = FUSO_PADRAO): string {
+  const relogio = fusoValido(fuso) !== FUSO_PADRAO ? ` (${nomeDoFuso(fuso)})` : ''
+  return `${dataHora(iso, fuso)}${relogio}`
+}
 
 /** O lançamento que pode ter recibo (pago, receita, vivo), ou nulo. */
 export async function lancamentoDoRecibo(id: string): Promise<LancamentoDoRecibo | null> {
@@ -71,7 +82,7 @@ export async function reciboDoLancamento(l: LancamentoDoRecibo): Promise<{ doc: 
   const procedimento = (atendimento?.procedures as unknown as { name?: string } | null)?.name ?? 'Atendimento'
   const profissional = (atendimento?.users as unknown as { name?: string } | null)?.name ?? null
   const referente = atendimento
-    ? `${procedimento} — atendimento de ${dataHora(String(atendimento.scheduled_at), fuso).replace(', ', ' às ')}${profissional ? `, com ${profissional}` : ''}`
+    ? `${procedimento} — atendimento de ${dataHoraDoRecibo(String(atendimento.scheduled_at), fuso).replace(', ', ' às ')}${profissional ? `, com ${profissional}` : ''}`
     : String(tx.description ?? '—')
   const vezes = (tx.cartao_vezes as number | null) ?? null
   const parcelasDoCartao = tx.payment_method === 'CREDIT_CARD' && vezes && vezes > 1 ? parcelasEmTexto(Number(tx.amount), vezes) : null
@@ -90,7 +101,7 @@ export async function reciboDoLancamento(l: LancamentoDoRecibo): Promise<{ doc: 
     ['Forma de pagamento', tx.payment_method ? rotuloDaForma(String(tx.payment_method), (tx.cartao_vezes as number | null) ?? null, { bandeira: (tx.cartao_bandeira as string | null) ?? null }) : 'Sem forma (pontos)'],
     // As vezes na maquininha: o que a cliente vê na fatura do cartão (A43).
     ...(parcelasDoCartao ? [['Parcelas no cartão', parcelasDoCartao] as [string, string]] : []),
-    ['Pago em', tx.paid_at ? dataHora(String(tx.paid_at), fuso) : '—'],
+    ['Pago em', tx.paid_at ? dataHoraDoRecibo(String(tx.paid_at), fuso) : '—'],
     ...(descontos[String(tx.id)] ? [['Desconto', descontos[String(tx.id)]!.replace(/^Desconto ?·? ?/, '')] as [string, string]] : []),
   ]
   const emitente: [string, string][] = [
@@ -107,7 +118,7 @@ export async function reciboDoLancamento(l: LancamentoDoRecibo): Promise<{ doc: 
       subtitle: `${String(rede.name)} — ${String(unidade.name)}`,
       // "Emitente", não "Quem recebeu" (princípio 7): no Fechamento do dia, "quem recebeu" é a pessoa.
       sections: [{ fields: pagamento }, { title: 'Emitente', fields: emitente }],
-      footer: `Emitido pelo BellarisOS em ${dataHora(new Date().toISOString(), fuso)}. Este recibo não substitui a nota fiscal.`,
+      footer: `Emitido pelo BellarisOS em ${dataHoraDoRecibo(new Date().toISOString(), fuso)}. Este recibo não substitui a nota fiscal.`,
     },
   }
 }

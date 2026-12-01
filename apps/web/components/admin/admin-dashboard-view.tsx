@@ -3,6 +3,7 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { variacaoPercentual, mediaPorAtendimento } from '@/lib/metrics/resultado'
 import { rotulosDoPeriodo } from '@/lib/rotulos-do-periodo'
+import { anteriorComORelogio } from '@/lib/metrics/period'
 import Link from 'next/link'
 import { SeloUnidadeDesativada } from '@/components/shared/selo-unidade-desativada'
 import { Dica } from '@/components/shared/dica'
@@ -184,6 +185,8 @@ export interface AdminDashboardProps {
   currentPeriod:  Period
   /** O período com que a variação compara, curto (A7 da 54ª: "ontem até 02:30"); `rotuloDoAnterior`. */
   comparadoCom?:  string | null
+  /** A1 da 57ª (FU-04): o relógio em que o rótulo do anterior foi escrito. */
+  fusoDoRecorte?: string
   customFrom?:    string
   customTo?:      string
   granularity:    'hour' | 'day'
@@ -475,14 +478,15 @@ export function AdminDashboardView({
   bestRatedPros, worstRatedPros, bestRatedProcedures, worstRatedProcedures,
   topClients, topClientsByRecurrence, clientAgeGroups, topClientsByLocation,
   hotmapRawBranches, hotmapRawCepCounts, hotmapRawCepLtv,
-  currentPeriod, comparadoCom, customFrom, customTo, granularity,
+  currentPeriod, comparadoCom, fusoDoRecorte, customFrom, customTo, granularity,
 }: AdminDashboardProps) {
   // "do mês" só no mês: com o filtro "Hoje" os cartões diziam "do mês" (D36).
   const rotulo = rotulosDoPeriodo(currentPeriod)
   // A7 da 54ª: o "vs" diz o pedaço com que compara ("ontem até 02:30"), não só "ontem".
-  const anterior = rotulo.anterior === null ? null : (comparadoCom ?? rotulo.anterior)
   // O dia do lote vencido (F62b): o relógio da tela.
   const fusoDaTela = useFuso()
+  // A1 da 57ª (FU-04): fora de Brasília, "ontem até 14:45 · Horário de Manaus".
+  const anterior = rotulo.anterior === null ? null : (anteriorComORelogio(comparadoCom ?? null, fusoDoRecorte ?? fusoDaTela) ?? rotulo.anterior)
 
   const deltaRevenue      = pctDelta(totalRevenue,      prevRevenue)
   const deltaAppointments = pctDelta(totalAppointments, prevAppointments)

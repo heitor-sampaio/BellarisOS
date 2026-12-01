@@ -1,3 +1,4 @@
+import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 import { rotuloDaForma, rotuloDaFormaDoFechamento, nomeDaBandeira } from '@/lib/financeiro/formas'
 import type { LinhaDaConferencia } from '@/lib/financeiro/conferencia-do-fechamento'
 import { formasSemTaxaEmTexto, type VendaSemTaxa } from '@/lib/financeiro/vendas-sem-taxa'
@@ -98,7 +99,9 @@ const hora = (iso: string, fuso = 'America/Sao_Paulo') => new Intl.DateTimeForma
 
 /** A47 da 12ª: "Ainda não fechado" ou "Fechado por Cláudia em 11/11/2026 às 01:51" — a tela e o CSV dizem o mesmo. */
 export function situacaoDoFechamento(f: { quem: string | null; quando: string } | null | undefined, fuso?: string): string {
-  return f ? `Fechado por ${f.quem ?? '—'} em ${dia(f.quando, fuso)} às ${hora(f.quando, fuso)}` : 'Ainda não fechado'
+  // A2 da 57ª (FU-04): fora de Brasília, o relógio — "às 14:36 (horário de Manaus)".
+  const relogio = fuso && fusoValido(fuso) !== FUSO_PADRAO ? ` (${nomeDoFuso(fuso)})` : ''
+  return f ? `Fechado por ${f.quem ?? '—'} em ${dia(f.quando, fuso)} às ${hora(f.quando, fuso)}${relogio}` : 'Ainda não fechado'
 }
 
 const diferencaEmTexto = (v: number) => Math.round(v * 100) === 0 ? 'Bateu' : `${v < 0 ? 'Faltou' : 'Sobrou'} ${reais(Math.abs(v))}`

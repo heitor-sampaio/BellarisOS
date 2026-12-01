@@ -951,7 +951,11 @@
     AG-06 era só a do navegador. O minuto de agora vale (a cliente que chegou
     sem horário; decisão do Claude, 25/11). A regra mora em
     `recusaDoHorarioPassado` (`lib/appointments/horario-passado.ts`). Prova:
-    `tests/agenda-remarcar-no-passado.test.ts`.
+    `tests/agenda-remarcar-no-passado.test.ts`. O recebimento do plano
+    (`checkoutTreatmentPlan`, que agenda pelo `plano_checkout` e não pelo
+    núcleo) também confere, antes do dinheiro (item 2 da montagem da Aurora,
+    01/12). Prova: `tests/plano-checkout-horario-passado.test.ts`,
+    `e2e/plano-achados-da-aurora.spec.ts`.
   - **O atraso do início se diz** (A25: começar 57 min depois não dizia nada,
     e antes da hora a tela pergunta): sem perguntar (atrasar não é engano de
     agendamento), a tela do atendimento diz "Atrasado: 57 min depois do horário
@@ -2392,6 +2396,10 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     gravado; a Admin da rede pelo cargo de sistema). Prova:
     `tests/ficha-aviso-alergia-so-com-o-prontuario.test.ts`,
     `e2e/ficha-pre-atendimento.spec.ts`.
+    **E a resposta dela vira o fato "Ficha de saúde respondida"**
+    (`anamnese.respondida`, D1 da 57ª; AU-02, GT-04): uma vez por
+    pré-atendimento respondido (a chave), sem as respostas. Regra em
+    `automacoes.md`.
   - **A cliente responde no app** (`/[slug]/cliente/pre-atendimento`, o
     cartão da tela inicial e um aviso no celular ao ser agendada — genérico,
     sem nada de saúde, só quando ESTE agendamento abriu o pendente) **ou pelo
@@ -4522,7 +4530,12 @@ O resto do fluxo:
   insumo cadastrado, "Nenhum produto cadastrado como insumo nesta rede…",
   com o link do Estoque (Novo produto, uso "Insumo"); sem resultado para o
   texto, "Nenhum insumo com “x”" (`[data-busca-de-insumo-vazia]`). Prova:
-  `e2e/atendimento-atritos-da-7.spec.ts` ("A38").
+  `e2e/atendimento-atritos-da-7.spec.ts` ("A38"). A lista tem uma linha por
+  produto, e a busca não oferece o que já está nela; o que casa com o texto e
+  já está na lista diz "“Máscara calmante 500 g” já está na lista." em vez do
+  "Nenhum insumo com…" (item 5 da montagem da Aurora, 01/12; princípio 3;
+  `buscaDeInsumo`, `lib/estoque/busca-de-insumo.ts`). Prova:
+  `tests/insumo-ja-na-lista-na-busca.test.ts`, `e2e/atendimento-insumo-ja-na-lista.spec.ts`.
 - **A ficha de saúde do atendimento se salva sem concluir** (A3 da 36ª;
   AT-03, o clínico é do Prontuário em Gerenciar "sem precisar atender", UM4;
   decisão do Claude, 27/11): no formulário da avaliação ela só se gravava com

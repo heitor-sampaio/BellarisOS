@@ -68,6 +68,7 @@ import { ehODiaDoAgendamento } from '@/lib/agenda/chegada'
 import { mostraAFalta, perguntaDaFalta } from '@/lib/agenda/falta'
 import { buscaDoReagendar } from '@/components/shared/novo-agendamento-da-url'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
+import { buscaDeInsumo } from '@/lib/estoque/busca-de-insumo'
 
 
 // -- Types ----------------------------------------------------------------------
@@ -789,10 +790,7 @@ function InsumoCard({ items, available, lotes, concluidoEm, checkedIds, onToggle
   const [search,  setSearch]  = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const alreadyIn = useMemo(() => new Set(items.map(i => i.productId)), [items])
-  const filtered  = useMemo(() => {
-    const q = search.toLowerCase()
-    return available.filter(p => !alreadyIn.has(p.id) && p.name.toLowerCase().includes(q))
-  }, [available, search, alreadyIn])
+  const { achados: filtered, jaNaLista } = useMemo(() => buscaDeInsumo(available, alreadyIn, search), [available, search, alreadyIn])
 
   return (
     <div className={embedded ? '' : 'card'} style={embedded ? { position: 'relative' } : { padding: 0, overflow: 'hidden' }}>
@@ -824,6 +822,9 @@ function InsumoCard({ items, available, lotes, concluidoEm, checkedIds, onToggle
                 ? <>Nenhum produto cadastrado como insumo nesta rede. Os insumos se cadastram em{' '}
                     <Link href={rotaNoPortal(pathname, slug, '/estoque')} style={{ color: 'var(--brand)', fontWeight: 700 }}>Estoque</Link>
                     {' '}(Novo produto, uso “Insumo”).</>
+                : jaNaLista.length > 0
+                  // Item 5 da Aurora (princípio 3): o que casa e já está na lista não é "nenhum insumo".
+                  ? (jaNaLista.length === 1 ? `“${jaNaLista[0]}” já está na lista.` : `${jaNaLista.map(n => `“${n}”`).join(', ')} já estão na lista.`)
                 : search.trim()
                   ? <>Nenhum insumo com “{search.trim()}”. O que falta se cadastra em{' '}
                       <Link href={rotaNoPortal(pathname, slug, '/estoque')} style={{ color: 'var(--brand)', fontWeight: 700 }}>Estoque</Link>.</>

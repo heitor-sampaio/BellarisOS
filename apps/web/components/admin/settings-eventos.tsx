@@ -12,6 +12,7 @@ import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { rotuloDoEvento } from '@estetica-os/types'
 import { situacaoDoFato } from '@/lib/automacoes/situacao-do-fato'
+import { dinheiroDoFato, camposAlteradosNaTela } from '@/lib/automacoes/resumo-do-fato'
 
 /**
  * Painel de conferência da corrente de eventos.
@@ -67,12 +68,14 @@ function resumir(nome: string, dados: Record<string, unknown>): string {
     // O provedor vai com o nome que a clínica vê ("WhatsApp Web", não o fornecedor).
     if (typeof v === 'string' && v.trim()) { pedacos.push(chave === 'provedor' ? nomeDoProvedor(v) : v); break }
   }
-  if (typeof dados.valor === 'number')  pedacos.push(`R$ ${dados.valor.toLocaleString('pt-BR')}`)
+  // A5 da 57ª: o dinheiro com os centavos (formatBRL; XF-03), também o que vem texto do banco.
+  const dinheiro = dinheiroDoFato(dados.valor)
+  if (dinheiro) pedacos.push(dinheiro)
   // A1 da 52ª: a situação pelo nome da tela, nunca o código ("COMPLETED").
   if (typeof dados.status === 'string') pedacos.push(situacaoDoFato(nome, dados.status))
-  if (Array.isArray(dados.alterou) && dados.alterou.length) {
-    pedacos.push(`alterou: ${(dados.alterou as string[]).join(', ')}`)
-  }
+  // A4 da 57ª: o campo pelo nome da ficha ("CPF"), nunca a coluna ("document").
+  const alterou = camposAlteradosNaTela(dados.alterou)
+  if (alterou) pedacos.push(`alterou: ${alterou}`)
   return pedacos.join(' · ')
 }
 

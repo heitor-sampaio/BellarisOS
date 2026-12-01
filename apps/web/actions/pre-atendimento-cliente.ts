@@ -52,7 +52,7 @@ export async function responderPreAtendimento(input: unknown): Promise<Resultado
 
   await gravarAnamneseGeral(admin, {
     tenantId: pendente.tenantId, clientId: ctx.clientId!, respostas: dados.data.respostas,
-    origem: 'CLIENTE_APP', porUsuario: null, ficha: pendente.ficha,
+    origem: 'CLIENTE_APP', porUsuario: null, ficha: pendente.ficha, preAtendimentoId: pendente.id,
   })
   after(() => expirarAFichaDaCliente(ctx.clientId!))
   return { ok: true }
@@ -79,7 +79,7 @@ export async function confirmarQueNadaMudou(): Promise<Resultado> {
 
   await gravarAnamneseGeral(admin, {
     tenantId: pendente.tenantId, clientId: ctx.clientId!, respostas: atual.respostas,
-    origem: 'CLIENTE_APP', porUsuario: null, ficha: pendente.ficha,
+    origem: 'CLIENTE_APP', porUsuario: null, ficha: pendente.ficha, preAtendimentoId: pendente.id,
   })
   after(() => expirarAFichaDaCliente(ctx.clientId!))
   return { ok: true }

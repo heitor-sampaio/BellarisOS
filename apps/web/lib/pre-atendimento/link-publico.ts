@@ -149,7 +149,7 @@ export async function responderPorLink(input: IdentidadeDaFicha & { respostas?: 
   const admin = createAdminClient()
   await gravarAnamneseGeral(admin, {
     tenantId: p.pendente.tenantId, clientId: c.cliente, origem: 'CLIENTE_LINK', porUsuario: null,
-    ficha: p.pendente.ficha,
+    ficha: p.pendente.ficha, preAtendimentoId: p.pendente.id,
     respostas,
   })
   // A ficha que a equipe preencheu (A52): o pré-atendimento do link passa a ser

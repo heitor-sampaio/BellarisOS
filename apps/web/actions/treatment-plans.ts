@@ -1764,6 +1764,7 @@ import { registrarAcessoAoProntuario } from '@/lib/prontuario/acessos'
 import { pontosDoConjunto, pontosDaDevolucaoDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
 import { temComissaoDeVenda } from '@/lib/pacotes/comissao-de-venda-do-cancelamento'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { recusaDoHorarioPassado } from '@/lib/appointments/horario-passado'
 import { fidelidadeDaVenda, fidelidadeParaAVenda } from '@/lib/fidelidade/na-venda'
 import type { EscolhaDaFidelidade } from '@/lib/fidelidade/conta-na-venda'
 import { pedeAFormaAgora } from '@/lib/checkout/pagamento-valido'
@@ -1933,6 +1934,10 @@ async function checkoutTreatmentPlanInterno(
     for (const sched of sessionSchedules) {
       // D3 da 15ª: a já agendada não se agenda de novo (o laço de baixo a pula).
       if (sessions.find(s => s.id === sched.planSessionId)?.agendada) continue
+      // O horário que já passou recusa, como em todo caminho que agenda (o Heitor, 25/11:
+      // "recusa, não dá pra agendar no passado"; item 2 da montagem da Aurora, 01/12).
+      const passou = recusaDoHorarioPassado(sched.scheduledAt, new Date(), await fusoDaUnidade(ctx.tenantId, sched.branchId))
+      if (passou) return { error: passou }
       const recusa = await conferirPecasDoAgendamento(admin, ctx, {
         branchId: sched.branchId, professionalId: sched.professionalId,
       })

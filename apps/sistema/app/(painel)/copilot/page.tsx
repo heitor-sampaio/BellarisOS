@@ -8,6 +8,7 @@ import { cotacaoDoDolar, dolares, ratearCusto, reaisEstimados } from '@estetica-
 import { custoRealDaOpenai, custoRealDoProjeto } from '@estetica-os/nucleo/lib/planos/custo-real-da-openai'
 import { FiltroNaUrl } from '@/components/sistema/filtro-na-url'
 import { Dica } from '@estetica-os/nucleo/components/dica'
+import { textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos'
 
 /**
  * O USO DO COPILOT de todas as redes (pedido do Heitor, 2026-10-08): no mês
@@ -216,7 +217,7 @@ function CotaDaRede({ r }: { r: UsoDaRede }) {
   if (r.cota === null) return <span className="suporte-texto-fraco">sem limite</span>
   return (
     <span className="uso-da-cota">
-      <span>{r.percentual}% de {tokensCurtos(r.cota)}</span>
+      <span>{textoDoPercentualDaCota(r.tokens, r.cota)} de {tokensCurtos(r.cota)}</span>
       <span className="uso-barra" data-cheia={r.percentual !== null && r.percentual >= 100 ? '' : undefined} aria-hidden>
         <span style={{ width: `${r.percentual ?? 0}%` }} />
       </span>

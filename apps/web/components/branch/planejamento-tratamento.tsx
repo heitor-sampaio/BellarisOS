@@ -262,12 +262,12 @@ export function PlanejamentoTratamento({
     pedirAbrir(null)
   }
 
-  async function salvar(sessions: Parameters<typeof salvarPlanoDoCliente>[1], notes: string) {
-    if (!aberto) return
+  async function salvar(sessions: Parameters<typeof salvarPlanoDoCliente>[1], notes: string): Promise<boolean> {
+    if (!aberto) return false
     setErro(null); setSalvando(true)
     if (ehNovo) {
       const novo = await salvarPlanoNovo(clientId, branchId, appointmentId ?? null, sessions, notes, editorRef.current?.getDesconto())
-      if (novo.error || !novo.planId) { setSalvando(false); setErro(novo.error ?? 'Não foi possível criar o plano.'); return }
+      if (novo.error || !novo.planId) { setSalvando(false); setErro(novo.error ?? 'Não foi possível criar o plano.'); return false }
       limparPlanoNaoSalvo(chaveDoNovo)
       setRecuperado(false)
       if (excluidosDoNovo.current.length) {
@@ -279,12 +279,13 @@ export function PlanejamentoTratamento({
       await carregarLista()
       if (controlado) onAbrir!(novo.planId)
       else await abrirPlano(novo.planId)
-      return
+      return true
     }
     const res = await salvarPlanoDoCliente(aberto.id, sessions, notes, editorRef.current?.getDesconto())
     setSalvando(false)
-    if (res.error) { setErro(res.error); return }
+    if (res.error) { setErro(res.error); return false }
     await carregarLista()
+    return true
   }
 
   async function enviarParaRecepcao() {

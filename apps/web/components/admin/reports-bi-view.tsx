@@ -17,6 +17,7 @@ import { validadeDoLote, type LinhaLote, type LinhaParcela } from './reports-lin
 import { nomeDaLinhaDoLancamento, prazoDaParcela } from '@/lib/financeiro/nome-da-parcela'
 import type { Relatorio } from '@/lib/metrics/relatorio'
 import type { MetricsCore } from '@/lib/metrics'
+import { anteriorComORelogio } from '@/lib/metrics/period'
 import type { DadosDeVendas, DadosDosMovimentos } from './reports-bi-section'
 import type { RelatorioDePerdas } from '@/lib/metrics/perdas'
 import type { RelatorioDeTransferencias } from '@/lib/metrics/transferencias'
@@ -101,6 +102,8 @@ export interface ReportsBiProps {
    * de `rotuloDoAnterior` (lib/metrics/period). Nulo: "anterior".
    */
   comparadoCom?: string | null
+  /** A1 da 57ª (FU-04): o relógio em que o rótulo do anterior foi escrito. */
+  fusoDoRecorte?: string
   customFrom?: string
   customTo?: string
   granularity: 'hour' | 'day'
@@ -1736,6 +1739,7 @@ function EmptyMsg({ texto = 'Sem dados no período.' }: { texto?: string }) {
 // -----------------------------------------------------------------------------
 export function ReportsBiView(props: ReportsBiProps) {
   const router = useRouter()
+  const fusoDaTela = useFuso()
   const searchParams = useSearchParams()
   const { tab } = props
 
@@ -1850,7 +1854,7 @@ export function ReportsBiView(props: ReportsBiProps) {
       </div>
 
       {/* Active section */}
-      <ComparadoCom.Provider value={props.comparadoCom ?? null}>{activeSection}</ComparadoCom.Provider>
+      <ComparadoCom.Provider value={anteriorComORelogio(props.comparadoCom ?? null, props.fusoDoRecorte ?? fusoDaTela)}>{activeSection}</ComparadoCom.Provider>
     </div>
   )
 }

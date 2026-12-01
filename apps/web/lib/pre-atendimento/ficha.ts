@@ -11,6 +11,8 @@ import { ofereceAFichaNoApp, STATUS_QUE_ABREM_A_FICHA } from '@/lib/pre-atendime
 import { notifyUser } from '@/lib/notifications/notify'
 import { lerFusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { fichaDoPendente } from '@/lib/pre-atendimento/ficha-do-pendente'
+import { emitirEventoClinico } from '@/lib/events/clinico'
+import { EVENTOS } from '@estetica-os/types'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -60,6 +62,12 @@ export async function gravarAnamneseGeral(admin: Admin, o: {
    * equipe responde o que vê agora).
    */
   ficha?: FichaDePreAtendimento
+  /**
+   * O pré-atendimento que a CLIENTE respondeu (o pendente, ou o do link que a
+   * equipe preencheu e ela confere, A52). É a chave do fato "Ficha de saúde
+   * respondida": uma resposta, um fato (D1 da 57ª).
+   */
+  preAtendimentoId?: string
 }): Promise<AnamneseGeral> {
   const ficha = o.ficha ?? await fichaDePreAtendimento(admin, o.tenantId)
   const respostas = respostasDaFicha(ficha.rows, o.respostas)
@@ -85,9 +93,9 @@ export async function gravarAnamneseGeral(admin: Admin, o: {
   // O agendamento do pendente que esta resposta fecha: é a profissional dele
   // que recebe o aviso, quando quem responde é a cliente.
   const daCliente = temResposta && (o.origem === 'CLIENTE_APP' || o.origem === 'CLIENTE_LINK')
-  const pendenteAntes = daCliente ? await ler(admin.from('pre_atendimentos').select('appointment_id')
+  const pendenteAntes = daCliente ? await ler(admin.from('pre_atendimentos').select('id, appointment_id')
     .eq('client_id', o.clientId).eq('tenant_id', o.tenantId).eq('status', 'PENDENTE').maybeSingle(),
-    'buscar a ficha de saúde pendente') as { appointment_id: string | null } | null : null
+    'buscar a ficha de saúde pendente') as { id: string; appointment_id: string | null } | null : null
   const anamnese: AnamneseGeral = {
     versao: 2,
     ficha,
@@ -104,7 +112,48 @@ export async function gravarAnamneseGeral(admin: Admin, o: {
   }), 'salvar a ficha de saúde')
   if (!temResposta) return anamnese
   if (pendenteAntes?.appointment_id) await avisarAProfissional(admin, pendenteAntes.appointment_id, anamnese)
+  if (daCliente) await emitirFichaRespondidaPelaCliente(admin, {
+    tenantId: o.tenantId, clientId: o.clientId, nomeDaFicha: ficha.nome,
+    preAtendimentoId: o.preAtendimentoId ?? pendenteAntes?.id ?? null,
+  })
   return anamnese
+}
+
+/**
+ * O fato "Ficha de saúde respondida" (`anamnese.respondida`) da resposta da
+ * CLIENTE, pelo app ou pelo link (D1 da 57ª; AU-02, GT-04, FI-11): era só o da
+ * ficha do atendimento gravada pela equipe, e a automação que começa por ele
+ * nunca via a resposta da cliente. Pelo caminho dos outros fatos clínicos
+ * (`emitirEventoClinico`): a cliente, o agendamento do pré-atendimento, a
+ * unidade dele e o nome da ficha — nada das respostas (GT-04).
+ *
+ * UMA vez por resposta: a chave é o pré-atendimento respondido, e o banco
+ * barra a repetição (`domain_events_chave_idx`). A equipe gravando a ficha de
+ * saúde não passa por aqui. Emitir não liga nada: o despacho só roda a
+ * automação que a rede ligou (princípio 6). Acessório: falhar aqui não desfaz
+ * a resposta (`emitirEventoClinico` não lança).
+ */
+async function emitirFichaRespondidaPelaCliente(admin: Admin, o: {
+  tenantId: string; clientId: string; nomeDaFicha: string; preAtendimentoId: string | null
+}): Promise<void> {
+  try {
+    const pre = o.preAtendimentoId ? await ler(admin.from('pre_atendimentos')
+      .select('id, appointment_id, appointments(branch_id)')
+      .eq('id', o.preAtendimentoId).eq('client_id', o.clientId).eq('tenant_id', o.tenantId).maybeSingle(),
+      'buscar a ficha de saúde respondida') as
+      { id: string; appointment_id: string | null; appointments: { branch_id: string | null } | null } | null : null
+    const agendamentoId = pre?.appointment_id ?? null
+    await emitirEventoClinico(EVENTOS.ANAMNESE_RESPONDIDA, agendamentoId ?? o.clientId, { tenantId: o.tenantId }, {
+      clientId:      o.clientId,
+      agendamentoId,
+      branchId:      pre?.appointments?.branch_id ?? null,
+      referencia:    o.nomeDaFicha,
+      porCliente:    true,
+      ...(pre ? { chave: `${EVENTOS.ANAMNESE_RESPONDIDA}:${pre.id}` } : {}),
+    })
+  } catch (e) {
+    console.error('[pre-atendimento] o fato da ficha respondida:', e)
+  }
 }
 
 /**

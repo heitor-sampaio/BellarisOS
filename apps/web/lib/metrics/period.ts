@@ -1,4 +1,5 @@
 import { noFuso, BUSINESS_TZ } from '@/lib/datetime'
+import { relogioForaDeBrasilia } from '@/lib/unidades/hora-da-unidade'
 
 /**
  * Resolução do período selecionado nos filtros dos indicadores.
@@ -245,6 +246,17 @@ export function rotuloDoAnterior(p: ResolvedPeriod, tz: string = BUSINESS_TZ, ag
   if (fimDoDia) return mesmoDia && comecaNoDia ? dia(inicio) : `${deInicio} a ${dia(fim)}`
   if (mesmoDia) return comecaNoDia ? `${dia(inicio)} até ${hora(doMinuto(fim))}` : `${dia(inicio)} das ${hora(inicio)} às ${hora(doMinuto(fim))}`
   return `${deInicio} a ${dia(fim)} até ${hora(doMinuto(fim))}`
+}
+
+/**
+ * O rótulo do anterior com o relógio do recorte (A1 da 57ª; FU-04): "ontem até
+ * 14:45 · Horário de Manaus". O mesmo rótulo curto da `NotaDoFuso`, junto da
+ * hora; em Brasília, nada. Sem hora (os dias inteiros), nada a dizer.
+ */
+export function anteriorComORelogio(rotulo: string | null, fuso: string): string | null {
+  if (!rotulo || !/\d{2}:\d{2}/.test(rotulo)) return rotulo
+  const relogio = relogioForaDeBrasilia(fuso)
+  return relogio ? `${rotulo} · ${relogio}` : rotulo
 }
 
 /**

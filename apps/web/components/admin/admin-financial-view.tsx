@@ -33,7 +33,7 @@ import type { AReceberDaOperadora, ParcelaDaOperadora } from '@/lib/metrics/oper
 import { FluxoDeCaixa } from '@/components/shared/fluxo-de-caixa'
 import type { MesDoFluxo } from '@/lib/metrics/fluxo-de-caixa'
 import { variacaoPercentual, resultadoDaLista, type ResultadoDoPeriodo } from '@/lib/metrics/resultado'
-import { intervaloEmOrdem } from '@/lib/metrics/period'
+import { intervaloEmOrdem, anteriorComORelogio } from '@/lib/metrics/period'
 import { CaixaDaLista } from '@/components/shared/caixa-da-lista'
 import { DetalhesDoPeriodo } from '@/components/shared/detalhes-do-periodo'
 import type { PontoDaSerie } from '@/lib/financeiro/barras'
@@ -160,6 +160,8 @@ interface Props {
   periodLabel:      string
   /** A7 da 54ª: o rótulo do período com que os cartões comparam (`rotuloDoAnterior`). */
   comparadoCom?:    string | null
+  /** A1 da 57ª (FU-04): o relógio em que o rótulo do anterior foi escrito. */
+  fusoDoRecorte?:   string
   customFrom?:      string
   customTo?:        string
   totalRevenue:     number
@@ -330,7 +332,7 @@ function KpiCard({
 // --- Main component -----------------------------------------------------------
 
 export function AdminFinancialView({
-  period, periodStart, detalhesDoPeriodo, periodLabel, comparadoCom = null, customFrom, customTo,
+  period, periodStart, detalhesDoPeriodo, periodLabel, comparadoCom: comparadoComSemRelogio = null, fusoDoRecorte, customFrom, customTo,
   totalRevenue, totalExpenses, totalResult, totalConta, totalForaDoLucro, totalCommissions, totalAReceber, totalAReceberEmAberto, totalAReceberSemCliente, totalVencidas, totalConcluidosSemPagamento, pdvDosConcluidos = null, totalAPagar, totalAPagarEmAberto = 0, totalMovimentacoes,
   aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, debitoNoPeriodo = 0, debitoPorUnidade = {}, taxasDoPeriodo, quemCadastraATaxa = null,
   totalProximoAReceber = null, totalProximoAPagar = null,
@@ -339,6 +341,8 @@ export function AdminFinancialView({
   canWrite = false, canPay = false, canReverse = false, aba, comComissoes, tagsDaRede = [], tags = [],
 }: Props) {
   const fuso = useFuso()
+  // A1 da 57ª: "vs ontem até 14:45 · Horário de Manaus" (FU-04).
+  const comparadoCom = anteriorComORelogio(comparadoComSemRelogio, fusoDoRecorte ?? fuso)
   const router      = useRouter()
   const [estornando, startT] = useTransition()
   // O lançamento esperando a confirmação do estorno (era um clique só, sem volta).

@@ -1199,3 +1199,42 @@ O que você precisa saber:
 - **O plano cancelado** diz "(1 sessão)".
 - **O Vitest** ganhou 20 s por caso: um teste falhava por tempo em toda rodada inteira, sem nada errado.
 - **A rede de demonstração** está pronta, e os logins foram para você num arquivo à parte.
+
+## 39. A 57ª simulação e a R74 (01/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis:
+- o dia inteiro de uma unidade em Maués, que fica uma hora atrás de Brasília;
+- as automações e o app da cliente sem WhatsApp, em Oeiras;
+- o dinheiro e o estoque que passam de uma unidade para outra, em Rolim de Moura e Morrinhos.
+
+O dinheiro, as comissões e o estoque fecharam nas três. Nada saiu sem a rede ligar e nada da 56ª voltou. Foram 1 defeito pequeno e
+7 atritos. O resumo está no DEVLOG (01/12).
+
+O que você precisa saber:
+- **A sua resposta entrou (R74).** Encerrar a conversa tira ela do "aguardando". Se a cliente escreve de novo, a conversa reabre e
+  volta a aguardar. Uma decisão minha, pela regra do que é aguardar: quem reabre à mão uma conversa em que a cliente ficou sem
+  resposta vê ela aguardando de novo.
+- **A ficha de saúde respondida pela cliente** agora conta como fato para as automações. Antes, a automação "quando a ficha for
+  respondida" nunca disparava pelo link nem pelo app.
+- **Fora de Brasília** (Manaus, Porto Velho, Rio Branco…), mais telas dizem de que relógio é a hora:
+  - o "vs ontem até 14:45" do Financeiro, dos Relatórios e do painel da rede;
+  - o recibo e o CSV do fechamento;
+  - a sessão do pacote e o checkout.
+  
+  O "Mudar de unidade" entre relógios diferentes diz a hora na unidade nova.
+- **Textos acertados:**
+  - "CPF" em vez de "document", e "R$ 32,50" em vez de "R$ 32,5", no histórico das automações;
+  - "gênero" em vez de "sexo" no Unificar;
+  - a comissão do produto numa linha, em vez de um parágrafo.
+- **Da Aurora:**
+  - o plano não aceita mais sessão em horário que já passou;
+  - "Plano salvo." só aparece quando gravou;
+  - o insumo que já está na lista diz isso, em vez de "nenhum insumo";
+  - a cota do Copilot não diz mais "0%" com uso.
+  
+  Nos dados dela, a mesma cliente não fica mais em dois horários ao mesmo tempo, e novembro tem 4 oportunidades ganhas.
+- **Três sugestões novas** para você decidir se estão no escopo (nº 294 a 296):
+  - uma tela com o que a cliente recebe sem a rede ligar nada;
+  - a busca de insumo sem acento;
+  - a visão técnica do fato nas automações.
+- **Nenhum teste alterado.**

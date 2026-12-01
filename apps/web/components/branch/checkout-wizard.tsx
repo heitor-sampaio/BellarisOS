@@ -5,7 +5,7 @@ import { recusaDasOutras, valorDaParte, valorDaPrincipal, type EstadoDaParte } f
 import { pagamentoDoPlanoNaTela } from '@/lib/checkout/combinado-na-tela'
 import { CampoDoTroco } from '@/components/shared/campo-do-troco'
 import { emDinheiro, recusaDoTroco } from '@/lib/checkout/troco'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { instanteNoFuso, dayKeyTZ, addDaysTZ, BUSINESS_TZ } from '@/lib/datetime'
 
 import { useState, useTransition, useEffect } from 'react'
@@ -280,6 +280,10 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
   // Nasce carregando quando já há unidade; cada troca liga de novo no handler.
   const [loadingProfs,  setLoadingProfs]  = useState(!!plan.currentBranchId)
   const [schedProfId,   setSchedProfId]   = useState('')
+  // A3 da 57ª (FU-02, FU-04): o horário das sessões é o do relógio da unidade
+  // escolhida, que chega com a equipe dela; até lá, o da tela.
+  const [fusoDaUnidade, setFusoDaUnidade] = useState<string | null>(null)
+  const fusoDaAgenda = fusoDaUnidade ?? fuso
 
   // Por sessão: key = planSessionId → { date, time }
   const [sessionDates,  setSessionDates]  = useState<Record<string, { date: string; time: string }>>({})
@@ -328,6 +332,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
     if (!schedBranchId) return
     getSchedulingBranchProfessionals(schedBranchId).then(res => {
       setSchedProfs(res.professionals)
+      setFusoDaUnidade(res.fuso ?? null)
       setLoadingProfs(false)
       // A2 da 10ª: com UMA profissional na unidade, ela vem escolhida.
       const unica = unicaOpcao(res.professionals)
@@ -366,7 +371,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
   const duracaoDaSessao = plan.sessions.find(s => s.id === activeSession)?.mainDurationMin || 60
   function isSlotBooked(time: string): { clientName: string | null; rotulo?: string } | null {
     if (!activeDate) return null
-    return ocupanteDoHorario(instanteNoFuso(activeDate, time, fuso), duracaoDaSessao, daySlots, slotsLidos.chave === chaveDosSlots ? slotsLidos.bloqueios : [])
+    return ocupanteDoHorario(instanteNoFuso(activeDate, time, fusoDaAgenda), duracaoDaSessao, daySlots, slotsLidos.chave === chaveDosSlots ? slotsLidos.bloqueios : [])
   }
 
   // A37: o que se recebe agora (à vista, entrada + parcelas) pede a forma.
@@ -539,7 +544,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
         const d = sessionDates[s.id]!
         return {
           planSessionId:  s.id,
-          scheduledAt:    instanteNoFuso(d.date, d.time, fuso).toISOString(),
+          scheduledAt:    instanteNoFuso(d.date, d.time, fusoDaAgenda).toISOString(),
           professionalId: schedProfId,
           branchId:       schedBranchId,
         }
@@ -1139,7 +1144,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
   }
 
   // PASSO 3: Agendamento
-  const minDate = dayKeyTZ(new Date(), fuso)
+  const minDate = dayKeyTZ(new Date(), fusoDaAgenda)
   const scheduledCount = aAgendar.filter(s => sessionDates[s.id]?.date && sessionDates[s.id]?.time).length
 
   return (
@@ -1235,7 +1240,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
 
           {/* Data */}
           <div style={{ marginBottom: 14 }}>
-            <label style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6, display: 'block' }}>Data</label>
+            <label style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6, display: 'block' }}>Data<NotaDoFuso fuso={fusoDaAgenda} prefixo=" · " /></label>
             <input
               type="date" min={minDate} value={activeDate}
               onChange={e => setActiveDate(e.target.value)}
@@ -1256,6 +1261,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
                 selecionado={activeTime}
                 onEscolher={setActiveTime}
                 carregando={loadingSlots}
+                fuso={fusoDaAgenda}
               />
 
               {activeTime && (

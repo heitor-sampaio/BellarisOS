@@ -1,5 +1,5 @@
 ﻿'use client'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { instanteNoFuso, dayKeyTZ } from '@/lib/datetime'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 
@@ -129,8 +129,11 @@ export function SessionScheduler({
   onSave:          (params: { branchId: string; professionalId: string; scheduledAt: string; roomId: string | null }) => Promise<{ error?: string }>
   onCancel:        () => void
 }) {
-  // A hora escolhida é a do relógio da unidade (F62).
-  const fuso = useFuso()
+  // A hora escolhida é a do relógio da unidade DA SESSÃO (F62; A3 da 57ª): o
+  // dela, quando chega com a equipe; até lá, o da tela.
+  const fusoDaTela = useFuso()
+  const [fusoDaUnidade, setFusoDaUnidade] = useState<string | null>(null)
+  const fuso = fusoDaUnidade ?? fusoDaTela
   const [branchId,     setBranchId]     = useState(currentBranchId)
   const [profs,        setProfs]        = useState<{ id: string; name: string }[]>([])
   // Nasce carregando quando já há unidade; cada troca liga de novo no handler.
@@ -197,6 +200,7 @@ export function SessionScheduler({
     if (!branchId) return
     getSchedulingBranchProfessionals(branchId).then(res => {
       setProfs(res.professionals)
+      setFusoDaUnidade(res.fuso ?? null)
       setLoadingProfs(false)
     })
   }, [branchId])
@@ -294,7 +298,7 @@ export function SessionScheduler({
           )}
         </div>
         <div>
-          <p style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: 'var(--text-faint)', letterSpacing: '0.06em', marginBottom: 6 }}>DATA</p>
+          <p style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: 'var(--text-faint)', letterSpacing: '0.06em', marginBottom: 6 }}>DATA<NotaDoFuso fuso={fuso} prefixo=" · " /></p>
           <input type="date" aria-label="Data" min={minDate} value={date} onChange={e => trocarProfissionalOuData(profId, e.target.value)}
             disabled={!profId}
             style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--text-base-sz)', background: 'var(--surface)', color: 'var(--text)', outline: 'none', boxSizing: 'border-box' as const }} />
@@ -319,6 +323,7 @@ export function SessionScheduler({
             selecionado={time}
             onEscolher={setTime}
             carregando={loadingSlots}
+            fuso={fuso}
           />
         </div>
       )}

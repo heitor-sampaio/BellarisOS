@@ -213,20 +213,48 @@ function normField(f: unknown): AnamnesisField | null {
   return field
 }
 
-/** Garante invariantes: seções isoladas em sua linha; no máximo MAX_COLS por linha. */
+/**
+ * Garante invariantes: seções isoladas em sua linha; no máximo MAX_COLS por linha.
+ *
+ * O id da linha é a chave do React no formulário (`key={row.id}`), e o
+ * servidor normaliza a ficha a cada desenho da página: ele sai do que está
+ * gravado, igual a cada chamada. Era aleatório, e toda atualização da árvore
+ * remontava os campos; o planejador de injetáveis perdia o ponto ainda não
+ * salvo (e2e atendimento-ficha-planejador-injetaveis:174, contra o build).
+ * A linha inteira fica com o id dela; o pedaço que se separa leva o id do
+ * primeiro campo dele.
+ */
 function sanitizeRows(rows: AnamnesisRow[]): AnamnesisRow[] {
   const out: AnamnesisRow[] = []
+  const usados = new Set<string>()
+  const idUnico = (base: string): string => {
+    let id = base
+    for (let n = 2; usados.has(id); n++) id = `${base}-${n}`
+    usados.add(id)
+    return id
+  }
   for (const row of rows) {
+    let primeiro = true
+    const emLinha = (fields: AnamnesisField[]) => {
+      out.push({ id: idUnico(primeiro ? row.id : `${row.id}-${fields[0]!.id}`), fields })
+      primeiro = false
+    }
     let bucket: AnamnesisField[] = []
-    const flush = () => { if (bucket.length) { out.push({ id: newId(), fields: bucket }); bucket = [] } }
+    const flush = () => { if (bucket.length) { emLinha(bucket); bucket = [] } }
     for (const f of row.fields) {
-      if (FULL_WIDTH_TYPES.includes(f.type)) { flush(); out.push({ id: newId(), fields: [f] }); continue }
+      if (FULL_WIDTH_TYPES.includes(f.type)) { flush(); emLinha([f]); continue }
       bucket.push(f)
       if (bucket.length === MAX_COLS) flush()
     }
     flush()
   }
   return out
+}
+
+/** O id gravado da linha; sem ele, um que sai do primeiro campo (o mesmo a cada normalização). */
+function idDaLinha(raw: unknown, fields: AnamnesisField[]): string {
+  const id = (raw as { id?: unknown } | null)?.id
+  return typeof id === 'string' && id ? id : `linha-${fields[0]!.id}`
 }
 
 /** Normaliza um schema do DB/builder — aceita o formato novo (rows) e o legado (fields). */
@@ -239,13 +267,13 @@ export function normalizeFormSchema(raw: unknown): AnamnesisFormSchema {
     for (const r of rawRows) {
       const fs = (Array.isArray((r as { fields?: unknown })?.fields) ? (r as { fields: unknown[] }).fields : [])
         .map(normField).filter((x): x is AnamnesisField => x !== null)
-      if (fs.length) rows.push({ id: newId(), fields: fs })
+      if (fs.length) rows.push({ id: idDaLinha(r, fs), fields: fs })
     }
   } else if (Array.isArray(rawFields)) {
     // Legado: lista plana de campos → uma linha por campo.
     for (const f of rawFields) {
       const nf = normField(f)
-      if (nf) rows.push({ id: newId(), fields: [nf] })
+      if (nf) rows.push({ id: idDaLinha(null, [nf]), fields: [nf] })
     }
   }
 

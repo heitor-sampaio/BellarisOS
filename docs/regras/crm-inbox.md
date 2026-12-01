@@ -2441,9 +2441,39 @@ o contato junto.
   foi gravado fica. O "Cancelamento do pacote “…”" (R43, nome entre aspas)
   segue como está. Prova: `tests/pacote-nome-sem-repetir-a-palavra.test.ts`.
 
+## A conversa encerrada não aguarda (01/12)
+
+- **Encerrar tira o "aguardando"; a cliente que escreve de novo reabre**
+  (o Heitor, 01/12, R74: "Sai do aguardando; reabre"; achado 1 da montagem
+  da rede de demonstração; IN-10 e IN-18). A conversa encerrada não aguarda
+  resposta: sai da faixa "N aguardando resposta" e do filtro "Aguardando".
+  A mensagem RECEBIDA numa conversa encerrada, em qualquer canal, a reabre
+  (`open`) e volta a marcar aguardando desde ela. A mensagem importada é
+  histórico: não reabre nem marca. A regra mora no banco, para valer em todo
+  caminho que encerra: o gatilho `trg_conversa_encerrada_nao_aguarda` (antes
+  de gravar a conversa) zera `awaiting_since` da encerrada, `on_new_message`
+  reabre a encerrada na recebida, e a restrição
+  `conversations_encerrada_nao_aguarda` prova o invariante (migration
+  `20270106300001`, com os dados de antes). A tela tira o "aguardando" da
+  linha ao encerrar, sem esperar a volta do servidor. A cliente que só diz
+  "obrigada" continua aguardando: o sistema não interpreta o texto, e
+  encerrar é como a equipe diz que acabou. Prova:
+  `tests/inbox-encerrada-nao-aguarda.test.ts`.
+- **Reabrir à mão volta a aguardar** (decisão do Claude, 01/12, pela IN-18:
+  "aguardando" é a mensagem da cliente ainda sem resposta aceita, e a R74 o
+  tira só enquanto a conversa está encerrada). A conversa encerrada que alguém
+  reabre pelo status aguarda de novo desde a primeira mensagem recebida
+  depois da última resposta aceita (a importada não conta), a mesma conta dos
+  dados de antes da `20261210100001`; sem recebida depois dela, não aguarda.
+  É o mesmo gatilho, `trg_conversa_encerrada_nao_aguarda` (migration
+  `20270106300002`). A reaberta pela mensagem nova aguarda desde ela, como
+  acima. Na tela, se a troca de status não grava, volta só o status: o
+  aguardando fica com o que o servidor trouxer. Prova: o mesmo teste.
+
 ## O que nunca fazer aqui
 
 ```
+❌ Marcar "aguardando" numa conversa encerrada (a encerrada não aguarda; a recebida a reabre — R74, 01/12)
 ❌ Mover a oportunidade pela TELA sem a pergunta das automações (usePerguntaDasAutomacoes) — o "Não" do Heitor sumiria nesse caminho
 ❌ Pôr tag sozinho (gatilho, origem, unidade, importação de outra coluna) — só a pessoa marca, ou a ação "Adicionar tag" que a rede montou (tests/tags-so-quem-marca trava)
 ❌ Entrada livre de tag numa tela (o gatilho põe a tag nova no vocabulário da rede): é o TagPicker, e a action passa por tagsDoVocabulario (D7 da 18ª)

@@ -304,3 +304,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 291 | Na busca universal, duas fichas de nome, telefone e e-mail iguais trazerem na linha o que as separa ("sem CPF", "Cliente desde") | 55ª simulação, Time B (a B11, duas fichas) |
 | 292 | Editar o nome completo do membro depois de criado (hoje o nome se dá só no cadastro, EQ-01; a edição muda cargo, "Atende", horário e registro no conselho) | 56ª simulação, Time B (a Rosana, sem sobrenome) |
 | 293 | O extrato de comissões mostrar juntas a linha desfeita pelo estorno e a que a refaz, para o "Fechar e pagar" marcar o par (vizinha da nº 200) | 56ª simulação, Time D (D10: a linha das 09:37 desmarcada seguiu "A pagar", e a refeita das 09:38 foi paga, CF-13) |
+| 294 | Uma tela que diga o que a cliente recebe sem a rede ligar nada (os avisos do próprio fato, NC-01: marcado, cancelado, concluído, pago) | 57ª simulação, Time B (a Antônia) |
+| 295 | A busca de insumo do atendimento achar o produto digitado sem acento ("mascara" acha "Máscara"; a regra de acento da busca vale hoje para a busca de cliente) | Montagem da rede de demonstração (01/12) |
+| 296 | A visão técnica do fato em Automações → O que já aconteceu (o JSON aberto na linha) falar a língua da tela, como o resumo da linha já fala | 57ª simulação, correção do A4/A5 |
