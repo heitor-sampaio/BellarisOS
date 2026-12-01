@@ -4917,7 +4917,10 @@ O resto do fluxo:
 - **Quem recebe, na unidade** (A8 da 20ª, princípio 3): o avulso concluído a
   receber e a janela de finalizar dizem quem recebe NESTA unidade
   (`quemRecebeNaUnidade`); sem ninguém dela, "Ninguém desta unidade tem o PDV
-  em Gerenciar; quem recebe, pela rede: …" (PV-04). O concluído a
+  em Gerenciar; quem recebe, pela rede: …" (PV-04). Na rede de UMA unidade
+  ativa, quem tem "A rede inteira" é dela, e a frase é a de sempre ("Quem
+  recebe é quem tem o PDV em Gerenciar: …"; A1 da 55ª, decisão do Claude,
+  01/12, pela AT-11 e pelo §11 do CLAUDE.md; `soQuemEDaRedeRecebe`). O concluído a
   receber deixa o "Aceitar plano" como secundário (A16): o passo da vez é
   receber.
 - **A avaliação concluída gera o plano** (revisão do Heitor, 2026-10-29: "é
@@ -5267,6 +5270,37 @@ O resto do fluxo:
   e fica fora do giro e das perdas. Já era assim (`metrics_giro_estoque` conta
   só o `PROCEDURE_USAGE`; `metrics_perdas` tira a correção).
 
+## Correções de 01/12 na agenda e na equipe (55ª; decisões do Claude, 01/12)
+
+- **A grade da equipe oferece os horários do app** (D1 da 55ª; AG-02, AG-10):
+  os horários de quem atende entram todos, de 30 em 30 a partir do começo de
+  cada período dela, também depois da pausa (09:45 às 10:45 dá 10:45, 11:15…).
+  Antes a grade guardava só os horários da unidade (11:00, 11:30…) que
+  coincidiam com os dela, e depois dessa pausa não oferecia nenhum
+  (`gradeDoCheckout`, `lib/checkout/grade-de-horarios.ts`; vale no Agendar, no
+  checkout, nas sessões do plano e do pacote). O aviso "fica fora da grade de
+  30 em 30 minutos" do Agendar e do Copilot conta os horários dela
+  (`avisoForaDaGrade`). Prova: `tests/checkout-grade-de-horarios.test.ts`.
+- **Na agenda da rede, o bloqueio da pessoa aparece em cada unidade em que ela
+  atende** (D6 da 55ª; AG-08, Decisão C1: vale em todas as unidades dela): a
+  página lê também os bloqueios de quem atende nas unidades da tela, e cada um
+  vai às colunas de `unidadesDoBloqueio` (`lib/agenda/bloqueio.ts`); o da sala
+  fica na unidade da sala. Prova: `tests/agenda-da-rede-bloqueio-e-cartao.test.ts`,
+  `e2e/agenda-bloqueio.spec.ts` ("agenda da rede: o bloqueio da pessoa em cada unidade…").
+- **Os rótulos dos bloqueios do mesmo topo ficam um abaixo do outro** (A5 da
+  55ª): `linhasDosRotulos` (`lib/agenda/desenho.ts`) e `linhaDoRotulo` no
+  `BlocoDoBloqueio`.
+- **O cartão da agenda da rede diz a cliente e quem atende** (A4 da 55ª;
+  AG-24): a cliente na primeira linha; no cartão de até 40 min (menos de 56
+  px), "procedimento · quem atende" na segunda, como o cartão da unidade; no
+  maior, o procedimento e quem atende em linhas próprias.
+- **O "Pausa" vale no dia de 24 horas** (A6 da 55ª; AG-64): no editor de
+  horário, o dia inteiro ganha a pausa das 12:00 às 13:00 e segue da
+  meia-noite à meia-noite (`comAPausa`, `lib/unidades/horario-no-editor.ts`).
+  Antes só o "Escolher o horário" saía das 24 horas, e voltava a 08:00–20:00.
+  Prova: `tests/equipe-horario-pausa-no-dia-inteiro.test.ts`,
+  `e2e/equipe-horario-parte-da-unidade.spec.ts` ("unidade aberta 24 horas…").
+
 ## O que nunca fazer aqui
 
 ❌ Oferecer numa lista (horário, sala, pessoa) o que o servidor recusaria no horário — o ocupado, o bloqueado, a sala ocupada — ou quem está fora do horário dela na unidade: sai da lista, e só a JÁ escolhida fica, marcada (o Heitor, 26/11, R13/R14: "Só mostra os horarios, salas e pessoas que estão livres"; R15: "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)") — e o fora do horário é a conta do aviso do encaixe (foraDoHorarioDeQuemAtende), não outra
@@ -5335,6 +5369,8 @@ O resto do fluxo:
 ❌ Oferecer como livre (app da cliente, Copilot, CRM) um horário bloqueado — é computeAvailableSlots, que já tira o bloqueio
 ❌ Caminho que cria ou move agendamento sem recusaDoBloqueioNoHorario (lib/appointments/core.ts): o horário bloqueado não se marca, nem pela equipe nem pelo Copilot (o Heitor, 26/11 (R07): "r07 se ta bloqueado não dá pra marcar") — e o fora do horário, que não é bloqueio, segue encaixe com aviso
 ❌ Decidir na tela se um horário está livre pelo INÍCIO, ou sem os bloqueios — é ocupanteDoHorario / livresEntre (lib/agenda/horario-livre.ts), o intervalo inteiro (D5/D15 da 8ª)
+❌ Montar a grade da equipe só com os horários da unidade que coincidem com os de quem atende (depois da pausa dela fora da meia hora, nenhum coincidia): os dela entram todos, a conta do app (D1 da 55ª)
+❌ Desenhar na agenda da rede o bloqueio da pessoa só na coluna da unidade em que foi feito: vai a cada unidade em que ela atende (unidadesDoBloqueio — D6 da 55ª)
 ❌ Montar os chips da grade sem a duração (GradeDeHorarios sem duracaoMin, gradeDoCheckout de 30 em 30 só): o início cujo fim atravessa a pausa ou o fechamento não é oferecido — a conta é a do app (slotsDoDia com a duração; D1 da 39ª)
 ❌ Dividir a largura de uma grade por "ativo × solto" em vez de ladoALado: o cancelado e o concluído adiantado do mesmo horário ficam um sob o outro (D16 da 39ª)
 ❌ Contar o "Horário livre" da Minha agenda par a par (do fim do cartão anterior na lista) ou desenhá-lo por baixo do cartão curto: é livresDaGrade (lib/agenda/horario-livre.ts) — do último que ainda ocupa, e o desenho abaixo do cartão de cima (D11 da 34ª)

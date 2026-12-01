@@ -1,4 +1,4 @@
-import { getTenantContext, can, temRecurso } from '@/lib/auth'
+import { getTenantContext, can, temRecurso, alcancaUnidade } from '@/lib/auth'
 import { abasForaDoPlano, lerRecursos, limiteDe } from '@estetica-os/nucleo/lib/planos/recursos'
 import { modulosForaDoPlanoNosCargos } from '@/lib/cargos/fora-do-plano'
 import { usoDoCopilot } from '@estetica-os/nucleo/lib/planos/uso-do-copilot'
@@ -12,7 +12,9 @@ import { SettingsIntegrations } from '@/components/admin/settings-integrations'
 import { SettingsBranches } from '@/components/admin/settings-branches'
 import { BranchEditForm } from '@/components/admin/branch-edit-form'
 import { SalasDaUnidade, type SalaDaUnidade } from '@/components/admin/salas-da-unidade'
-import { CONFIG_DA_REDE, falaQueGuardaARecusa, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { falaQueGuardaARecusa, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
+import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { Lock } from 'lucide-react'
 import { Dica } from '@/components/shared/dica'
 import { AtivoAVista } from '@/components/shared/ativo-a-vista'
@@ -56,7 +58,7 @@ import { maquininhasDaRede, taxaDoPixDaRede } from '@/lib/financeiro/vezes-da-re
 import { maximoDeParcelasDaRede } from '@/lib/financeiro/crediario-da-rede'
 import {
   ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, ABAS_DA_REDE_TODA, abaNoPlano, abaLiberada, type ChaveDeAba,
-  chaveDaAbaPedida, motivoDaAbaFechada, linkDaAbaNaRede, abasSoDaRede, abasEmGrupos, nivelQueAbreAAba, abaInicial, avisoDaRedeNaAba,
+  chaveDaAbaPedida, motivoDaAbaFechada, linkDaAbaNaRede, linksDaAbaNaUnidade, abasSoDaRede, abasEmGrupos, nivelQueAbreAAba, abaInicial, avisoDaRedeNaAba,
 } from '@/lib/configuracoes/abas'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import Link from 'next/link'
@@ -171,9 +173,18 @@ export async function Configuracoes({
     : null
 
   // A1 da 14ª: a aba que só a rede tem leva a /admin, para quem é da rede.
-  const linkDaAbaFechada = abaFechada && requested
+  const linkDaAbaNaRedeFechada = abaFechada && requested
     ? linkDaAbaNaRede(requested, { noPortal: abas, unidadeFixa: ctx.branchId !== null })
     : null
+  // D3 da 55ª (CU-08): e a aba que só a unidade tem (a Unidade), pedida na rede,
+  // leva à aba de cada unidade ao alcance da pessoa.
+  const linksDaAbaFechada = linkDaAbaNaRedeFechada ? [linkDaAbaNaRedeFechada]
+    : abaFechada && requested
+      ? linksDaAbaNaUnidade(requested, {
+          noPortal: abas, gerencia: (m, n = nivelQueAbreAAba(m)) => can(ctx, m, n),
+          unidades: (await unidadesParaCriar(ctx.tenantId!)).filter(u => alcancaUnidade(ctx, u.id)),
+        })
+      : []
   // A1 da 14ª (CLAUDE.md §1, "otimize para a clínica única"): no portal da
   // unidade, quem é da rede tem à mão as abas que só a clínica toda tem
   // (Comissões e taxas, Fidelidade, LGPD…) — antes, só pela busca ou pelo /admin.
@@ -447,29 +458,21 @@ export async function Configuracoes({
           <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 'var(--leading-snug)' }}>
             {/* A recusa da rede passa inteira (A3 da 40ª; CU-03). */}
             {falaQueGuardaARecusa(fala)(abaFechada)}
-            {linkDaAbaFechada && (
-              <>
-                {' '}
-                <Link href={linkDaAbaFechada.href} style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>
-                  {fala(linkDaAbaFechada.rotulo)}
+            {linksDaAbaFechada.map((l, i) => (
+              <span key={l.href}>
+                {i > 0 ? ' · ' : ' '}
+                <Link href={l.href} style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>
+                  {fala(l.rotulo)}
                 </Link>
-              </>
-            )}
+              </span>
+            ))}
           </p>
         </div>
       )}
 
 
       {/* A configuração da rede toda, para quem não é a Admin da rede. */}
-      {daRedeToda && (
-        <div className="card" data-config-da-rede style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '14px 18px', marginBottom: conteudo ? 20 : 0 }}>
-          <Lock size={15} aria-hidden style={{ color: 'var(--text-faint)', flexShrink: 0, marginTop: 2 }} />
-          <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 'var(--leading-snug)' }}>
-            {CONFIG_DA_REDE}
-            {quemMuda.length > 0 && <> <span data-quem-muda>Quem muda: {quemMuda.join(', ')}.</span></>}
-          </p>
-        </div>
-      )}
+      {daRedeToda && <AvisoDaConfigDaRede quemMuda={quemMuda} style={{ marginBottom: conteudo ? 20 : 0 }} />}
 
       {conteudo === 'unidade' && unidadeParaEditar?.[0] && (
         <div style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 24 }}>

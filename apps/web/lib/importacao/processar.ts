@@ -394,18 +394,13 @@ async function gravarCliente(
 
   let clientId: string
   let resultado: Resultado
+  let posDaJuntada = 0
   // A unidade dos pacotes de antes: a da LINHA ou a escolhida na tela (só com a
   // coluna do pacote — sem ela, nula: a ficha é da REDE, H5/H16).
   const branchId = (dados.unidade as string | undefined) ?? p.branch_id
   if (existente) {
     clientId = existente.id as string
-    // A30 da 22ª: em quem a linha entrou, e o que dela ficou de fora.
-    const juntada = avisoDaLinhaJuntada({
-      como: peloCpf ? 'cpf' : 'telefone',
-      existente: { nome: (existente.name as string | null) ?? null, email: (existente.email as string | null) ?? null },
-      linha: { nome: (dados.name as string | undefined) ?? null, email: (dados.email as string | undefined) ?? null },
-    })
-    if (juntada) avisos.push(juntada)
+    posDaJuntada = avisos.length
     const patch = soOVazio(existente, dados, campos)
     if (!Object.keys(patch).length) resultado = 'sem_mudanca'
     else {
@@ -466,6 +461,17 @@ async function gravarCliente(
       avisos.push(`Pacote de antes não registrado: ${mensagemDoErro(e)}`)
     }
   }
+  // A30 da 22ª: em quem a linha entrou, e o que dela ficou de fora. A9 da 55ª:
+  // depois de tudo gravado, para dizer se ela mudou a ficha ("Já estava em"),
+  // no lugar em que o aviso sempre veio.
+  if (existente) {
+    const juntada = avisoDaLinhaJuntada({
+      mudou: resultado !== 'sem_mudanca', como: peloCpf ? 'cpf' : 'telefone',
+      existente: { nome: (existente.name as string | null) ?? null, email: (existente.email as string | null) ?? null },
+      linha: { nome: (dados.name as string | undefined) ?? null, email: (dados.email as string | undefined) ?? null },
+    })
+    if (juntada) avisos.splice(posDaJuntada, 0, juntada)
+  }
   return { resultado, clientId, avisos }
 }
 
@@ -485,9 +491,10 @@ async function gravarContato(admin: Admin, tenantId: string, ctx: TenantContext,
     // Sem nome = vazio, ou só o número (o que a conversa põe quando o WhatsApp não manda nome).
     const semNome = !atual || /^[\d\s+().-]+$/.test(atual)
     const patch = soOVazio({ ...pessoa, name: semNome ? null : atual }, dados, ['name', 'email', 'social_media', 'tags'])
-    // A30 da 22ª: a linha juntada diz em quem entrou e o que dela ficou de fora.
+    // A30 da 22ª: a linha juntada diz em quem entrou e o que dela ficou de fora
+    // (A9 da 55ª: a que não muda nada, "Já estava em").
     const aviso = avisoDaLinhaJuntada({
-      como: fone ? 'telefone' : 'email',
+      mudou: Object.keys(patch).length > 0, como: fone ? 'telefone' : 'email',
       existente: { nome: semNome ? null : atual, email: pessoa.email },
       linha: { nome: (dados.name as string | undefined) ?? null, email: (dados.email as string | undefined) ?? null },
     }) ?? undefined

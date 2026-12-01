@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
-import { quantasUnidadesAtivas } from '@/lib/unidades/da-tela'
-import { getTenantContext, vistaPessoal } from '@/lib/auth'
+import { quantasUnidadesAtivas, unidadesParaCriar } from '@/lib/unidades/da-tela'
+import { getTenantContext, vistaPessoal, alcancaUnidade } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { AdminSidebar } from '@/components/admin/sidebar'
@@ -72,6 +72,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const desativadas = ctx.tenantId
     ? Object.fromEntries((await getCachedTodasAsUnidades(ctx.tenantId)).filter(u => !u.is_active).map(u => [u.slug, u.name]))
     : {}
+  // A3 da 55ª: a busca leva "salas" à aba Unidade de cada unidade ao alcance (quem não é a Admin da rede mexe ali).
+  const unidadesDaBusca = ctx.tenantId && !mexeNaConfigDaRede(ctx)
+    ? (await unidadesParaCriar(ctx.tenantId)).filter(u => alcancaUnidade(ctx, u.id)).map(u => ({ slug: u.slug, name: u.name }))
+    : []
 
   return (
     <UmaUnidadeProvider valor={umaUnidade} nome={nomeDaRede}>
@@ -81,7 +85,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* LO-06 (A7 da 43ª): a próxima navegação desenha o menu novo quando o cargo muda. */}
       {!ctx.suporte && <MenuEmDia assinatura={assinaturaDoMenu(ctx)} />}
       <AdminSidebar permissions={ctx.permissions} pessoa={{ atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }} plano={ctx.plano ?? null} adminDaRede={mexeNaConfigDaRede(ctx)} />
-      <Topbar userName={ctx.userName || 'Usuário'} userRole={ctx.role} roleLabel={ctx.roleLabel} internalUserId={ctx.internalUserId} initialUnread={initialUnread} slug={null} permissions={ctx.permissions} pessoa={{ atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }} plano={ctx.plano ?? null} agendaPropria={vistaPessoal(ctx, 'agenda') !== null} adminDaRede={mexeNaConfigDaRede(ctx)} suporte={ctx.suporte ?? null} assinatura={await avisoDaAssinatura(ctx)} saudacaoInicial={saudacao(new Date(), fuso)} />
+      <Topbar userName={ctx.userName || 'Usuário'} userRole={ctx.role} roleLabel={ctx.roleLabel} internalUserId={ctx.internalUserId} initialUnread={initialUnread} slug={null} permissions={ctx.permissions} pessoa={{ atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }} plano={ctx.plano ?? null} agendaPropria={vistaPessoal(ctx, 'agenda') !== null} adminDaRede={mexeNaConfigDaRede(ctx)} unidadesDaBusca={unidadesDaBusca} suporte={ctx.suporte ?? null} assinatura={await avisoDaAssinatura(ctx)} saudacaoInicial={saudacao(new Date(), fuso)} />
       <main style={{
         marginLeft:    'var(--sidebar-w)',
         marginTop:     'calc(var(--topbar-h) + env(safe-area-inset-top, 0px))',

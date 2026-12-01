@@ -2022,6 +2022,29 @@ function fraseDaDespesaEmParcelas(linhas: readonly RegistroDaAuditoria[]): strin
   return `Criou a despesa${nome}, em ${linhas.length} parcelas (${brl(total)})`
 }
 
+/**
+ * A8 da 55ª (AD-20, R25; princípio 3; decisão do Claude, 01/12): a despesa
+ * recorrente é UMA despesa, pela descrição, como a parcelada ("Criou 12
+ * lançamentos" não dizia o nome). Cada vencimento leva "descrição (n/N)" e o
+ * valor inteiro (`createTransactionAdvanced`).
+ */
+function fraseDaDespesaRecorrente(linhas: readonly RegistroDaAuditoria[]): string | null {
+  if (linhas.length < 2) return null
+  const vezes = linhas.map(l => {
+    if (l.tabela !== 'financial_transactions' || l.operacao !== 'criou' || texto(l.depois.type) !== 'EXPENSE'
+      || numero(l.depois.parcela_numero) !== null) return null
+    const m = /^(.*\S)\s*\((\d+)\/(\d+)\)$/.exec(texto(l.depois.description) ?? '')
+    return m ? { descricao: m[1]!, n: Number(m[2]), total: Number(m[3]), categoria: texto(l.depois.category), valor: numero(l.depois.amount) } : null
+  })
+  if (vezes.some(v => v === null)) return null
+  const vs = vezes as { descricao: string; n: number; total: number; categoria: string | null; valor: number | null }[]
+  const um = <T,>(f: (v: typeof vs[number]) => T) => new Set(vs.map(f)).size === 1
+  if (!um(v => v.descricao) || !um(v => v.categoria) || !um(v => v.valor) || !um(v => v.total)) return null
+  if (vs[0]!.total !== vs.length || new Set(vs.map(v => v.n)).size !== vs.length) return null
+  const { descricao, categoria, valor } = vs[0]!
+  return `Criou a despesa recorrente ${descricao}${categoria ? `, em ${categoria}` : ''}, em ${vs.length} vencimentos${valor !== null ? ` (${brl(valor)} cada)` : ''}`
+}
+
 /** O registro cancelado de uma venda: o plano, o pacote da cliente ou a sessão do pré-pago. */
 function vendaCancelada(linhas: readonly RegistroDaAuditoria[]): RegistroDaAuditoria | undefined {
   return linhas.find(l => l.tabela === 'treatment_plans' && l.operacao === 'editou' && l.colunas.includes('cancelado_em'))
@@ -2339,7 +2362,7 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   // Muitas linhas da mesma tabela: "Criou 3 insumos e apagou 3 insumos do procedimento" (R40).
   const tabela = linhas[0]!.tabela
   // A7 da 28ª (princípio 3): a despesa lançada em parcelas é UMA despesa, pela descrição ("Criou 3 lançamentos" não dizia).
-  const despesaEmParcelas = fraseDaDespesaEmParcelas(linhas)
+  const despesaEmParcelas = fraseDaDespesaEmParcelas(linhas) ?? fraseDaDespesaRecorrente(linhas)
   if (despesaEmParcelas) return despesaEmParcelas
   // A9 da 31ª: salvar a comissão do procedimento ou as regras da pessoa.
   const regrasDeComissao = fraseDasRegrasDeComissao(linhas, nomes)

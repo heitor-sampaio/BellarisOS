@@ -10,6 +10,7 @@ import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { SegSelect } from '@/components/shared/seg-select'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
+import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
 
 // -- Constants ----------------------------------------------------------
@@ -46,11 +47,13 @@ interface Props {
   podeEditar:   boolean
   /** Por que não edita, quando é por não ser a Admin da rede (princípio 3). */
   avisoDaRede?: string | null
+  /** As Admins da rede ativas: o "Quem muda" do aviso (D5 da 55ª, CU-03). */
+  quemMuda?:    readonly string[]
 }
 
 type Filter = 'ALL' | CampaignStatus
 
-export function NotificationCampaignsList({ campaigns, totalSent, activeCount, podeEditar, avisoDaRede }: Props) {
+export function NotificationCampaignsList({ campaigns, totalSent, activeCount, podeEditar, avisoDaRede, quemMuda = [] }: Props) {
   const fuso = useFuso()
   const router = useRouter()
   const [filter, setFilter]   = useState<Filter>('ALL')
@@ -127,7 +130,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
             Nova campanha
           </button>
         ) : avisoDaRede ? (
-          <p data-config-da-rede style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)' }}>{avisoDaRede}</p>
+          <AvisoDaConfigDaRede texto={avisoDaRede} quemMuda={quemMuda} />
         ) : null}
       </div>
 
@@ -137,9 +140,12 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
           <p style={{ fontSize: 'var(--text-card-title)', fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8 }}>
             Nenhuma campanha encontrada
           </p>
-          <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-faint)' }}>
-            Crie sua primeira campanha para começar a se comunicar com clientes.
-          </p>
+          {/* D5 da 55ª: o convite a criar só para quem cria. */}
+          {podeEditar && (
+            <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-faint)' }}>
+              Crie sua primeira campanha para começar a se comunicar com clientes.
+            </p>
+          )}
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>

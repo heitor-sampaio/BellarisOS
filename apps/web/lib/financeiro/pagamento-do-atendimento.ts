@@ -48,6 +48,26 @@ export function formasDoPagamentoDoAtendimento(
     .sort((a, b) => b.amount - a.amount || a.paymentMethod.localeCompare(b.paymentMethod) || a.id.localeCompare(b.id))
 }
 
+/**
+ * As formas da COMANDA do atendimento (A7 da 55ª; PV-15 e MQ-15, princípio 3):
+ * o atendimento pago junto dos produtos dizia só o lançamento do atendimento
+ * ("Pix · R$ 180,00"). Recebe as formas do atendimento e as dos produtos vendidos
+ * na comanda (`formasDoPagamentoDoAtendimento`) e junta a mesma forma (as vezes,
+ * a bandeira e a maquininha) numa parte só, como a comanda paga do PDV
+ * (`pdv_comandas.formas`). A parte fica com o id do primeiro lançamento dela.
+ */
+export function formasDaComandaDoAtendimento(formas: readonly FormaDoPagamento[]): FormaDoPagamento[] {
+  const partes = new Map<string, FormaDoPagamento>()
+  for (const f of formas) {
+    const chave = [f.paymentMethod, f.cartaoVezes ?? 1, f.cartaoBandeira ?? '', f.maquininha ?? ''].join('|')
+    const parte = partes.get(chave)
+    if (parte) parte.amount = Math.round((parte.amount + f.amount) * 100) / 100
+    else partes.set(chave, { ...f })
+  }
+  return [...partes.values()]
+    .sort((a, b) => b.amount - a.amount || a.paymentMethod.localeCompare(b.paymentMethod) || a.id.localeCompare(b.id))
+}
+
 /** O rótulo de UMA forma: "Débito Visa · Stone". */
 export function rotuloDaFormaDoPagamento(f: FormaDoPagamento): string {
   return rotuloDaForma(f.paymentMethod, f.cartaoVezes, { bandeira: f.cartaoBandeira, maquininha: f.maquininha })

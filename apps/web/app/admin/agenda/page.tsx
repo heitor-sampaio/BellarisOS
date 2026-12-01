@@ -11,6 +11,7 @@ import { menoresDaAgenda } from '@/lib/clients/menores-da-agenda'
 import { pagosAntes } from '@/lib/appointments/pago-antes'
 import { dayKeyTZ, weekdayTZ, addDaysTZ, startOfDayTZ, endOfDayTZ } from '@/lib/datetime'
 import { bloqueiosDoPeriodo } from '@/lib/agenda/bloqueios'
+import { unidadesDoBloqueio } from '@/lib/agenda/bloqueio'
 import { podemOcuparDesde } from '@/lib/appointments/core'
 import { lerEmAndamento } from '@/lib/agenda/ler-em-andamento'
 import { EmAndamentoAgora } from '@/components/shared/em-andamento-agora'
@@ -129,8 +130,10 @@ export default async function AdminAgendaPage({
   // unidade escolhida, as salas são de cada uma e o filtro não aparece —
   // princípio 7) e o vocabulário de tags da rede, lido no servidor.
   const umaUnidade = branches.length === 1 ? branches[0]! : null
+  // Quem atende em cada unidade da tela também diz em quais colunas o bloqueio
+  // da pessoa aparece (D6 da 55ª): por isso se lê também na vista pessoal.
   const [listasDeQuemAtende, salasDaUnidade, tagsDaRede] = await Promise.all([
-    agendaOwner ? Promise.resolve([]) : Promise.all(branchIds.map(id => getCachedBranchProfessionals(id, ctx.tenantId!))),
+    Promise.all(branchIds.map(id => getCachedBranchProfessionals(id, ctx.tenantId!))),
     umaUnidade ? getCachedRoomsByBranch(umaUnidade.id, ctx.tenantId!) : Promise.resolve(null),
     comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!)),
   ])
@@ -177,11 +180,20 @@ export default async function AdminAgendaPage({
   ])
   const appointments = brutos.map(a => ({ ...a, ficha: selos[a.id] ?? null, pagoAntes: jaPagos.get(a.id) ?? null, menor: (a.client_id && menores[a.client_id]) || null })) as unknown as ComponentProps<typeof AdminAgendaView>['appointments']
 
-  // O bloqueio pontual (decisão 3 da 7ª): cada um na coluna da unidade de onde
-  // foi feito (a da sala), com de quem é. Na vista pessoal, só os dela.
-  const todosOsBloqueios = await bloqueiosDoPeriodo(ctx.tenantId!, { de: startDate.toISOString(), ate: endDate.toISOString(), unidades: branchIds })
+  // O bloqueio pontual (decisão 3 da 7ª), com de quem é. Na vista pessoal, só os dela.
+  // O da sala, na coluna da unidade dela; o da pessoa, em cada coluna em que
+  // ela atende (D6 da 55ª; AG-08, Decisão C1: vale em todas as unidades dela) —
+  // por isso se leem também os de quem atende aqui, feitos noutra unidade.
+  const quemAtendePorUnidade = Object.fromEntries(branchIds.map((id, i) =>
+    [id, ((listasDeQuemAtende[i] ?? []) as { id: string }[]).map(p => p.id)]))
+  const todosOsBloqueios = await bloqueiosDoPeriodo(ctx.tenantId!, {
+    de: startDate.toISOString(), ate: endDate.toISOString(), unidades: branchIds,
+    profissionais: [...new Set(Object.values(quemAtendePorUnidade).flat())],
+  })
   const bloqueiosVistos = (agendaOwner ? todosOsBloqueios.filter(b => b.professionalId === agendaOwner) : todosOsBloqueios)
     .filter(b => bloqueioPassaNoFiltro(b, filtros))
+    .map(b => ({ ...b, unidades: unidadesDoBloqueio(b, quemAtendePorUnidade, branchIds) }))
+    .filter(b => b.unidades.length > 0)
   const salasDosBloqueios = [...new Set(bloqueiosVistos.map(b => b.roomId).filter((x): x is string => !!x))]
   const [nomesDosBloqueios, salasLidas] = await Promise.all([
     nomesDosRegistros(ctx.tenantId!, { membros: bloqueiosVistos.map(b => b.professionalId) }),

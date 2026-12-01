@@ -354,3 +354,63 @@ test('desfazer o bloqueio devolve o horário aos livres', async ({ browser }) =>
   })
   expect(await bloqueiosDe({ professional_id: rede!.professionalId })).toEqual([])
 })
+
+// D6, A4 e A5 da 55ª (AG-08, Decisão C1: o bloqueio da pessoa vale em todas as
+// unidades dela; AG-24; design.md). Na agenda da rede: o dia inteiro bloqueado
+// dela, feito na unidade A, aparece também na coluna da B, em que ela atende; o
+// rótulo do feriado da pessoa e o da sala, do mesmo topo, não se sobrepõem; o
+// cartão de 30 min diz a cliente e quem atende.
+test('agenda da rede: o bloqueio da pessoa em cada unidade em que ela atende, os rótulos sem se sobrepor e o cartão curto com a cliente e quem atende', async ({ browser }) => {
+  const DIA2 = diaEmQueAUnidadeAbre(5)
+  const meiaNoite = (d: string) => new Date(`${d}T00:00:00-03:00`).toISOString()
+  const amanha = new Date(new Date(`${DIA2}T12:00:00-03:00`).getTime() + 86_400_000).toISOString().slice(0, 10)
+  const b = await db().from('branches').insert({ tenant_id: rede!.tenantId, name: `${PREFIXO} Altamira ${marca}`, slug: `e2e-blq2-${marca}` })
+    .select('id').single<{ id: string }>()
+  expect(b.error).toBeNull()
+  const unidadeB = b.data!.id
+  const cliente = await rede!.criarCliente('cartao curto')
+  const nomeDaCliente = (await db().from('clients').select('name').eq('id', cliente).single()).data!.name as string
+  try {
+    expect((await db().from('users').update({ atende_em: [rede!.branchId, unidadeB] }).eq('id', rede!.professionalId)).error).toBeNull()
+    for (const linha of [
+      { professional_id: rede!.professionalId, room_id: null, motivo: 'Feriado da pessoa' },
+      { professional_id: null, room_id: sala, motivo: 'Feriado da sala' },
+    ]) {
+      expect((await db().from('agenda_bloqueios').insert({
+        tenant_id: rede!.tenantId, branch_id: rede!.branchId, ...linha,
+        inicio: meiaNoite(DIA2), fim: meiaNoite(amanha), criado_por_nome: 'e2e',
+      })).error).toBeNull()
+    }
+    const ag = await db().from('appointments').insert({
+      branch_id: rede!.branchId, client_id: cliente, procedure_id: rede!.procedureId, professional_id: rede!.professionalId,
+      scheduled_at: new Date(`${DIA2}T15:00:00-03:00`).toISOString(), duration_min: 30, price: 0, status: 'SCHEDULED', source: 'INTERNAL',
+    }).select('id').single<{ id: string }>()
+    expect(ag.error).toBeNull()
+    await como(browser, recepcao!, async p => {
+      await p.goto(`/admin/agenda?date=${DIA2}`)
+      // D6: o da pessoa, nas duas colunas; o da sala, só na unidade da sala.
+      await expect(p.locator(`[data-unidade="${unidadeB}"] [data-rotulo-do-bloqueio]`)).toHaveCount(1)
+      await expect(p.locator(`[data-unidade="${unidadeB}"] [data-rotulo-do-bloqueio]`)).toContainText('Feriado da pessoa')
+      const rotulosDaA = p.locator(`[data-unidade="${rede!.branchId}"] [data-rotulo-do-bloqueio]`)
+      await expect(rotulosDaA).toHaveCount(2)
+      // A5: um abaixo do outro.
+      const [r1, r2] = [(await rotulosDaA.nth(0).boundingBox())!, (await rotulosDaA.nth(1).boundingBox())!]
+      const [cima, baixo] = r1.y <= r2.y ? [r1, r2] : [r2, r1]
+      expect(cima.y + cima.height, 'os rótulos não se sobrepõem').toBeLessThanOrEqual(baixo.y + 0.5)
+      // A4: o cartão de 30 min diz a cliente e quem atende, dentro dele.
+      const cartao = p.locator(`[data-agendamento="${ag.data!.id}"]`).first()
+      const caixa = (await cartao.boundingBox())!
+      for (const parte of [cartao.locator('[data-cliente-do-cartao]'), cartao.locator('[data-procedimento-do-cartao]')]) {
+        const c = (await parte.boundingBox())!
+        expect(c.y + c.height, 'a linha cabe no cartão').toBeLessThanOrEqual(caixa.y + caixa.height + 1)
+      }
+      await expect(cartao.locator('[data-cliente-do-cartao]')).toContainText(nomeDaCliente)
+      await expect(cartao.locator('[data-procedimento-do-cartao]')).toContainText(nomeDaProf)
+    })
+  } finally {
+    await db().from('appointments').delete().eq('client_id', cliente)
+    await db().from('agenda_bloqueios').delete().eq('tenant_id', rede!.tenantId).gte('inicio', meiaNoite(DIA2)).lt('inicio', meiaNoite(amanha))
+    await db().from('users').update({ atende_em: [rede!.branchId] }).eq('id', rede!.professionalId)
+    await db().from('branches').delete().eq('id', unidadeB)
+  }
+})

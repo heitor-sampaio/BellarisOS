@@ -29,6 +29,18 @@ export function textoDeQuemRecebe(quem: string[] | null | undefined, opcoes: { s
 }
 
 /**
+ * Se só quem é da REDE recebe na unidade (A8 da 20ª): ninguém com a unidade
+ * marcada tem o PDV em Gerenciar. Puro: `quemRecebeNaUnidade` e o teste.
+ */
+export function soQuemEDaRedeRecebe(daUnidade: readonly string[], daRede: readonly string[], unidadesAtivas: number): boolean {
+  // A1 da 55ª (AT-11; CLAUDE.md §11 e §1; decisão do Claude, 01/12): com uma
+  // unidade ativa, quem tem "A rede inteira" é DELA — não há "ninguém desta
+  // unidade" a dizer.
+  if (unidadesAtivas <= 1) return false
+  return daUnidade.length > 0 && daUnidade.every(n => daRede.includes(n))
+}
+
+/**
  * Quem conclui (A9 da 20ª, princípio 3: a tela diz a permissão e os nomes).
  * Desde 2026-11-18 é o Atendimento em Gerenciar (o Heitor: "Só inicia e
  * conclui atendimento quem tem gerenciar no atendimento").

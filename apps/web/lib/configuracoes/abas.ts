@@ -228,6 +228,24 @@ export function linkDaAbaNaRede(pedida: string, o: { noPortal: readonly ChaveDeA
 }
 
 /**
+ * O caminho de volta do `linkDaAbaNaRede` (D3 da 55ª; CU-08 e CU-04): a aba
+ * que só o portal da UNIDADE tem (a Unidade), pedida no portal da rede, leva à
+ * aba de cada unidade que a pessoa alcança — se ela abre a aba (Configurações
+ * em Gerenciar). Vazio = a aba abre aqui, é outra, ou não é dela.
+ */
+export function linksDaAbaNaUnidade(pedida: string, o: {
+  noPortal: readonly ChaveDeAba[]
+  gerencia: PodeNoModulo
+  /** As unidades ativas ao alcance da pessoa (`alcancaUnidade`). */
+  unidades: readonly { slug: string; name: string }[]
+}): { href: string; rotulo: string }[] {
+  const chave = chaveDaAbaPedida(pedida)
+  const aba = ABAS_DE_CONFIGURACAO.find(a => a.key === chave)
+  if (!aba || o.noPortal.includes(aba.key) || ABAS_DA_REDE.includes(aba.key) || !abaLiberada(aba, o.gerencia)) return []
+  return o.unidades.map(u => ({ href: `/${u.slug}/settings?tab=${aba.key}`, rotulo: `Abrir ${aba.label} em ${u.name}` }))
+}
+
+/**
  * As abas que só a REDE tem (as que o portal da unidade não oferece), com a
  * permissão e o plano de cada uma — a lista "Na clínica toda" das
  * Configurações da unidade, para quem é da rede (A1 da 14ª). É a mesma conta
@@ -292,6 +310,9 @@ export function motivoDaAbaFechada(pedida: string, o: {
   const nomes = o.quemMuda ?? []
   const quem = nomes.length ? ` Quem muda: ${nomes.length === 1 ? nomes[0] : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`}.` : ''
   if (!o.noPortal.includes(aba.key)) {
+    // D3 da 55ª (CU-08: diz onde a aba está): a Unidade, pedida no portal da
+    // rede, é do portal de cada unidade — não "das Configurações da rede", onde a pessoa já está.
+    if (!ABAS_DA_REDE.includes(aba.key)) return `A aba ${aba.label} fica nas Configurações de cada unidade. Você está na aba ${o.abriu}.`
     return o.unidadeFixa
       ? `A aba ${aba.label} é da rede toda: quem muda é a Admin da rede.${quem} Você está na aba ${o.abriu}.`
       : `A aba ${aba.label} fica nas Configurações da rede. Você está na aba ${o.abriu}.`

@@ -45,3 +45,16 @@ export function aoDesligarAs24Horas(base: Horario | null | undefined): Record<st
   const h = base ?? HORARIO_PADRAO
   return Object.fromEntries(NOMES.map(([d]) => [d, (h.dias[d] ?? []).length ? periodoAoAbrirODia(h, d, { semDiaInteiro: true }) : []]))
 }
+
+/**
+ * O "Pausa" de um dia de um período só (A6 da 55ª; AG-64): a pausa das 12:00
+ * às 13:00 dentro dele, que a pessoa ajusta. Vale também no dia de 24 horas,
+ * que segue da meia-noite à meia-noite — antes o dia inteiro não tinha o
+ * "Pausa", e o "Escolher o horário" voltava a 08:00–20:00. Decisão do Claude,
+ * 01/12 (55ª), pela AG-64. Puro.
+ */
+export function comAPausa(lista: Intervalo[]): Intervalo[] {
+  const [p] = lista
+  if (!p || lista.length !== 1) return lista
+  return [{ de: p.de, ate: '12:00' }, { de: '13:00', ate: p.ate }]
+}

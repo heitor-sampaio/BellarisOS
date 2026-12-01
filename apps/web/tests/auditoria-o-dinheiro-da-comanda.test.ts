@@ -79,6 +79,26 @@ describe('a despesa se lê pela descrição', () => {
     expect(sp(fraseDoGrupo([parcela(3), parcela(2), parcela(1)], nomes)))
       .toBe('Criou a despesa Dermo Centro (insumos), em Compra de estoque, em 3 parcelas (R$ 900,00)')
   })
+
+  // A8 da 55ª (AD-20, R25; decisão do Claude, 01/12): a recorrente dizia "Criou 12 lançamentos", sem o nome.
+  it('a despesa recorrente é uma frase só, pela descrição, como a parcelada', async () => {
+    const { fraseDoGrupo } = await import('@/lib/auditoria/frase')
+    const vez = (n: number) => r({ client_id: null, registro_id: `rc${n}`, depois: {
+      type: 'EXPENSE', amount: 1200, is_paid: false, category: 'Aluguel', description: `Aluguel da sala (${n}/12)`,
+      due_date: `2027-${String(n).padStart(2, '0')}-05T15:00:00+00:00` } })
+    const linhas = Array.from({ length: 12 }, (_, i) => vez(12 - i))
+    expect(sp(fraseDoGrupo(linhas, nomes)))
+      .toBe('Criou a despesa recorrente Aluguel da sala, em Aluguel, em 12 vencimentos (R$ 1.200,00 cada)')
+  })
+
+  it('lançamentos soltos com a mesma descrição numerada, mas de nomes diferentes, não viram uma recorrente', async () => {
+    const { fraseDoGrupo } = await import('@/lib/auditoria/frase')
+    const linhas = [
+      r({ client_id: null, registro_id: 'x2', depois: { type: 'EXPENSE', amount: 10, category: 'Outros', description: 'Luz (2/2)' } }),
+      r({ client_id: null, registro_id: 'x1', depois: { type: 'EXPENSE', amount: 10, category: 'Outros', description: 'Água (1/2)' } }),
+    ]
+    expect(sp(fraseDoGrupo(linhas, nomes))).not.toContain('recorrente')
+  })
 })
 
 describe('o desconto, o voucher e os pontos da comanda', () => {

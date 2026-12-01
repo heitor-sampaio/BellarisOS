@@ -6,7 +6,8 @@ import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { conferirCredito } from '@/lib/creditos/credito'
 import { getAtendimentosAReceber } from '@/lib/metrics/a-receber'
-import { formasDoPagamentoDoAtendimento, pagamentoConfirmadoEmTexto, type LancamentoDoPagamento } from '@/lib/financeiro/pagamento-do-atendimento'
+import { formasDoPagamentoDoAtendimento, formasDaComandaDoAtendimento, pagamentoConfirmadoEmTexto, type LancamentoDoPagamento } from '@/lib/financeiro/pagamento-do-atendimento'
+import { pagamentosDosProdutosDaComanda } from '@/lib/financeiro/produtos-da-comanda'
 import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 
 /**
@@ -54,7 +55,12 @@ export async function situacaoDaCobranca(appointmentId: string): Promise<{
       .eq('appointment_id', appointmentId).eq('branch_id', appt.branch_id as string).eq('type', 'INCOME').eq('is_paid', true),
       'buscar o pagamento do atendimento') as LancamentoDoPagamento[] | null
     const vivos = (lancamentos ?? []).filter(l => l.notes !== 'Estornada')
-    const formas = vivos.length ? formasDoPagamentoDoAtendimento(vivos, await nomesDasMaquininhas(ctx.tenantId!)) : []
+    // A7 da 55ª (PV-15, MQ-15): pago, o recebido é o da COMANDA — o atendimento e
+    // os produtos vendidos nela, a mesma forma somada (como a tela do atendimento).
+    const dosProdutos = vivos.length ? await pagamentosDosProdutosDaComanda(ctx.tenantId!, appt.branch_id as string, appointmentId) : []
+    const formas = vivos.length
+      ? formasDaComandaDoAtendimento(formasDoPagamentoDoAtendimento([...vivos, ...dosProdutos], await nomesDasMaquininhas(ctx.tenantId!)))
+      : []
     return { situacao: 'RESOLVIDO', podeReceber: recebe, ...(formas.length ? { recebido: pagamentoConfirmadoEmTexto(formas) } : {}) }
   }
   return { situacao: 'A_RECEBER', podeReceber: recebe, comanda: { id: item.comandaId, unidadeId: item.branchId } }

@@ -45,7 +45,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 32 | O recibo do PDV para a cliente | 29ª, Times A e C |
 | 33 | Filtro por tag e por forma no PDV | 29ª, Time B |
 | 34 | O "pagador" (outra pessoa que pagou) na comanda | 29ª, C06 |
-| 35 | Importar procedimentos de planilha | 29ª, Time A |
+| 35 | Importar procedimentos e produtos de planilha | 29ª, Time A; também na 55ª simulação, Times A, B e D (montaram à mão os procedimentos e os produtos) |
 | 36 | Os próximos passos do /setup também no dashboard da rede nova | 29ª, Time A (RB-03); 34ª, Time A |
 | 37 | Converter a dose do injetável em UI para o frasco pelo rendimento, e avisar a diferença | 29ª, C01 (PT-18); 31ª (a dose do mapa × o estoque, na tela) |
 | 38 | Um termo avulso para a menor, sem o procedimento ter documento | 29ª, C06 (DA-11) |
@@ -137,7 +137,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 124 | A unidade da venda na linha da sessão do pacote (extrato da comissão e linha do tempo da ficha) | 35ª, B02 (Neide) |
 | 125 | A Auditoria da desativação de unidade com o que ela listou (equipe, agendamentos, estoque, a receber, comissão) | 35ª, Time B (Hermínia) |
 | 126 | Cancelar o pacote ou o plano aceito sem nenhum pagamento recebido, para quem tem só o Financeiro em Gerenciar (sem pagamento não há "Estornar", e a janela do estorno é o caminho dela) | 35ª, correção do D1 (Times A e D) |
-| 127 | Trocar a sala do agendamento sem remarcar (hoje a sala só muda ao remarcar, ou com a unidade, AG-40) | 36ª, Time A (Decisão A) |
+| 127 | Trocar a sala do agendamento sem remarcar (hoje a sala só muda ao remarcar, ou com a unidade, AG-40) | 36ª, Time A (Decisão A); também na 55ª simulação, Time C (pôr a sala num agendamento que nasceu sem sala: a C03 foi cancelada e refeita) |
 | 128 | A ocupação do período nos Relatórios → Agenda | 36ª, Time A; também na 44ª, Time A (uma janela de 7 dias); também na 45ª simulação |
 | 129 | A exceção de comissão oferecer só os procedimentos que a pessoa realiza | 36ª, Time B; 38ª, Time A (também no "Por profissional" do procedimento); também na 53ª simulação, Time B; também na 54ª simulação (continua valendo) |
 | 130 | Receber várias parcelas de uma vez | 36ª, Time C (Decisão C) |
@@ -298,3 +298,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 285 | Desfazer, com motivo e enquanto o atendimento está aberto, uma aplicação de injetável registrada por engano | 54ª simulação, Time A (A02: duas aplicações de 20 UI por erro do script) |
 | 286 | O insumo gravado ao sair da tela do atendimento, antes do Finalizar | 54ª simulação, Time A |
 | 287 | A evolução dizer quem a escreveu (hoje o registro guarda só quem atende; na B06 a evolução foi escrita por outra pessoa da equipe). "Editado por X" já diz quem corrigiu | 54ª simulação, Time B (Decisão B2) |
+| 288 | A prévia da importação dizer quando a linha sem CPF tem o telefone de uma ficha que já tem CPF (hoje a linha vira ficha nova calada, pela IM-11) | 55ª simulação, Time B (Decisão B4: a 3ª importação criou a 2ª ficha da B11 e o 2º pacote de antes) |
+| 289 | A prévia da importação dizer na linha "nasce arquivada" e "leva o responsável <nome>" (vizinha da nº 77) | 55ª simulação, Time B (a Marizete, com a B10 e a B06) |
+| 290 | O desconto por item na comanda (hoje o desconto vale sobre a comanda e se reparte entre as partes) | 55ª simulação, Time D (a D01) |
+| 291 | Na busca universal, duas fichas de nome, telefone e e-mail iguais trazerem na linha o que as separa ("sem CPF", "Cliente desde") | 55ª simulação, Time B (a B11, duas fichas) |

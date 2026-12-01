@@ -13,7 +13,7 @@ import { validarLinha, marcarRepetidas, nomeDiferente, avisoDaMenorNaPlanilha, a
 import { maskPhone } from '@estetica-os/utils'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
-import { avisoSemClienteDesde, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
+import { avisoSemClienteDesde, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
 import { ehPortalDaRede, rotaClientes, rotaOportunidades } from '@/lib/rotas'
@@ -611,7 +611,7 @@ export function ImportadorDeContatos(p: Props) {
                 {a?.erro && <Aviso tom="erro">{a.erro}</Aviso>}
                 {/* A6 da 8ª: o resultado lista as recusadas e as importadas com aviso. */}
                 {a && <LinhasDoRelatorio rotulo={`${plural(a.com_erro, 'linha recusada', 'linhas recusadas')}:`} atributo="data-linhas-recusadas" linhas={a.erros} />}
-                {a && <LinhasDoRelatorio rotulo={`${plural(a.com_aviso, 'linha entrou', 'linhas entraram')} com aviso:`} atributo="data-importadas-com-aviso" linhas={a.avisos} />}
+                {a && <LinhasDoRelatorio rotulo={rotuloDasLinhasComAviso({ novas: a.novas, completadas: a.completadas, comAviso: a.com_aviso })} atributo="data-importadas-com-aviso" linhas={a.avisos} />}
                 {/* A19 da 21ª: onde estão os que entraram (os contatos sem oportunidade só se acham na busca). */}
                 {a?.status === 'concluida' && a.novas + a.completadas + a.sem_mudanca > 0 && (() => {
                   const onde = ondeEstaoOsImportados({ destino, comOportunidade, podeCriarOportunidade: p.podeOportunidade })

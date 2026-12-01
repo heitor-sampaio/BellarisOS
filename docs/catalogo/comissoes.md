@@ -251,8 +251,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:180-190`, `:236-238`
 - Antes: KA-22
 
-**CB-06.** A base de cada comissão de execução: no atendimento avulso, o preço do atendimento; na sessão de plano, cada procedimento com o seu preço no plano e a sua regra; na sessão de pacote, a parte dela no rateio da venda (pelo preço de tabela de cada procedimento), com a regra do procedimento ou a execução que o pacote define.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
+**CB-06.** A base de cada comissão de execução: no atendimento avulso, o preço do atendimento; na sessão de plano, cada procedimento com o seu preço no plano e a sua regra; na sessão de pacote, a parte dela no rateio da venda (pelo preço de tabela de cada procedimento), com a regra do procedimento ou a execução que o pacote define. Na sessão do pacote trazido de fora, a parte dela no valor de referência, como na do pacote vendido no sistema (R$ 750,00 ÷ 5 sessões = R$ 150,00; com 30%, R$ 45,00); sem valor de referência, CQ-08 e CQ-09.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); o pacote trazido de fora: decisão do Claude, 01/12 (55ª simulação, Time B, Decisão B1), pela própria CB-06 e pela IM-22 de Clientes
 - Onde: `docs/regras/comissoes.md:570-575`; `docs/revisao.md:271-272`
 - Antes: KB-23
 
@@ -376,8 +376,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 
 ### O extrato
 
-**CF-01.** A comissão devida é uma por procedimento executado (e uma por venda), e o extrato é a soma das mudanças dela: cada liberação, ajuste ou estorno é um lançamento, com o motivo; a soma dos lançamentos é o que a pessoa tem a receber por aquela comissão.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
+**CF-01.** A comissão devida é uma por procedimento executado (e uma por venda), e o extrato é a soma das mudanças dela: cada liberação, ajuste ou estorno é um lançamento, com o motivo; a soma dos lançamentos é o que a pessoa tem a receber por aquela comissão. A regra de 0% não gera lançamento: o extrato não tem linha de R$ 0,00 por atendimento.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); o 0% sem linha no extrato: decisão do Claude, 01/12 (55ª simulação, Time A, Decisão A1), pela própria CF-01 e pelo princípio 7 (a linha de R$ 0,00 não diz nada a quem paga)
 - Onde: `docs/regras/comissoes.md:10`, `:563-566`
 - Antes: KB-21
 

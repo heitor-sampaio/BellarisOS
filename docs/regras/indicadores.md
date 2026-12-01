@@ -149,6 +149,10 @@
     decorrido. O já encerrado compara com os mesmos dias antes, inteiros.
     O `to` do personalizado segue o fim do último dia (o
     `tests/fuso-da-unidade.test.ts` o fixa).
+  - **O personalizado sem as duas datas é o "Este mês"** (D4 da 55ª; PI-01,
+    decisão do Claude, 01/12): o rótulo já dizia o mês, e a comparação era a
+    janela logo antes ("ontem 16:27 a ontem"). Vale a janela, o fim e o
+    anterior do "Este mês" (o mesmo pedaço do mês passado).
   - **O "até" antes do "de" vale do menor para o maior** (A8 da 54ª,
     princípio 3, decisão do Claude, 01/12): `resolvePeriod` põe as duas datas
     em ordem (`intervaloEmOrdem`), e os seletores do Financeiro (unidade e

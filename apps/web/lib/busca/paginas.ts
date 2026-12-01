@@ -127,8 +127,9 @@ export function paginasDaBusca(
    * `adminDaRede` (`mexeNaConfigDaRede(ctx)`): a configuração da rede toda que a página só abre à Admin da rede.
    * `pessoa` (lib/menu): liga as vistas pessoais (a Minha agenda, as Minhas comissões) — lido do contexto,
    * `{ atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }`.
+   * `unidades` (portal da rede): as unidades ativas ao alcance — a aba Unidade de cada uma (A3 da 55ª).
    */
-  opcoes: { daRede?: boolean; adminDaRede?: boolean; pessoa?: DaPessoa } = {},
+  opcoes: { daRede?: boolean; adminDaRede?: boolean; pessoa?: DaPessoa; unidades?: readonly { slug: string; name: string }[] } = {},
 ): PaginaDaBusca[] {
   const naRede = slug === null
   const prefixo = naRede ? '' : `/${slug}`
@@ -169,6 +170,17 @@ export function paginasDaBusca(
     })
   }
 
+  // A3 da 55ª (PB-01 e CU-04: a busca leva aonde a pessoa MEXE): no portal da
+  // rede, quem não é a Admin da rede lê Unidades sem o editor, e cria as salas e
+  // muda o horário na aba Unidade do portal de cada unidade. O que mora na aba
+  // Unidade ("salas", "horário de funcionamento") leva a ela, em cada unidade ao
+  // alcance; "Unidades" continua achada pelo nome.
+  const abaDaUnidade = ABAS_DE_CONFIGURACAO.find(a => a.key === 'unidade')!
+  const unidadesQueMexe = naRede && !opcoes.adminDaRede
+    && abaLiberada(abaDaUnidade, (m, n = nivelQueAbreAAba(m)) => hasLevel(permissions[m], n))
+    ? opcoes.unidades ?? [] : []
+  const naAbaDaUnidade = unidadesQueMexe.length > 0 ? APELIDOS_DA_ABA.unidade ?? [] : []
+
   // As abas de Configurações, com a regra da tela: o portal oferece a aba, e
   // o módulo dela em MANAGE a libera.
   const abasDoPortal = naRede ? ABAS_DA_REDE : ABAS_DA_UNIDADE
@@ -180,7 +192,16 @@ export function paginasDaBusca(
       key:      `settings:${aba.key}`,
       titulo:   `Configurações → ${aba.label}`,
       href:     `${base}/settings?tab=${aba.key}`,
-      apelidos: APELIDOS_DA_ABA[aba.key] ?? [],
+      apelidos: (APELIDOS_DA_ABA[aba.key] ?? []).filter(a => aba.key !== 'unidades' || !naAbaDaUnidade.includes(a)),
+    })
+  }
+
+  for (const u of unidadesQueMexe) {
+    paginas.push({
+      key:      `settings:unidade:${u.slug}`,
+      titulo:   unidadesQueMexe.length === 1 ? `Configurações → ${abaDaUnidade.label}` : `Configurações → ${abaDaUnidade.label} ${u.name}`,
+      href:     `/${u.slug}/settings?tab=${abaDaUnidade.key}`,
+      apelidos: naAbaDaUnidade,
     })
   }
 

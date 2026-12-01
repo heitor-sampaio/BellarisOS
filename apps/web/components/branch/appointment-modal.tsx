@@ -587,8 +587,10 @@ export function AppointmentModal({
   const gradeDoDia = doDia && doDia.chave === chaveDoDia ? doDia : null
   // A grade de horários do dia (`gradeDoCheckout`, a da `GradeDeHorarios`): o
   // horário que não é dela é encaixe, como no plano (A17 da 10ª). O que cai
-  // fora do expediente já tem o aviso dele (`foraDoHorario`).
-  const horasDaGrade = gradeDoDia ? gradeDoCheckout(gradeDoDia.horarioDaUnidade ?? null, null, diaEscolhido).map(h => h.hora) : []
+  // fora do expediente já tem o aviso dele (`foraDoHorario`). Os horários de
+  // quem atende também são da grade (D1 da 55ª): o 10:45 depois da pausa dela
+  // não é encaixe.
+  const horasDaGrade = gradeDoDia ? gradeDoCheckout(gradeDoDia.horarioDaUnidade ?? null, gradeDoDia.horarioDoProfissional ?? null, diaEscolhido, null, duracaoMin).map(h => h.hora) : []
   const foraDaGrade = horasDaGrade.length > 0 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(localDT)
     && !horasDaGrade.includes(localDT.slice(11, 16)) && avisosDoMomento.length === 0 && !bloqueioDoAviso
 

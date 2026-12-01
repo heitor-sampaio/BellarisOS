@@ -1145,3 +1145,29 @@ O que você precisa saber:
 - **Uma falha de relógio na completa:** dois casos do "A receber" do Financeiro falham só no dia 1º do mês, porque o
   teste grava o vencimento "hoje" como 21h da véspera em Brasília. Não é defeito do sistema e o teste não mudou; rodo
   de novo a partir de 02/12.
+
+## 37. A 55ª simulação (01/12)
+
+Cinco times e cinco redes novas, todas no teste grátis. Os temas foram:
+- a rede que a Admin monta sozinha do zero;
+- a rede que chega de outro sistema pelas Importações;
+- a agenda com salas, bloqueios, feriado e quem atende em duas unidades;
+- o PDV com a comanda mista, as maquininhas, o crediário e os estornos;
+- as despesas, as contas a pagar e o lucro, em Fernando de Noronha (uma hora a mais que Brasília).
+
+O dinheiro, as vendas, as comissões e o lucro fecharam nas cinco redes. Foram 7 defeitos, nenhum grave, e 9 atritos.
+Nenhuma correção da 54ª voltou. O resumo está no DEVLOG (01/12).
+
+O que você precisa saber:
+- **Duas perguntas novas, a R72 e a R73**, na página das perguntas: o placar da importação que mistura linhas novas e
+  linhas que já estavam, e o nome "Novo cliente" para o botão da cliente nova no Agendar. A R71 continua aberta.
+- **A grade do Agendar** oferece os horários de quem atende também depois da pausa, como o app. Antes, quem tinha
+  pausa fora da meia hora ficava sem nenhum horário no resto do dia.
+- **A comanda mista paga** diz o desconto certo. O desconto dos produtos aparecia em dobro na tela; os lançamentos
+  estavam certos.
+- **O atendimento concluído** diz todas as formas da comanda (o atendimento e os produtos), e a frase de quem recebe
+  não diz mais "ninguém desta unidade" na rede de uma unidade.
+- **A agenda da rede** mostra a cliente e quem atende no cartão, e o bloqueio da pessoa em cada unidade em que ela atende.
+- **Automações e Notificações** dizem a quem só vê que a configuração é da Admin da rede, e quem muda.
+- **O Personalizado sem datas** é o "Este mês" e se compara como ele.
+- **Nenhum teste alterado.**

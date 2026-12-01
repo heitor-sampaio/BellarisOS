@@ -78,17 +78,17 @@ Este é o catálogo das regras da busca que valem HOJE: a busca da barra do topo
 - Onde: `docs/regras/busca.md:89-92`; `DEVLOG.md:6660-6666`
 - Antes: KA-23
 
-**TE-03.** A busca de cliente é uma regra só em todo lugar — a lista de Clientes, o "Agendar", o crédito interno e a busca da barra do topo (as arquivadas e os contatos do CRM incluídos): sem acento ("Zelia" acha "Zélia"), todas as palavras, e o telefone pelos dígitos, com o 55 do WhatsApp e o nono dígito do celular tolerados. Por isso a busca não oferece cadastrar quem já existe.
-- Fonte: decisão do Claude
+**TE-03.** A busca de cliente é uma regra só em todo lugar — a lista de Clientes, o "Agendar", o crédito interno e a busca da barra do topo (as arquivadas e os contatos do CRM incluídos): sem acento ("Zelia" acha "Zélia"), todas as palavras, e o telefone pelos dígitos, com o 55 do WhatsApp e o nono dígito do celular tolerados. Por isso a busca não oferece cadastrar quem já existe. O que a lista de Clientes acha, a busca da barra do topo acha: duas fichas de mesmo nome aparecem as duas.
+- Fonte: decisão do Claude; as duas fichas de mesmo nome: decisão do Claude, 01/12 (55ª simulação, Time B, D7), pela própria TE-03 e pelo princípio 3
 - Onde: `docs/regras/busca.md:76-88`, `:180`; `DEVLOG.md:13259-13265`, `:13341`
-- Antes: KA-21
+- Antes: KA-21; antes de 01/12: a busca da barra do topo mostrava só uma das duas fichas de mesmo nome (uma importada sem CPF, outra com CPF) que a lista de Clientes mostrava (D7 da 55ª)
 
 ## As páginas e as configurações (PB)
 
-**PB-01.** As páginas da busca vêm do menu e das abas de Configurações, com a mesma regra de quem vê cada uma (permissão e plano), nunca de uma lista escrita à mão: tela nova ou nome novo entra na busca sozinho. A página que não é entrada do menu só aparece com a entrada de que ela depende (por exemplo, "Automações → O que já aconteceu" só com as Automações no menu).
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1)
+**PB-01.** As páginas da busca vêm do menu e das abas de Configurações, com a mesma regra de quem vê cada uma (permissão e plano), nunca de uma lista escrita à mão: tela nova ou nome novo entra na busca sozinho. A página que não é entrada do menu só aparece com a entrada de que ela depende (por exemplo, "Automações → O que já aconteceu" só com as Automações no menu). O que fica em dois lugares leva aonde a pessoa mexe, se ela mexe em algum: "salas" leva quem cria as salas à aba Unidade do portal da unidade (CU-04 de Plataforma), não à aba Unidades da rede, que ela só lê.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1); aonde a pessoa mexe: decisão do Claude, 01/12 (55ª simulação, Time A, A3), pela própria PB-01 e pela CU-04 de Plataforma
 - Onde: `docs/regras/busca.md:38-41`, `:46-48`, `:181`; `docs/revisao.md:1560-1562`, `:2157`
-- Antes: KA-14, KA-11
+- Antes: KA-14, KA-11; antes de 01/12: "salas" levava quem cria as salas a `/admin/settings?tab=unidades#salas`, só leitura (A3 da 55ª)
 
 **PB-02.** As páginas se acham também por apelidos: "negócio" acha Oportunidades, "usuário" acha Equipe.
 - Fonte: decisão do Claude

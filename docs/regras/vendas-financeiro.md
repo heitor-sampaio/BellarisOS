@@ -130,7 +130,10 @@ comanda (PDV-P1).
     R$ 120,00": o atendimento e o produto vendido nela, D3 —
     `formasDaComandaEmTexto`);
   - o desconto, o voucher e os pontos em linhas acima do "Total pago" (A1,
-    `descontosDaComanda`); a lista "Fechadas hoje" mostra o cobrado da
+    `descontosDaComanda`), cada lançamento contado uma vez: os produtos da
+    comanda são UMA venda, e os lançamentos dela se leem pela venda, não um
+    por item (D2 da 55ª: dois produtos davam "Desconto −R$ 61,00" para
+    R$ 40,50 — migration `20270103200001`); a lista "Fechadas hoje" mostra o cobrado da
     comanda do atendimento, não o preço (`valorNaLista`; com o em aberto do
     crediário, D6 da 27ª);
   - a quem estorna (`podeEstornar`), os pagamentos da comanda, cada um com o
@@ -3025,7 +3028,19 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
       diz "Recebido" com as mesmas formas no lugar do "Valor" (A23 da 39ª;
       `situacaoDaCobranca` → `recebido`). Um texto só:
       `lib/financeiro/pagamento-do-atendimento.ts`. Prova:
-      `tests/pagamento-confirmado-com-todas-as-formas.test.ts`.
+      `tests/pagamento-confirmado-com-todas-as-formas.test.ts`. **Com
+      produtos na comanda, as formas da comanda** (A7 da 55ª; PV-15, MQ-15):
+      o que se pagou foi a comanda, e a frase diz as formas dela toda (o
+      atendimento e os produtos vendidos nela), a mesma forma numa parte só
+      (`formasDaComandaDoAtendimento`): "Pix · R$ 200,00 + Débito ·
+      R$ 164,50", não só o lançamento do atendimento. O recibo e o estorno
+      de cada forma seguem os do atendimento. O "Recebido" da janela do
+      agendamento diz as mesmas (`situacaoDaCobranca`); os pagamentos dos
+      produtos se leem num lugar só (`pagamentosDosProdutosDaComanda`,
+      `lib/financeiro/produtos-da-comanda.ts`). Prova:
+      `tests/atendimento-pagamento-confirmado-da-comanda.test.ts`,
+      `tests/a-receber-recebido-da-comanda.test.ts`,
+      `e2e/pdv-comanda-varios-itens-e-pontos.spec.ts` ("dois produtos e desconto").
     - **A bandeira aparece onde a forma aparece** (A39 da 6ª simulação,
       2026-11-04): o recibo, o "Pagamento confirmado" da tela do atendimento,
       a ficha e o app (Financeiro e Histórico → Pagamentos) dizem "Crédito

@@ -1774,6 +1774,56 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-01 — A 55ª simulação e as correções dela
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, todas no teste grátis:
+- a rede que a Admin monta sozinha do zero, na Rede Bacaba, em Penedo;
+- a rede que chega de outro sistema pelas Importações e pela busca, na Rede Murici, em Lajeado;
+- a agenda com salas, bloqueios, feriado e quem atende nas duas unidades, na Casa Mangaba, em Santarém e Altamira;
+- o PDV com a comanda mista, as maquininhas, as taxas, o crediário e os estornos, na Rede Cupuaçu, em Juazeiro do Norte;
+- as despesas, as contas a pagar e o lucro do mês, na Rede Pitomba, em Fernando de Noronha (fuso da ilha).
+
+O dinheiro, as taxas, as vendas, as comissões, o lucro, o A receber e o A pagar fecharam nas cinco redes. Foram 7
+defeitos (2 MÉDIA, 5 BAIXA) e 9 atritos, sem regressão da 54ª. As decisões são do Claude (01/12).
+
+**O que mudou no sistema.**
+- **Agenda.** A grade do Agendar, do checkout, do plano e do pacote oferece os horários de quem atende também depois
+  de uma pausa fora da meia hora (10:45, 11:15…), como o app (D1, AG-02/AG-10); o aviso "fora da grade" do Agendar e do
+  Copilot conta esses horários. A agenda da rede desenha o bloqueio da pessoa em cada unidade em que ela atende (D6,
+  AG-08, Decisão C1), põe a cliente e quem atende no cartão (A4, AG-24) e não sobrepõe os rótulos de dois bloqueios que
+  começam juntos (A5). O editor de horário da Equipe oferece a "Pausa" também no dia de 24 horas (A6, AG-64).
+- **PDV.** A comanda mista paga diz o desconto uma vez: o `pdv_comandas` lia os lançamentos da venda dos produtos uma
+  vez por item da comanda, e o desconto e os pontos de dois produtos somavam em dobro (D2, PV-15; migration
+  `20270103200001`). O "Pagamento confirmado" da tela do atendimento e o "Recebido" da janela do agendamento dizem as
+  formas da comanda inteira (A7, PV-15/MQ-15; `pagamentosDosProdutosDaComanda`). Na rede de uma unidade ativa, o
+  "Finalizar" diz "Quem recebe é quem tem o PDV em Gerenciar: …", sem "ninguém desta unidade" (A1, AT-11).
+- **Configuração e busca.** A aba Unidade pedida no portal da rede diz que fica nas Configurações de cada unidade, com o
+  link de cada uma (D3, CU-08). Automações e Notificações dizem a quem só vê que a configuração é da Admin da rede e quem
+  muda, pelo mesmo aviso das outras abas (`AvisoDaConfigDaRede`), e o convite a criar campanha some para quem não cria
+  (D5, CU-01/CU-03). No portal da rede, "salas" leva quem não é a Admin à aba Unidade da unidade dela (A3, PB-01).
+- **Indicadores, Auditoria e Importações.** O Personalizado sem datas é o "Este mês" e se compara com o mesmo pedaço do
+  mês passado (D4, PI-01). A despesa recorrente é uma frase só na Auditoria, com o nome, como a parcelada (A8, AD-16).
+  Importar de novo o mesmo arquivo diz "0 novos · 0 completados · 11 sem mudança", e a linha que não mudou nada diz "Já
+  estava em X" (A9, IM-18).
+- **Conferidos sem mudança:** o D7 (a busca devolve as duas fichas da mesma pessoa; elas aparecem como linhas iguais,
+  sugestão nº 291) e as Decisões A1, A2, B1–B4, C2, C3, D1–D3 e E1–E3, que já eram o que o código faz.
+- **Catálogo:** AG-08, AG-10, AG-13, AG-19, AG-20, AG-21, AG-24, AG-29, AG-41, AG-64, AT-11, PV-15, MQ-15, FP-03, FN-06,
+  FN-15, CU-01, CU-03, CU-08, PB-01, TE-03, PI-01, LU-04, LU-05, LU-10 (sem a frase da composição do DRE, que saiu em
+  26/11), RA-04, VE-03, CF-01, CB-06, AD-16, IM-10, IM-11, IM-18 e IM-20. **Sugestões:** as nº 288–291; a 55ª
+  acrescentada às nº 35 e 127.
+- **Migration:** `20270103200001_pdv_comanda_desconto_dos_produtos_uma_vez`.
+- **Perguntas ao Heitor:** R72 (o placar misto da importação conta a linha sem mudança entre as que entraram; dois
+  testes antigos o exigem) e R73 (o botão da cliente nova no Agendar se chamar "Novo cliente"; cinco E2E o acham pelo
+  nome de hoje). A R71 segue aberta.
+
+**Testes:** os novos foram vistos falhando antes da correção (a lista está no commit). Os E2E da rodada passaram (97 de
+97, em 16 specs), e a completa passou com 1874 + 927 + 1. Caíram só os dois casos de tela de
+`financeiro-a-receber-todos-os-vencimentos`, a mesma falha de relógio da 54ª (o vencimento "hoje" gravado como data pura
+cai no mês anterior no dia 1º); o teste não mudou.
+
+**Testes alterados ou apagados:** nenhum.
+
 ### 2026-12-01 — A 54ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e seis redes

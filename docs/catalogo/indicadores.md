@@ -51,10 +51,10 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 
 ## O período e a comparação (PI)
 
-**PI-01.** O período em andamento se compara com o mesmo pedaço do período anterior (a mesma duração já decorrida), nunca com o período anterior inteiro: o mês até hoje contra o mesmo número de dias do mês passado. O pedaço se mede pelo tempo decorrido, não em dias inteiros ("o mesmo número de dias" ilustra o mês, não é outra medida): às 02:30 de 01/12, o "Este mês" se compara com 01/11 das 00:00 às 02:30, e o "Hoje" com ontem até 02:30. O personalizado que termina hoje é período em andamento e segue a mesma regra, como o atalho. O comparativo diz, num rótulo curto, com o quê compara ("vs ontem até 02:30"), no dashboard, nos Relatórios e no Financeiro.
-- Fonte: decisão do Claude; o tempo decorrido e o personalizado que termina hoje: decisão do Claude, 01/12 (54ª simulação, Time E, D2 e Decisão E3), pela própria PI-01 e por `docs/regras/indicadores.md:142`; o rótulo com o período anterior: decisão do Claude, 01/12 (54ª simulação, Time E, A7), pelo princípio 3
+**PI-01.** O período em andamento se compara com o mesmo pedaço do período anterior (a mesma duração já decorrida), nunca com o período anterior inteiro: o mês até hoje contra o mesmo número de dias do mês passado. O pedaço se mede pelo tempo decorrido, não em dias inteiros ("o mesmo número de dias" ilustra o mês, não é outra medida): às 02:30 de 01/12, o "Este mês" se compara com 01/11 das 00:00 às 02:30, e o "Hoje" com ontem até 02:30. O personalizado que termina hoje é período em andamento e segue a mesma regra, como o atalho. O personalizado sem datas é o "Este mês" (o começo do mês até agora) e se compara como ele, com o mesmo pedaço do mês passado. O comparativo diz, num rótulo curto, com o quê compara ("vs ontem até 02:30"), no dashboard, nos Relatórios e no Financeiro.
+- Fonte: decisão do Claude; o tempo decorrido e o personalizado que termina hoje: decisão do Claude, 01/12 (54ª simulação, Time E, D2 e Decisão E3), pela própria PI-01 e por `docs/regras/indicadores.md:142`; o rótulo com o período anterior: decisão do Claude, 01/12 (54ª simulação, Time E, A7), pelo princípio 3; o personalizado sem datas: decisão do Claude, 01/12 (55ª simulação, Time E, D4), pela própria PI-01
 - Onde: `docs/regras/indicadores.md:95-97`, `:142`; `apps/web/lib/metrics/period.ts`
-- Antes: KA-11; antes de 01/12: o personalizado "01/12 a 01/12" comparava com o dia 30/11 inteiro (▲ 973,3%) enquanto o atalho "Hoje" dizia "sem dados anteriores", e o comparativo não dizia o período anterior (D2 e A7 da 54ª)
+- Antes: KA-11; antes de 01/12: o personalizado "01/12 a 01/12" comparava com o dia 30/11 inteiro (▲ 973,3%) enquanto o atalho "Hoje" dizia "sem dados anteriores", e o comparativo não dizia o período anterior (D2 e A7 da 54ª); o personalizado sem datas (o começo do mês até agora) comparava com a janela logo anterior, "vs ontem 16:27 a ontem", e não com o mesmo pedaço do mês passado (D4 da 55ª)
 
 **PI-02.** Sem número no período anterior (o anterior é zero), não há variação: o dashboard e os Relatórios dizem "sem dados anteriores", nunca "▲ 100%" a partir do zero. O zero se conta no mesmo pedaço da PI-01: com R$ 300 lançados ao meio-dia de 01/11, às 02:30 de 01/12 o "Este mês" diz "sem dados anteriores".
 - Fonte: princípio 4; o zero do mesmo pedaço: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E3), pela PI-01
@@ -192,13 +192,13 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:251-258`; `DEVLOG.md:5526-5530`, `:5550`
 - Antes: KA-21
 
-**LU-04.** As taxas da maquininha que o lucro desconta são as das receitas que entraram no período, no dia em que entraram: no crédito, a taxa gravada nas parcelas da operadora; sem parcelas (débito, Pix e as vendas no cartão de antes), o valor recebido × a taxa configurada.
-- Fonte: o Heitor, 2026-11-04: "pode descontar as duas"
+**LU-04.** As taxas da maquininha que o lucro desconta são as das receitas que entraram no período, no dia em que entraram: no crédito, a taxa gravada nas parcelas da operadora; sem parcelas (débito, Pix e as vendas no cartão de antes), o valor recebido × a taxa configurada. Cada taxa se arredonda ao centavo no lançamento, metade para cima, e o total soma os valores já arredondados: a tela e o lucro usam o mesmo número.
+- Fonte: o Heitor, 2026-11-04: "pode descontar as duas"; o arredondamento de cada taxa: decisão do Claude, 01/12 (55ª simulação, Time D, Decisão D2), pelo princípio 3 (R$ 50,73 no dia da Cupuaçu, igual na tela e no lucro)
 - Onde: `docs/regras/indicadores.md:283-288`
 - Antes: KA-23
 
-**LU-05.** As comissões entram no lucro no período em que foram lançadas, e o pagamento delas não mexe no lucro: R$ 100 de comissão lançados em outubro e pagos em novembro tiram R$ 100 do lucro de outubro, e a despesa paga de novembro aparece só nas despesas (o caixa) de novembro. O lucro conta a comissão lançada, não a prevista: a que espera a última parcela do crediário (CN-02 de Comissões) fica fora do lucro até ser lançada.
-- Fonte: decisão do Claude; a comissão à espera: decisão do Claude, 29/11 (48ª simulação, B06), pela CN-02
+**LU-05.** As comissões entram no lucro no período em que foram lançadas, e o pagamento delas não mexe no lucro: R$ 100 de comissão lançados em outubro e pagos em novembro tiram R$ 100 do lucro de outubro, e a despesa paga de novembro aparece só nas despesas (o caixa) de novembro. O lucro conta a comissão lançada, não a prevista: a que espera a última parcela do crediário (CN-02 de Comissões) e a do atendimento fechado em "A receber", "aguardando o pagamento integral", ficam fora do lucro até serem lançadas.
+- Fonte: decisão do Claude; a comissão à espera: decisão do Claude, 29/11 (48ª simulação, B06), pela CN-02; a do atendimento em "A receber": confirmado, decisão do Claude, 01/12 (55ª simulação, Time E, Decisão E1), pela própria LU-05 e pela CN-02 (o avulso concluído sem pagamento espera o pagamento)
 - Onde: `docs/regras/indicadores.md:289-300`
 - Antes: KA-24
 
@@ -222,10 +222,10 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:733-745`
 - Antes: KC-09, KC-10
 
-**LU-10.** O cartão das despesas do caixa, no Financeiro da unidade e no da rede e na Visão geral dos Relatórios, se chama "Despesas pagas (caixa)" e diz que inclui a compra de estoque e o pagamento das comissões, que o lucro não desconta. No Financeiro dos Relatórios, quando o cartão soma mais que a despesa operacional, o DRE diz de que ele se compõe (as despesas operacionais, o pagamento das comissões e a compra de estoque).
-- Fonte: princípio 3; o DRE diz o cartão: decisão do Claude, 26/11 (33ª simulação, A11), pelo princípio 3
-- Onde: `docs/regras/indicadores.md:745-748`; `docs/regras/vendas-financeiro.md:2001-2006`, `docs/regras/indicadores.md:850-858`
-- Antes: KC-11; antes de 26/11: o cartão dizia R$ 367 e o DRE "Despesas operacionais R$ 0", sem dizer por quê
+**LU-10.** O cartão das despesas do caixa, no Financeiro da unidade e no da rede e na Visão geral dos Relatórios, se chama "Despesas pagas (caixa)" e diz que inclui a compra de estoque e o pagamento das comissões, que o lucro não desconta. O DRE não explica de que o cartão se compõe.
+- Fonte: princípio 3; a nota do DRE que dizia de que o cartão se compõe (decisão do Claude, 26/11, 33ª simulação, A11) saiu: o Heitor, 26/11: "isso não é ser intuitivo, é ser explicativo e não isso que eu quero" (`docs/regras/indicadores.md:901-902`); o catálogo alinhado: 01/12 (55ª simulação, Time E, o engano do DRE)
+- Onde: `docs/regras/indicadores.md:745-748`, `:899-902`; `docs/regras/vendas-financeiro.md:2001-2006`; `apps/web/tests/telas-sem-texto-que-explica.test.ts` ("o DRE não explica de que se compõe o cartão das despesas pagas")
+- Antes: KC-11; antes de 26/11: o cartão dizia R$ 367 e o DRE "Despesas operacionais R$ 0", sem dizer por quê; antes de 01/12: o catálogo ainda pedia a nota do DRE que saiu em 26/11 (o engano do DRE da 55ª)
 
 **LU-11.** O cartão "Insumos e produtos" tem a dica do que soma (o insumo dos atendimentos ao custo de consumo e o custo do produto vendido), e o DRE tem a dica "O que fica fora do lucro": a perda e o ajuste de estoque. A linha embaixo do DRE, "Fora do resultado no período: compras no estoque (as entradas, ao custo)", soma as entradas no estoque, não a despesa da categoria "Compra de estoque" (LU-01), que fica em "Despesas pagas (caixa)" (LU-10).
 - Fonte: princípio 3; o lugar da explicação: o Heitor, 2026-11-16: a explicação do número mora na dica, não embaixo dele (`docs/regras/design.md:215`); o que a linha soma: decisão do Claude, 28/11 (43ª, Time A), como a tela já diz
@@ -291,8 +291,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:601-602`, `:1263-1274`, `:1344-1346`
 - Antes: KE-10, KB-28
 
-**RA-04.** A sessão de pacote feita soma, na receita dos atendimentos, a parte dela no preço do pacote, no dia da sessão, para quem atendeu. Não conta duas vezes: a sessão não tem pagamento próprio, e o dinheiro da venda continua sendo de quem vendeu.
-- Fonte: o Heitor, 2026-11-03: "Somar também o pacote, rateado por sessão feita"
+**RA-04.** A sessão de pacote feita soma, na receita dos atendimentos, a parte dela no preço do pacote, no dia da sessão, para quem atendeu. Não conta duas vezes: a sessão não tem pagamento próprio, e o dinheiro da venda continua sendo de quem vendeu. A sessão do pacote trazido de fora (IM-22 de Clientes) soma a parte dela no valor de referência (R$ 750,00 ÷ 5 sessões = R$ 150,00) e fica fora do caixa, porque nenhum dinheiro entrou.
+- Fonte: o Heitor, 2026-11-03: "Somar também o pacote, rateado por sessão feita"; o pacote trazido de fora: decisão do Claude, 01/12 (55ª simulação, Time B, Decisão B1), pela própria RA-04, pela IM-22 de Clientes e pelo princípio 5
 - Onde: `docs/regras/indicadores.md:1278-1291`
 - Antes: KE-11
 
@@ -516,8 +516,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:778-800`, `:822-833`, `:858-869`; `DEVLOG.md:1998`, `:2209`
 - Antes: KC-14
 
-**VE-03.** O valor de cada venda é o vendido menos o cancelado, o devolvido e o desconto comercial. O parcelado (o cartão em várias vezes, a entrada + parcelas e o crediário) é UMA venda e entra inteiro no dia da primeira parcela paga (ver a Q03). O plano vale a soma dos procedimentos dele, já com o desconto rateado. Pontos e voucher são forma de pagamento, não desconto. O pré-pago vendido no crediário (sem atendimento) é venda e entra inteiro, como o parcelado; sem atendimento nem "Quem vendeu", não nasce comissão (princípio 5). A venda estornada em parte vale o vendido menos o devolvido; a receita dos atendimentos fica no dia do atendimento, já sem a parte estornada (RA-03); e a comissão cai na mesma proporção, com a diferença da já paga no fechamento seguinte (CE-01 das Comissões). Hoje só o produto tem estorno parcial (PR-07 de Vendas e financeiro); o do atendimento é a sugestão nº 1.
-- Fonte: decisão do Claude; o pré-pago no crediário sem atendimento: confirmado, decisão do Claude, 29/11 (50ª simulação, Time D, D12), pela CR-06 de Vendas e financeiro e pelo princípio 5; a venda estornada em parte: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E2), pela própria VE-03 e pelo princípio 5
+**VE-03.** O valor de cada venda é o vendido menos o cancelado, o devolvido e o desconto comercial. O parcelado (o cartão em várias vezes, a entrada + parcelas e o crediário) é UMA venda e entra inteiro no dia da primeira parcela paga (ver a Q03). O plano vale a soma dos procedimentos dele, já com o desconto rateado. Pontos e voucher são forma de pagamento, não desconto. O pré-pago vendido no crediário (sem atendimento) é venda e entra inteiro, como o parcelado; sem atendimento nem "Quem vendeu", não nasce comissão (princípio 5). O pacote no crediário com a entrada paga na venda entra nas Vendas pelo valor inteiro (R$ 720,00) no dia da venda; no caixa entra só a entrada (R$ 120,00), e cada parcela entra no dia em que for paga. A venda estornada em parte vale o vendido menos o devolvido; a receita dos atendimentos fica no dia do atendimento, já sem a parte estornada (RA-03); e a comissão cai na mesma proporção, com a diferença da já paga no fechamento seguinte (CE-01 das Comissões). Hoje só o produto tem estorno parcial (PR-07 de Vendas e financeiro); o do atendimento é a sugestão nº 1.
+- Fonte: decisão do Claude; o pré-pago no crediário sem atendimento: confirmado, decisão do Claude, 29/11 (50ª simulação, Time D, D12), pela CR-06 de Vendas e financeiro e pelo princípio 5; a venda estornada em parte: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E2), pela própria VE-03 e pelo princípio 5; o pacote no crediário nas Vendas e no caixa: confirmado, decisão do Claude, 01/12 (55ª simulação, Time D, Decisão D3), pela VE-02 e pelo princípio 5
 - Onde: `docs/regras/indicadores.md:790-793`, `:825-830`, `:868-869`
 - Antes: KC-15
 

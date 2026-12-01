@@ -447,3 +447,67 @@ test('R04: na comanda, o produto não passa do estoque da unidade — o "Acresce
   expect(await itensDa(comanda), 'nada ficou na comanda').toEqual([])
   expect(await estoque(serum), 'o estoque não mudou').toBe(ha)
 })
+
+// D2 e A7 da 55ª simulação (PV-15, "Com desconto, o item aparece cheio e o desconto numa linha própria" e "A comanda
+// paga mostra todas as formas"; MQ-15, a confirmação do atendimento diz como foi pago; princípio 3): a comanda com o
+// atendimento e DOIS produtos (uma venda só, dois itens da comanda) paga com desconto mostrava o desconto dos produtos
+// duas vezes ("Desconto −R$ 61,00" para R$ 40,50), e a tela do atendimento concluído dizia só o lançamento do
+// atendimento ("Pagamento confirmado — Pix · R$ 180,00").
+test('a comanda com dois produtos e desconto: o desconto conta uma vez, e o atendimento concluído diz o pago da comanda', async ({ browser }) => {
+  const produto = async (nome: string, preco: number) => {
+    const r = await db().from('products')
+      .insert({ tenant_id: rede!.tenantId, name: `${PREFIXO} ${nome} ${marca}`, unit: 'un', uso: 'REVENDA', sale_price: preco })
+      .select('id').single<{ id: string }>()
+    expect(r.error).toBeNull()
+    expect((await db().rpc('estoque_entrada', {
+      p_produto: r.data!.id, p_unidade: rede!.branchId, p_quantidade: 2, p_custo: 30, p_observacao: 'e2e', p_lote: null, p_validade: null, p_autor: 'e2e',
+    })).error).toBeNull()
+    return r.data!.id
+  }
+  const tonico = await produto('Tônico', 120)
+  const mascara = await produto('Máscara', 100)
+  const cliente = await rede!.criarCliente('Comanda mista')
+  const { agendamento, comanda } = await atendimentoIniciado(cliente)
+  await como(balcao!, browser, async p => {
+    await p.goto(`/${slug}/pdv?comanda=${comanda}`)
+    await chamarAcao(p, 'actions/pdv.ts', 'acrescentarProdutoNaComanda', `/${slug}/pdv`, [comanda, tonico, 1, slug])
+    await chamarAcao(p, 'actions/pdv.ts', 'acrescentarProdutoNaComanda', `/${slug}/pdv`, [comanda, mascara, 1, slug])
+  })
+  // 180 + 120 + 100 = 400; R$ 40,00 de desconto: 360.
+  await como(balcao!, browser, async p => {
+    await p.goto(`/${slug}/pdv?comanda=${comanda}`)
+    const detalhe = p.locator('[data-comanda-aberta]')
+    await expect(detalhe.locator('[data-total-da-comanda]')).toContainText('400,00')
+    await detalhe.getByLabel('Desconto', { exact: true }).fill('40')
+    await detalhe.getByRole('radio', { name: 'Pix' }).click()
+    await detalhe.getByRole('button', { name: /Receber R\$\s?360,00/ }).click()
+    await p.getByRole('alertdialog', { name: 'Confirmar a venda' }).getByRole('button', { name: 'Receber assim' }).click()
+    await expect(p.locator(`[data-lista-de-comandas] [data-comanda="${comanda}"]`)).toHaveCount(0)
+  })
+  // Os dois produtos são uma venda só: os dois itens apontam para ela (o caso do desconto em dobro).
+  const vendas = new Set((await itensDa(comanda)).map(i => i.product_sale_id))
+  expect(vendas.size, 'uma venda para os dois produtos').toBe(1)
+  expect([...vendas][0]).not.toBeNull()
+
+  await como(balcao!, browser, async p => {
+    await p.goto(`/${slug}/pdv?ver=PAGAS&comanda=${comanda}`)
+    await expect(p.locator('[data-desconto-da-comanda="desconto"]')).toContainText(/−R\$\s40,00/)
+    await expect(p.locator('[data-total-da-comanda]')).toContainText('360,00')
+  })
+
+  // A7: concluído, o atendimento diz o pago da comanda (o atendimento e os produtos).
+  expect((await db().from('appointments').update({ status: 'COMPLETED', completed_at: new Date().toISOString() })
+    .eq('id', agendamento)).error).toBeNull()
+  const quemAtende = await criarMembro(`pdia${marca}`, {
+    tenant: rede!.tenantId, branchId: rede!.branchId, rotulo: 'Atendimento e PDV',
+    permissoes: [{ modulo: 'agenda', nivel: 'VIEW' }, { modulo: 'atendimento', nivel: 'VIEW' }, { modulo: 'cashier', nivel: 'MANAGE' }],
+  })
+  try {
+    await como(quemAtende, browser, async p => {
+      await p.goto(`/${slug}/agenda/${agendamento}`)
+      await expect(p.getByText(/Pagamento confirmado — Pix · R\$\s360,00/)).toBeVisible({ timeout: 20_000 })
+    })
+  } finally {
+    await quemAtende.limpar()
+  }
+})

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { HORARIO_PADRAO, MEIA_NOITE, FIM_NO_CAMPO, periodoAoAbrirODia, type Horario, type Intervalo } from '@/lib/agenda/horario'
-import { aoDesligarAs24Horas, diasQueValem, resumoDoEditorDeHorario } from '@/lib/unidades/horario-no-editor'
+import { aoDesligarAs24Horas, comAPausa, diasQueValem, resumoDoEditorDeHorario } from '@/lib/unidades/horario-no-editor'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -169,9 +169,10 @@ export function EditorDeHorario({ nome, valor, seguir, base, dentroDe = null }: 
                 Sem pausa
               </button>
             )}
-            {aberto && lista.length === 1 && !diaInteiro(lista) && (
+            {/* A6 da 55ª (AG-64): também no dia de 24 horas, que segue da meia-noite à meia-noite. */}
+            {aberto && lista.length === 1 && (
               <button type="button" className="btn-ghost" style={{ gap: 4, fontSize: 'var(--text-xs-sz)' }}
-                onClick={() => mudar(chave, [{ de: lista[0]!.de, ate: '12:00' }, { de: '13:00', ate: lista[0]!.ate }])}>
+                onClick={() => mudar(chave, comAPausa(lista))}>
                 <Plus size={12} /> Pausa
               </button>
             )}

@@ -23,6 +23,11 @@ export interface HorarioDaGrade { hora: string; doProfissional: boolean }
  * menos a duração). É a conta do app da cliente (`computeAvailableSlots`,
  * `slotsDoDia(intervalos, duração)`). A janela da unidade segue de 30 em 30.
  *
+ * Os horários dela entram TODOS, mesmo fora da meia hora da unidade (D1 da
+ * 55ª; AG-02, AG-10): a pausa das 09:45 às 10:45 faz os dela recomeçarem em
+ * 10:45, 11:15…, como no app, e a grade os guardava só quando coincidiam com
+ * os da unidade (11:00, 11:30…) — depois da pausa, nenhum.
+ *
  * Puro: roda no navegador, com os horários que a action devolve.
  */
 export function gradeDoCheckout(
@@ -31,7 +36,7 @@ export function gradeDoCheckout(
   const dia = diaDaSemana(data)
   const daUnidade = slotsDoDia(intervalosDoDia(unidade, null, dia), 30)
   const dela = new Set(slotsDoDia(intervalosDoDia(unidade, profissional, dia), duracao > 0 ? duracao : 30))
-  return daUnidade
+  return [...new Set([...daUnidade, ...dela])].sort()
     .filter(hora => !aPartirDe || hora >= aPartirDe)
     .map(hora => ({ hora, doProfissional: dela.has(hora) }))
 }

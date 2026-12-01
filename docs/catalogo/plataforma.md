@@ -718,8 +718,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 
 ## As Configurações (CU)
 
-**CU-01.** A configuração da rede toda é só da Admin da rede (o cargo de sistema gravado): nem quem tem "A rede inteira" com tudo em Gerenciar a muda. São as tags, os funis, os cargos, as fichas, os modelos de documento, as integrações, as automações, as campanhas, os templates, as Importações, a comissão do procedimento e a configuração das comissões, a fidelidade, as maquininhas e o Pix, os adicionais do plano e os dados da rede. Para os outros, a aba diz "Esta configuração é só da Admin da rede." sem o editor, e o sistema recusa a gravação.
-- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"
+**CU-01.** A configuração da rede toda é só da Admin da rede (o cargo de sistema gravado): nem quem tem "A rede inteira" com tudo em Gerenciar a muda. São as tags, os funis, os cargos, as fichas, os modelos de documento, as integrações, as automações, as campanhas, os templates, as Importações, a comissão do procedimento e a configuração das comissões, a fidelidade, as maquininhas e o Pix, os adicionais do plano e os dados da rede. Para os outros, a aba diz "Esta configuração é só da Admin da rede." sem o editor, e o sistema recusa a gravação. Nenhum nível na matriz dá essa configuração: o cargo com tudo em Gerenciar e "A rede inteira" lê as abas da rede toda (pelo endereço direto, sem botão), com essa frase e o "Quem muda" (CU-03), e grava o que é da unidade na aba Unidade do portal da unidade (CU-04).
+- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"; o cargo com tudo em Gerenciar: confirmado, decisão do Claude, 01/12 (55ª simulação, Time A, Decisão A2), pela própria CU-01 e pela CU-04
 - Onde: `docs/regras/plataforma.md:703-717`, `:734-760`; CLAUDE.md §11 (`:753-760`)
 - Antes: KB-34, KE-27
 
@@ -728,10 +728,10 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:739-742`, `:750-757`; CLAUDE.md §11
 - Antes: KB-35
 
-**CU-03.** A aba da rede toda diz quem muda: depois de "Esta configuração é só da Admin da rede.", "Quem muda: …" com o nome das Admins da rede ativas. A frase é essa, inteira, em toda recusa da configuração da rede, também na rede de uma unidade (nunca "só da Admin").
-- Fonte: princípio 3; a frase inteira também na rede de uma unidade: decisão do Claude, 27/11 (40ª simulação, A3), pela própria CU-03
-- Onde: `docs/regras/plataforma.md:731-733`
-- Antes: KB-36
+**CU-03.** A aba da rede toda diz quem muda: depois de "Esta configuração é só da Admin da rede.", "Quem muda: …" com o nome das Admins da rede ativas. A frase é essa, inteira, em toda recusa da configuração da rede, também na rede de uma unidade (nunca "só da Admin"), e em toda tela dela, também nas Automações e nas Notificações (as campanhas), com o mesmo aviso das outras abas: a quem só vê, a frase e o "Quem muda: …"; e nenhum convite a criar ("Crie sua primeira campanha") a quem não cria.
+- Fonte: princípio 3; a frase inteira também na rede de uma unidade: decisão do Claude, 27/11 (40ª simulação, A3), pela própria CU-03; as Automações e as Notificações: decisão do Claude, 01/12 (55ª simulação, Time A, D5), pela CU-01 (as automações e as campanhas estão na lista) e pela própria CU-03
+- Onde: `docs/regras/plataforma.md:731-733`; `apps/web/app/admin/automacoes/page.tsx`, `apps/web/app/admin/notificacoes/page.tsx`
+- Antes: KB-36; antes de 01/12: as Automações e as Notificações não diziam a quem só vê que a configuração é da Admin da rede nem quem muda (o aviso pedia as Automações em Gerenciar, nível que o módulo não tem), e as Notificações convidavam a "Crie sua primeira campanha" (D5 da 55ª)
 
 **CU-04.** Fica com a unidade, para quem tem a permissão e só nas unidades da pessoa: a aba Unidade do portal da unidade (os dados, o horário e as salas da unidade do endereço; pede as Configurações em Gerenciar), o estoque dela, a equipe dela, os cadastros e a operação do dia.
 - Fonte: o Heitor (H7, 2026-11-01): "gerente de uma unidade só mexe no que é da unidade"
@@ -753,10 +753,10 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:826-827`
 - Antes: KC-02
 
-**CU-08.** A aba pedida que a pessoa não alcança não abre em silêncio: a tela abre a primeira aba que ela alcança e diz por quê e onde ela está, sem "abrimos" — "A aba Cargos pede Cargos e permissões em Gerenciar no cargo, e o seu não tem. Você está na aba Tags.", ou que é da rede toda ("A aba X é da rede toda: quem muda é a Admin da rede. Você está na aba Y."), que fica nas Configurações da rede, que não está no plano, que não existe ("A aba “x” não existe. Você está na aba Unidade."). Link antigo com o nome da aba em inglês vale pela aba.
-- Fonte: princípio 3; o "Você está na…" no lugar do "abrimos": decisão do Claude (16/11 — o aviso diz onde a pessoa está, sem a leitura de que algo foi criado)
-- Onde: `docs/regras/plataforma.md:828-835`; `apps/web/lib/configuracoes/abas.ts:233-247`; `apps/web/tests/decisoes-de-16-11.test.ts:43-60`
-- Antes: KC-03
+**CU-08.** A aba pedida que a pessoa não alcança não abre em silêncio: a tela abre a primeira aba que ela alcança e diz por quê e onde ela está, sem "abrimos" — "A aba Cargos pede Cargos e permissões em Gerenciar no cargo, e o seu não tem. Você está na aba Tags.", ou que é da rede toda ("A aba X é da rede toda: quem muda é a Admin da rede. Você está na aba Y."), que fica nas Configurações da rede, que não está no plano, que não existe ("A aba “x” não existe. Você está na aba Unidade."). O lugar dito é o certo para o portal em que a pessoa está: a aba Unidade pedida nas Configurações da rede diz que ela fica no portal da unidade (CU-04), nunca "fica nas Configurações da rede". Link antigo com o nome da aba em inglês vale pela aba.
+- Fonte: princípio 3; o "Você está na…" no lugar do "abrimos": decisão do Claude (16/11 — o aviso diz onde a pessoa está, sem a leitura de que algo foi criado); a aba Unidade pedida no portal da rede: decisão do Claude, 01/12 (55ª simulação, Time A, D3), pela própria CU-08 e pela CU-04
+- Onde: `docs/regras/plataforma.md:828-835`; `apps/web/lib/configuracoes/abas.ts:233-247`, `:297` (`motivoDaAbaFechada`); `apps/web/tests/decisoes-de-16-11.test.ts:43-60`
+- Antes: KC-03; antes de 01/12: `/admin/settings?tab=unidade` dizia "A aba Unidade fica nas Configurações da rede", na própria tela da rede (D3 da 55ª)
 
 **CU-09.** Quem tem "A rede inteira" e entra pelo portal da unidade chega a tudo o que só a rede tem: o menu da unidade mostra essas entradas (levando ao portal da rede), a busca da topbar as acha, e as Configurações da unidade mostram as abas da rede toda numa linha "Nas Configurações da rede: …" (a aba pedida que só a rede tem vira um link). Quem não tem "A rede inteira" não vê nada disso.
 - Fonte: decisão do Claude (A1 da 14ª simulação, pela rede de uma unidade do CLAUDE.md §1)
@@ -850,10 +850,10 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:1321-1322`, `:1380-1382`, `:1401-1404`, `:1424-1426`
 - Antes: KD-16
 
-**AD-16.** No dinheiro, a frase diz quanto, como e de quem: a venda (com o crediário: entrada e parcelas), o recebimento (a forma, a parcela, as vezes no crédito, quanto em cada forma quando são duas, o voucher e os pontos usados), a despesa criada com o valor, o lançamento editado "de quanto para quanto" (valor, datas, pago, forma, descrição, parcela, fornecedor, nota; o texto livre só pelo nome) e o estorno com a forma e a parcela do que foi estornado e o que voltou (o produto ao estoque, o voucher a ativo). O cancelamento da venda de produto toda a receber diz também o motivo e o que saiu do a receber, e quantos itens com o plural certo ("1 item").
-- Fonte: decisão do Claude; o cancelamento da venda de produto: decisão do Claude, 27/11 (D8 da 38ª), pela própria AD-16 e pela AD-14 (o plural)
-- Onde: `docs/regras/plataforma.md:1274-1276`, `:1286-1298`, `:1311-1320`, `:1347-1357`, `:1397-1398`, `:1444-1448`, `:1456-1458`
-- Antes: KD-17
+**AD-16.** No dinheiro, a frase diz quanto, como e de quem: a venda (com o crediário: entrada e parcelas), o recebimento (a forma, a parcela, as vezes no crédito, quanto em cada forma quando são duas, o voucher e os pontos usados), a despesa criada com o valor (a recorrente e a parcelada com o nome da despesa e quantos lançamentos criou, nunca só "Criou 12 lançamentos"), o lançamento editado "de quanto para quanto" (valor, datas, pago, forma, descrição, parcela, fornecedor, nota; o texto livre só pelo nome) e o estorno com a forma e a parcela do que foi estornado e o que voltou (o produto ao estoque, o voucher a ativo). O cancelamento da venda de produto toda a receber diz também o motivo e o que saiu do a receber, e quantos itens com o plural certo ("1 item").
+- Fonte: decisão do Claude; o cancelamento da venda de produto: decisão do Claude, 27/11 (D8 da 38ª), pela própria AD-16 e pela AD-14 (o plural); a despesa recorrente com o nome, como a parcelada: decisão do Claude, 01/12 (55ª simulação, Time E, A8), pela própria AD-16 e pela AD-13 (a gravação se lê pelo fato)
+- Onde: `docs/regras/plataforma.md:1274-1276`, `:1286-1298`, `:1311-1320`, `:1347-1357`, `:1397-1398`, `:1444-1448`, `:1456-1458`; `apps/web/lib/auditoria/`
+- Antes: KD-17; antes de 01/12: a despesa recorrente aparecia como "Criou 12 lançamentos", sem o nome, e a parcelada dizia o nome (A8 da 55ª)
 
 **AD-17.** Na comissão, a frase diz de quem e de qual: "Pagou a comissão de X (R$ …, forma)", "Marcou como paga a comissão do atendimento de X (procedimento)" / "da venda a X", "Estornou o fechamento da comissão de X (R$ …)".
 - Fonte: decisão do Claude

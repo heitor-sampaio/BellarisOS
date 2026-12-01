@@ -92,3 +92,32 @@ test('o X do segundo período tira aquele período; "Juntar" junta os dois', asy
     await ctx.close()
   }
 })
+
+// A6 da 55ª (AG-64: o editor parte do horário da unidade, e a pausa continua
+// pausa): com a unidade aberta 24 horas, o horário próprio abre em "24 horas",
+// e o "Pausa" fica no próprio dia — sem o "Escolher o horário", que voltava a
+// 08:00–20:00. A pausa nasce dentro do dia inteiro: 00:00–12:00 e 13:00–meia-noite.
+test('unidade aberta 24 horas: o "Pausa" no dia inteiro mantém a meia-noite', async ({ browser }) => {
+  const vinteEQuatro = { dias: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, [{ de: '00:00', ate: '24:00' }]])) }
+  expect((await db().from('branches').update({ horario: vinteEQuatro }).eq('id', rede!.branchId)).error).toBeNull()
+  const ctx = await browser.newContext({ storageState: gestora!.estado })
+  const p = await ctx.newPage()
+  try {
+    await p.goto('/admin/team')
+    await p.getByTitle(`Editar ${PREFIXO} Esteticista ehe${marca}`).click()
+    const janela = p.getByRole('dialog')
+    await janela.getByLabel('Segue o horário da unidade').uncheck()
+    const segunda = janela.locator('[data-dia="1"]')
+    await expect(segunda.locator('[data-dia-inteiro]')).toContainText('24 horas')
+    await segunda.getByRole('button', { name: 'Pausa' }).click()
+    await expect(segunda.getByLabel('Segunda, abre às')).toHaveCount(2)
+    await expect(segunda.getByLabel('Segunda, abre às').nth(0)).toHaveValue('00:00')
+    await expect(segunda.getByLabel('Segunda, fecha às').nth(0)).toHaveValue('12:00')
+    await expect(segunda.getByLabel('Segunda, abre às').nth(1)).toHaveValue('13:00')
+    await expect(segunda.getByLabel('Segunda, fecha às').nth(1)).toHaveValue('23:59')
+    await expect(segunda.locator('[data-ate-a-meia-noite]')).toContainText('meia-noite')
+  } finally {
+    await ctx.close()
+    await db().from('branches').update({ horario: HORARIO_DA_UNIDADE }).eq('id', rede!.branchId)
+  }
+})

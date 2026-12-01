@@ -83,7 +83,15 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
   - no portal da unidade, quem é da REDE acha também as abas que só a rede tem
     (as taxas e comissões, a fidelidade, as unidades…), com o endereço da rede
     (`daRede`, do layout da unidade à topbar); quem não tem “A rede inteira”, não — não
-    abre.
+    abre;
+  - no portal da rede, quem não é a Admin da rede e abre a aba Unidade
+    (Configurações em Gerenciar) acha o que mora nela ("salas", "horário de
+    funcionamento") na aba Unidade de cada unidade ativa ao alcance
+    (`opcoes.unidades`, do layout da rede à topbar), e não em Configurações →
+    Unidades, que para ela só diz de quem é; com várias unidades, uma linha por
+    unidade, com o nome dela. A Admin da rede segue em Unidades (A3 da 55ª;
+    decisão do Claude, 01/12, pela PB-01 e a CU-04: a busca leva aonde a
+    pessoa mexe). Prova: `tests/busca-salas-leva-aonde-a-pessoa-mexe.test.ts`.
   Prova: `tests/busca-configuracoes.test.ts`, `e2e/busca-configuracoes.spec.ts`.
 - **Destinos por URL:** registro sem tela própria abre a lista filtrada
   (`?q=` em equipe, procedimentos, pacotes e estoque); a oportunidade abre o

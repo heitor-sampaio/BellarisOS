@@ -137,8 +137,11 @@ export function resolvePeriod(
         to    = zonedToUtc(ty!, tm!, td!, 23, 59, 59, 999)
         label = `${fmtDay(from, tz)} – ${fmtDay(to, tz)}`
       } else {
-        from  = startOfMonthTZ(now)
-        label = `${MONTHS[p.month - 1]!.replace(/^\w/, c => c.toUpperCase())} de ${p.year}`
+        // D4 da 55ª (PI-01, decisão do Claude, 01/12): sem as duas datas, é o
+        // "Este mês" (o rótulo já dizia o mês) e compara como ele.
+        from   = startOfMonthTZ(now)
+        fullTo = endOfMonthTZ(now)
+        label  = `${MONTHS[p.month - 1]!.replace(/^\w/, c => c.toUpperCase())} de ${p.year}`
       }
       break
     }
@@ -163,7 +166,7 @@ export function resolvePeriod(
     prevFrom  = startOfMonthTZ(ref)
     prevTo    = endOfMonthTZ(ref)
     prevFullTo = prevTo
-  } else if (key === 'month') {
+  } else if (key === 'month' || (key === 'custom' && !(rawFrom && rawTo))) {
     prevFrom = startOfMonthTZ(addMonthsTZ(now, -1))
     // Mesmo trecho do mês anterior, sem estourar o fim dele.
     prevTo   = new Date(Math.min(prevFrom.getTime() + elapsed, endOfMonthTZ(prevFrom).getTime()))

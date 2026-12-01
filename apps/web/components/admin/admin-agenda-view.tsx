@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { minutosDesenhados, ladoALado } from '@/lib/agenda/desenho'
+import { minutosDesenhados, ladoALado, linhasDosRotulos } from '@/lib/agenda/desenho'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
@@ -16,7 +16,7 @@ import { estenderJanela, rolagemDaGrade } from '@/lib/agenda/grade'
 import { agendamentosNoDia, janelaComOsTrechos, textoDoQueContinua, trechoDoAgendamentoNoDia, type TrechoDoAgendamento } from '@/lib/agenda/trecho-do-agendamento'
 import { intervalosDoDia, diaDaSemana, forasDoHorario, foraDoHorarioDaUnidade, janelaDaGrade, type Horario } from '@/lib/agenda/horario'
 import { bloqueioNoDia, trechoNoDia, type BloqueioDaAgenda } from '@/lib/agenda/bloqueio'
-import { BlocoDoBloqueio, BotaoBloquearHorario, EtiquetaDoBloqueio } from '@/components/shared/bloqueio-da-agenda'
+import { BlocoDoBloqueio, BotaoBloquearHorario, EtiquetaDoBloqueio, ALTURA_DO_ROTULO } from '@/components/shared/bloqueio-da-agenda'
 import { textoDoConcluido } from '@/lib/agenda/hora-real'
 import type { SeloDaFicha as EstadoDaFicha } from '@/lib/pre-atendimento/selos'
 import { contagemDaAgenda } from '@/lib/metrics/resultado'
@@ -92,7 +92,7 @@ interface Props {
   /** A9 da 20ª: sem iniciar e concluir, quem conclui — o Atendimento em Gerenciar, pelo nome (quemConcluiOAtendimento). */
   quemConclui?: string[] | null
   /** Os bloqueios pontuais (decisão 3 da 7ª), cada um com o rótulo que a grade mostra. */
-  bloqueios?: (BloqueioDaAgenda & { rotulo: string })[]
+  bloqueios?: (BloqueioDaAgenda & { rotulo: string; unidades: string[] })[]
   /** "Bloquear horário" (com uma unidade na tela): quem atende e as salas dela. */
   paraBloquear?: { branchId: string; profissionais: { id: string; name: string }[]; salas: { id: string; name: string }[] } | null
   /** Os filtros da URL (`?profissional=`, `?sala=`, `?tags=`), já aplicados na consulta. */
@@ -218,8 +218,8 @@ function DayGrid({ branches, appointments, dia, janela, onSelecionar, onHorarioV
   branches: Branch[]
   /** Unidades em fusos diferentes (D4 da 33ª): o cabeçalho de cada coluna diz o relógio dela. */
   relogioPorColuna?: boolean
-  /** Os bloqueios pontuais (decisão 3 da 7ª), na coluna da unidade de cada um. */
-  bloqueios?: (BloqueioDaAgenda & { rotulo: string })[]
+  /** Os bloqueios pontuais (decisão 3 da 7ª), nas colunas de `unidades` (D6 da 55ª: o da pessoa, em cada unidade em que ela atende). */
+  bloqueios?: (BloqueioDaAgenda & { rotulo: string; unidades: string[] })[]
   podeDesfazer?: boolean
   /** O horário de funcionamento das unidades mostradas (horas cheias). */
   janela: { inicio: number; fim: number }
@@ -397,16 +397,23 @@ function DayGrid({ branches, appointments, dia, janela, onSelecionar, onHorarioV
                 ))}
 
                 {/* O bloqueio pontual (decisão 3 da 7ª): a faixa não segura o
-                    clique — agendar ali abre o modal, que avisa. */}
-                {bloqueios.filter(bl => bl.branchId === b.id).map(bl => {
-                  const noDia = bloqueioNoDia(bl, new Date(`${dia}T12:00:00`))
-                  if (!noDia) return null
-                  const topo = Math.max(0, (noDia.de / 60 - inicio) * HOUR_H)
-                  const fundo = Math.min(GRID_H, (noDia.ate / 60 - inicio) * HOUR_H)
-                  if (fundo <= topo) return null
+                    clique — agendar ali abre o modal, que avisa. O da pessoa
+                    aparece em cada unidade em que ela atende (D6 da 55ª). */}
+                {(() => {
+                  const daColuna = bloqueios.filter(bl => bl.unidades.includes(b.id)).flatMap(bl => {
+                    const noDia = bloqueioNoDia(bl, new Date(`${dia}T12:00:00`))
+                    if (!noDia) return []
+                    const topo = Math.max(0, (noDia.de / 60 - inicio) * HOUR_H)
+                    const fundo = Math.min(GRID_H, (noDia.ate / 60 - inicio) * HOUR_H)
+                    return fundo > topo ? [{ bl, topo, fundo }] : []
+                  })
+                  // A5 da 55ª: os rótulos que começam juntos (o feriado da pessoa e o da sala) um abaixo do outro.
+                  const linhas = linhasDosRotulos(daColuna.map(x => x.topo), ALTURA_DO_ROTULO)
                   // A23 da 11ª: o de UMA profissional não pinta a unidade inteira.
-                  return <BlocoDoBloqueio key={bl.id} bloqueio={bl} top={topo} height={fundo - topo} rotulo={bl.rotulo} podeDesfazer={podeDesfazer} estreita={!!bl.professionalId} />
-                })}
+                  return daColuna.map(({ bl, topo, fundo }, i) => (
+                    <BlocoDoBloqueio key={bl.id} bloqueio={bl} top={topo} height={fundo - topo} rotulo={bl.rotulo} podeDesfazer={podeDesfazer} estreita={!!bl.professionalId} linhaDoRotulo={linhas[i]!} />
+                  ))
+                })()}
 
                 {/* Linhas de hora */}
                 {HOURS.map((_, i) => (
@@ -440,6 +447,14 @@ function DayGrid({ branches, appointments, dia, janela, onSelecionar, onHorarioV
                   const l   = `calc(${(col / totalCols) * 100}% + 3px)`
                   const encaixe = b.horario !== undefined && !desmarcado(a) && foraDoHorarioDaUnidade(b.horario, a.scheduled_at, apptDuration(a), fusoLocal())
                   const passou  = passouSemFechar({ status: a.status, start: a.scheduled_at, durationMin: apptDuration(a) }, agoraNa(b.fuso))
+                  // A4 da 55ª (AG-24; como o cartão da agenda da unidade, A24 da 8ª): o
+                  // de até 40 min (menos de 56 px) tem DUAS linhas — a cliente, e o
+                  // procedimento com quem atende. Eram três, e o de 30 min mostrava só o procedimento.
+                  const compacto = h < 56
+                  const quemDoCartao = desmarcado(a)
+                    ? <>{st.label}{a.cancellation_reason ? ` · ${a.cancellation_reason}` : ''}</>
+                    : <>{continua && <strong>{continua} · </strong>}{a.status === 'ARRIVED' && <strong>{chegouEm(a.arrived_at)} · </strong>}{a.status === 'COMPLETED' && textoDoConcluido(a.scheduled_at, a.completed_at, fusoLocal()) && <strong>{textoDoConcluido(a.scheduled_at, a.completed_at, fusoLocal())} · </strong>}{a.users?.name ?? '—'}
+                      {passou && <span data-passou-sem-fechar style={{ color: 'var(--warning)', whiteSpace: 'nowrap' }}> · passou do horário</span>}</>
 
                   return (
                     // Clicar abre a folha do agendamento — confirmar, dar
@@ -465,7 +480,7 @@ function DayGrid({ branches, appointments, dia, janela, onSelecionar, onHorarioV
                         background:   st.bg,
                         borderLeft:   `3px solid ${st.border}`,
                         borderRadius: 6,
-                        padding:      '4px 6px',
+                        padding:      compacto ? '3px 6px' : '4px 6px',
                         overflow:     'hidden',
                         cursor:       'pointer',
                         zIndex:       1,
@@ -474,21 +489,24 @@ function DayGrid({ branches, appointments, dia, janela, onSelecionar, onHorarioV
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: st.text, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-                          {a.procedures?.name ?? '—'}
+                        <span data-cliente-do-cartao style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: st.text, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, textDecoration: desmarcado(a) ? 'line-through' : undefined }}>
+                          {a.clients?.name ?? '—'}
                         </span>
                         <SeloDaFicha estado={a.ficha} /><SeloDoMenor menor={a.menor} />
                         {encaixe && <span className="chip chip-warning" style={{ fontSize: 'var(--text-overline)', padding: '0 5px', flexShrink: 0 }}>Encaixe</span>}
                       </div>
-                      <div style={{ fontSize: 'var(--text-overline)', color: st.text, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1, textDecoration: desmarcado(a) ? 'line-through' : undefined }}>
-                        {a.clients?.name ?? '—'}
-                      </div>
-                      <div style={{ fontSize: 'var(--text-overline)', color: st.text, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
-                        {desmarcado(a)
-                          ? <>{st.label}{a.cancellation_reason ? ` · ${a.cancellation_reason}` : ''}</>
-                          : <>{continua && <strong>{continua} · </strong>}{a.status === 'ARRIVED' && <strong>{chegouEm(a.arrived_at)} · </strong>}{a.status === 'COMPLETED' && textoDoConcluido(a.scheduled_at, a.completed_at, fusoLocal()) && <strong>{textoDoConcluido(a.scheduled_at, a.completed_at, fusoLocal())} · </strong>}{a.users?.name ?? '—'}
-                            {passou && <span data-passou-sem-fechar style={{ color: 'var(--warning)', whiteSpace: 'nowrap' }}> · passou do horário</span>}</>}
-                      </div>
+                      {compacto ? (
+                        <div data-procedimento-do-cartao style={{ fontSize: 'var(--text-overline)', lineHeight: 1.25, color: st.text, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {a.procedures?.name ?? '—'} · {quemDoCartao}
+                        </div>
+                      ) : (<>
+                        <div data-procedimento-do-cartao style={{ fontSize: 'var(--text-overline)', lineHeight: 1.25, color: st.text, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
+                          {a.procedures?.name ?? '—'}
+                        </div>
+                        <div style={{ fontSize: 'var(--text-overline)', lineHeight: 1.25, color: st.text, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
+                          {quemDoCartao}
+                        </div>
+                      </>)}
                     </button>
                   )
                 })}
@@ -511,7 +529,7 @@ function WeekGrid({
   appointments: Appointment[]
   onDayClick:  (dateStr: string) => void
   /** Os bloqueios pontuais (sobra da F30): a semana também os mostra, como o dia. */
-  bloqueios?:  (BloqueioDaAgenda & { rotulo: string })[]
+  bloqueios?:  (BloqueioDaAgenda & { rotulo: string; unidades: string[] })[]
   podeDesfazer?: boolean
 }) {
   // A grade é "de parede" (F62): o agora vai ao relógio da unidade de cada agendamento.

@@ -86,11 +86,13 @@ function ehCampoDeTexto(el: EventTarget | null): boolean {
   return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
 }
 
-export function BuscaUniversal({ slug, permissions, pessoa, plano = null, agendaPropria = false, daRede = false, adminDaRede = false }: {
+export function BuscaUniversal({ slug, permissions, pessoa, plano = null, agendaPropria = false, daRede = false, adminDaRede = false, unidades }: {
   /** Quem busca é da rede: no portal da unidade, acha também as configurações só da rede (A18 da 8ª). */
   daRede?: boolean
   /** A Admin da rede (`mexeNaConfigDaRede`): acha o "Configurar funis", que a página só abre a ela (CRM-05, 18/11). */
   adminDaRede?: boolean
+  /** Portal da rede: as unidades ativas ao alcance — "salas" leva à aba Unidade de cada uma (A3 da 55ª). */
+  unidades?: readonly { slug: string; name: string }[]
   plano?: { funcionalidades: readonly string[] } | null
   /** A agenda é a vista pessoal (a Minha agenda, sem o modal de criar): sem os atalhos de agendar. */
   agendaPropria?: boolean
@@ -124,7 +126,7 @@ export function BuscaUniversal({ slug, permissions, pessoa, plano = null, agenda
   const campoRef   = useRef<HTMLInputElement>(null)
   const campoCelRef = useRef<HTMLInputElement>(null)
 
-  const paginas = useMemo(() => paginasDaBusca(slug, permissions, plano, { daRede, adminDaRede, pessoa }), [slug, permissions, plano, daRede, adminDaRede, pessoa])
+  const paginas = useMemo(() => paginasDaBusca(slug, permissions, plano, { daRede, adminDaRede, pessoa, unidades }), [slug, permissions, plano, daRede, adminDaRede, pessoa, unidades])
   const quem = useMemo(() => ({ pathname, slug, permissoes: permissions, agendaPropria }), [pathname, slug, permissions, agendaPropria])
 
   // -- O que aparece -----------------------------------------------------------

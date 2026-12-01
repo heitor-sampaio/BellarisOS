@@ -1,7 +1,8 @@
 import { combinadoDoPlano } from '@/lib/plano-de-tratamento/desconto-combinado'
 import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
-import { formasDoPagamentoDoAtendimento } from '@/lib/financeiro/pagamento-do-atendimento'
+import { formasDoPagamentoDoAtendimento, formasDaComandaDoAtendimento } from '@/lib/financeiro/pagamento-do-atendimento'
+import { pagamentosDosProdutosDaComanda } from '@/lib/financeiro/produtos-da-comanda'
 import { notFound, redirect } from 'next/navigation'
 import { rotaNoPortal } from '@/lib/rotas'
 import { idOu404 } from '@/lib/id-da-rota'
@@ -593,6 +594,13 @@ export async function SessaoDeAtendimento({
   // em Pix + Débito, o bloco dizia só a primeira.
   const formasDoPagamento = formasDoPagamentoDoAtendimento(lancamentos, maquininhas)
   const paymentTransaction = formasDoPagamento[0] ?? null
+  // A7 da 55ª (PV-15, MQ-15; princípio 3): o que se pagou foi a COMANDA — o
+  // atendimento e os produtos vendidos nela. O "Pagamento confirmado" diz as
+  // formas dela toda; o recibo e o estorno de cada forma seguem do atendimento.
+  const lancamentosDosProdutos = pago ? await pagamentosDosProdutosDaComanda(ctx.tenantId!, branchId, appointment.id) : []
+  const formasDaComanda = lancamentosDosProdutos.length
+    ? formasDaComandaDoAtendimento(formasDoPagamentoDoAtendimento([...lancamentos, ...lancamentosDosProdutos], maquininhas))
+    : null
   const pagamentoEstornado = estornado
     ? { paymentMethod: estornado.payment_method, amount: Number(estornado.amount), cartaoVezes: estornado.cartao_vezes, cartaoBandeira: estornado.cartao_bandeira, maquininha: maquininhaDoRotulo(maquininhas, estornado.maquininha_id), motivo: estornado.estorno_motivo }
     : null
@@ -685,6 +693,7 @@ export async function SessaoDeAtendimento({
         canPayment={canPayment}
         paymentTransaction={paymentTransaction}
         formasDoPagamento={formasDoPagamento}
+        formasDaComanda={formasDaComanda}
         pagamentoEstornado={pagamentoEstornado}
         comandaId={comandaId}
         treatmentProcedures={treatmentProcedures}

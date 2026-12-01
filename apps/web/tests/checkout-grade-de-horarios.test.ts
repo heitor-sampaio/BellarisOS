@@ -101,6 +101,33 @@ describe('a grade só oferece o início em que a duração inteira cabe', () => 
     const lucivania = todoDia(['09:00', '12:00'], ['13:00', '16:00'])
     expect(dela(unidade, lucivania, 80)).toEqual(slotsDoDia(intervalosDoDia(unidade, lucivania, diaDaSemana(QUARTA)), 80))
   })
+  // D1 da 55ª (AG-02, AG-10: "a mesma conta do app"): a pausa de quem atende
+  // termina fora da grade de 30 em 30 da unidade (09:45 às 10:45). Os horários
+  // dela recomeçam em 10:45; a grade só guardava os da unidade (11:00, 11:30…)
+  // que também fossem dela, e depois da pausa nenhum coincidia.
+  it('depois da pausa fora da meia hora, a grade oferece os horários dela, como o app', async () => {
+    const { slotsDoDia, intervalosDoDia, diaDaSemana } = await import('@/lib/agenda/horario')
+    const unidade8a20 = todoDia(['08:00', '20:00'])
+    const benvinda = todoDia(['08:00', '09:45'], ['10:45', '18:00'])
+    const h = dela(unidade8a20, benvinda, 30)
+    expect(h).toContain('10:45')
+    expect(h).toContain('11:15')
+    expect(h.at(-1)).toBe('17:15')
+    expect(h).toEqual(slotsDoDia(intervalosDoDia(unidade8a20, benvinda, diaDaSemana(QUARTA)), 30))
+    const g = gradeDoCheckout(unidade8a20, benvinda, QUARTA, null, 30).map(x => x.hora)
+    expect(g, 'em ordem, sem repetir').toEqual([...new Set(g)].sort())
+  })
+  it('o horário dela depois da pausa não é "fora da grade" (o aviso do Agendar e o do Copilot)', async () => {
+    const { avisoForaDaGrade } = await import('@/lib/copilot/ferramentas/aviso-do-horario')
+    const unidade8a20 = todoDia(['08:00', '20:00'])
+    const benvinda = todoDia(['08:00', '09:45'], ['10:45', '18:00'])
+    expect(avisoForaDaGrade(unidade8a20, QUARTA, '10:45', benvinda, 30)).toBeNull()
+    expect(avisoForaDaGrade(unidade8a20, QUARTA, '10:50', benvinda, 30)).toContain('fora da grade')
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const modal = readFileSync(join(__dirname, '..', 'components/branch/appointment-modal.tsx'), 'utf8')
+    expect(modal).toMatch(/horasDaGrade = gradeDoDia \? gradeDoCheckout\(gradeDoDia\.horarioDaUnidade \?\? null, gradeDoDia\.horarioDoProfissional \?\? null, diaEscolhido, null, duracaoMin\)/)
+  })
   it('a tela passa a duração do procedimento à grade, nos três lugares que pedem os horários', async () => {
     const { readFileSync } = await import('node:fs')
     const { join } = await import('node:path')

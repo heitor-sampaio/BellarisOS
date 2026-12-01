@@ -11,6 +11,7 @@ import { MODELOS_DE_AUTOMACAO } from '@/lib/automacoes/modelos'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { RelogioDaRede } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
+import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
 import { NODES } from '@estetica-os/types'
 
 /**
@@ -23,11 +24,13 @@ import { NODES } from '@estetica-os/types'
  */
 
 export function ListaDeAutomacoes({
-  automacoes, podeEditar, erro, whatsappConectado = true, veCampanhas = false, avisoDaRede = null,
+  automacoes, podeEditar, erro, whatsappConectado = true, veCampanhas = false, avisoDaRede = null, quemMuda = [],
 }: {
   automacoes: AutomacaoNaLista[]; podeEditar: boolean; erro?: string; whatsappConectado?: boolean; veCampanhas?: boolean
   /** Por que não cria, quando é por não ser a Admin da rede (A-CONF3 da 25ª; princípio 3). */
   avisoDaRede?: string | null
+  /** As Admins da rede ativas: o "Quem muda" do aviso (D5 da 55ª, CU-03). */
+  quemMuda?: readonly string[]
 }) {
   const router = useRouter()
   const [criando, criar] = useTransition()
@@ -113,7 +116,7 @@ export function ListaDeAutomacoes({
           )
         )}
         {!podeEditar && avisoDaRede && (
-          <p data-config-da-rede style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)' }}>{avisoDaRede}</p>
+          <AvisoDaConfigDaRede texto={avisoDaRede} quemMuda={quemMuda} />
         )}
 
       {vendoModelos && (

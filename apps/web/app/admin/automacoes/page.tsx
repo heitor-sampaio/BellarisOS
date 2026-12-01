@@ -4,6 +4,7 @@ import { redeTemWhatsapp } from '@/lib/automacoes/canal-da-rede'
 import { ListaDeAutomacoes } from '@/components/admin/automacoes/lista'
 import { CONFIG_DA_REDE, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
+import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 
 /**
  * Automações — só no portal da REDE.
@@ -18,9 +19,10 @@ export default async function AutomacoesPage() {
   // a navegação, não a URL.
   assertPermission(ctx, 'automations', 'VIEW')
 
-  const [{ automacoes, error }, whatsappConectado] = await Promise.all([
+  const [{ automacoes, error }, whatsappConectado, quemMuda] = await Promise.all([
     listarAutomacoes(),
     redeTemWhatsapp(ctx.tenantId!),
+    mexeNaConfigDaRede(ctx) ? Promise.resolve([] as string[]) : adminsAtivasDaRede(ctx.tenantId!),
   ])
 
   return (
@@ -34,9 +36,11 @@ export default async function AutomacoesPage() {
         automacoes={automacoes}
         // Só a Admin da rede (18/11), e nunca na sessão de suporte (ela só pausa, no editor).
         podeEditar={can(ctx, 'automations', 'MANAGE') && mexeNaConfigDaRede(ctx) && !ctx.suporte}
-        // A-CONF3 da 25ª (princípio 3): quem tem as Automações em Gerenciar e não é a Admin da rede lê
-        // por que não cria — como nas campanhas.
-        avisoDaRede={can(ctx, 'automations', 'MANAGE') && !mexeNaConfigDaRede(ctx) ? CONFIG_DA_REDE : null}
+        // A-CONF3 da 25ª (princípio 3): quem não é a Admin da rede lê por que não cria, e quem muda —
+        // como nas abas da rede toda (D5 da 55ª, CU-01 e CU-03: o aviso pedia as Automações em
+        // Gerenciar, que o módulo não tem desde 24/11, e não aparecia a ninguém).
+        avisoDaRede={!mexeNaConfigDaRede(ctx) ? CONFIG_DA_REDE : null}
+        quemMuda={quemMuda}
         erro={error}
         whatsappConectado={whatsappConectado}
         veCampanhas={temRecurso(ctx, 'campanhas') && can(ctx, 'marketing', 'VIEW')}

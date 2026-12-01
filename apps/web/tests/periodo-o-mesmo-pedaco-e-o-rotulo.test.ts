@@ -105,3 +105,43 @@ describe('A7: o rótulo curto do período com que se compara', () => {
     expect(rotulo(resolvePeriod('all', undefined, undefined, MADRUGADA), undefined, MADRUGADA)).toBeNull()
   })
 })
+
+describe('D4 da 55ª: o personalizado sem datas é o "Este mês" e compara como ele (PI-01)', () => {
+  const comoOMes = (agora: Date) => {
+    const p = resolvePeriod('custom', undefined, undefined, agora)
+    const mes = resolvePeriod('month', undefined, undefined, agora)
+    expect(p.from.getTime()).toBe(mes.from.getTime())
+    expect(p.to.getTime()).toBe(mes.to.getTime())
+    expect(p.prevFrom.toISOString()).toBe(mes.prevFrom.toISOString())
+    expect(p.prevTo.toISOString()).toBe(mes.prevTo.toISOString())
+    expect(p.prevFullTo.toISOString()).toBe(mes.prevFullTo.toISOString())
+    expect(p.fullTo.toISOString()).toBe(mes.fullTo.toISOString())
+    return p
+  }
+
+  it('no dia 1º às 02:30 compara com 01/11 até 02:30, não com a janela de ontem', () => {
+    const p = comoOMes(MADRUGADA)
+    expect(p.prevFrom.toISOString()).toBe('2026-11-01T03:00:00.000Z')
+    expect(p.prevTo.toISOString()).toBe('2026-11-01T05:30:00.000Z')
+    expect(p.fullTo.toISOString()).toBe('2027-01-01T02:59:59.999Z')
+  })
+
+  it('no dia 1º às 16:27 diz "vs 01/11 até 16:27"', () => {
+    const tarde = new Date('2026-12-01T19:27:00Z')
+    const p = comoOMes(tarde)
+    const f = (periodo as Record<string, unknown>).rotuloDoAnterior as (p: periodo.ResolvedPeriod, tz?: string, agora?: Date) => string | null
+    expect(f(p, undefined, tarde)).toBe('01/11 até 16:27')
+  })
+
+  it('no meio do mês compara com o mesmo pedaço do mês passado', () => {
+    const p = comoOMes(new Date('2026-12-15T13:00:00Z'))
+    expect(p.prevFrom.toISOString()).toBe('2026-11-01T03:00:00.000Z')
+    expect(p.prevTo.toISOString()).toBe('2026-11-15T13:00:00.000Z')
+  })
+
+  it('só uma das datas também vale o "Este mês"', () => {
+    comoOMes(MADRUGADA)
+    const p = resolvePeriod('custom', '2026-11-10', undefined, MADRUGADA)
+    expect(p.prevTo.getTime()).toBe(resolvePeriod('month', undefined, undefined, MADRUGADA).prevTo.getTime())
+  })
+})

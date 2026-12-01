@@ -24,6 +24,12 @@ export function avisoSemClienteDesde(destino: Destino, mapa: readonly (ChaveDeCa
  */
 export function avisoDaLinhaJuntada(j: {
   como: 'telefone' | 'email' | 'cpf'
+  /**
+   * A linha mudou a ficha (completou algo)? A9 da 55ª (princípio 3, IM-10;
+   * decisão do Claude, 01/12): a que não mudou nada (importar de novo) já
+   * estava nela, e "Entrou em" dizia o contrário. Sem ele, mudou.
+   */
+  mudou?: boolean
   existente: { nome: string | null; email: string | null }
   linha: { nome: string | null; email: string | null }
 }): string | null {
@@ -34,7 +40,7 @@ export function avisoDaLinhaJuntada(j: {
   if (email && j.existente.email?.trim() && email.toLowerCase() !== j.existente.email.trim().toLowerCase()) fora.push(`o e-mail ${email}`)
   if (!fora.length) return null
   const pelo = j.como === 'email' ? 'o mesmo e-mail' : j.como === 'cpf' ? 'o mesmo CPF' : 'o mesmo telefone'
-  return `Entrou em ${quem} (${pelo}). ${fora.length === 1 ? 'Ficou de fora' : 'Ficaram de fora'}: ${fora.join(' e ')} — ${quem} já tem.`
+  return `${j.mudou === false ? 'Já estava em' : 'Entrou em'} ${quem} (${pelo}). ${fora.length === 1 ? 'Ficou de fora' : 'Ficaram de fora'}: ${fora.join(' e ')} — ${quem} já tem.`
 }
 
 /**
@@ -225,8 +231,22 @@ export function placarDaImportacao(a: {
     a.semMudanca ? `${numero(a.semMudanca)} sem mudança` : null,
     plural(a.recusadas, 'recusada', 'recusadas'),
     a.oportunidades ? plural(a.oportunidades, 'oportunidade', 'oportunidades') : null,
-    a.comAviso ? (entraram === 1 ? 'a que entrou, com aviso' : `das ${numero(entraram)} que entraram, ${numero(a.comAviso)} com aviso`) : null,
+    // A9 da 55ª (decisão do Claude, 01/12): sem nada novo nem completado (o
+    // mesmo arquivo de novo), "das 11 que entraram" dizia o que não aconteceu.
+    !a.comAviso ? null
+      : a.novas + a.completadas === 0 ? `${numero(a.comAviso)} com aviso`
+      : entraram === 1 ? 'a que entrou, com aviso' : `das ${numero(entraram)} que entraram, ${numero(a.comAviso)} com aviso`,
   ].filter(Boolean).join(' · ')
+}
+
+/**
+ * O título das linhas com aviso no resultado (A9 da 55ª, a mesma conta do
+ * placar): sem nada novo nem completado, nenhuma linha "entrou".
+ */
+export function rotuloDasLinhasComAviso(a: { novas: number; completadas: number; comAviso: number }): string {
+  return a.novas + a.completadas === 0
+    ? `${plural(a.comAviso, 'linha com aviso', 'linhas com aviso')}:`
+    : `${plural(a.comAviso, 'linha entrou', 'linhas entraram')} com aviso:`
 }
 
 /**

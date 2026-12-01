@@ -1231,7 +1231,10 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   23ª; princípio 3: "8 novos · 0 completados · 1 sem mudança · 1 com aviso ·
   1 recusada" eram 11 de 10): "com aviso" é das que entraram — "8 novos · 0
   completados · 1 sem mudança · 1 recusada · das 9 que entraram, 1 com aviso"
-  (`placarDaImportacao`, `lib/importacao/o-que-entra.ts`).
+  (`placarDaImportacao`, `lib/importacao/o-que-entra.ts`). Sem nada novo nem
+  completado (o mesmo arquivo de novo), nada entrou: "0 novos · 0 completados ·
+  11 sem mudança · 0 recusadas · 4 com aviso", e a lista é "4 linhas com
+  aviso" (`rotuloDasLinhasComAviso`; A9 da 55ª, decisão do Claude, 01/12).
 - **O fim diz onde estão os importados** (A19 da 21ª simulação: os contatos
   sem oportunidade não aparecem em Clientes, Oportunidades nem Inbox, e
   pareciam não ter entrado; `ondeEstaoOsImportados`): as fichas em Clientes,
@@ -1249,7 +1252,10 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   Prado (o mesmo telefone). Ficaram de fora: o nome “Júlia Menezes” e o
   e-mail julia@… — Helena Prado já tem." (`avisoDaLinhaJuntada`,
   `lib/importacao/o-que-entra.ts`; no contato e na ficha). Nada de fora,
-  nada a dizer. Prova: `tests/atritos-da-22-montar-crm-app.test.ts`.
+  nada a dizer. A linha que não mudou nada (importar de novo) diz "Já estava
+  em Helena Prado (o mesmo CPF). …" (A9 da 55ª; IM-10; decisão do Claude,
+  01/12). Prova: `tests/atritos-da-22-montar-crm-app.test.ts`,
+  `tests/importacao-importar-de-novo-diz-o-que-aconteceu.test.ts`.
 - **A migração: as colunas "Cliente desde", "Última visita", "Pacote de antes"
   e o responsável legal** (decisão 1 (c) do Heitor sobre a 8ª simulação,
   2026-11-06: "concordo"; A5, A7, A8; migration `20261106003502`):

@@ -212,6 +212,8 @@ interface Props {
   paymentTransaction: { id: string; paymentMethod: string; amount: number; cartaoVezes?: number | null; cartaoBandeira?: string | null; maquininha?: string | null } | null
   /** D8 da 39ª: TODAS as formas pagas (a maior primeiro); `paymentTransaction` é a primeira delas. */
   formasDoPagamento?: FormaDoPagamento[]
+  /** A7 da 55ª: as formas da COMANDA (o atendimento e os produtos vendidos nela), a mesma forma somada; nulo sem produto. */
+  formasDaComanda?: FormaDoPagamento[] | null
   /** O último recebimento ESTORNADO, quando não há outro vivo: a cobrança reabriu (D6, 2026-10-28). */
   pagamentoEstornado?: { paymentMethod: string; amount: number; cartaoVezes?: number | null; cartaoBandeira?: string | null; maquininha?: string | null; motivo: string | null } | null
   /**
@@ -1071,7 +1073,7 @@ function DorasCard({ value, onChange, readonly, erro }: {
 export function AppointmentSession({
   appointment, client, anamnesis, fichaDeSaudeVencidaEm = null, fichaPreAtendimento, ficha, respostasDaFicha, products, availableProducts, lotesDosInsumos,
   professionals, history, branchId, slug,
-  canCheckin, canManage, ehDaProfissional = false, canEditRecords, canViewRecords = true, fotosDoAtendimento = null, anotacoes = null, versoesDoRegistro = [], podeAnotar = false, portalNoPlano = false, canReassign, canPayment, paymentTransaction, formasDoPagamento: formasRecebidas, pagamentoEstornado = null, comandaId = null,
+  canCheckin, canManage, ehDaProfissional = false, canEditRecords, canViewRecords = true, fotosDoAtendimento = null, anotacoes = null, versoesDoRegistro = [], podeAnotar = false, portalNoPlano = false, canReassign, canPayment, paymentTransaction, formasDoPagamento: formasRecebidas, formasDaComanda = null, pagamentoEstornado = null, comandaId = null,
   treatmentProcedures, treatmentPackages, existingPlan, procedureProductsMap,
   isPartOfPlan = false, isPackageSession = false, pacoteDeFora = false, sessaoDoPacote = null, isPrePago = false, sessaoDoPrePago = null, podeReceber = false, quemEstorna = null, quemRecebe = null, quemConclui = null, quemRespondeAFicha = null, faltaSemVerOClinico = null, quemMarcaAChegada = null, podeEstornar = false, planoEmAberto = null, documentos = null, podeMontarPlano = true, montaPlanoNaUnidade = false, podeInjetaveis = true, podeVerPlanos = false, podeGerenciarAgenda = false,
 }: Props) {
@@ -2391,8 +2393,8 @@ export function AppointmentSession({
                 </p>
                 {paymentTransaction ? (
                   <div style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    {/* D8 da 39ª (princípio 3): todas as formas — "Pix · R$ 100,00 + Débito · R$ 62,00". */}
-                    <span>Pagamento confirmado — {pagamentoConfirmadoEmTexto(formasDoPagamento)}</span>
+                    {/* D8 da 39ª (princípio 3): todas as formas — "Pix · R$ 100,00 + Débito · R$ 62,00"; A7 da 55ª: as da comanda, com os produtos. */}
+                    <span>Pagamento confirmado — {pagamentoConfirmadoEmTexto(formasDaComanda ?? formasDoPagamento)}</span>
                     {formasDoPagamento.map(f => {
                       // Com mais de uma forma, cada recibo e cada estorno diz a sua ("Recibo (Pix)").
                       const daForma = formasDoPagamento.length > 1 ? rotuloDaFormaDoPagamento(f) : undefined

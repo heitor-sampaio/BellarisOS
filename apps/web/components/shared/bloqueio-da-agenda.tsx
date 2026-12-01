@@ -253,7 +253,10 @@ function JanelaDeBloquear({ branchId, profissionais, salas, dia, onFechar }: {
  * O bloco do bloqueio na grade: a faixa (sem segurar o clique, que agenda e
  * avisa) e o rótulo, que abre a janela do bloqueio.
  */
-export function BlocoDoBloqueio({ bloqueio, top, height, rotulo, podeDesfazer, esquerda = 0, estreita = false }: {
+/** A altura de uma linha de rótulo de bloqueio na grade (A5 da 55ª: dois do mesmo topo, um abaixo do outro). */
+export const ALTURA_DO_ROTULO = 20
+
+export function BlocoDoBloqueio({ bloqueio, top, height, rotulo, podeDesfazer, esquerda = 0, estreita = false, linhaDoRotulo = 0 }: {
   bloqueio: BloqueioDaAgenda
   top: number
   height: number
@@ -267,6 +270,8 @@ export function BlocoDoBloqueio({ bloqueio, top, height, rotulo, podeDesfazer, e
    * é uma faixa estreita na borda, com o rótulo dizendo de quem é.
    */
   estreita?: boolean
+  /** A linha do rótulo (`linhasDosRotulos`): o rótulo de outro bloqueio do mesmo topo fica acima (A5 da 55ª). */
+  linhaDoRotulo?: number
 }) {
   const [aberto, setAberto] = useState(false)
   return (
@@ -282,7 +287,7 @@ export function BlocoDoBloqueio({ bloqueio, top, height, rotulo, podeDesfazer, e
       <button type="button" data-rotulo-do-bloqueio={bloqueio.id} title={`${rotulo} · ${trechoDoBloqueio(bloqueio, fusoLocal())}`}
         onClick={e => { e.stopPropagation(); setAberto(true) }}
         style={{
-          position: 'absolute', top: top + 2, right: 4, maxWidth: `calc(100% - ${esquerda + 8}px)`, zIndex: 3,
+          position: 'absolute', top: top + 2 + linhaDoRotulo * ALTURA_DO_ROTULO, right: 4, maxWidth: `calc(100% - ${esquerda + 8}px)`, zIndex: 3,
           display: 'inline-flex', alignItems: 'center', gap: 4, padding: '1px 8px',
           borderRadius: 'var(--radius-chip-token)', border: '1px solid var(--warning-border)', background: 'var(--surface)',
           fontSize: 'var(--text-overline)', fontWeight: 'var(--weight-bold)', color: 'var(--warning)', cursor: 'pointer',

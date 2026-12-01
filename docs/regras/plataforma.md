@@ -783,6 +783,13 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
 - **A aba da rede toda diz QUEM muda** (A5 da 14ª, princípio 3): depois de
   "Esta configuração é só da Admin da rede.", "Quem muda: …" com os nomes das
   Admins da rede ativas (`adminsAtivasDaRede`, `lib/equipe/quem-desfaz.ts`).
+  O aviso é um só (`AvisoDaConfigDaRede`, `components/shared/aviso-da-config-da-rede.tsx`),
+  nas abas de Configurações, nas Automações e nas Notificações (campanhas), a
+  todo mundo que abre a tela e não é a Admin da rede (D5 da 55ª; decisão do
+  Claude, 01/12, pela CU-01 e CU-03: o aviso das duas telas pedia o módulo em
+  Gerenciar, que elas não têm desde 24/11, e não aparecia a ninguém). Quem não
+  cria campanha não lê o convite "Crie sua primeira campanha". Prova:
+  `tests/automacoes-e-notificacoes-dizem-quem-muda.test.ts`.
 - **A frase da recusa é uma só, também na rede de uma unidade** (A3 da 40ª;
   decisão do Claude, 27/11): o texto que passa pela fala da rede de uma
   unidade ("Admin da rede" vira "Admin") deixa `CONFIG_DA_REDE` inteira
@@ -907,6 +914,11 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   nas Configurações da rede", "não está no plano", "não existe"
   (`[data-aba-fora-do-acesso]`, `motivoDaAbaFechada`; os nomes em inglês de
   link antigo valem pela aba: `chaveDaAbaPedida`, `lib/configuracoes/abas.ts`).
+  A aba Unidade pedida no portal da rede diz "A aba Unidade fica nas
+  Configurações de cada unidade." e leva à aba de cada unidade ativa ao
+  alcance da pessoa, se ela a abre (`linksDaAbaNaUnidade`; D3 da 55ª, decisão
+  do Claude, 01/12, pela CU-08: dizia "fica nas Configurações da rede", onde
+  ela já estava). Prova: `tests/configuracoes-aba-unidade-no-portal-da-rede.test.ts`.
   **E a Equipe só para ver diz** "Você vê a equipe. Cadastrar e editar é de
   quem tem a Equipe em Gerenciar no cargo." (`[data-equipe-so-leitura]`, nos
   dois portais). O `/admin/settings` de quem não tem “A rede inteira” já levava à
@@ -1702,7 +1714,9 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
     (Pix) e lançou 3 parcelas no crediário (R$ 300,00) — Graça"); a despesa
     diz a descrição e a categoria ("Criou a despesa Conta de energia, em
     Energia (R$ 480,00)"), e a parcelada é UMA frase ("… em 3 parcelas
-    (R$ 900,00)"); o recebimento diz o desconto, o voucher e os pontos ("com
+    (R$ 900,00)"), como a recorrente ("Criou a despesa recorrente Aluguel da
+    sala, em Aluguel, em 12 vencimentos (R$ 1.200,00 cada)"; A8 da 55ª, AD-20,
+    decisão do Claude, 01/12; era "Criou 12 lançamentos"); o recebimento diz o desconto, o voucher e os pontos ("com
     desconto de R$ 45,00, o Voucher R$ 30 e R$ 5,00 em pontos"; sem o valor
     gravado, "e 100 pontos", pelo débito da conta de pontos). Para isso a
     auditoria passa a guardar `sale_discount` e `loyalty_discount` do

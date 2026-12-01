@@ -5,6 +5,7 @@ import { NotificationCampaignsList } from '@/components/admin/notification-campa
 import { CanalDaCampanha } from '@/components/admin/canal-da-campanha'
 import { Dica } from '@/components/shared/dica'
 import { CONFIG_DA_REDE, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,8 +19,10 @@ export default async function AdminNotificacoesPage() {
   const veAutomacoes = temRecurso(ctx, 'automacoes') && can(ctx, 'automations', 'VIEW')
   // A campanha é configuração da rede toda: só a Admin da rede cria, ativa e
   // arquiva (o Heitor, 18/11: "Configuração da rede toda só pela conta admin").
-  const gerencia = can(ctx, 'marketing', 'MANAGE')
-  const podeEditar = gerencia && mexeNaConfigDaRede(ctx)
+  const podeEditar = can(ctx, 'marketing', 'MANAGE') && mexeNaConfigDaRede(ctx)
+  // D5 da 55ª (CU-01, CU-03): quem não é a Admin da rede lê de quem é e quem muda. O aviso pedia o
+  // Marketing em Gerenciar, que o módulo não tem desde 24/11 (só Sem acesso e Ver).
+  const quemMuda = mexeNaConfigDaRede(ctx) ? [] : await adminsAtivasDaRede(ctx.tenantId!)
 
   return (
     <div>
@@ -54,7 +57,8 @@ export default async function AdminNotificacoesPage() {
         totalSent={totalSent}
         activeCount={activeCount}
         podeEditar={podeEditar}
-        avisoDaRede={gerencia && !mexeNaConfigDaRede(ctx) ? CONFIG_DA_REDE : null}
+        avisoDaRede={!mexeNaConfigDaRede(ctx) ? CONFIG_DA_REDE : null}
+        quemMuda={quemMuda}
       />
     </div>
   )

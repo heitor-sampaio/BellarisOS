@@ -422,15 +422,15 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:804`, `:907`, `:1736`
 - Antes: KC-26, KC-48, KE-66
 
-**IM-10.** De quem já existe, só se completa o que está vazio (inclusive as datas e o responsável legal) e as tags se juntam: as da planilha se somam às que a ficha já tem, sem tirar nenhuma, também na linha que completa a ficha. Nada do que a rede tem é trocado, então importar de novo é seguro. A coluna de situação (ativo/inativo) só vale para quem é criado agora.
-- Fonte: decisão do Claude; a tag na linha que completa a ficha: decisão do Claude, 26/11 (31ª simulação) — quem põe a tag é a rede, na planilha, e a prévia mostra a coluna mapeada (IM-16): não é o sistema pondo tag sozinho
+**IM-10.** De quem já existe, só se completa o que está vazio (inclusive as datas e o responsável legal) e as tags se juntam: as da planilha se somam às que a ficha já tem, sem tirar nenhuma, também na linha que completa a ficha. Nada do que a rede tem é trocado, então importar de novo é seguro. A coluna de situação (ativo/inativo) só vale para quem é criado agora. A ficha que já existe com outro nome fica com o nome dela: a linha só completa o vazio, e o resultado diz em quem ela entrou (IM-18), que é onde o nome da ficha aparece.
+- Fonte: decisão do Claude; a tag na linha que completa a ficha: decisão do Claude, 26/11 (31ª simulação) — quem põe a tag é a rede, na planilha, e a prévia mostra a coluna mapeada (IM-16): não é o sistema pondo tag sozinho; o nome da ficha que fica: decisão do Claude, 01/12 (55ª simulação, Time B, Decisão B2), pela própria IM-10 e pela IM-18
 - Onde: `docs/regras/crm-inbox.md:809`, `:833`, `:1010`
 - Antes: KC-27, KC-35
 
 ### O arquivo, o telefone e quem já existe
 
-**IM-11.** O arquivo é CSV em UTF-8 ou Windows-1252, separado por ponto e vírgula, vírgula ou tabulação, até 5 MB e 10 mil linhas; a coluna de cada campo é sugerida pelo cabeçalho, e vale o arquivo escolhido antes de a tela terminar de carregar. O servidor confere cada linha pela regra da prévia. Quem já existe se acha assim: a cliente pelo CPF, senão pela ficha sem CPF com o mesmo telefone; o contato pelo telefone exato, senão pelo e-mail; o celular com e sem o nono dígito.
-- Fonte: decisão do Claude
+**IM-11.** O arquivo é CSV em UTF-8 ou Windows-1252, separado por ponto e vírgula, vírgula ou tabulação, até 5 MB e 10 mil linhas; a coluna de cada campo é sugerida pelo cabeçalho, e vale o arquivo escolhido antes de a tela terminar de carregar. O servidor confere cada linha pela regra da prévia. Quem já existe se acha assim: a cliente pelo CPF, senão pela ficha sem CPF com o mesmo telefone; o contato pelo telefone exato, senão pelo e-mail; o celular com e sem o nono dígito. A linha sem CPF não completa a ficha que já tem CPF, nem com o mesmo telefone (o telefone sozinho não prova que é a mesma pessoa quando a ficha tem documento): ela vira ficha nova. A prévia avisar disso é a sugestão nº 288.
+- Fonte: decisão do Claude; a linha sem CPF diante da ficha com CPF: decisão do Claude, 01/12 (55ª simulação, Time B, Decisão B4), pela própria IM-11 ("pela ficha sem CPF com o mesmo telefone")
 - Onde: `docs/regras/crm-inbox.md:762`, `:818`, `:829-834`
 - Antes: KC-30, KC-31, KC-34, KC-36
 
@@ -466,10 +466,10 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:904`, `:1735`
 - Antes: KC-47, KE-65
 
-**IM-18.** O relatório ("Baixar o relatório", CSV com Linha; Nome; Situação; Motivo) traz as recusadas e as que entraram com aviso, com a linha da planilha, e vale 7 dias, também quando a importação falha. O placar soma o total de linhas, com "com aviso" como parte das que entraram, e os números vão com o ponto do milhar ("1.250 linhas"). No fim, a importação diz onde estão os importados (Clientes, o quadro do funil, ou "Contatos do CRM" na busca), e a linha que juntou com quem já existe diz em quem entrou e o que ficou de fora.
-- Fonte: princípio 3; o ponto do milhar: decisão do Claude, 27/11 (40ª simulação, D13), como no botão (IM-12)
+**IM-18.** O relatório ("Baixar o relatório", CSV com Linha; Nome; Situação; Motivo) traz as recusadas e as que entraram com aviso, com a linha da planilha, e vale 7 dias, também quando a importação falha. O placar soma o total de linhas, com "com aviso" como parte das que entraram, e os números vão com o ponto do milhar ("1.250 linhas"). No fim, a importação diz onde estão os importados (Clientes, o quadro do funil, ou "Contatos do CRM" na busca), e a linha que juntou com quem já existe diz em quem entrou e o que ficou de fora. O placar diz o que aconteceu: quando nenhuma linha é nova nem completa uma ficha (importar de novo o mesmo arquivo, IM-10), o placar diz "N sem mudança · N com aviso", sem "das N que entraram", e a linha que juntou sem mudar nada diz "Já estava em X". No placar misto, a linha sem mudança segue contada entre as que entraram (pergunta R72 ao Heitor).
+- Fonte: princípio 3; o ponto do milhar: decisão do Claude, 27/11 (40ª simulação, D13), como no botão (IM-12); a linha que não mudou nada: decisão do Claude, 01/12 (55ª simulação, Time B, A9), pelo princípio 3 e pela IM-10
 - Onde: `docs/regras/crm-inbox.md:925-947`, `:1042`
-- Antes: KC-49, KC-51, KC-52, KC-53
+- Antes: KC-49, KC-51, KC-52, KC-53; antes de 01/12: a 2ª importação do mesmo arquivo dizia "das 11 que entraram, 4 com aviso" e "Entrou em <a ficha>", com 0 novas e 0 completadas (A9 da 55ª)
 
 **IM-19.** A importação roda em segundo plano: interrompida, "Tentar de novo" continua de onde parou; se o envio do arquivo falha no meio, a importação inteira é apagada (não se importa meio arquivo em silêncio); uma falha passageira ao gravar o andamento é tentada mais duas vezes antes de virar "Falhou".
 - Fonte: decisão do Claude
@@ -478,8 +478,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### A migração de outro sistema
 
-**IM-20.** A coluna "Cliente desde" (aceita "03/2021" e "2019") vale: a ficha, o cabeçalho do atendimento e o pacote LGPD mostram "Cliente desde" por ela (sem ela, a data do cadastro), e a ficha que já era cliente antes de um mês não conta como cliente nova dele, nem no selo "Novo" (calculado, não tag). Sem essa coluna, a prévia avisa que as fichas novas contam como novas a partir de hoje — também quando a coluna está na planilha e ficou em "Não importar".
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-06: "concordo"; a coluna em "Não importar": decisão do Claude, 27/11 (40ª simulação, D11), pela própria IM-20
+**IM-20.** A coluna "Cliente desde" (aceita "03/2021" e "2019") vale: a ficha, o cabeçalho do atendimento e o pacote LGPD mostram "Cliente desde" por ela (sem ela, a data do cadastro), e a ficha que já era cliente antes de um mês não conta como cliente nova dele, nem no selo "Novo" (calculado, não tag). Sem essa coluna, a prévia avisa que as fichas novas contam como novas a partir de hoje — também quando a coluna está na planilha e ficou em "Não importar". A ficha feita à mão no dia da importação conta como cliente nova do dia do cadastro; se uma linha da planilha a completar, a "Cliente desde" vazia é completada (IM-10) e passa a valer.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-06: "concordo"; a coluna em "Não importar": decisão do Claude, 27/11 (40ª simulação, D11), pela própria IM-20; a ficha feita à mão no dia: decisão do Claude, 01/12 (55ª simulação, Time B, Decisão B3), pela IM-10 e pela própria IM-20
 - Onde: `docs/regras/crm-inbox.md:955-984`, `:1738-1739`
 - Antes: KC-55, KC-56, KC-59, KE-68
 

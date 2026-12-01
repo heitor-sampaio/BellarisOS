@@ -69,3 +69,20 @@ export function ladoALado<T extends { id: string }>(
   if (grupo.length) fechar()
   return saida
 }
+
+/**
+ * A linha de cada rótulo de bloqueio numa coluna (A5 da 55ª; princípio 7): o
+ * rótulo fica no topo do bloqueio, e dois que começam juntos (o feriado da
+ * pessoa e o da sala) caíam um sobre o outro. Cada um desce até a primeira
+ * linha em que não encosta num rótulo já posto (`altura` px). `tops` na ordem
+ * do desenho; devolve a linha de cada um (0 = no topo do bloqueio). Puro.
+ */
+export function linhasDosRotulos(tops: readonly number[], altura: number): number[] {
+  const postos: number[] = []
+  return tops.map(t => {
+    let linha = 0
+    while (postos.some(y => Math.abs(y - (t + linha * altura)) < altura)) linha++
+    postos.push(t + linha * altura)
+    return linha
+  })
+}

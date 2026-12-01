@@ -26,6 +26,22 @@ export interface BloqueioDaAgenda {
   criadoPorNome:  string | null
 }
 
+/**
+ * As colunas da agenda da REDE em que o bloqueio aparece (D6 da 55ª; AG-08,
+ * decisão do Claude, 01/12 (55ª), Decisão C1: o bloqueio da pessoa vale em
+ * todas as unidades dela). O da pessoa: cada unidade da tela em que ela
+ * atende, e a unidade em que foi feito; o da sala: a unidade da sala. Só as
+ * unidades da tela (`naTela`), na ordem delas. Puro.
+ */
+export function unidadesDoBloqueio(
+  b: Pick<BloqueioDaAgenda, 'branchId' | 'professionalId' | 'roomId'>,
+  quemAtende: Record<string, readonly string[] | undefined>,
+  naTela: readonly string[],
+): string[] {
+  const pid = b.professionalId
+  return naTela.filter(u => u === b.branchId || (!!pid && !b.roomId && (quemAtende[u] ?? []).includes(pid)))
+}
+
 type Periodo = { inicio: string; fim: string }
 
 /** O bloqueio se sobrepõe a [ini, fim) (ms)? Encostar não é sobrepor. */

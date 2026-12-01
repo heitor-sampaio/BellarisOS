@@ -17,8 +17,11 @@ import type { ContextoDaFerramenta } from '@/lib/copilot/ferramentas/tipos'
  */
 
 /** A frase da janela "+ Agendar" (`appointment-modal.tsx`, `data-fora-da-grade`) para a hora fora da grade. */
-export function avisoForaDaGrade(horarioDaUnidade: Horario | null, data: string, hora: string): string | null {
-  const horas = gradeDoCheckout(horarioDaUnidade, null, data).map(h => h.hora)
+export function avisoForaDaGrade(
+  horarioDaUnidade: Horario | null, data: string, hora: string, horarioDoProfissional: Horario | null = null, duracaoMin = 30,
+): string | null {
+  // Os horários de quem atende também são da grade (D1 da 55ª): o 10:45 depois da pausa dela não é encaixe.
+  const horas = gradeDoCheckout(horarioDaUnidade, horarioDoProfissional, data, null, duracaoMin).map(h => h.hora)
   if (!horas.length || horas.includes(hora)) return null
   return `${hora} fica fora da grade de 30 em 30 minutos: é um encaixe (permitido).`
 }
@@ -39,5 +42,7 @@ export async function avisoDoHorarioNoCartao(c: ContextoDaFerramenta, a: {
   if (!a.data || !a.hora) return null
   const unidade = await ler(c.admin.from('branches').select('horario').eq('id', a.branchId).eq('tenant_id', c.ctx.tenantId!).maybeSingle(),
     'ler o horário da unidade') as { horario?: unknown } | null
-  return avisoForaDaGrade(normalizarHorario(unidade?.horario), a.data, a.hora)
+  const quem = await ler(c.admin.from('users').select('horario').eq('id', a.professionalId).eq('tenant_id', c.ctx.tenantId!).maybeSingle(),
+    'ler o horário de quem atende') as { horario?: unknown } | null
+  return avisoForaDaGrade(normalizarHorario(unidade?.horario), a.data, a.hora, normalizarHorario(quem?.horario), a.duracaoMin)
 }

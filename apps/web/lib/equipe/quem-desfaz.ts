@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { lerTodas } from '@/lib/db'
 import type { AppModule } from '@estetica-os/types'
 import { filtroDosMembrosDaUnidade } from '@/lib/unidades/do-membro'
+import { quantasUnidadesAtivas } from '@/lib/unidades/da-tela'
+import { soQuemEDaRedeRecebe } from '@/lib/equipe/textos-de-quem-pode'
 
 /**
  * Quem DESFAZ no caixa — estorna, devolve a venda de produto, cancela o pacote
@@ -33,8 +35,11 @@ export async function quemRecebeNoPdv(tenantId: string, branchId: string | null)
  */
 export async function quemRecebeNaUnidade(tenantId: string, branchId: string | null): Promise<{ nomes: string[]; soDaRede: boolean }> {
   if (!branchId) return { nomes: await quemRecebeNoPdv(tenantId, null), soDaRede: false }
-  const [daUnidade, daRede] = await Promise.all([quemRecebeNoPdv(tenantId, branchId), quemRecebeNoPdv(tenantId, null)])
-  return { nomes: daUnidade, soDaRede: daUnidade.length > 0 && daUnidade.every(n => daRede.includes(n)) }
+  const [daUnidade, daRede, unidades] = await Promise.all([
+    quemRecebeNoPdv(tenantId, branchId), quemRecebeNoPdv(tenantId, null), quantasUnidadesAtivas(tenantId),
+  ])
+  // A1 da 55ª: na rede de uma unidade, quem tem "A rede inteira" é desta unidade.
+  return { nomes: daUnidade, soDaRede: soQuemEDaRedeRecebe(daUnidade, daRede, unidades) }
 }
 
 /**
