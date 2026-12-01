@@ -26,7 +26,8 @@ describe('a importação escreve os números com milhar', () => {
     expect(placarDaImportacao({ novas: 1235, completadas: 0, semMudanca: 0, comAviso: 0, recusadas: 15, oportunidades: 0 }))
       .toBe('1.235 novos · 0 completados · 15 recusadas')
     expect(placarDaImportacao({ novas: 1230, completadas: 0, semMudanca: 1000, comAviso: 1001, recusadas: 1500, oportunidades: 1200 }))
-      .toBe('1.230 novos · 0 completados · 1.000 sem mudança · 1.500 recusadas · 1.200 oportunidades · das 2.230 que entraram, 1.001 com aviso')
+      // R72 (o Heitor, 01/12): a linha sem mudança fica fora das que entraram (era "das 2.230").
+      .toBe('1.230 novos · 0 completados · 1.000 sem mudança · 1.500 recusadas · 1.200 oportunidades · das 1.230 que entraram, 1.001 com aviso')
   })
 
   it('a tela: as contagens da prévia e o andamento ("1.250 de 1.250 linhas") com milhar', () => {

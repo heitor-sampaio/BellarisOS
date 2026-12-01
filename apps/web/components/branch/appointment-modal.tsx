@@ -22,7 +22,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { rotaNoPortal } from '@/lib/rotas'
 import { dayKeyTZ, naParede, daParede, instanteNoFuso } from '@/lib/datetime'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { useAgora } from '@/lib/use-agora'
 import { textoDoProximoLivre } from '@/lib/agenda/proximo-livre'
 import { motivoDoConfirmarDesligado } from '@/lib/agenda/motivo-do-confirmar'
@@ -79,9 +79,11 @@ interface AppointmentModalProps {
  * do rótulo (2026-11-16, "A explicação mora na dica"), fora do `<label>`: o
  * clique nela não vai ao campo.
  */
-function Field({ label, htmlFor, dica, children }: {
+function Field({ label, htmlFor, dica, nota, children }: {
   label: string; htmlFor?: string
   dica?: { rotulo: string; texto: React.ReactNode } | null
+  /** Junto do rótulo, fora do `<label>`: o relógio da unidade (FU-04; A1 da 56ª). */
+  nota?: React.ReactNode
   children: React.ReactNode
 }) {
   const rotulo = (
@@ -91,10 +93,11 @@ function Field({ label, htmlFor, dica, children }: {
   )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-      {dica ? (
+      {dica || nota ? (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
           {rotulo}
-          <Dica rotulo={dica.rotulo}>{dica.texto}</Dica>
+          {nota}
+          {dica && <Dica rotulo={dica.rotulo}>{dica.texto}</Dica>}
         </div>
       ) : rotulo}
       {children}
@@ -762,7 +765,7 @@ export function AppointmentModal({
                             onClick={() => abrirNovoContato(clientSearch)}
                             style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'var(--text-xs-sz)', color: 'var(--brand)', fontWeight: 700, whiteSpace: 'nowrap' }}
                           >
-                            + Agendar com nome e telefone
+                            + Novo cliente
                           </button>
                         </div>
                       )}
@@ -781,7 +784,7 @@ export function AppointmentModal({
                   background: 'none', border: 'none', padding: 0, cursor: 'pointer',
                   color: 'var(--brand)', fontWeight: 700, fontSize: 'var(--text-xs-sz)',
                 }}>
-                <UserPlus size={13} /> Não é cliente ainda? Use nome e telefone
+                <UserPlus size={13} /> Novo cliente
               </button>
             )}
           </Field>
@@ -939,7 +942,8 @@ export function AppointmentModal({
             )}
           </div>
 
-          <Field label="Data e hora *" htmlFor="ag-quando">
+          {/* A1 da 56ª (FU-04): fora de Brasília, o relógio da unidade escolhida junto da hora. */}
+          <Field label="Data e hora *" htmlFor="ag-quando" nota={<NotaDoFuso fuso={fuso} />}>
             <input
               id="ag-quando"
               type="datetime-local" required className="field"

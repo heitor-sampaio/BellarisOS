@@ -302,10 +302,10 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:890-901`
 - Antes: KB-46
 
-**DP-10.** Depois de cancelado o plano, a ficha o tira do "Tratamento em andamento" e o Histórico diz "Plano cancelado: X — 2 sessões canceladas · nada a devolver · Motivo: …"; o "A receber" perde as parcelas que caíram; o app deixa de mostrar o cartão do plano e o pagamento diz "Plano cancelado em …".
-- Fonte: decisão do Claude
+**DP-10.** Depois de cancelado o plano, a ficha o tira do "Tratamento em andamento" e o Histórico diz "Plano cancelado: X — 2 sessões canceladas · nada a devolver · Motivo: …"; o "A receber" perde as parcelas que caíram; o app deixa de mostrar o cartão do plano e o pagamento diz "Plano cancelado em …". O crédito interno do cancelamento diz as sessões no número certo, como o Histórico: "Cancelamento do plano “X” (1 sessão)", "(2 sessões)".
+- Fonte: decisão do Claude; o número do crédito interno: decisão do Claude, 01/12 (56ª simulação, Time C, D2), pelo princípio 3 e pela PA-17
 - Onde: `docs/regras/vendas-financeiro.md:912-916`
-- Antes: KB-47
+- Antes: KB-47; antes de 01/12: o crédito interno do plano cancelado dizia "Cancelamento do plano “Peelings Gertrud” (1 sessões)", com "sessões" fixo na função do cancelamento, e o Histórico da mesma ficha dizia "1 sessão cancelada" (D2 da 56ª)
 
 ## Os pacotes (PA)
 
@@ -416,8 +416,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:810-815`
 - Antes: KB-38
 
-**PA-20.** As sessões já agendadas: quem cancela escolhe cancelar os agendamentos (motivo "Pacote cancelado: …", com o aviso à cliente e à equipe) ou mantê-los como atendimentos avulsos a cobrar, com o preço que a sessão tinha; sessão com a cliente em atendimento agora (chegou ou em andamento) impede o cancelamento. As sessões que sobraram ficam canceladas e não se agendam; o pacote guarda quando, quem, o motivo, o valor cancelado e a conta. Pacote já cancelado, ou com todas as sessões feitas, não se cancela.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-01: "concordo"
+**PA-20.** As sessões já agendadas: quem cancela escolhe cancelar os agendamentos (motivo "Pacote cancelado: …", com o aviso à cliente e à equipe) ou mantê-los como atendimentos avulsos a cobrar, com o preço que a sessão tinha; sessão com a cliente em atendimento agora (chegou ou em andamento) impede o cancelamento. Cancelar junto o agendamento de outra unidade pede também a unidade dele ao alcance de quem cancela; sem ela, a pessoa só o mantém. As sessões que sobraram ficam canceladas e não se agendam; o pacote guarda quando, quem, o motivo, o valor cancelado e a conta. Pacote já cancelado, ou com todas as sessões feitas, não se cancela.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-01: "concordo"; o agendamento de outra unidade: decisão do Claude, 01/12 (56ª simulação, Time C, C05), pela PA-12 (cancelar pede a unidade da venda ao alcance) e pelo CLAUDE.md §11 (a abrangência se confere na action)
 - Onde: `docs/regras/vendas-financeiro.md:821-830`
 - Antes: KB-39, KB-40
 

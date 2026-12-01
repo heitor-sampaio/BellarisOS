@@ -15,7 +15,8 @@ describe('A5: o placar da importação soma as linhas [3]', () => {
   it('"com aviso" é das que entraram, não uma situação a mais', async () => {
     const { placarDaImportacao } = await import('@/lib/importacao/o-que-entra')
     const t = placarDaImportacao({ novas: 8, completadas: 0, semMudanca: 1, comAviso: 1, recusadas: 1, oportunidades: 0 })
-    expect(t).toBe('8 novos · 0 completados · 1 sem mudança · 1 recusada · das 9 que entraram, 1 com aviso')
+    // R72 (o Heitor, 01/12): a linha sem mudança fica fora das que entraram (era "das 9").
+    expect(t).toBe('8 novos · 0 completados · 1 sem mudança · 1 recusada · das 8 que entraram, 1 com aviso')
   })
   it('sem aviso e sem sem-mudança, como antes; a oportunidade antes do aviso', async () => {
     const { placarDaImportacao } = await import('@/lib/importacao/o-que-entra')

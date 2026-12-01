@@ -220,31 +220,45 @@ export function ondeEstaoOsImportados(p: { destino: Destino; comOportunidade: bo
  * O placar de uma importação, numa linha (o resultado e o histórico dizem
  * igual). A5 da 23ª simulação (princípio 3): "8 novos · 0 completados · 1 sem
  * mudança · 1 com aviso · 1 recusada" somava 11 de 10 linhas — "com aviso" é
- * das que ENTRARAM (nova, completada ou sem mudança), não uma situação a mais.
+ * parte das linhas, não uma situação a mais.
+ *
+ * R72 (o Heitor, 01/12: "A linha sem mudança fica fora das que entraram (a
+ * proposta)"): ENTRARAM só as novas e as completadas. A sem mudança conta só
+ * como "sem mudança", e o aviso dela vai junto dela ("3 sem mudança (2 com
+ * aviso)"). `semMudancaComAviso` é a parte de `comAviso` que é das linhas sem
+ * mudança (a importação de antes da R72 não a guardava: vale 0).
  */
 export function placarDaImportacao(a: {
-  novas: number; completadas: number; semMudanca: number; comAviso: number; recusadas: number; oportunidades: number
+  novas: number; completadas: number; semMudanca: number; comAviso: number; semMudancaComAviso?: number
+  recusadas: number; oportunidades: number
 }): string {
-  const entraram = a.novas + a.completadas + a.semMudanca
+  const entraram = a.novas + a.completadas
+  // A9 da 55ª (decisão do Claude, 01/12): sem nada novo nem completado (o
+  // mesmo arquivo de novo), "das 11 que entraram" dizia o que não aconteceu;
+  // ali todo aviso é de linha sem mudança, e o placar diz "N com aviso".
+  const semMudancaComAviso = entraram === 0 ? 0 : Math.min(a.semMudancaComAviso ?? 0, a.comAviso)
+  const entraramComAviso = a.comAviso - semMudancaComAviso
   return [
     plural(a.novas, 'novo', 'novos'), plural(a.completadas, 'completado', 'completados'),
-    a.semMudanca ? `${numero(a.semMudanca)} sem mudança` : null,
+    !a.semMudanca ? null
+      : semMudancaComAviso ? `${numero(a.semMudanca)} sem mudança (${numero(semMudancaComAviso)} com aviso)`
+      : `${numero(a.semMudanca)} sem mudança`,
     plural(a.recusadas, 'recusada', 'recusadas'),
     a.oportunidades ? plural(a.oportunidades, 'oportunidade', 'oportunidades') : null,
-    // A9 da 55ª (decisão do Claude, 01/12): sem nada novo nem completado (o
-    // mesmo arquivo de novo), "das 11 que entraram" dizia o que não aconteceu.
-    !a.comAviso ? null
-      : a.novas + a.completadas === 0 ? `${numero(a.comAviso)} com aviso`
-      : entraram === 1 ? 'a que entrou, com aviso' : `das ${numero(entraram)} que entraram, ${numero(a.comAviso)} com aviso`,
+    !entraramComAviso ? null
+      : entraram === 0 ? `${numero(entraramComAviso)} com aviso`
+      : entraram === 1 ? 'a que entrou, com aviso' : `das ${numero(entraram)} que entraram, ${numero(entraramComAviso)} com aviso`,
   ].filter(Boolean).join(' · ')
 }
 
 /**
  * O título das linhas com aviso no resultado (A9 da 55ª, a mesma conta do
- * placar): sem nada novo nem completado, nenhuma linha "entrou".
+ * placar): sem nada novo nem completado, nenhuma linha "entrou". R72 (o
+ * Heitor, 01/12): a linha sem mudança não entrou — com alguma delas na lista,
+ * o título é "N linhas com aviso" (cada uma diz "Já estava em X" ou "Entrou em X").
  */
-export function rotuloDasLinhasComAviso(a: { novas: number; completadas: number; comAviso: number }): string {
-  return a.novas + a.completadas === 0
+export function rotuloDasLinhasComAviso(a: { novas: number; completadas: number; comAviso: number; semMudancaComAviso?: number }): string {
+  return a.novas + a.completadas === 0 || (a.semMudancaComAviso ?? 0) > 0
     ? `${plural(a.comAviso, 'linha com aviso', 'linhas com aviso')}:`
     : `${plural(a.comAviso, 'linha entrou', 'linhas entraram')} com aviso:`
 }

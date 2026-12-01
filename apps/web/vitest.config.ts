@@ -18,6 +18,10 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     env: { TZ: 'UTC' },
+    // O primeiro import() de uma action (a árvore inteira dela) leva ~2 s
+    // sozinho; com os mais de mil arquivos rodando em paralelo passava dos 5 s
+    // padrão e o caso falhava por tempo, sem nada errado (56ª, 01/12).
+    testTimeout: 20000,
   },
   resolve: {
     alias: {

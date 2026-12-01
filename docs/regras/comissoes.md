@@ -604,6 +604,26 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   maquininha" e "Insumos" ficam VAZIOS quando a configuração não os desconta
   (com a base cheia, "0,00" parecia "não houve custo"); com o desconto, o valor
   (`csvDoExtrato`). Prova: `tests/comissoes-extrato-texto.test.ts`.
+  **No R$ fixo, as duas ficam vazias** (D4 da 56ª; CF-06 com CB-03, decisão
+  do Claude, 01/12): o fixo não sofre taxa nem insumo, então a coluna não diz
+  "0,00" mesmo com a rede descontando os dois no percentual. O "Desconto que
+  saiu da base" do fixo também fica vazio (o desconto não sai do fixo).
+- **A linha de cada produto diz o preço dele e o desconto que coube a ele**
+  (A2 da 56ª; CV-11 e CB-03, decisão do Claude, 01/12): a linha grava a parte
+  do produto no vendido (`commission_lines.preco`, o desconto já rateado), e o
+  CSV dizia "Preço 144,00" e "Desconto 0,00". O extrato lê o preço de tabela do
+  item (`product_sale_items.preco_tabela`) e a parte gravada; a diferença é o
+  desconto do produto. No percentual, a linha diz "R$ 162,00 (R$ 180,00 −
+  R$ 18,00 de desconto)" e o CSV tem Preço 180,00 e Desconto 18,00. A regra
+  sobre o total (o item 0) faz o mesmo com a venda inteira
+  (`product_sales.preco_tabela` e `desconto`). No R$ fixo o Desconto fica
+  vazio (CB-03); sem pontos nem devolução, a Base também (a conta não a usa:
+  CB-04), e o Preço é o de tabela. Com pontos, voucher ou devolução tirando
+  parte, o Preço é a parte gravada, para Preço − Pontos e voucher fechar com
+  a Base (decisão do Claude, 01/12 (56ª), pelo princípio 3). A base e o valor
+  são os do banco, como sempre (`comOPrecoDoProduto`,
+  `lib/comissoes/extrato-texto.ts`). Prova:
+  `tests/comissoes-extrato-texto.test.ts`.
 - **Ao criar quem atende** (2026-10-27, A10), o formulário de novo membro
   oferece "Comissão padrão (%)": só o percentual padrão (as exceções seguem no
   chip), só com `financial: MANAGE` e comissões no plano — `createTeamMember`
@@ -906,6 +926,11 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   R$ 68: os R$ 184 lançados e os R$ 160 aguardando em Xaxim sumiam. Só mostra.
   O `?unidade=` das Comissões, nos dois portais, aceita o id ou o endereço
   (CLAUDE.md §6; D7 da 44ª). Prova: `tests/minhas-comissoes-em-toda-unidade.test.ts`.
+  **E dizem "nas 2 unidades"** (D3 da 56ª, MC-03): com mais de uma unidade e
+  "Todas as unidades" no filtro, o título diz "Minhas comissões · nas 2
+  unidades", como o destaque do dashboard; com uma unidade escolhida, a frase
+  sai (`nasUnidadesDasMinhas`, `lib/comissoes/nas-unidades.ts`). Prova: o
+  mesmo teste e `e2e/equipe-atende-por-unidade.spec.ts`.
   **A tela de Cargos diz isso**: com o Financeiro em "Sem acesso", a linha
   diz "Não aparece para esta pessoa — a menos que ela atenda ou tenha comissão
   no nome dela: aí vê as Minhas comissões, só as dela." (`LEVEL_COPY`,

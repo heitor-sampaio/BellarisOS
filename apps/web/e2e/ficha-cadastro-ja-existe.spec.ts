@@ -236,7 +236,7 @@ test('o "+ Agendar" com nome e telefone de quem já tem ficha pergunta — "Unif
     await p.goto(`/admin/agenda?date=${dia}`)
     await p.getByRole('button', { name: 'Agendar' }).click()
     const modal = p.getByRole('dialog', { name: 'Novo agendamento' })
-    await p.getByRole('button', { name: /Não é cliente ainda/ }).click()
+    await p.getByRole('button', { name: 'Novo cliente', exact: true }).click()
     await modal.locator('input[name="client_name"]').fill(marli)
     await modal.locator('input[name="client_phone"]').fill(fone)
     const procedimento = modal.locator('select[name="procedure_id"]')

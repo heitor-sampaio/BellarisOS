@@ -69,7 +69,7 @@ test('agenda pela rede: marcar com nome e telefone, confirmar, remarcar e cancel
   const selectUnidade = modal.locator('select').first()
   await selectUnidade.selectOption({ label: unidade!.name })
 
-  await page.getByRole('button', { name: /Não é cliente ainda/ }).click()
+  await page.getByRole('button', { name: 'Novo cliente', exact: true }).click()
   await page.locator('input[name="client_name"]').fill(nomeCliente)
   await page.locator('input[name="client_phone"]').fill(telefone)
 
@@ -219,7 +219,7 @@ test('choque de horário com cliente novo: recusado, e a ficha rápida não nasc
     await page.getByRole('button', { name: 'Agendar' }).click()
     const modal = page.locator('form').filter({ has: page.locator('input[name="client_name"], input[placeholder*="Buscar cliente"]') }).first()
     await modal.locator('select').first().selectOption({ label: unidade!.name })
-    await page.getByRole('button', { name: /Não é cliente ainda/ }).click()
+    await page.getByRole('button', { name: 'Novo cliente', exact: true }).click()
     await page.locator('input[name="client_name"]').fill(nomeNovo)
     await page.locator('input[name="client_phone"]').fill('47988' + String(Date.now()).slice(-6))
     const procedimento = modal.locator('select[name="procedure_id"]')

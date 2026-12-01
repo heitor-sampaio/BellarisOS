@@ -15,7 +15,7 @@ import { criarMembro, clienteComSessao, type MembroDeTeste, type ClienteDeTeste 
  * navegador só assina as tabelas de sinal (sem conteúdo) e recarrega pelo
  * servidor.
  *
- * Três provas:
+ * Três provas (e, desde a 56ª, o sinal que não trava duas gravações juntas):
  * - a TRAVA: `e2e_leituras_pela_sessao()` lista todo caminho de leitura que a
  *   sessão tem (política de leitura fora dos sinais, tabela sem RLS, view,
  *   função exposta, tabela do Realtime que não é sinal) — e a lista é vazia;
@@ -171,6 +171,62 @@ test('o sinal chega: a equipe lê o da rede, a cliente o dela, a outra rede nenh
   // O sinal não carrega conteúdo: só a rede, o tópico, a chave e quando mudou.
   const { data: colunas } = await db().from('sinais').select('*').eq('tenant_id', rede.tenantId).limit(1)
   expect(Object.keys(colunas?.[0] ?? {}).sort()).toEqual(['chave', 'mudou_em', 'tenant_id', 'topico'])
+})
+
+/**
+ * D5 da 56ª: duas gravações da MESMA rede ao mesmo tempo não se travam no
+ * sinal (decisão do Claude, 01/12; migration 20270104300001). O sinal é uma
+ * linha por rede e tópico; até 01/12 o gatilho a prendia no MEIO da
+ * transação, e duas transações que pegavam o sinal e um lote em ordens
+ * trocadas davam "deadlock detected" (os logs da produção: o `estoque` na
+ * baixa do lote do `concluir_atendimento`). Agora o sinal se marca no fim da
+ * transação, sem esperar quem já o marca.
+ *
+ * Duas baixas juntas, de dois produtos cada, com um produto em comum em
+ * posições trocadas: A baixa P1 e depois o comum; B baixa o comum e depois
+ * P2. Antes: A prendia o sinal ao baixar o lote de P1, B prendia o lote do
+ * comum e esperava o sinal, A esperava o lote do comum. Em dez rodadas, as
+ * quarenta baixas gravam, e o sinal do estoque da rede chega.
+ */
+test('duas baixas de estoque da mesma rede ao mesmo tempo gravam as duas, e o sinal do estoque chega', async () => {
+  const b = db()
+  const p1 = await rede.criarProduto('sinal p1')
+  const comum = await rede.criarProduto('sinal comum')
+  const p2 = await rede.criarProduto('sinal p2')
+  const produtos = [p1, comum, p2]
+  limpar.push(async () => {
+    await b.from('product_batches').delete().in('product_id', produtos)
+    await b.from('stock_movements').delete().in('product_id', produtos)
+    await b.from('branch_product_stock').delete().in('product_id', produtos)
+    await b.from('domain_events').delete().in('entidade_id', produtos)
+    await b.from('products').delete().in('id', produtos)
+  })
+  const validade = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10)
+  for (const p of produtos) {
+    expect((await b.from('product_batches').insert({
+      product_id: p, branch_id: rede.branchId, batch_number: `SN-${marca}`, expires_at: validade, quantity: 1000,
+    })).error, 'o lote do produto').toBeNull()
+    expect((await b.from('branch_product_stock').update({ current_stock: 1000 })
+      .eq('product_id', p).eq('branch_id', rede.branchId)).error, 'o saldo do produto').toBeNull()
+  }
+  const baixa = (ids: string[]) => b.from('stock_movements').insert(ids.map(product_id => ({
+    branch_id: rede.branchId, product_id, type: 'PROCEDURE_USAGE', quantity: -1, balance_after: 999, created_by: 'e2e',
+  })))
+  const sinalDoEstoque = async () => (await b.from('sinais').select('mudou_em')
+    .eq('tenant_id', rede.tenantId).eq('topico', 'estoque').eq('chave', '').maybeSingle<{ mudou_em: string }>()).data?.mudou_em ?? null
+  const antes = await sinalDoEstoque()
+
+  const erros: string[] = []
+  for (let rodada = 0; rodada < 10; rodada++) {
+    const [a, c] = await Promise.all([baixa([p1, comum]), baixa([comum, p2])])
+    for (const r of [a, c]) if (r.error) erros.push(`${r.error.code}: ${r.error.message}`)
+  }
+  expect(erros, 'nenhuma baixa simultânea caiu (40P01 era o sinal preso no meio da transação)').toEqual([])
+  const { count } = await b.from('stock_movements').select('id', { count: 'exact', head: true }).in('product_id', produtos)
+  expect(count, 'as quarenta baixas gravaram').toBe(40)
+  const depois = await sinalDoEstoque()
+  expect(depois, 'o sinal do estoque da rede chegou').not.toBeNull()
+  expect(depois, 'e mudou').not.toBe(antes)
 })
 
 /**

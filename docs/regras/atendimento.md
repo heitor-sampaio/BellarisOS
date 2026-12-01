@@ -201,6 +201,12 @@
   `e2e/vendas-unidade-da-venda.spec.ts` ("A14"),
   `e2e/agenda-rede-de-uma-opcao.spec.ts` ("A2"),
   `tests/cadastro-sem-unidade-de-cadastro.test.ts`.
+  **No Agendar, o botão da cliente nova se chama "Novo cliente"** (o Heitor,
+  01/12 (R73): “"Novo cliente" (a proposta)”; A2 da 55ª: a dona procurou
+  "Novo cliente"): abaixo da busca da cliente, e "+ Novo cliente" na lista
+  vazia da busca. Era "Não é cliente ainda? Use nome e telefone" e "+ Agendar
+  com nome e telefone"; só o nome mudou. Prova:
+  `tests/agendar-botao-novo-cliente.test.ts`.
 - **O BLOQUEIO pontual da agenda** (decisão 3 do Heitor, 7ª simulação,
   2026-11-05: "concordo" — a Lia e a Rita procuraram em Agenda, Equipe e
   Configurações onde bloquear o almoço, a folga e as férias). "Bloquear
@@ -5300,6 +5306,18 @@ O resto do fluxo:
   Antes só o "Escolher o horário" saía das 24 horas, e voltava a 08:00–20:00.
   Prova: `tests/equipe-horario-pausa-no-dia-inteiro.test.ts`,
   `e2e/equipe-horario-parte-da-unidade.spec.ts` ("unidade aberta 24 horas…").
+
+## Correções de 01/12 na agenda e na equipe (56ª; decisões do Claude, 01/12)
+
+- **A hora da agenda diz o relógio em toda tela** (A1 da 56ª; FU-04: "Vale em
+  toda tela que mostra hora"): a `NotaDoFuso` ("Horário de Rio Branco", que
+  cala em Brasília) junto da "Data e hora" do Agendar (no fuso da unidade
+  escolhida, também na agenda da rede), da hora da janela do agendamento (a do
+  cartão, na rede e na unidade), da unidade no cabeçalho da Minha agenda e do
+  "Agendado para" e do Histórico da tela do atendimento. Só o rótulo, sem nota
+  explicativa (princípio 7). A janela do Desativar, em `plataforma.md` (D1 da
+  56ª). Prova: `tests/equipe-e-agenda-dizem-o-relogio-da-unidade.test.ts`,
+  `e2e/fuso-da-unidade-sobras.spec.ts` ("A1 (56ª)…").
 
 ## O que nunca fazer aqui
 

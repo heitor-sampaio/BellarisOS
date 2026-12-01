@@ -1229,12 +1229,21 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   tela inteira, o histórico e o relatório), com o placar e o
   relatório enquanto ele vale (7 dias). **O placar soma as linhas** (A5 da
   23ª; princípio 3: "8 novos · 0 completados · 1 sem mudança · 1 com aviso ·
-  1 recusada" eram 11 de 10): "com aviso" é das que entraram — "8 novos · 0
-  completados · 1 sem mudança · 1 recusada · das 9 que entraram, 1 com aviso"
-  (`placarDaImportacao`, `lib/importacao/o-que-entra.ts`). Sem nada novo nem
-  completado (o mesmo arquivo de novo), nada entrou: "0 novos · 0 completados ·
-  11 sem mudança · 0 recusadas · 4 com aviso", e a lista é "4 linhas com
-  aviso" (`rotuloDasLinhasComAviso`; A9 da 55ª, decisão do Claude, 01/12).
+  1 recusada" eram 11 de 10): "com aviso" é parte das linhas
+  (`placarDaImportacao`, `lib/importacao/o-que-entra.ts`). **A linha sem
+  mudança não entrou** (o Heitor, 01/12 (R72): "A linha sem mudança fica fora
+  das que entraram (a proposta)"; era "das 9 que entraram"): entraram só as
+  novas e as completadas — "8 novos · 0 completados · 1 sem mudança · 1
+  recusada · das 8 que entraram, 1 com aviso". O aviso da linha sem mudança
+  vai junto dela, "3 sem mudança (2 com aviso)" (decisão do Claude, 01/12,
+  pela R72): a importação guarda, das `com_aviso`, as das linhas sem mudança
+  (`importacoes.sem_mudanca_com_aviso`, migration `20270104000001`; as de
+  antes ficam com 0). Com alguma delas na lista do resultado, o título é "N
+  linhas com aviso" (cada linha diz "Já estava em X" ou "Entrou em X"). Sem
+  nada novo nem completado (o mesmo arquivo de novo), nada entrou: "0 novos ·
+  0 completados · 11 sem mudança · 0 recusadas · 4 com aviso", e a lista é "4
+  linhas com aviso" (`rotuloDasLinhasComAviso`; A9 da 55ª, decisão do Claude,
+  01/12). Prova: `tests/importacao-placar-misto-sem-mudanca.test.ts`.
 - **O fim diz onde estão os importados** (A19 da 21ª simulação: os contatos
   sem oportunidade não aparecem em Clientes, Oportunidades nem Inbox, e
   pareciam não ter entrado; `ondeEstaoOsImportados`): as fichas em Clientes,

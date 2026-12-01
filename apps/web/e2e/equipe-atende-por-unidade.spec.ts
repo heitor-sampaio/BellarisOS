@@ -301,6 +301,19 @@ test('a comissão: "Minhas comissões" da Talita, pela Água Verde, cobre també
   })
 })
 
+// D3 da 56ª (MC-03: as Minhas comissões "somam todas essas unidades, têm um
+// filtro de unidade e dizem “nas 2 unidades”"): com "Todas as unidades", o
+// título diz quantas; com uma escolhida no filtro, a frase sai.
+test('a comissão: "Minhas comissões" da Talita em duas unidades dizem "nas 2 unidades"', async ({ browser }) => {
+  await como(browser, talita!.estado, async p => {
+    await p.goto(`/${slugA}/financeiro/comissoes`)
+    await expect(p.locator('[data-nas-unidades]')).toHaveText('· nas 2 unidades')
+    await p.getByRole('combobox', { name: 'Unidade' }).selectOption({ label: nomeBatel })
+    await expect(p).toHaveURL(/unidade=/)
+    await expect(p.locator('[data-nas-unidades]')).toHaveCount(0)
+  })
+})
+
 /** A lista "Atende em outra unidade" do agendamento, na resposta de `pendenciasParaDesativar` (o texto entre os colchetes). */
 function emOutraUnidadeNaResposta(texto: string, agendamento: string): string {
   const daLinha = texto.slice(texto.indexOf(`"id":"${agendamento}"`))

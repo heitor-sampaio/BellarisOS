@@ -21,11 +21,11 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 8 | Crédito pré-pago também de produto (hoje só de procedimento) | 27ª (Time D) |
 | 9 | O de → para da etapa do funil na Auditoria | 27ª (Time E); 31ª (também a regra de comissão: procedimento, quem e valor, A9); 32ª, Time A; 34ª, Time D (a maquininha e a regra de comissão, Leopoldina); 35ª, Time C (a etapa e também o responsável, Eulália: C01, C10, C12, C13); 36ª, Time B (o "Atende" e a regra de comissão de 30% para 35%, sem o valor antigo); 38ª, Time A (a regra de comissão do procedimento, A06); também na 39ª, B05 e Time E (M1–M8: o prazo do app, o preço e a duração do procedimento); também na 40ª, Times A ("Criou o procedimento" sem os valores, "Criou o membro" sem o cargo; o horário, o preço e a duração, a taxa e o horário do membro) e E (o "Atende em") |
 | 10 | Ranking por quem vendeu nos Relatórios | 27ª (Time E) |
-| 11 | Outra base de CEP (o 66035-000 não foi encontrado; na 28ª também 76804-000, 74210-000 e 64049-000) | 27ª, A; A37 da 26ª; 28ª, A, B e C; 31ª; 32ª, Time E; 34ª, Times A, C e E (78580-000 sem logradouro, 75110-000 e 45028-000); 35ª, Times A (76900-000) e B (15010-000); 36ª, Times A, B, C e E (78300-000, 64200-000, 63100-000, Itabuna e Ilhéus, Mossoró); 37ª, Times A, B, C e D (78700-000, 37700-000, 58400-000 e o de Arapiraca); também na 39ª, Times B, C e D (99700-000, 47800-000, 96400-000 e 96450-000); também na 40ª, Time C; também na 43ª, Times A, C e E; também na 44ª, Times A, B, C, D e E (53990-000, 56900-000, 89700-000, 68500-000 e 85501-000); também na 46ª simulação, Times B e E (39800-000, de Teófilo Otoni, sem cidade nem UF; os outros, "CEP não encontrado"); também na 48ª simulação, Times A, B, C, D e E (a UN-08 manda escrever a cidade e a UF); também na 50ª simulação, Times A, D e E (57600-000, CEP de faixa da cidade, não achado e sem logradouro; a nº 252); também na 51ª simulação, Times C e E (o CEP de faixa de Pirenópolis e o de Gramado, não achados) |
+| 11 | Outra base de CEP (o 66035-000 não foi encontrado; na 28ª também 76804-000, 74210-000 e 64049-000) | 27ª, A; A37 da 26ª; 28ª, A, B e C; 31ª; 32ª, Time E; 34ª, Times A, C e E (78580-000 sem logradouro, 75110-000 e 45028-000); 35ª, Times A (76900-000) e B (15010-000); 36ª, Times A, B, C e E (78300-000, 64200-000, 63100-000, Itabuna e Ilhéus, Mossoró); 37ª, Times A, B, C e D (78700-000, 37700-000, 58400-000 e o de Arapiraca); também na 39ª, Times B, C e D (99700-000, 47800-000, 96400-000 e 96450-000); também na 40ª, Time C; também na 43ª, Times A, C e E; também na 44ª, Times A, B, C, D e E (53990-000, 56900-000, 89700-000, 68500-000 e 85501-000); também na 46ª simulação, Times B e E (39800-000, de Teófilo Otoni, sem cidade nem UF; os outros, "CEP não encontrado"); também na 48ª simulação, Times A, B, C, D e E (a UN-08 manda escrever a cidade e a UF); também na 50ª simulação, Times A, D e E (57600-000, CEP de faixa da cidade, não achado e sem logradouro; a nº 252); também na 51ª simulação, Times C e E (o CEP de faixa de Pirenópolis e o de Gramado, não achados); também na 56ª simulação, Times D e E (os CEP de Rio Branco, Gurupi e Paulo Afonso não preencheram cidade nem UF) |
 | 12 | Uma resposta da ficha de saúde que a rede marca como alerta (ex.: "Grávida = Sim"), além da alergia | 28ª, C10 (ligada à nº 4) |
 | 13 | Comparar as fotos Antes e Depois lado a lado | 28ª, C07 |
 | 14 | Os pontos e as recompensas da cliente na tela do atendimento | 28ª, Time E |
-| 15 | Os pontos ganhos na confirmação do recebimento no PDV | 28ª, Time E |
+| 15 | Os pontos ganhos na confirmação do recebimento no PDV | 28ª, Time E; também na 56ª simulação, Time A (A01) |
 | 16 | O aviso programado (lembrete) visível no agendamento | 28ª, Time E |
 | 17 | Aviso no sino da equipe quando chega uma avaliação baixa | 28ª, E06 (ligada à nº 7) |
 | 18 | O pacote, o crédito e a dívida da cliente no cartão do agendamento | 28ª, Time B |
@@ -141,7 +141,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 128 | A ocupação do período nos Relatórios → Agenda | 36ª, Time A; também na 44ª, Time A (uma janela de 7 dias); também na 45ª simulação |
 | 129 | A exceção de comissão oferecer só os procedimentos que a pessoa realiza | 36ª, Time B; 38ª, Time A (também no "Por profissional" do procedimento); também na 53ª simulação, Time B; também na 54ª simulação (continua valendo) |
 | 130 | Receber várias parcelas de uma vez | 36ª, Time C (Decisão C) |
-| 131 | O "(inativo)" no nome da coluna de quem foi desativado, na grade da agenda (hoje "Não atende mais nesta unidade", AG-68) | 36ª, Time B; também na 40ª, Time E (a E05 com o Edivaldo) |
+| 131 | O "(inativo)" no nome da coluna de quem foi desativado, na grade da agenda (hoje "Não atende mais nesta unidade", AG-68) | 36ª, Time B; também na 40ª, Time E (a E05 com o Edivaldo); também na 56ª simulação, Time E (a E06 deixada com a Dra. Auricélia) |
 | 132 | A Auditoria do desativar com o resumo dos repasses (agendamentos e oportunidades, para quem) | 36ª, Time B (ligada à nº 46); também na 40ª, Time E |
 | 133 | A Auditoria do "Unificou" e do acesso ao app criado no cadastro | 36ª, Time E |
 | 134 | O recibo guardar o nome da cliente do dia em que foi emitido, como o documento assinado (DA-13) | 36ª, Time E (E09) |
@@ -168,7 +168,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 155 | "Feito" no lembrete de retorno (hoje se apaga na edição) e o lembrete com hora, não só com o dia | 38ª, C03 |
 | 156 | A taxa de faltas em número em Relatórios → Agenda | 38ª, D10 (dois papéis) |
 | 157 | A idade na ficha da cliente | 38ª, E07 |
-| 158 | O fuso de Belém (America/Belem) na lista e o fuso sugerido pelo CEP | 38ª, Time E (ligada à nº 96); também na 39ª, Time C (America/Bahia); também na 40ª, Times B (America/Fortaleza) e C (o fuso pelo CEP); também na 46ª simulação, Time E (o fuso de Cacoal sugerido pelo CEP); também na 50ª simulação, Times A (Maceió fora da lista) e E (o setup não sugeriu America/Belem para Parauapebas; a nº 253) |
+| 158 | O fuso de Belém (America/Belem) na lista e o fuso sugerido pelo CEP | 38ª, Time E (ligada à nº 96); também na 39ª, Time C (America/Bahia); também na 40ª, Times B (America/Fortaleza) e C (o fuso pelo CEP); também na 46ª simulação, Time E (o fuso de Cacoal sugerido pelo CEP); também na 50ª simulação, Times A (Maceió fora da lista) e E (o setup não sugeriu America/Belem para Parauapebas; a nº 253); também na 56ª simulação, Times D e E (o fuso de Rio Branco veio da UF, não do CEP) |
 | 159 | A execução "Parou" dizer qual valor barrou o "Se" (o procedimento que não era Limpeza) | 38ª, E13 |
 | 160 | A lista de execuções não contar a execução-mãe do "Buscar clientes" junto com as filhas | 38ª, Time E |
 | 161 | A janela "Ligar a automação?" dizer que só vale para o que acontecer depois, e se o Aniversário ligado depois do horário ainda roda hoje | 38ª, E01 e E07 |
@@ -187,7 +187,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 174 | Avisar ao agendar em horário sobreposto da mesma profissional | 40ª, Time D (a D11 sobrepôs a D05) |
 | 175 | Dizer, na tela do atendimento, quem pode responder a ficha de saúde quando quem atende não tem o Prontuário | 40ª, Times D (Josué) e E (Edivaldo) |
 | 176 | Na prévia da importação, contar as fichas novas sem "Cliente desde" (a coluna mapeada, mas vazia na linha), que contam como novas a partir de hoje | 40ª, Time C (D11) |
-| 177 | O seletor de Responsável da oportunidade oferecer só quem tem o CRM, como o repasse do Desativar já faz (hoje a OP-08 lista os membros ativos da rede) | 40ª, Time E (A5) |
+| 177 | O seletor de Responsável da oportunidade oferecer só quem tem o CRM, como o repasse do Desativar já faz (hoje a OP-08 lista os membros ativos da rede) | 40ª, Time E (A5); também na 56ª simulação, Time E (E09: a Dra. Auricélia, sem o CRM, responsável) |
 | 178 | O sino da EQUIPE manter o aviso lido na lista, esmaecido, como o do app da cliente (NA-03) | 41ª, Time E (todos os papéis; Decisão do Claude: a NA-03 é a regra do sino do app da cliente) |
 | 179 | Um "Abrir" nos avisos da equipe que leve ao registro (o agendamento, o produto no Estoque, o plano), como o da LGPD já faz | 41ª, Time E |
 | 180 | O nome da unidade no texto dos avisos da equipe em rede de mais de uma unidade (agendamento, remarcação, cancelamento, check-in, estoque) | 41ª, Time E (a mesma Máscara nas duas unidades); também na 54ª simulação, Time A (o aviso de estoque mínimo e o de lote) |
@@ -196,7 +196,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 183 | A página Injetáveis não abrir sozinha o primeiro mapa (e não registrar "Quem viu" de todas as clientes listadas ao abrir) | 41ª, Time A (Dra. Valquíria e Dra. Itamara; a PT-04 registra quando o dado vai à tela; ligada à nº 146) |
 | 184 | Avisar, no motivo da desistência, que ele vai ao texto da Auditoria (ele pode falar da saúde da cliente) | 41ª, Time A (A05; AD-15) |
 | 185 | Mostrar o custo do lote também por UI/ml (R$ 9,50/UI) além de por embalagem | 41ª, Time A (Gilmar) |
-| 186 | O cadastro do pacote dizer o preço por sessão ("R$ 120,00 por sessão") | 41ª, Time D (a dona) |
+| 186 | O cadastro do pacote dizer o preço por sessão ("R$ 120,00 por sessão") | 41ª, Time D (a dona); também na 56ª simulação, Times B e C |
 | 187 | O custo no cadastro do produto (hoje só na entrada de estoque) | 41ª, Time E (a dona; ligada à nº 21) |
 | 188 | A Auditoria da conferência da ficha pela cliente dizer "conferiu" quando ela só confirma ("Está tudo certo") | 41ª, Time C (C09) |
 | 189 | A pré-visualização da ficha seguir o "Mostrar só quando" (esconder o campo até a resposta que o mostra), para a rede testar a condição antes de publicar | 41ª, Time C (A14) |
@@ -274,7 +274,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 261 | O PDV dizer a taxa do Pix (no Pix à vista e na entrada do Crediário), como já diz a do cartão | 50ª simulação, Time D (D7) |
 | 262 | O /verificar dizer a versão do documento assinado, como o PDF já diz | 51ª simulação, Time C (C04, C07) |
 | 263 | A ficha da cliente com o atalho para abrir uma oportunidade nova | 51ª simulação, Time D; também na 53ª simulação, Time D (é a mesma da nº 153); também na 54ª simulação (continua valendo) |
-| 264 | O formulário do pacote mostrar as partes por sessão (PA-11), como a ficha já mostra | 51ª simulação, Time B (Aureliana) |
+| 264 | O formulário do pacote mostrar as partes por sessão (PA-11), como a ficha já mostra | 51ª simulação, Time B (Aureliana); também na 56ª simulação, Times B e C |
 | 265 | A planilha de oportunidades reconhecer o responsável pelo primeiro nome quando só um membro o tem, com aviso (hoje vale o da tela, com aviso: IM-09 e IM-07) | 51ª simulação, Time D (D06, D09) |
 | 266 | O "Adicionar produto" da venda dizer que cria outra linha (o time vendeu um item a mais sem perceber) | 51ª simulação, Time E (E11) |
 | 267 | O aviso à cliente (no sino e no celular) quando ela paga o pacote, como o do pagamento do atendimento (hoje o aviso do próprio fato é do agendamento e do pagamento do atendimento, NC-01) | 52ª simulação, Time A (A10) |
@@ -302,3 +302,5 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 289 | A prévia da importação dizer na linha "nasce arquivada" e "leva o responsável <nome>" (vizinha da nº 77) | 55ª simulação, Time B (a Marizete, com a B10 e a B06) |
 | 290 | O desconto por item na comanda (hoje o desconto vale sobre a comanda e se reparte entre as partes) | 55ª simulação, Time D (a D01) |
 | 291 | Na busca universal, duas fichas de nome, telefone e e-mail iguais trazerem na linha o que as separa ("sem CPF", "Cliente desde") | 55ª simulação, Time B (a B11, duas fichas) |
+| 292 | Editar o nome completo do membro depois de criado (hoje o nome se dá só no cadastro, EQ-01; a edição muda cargo, "Atende", horário e registro no conselho) | 56ª simulação, Time B (a Rosana, sem sobrenome) |
+| 293 | O extrato de comissões mostrar juntas a linha desfeita pelo estorno e a que a refaz, para o "Fechar e pagar" marcar o par (vizinha da nº 200) | 56ª simulação, Time D (D10: a linha das 09:37 desmarcada seguiu "A pagar", e a refeita das 09:38 foi paga, CF-13) |

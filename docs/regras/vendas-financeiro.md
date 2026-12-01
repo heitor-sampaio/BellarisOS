@@ -31,6 +31,15 @@ comanda (PDV-P1).
   lançamento vivo e pago da venda — o estorno a devolve a aberta sozinho. Só
   se grava o cancelamento, com o motivo. A lista sai de `pdv_comandas`
   (service_role; a action confere quem recebe e o alcance).
+- **O número da comanda sai de um cadeado da rede, pego antes de qualquer
+  lote** (D5 da 56ª, decisão do Claude, 01/12; migration `20270104300002`).
+  O gatilho que numera a comanda nova trava a rede até o commit; a função
+  que abre comanda e mexe em estoque (a conclusão do atendimento, as vendas
+  de produto e a devolução de parte da venda) pega o mesmo cadeado
+  (`private.comanda_numero_trava`) na primeira linha, antes de qualquer lote.
+  Era o que travava ("deadlock detected") uma venda e uma conclusão
+  simultâneas com o mesmo produto. Função nova que abra comanda e grave
+  estoque segue a mesma ordem (`tests/sinais-marcam-no-fim-sem-esperar.test.ts`).
 - **A comanda do atendimento nasce ao INICIAR** (PDV-P4: "quando inicia o
   atendimento, gera a comanda. Aí fica a critério da clínica se precisa pagar
   primeiro ou se paga depois"). O gatilho em `appointments`
@@ -1011,7 +1020,8 @@ plano").
     (`internal_credits`, "Cancelamento do pacote “X”" — o nome entre aspas,
     que o do pacote costuma começar com "Pacote" (R43, o Heitor, 28/11: "Pode
     corrigir, e o teste aceita a troca de trecho (a proposta)"; o plano, igual;
-    `20261221400001`); o dinheiro fica e os
+    `20261221400001`; e "(1 sessão)" no singular, D2 da 56ª,
+    `20270104200001`); o dinheiro fica e os
     pontos também — ele não voltou). Ex.: Pix de R$ 3.300, 2 de 6 feitas:
     R$ 2.200 de crédito, ou o Pix fica com R$ 1.100 e R$ 2.200 voltam.
   - **O pagamento que volta EM PARTE: duas formas, quem cancela escolhe**
@@ -1901,9 +1911,11 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   - **As telas do dinheiro assinam o SINAL `financeiro_sinais`**, não
     `financial_transactions` (a sobra da F63; migration `20261112006710`):
     Financeiro, Fechamento do dia, dashboards, relatórios e a sessão de
-    atendimento. Uma linha por rede, marcada por gatilho de COMANDO
-    (`trg_sinal_financeiro_ins/upd/del`, com tabela de transição: o lote marca
-    uma vez); a tela recarrega pelo servidor, que aplica o alcance. A linha do
+    atendimento. Uma linha por rede, marcada no FIM da transação e sem
+    esperar (`trg_sinal_financeiro`, por linha e adiado; até 01/12 eram os
+    gatilhos de comando `trg_sinal_financeiro_ins/upd/del` — a regra de todos
+    os sinais está em `convencoes.md`); a tela recarrega pelo servidor, que
+    aplica o alcance. A linha do
     lançamento (valor, cliente) não vai mais pelo websocket a quem o cargo
     não deixa ver. `financial_transactions` sai da publicação DEPOIS
     do deploy (`20261112006711`). Prova: `e2e/financeiro-sinal.spec.ts`,

@@ -1,4 +1,5 @@
 import { formatBRL, parseDinheiro } from '@estetica-os/utils'
+import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 
 /**
  * Textos do cadastro da equipe — puros, para a tela e o teste dizerem o mesmo
@@ -103,6 +104,20 @@ export function quemNaoEstaLivre(a: {
     ...(a.foraDoHorario ?? []).map(p => `${p.nome} está fora do horário de atendimento`),
   ]
   return partes.length ? partes.join('; ') : null
+}
+
+/**
+ * A hora de um agendamento na janela do repasse (o Desativar e o "Atende"
+ * desmarcado), no relógio da UNIDADE dele (FU-02) e, fora de Brasília, dizendo
+ * qual (FU-04): "qua., 02/12, 10:00 (horário de Rio Branco)". Era o fuso da
+ * tela (D1 da 56ª): no portal da rede, os 10:00 de Rio Branco saíam 12:00.
+ */
+export function quandoDoRepasse(iso: string, fuso: string | null | undefined): string {
+  const f = fusoValido(fuso)
+  const hora = new Date(iso).toLocaleString('pt-BR', {
+    timeZone: f, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  })
+  return f === FUSO_PADRAO ? hora : `${hora} (${nomeDoFuso(f)})`
 }
 
 /**

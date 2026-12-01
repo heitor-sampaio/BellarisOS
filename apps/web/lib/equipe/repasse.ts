@@ -61,6 +61,8 @@ export interface AgendamentoParaRepassar {
   unidade: string
   /** 18ª A29: o id da unidade — o "Marcar <unidade> no Atende de X" da janela. */
   unidadeId: string
+  /** O fuso da unidade do agendamento: a hora sai no relógio dela (FU-02; D1 da 56ª). */
+  fuso: string
   /**
    * Já passou sem ninguém fechar (agendado/confirmado nos últimos 30 dias — A10
    * da 8ª simulação: a Ana das 23:55 de ontem ficava com a Débora sem aviso).
@@ -119,7 +121,7 @@ export function podeRepassarAgendamentos(ctx: TenantContext): boolean {
 
 interface LinhaDoAgendamento {
   id: string; scheduled_at: string; duration_min: number | null; branch_id: string; procedure_id: string | null
-  clients: { name: string } | null; procedures: { name: string } | null; branches: { name: string; tenant_id: string } | null
+  clients: { name: string } | null; procedures: { name: string } | null; branches: { name: string; tenant_id: string; fuso?: string | null } | null
 }
 
 /** Quanto para trás o "vencido sem fechar" entra na janela (A10 da 8ª) — a mesma janela do aviso dos abertos de antes. */
@@ -132,7 +134,7 @@ const DIAS_DOS_VENCIDOS = 30
 async function agendamentosDoMembro(admin: Admin, ctx: TenantContext, membroId: string): Promise<LinhaDoAgendamento[]> {
   const agora = new Date(Date.now() - DIAS_DOS_VENCIDOS * 86_400_000).toISOString()
   const linhas = await lerTodas((de, ate) => admin.from('appointments')
-    .select('id, scheduled_at, duration_min, branch_id, procedure_id, clients(name), procedures(name), branches!inner(name, tenant_id)')
+    .select('id, scheduled_at, duration_min, branch_id, procedure_id, clients(name), procedures(name), branches!inner(name, tenant_id, fuso)')
     .eq('branches.tenant_id', ctx.tenantId!)
     .eq('professional_id', membroId)
     .in('status', ABERTOS)
@@ -257,6 +259,7 @@ export async function pendenciasDoMembro(
       return {
         id: a.id, quando: a.scheduled_at, duracaoMin: a.duration_min || 60,
         cliente: a.clients?.name ?? 'Cliente', procedimento: a.procedures?.name ?? 'Atendimento', unidade: a.branches?.name ?? '', unidadeId: a.branch_id,
+        fuso: fusoValido(a.branches?.fuso),
         vencido: fim <= agoraMs,
         emOutraUnidade: equipe.filter(p => !atendeNaUnidade(p, a.branch_id) && realizaEste(p) && (p.atende_em ?? []).length && membroAlcancaAUnidade(p, a.branch_id)
             && mexeNoAtendeDe(p, quemAge, admins))

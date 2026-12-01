@@ -320,13 +320,32 @@ export interface LancamentoDoExtrato {
    * extrato dizer de qual produto é e a regra que valeu nele. Nulo na regra
    * sobre o total e nas outras origens.
    */
-  itemDoProduto?: { nome: string; quantidade: number } | null
+  itemDoProduto?: ItemDoProdutoDaLinha | null
+  /**
+   * A2 da 56ª (CV-11, princípio 3), na "Uma regra sobre o total" (o item 0): a
+   * linha grava o VENDIDO da venda inteira; a venda guarda o preço de tabela e
+   * o desconto (`product_sales.preco_tabela`, `desconto`). Nulo nas outras linhas.
+   */
+  vendaDoProduto?: { precoDeTabela: number; desconto: number } | null
   /**
    * A1 da 38ª (princípio 4, CT-02): a forma do pagamento da linha ("Crédito
    * 8x", "Débito") quando a maquininha dele não tem a taxa daquelas vezes — a
    * taxa valeu 0% na base, e o extrato diz. Nulo quando não se aplica.
    */
   semTaxaCadastrada?: string | null
+}
+
+/**
+ * O produto de uma linha da comissão por produto (A13 da 29ª). A2 da 56ª
+ * (CV-11, princípio 3): a linha grava a parte do produto no VENDIDO
+ * (`commission_lines.preco`, o desconto já rateado); o item da venda, o preço
+ * de TABELA (`product_sale_items.preco_tabela`). A diferença é a parte do
+ * desconto da venda que coube a ele — o rateio que o banco fez, lido.
+ */
+export interface ItemDoProdutoDaLinha {
+  nome: string; quantidade: number
+  precoDeTabela?: number
+  descontoDoItem?: number
 }
 
 export interface Fechamento {
@@ -373,7 +392,7 @@ export async function extratoDasComissoes(r: Recorte): Promise<LancamentoDoExtra
     'ler o extrato das comissões',
   )
   const pagoEm = await diasDosFechamentos(r.tenantId, linhas.map(l => (l.payout_id as string | null) ?? null))
-  const [transacoes, itens, semTaxa] = await Promise.all([transacoesDasLinhas(linhas), itensDosProdutosDasLinhas(linhas), formasSemTaxaDasLinhas(r.tenantId, linhas)])
+  const [transacoes, { itens, vendas }, semTaxa] = await Promise.all([transacoesDasLinhas(linhas), itensDosProdutosDasLinhas(linhas), formasSemTaxaDasLinhas(r.tenantId, linhas)])
   return linhas.map(l => ({
     id: String(l.id), professionalId: String(l.professional_id), branchId: String(l.branch_id),
     releasedAt: String(l.released_at), kind: l.kind as LancamentoDoExtrato['kind'], motivo: (l.motivo as string | null) ?? null,
@@ -395,6 +414,7 @@ export async function extratoDasComissoes(r: Recorte): Promise<LancamentoDoExtra
     regraDe: l.regra_de === 'ITEM' || l.regra_de === 'PESSOA' || l.regra_de === 'CLINICA' ? l.regra_de : null,
     transacaoId: transacoes.get(String(l.id)) ?? null,
     itemDoProduto: itens.get(String(l.id)) ?? null,
+    vendaDoProduto: vendas.get(String(l.id)) ?? null,
     semTaxaCadastrada: semTaxa.get(String(l.id)) ?? null,
   }))
 }
@@ -448,12 +468,16 @@ async function formasSemTaxaDasLinhas(tenantId: string, linhas: Record<string, u
  * a regra sobre o total é o item 0), e o extrato escrevia as duas com a venda
  * inteira ("2× Sérum + 1× Protetor"), sem dizer qual era qual. O item de cada
  * linha, em lotes: o lançamento → a linha → o item da venda. Sem linha de
- * produto no extrato, nada a ler.
+ * produto no extrato, nada a ler. A2 da 56ª (CV-11): também o preço de tabela
+ * e o desconto — do item, na linha por produto; da venda, na regra sobre o total.
  */
-async function itensDosProdutosDasLinhas(linhas: Record<string, unknown>[]): Promise<Map<string, { nome: string; quantidade: number }>> {
-  const mapa = new Map<string, { nome: string; quantidade: number }>()
+async function itensDosProdutosDasLinhas(linhas: Record<string, unknown>[]): Promise<{
+  itens: Map<string, ItemDoProdutoDaLinha>; vendas: Map<string, { precoDeTabela: number; desconto: number }>
+}> {
+  const mapa = new Map<string, ItemDoProdutoDaLinha>()
+  const daVenda = new Map<string, { precoDeTabela: number; desconto: number }>()
   const deProduto = linhas.filter(l => l.origem === 'PRODUTO')
-  if (!deProduto.length) return mapa
+  if (!deProduto.length) return { itens: mapa, vendas: daVenda }
   const admin = createAdminClient()
   const unidades = [...new Set(deProduto.map(l => String(l.branch_id)))]
   // O lançamento aguardando é a própria linha (o id dela); os outros apontam a linha.
@@ -466,29 +490,55 @@ async function itensDosProdutosDasLinhas(linhas: Record<string, unknown>[]): Pro
     for (const c of (lote ?? []) as { id: string; line_id: string | null }[]) if (c.line_id) linhaDe.set(c.id, c.line_id)
   }
   const idsDasLinhas = [...new Set(linhaDe.values())]
-  const itemDaLinha = new Map<string, { venda: string; item: number }>()
+  const itemDaLinha = new Map<string, { venda: string; item: number; parte: number | null }>()
+  const totalDaLinha = new Map<string, string>()
   for (let i = 0; i < idsDasLinhas.length; i += 150) {
-    const lote = await ler(admin.from('commission_lines').select('id, item, product_sale_id')
-      .in('branch_id', unidades).eq('origem', 'PRODUTO').gt('item', 0).in('id', idsDasLinhas.slice(i, i + 150)), 'ler os itens das comissões de produto')
-    for (const c of (lote ?? []) as { id: string; item: number; product_sale_id: string | null }[]) {
-      if (c.product_sale_id) itemDaLinha.set(c.id, { venda: c.product_sale_id, item: Number(c.item) })
+    const lote = await ler(admin.from('commission_lines').select('id, item, product_sale_id, preco')
+      .in('branch_id', unidades).eq('origem', 'PRODUTO').in('id', idsDasLinhas.slice(i, i + 150)), 'ler os itens das comissões de produto')
+    for (const c of (lote ?? []) as { id: string; item: number | null; product_sale_id: string | null; preco: number | string | null }[]) {
+      if (!c.product_sale_id) continue
+      // A regra sobre o total (o item 0; nulo nas linhas de antes) é sobre a venda inteira.
+      if (!c.item) totalDaLinha.set(c.id, c.product_sale_id)
+      else itemDaLinha.set(c.id, { venda: c.product_sale_id, item: Number(c.item), parte: c.preco == null ? null : Number(c.preco) })
     }
   }
   const vendas = [...new Set([...itemDaLinha.values()].map(x => x.venda))]
-  const doItem = new Map<string, { nome: string; quantidade: number }>()
+  const doItem = new Map<string, { nome: string; quantidade: number; precoDeTabela: number | null }>()
   for (let i = 0; i < vendas.length; i += 150) {
-    const lote = await ler(admin.from('product_sale_items').select('sale_id, sort_order, quantity, products(name)')
+    const lote = await ler(admin.from('product_sale_items').select('sale_id, sort_order, quantity, preco_tabela, products(name)')
       .in('sale_id', vendas.slice(i, i + 150)), 'ler os produtos das vendas das comissões')
-    for (const it of (lote ?? []) as unknown as { sale_id: string; sort_order: number; quantity: number; products: { name: string } | null }[]) {
-      doItem.set(`${it.sale_id}:${it.sort_order}`, { nome: it.products?.name ?? 'Produto', quantidade: Number(it.quantity) })
+    for (const it of (lote ?? []) as unknown as { sale_id: string; sort_order: number; quantity: number; preco_tabela: number | string | null; products: { name: string } | null }[]) {
+      doItem.set(`${it.sale_id}:${it.sort_order}`, {
+        nome: it.products?.name ?? 'Produto', quantidade: Number(it.quantity),
+        precoDeTabela: it.preco_tabela == null ? null : Number(it.preco_tabela),
+      })
+    }
+  }
+  const vendasDoTotal = [...new Set(totalDaLinha.values())]
+  const precoDaVenda = new Map<string, { precoDeTabela: number; desconto: number }>()
+  for (let i = 0; i < vendasDoTotal.length; i += 150) {
+    const lote = await ler(admin.from('product_sales').select('id, preco_tabela, desconto')
+      .in('branch_id', unidades).in('id', vendasDoTotal.slice(i, i + 150)), 'ler o preço de tabela das vendas das comissões')
+    for (const v of (lote ?? []) as { id: string; preco_tabela: number | string | null; desconto: number | string | null }[]) {
+      if (v.preco_tabela != null) precoDaVenda.set(v.id, { precoDeTabela: Number(v.preco_tabela), desconto: Number(v.desconto ?? 0) })
     }
   }
   for (const [lancamento, linha] of linhaDe) {
+    const venda = totalDaLinha.get(linha)
+    const doTotal = venda ? precoDaVenda.get(venda) : undefined
+    if (doTotal) { daVenda.set(lancamento, doTotal); continue }
     const x = itemDaLinha.get(linha)
     const item = x ? doItem.get(`${x.venda}:${x.item}`) : undefined
-    if (item) mapa.set(lancamento, item)
+    if (!item) continue
+    // A2 da 56ª (CV-11): a parte do desconto da venda que coube ao produto — o
+    // preço de tabela dele menos a parte gravada na linha (o rateio do banco).
+    const comTabela = item.precoDeTabela != null && x?.parte != null && item.precoDeTabela >= x.parte
+    mapa.set(lancamento, {
+      nome: item.nome, quantidade: item.quantidade,
+      ...(comTabela ? { precoDeTabela: item.precoDeTabela!, descontoDoItem: Math.round((item.precoDeTabela! - x!.parte!) * 100) / 100 } : {}),
+    })
   }
-  return mapa
+  return { itens: mapa, vendas: daVenda }
 }
 
 /**

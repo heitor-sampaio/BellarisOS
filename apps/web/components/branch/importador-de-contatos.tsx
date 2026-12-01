@@ -605,13 +605,13 @@ export function ImportadorDeContatos(p: Props) {
                 )}
                 {a && (
                   <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', margin: 0 }}>
-                    {placarDaImportacao({ novas: a.novas, completadas: a.completadas, semMudanca: a.sem_mudanca, comAviso: a.com_aviso, recusadas: a.com_erro, oportunidades: a.oportunidades })}
+                    {placarDaImportacao({ novas: a.novas, completadas: a.completadas, semMudanca: a.sem_mudanca, comAviso: a.com_aviso, semMudancaComAviso: a.sem_mudanca_com_aviso, recusadas: a.com_erro, oportunidades: a.oportunidades })}
                   </p>
                 )}
                 {a?.erro && <Aviso tom="erro">{a.erro}</Aviso>}
                 {/* A6 da 8ª: o resultado lista as recusadas e as importadas com aviso. */}
                 {a && <LinhasDoRelatorio rotulo={`${plural(a.com_erro, 'linha recusada', 'linhas recusadas')}:`} atributo="data-linhas-recusadas" linhas={a.erros} />}
-                {a && <LinhasDoRelatorio rotulo={rotuloDasLinhasComAviso({ novas: a.novas, completadas: a.completadas, comAviso: a.com_aviso })} atributo="data-importadas-com-aviso" linhas={a.avisos} />}
+                {a && <LinhasDoRelatorio rotulo={rotuloDasLinhasComAviso({ novas: a.novas, completadas: a.completadas, comAviso: a.com_aviso, semMudancaComAviso: a.sem_mudanca_com_aviso })} atributo="data-importadas-com-aviso" linhas={a.avisos} />}
                 {/* A19 da 21ª: onde estão os que entraram (os contatos sem oportunidade só se acham na busca). */}
                 {a?.status === 'concluida' && a.novas + a.completadas + a.sem_mudanca > 0 && (() => {
                   const onde = ondeEstaoOsImportados({ destino, comOportunidade, podeCriarOportunidade: p.podeOportunidade })
@@ -696,7 +696,7 @@ function ImportacoesAnteriores({ itens }: { itens: ImportacaoAnterior[] }) {
             <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>{SITUACAO[i.status] ?? i.status} · {quando(i.concluidaEm ?? i.criadaEm, fuso)}</span>
           </div>
           <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
-            {placarDaImportacao({ novas: i.novas, completadas: i.completadas, semMudanca: i.semMudanca, comAviso: i.comAviso, recusadas: i.recusadas, oportunidades: i.oportunidades })}
+            {placarDaImportacao({ novas: i.novas, completadas: i.completadas, semMudanca: i.semMudanca, comAviso: i.comAviso, semMudancaComAviso: i.semMudancaComAviso, recusadas: i.recusadas, oportunidades: i.oportunidades })}
           </span>
           {i.temRelatorio && (
             <a href={`/api/importacoes/${i.id}/erros`} download style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 700, color: 'var(--brand)', display: 'inline-flex', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>

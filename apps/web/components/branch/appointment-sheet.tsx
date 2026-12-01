@@ -355,7 +355,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <Clock size={14} style={{ color: 'var(--text-faint)', flexShrink: 0 }} />
             <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
-              <strong>{timeStr}</strong> — {dateStr}
+              <strong>{timeStr}</strong> — {dateStr}<NotaDoFuso fuso={fuso} prefixo=" · " />
               {appointment.status === 'COMPLETED' && textoDoConcluido(appointment.start, appointment.completedAt, fuso) && (
                 <span style={{ color: 'var(--text-muted)' }}> · {textoDoConcluido(appointment.start, appointment.completedAt, fuso)}</span>
               )}

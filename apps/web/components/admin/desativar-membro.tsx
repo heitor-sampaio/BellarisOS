@@ -6,9 +6,8 @@ import { UserMinus } from 'lucide-react'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { deactivateTeamMember, pendenciasParaDesativar, marcarUnidadeNoAtende } from '@/actions/team'
 import type { PendenciasDoMembro, AgendamentoParaRepassar } from '@/lib/equipe/repasse'
-import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
-import { rotuloDoDesativar, linhasDoRodapeDoDesativar, quemNaoEstaLivre } from '@/lib/equipe/textos-do-cadastro'
+import { rotuloDoDesativar, linhasDoRodapeDoDesativar, quemNaoEstaLivre, quandoDoRepasse } from '@/lib/equipe/textos-do-cadastro'
 
 /**
  * "Desativar membro?" com o REPASSE (H6, decisão do Heitor, 2026-11-01):
@@ -23,10 +22,6 @@ import { rotuloDoDesativar, linhasDoRodapeDoDesativar, quemNaoEstaLivre } from '
 const SEM_RESPONSAVEL = '__sem__'
 /** "Cancelar este agendamento" (A10 da 8ª simulação): o que não se repassa também se cancela aqui. */
 export const CANCELAR = '__cancelar__'
-
-const quando = (iso: string, fuso = 'America/Sao_Paulo') => new Date(iso).toLocaleString('pt-BR', {
-  timeZone: fuso, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
-})
 
 export function DesativarMembro({ membroId, nome, redirectPath, atende = true }: {
   membroId: string; nome: string; redirectPath: string
@@ -290,7 +285,8 @@ export function LinhaDoAgendamento({ a, nome, valor, aviso, estilo, onEscolher, 
   /** A29 da 18ª: a Equipe abre em outra aba, e a janela relê a lista sem fechar. */
   equipe?: string; onAtualizar?: () => void; atualizando?: boolean
 }) {
-  const fuso = useFuso()
+  // D1 da 56ª (FU-02, FU-04): a hora no relógio da unidade do agendamento, não no da tela.
+  const quando = quandoDoRepasse(a.quando, a.fuso)
   // A9 da 43ª: quem atende aqui e não está livre no horário, e por quê — a lista segue só com as livres (R14).
   const naoLivres = quemNaoEstaLivre(a)
   const ninguemLivre = naoLivres
@@ -299,11 +295,11 @@ export function LinhaDoAgendamento({ a, nome, valor, aviso, estilo, onEscolher, 
   return (
     <div data-agendamento={a.id} style={estilo}>
       <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
-        {quando(a.quando, fuso)} · {a.cliente}
+        {quando} · {a.cliente}
         <span style={{ color: 'var(--text-muted)' }}> · {a.procedimento}{a.unidade ? ` · ${a.unidade}` : ''}</span>
         {a.vencido && <span className="chip chip-warning" style={{ marginLeft: 6 }}>já passou, sem fechar</span>}
       </span>
-      <select className="filtro-select" aria-label={`Quem atende ${a.cliente} em ${quando(a.quando, fuso)}`} value={valor}
+      <select className="filtro-select" aria-label={`Quem atende ${a.cliente} em ${quando}`} value={valor}
         onChange={e => onEscolher(e.target.value)}>
         <option value="">Deixar com {nome} (sem repasse)</option>
         {a.livres.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}

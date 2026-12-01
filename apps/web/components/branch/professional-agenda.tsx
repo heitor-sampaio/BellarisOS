@@ -27,7 +27,7 @@ import { SeloDoMenor } from '@/components/shared/selo-do-menor'
 import { BlocoDoBloqueio } from '@/components/shared/bloqueio-da-agenda'
 import { bloqueioNoDia, type BloqueioDaAgenda } from '@/lib/agenda/bloqueio'
 import { useAgora } from '@/lib/use-agora'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { naParede, isoNaParede, fusoLocal, startOfDayTZ, endOfDayTZ } from '@/lib/datetime'
 import { horaNaUnidadeDele, comORelogio } from '@/lib/unidades/hora-da-unidade'
 import { ROTULO_DO_STATUS } from '@/lib/agenda/rotulo-do-status'
@@ -339,7 +339,7 @@ export function ProfessionalAgendaView({
             Minha agenda
           </h1>
           <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', marginTop: 3 }}>
-            {professionalName}{professionalName && ' · '}Unidade {branchName}
+            {professionalName}{professionalName && ' · '}Unidade {branchName}<NotaDoFuso fuso={fuso} prefixo=" · " />
           </p>
         </div>
 

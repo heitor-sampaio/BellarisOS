@@ -183,6 +183,7 @@ const CAMPO: Record<string, string> = {
   cancelado_em: 'cancelamento', cancelado_por: 'quem cancelou', cancelamento_motivo: 'motivo do cancelamento',
   valor_cancelado: 'valor do cancelamento', cancelamento: 'cancelamento', nome_arquivo: 'arquivo', destino: 'destino',
   com_erro: 'andamento', completadas: 'andamento', com_aviso: 'andamento', oportunidades: 'andamento', erro: 'erro', erros: 'erros',
+  sem_mudanca_com_aviso: 'andamento',
   unit_cost: 'custo', reference: 'referência', balance_after: 'saldo', correcao_de_cadastro: 'correção de cadastro',
   // A18 da 25ª: a fidelidade e o acesso da cliente saíam crus ("first access bonus", "portal ligado em").
   first_access_bonus: 'bônus do primeiro acesso', birthday_bonus: 'bônus de aniversário', expiry_months: 'validade dos pontos',

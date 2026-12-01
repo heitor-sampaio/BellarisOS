@@ -112,6 +112,30 @@ function fixoPorUnidadeSemReducao(l: LancamentoDoExtrato): boolean {
 }
 
 /**
+ * A2 da 56ª (CV-11 e CB-03; decisão do Claude, 01/12): a linha do produto
+ * grava a parte dele no VENDIDO, e o CSV dizia "Preço 144,00" (já sem os 10%) e
+ * "Desconto 0,00". A linha mostra o preço de TABELA do produto; no percentual,
+ * a parte do desconto da venda que coube a ele sai da base (a base é a mesma
+ * do banco: só o caminho até ela aparece). Na regra sobre o total (o item 0),
+ * o preço de tabela e o desconto da venda. Sem o item lido, a linha como veio.
+ */
+function comOPrecoDoProduto(l: LancamentoDoExtrato): LancamentoDoExtrato {
+  if (l.origem !== 'PRODUTO' || l.preco == null) return l
+  // A regra sobre o total (o item 0): o preço de tabela e o desconto da venda inteira.
+  const it = l.vendaDoProduto
+    ? { precoDeTabela: l.vendaDoProduto.precoDeTabela, descontoDoItem: l.vendaDoProduto.desconto }
+    : l.itemDoProduto
+  if (it?.precoDeTabela == null || it.descontoDoItem == null) return l
+  if (l.regraTipo === 'FIXED_AMOUNT') {
+    // Decisão do Claude, 01/12 (56ª), princípio 3: o desconto não sai da base no
+    // fixo (CB-03), então o Preço que fecha com a Base é a parte gravada. Só no R$
+    // por unidade sem redução (a Base vazia, CB-04) o Preço é o de tabela.
+    return fixoPorUnidadeSemReducao(l) ? { ...l, preco: it.precoDeTabela } : l
+  }
+  return { ...l, preco: it.precoDeTabela, baseDesconto: Math.round((l.baseDesconto + it.descontoDoItem) * 100) / 100 }
+}
+
+/**
  * A1 da 38ª (princípio 4, CT-02): a forma do pagamento sem a taxa daquelas
  * vezes cadastrada valeu 0% na base — a linha diz o que a janela de receber
  * disse, curto.
@@ -126,7 +150,7 @@ const textoSemTaxa = (forma: string) => `sem taxa da maquininha cadastrada para 
 export function baseERegraDoLancamento(l: LancamentoDoExtrato, nomeDaPessoa: string | null): string {
   if (l.preco == null) return ''
   return [
-    fixoPorUnidadeSemReducao(l) ? '' : textoDaBase(rotuloDaBaseDoLancamento(l), l),
+    fixoPorUnidadeSemReducao(l) ? '' : textoDaBase(rotuloDaBaseDoLancamento(l), l.regraTipo === 'FIXED_AMOUNT' ? l : comOPrecoDoProduto(l)),
     l.semTaxaCadastrada ? textoSemTaxa(l.semTaxaCadastrada) : '',
     regraDoLancamento(l, nomeDaPessoa),
   ].filter(Boolean).join(' · ')
@@ -217,18 +241,22 @@ export function csvDoExtrato(
   // desconto que saiu da BASE (com a base cheia, o voucher e os pontos não saem; "O que saiu da base" diz).
   const tabela = [
     ['Lançamento', comORelogioNoCabecalho('Hora', linhas.map(fusoDe)), 'Profissional', 'Unidade', 'Atendimento', 'Cliente', 'Procedimento', 'Origem', 'Preço', 'Desconto que saiu da base', 'Pontos e voucher que saíram da base', 'Taxa da maquininha', 'Insumos', 'Proporção que ficou', 'Base', 'O que saiu da base', 'Regra', 'Tipo', 'Motivo', 'Ligação', 'Valor', 'Previsto', 'Situação', 'Pago em'],
-    ...emOrdem.map(l => [
+    ...emOrdem.map(l => ({ l, c: comOPrecoDoProduto(l) })).map(({ l, c }) => [
       // As datas no dia da unidade DA LINHA (F62b; D7 da 26ª).
       dia(l.releasedAt, fusoDe(l)), hora(l.releasedAt, fusoDe(l)), nomes.get(l.professionalId) ?? '', unidades.get(l.branchId) ?? '', dia(l.scheduledAt, fusoDe(l)),
       // A13 da 29ª: a linha de um produto diz o produto dela.
       l.cliente ?? '', l.origem === 'PRODUTO' && l.itemDoProduto ? produtoDaLinha(l.itemDoProduto) : l.procedimento ?? '', origemDoLancamento(l),
       // A17 da 25ª (princípio 3): os pontos e o voucher não são desconto — cada um na sua coluna.
-      reais(l.preco), l.preco == null ? '' : reais(l.baseDesconto - fidelidadeDaBase(l)),
+      // A2 da 56ª (CV-11): o produto com o preço de tabela e, no percentual, a parte do desconto da venda;
+      // no R$ fixo o desconto não sai da base (CB-03), e a coluna fica vazia, como a taxa e os insumos.
+      reais(c.preco), l.preco == null || l.regraTipo === 'FIXED_AMOUNT' ? '' : reais(c.baseDesconto - fidelidadeDaBase(c)),
       l.preco == null ? '' : reais(fidelidadeDaBase(l)),
-      l.preco == null || !l.descontaTaxa ? '' : reais(l.baseTaxa),
-      l.preco == null || !l.descontaInsumos ? '' : reais(l.baseInsumos),
+      // D4 da 56ª (CF-06 com CB-03; decisão do Claude, 01/12): no R$ fixo a taxa e o insumo não saem da base.
+      l.preco == null || !l.descontaTaxa || l.regraTipo === 'FIXED_AMOUNT' ? '' : reais(l.baseTaxa),
+      l.preco == null || !l.descontaInsumos || l.regraTipo === 'FIXED_AMOUNT' ? '' : reais(l.baseInsumos),
       l.preco == null || l.baseFator >= 1 ? '' : `${String(Math.round(l.baseFator * 10000) / 100).replace('.', ',')}%`,
-      reais(l.base ?? l.preco), l.preco == null ? '' : rotuloDaBaseDoLancamento(l), regraDoLancamento(l, nomes.get(l.professionalId) ?? null),
+      // CB-04 (D9 da 38ª): no R$ por unidade sem redução a base não entra na conta — a tela não a mostra, e o CSV também não.
+      fixoPorUnidadeSemReducao(l) ? '' : reais(l.base ?? l.preco), l.preco == null ? '' : rotuloDaBaseDoLancamento(l), regraDoLancamento(l, nomes.get(l.professionalId) ?? null),
       TIPO[l.kind], l.motivo ?? '', vinculos.get(l.id) ?? '',
       l.amount.toFixed(2).replace('.', ','), l.previsto == null ? '' : l.previsto.toFixed(2).replace('.', ','), situacaoDoLancamento(l),
       // A21 da 10ª: com o pagamento parcial, o dia em que CADA lançamento foi pago.

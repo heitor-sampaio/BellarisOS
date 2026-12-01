@@ -58,6 +58,8 @@ interface Pedido {
   com_erro: number; oportunidades: number; erros: LinhaDoRelatorio[]
   /** D2 (F35): as linhas que entraram sem algum campo ilegível. */
   com_aviso: number; avisos: LinhaDoRelatorio[] | null
+  /** R72 (o Heitor, 01/12): das `com_aviso`, as das linhas sem mudança (não entraram). */
+  sem_mudanca_com_aviso?: number | null
   /** As linhas em que a prévia desmarcou "completar a ficha de X" (cli-07): o telefone não junta. */
   nao_completar: number[] | null
   /** As linhas de OUTRO nome que a prévia marcou para juntar: sem a marca, o telefone não junta (25/11). */
@@ -108,7 +110,7 @@ export async function processarImportacao(importacaoId: string, ctx: TenantConte
   const { data: p, error: erroDaVez } = await admin.from('importacoes')
     .update({ status: 'importando', execucao, iniciada_em: agora(), atualizada_em: agora(), erro: null })
     .eq('id', importacaoId).eq('status', 'pendente').eq('tenant_id', ctx.tenantId!)
-    .select('id, tenant_id, branch_id, destino, mapeamento, oportunidade, processadas, novas, completadas, sem_mudanca, com_erro, oportunidades, erros, nao_completar, juntar, com_aviso, avisos')
+    .select('id, tenant_id, branch_id, destino, mapeamento, oportunidade, processadas, novas, completadas, sem_mudanca, com_erro, oportunidades, erros, nao_completar, juntar, com_aviso, avisos, sem_mudanca_com_aviso')
     .maybeSingle<Pedido>()
   if (erroDaVez) { console.error('[importacao] reivindicar:', erroDaVez.message); return }
   if (!p) return   // outra passagem já pegou
@@ -116,6 +118,7 @@ export async function processarImportacao(importacaoId: string, ctx: TenantConte
   const placar = {
     processadas: p.processadas, novas: p.novas, completadas: p.completadas, sem_mudanca: p.sem_mudanca,
     com_erro: p.com_erro, oportunidades: p.oportunidades, com_aviso: p.com_aviso ?? 0,
+    sem_mudanca_com_aviso: p.sem_mudanca_com_aviso ?? 0,
   }
   const erros = [...(p.erros ?? [])]
   const avisos = [...(p.avisos ?? [])]
@@ -190,6 +193,8 @@ export async function processarImportacao(importacaoId: string, ctx: TenantConte
             const todos = [...(daLinha ?? []), ...(r.oportunidade ? doCard : []), ...r.avisos]
             if (todos.length) {
               placar.com_aviso++
+              // R72: a linha sem mudança não entrou — o aviso dela se conta à parte.
+              if (r.resultado === 'sem_mudanca') placar.sem_mudanca_com_aviso++
               if (avisos.length < MAX_ERROS) avisos.push({ linha: l.numero, nome, motivo: todos.join(' ') })
             }
           } catch (e) {

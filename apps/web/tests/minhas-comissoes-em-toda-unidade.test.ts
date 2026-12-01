@@ -103,6 +103,30 @@ describe('D6: nas Minhas comissões a desativada tem o selo', () => {
   })
 })
 
+// D3 da 56ª (MC-03: as Minhas comissões "somam todas essas unidades, têm um
+// filtro de unidade e dizem “nas 2 unidades”"): a Dra. Gisele via o filtro e
+// um cartão por unidade, e a tela não dizia que os totais eram das duas.
+describe('MC-03: as Minhas comissões em mais de uma unidade dizem "nas 2 unidades"', () => {
+  const DUAS = [XANXERE, XAXIM]
+  it('na vista pessoal, com "Todas as unidades", diz quantas unidades os totais somam', async () => {
+    const { nasUnidadesDasMinhas } = await import('@/lib/comissoes/nas-unidades')
+    expect(nasUnidadesDasMinhas({ soAsProprias: true, unidades: DUAS })).toBe('nas 2 unidades')
+    expect(nasUnidadesDasMinhas({ soAsProprias: true, unidades: [...DUAS, CONCORDIA], unidadeAtual: '' })).toBe('nas 3 unidades')
+  })
+  it('com uma unidade escolhida no filtro, com uma só, ou fora da vista pessoal, nada', async () => {
+    const { nasUnidadesDasMinhas } = await import('@/lib/comissoes/nas-unidades')
+    expect(nasUnidadesDasMinhas({ soAsProprias: true, unidades: DUAS, unidadeAtual: 'xaxim' })).toBe('')
+    expect(nasUnidadesDasMinhas({ soAsProprias: true, unidades: [XANXERE] })).toBe('')
+    expect(nasUnidadesDasMinhas({ soAsProprias: true })).toBe('')
+    expect(nasUnidadesDasMinhas({ soAsProprias: false, unidades: DUAS })).toBe('')
+  })
+  it('a tela das comissões escreve a frase junto do título', () => {
+    const t = fonte('components/shared/financeiro-comissoes.tsx')
+    expect(t).toMatch(/nasUnidadesDasMinhas\(\{ soAsProprias: p\.soAsProprias, unidades: p\.unidades, unidadeAtual: p\.unidadeAtual \}\)/)
+    expect(t).toContain('data-nas-unidades')
+  })
+})
+
 describe('D7: as Comissões da rede filtram por `?unidade=<id|slug>`', () => {
   it('o portal da rede resolve o endereço para o id, como as outras telas da rede', () => {
     const p = fonte('app/admin/financeiro/comissoes/page.tsx')

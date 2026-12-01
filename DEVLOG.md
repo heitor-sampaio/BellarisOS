@@ -1774,6 +1774,65 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-01 — A 56ª simulação, as respostas R71 a R73 e o deadlock dos sinais
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes
+novas, todas no teste grátis:
+- a fidelidade e a indicação de ponta a ponta, na Rede Abiu, em Cajazeiras;
+- o CRM e as tags, na Rede Cajuí, em Franca;
+- os pacotes e os planos de tratamento em duas unidades, na Rede Marolo, em Jaraguá do Sul;
+- as comissões por regra, na Rede Uxi, em Paulo Afonso;
+- a equipe e as permissões numa rede com Rio Branco (UTC−5) e Gurupi, na Rede Cubiu.
+
+O dinheiro, os pontos, as comissões e o lucro fecharam nas cinco redes; nenhuma tag nasceu sozinha. Foram 4 defeitos
+(1 MÉDIA, 3 BAIXA) e 2 atritos, sem regressão da 55ª. As decisões são do Claude (01/12), menos as respostas R71–R73.
+
+**O que mudou no sistema.**
+- **O relógio da unidade.** A janela do Desativar (e o repasse do "Atende" desmarcado) escreve cada agendamento no
+  relógio da unidade dele, com o relógio dito fora de Brasília: "qua., 02/12, 10:00 (horário de Rio Branco)" (D1,
+  FU-02/FU-04; `quandoDoRepasse`). O Agendar, a janela do cartão da agenda, a Minha agenda e a tela do atendimento
+  ("Histórico" e "Agendado para") dizem "Horário de Rio Branco" junto da hora (A1, FU-04, pela `NotaDoFuso`).
+- **Comissões.** As Minhas comissões de quem atende em mais de uma unidade dizem "nas 2 unidades" com "Todas as
+  unidades" no filtro (D3, MC-03). No CSV, a comissão em valor fixo sai com Taxa, Insumos e Desconto vazios, não
+  "0,00" (D4, CF-06 com CB-03). A linha da venda de produto, por produto e pela regra sobre o total, diz o preço de
+  tabela e o desconto que coube a ela; no fixo com pontos ou voucher, o Preço é a parte que a conta usa, e as colunas
+  fecham com a Base (A2, CV-11, princípio 3). Só leitura e escrita: a conta não mudou.
+- **Plano e pacote cancelados.** O crédito interno diz "(1 sessão)" e "(2 sessões)" (D2, PA-17/DP-10; migration
+  `20270104200001`).
+- **Os sinais sem deadlock (D5, achado ao montar a rede de demonstração).** Os gatilhos dos `*_sinais` marcavam a linha
+  da rede no meio da transação, e a linha virou um cadeado da rede inteira pego em ordens diferentes: 14 "deadlock
+  detected" nos logs da produção entre 13:46 e 14:06 de 01/12, em `concluir_atendimento`,
+  `confirmar_pagamento_do_atendimento` e `produto_vender_itens`. O sinal passa a ser marcado no fim da transação
+  (gatilhos de restrição adiados) e sem esperar (`for update skip locked`): quem acha a linha presa sabe que outra
+  transação da mesma rede está marcando o mesmo sinal no commit dela (migration `20270104300001`; regra em
+  `docs/regras/convencoes.md`). E o cadeado da numeração da comanda é pego no começo das funções que também mexem em
+  lote (`concluir_atendimento`, `produto_vender_itens`, `produto_vender`, `produto_devolver_itens`), na ordem comanda e
+  depois lotes (migration `20270104300002`).
+- **R72 (o Heitor, 01/12: a proposta).** No placar misto da importação, a linha sem mudança fica fora das que
+  entraram ("das 8 que entraram"), e o aviso dela vai junto ("1 sem mudança (1 com aviso)"); a lista diz "N linhas
+  com aviso:" (migration `20270104000001`, a coluna `sem_mudanca_com_aviso`).
+- **R73 (o Heitor, 01/12: a proposta).** O botão da cliente nova no Agendar se chama "Novo cliente".
+- **R71 (o Heitor, 01/12: "Fica até o fim do último dia").** O personalizado que inclui hoje segue até 23:59, como o
+  código já fazia; a fala entrou na PI-01.
+- **O Vitest** tem 20 s por caso (`vitest.config.ts`): o primeiro `import()` de uma action leva ~2 s sozinho e, com os
+  mais de mil arquivos em paralelo, passava dos 5 s padrão.
+- **Conferidos sem mudança:** os enganos do relatório e as Decisões A1–A3, B1–B4, C1–C2, D1–D4 e E1–E2, que já eram o
+  que o código faz; o `trial_ends_at` gravado numa rede ativa em cortesia (nada o lê fora de `plan_status = 'trial'`).
+- **Catálogo:** FU-02, FU-04, AG-64, AG-66, AG-68, DP-10, MC-03, CF-06, CF-10, CE-05, CV-11, CA-01, PA-20, SA-04, SA-05,
+  PD-02, TG-09, TG-12, OP-30, IM-18, PI-01 e LU-05. **Sugestões:** as nº 292 e 293; a 56ª acrescentada às nº 11, 15,
+  131, 158, 177, 186 e 264.
+- **Migrations:** `20270104000001_importacao_aviso_das_linhas_sem_mudanca`,
+  `20270104200001_cancelamento_credito_sessao_no_singular`, `20270104300001_sinais_marcam_no_fim_sem_esperar` e
+  `20270104300002_comanda_trava_antes_dos_lotes`.
+- **A rede de demonstração** do marketing (Clínica Aurora, Jardins e Moema, plano em cortesia) foi montada na produção
+  por `apps/web/scripts/rede-de-demonstracao.mjs` (sem senha no código; os logins foram entregues ao Heitor à parte).
+
+**Testes alterados (todos pela R72 ou pela R73, o Heitor, 01/12):** `tests/atritos-da-23-importacao-crm.test.ts:19`
+(das 9 → das 8 que entraram), `tests/importacao-numeros-com-milhar.test.ts:30` (o mesmo placar),
+`tests/auditoria-e-grupos.test.ts:95` (a coluna nova na lista auditada); e nos E2E só o nome procurado, "Novo
+cliente": `dicas-agenda-atendimento:19`, `clientes-telefone-de-outro-pais:46`, `fase2-agenda:72` e `:222`,
+`ficha-cadastro-ja-existe:239`, `fidelidade-indicacao:214`.
+
 ### 2026-12-01 — A 55ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

@@ -16,7 +16,7 @@ test.describe('Agenda e atendimento: a explicação fica na dica', () => {
   test('Agendar: a cliente nova pelo nome e telefone, sem o parágrafo da ficha completa', async ({ page }) => {
     await page.goto('/admin/agenda')
     await page.getByRole('button', { name: 'Agendar', exact: true }).click()
-    await page.getByRole('button', { name: 'Não é cliente ainda? Use nome e telefone' }).click()
+    await page.getByRole('button', { name: 'Novo cliente', exact: true }).click()
     await expect(page.getByPlaceholder('Nome de quem será atendido')).toBeVisible()
 
     const texto = page.getByText('A ficha completa (CPF, e-mail) pode ser preenchida depois.')

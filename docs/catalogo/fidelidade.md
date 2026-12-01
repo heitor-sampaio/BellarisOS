@@ -130,8 +130,8 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/revisao.md:686-690`, `:1711`, `:1716`, `:1860`, `:2024`; `docs/regras/fidelidade.md:98-105`, `:171-177`; `docs/regras/vendas-financeiro.md:173`, `:476`; `docs/regras/atendimento.md:3341`
 - Antes: KA-24, KA-34, KB-08, KC-10
 
-**PD-02.** No uso dos pontos valem as regras da rede: quanto vale o ponto, o mínimo de pontos e o teto (em % do valor).
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"
+**PD-02.** No uso dos pontos valem as regras da rede: quanto vale o ponto, o mínimo de pontos e o teto (em % do valor). O teto mede só os pontos usados no pagamento: o voucher não conta nele, porque já foi pago em pontos na troca.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"; o voucher fora do teto: decisão do Claude, 01/12 (56ª simulação, Time A, A03), pela própria PD-02 ("No uso dos pontos … o teto")
 - Onde: `docs/revisao.md:669`, `:682`; `docs/regras/fidelidade.md:98-102`
 - Antes: KA-24, KB-09
 
@@ -224,13 +224,13 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/regras/vendas-financeiro.md:660`, `:670`
 - Antes: KC-21
 
-**SA-04.** A ficha mostra o saldo, o extrato, os vouchers e quanto vence nos próximos 30 dias, com o "vence em" de cada linha; o app mostra o mesmo vencimento.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"
+**SA-04.** A ficha mostra o saldo, o extrato, os vouchers e quanto vence nos próximos 30 dias, com o "vence em" de cada linha; o app mostra o mesmo vencimento. A linha "N vencem nos próximos 30 dias" aparece quando há pontos a vencer; com zero, some, na ficha e no app.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"; o zero que some: decisão do Claude, 01/12 (56ª simulação, Time A, A09), pelo princípio 7 (a linha que não diz nada; `apps/web/components/branch/fidelidade-do-cliente.tsx:107`, `apps/web/app/[slug]/cliente/fidelidade/page.tsx:88`)
 - Onde: `docs/revisao.md:677`; `docs/regras/fidelidade.md:246-247`
 - Antes: KA-45, KB-14
 
-**SA-05.** A validade é opcional: a rede escolhe se os pontos não vencem ou vencem em N meses. O vencimento de cada ponto se fixa quando ele nasce: mudar a regra vale só para os pontos novos. Gastam-se primeiro os que vencem antes; o vencido sai do saldo como "Pontos vencidos".
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"
+**SA-05.** A validade é opcional: a rede escolhe se os pontos não vencem ou vencem em N meses. O vencimento de cada ponto se fixa quando ele nasce: mudar a regra vale só para os pontos novos. Vale para o ponto de qualquer origem: o ganho no pagamento, o bônus (BO-01) e o ajuste à mão (PG-06). O ajuste feito antes de ligar a validade não vence; o feito depois vence como os outros. Gastam-se primeiro os que vencem antes; o vencido sai do saldo como "Pontos vencidos".
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"; o ponto de qualquer origem: decisão do Claude, 01/12 (56ª simulação, Time A, A09), pela própria SA-05 e pela PG-06 (o ajuste só pede o motivo, sem exceção na validade)
 - Onde: `docs/revisao.md:673`, `:2028`; `docs/regras/fidelidade.md:238-246`
 - Antes: KA-44, KB-16
 

@@ -54,6 +54,26 @@ describe('A44: o CSV não diz 0,00 do que não sai da base', () => {
   })
 })
 
+// D4 da 56ª (CF-06 com CB-03; decisão do Claude, 01/12): no R$ fixo a taxa e o
+// insumo não saem da base, mesmo com a rede descontando os dois no percentual —
+// as colunas ficavam "0,00" e pareciam dizer que saiu zero.
+describe('CF-06: no R$ fixo, "Taxa da maquininha" e "Insumos" ficam vazias', () => {
+  it('a comissão fixa com a rede descontando a taxa e os insumos', () => {
+    const fixo: LancamentoDoExtrato = {
+      ...base, origem: 'AVULSO', procedimento: 'Limpeza', amount: 50, preco: 180, base: 180,
+      regraTipo: 'FIXED_AMOUNT', regraValor: 50, regraDe: null, descontaTaxa: true, descontaInsumos: true, baseTaxa: 0, baseInsumos: 0,
+    }
+    const csv = csvDoExtrato([fixo, { ...fixo, id: 'l2', regraTipo: 'PERCENTAGE', regraValor: 30, baseTaxa: 3.6, baseInsumos: 10 }],
+      new Map([['p1', 'Lucineide']]), new Map([['b1', 'Uxi']]))
+    const campos = (linha: string) => [...linha.matchAll(/("([^"]|"")*"|[^;]*)(;|$)/g)].map(m => m[1]!.replace(/^"|"$/g, '').replace(/""/g, '"')).slice(0, -1)
+    const l = csv.slice(1).split('\r\n')
+    const cab = campos(l[0]!)
+    const iTaxa = cab.indexOf('Taxa da maquininha'), iIns = cab.indexOf('Insumos')
+    expect([campos(l[1]!)[iTaxa], campos(l[1]!)[iIns]]).toEqual(['', ''])
+    expect([campos(l[2]!)[iTaxa], campos(l[2]!)[iIns]]).toEqual(['3,60', '10,00'])
+  })
+})
+
 describe('cada lançamento de comissão guarda o retrato da base (princípio 3, comissoes.md)', () => {
   const WEB = nodePath.join(__dirname, "..")
   const MIGRATIONS = nodePath.join(WEB, "..", "..", "supabase", "migrations")
@@ -132,6 +152,78 @@ describe('CB-04: a linha do produto em R$ por unidade não mostra a base que a c
     const t = nodeFs.readFileSync(nodePath.join(__dirname, '..', 'components', 'shared', 'financeiro-comissoes.tsx'), 'utf8')
     expect(t).toContain('baseERegraDoLancamento(l, nome)')
     expect(t).not.toContain('textoDaBase(base(l), l)')
+  })
+})
+
+// ─── CV-11: a linha de cada produto mostra o preço dele e a parte do desconto ─
+// A2 da 56ª (princípio 3, CV-11 e CB-03; decisão do Claude, 01/12): a venda de
+// três produtos com 10% de desconto saía no CSV com o Protetor a "Preço" 144,00
+// (já sem os 10%) e "Desconto que saiu da base" 0,00. A linha grava a parte do
+// produto no vendido (`commission_lines.preco`); o item da venda, o preço de
+// tabela. No percentual, a parte do desconto que coube ao produto sai da base;
+// no R$ fixo, o desconto não sai (CB-03): a coluna fica vazia.
+describe('CV-11: a linha do produto diz o preço dele e o desconto que coube a ele', () => {
+  const nb = (s: string) => s.replace(/\s/g, ' ')
+  const campos = (linha: string) => [...linha.matchAll(/("([^"]|"")*"|[^;]*)(;|$)/g)].map(m => m[1]!.replace(/^"|"$/g, '').replace(/""/g, '"')).slice(0, -1)
+  const serum: LancamentoDoExtrato = {
+    ...base, id: 's1', origem: 'PRODUTO', procedimento: '2× Sérum + 2× Protetor', amount: 16.2, preco: 162, base: 162,
+    regraTipo: 'PERCENTAGE', regraValor: 10, regraDe: 'ITEM', itemDoProduto: { nome: 'Sérum', quantidade: 2, precoDeTabela: 180, descontoDoItem: 18 },
+  }
+  const protetor: LancamentoDoExtrato = {
+    ...base, id: 'p2', origem: 'PRODUTO', procedimento: '2× Sérum + 2× Protetor', amount: 10, preco: 144, base: 144,
+    regraTipo: 'FIXED_AMOUNT', regraValor: 10, regraDe: 'ITEM', descontaTaxa: true, descontaInsumos: false,
+    itemDoProduto: { nome: 'Protetor', quantidade: 2, precoDeTabela: 160, descontoDoItem: 16 },
+  }
+  const csv = () => {
+    const l = csvDoExtrato([serum, protetor], new Map([['p1', 'Edileuza']]), new Map([['b1', 'Uxi']])).slice(1).split('\r\n')
+    const cab = campos(l[0]!)
+    const col = (linha: string, nome: string) => campos(linha)[cab.indexOf(nome)]
+    return { s: (n: string) => col(l[1]!, n), p: (n: string) => col(l[2]!, n) }
+  }
+  it('no percentual, o CSV tem o preço de tabela, o desconto do produto e a base de sempre', () => {
+    const { s } = csv()
+    expect([s('Preço'), s('Desconto que saiu da base'), s('Base')]).toEqual(['180,00', '18,00', '162,00'])
+  })
+  it('no R$ fixo, o preço de tabela, o desconto vazio (CB-03) e a base que a conta não usa, vazia (CB-04)', () => {
+    const { p } = csv()
+    expect([p('Preço'), p('Desconto que saiu da base'), p('Taxa da maquininha'), p('Base')]).toEqual(['160,00', '', '', ''])
+  })
+  it('na tela, o percentual mostra o caminho do preço à base; o fixo segue com a regra só', async () => {
+    const { baseERegraDoLancamento } = await import('@/lib/comissoes/extrato-texto')
+    expect(nb(baseERegraDoLancamento(serum, 'Edileuza'))).toContain(': R$ 162,00 (R$ 180,00 − R$ 18,00 de desconto) · 10% do vendido — do produto')
+    expect(nb(baseERegraDoLancamento(protetor, 'Edileuza'))).toBe('R$ 5,00 por unidade × 2 — do produto')
+  })
+  // O mesmo A2 na "Uma regra sobre o total" (o item 0): a linha grava o vendido da venda inteira.
+  it('na regra sobre o total, o preço de tabela da venda e o desconto dela', async () => {
+    const total: LancamentoDoExtrato = {
+      ...base, id: 't0', origem: 'PRODUTO', procedimento: '2× Sérum + 2× Protetor', amount: 15.3, preco: 306, base: 306,
+      regraTipo: 'PERCENTAGE', regraValor: 5, regraDe: 'CLINICA', itemDoProduto: null, vendaDoProduto: { precoDeTabela: 340, desconto: 34 },
+    }
+    const l = csvDoExtrato([total], new Map([['p1', 'Edileuza']]), new Map([['b1', 'Uxi']])).slice(1).split('\r\n')
+    const cab = campos(l[0]!)
+    const col = (n: string) => campos(l[1]!)[cab.indexOf(n)]
+    expect([col('Preço'), col('Desconto que saiu da base'), col('Base')]).toEqual(['340,00', '34,00', '306,00'])
+    const { baseERegraDoLancamento } = await import('@/lib/comissoes/extrato-texto')
+    expect(nb(baseERegraDoLancamento(total, 'Edileuza'))).toContain(': R$ 306,00 (R$ 340,00 − R$ 34,00 de desconto) · 5% — da rede')
+  })
+  // Princípio 3 (decisão do Claude, 01/12, 56ª): no R$ fixo com pontos (ou devolução) a base entra na
+  // conta, e ela parte da parte gravada — o Preço é essa parte, e Preço − Pontos fecha com a Base.
+  it('no R$ fixo com pontos, o Preço é a parte gravada, e as colunas fecham', () => {
+    const comPontos = { ...protetor, baseComPontos: 'VALOR_PAGO' as const, base: 130, baseDesconto: 14, baseFidelidade: 14 }
+    const l = csvDoExtrato([comPontos], new Map([['p1', 'Edileuza']]), new Map([['b1', 'Uxi']])).slice(1).split('\r\n')
+    const cab = campos(l[0]!)
+    const col = (n: string) => campos(l[1]!)[cab.indexOf(n)]
+    expect([col('Preço'), col('Desconto que saiu da base'), col('Pontos e voucher que saíram da base'), col('Base')])
+      .toEqual(['144,00', '', '14,00', '130,00'])
+  })
+  it('o extrato lê o preço de tabela e o desconto da venda na regra sobre o total', () => {
+    const t = nodeFs.readFileSync(nodePath.join(__dirname, '..', 'lib', 'comissoes', 'leitura.ts'), 'utf8')
+    expect(t).toContain("from('product_sales').select('id, preco_tabela, desconto')")
+  })
+  it('o extrato lê o preço de tabela do item e a parte gravada na linha', () => {
+    const t = nodeFs.readFileSync(nodePath.join(__dirname, '..', 'lib', 'comissoes', 'leitura.ts'), 'utf8')
+    expect(t).toContain("select('sale_id, sort_order, quantity, preco_tabela, products(name)')")
+    expect(t).toContain("select('id, item, product_sale_id, preco')")
   })
 })
 

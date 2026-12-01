@@ -55,8 +55,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 
 ## A comissão de quem atende (CA)
 
-**CA-01.** A comissão de execução é da PESSOA, na rede: um padrão (% ou R$ fixo) e exceções por procedimento; quem atende em mais de uma unidade tem a mesma comissão em todas. Vale a exceção do procedimento; sem ela, o padrão; sem os dois, o atendimento conclui sem comissão, e a tela avisa quem atende sem padrão. O valor da regra não tem teto além do registro (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."): o percentual vai até 100%, e o R$ fixo até R$ 999.999,99 — o maior valor que a comissão guarda ("No máximo R$ 999.999,99 (o limite do registro)."); vale também na comissão geral, no pacote e no produto, e não há limite de exceções nem de profissionais (o número é decisão do Claude). Com a regra igual, cada comissão é da unidade do atendimento: Financeiro → Comissões a mostra por pessoa e unidade (CF-09), e as Minhas comissões somam as unidades ("nas 2 unidades", VP-06 de Indicadores).
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele): "Decisões do Heitor" no topo da seção; quem atende em duas unidades: decisão do Claude, 27/11 (38ª, Decisão 10), pela CF-09 e pela VP-06 de Indicadores
+**CA-01.** A comissão de execução é da PESSOA, na rede: um padrão (% ou R$ fixo) e exceções por procedimento; quem atende em mais de uma unidade tem a mesma comissão em todas. Vale a exceção do procedimento; sem ela, o padrão; sem os dois, o atendimento conclui sem comissão, e a tela avisa quem atende sem padrão. O valor da regra não tem teto além do registro (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."): o percentual vai até 100%, e o R$ fixo até R$ 999.999,99 — o maior valor que a comissão guarda ("No máximo R$ 999.999,99 (o limite do registro)."); vale também na comissão geral, no pacote e no produto, e não há limite de exceções nem de profissionais (o número é decisão do Claude). Com a regra igual, cada comissão é da unidade do atendimento: Financeiro → Comissões a mostra por pessoa e unidade (CF-09), e as Minhas comissões somam as unidades ("nas 2 unidades", VP-06 de Indicadores). A exceção nova nasce com o tipo da padrão (% ou R$ fixo), e o seletor "Tipo da exceção" fica na linha dela para trocar.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele): "Decisões do Heitor" no topo da seção; quem atende em duas unidades: decisão do Claude, 27/11 (38ª, Decisão 10), pela CF-09 e pela VP-06 de Indicadores; a exceção com o tipo da padrão: decisão do Claude, 01/12 (56ª simulação, Time D), pelo princípio 7 (o caso comum à vista, o tipo trocado na própria linha, `apps/web/components/admin/comissao-do-membro.tsx:276`)
 - Onde: `docs/regras/comissoes.md:10`, `:63-69`, `:520-522`
 - Antes: KA-09, KB-17
 
@@ -137,10 +137,10 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:272-279`
 - Antes: KA-32
 
-**CV-11.** No "Por produto", cada produto da venda tem a sua comissão, calculada sobre a parte dele no valor vendido (o desconto se reparte entre os produtos). O produto sem regra própria usa a regra geral ("Regra geral — o produto sem a sua"); sem nenhuma das duas, esse produto não gera comissão. O estorno da venda cancela as comissões de todos os produtos.
-- Fonte: decisão do Claude
+**CV-11.** No "Por produto", cada produto da venda tem a sua comissão, calculada sobre a parte dele no valor vendido (o desconto se reparte entre os produtos). O produto sem regra própria usa a regra geral ("Regra geral — o produto sem a sua"); sem nenhuma das duas, esse produto não gera comissão. O estorno da venda cancela as comissões de todos os produtos. O produto com regra em valor fixo ("R$ 5,00 por unidade") não cai com o desconto da venda (CB-03). No extrato e no CSV, a linha de cada produto mostra o preço dele e a parte do desconto que coube a ele, não o preço já sem o desconto com o desconto em 0,00.
+- Fonte: decisão do Claude; o valor fixo com desconto: decisão do Claude, 01/12 (56ª simulação, Time D, D08), pela CB-03 ("taxa, insumo e desconto não"); o preço e o desconto de cada produto na linha: decisão do Claude, 01/12 (56ª simulação, Time D, A2), pelo princípio 3 e pela própria CV-11 ("o desconto se reparte entre os produtos")
 - Onde: `docs/regras/comissoes.md:279-286`
-- Antes: KA-33
+- Antes: KA-33; antes de 01/12: na venda de três produtos com 10% de desconto, a linha do Protetor saía no CSV com "Preço" 144,00 (já sem os 10%) e "Desconto que saiu da base" 0,00; a comissão estava certa (A2 da 56ª)
 
 **CV-12.** A venda do procedimento pré-pago tem comissão de venda (a da pessoa em "Quem vendeu"), sobre o vendido, que cai na proporção das unidades canceladas; a de execução das unidades usadas continua. Libera e cai como as outras vendas (só com a venda paga inteira). Pago só com crédito interno, o pré-pago também tem a comissão de venda: o crédito é forma de pagamento (CB-13), e a venda fica fora das Vendas só para o dinheiro não contar duas vezes (VE-05 de Indicadores).
 - Fonte: princípio 1; o pré-pago pago só com crédito: decisão do Claude, 29/11 (49ª simulação, Time D, D08), pela CB-13
@@ -367,8 +367,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:393-403`; `docs/regras/vendas-financeiro.md:754-755`
 - Antes: KA-47
 
-**CE-05.** O plano cancelado segue a regra do pacote: a comissão de venda cai na proporção do que foi cancelado (10% de um plano de R$ 1.314 com R$ 729 cancelados deve R$ 58,50), o previsto cai junto, a quitação passa a ser pelo que ficou, e as comissões de execução das sessões já feitas ficam.
-- Fonte: o Heitor, 2026-11-07: "sim usa a mesma coisa do pacote"
+**CE-05.** O plano cancelado segue a regra do pacote: a comissão de venda cai na proporção do que foi cancelado (10% de um plano de R$ 1.314 com R$ 729 cancelados deve R$ 58,50), o previsto cai junto, a quitação passa a ser pelo que ficou, e as comissões de execução das sessões já feitas ficam, também quando o pago além do usado volta em crédito interno (DP-09 de Vendas e Financeiro).
+- Fonte: o Heitor, 2026-11-07: "sim usa a mesma coisa do pacote"; o plano cancelado em crédito interno: decisão do Claude, 01/12 (56ª simulação, Time C, C06), pela própria CE-05 (o crédito interno é só a forma de devolver, DP-09 e PA-17)
 - Onde: `docs/regras/comissoes.md:418-424`
 - Antes: KB-02
 
@@ -401,10 +401,10 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:468-473`
 - Antes: KB-09
 
-**CF-06.** No CSV do extrato, as colunas "Taxa da maquininha" e "Insumos" ficam vazias quando a configuração não os desconta da base (não "0,00"); com o desconto, levam o valor.
-- Fonte: decisão do Claude
+**CF-06.** No CSV do extrato, as colunas "Taxa da maquininha" e "Insumos" ficam vazias quando a configuração não os desconta da base (não "0,00"); com o desconto, levam o valor. Na comissão em valor fixo, as duas ficam vazias sempre: no fixo, a taxa e o insumo não saem da base (CB-03).
+- Fonte: decisão do Claude; o valor fixo: decisão do Claude, 01/12 (56ª simulação, Time D, D4 e Decisão D3), pela própria CF-06 e pela CB-03
 - Onde: `docs/regras/comissoes.md:507-510`
-- Antes: KB-13
+- Antes: KB-13; antes de 01/12: a comissão em valor fixo saía com "Taxa da maquininha" 0,00 e "Insumos" 0,00, com taxa e insumo no atendimento, porque a coluna olhava só a configuração da rede (D4 da 56ª)
 
 **CF-07.** O período de uma comissão é o do LANÇAMENTO (o dia em que foi liberada, ajustada ou estornada), em todo número e no fechamento — não o dia do atendimento: o ajuste de outubro de um atendimento de setembro é de outubro, e o plano no crediário libera no mês em que a última parcela entra.
 - Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
@@ -423,8 +423,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:639-645`
 - Antes: KB-33
 
-**CF-10.** "Fechar e pagar" é de quem tem o Financeiro em Gerenciar (a vista pessoal não fecha): paga o que está a pagar até o fim do período (ou até agora), vira UMA despesa paga "Comissões" no financeiro da unidade e marca os lançamentos como pagos, tudo junto. O fechamento é por pessoa e unidade, e dois cliques fecham uma vez só.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
+**CF-10.** "Fechar e pagar" é de quem tem o Financeiro em Gerenciar (a vista pessoal não fecha): paga o que está a pagar até o fim do período (ou até agora), vira UMA despesa paga "Comissões" no financeiro da unidade e marca os lançamentos como pagos, tudo junto. O fechamento é por pessoa e unidade, e dois cliques fecham uma vez só. A despesa ("Comissões — X — até 01/12/2026", na forma escolhida) sai do caixa e entra em "Despesas pagas (caixa)"; o lucro não a desconta de novo, porque já contou a comissão quando ela foi lançada (LU-01, LU-05 e LU-10 de Indicadores).
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); a despesa no caixa e fora do lucro: decisão do Claude, 01/12 (56ª simulação, Time D), pela LU-01, pela LU-05 e pela LU-10 de Indicadores
 - Onde: `docs/regras/comissoes.md:646-651`, `:771`
 - Antes: KB-34
 
@@ -502,10 +502,10 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:734-739`; `docs/regras/indicadores.md:1186-1194`; `docs/regras/atendimento.md:676-677`; `docs/regras/plataforma.md:882-885`
 - Antes: KC-17, KB-44
 
-**MC-03.** Para quem atende em mais de uma unidade, as Minhas comissões somam todas essas unidades, têm um filtro de unidade e dizem "nas 2 unidades".
-- Fonte: decisão do Claude
+**MC-03.** Para quem atende em mais de uma unidade, as Minhas comissões somam todas essas unidades, têm um filtro de unidade e dizem "nas 2 unidades", também com o filtro em "Todas as unidades", como o painel já diz.
+- Fonte: decisão do Claude; a frase também no "Todas as unidades": decisão do Claude, 01/12 (56ª simulação, Times C e E, D3), pela própria MC-03
 - Onde: `docs/regras/atendimento.md:352-354`; `docs/regras/indicadores.md:1426-1431`
-- Antes: KC-18
+- Antes: KC-18; antes de 01/12: as Minhas comissões da Dra. Gisele (Centro e Baependi) e da Dra. Josiane (Rio Branco e Gurupi) tinham o filtro e um cartão por unidade, sem a frase "nas 2 unidades" (D3 da 56ª)
 
 ## Perguntas ao Heitor
 

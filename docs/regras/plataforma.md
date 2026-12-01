@@ -1435,6 +1435,14 @@ de uma unidade"):**
   Agenda voltou a ser só agenda. Os cargos que existiam e os modelos ganharam
   o módulo pela migration `20261123900001` (regra em `atendimento.md` §9.1,
   "Quem faz o quê na agenda e no atendimento").
+- **A hora do repasse é a da unidade do agendamento** (D1 da 56ª; FU-02,
+  FU-04, princípio 3): na janela do Desativar e no repasse do "Atende"
+  desmarcado, cada linha sai no relógio da unidade dela e, fora de Brasília, diz
+  qual ("qua., 02/12, 10:00 (horário de Rio Branco)", `quandoDoRepasse`,
+  `lib/equipe/textos-do-cadastro.ts`; o fuso vem em `AgendamentoParaRepassar`).
+  Antes ia no fuso da tela: no portal da rede, os 10:00 de Rio Branco saíam
+  12:00. Prova: `tests/equipe-e-agenda-dizem-o-relogio-da-unidade.test.ts`,
+  `e2e/fuso-da-unidade-sobras.spec.ts` ("D1 (56ª)…").
 - **O Desativar marca a unidade no "Atende" ali mesmo** (18ª A29, 2026-11-17):
   quando ninguém mais atende o agendamento na unidade dele, mas alguém da
   equipe atende em outra, a linha oferece "Marcar <unidade> no Atende de X"

@@ -211,7 +211,7 @@ test('Agendar com cliente nova: o campo "Indicada por" está lá e a ficha nasce
   await como(browser, dona!.estado, async p => {
     await p.goto(`/${slug}/agenda`)
     await p.getByRole('button', { name: 'Agendar' }).first().click()
-    await p.getByRole('button', { name: /Não é cliente ainda/ }).click()
+    await p.getByRole('button', { name: 'Novo cliente', exact: true }).click()
     await expect(p.getByLabel('Indicada por', { exact: true })).toBeVisible()
     const dia = diaEmQueAUnidadeAbre(20)
     const r = await chamarAcaoComFormulario(p, 'actions/appointments.ts', 'addAppointment', `/${slug}/agenda`, [undefined], {

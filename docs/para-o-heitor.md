@@ -1171,3 +1171,31 @@ O que você precisa saber:
 - **Automações e Notificações** dizem a quem só vê que a configuração é da Admin da rede, e quem muda.
 - **O Personalizado sem datas** é o "Este mês" e se compara como ele.
 - **Nenhum teste alterado.**
+
+## 38. A 56ª simulação e as respostas R71 a R73 (01/12)
+
+Cinco times e cinco redes novas, todas no teste grátis. Os temas foram:
+- a fidelidade e a indicação de ponta a ponta;
+- o CRM e as tags;
+- os pacotes e os planos de tratamento em duas unidades;
+- as comissões por regra;
+- a equipe e as permissões numa rede com Rio Branco (duas horas a menos que Brasília).
+
+O dinheiro, os pontos, as comissões e o lucro fecharam nas cinco redes, e nenhuma tag nasceu sozinha. Foram 4
+defeitos, nenhum grave, e 2 atritos. Nenhuma correção da 55ª voltou. O resumo está no DEVLOG (01/12).
+
+O que você precisa saber:
+- **As suas respostas entraram.** R72: no placar da importação, a linha sem mudança fica fora das que entraram. R73:
+  o botão se chama "Novo cliente". R71: o personalizado que inclui hoje vai até o fim do dia, como já era. Os testes
+  alterados por elas estão no DEVLOG, cada um com a resposta.
+- **Um deadlock de verdade na produção.** Montando a rede de demonstração, apareceram 14 erros "deadlock" nos logs:
+  duas gravações da mesma rede ao mesmo tempo (concluir, receber, vender produto) se travavam no gatilho que avisa as
+  telas. Com duas pessoas fechando atendimento juntas, uma podia ver um erro. Corrigido: o aviso se marca no fim e sem
+  esperar, e a numeração da comanda se pega antes do estoque.
+- **Rio Branco.** A janela do Desativar mostrava a hora de Brasília para os agendamentos de lá; agora mostra a da
+  unidade, com o relógio dito. Quatro telas ganharam o "Horário de Rio Branco" junto da hora.
+- **Comissões.** "Nas 2 unidades" nas Minhas comissões; no CSV, o fixo sem "0,00" onde nada saiu da base, e a venda de
+  produto com o preço e o desconto de verdade.
+- **O plano cancelado** diz "(1 sessão)".
+- **O Vitest** ganhou 20 s por caso: um teste falhava por tempo em toda rodada inteira, sem nada errado.
+- **A rede de demonstração** está pronta, e os logins foram para você num arquivo à parte.

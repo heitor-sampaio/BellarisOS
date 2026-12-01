@@ -67,7 +67,7 @@ import { atrasoDoInicio } from '@/lib/appointments/inicio-adiantado'
 import { ehODiaDoAgendamento } from '@/lib/agenda/chegada'
 import { mostraAFalta, perguntaDaFalta } from '@/lib/agenda/falta'
 import { buscaDoReagendar } from '@/components/shared/novo-agendamento-da-url'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 
 
 // -- Types ----------------------------------------------------------------------
@@ -1590,6 +1590,8 @@ export function AppointmentSession({
         <p style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Agendado para</p>
         <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>
           {formatarNoFuso(appointment.scheduledAt, "dd/MM 'às' HH:mm", fuso)}
+          {/* A1 da 56ª (FU-04): fora de Brasília, o relógio da unidade. */}
+          <NotaDoFuso fuso={fuso} prefixo=" · " />
         </p>
       </div>
 
@@ -2960,9 +2962,13 @@ export function AppointmentSession({
 
             {/* Histórico */}
             <div data-historico-do-atendimento className="card" style={{ padding: '18px 20px' }}>
-              <p style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>
-                Histórico
-              </p>
+              {/* A1 da 56ª (FU-04): fora de Brasília, o relógio das horas do histórico, como o da janela do agendamento. */}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 16 }}>
+                <p style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Histórico
+                </p>
+                <NotaDoFuso fuso={fuso} />
+              </div>
               {history.length === 0 ? (
                 <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-faint)', fontStyle: 'italic' }}>Nenhum registro ainda.</p>
               ) : (

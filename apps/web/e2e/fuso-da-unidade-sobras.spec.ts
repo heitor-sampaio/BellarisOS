@@ -157,3 +157,39 @@ test('D4: a campanha agendada grava a hora digitada no relógio da rede, e a tel
   const { data } = await db().from('notification_campaigns').select('scheduled_at').eq('tenant_id', rede!.tenantId).eq('name', nome).single<{ scheduled_at: string }>()
   expect(new Date(data!.scheduled_at).toISOString(), '09:00 no Acre = 14:00 UTC').toBe(instanteNoFuso(DIA, '09:00', ACRE).toISOString())
 })
+
+// A1 da 56ª (FU-04: "Vale em toda tela que mostra hora"): a hora certa do Acre,
+// e o relógio dito junto dela, na janela do agendamento, no Agendar e na tela do atendimento.
+test('A1 (56ª): a janela do agendamento, o Agendar e a tela do atendimento dizem o relógio do Acre', async ({ browser }) => {
+  await como(browser, recepcao!, async p => {
+    await p.goto(`/${slug}/agenda?date=${DIA}`)
+    await (await cartaoNaGradeDoDia(p, futuro)).click()
+    const janela = p.getByRole('dialog', { name: 'Agendamento' })
+    await expect(janela.locator('span', { has: p.locator('strong', { hasText: /^18:00$/ }) }).locator('[data-nota-do-fuso]'))
+      .toContainText('Horário de Rio Branco')
+    await p.keyboard.press('Escape')
+    await p.getByRole('button', { name: 'Agendar', exact: true }).click()
+    const agendar = p.locator('dialog[open]')
+    await expect(agendar.getByLabel('Data e hora *')).toBeVisible()
+    await expect(agendar.locator('[data-nota-do-fuso]').first()).toHaveText('Horário de Rio Branco')
+    await p.goto(`/${slug}/agenda/${concluido}`)
+    await expect(p.locator('[data-historico-do-atendimento] [data-nota-do-fuso]')).toHaveText('Horário de Rio Branco')
+  })
+})
+
+// D1 da 56ª (FU-02, FU-04): a janela do Desativar, no portal da rede (Brasília),
+// escrevia os 18:00 do Acre como 20:00. Cada linha sai no relógio da unidade dela.
+test('D1 (56ª): a janela do Desativar diz a hora do Acre, com o relógio', async ({ browser }) => {
+  const { data: prof } = await db().from('users').select('name').eq('id', rede!.professionalId).single<{ name: string }>()
+  await como(browser, admin!, async p => {
+    await p.goto('/admin/team')
+    await p.locator('tr').filter({ hasText: prof!.name }).getByRole('button', { name: 'Desativar membro' }).click()
+    const janela = p.getByRole('dialog', { name: 'Desativar membro?' })
+    const linha = janela.locator(`[data-agendamento="${futuro}"]`)
+    await expect(linha).toContainText('18:00 (horário de Rio Branco)')
+    await expect(linha).not.toContainText('20:00')
+    // Só se olha: a janela fecha sem desativar.
+    await p.keyboard.press('Escape')
+  })
+  expect((await db().from('users').select('is_active').eq('id', rede!.professionalId).single<{ is_active: boolean }>()).data!.is_active).toBe(true)
+})

@@ -43,7 +43,7 @@ test('cli-06: o agendar com nome e telefone aceita o "+" no campo e grava o núm
   try {
     await p.goto('/admin/agenda')
     await p.getByRole('button', { name: 'Agendar' }).click()
-    await p.getByRole('button', { name: /Não é cliente ainda/ }).click()
+    await p.getByRole('button', { name: 'Novo cliente', exact: true }).click()
     const campo = p.locator('input[name="client_phone"]')
     await campo.fill('+376 312 345')
     await expect(campo).toHaveValue('+376 312 345')

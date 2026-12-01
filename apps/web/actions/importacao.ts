@@ -232,6 +232,8 @@ export interface AndamentoDaImportacao {
   erros: LinhaDoRelatorio[]
   /** D2 (F35): as linhas que entraram sem algum campo ilegível. */
   com_aviso: number; avisos: LinhaDoRelatorio[]
+  /** R72 (o Heitor, 01/12): das `com_aviso`, as das linhas sem mudança. */
+  sem_mudanca_com_aviso: number
 }
 
 type ImportacaoLida = AndamentoDaImportacao & {
@@ -249,7 +251,7 @@ type ImportacaoLida = AndamentoDaImportacao & {
  */
 async function importacaoAoAlcance(ctx: Ctx, id: string): Promise<ImportacaoLida | null> {
   const imp = await ler(createAdminClient().from('importacoes')
-    .select('id, destino, branch_id, status, total, processadas, novas, completadas, sem_mudanca, com_erro, oportunidades, erro, erros, erros_expiram_em, com_aviso, avisos')
+    .select('id, destino, branch_id, status, total, processadas, novas, completadas, sem_mudanca, com_erro, oportunidades, erro, erros, erros_expiram_em, com_aviso, avisos, sem_mudanca_com_aviso')
     .eq('id', id).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'ler a importação') as ImportacaoLida | null
   if (!imp) return null
   if (!mexeNaConfigDaRede(ctx)) return null
@@ -280,6 +282,7 @@ export async function andamentoDaImportacao(id: string): Promise<AndamentoDaImpo
     sem_mudanca: a.sem_mudanca, com_erro: a.com_erro, oportunidades: a.oportunidades, erro: a.erro,
     erros: (a.erros ?? []).slice(0, 50),
     com_aviso: a.com_aviso ?? 0, avisos: (a.avisos ?? []).slice(0, 50),
+    sem_mudanca_com_aviso: a.sem_mudanca_com_aviso ?? 0,
   }
 }
 

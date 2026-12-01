@@ -11,6 +11,7 @@ import { dinheiroNaGavetaDeHoje } from '@/actions/fechamento'
 import { avisoDaGavetaNoPagamento } from '@/lib/financeiro/conferencia-do-fechamento'
 import type { ResumoDoProfissional, LancamentoDoExtrato, Fechamento } from '@/lib/comissoes/leitura'
 import { origemDoLancamento as origemDe, tituloDoLancamento, baseERegraDoLancamento, csvDoExtrato, ehDeVenda, vinculosDoExtrato, situacaoDoLancamento, textoDoFechamento, quandoFoiLancado } from '@/lib/comissoes/extrato-texto'
+import { nasUnidadesDasMinhas } from '@/lib/comissoes/nas-unidades'
 import { NotaDoFuso, useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { JanelaModal } from '@/components/shared/janela-modal'
@@ -132,6 +133,18 @@ export function FinanceiroComissoes(p: PropsDaTela) {
   // A regra da comissão (e, com mais de uma unidade, o fechamento por unidade)
   // mora na dica do título (2026-11-16 — eram dois parágrafos fixos embaixo dos totais).
   const porUnidade = (p.unidades?.length ?? 0) > 1 || new Set(p.resumo.map(r => r.branchId)).size > 1
+  // D3 da 56ª (MC-03): as Minhas comissões em mais de uma unidade dizem que os totais somam todas.
+  const nasUnidades = nasUnidadesDasMinhas({ soAsProprias: p.soAsProprias, unidades: p.unidades, unidadeAtual: p.unidadeAtual })
+  const tituloComUnidades = (
+    <>
+      <span>{p.titulo}</span>
+      {nasUnidades && (
+        <span data-nas-unidades style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 'var(--weight-semibold)', color: 'var(--text-muted)' }}>
+          · {nasUnidades}
+        </span>
+      )}
+    </>
+  )
   const dicaDoTitulo = (
     <Dica rotulo="Sobre as comissões" largura={340}>
       <span data-regra-da-comissao style={{ display: 'block' }}>
@@ -154,7 +167,7 @@ export function FinanceiroComissoes(p: PropsDaTela) {
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         {p.dentroDasAbas ? (
           <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 'var(--weight-extrabold)', letterSpacing: 'var(--tracking-tight)', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span>{p.titulo}</span>
+            {tituloComUnidades}
             {dicaDoTitulo}
           </h2>
         ) : (
@@ -162,7 +175,7 @@ export function FinanceiroComissoes(p: PropsDaTela) {
             {/* A 27ª (princípio 7): na vista pessoal, quem não tem o Financeiro volta ao Dashboard, e o link diz isso. */}
             <Link href={p.voltarPara} style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>← {p.voltarRotulo ?? 'Financeiro'}</Link>
             <h1 style={{ fontSize: 'var(--text-title)', fontWeight: 'var(--weight-extrabold)', letterSpacing: 'var(--tracking-tight)', color: 'var(--text)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span>{p.titulo}</span>
+              {tituloComUnidades}
               {dicaDoTitulo}
             </h1>
           </div>

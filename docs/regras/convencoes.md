@@ -82,6 +82,18 @@ gravar ou ler, qualquer membro grava ou lê direto no PostgREST, sem o
   filtro da rede explícito; o navegador só assina as tabelas `*_sinais` (sem
   conteúdo) e recarrega pelo servidor. Tabela nova nasce sem política
   nenhuma.
+- **O sinal se marca no FIM da transação e sem esperar** (D5 da 56ª,
+  decisão do Claude, 01/12; migration `20270104300001`). O sinal é uma linha
+  por rede (e tópico): marcado por upsert no meio da transação, ele prendia a
+  rede inteira até o commit, e duas gravações da mesma rede ao mesmo tempo
+  davam "deadlock detected" (concluir, receber e vender juntos). Todo gatilho
+  de sinal é `create constraint trigger … deferrable initially deferred for
+  each row` e marca por `private.sinal_da_rede_sem_esperar` (as tabelas
+  `*_sinais`) ou `private.sinal_do_topico_sem_esperar` (`sinais`), com `for
+  update skip locked`: se outra transação está com a linha, ela está no
+  próprio commit marcando o mesmo sinal. Gatilho de sinal novo segue o mesmo
+  molde (`tests/sinais-marcam-no-fim-sem-esperar.test.ts` trava). Prova:
+  `e2e/rls-sessao-so-le-sinais.spec.ts` (duas baixas de estoque juntas).
   As políticas de LEITURA de antes que ficaram (as automações e os eventos
   com `private.sessao_ve_o_modulo` — o cargo gravado e o plano —, CLAUDE.md
   §4) não são modelo: tela nova lê pelo servidor e assina um sinal.
