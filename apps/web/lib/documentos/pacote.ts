@@ -4,7 +4,7 @@ import { gravar, ler } from '@/lib/db'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { pagamentoNormalizado, frasesDoPagamento, pagamentoDoRetrato, descontoDoRetrato, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { garantirRenderizado, COLUNAS_DO_DOCUMENTO, type DocumentoEmitido } from './renderizar'
-import { situacaoDoContratoDaVenda } from './contrato-da-venda'
+import { situacaoDoContratoDaVenda, trocaSoPeloPagamento } from './contrato-da-venda'
 import { rotuloDoQueFalta } from './leitura'
 import { oQueFalta } from './o-que-falta'
 
@@ -79,7 +79,11 @@ export async function contratoDaVendaDoPacote(args: {
   pagamento: PagamentoDoPlano | null; desconto: number
   /** A resposta à pergunta de substituir: só troca o assinado que diverge do combinado. */
   substituir: boolean
-}): Promise<null | { assinar: ContratoParaAssinar } | { substituir: { titulo: string; pagamento: string } }> {
+}): Promise<null | { assinar: ContratoParaAssinar } | { substituir: {
+  titulo: string; pagamento: string
+  /** DG-03 (A5 da 54ª): o combinado assinado, quando a troca é só pelo pagamento ("Manter o pagamento combinado"). */
+  combinado?: { pagamento: PagamentoDoPlano | null; desconto: number }
+} }> {
   if (!(await redeTemRecurso(args.tenantId, 'documentos'))) return null
   const admin = createAdminClient()
   const pedir = async (substituir: boolean) => gravar(admin.rpc('documento_contrato_da_venda_do_pacote', {
@@ -106,9 +110,13 @@ export async function contratoDaVendaDoPacote(args: {
   if (situacao === 'VENDE') return null
   if (situacao === 'SUBSTITUIR') {
     if (!args.substituir) {
+      const assinado = pagamentoDoRetrato(doc.payment_snapshot)
+      const descontoAssinado = descontoDoRetrato(doc.payment_snapshot)
       return { substituir: {
         titulo: doc.title as string,
-        pagamento: frasesDoPagamento(pagamentoDoRetrato(doc.payment_snapshot), descontoDoRetrato(doc.payment_snapshot)),
+        pagamento: frasesDoPagamento(assinado, descontoAssinado),
+        ...(trocaSoPeloPagamento({ branch_id: (doc.branch_id as string | null) ?? null }, args.unidadeId)
+          ? { combinado: { pagamento: assinado, desconto: descontoAssinado } } : {}),
       } }
     }
     // Confirmado: o assinado fica guardado como substituído, e nasce um a assinar.

@@ -33,7 +33,7 @@ const ROTULO_DO_MOMENTO: Record<string, string> = { ANTES: 'Antes', DURANTE: 'Du
  * categoria "Foto clínica", a recusa do anexo clínico), ligado ao
  * agendamento. Quem hospeda só monta este cartão para quem vê o prontuário.
  */
-export function FotosDoAtendimento({ fotos, clientId, branchId, slug, appointmentId, podeAnexar, podeMexer = podeAnexar, portalNoPlano, embutido = false }: {
+export function FotosDoAtendimento({ fotos, clientId, branchId, slug, appointmentId, podeAnexar, podeMexer = podeAnexar, portalNoPlano, embutido = false, semLista = false }: {
   fotos:         FotoDoAtendimento[]
   clientId:      string
   branchId:      string
@@ -50,6 +50,11 @@ export function FotosDoAtendimento({ fotos, clientId, branchId, slug, appointmen
    * próprio, e só aparece quando há foto.
    */
   embutido?:     boolean
+  /**
+   * Só o "Anexar foto" (D5 da 54ª): o atendimento em andamento sem nada salvo
+   * ainda não tem registro, e a foto dele mora nos Anexos clínicos (PR1b).
+   */
+  semLista?:     boolean
 }) {
   const fuso = useFuso()
   const router = useRouter()
@@ -85,7 +90,8 @@ export function FotosDoAtendimento({ fotos, clientId, branchId, slug, appointmen
     router.refresh()
   }
 
-  if (embutido && visiveis.length === 0) return null
+  // Embutido sem foto: some — menos para quem anexa ali (o atendimento em andamento na aba Prontuário, D5 da 54ª).
+  if (embutido && visiveis.length === 0 && !podeAnexar) return null
 
   return (
     <div data-fotos-do-atendimento className={embutido ? undefined : 'card'} style={{ padding: 0, overflow: 'hidden' }}>
@@ -140,7 +146,7 @@ export function FotosDoAtendimento({ fotos, clientId, branchId, slug, appointmen
           />
         )}
 
-        {visiveis.length === 0 && !anexando && (
+        {visiveis.length === 0 && !anexando && !semLista && (
           <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-faint)' }}>
             Nenhuma foto neste atendimento.
           </p>

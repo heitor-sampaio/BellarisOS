@@ -178,8 +178,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:148-154`
 - Antes: KA-17
 
-**DE-10.** No atendimento avulso, cancelar o agendamento ou marcar a falta cancela os documentos abertos dele e invalida os links (o documento fica, com a marca "Cancelado — Agendamento cancelado": documento emitido não se apaga); reabrir um agendamento cancelado, ou desfazer a falta, emite os documentos de novo; trocar o procedimento troca os documentos. Iniciar o atendimento não emite nada: tudo foi emitido ao agendar. (O cancelamento do pacote e o do plano: PA-10 do catálogo de Vendas e financeiro e DE-09.)
-- Fonte: decisão do Claude; o termo do agendamento cancelado fica com a marca: decisão do Claude, 27/11 (39ª simulação, Decisão B), pelo CLAUDE.md §14 (registro não se apaga)
+**DE-10.** No atendimento avulso, cancelar o agendamento ou marcar a falta cancela os documentos abertos dele e invalida os links (o documento fica, com a marca "Cancelado — Agendamento cancelado": documento emitido não se apaga); reabrir um agendamento cancelado, ou desfazer a falta, emite os documentos de novo; trocar o procedimento troca os documentos. No /verificar, o documento que estava aberto quando o agendamento foi cancelado diz "Cancelado, não foi assinado"; o que já estava assinado continua "Assinado" (a assinatura valeu). Iniciar o atendimento não emite nada: tudo foi emitido ao agendar. (O cancelamento do pacote e o do plano: PA-10 do catálogo de Vendas e financeiro e DE-09.)
+- Fonte: decisão do Claude; o termo do agendamento cancelado fica com a marca: decisão do Claude, 27/11 (39ª simulação, Decisão B), pelo CLAUDE.md §14 (registro não se apaga); o /verificar do aberto e do assinado: decisão do Claude, 01/12 (54ª simulação, Time D, Decisão D1), pela DF-02 e pela própria DE-10
 - Onde: `docs/regras/documentos.md:341-347`; `docs/revisao.md:790-791`, `:1819`; `docs/regras/atendimento.md:758`, `:2380`
 - Antes: KA-41, KC-23
 
@@ -267,10 +267,10 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:525-546`; `docs/revisao.md:1982`; `apps/web/lib/checkout/pagamento.ts` (`pagamento.forma`)
 - Antes: KB-11, KC-20
 
-**DG-03.** Mudar o pagamento (ou o desconto) de um contrato já assinado substitui o contrato, e a tela pergunta antes ("O contrato "X" já foi assinado para outro pagamento (à vista no Pix)"), com "Substituir o contrato" ou "Manter o pagamento combinado". Só confirmado, o assinado vira substituído e nasce um novo para a cliente assinar. Vale em todo caminho que recebe o combinado no contrato — o plano, o pacote e a comanda do atendimento no PDV: o PDV já abre com o combinado inteiro (a forma, as vezes do cartão, o crediário e o desconto), a pergunta vem antes de gravar qualquer coisa, e substituir o contrato vale junto do dinheiro, na mesma gravação.
-- Fonte: decisão do Claude; a comanda do atendimento no PDV: decisão do Claude, 26/11 (33ª simulação, D1), pela própria DG-03 e pela VD-10 de Vendas
+**DG-03.** Mudar o pagamento (ou o desconto) de um contrato já assinado substitui o contrato, e a tela pergunta antes ("O contrato "X" já foi assinado para outro pagamento (à vista no Pix)"), com "Substituir o contrato" ou "Manter o pagamento combinado". "Manter" volta a tela ao combinado: a forma, as vezes e o desconto assinados, em todo caminho que faz a pergunta. Só confirmado, o assinado vira substituído e nasce um novo para a cliente assinar. Vale em todo caminho que recebe o combinado no contrato — o plano, o pacote e a comanda do atendimento no PDV: o PDV já abre com o combinado inteiro (a forma, as vezes do cartão, o crediário e o desconto), a pergunta vem antes de gravar qualquer coisa, e substituir o contrato vale junto do dinheiro, na mesma gravação.
+- Fonte: decisão do Claude; a comanda do atendimento no PDV: decisão do Claude, 26/11 (33ª simulação, D1), pela própria DG-03 e pela VD-10 de Vendas; o "Manter" que volta ao combinado: decisão do Claude, 01/12 (54ª simulação, Times C e D, A5), pelo princípio 3
 - Onde: `docs/regras/documentos.md:469-476`, `:545-568`
-- Antes: KB-12; antes de 26/11: o PDV recebia com outro pagamento num contrato assinado sem perguntar, e do combinado só vinha o meio (o "crédito 3x" voltava em 1x)
+- Antes: KB-12; antes de 26/11: o PDV recebia com outro pagamento num contrato assinado sem perguntar, e do combinado só vinha o meio (o "crédito 3x" voltava em 1x); antes de 01/12: no plano, "Manter" só fechava a pergunta, e o seletor ficava na forma nova (D06, A5 da 54ª)
 
 **DG-04.** Reabrir o pagamento de um plano com o contrato já assinado parte do pagamento e do desconto assinados, e a tela diz: "O contrato “X” já foi assinado com este pagamento: À vista, no Pix. Mudar as condições pede um contrato novo: a cliente assina de novo." Assinar um documento ali não leva a tela de volta ao começo.
 - Fonte: princípio 3
@@ -400,8 +400,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 
 ## No app da cliente (DC)
 
-**DC-01.** No app, em Documentos, a cliente vê o que espera a assinatura dela e os assinados, e assina todos os abertos de uma vez, com a própria sessão — só documento dela. No Histórico, cada assinado abre o documento (só o dela). O assinado pelo app vai para a ficha ("A equipe já recebeu o documento assinado."), sem aviso no sino da equipe.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Concordo" (Portal e app da cliente: "O resto, como está"); o assinado pelo app sem aviso à equipe: decisão do Claude, 27/11 (36ª, Decisão D) — nenhuma regra pede o aviso (a NE-06 de WhatsApp e push lista os avisos da operação)
+**DC-01.** No app, em Documentos, a cliente vê o que espera a assinatura dela e os assinados, e assina todos os abertos de uma vez, com a própria sessão — só documento dela. Documentos tem entrada fixa no app (na barra ou no Perfil, onde couber no padrão do app), também quando não há nada a assinar. No Histórico, cada assinado abre o documento (só o dela). O assinado pelo app vai para a ficha ("A equipe já recebeu o documento assinado."), sem aviso no sino da equipe.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Concordo" (Portal e app da cliente: "O resto, como está"); o assinado pelo app sem aviso à equipe: decisão do Claude, 27/11 (36ª, Decisão D) — nenhuma regra pede o aviso (a NE-06 de WhatsApp e push lista os avisos da operação); a entrada fixa: decisão do Claude, 01/12 (54ª simulação, Time C, A4), pelo princípio 7 (o cartão do Início só aparece com algo a assinar, e os assinados ficavam sem caminho)
 - Onde: `docs/regras/documentos.md:590-596`; `docs/revisao.md:1476`, `:1492`, `:1498`, `:2150`
 - Antes: KB-20, KC-42
 

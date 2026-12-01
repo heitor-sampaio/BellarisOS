@@ -26,6 +26,7 @@ import { seedDefaultFunnel } from '@/lib/crm/funis'
 import { ler, lerTodas, contar } from '@/lib/db'
 import { resumoDoFunil, rankingDasAvaliacoes } from '@/lib/metrics/resultado'
 import { pontosDaEvolucao } from '@/lib/metrics/evolucao'
+import { rotuloDoAnterior } from '@/lib/metrics/period'
 import { fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
 import { recortePessoal } from '@/lib/metrics/escopo'
 import { getCoreDosModulos } from '@/lib/metrics/dos-modulos'
@@ -43,7 +44,9 @@ import { lotesVencendoDoRecorte } from '@/lib/estoque/lotes'
 import type { LoteNoDashboard } from '@/components/shared/lotes-vencendo'
 import { funilDoDashboard } from '@/lib/crm/funil-do-dashboard'
 import { rankingDaRecorrencia } from '@/lib/metrics/recorrencia'
-import { situacaoDoEstoque, estoqueBaixo, contarSituacoes, saldoParaMostrar, minimoParaMostrar, formatarQuantidadeComUnidade, ROTULO_DA_SITUACAO, minimoEhDoCadastro, rotuloDoMinimo } from '@/lib/estoque/situacao'
+import { itensDoQuadro } from '@/lib/estoque/abaixo-do-minimo'
+import { linhasDoCritico, type LinhaDoQuadro, type ProdutoDoQuadro } from '@/lib/estoque/quadro-do-minimo'
+import { situacaoDoEstoque, contarSituacoes } from '@/lib/estoque/situacao'
 
 
 
@@ -283,7 +286,7 @@ export default async function AdminDashboardPage({
         .order('current_stock', { ascending: true }).order('product_id').order('branch_id')
         .range(de, ate), 'carregar os saldos de estoque'),
       lerTodas((de, ate) => admin.from('products')
-        .select('id, unit, consumption_unit, units_per_package')
+        .select('id, name, is_active, min_stock, unit, consumption_unit, units_per_package')
         .eq('tenant_id', ctx.tenantId!).eq('is_active', true)
         .order('id').range(de, ate), 'carregar os produtos ativos'),
     ]).then(([saldos, produtos]) => ({ saldos, produtos })),
@@ -393,20 +396,16 @@ export default async function AdminDashboardPage({
   })
   // D22 da 31ª: cada linha é um produto numa unidade; o número da lista é o de
   // TODAS as linhas — a página manda só as 20 primeiras, e o número dizia 20.
-  const linhasDoEstoqueCritico = comSituacao
-    .filter(s => Number(s.b.min_stock) > 0 && (s.situacao === 'SEM_ESTOQUE' || estoqueBaixo(s.situacao)))
+  // ES-20/ES-30 (a lacuna do D3 da 54ª): com mínimo (o do cadastro conta), e o
+  // produto que nunca entrou na unidade (ativa) entra "Sem estoque" — a conta do
+  // quadro da unidade (itensDoQuadro), o mínimo "(do cadastro)" incluído.
+  const linhasDoEstoqueCritico = itensDoQuadro(linhasDoCritico(
+    allBps as unknown as LinhaDoQuadro[],
+    bpsRaw.produtos as unknown as Array<ProdutoDoQuadro & { id: string }>,
+    branches.filter(b => b.ativa !== false),
+  ))
   const totalDoEstoqueCritico = linhasDoEstoqueCritico.length
-  const lowStockItems: AlertLowStock[] = linhasDoEstoqueCritico
-    .slice(0, 20)
-    .map(s => ({
-      productName:  s.b.products?.name ?? '—',
-      branchName:   s.b.branches?.name ?? '—',
-      branchSlug:   s.b.branches?.slug ?? '',
-      saldo:        formatarQuantidadeComUnidade(saldoParaMostrar(s.saldo, s.medidas)),
-      // A15 da 14ª: o mínimo herdado do cadastro diz "(do cadastro)", como no Estoque.
-      minimo:       rotuloDoMinimo(minimoParaMostrar(s.saldo, s.medidas), minimoEhDoCadastro(s.saldo.minimo, s.b.products?.min_stock != null ? Number(s.b.products.min_stock) : null)),
-      situacao:     ROTULO_DA_SITUACAO[s.situacao],
-    }))
+  const lowStockItems: AlertLowStock[] = linhasDoEstoqueCritico.slice(0, 20)
 
   // -- Indicador de saúde do estoque --------------------------------
   // Por PRODUTO no recorte, a mesma conta da tela de estoque (D10): sem
@@ -729,6 +728,8 @@ export default async function AdminDashboardPage({
         marketing={marketing}
         monthLabel={periodLabel}
         currentPeriod={selectorPeriod}
+        // A7 da 54ª: o lado do "vs" diz o período com que se compara.
+        comparadoCom={rotuloDoAnterior(periodInfo, fuso, now)}
         customFrom={rawFrom}
         customTo={rawTo}
         granularity={granularity}

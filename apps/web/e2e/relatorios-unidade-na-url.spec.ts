@@ -64,6 +64,38 @@ test('os Relatórios recortam a unidade do ?unidade= (endereço ou id), e ?branc
   })
 })
 
+// A9 da 54ª: trocar o período (um atalho ou o personalizado) logo depois de
+// escolher a unidade voltava o recorte a "Rede inteira". O recorte fica.
+test('A9: trocar o período mantém o recorte escolhido', async ({ browser }) => {
+  await como(browser, async p => {
+    await p.goto('/admin/reports?period=month')
+    await p.getByRole('combobox').filter({ hasText: 'Rede inteira' }).selectOption(segunda.id)
+    // Sem esperar a troca: é o clique de quem não espera.
+    await p.getByRole('button', { name: '7 dias', exact: true }).click()
+    await expect(p).toHaveURL(/period=7d/)
+    await expect(p).toHaveURL(new RegExp(`unidade=${segunda.slug}`))
+    await expect(p.getByText(`✦ ${segunda.name}`)).toBeVisible()
+
+    await p.getByRole('button', { name: 'Personalizado', exact: true }).click()
+    await expect(p.locator('input[type="date"]')).toHaveCount(2)
+    const [de, ate] = await p.locator('input[type="date"]').all()
+    await de!.fill('2026-11-01')
+    await ate!.fill('2026-11-10')
+    await p.getByRole('button', { name: 'Aplicar', exact: true }).click()
+    await expect(p).toHaveURL(/period=custom/)
+    await expect(p).toHaveURL(new RegExp(`unidade=${segunda.slug}`))
+    await expect(p.getByText(`✦ ${segunda.name}`)).toBeVisible()
+
+    // O inverso: trocar o período e logo o recorte mantém o período.
+    await p.goto('/admin/reports?period=month')
+    await p.getByRole('button', { name: '15 dias', exact: true }).click()
+    await p.getByRole('combobox').filter({ hasText: 'Rede inteira' }).selectOption(primeira.id)
+    await expect(p).toHaveURL(new RegExp(`unidade=${primeira.slug}`))
+    await expect(p).toHaveURL(/period=15d/)
+    await expect(p.getByText(`✦ ${primeira.name}`)).toBeVisible()
+  })
+})
+
 // ?tab= de uma aba que o cargo não abre (ou que não existe) não mostra outra calada: leva à
 // primeira aba da permissão, com a URL dela e o aviso que diz por quê (princípio 3). Numa
 // rede [e2e] própria.

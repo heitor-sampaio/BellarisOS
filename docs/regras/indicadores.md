@@ -142,6 +142,26 @@
 - **Período** por `resolvePeriod()`: o período anterior tem a mesma duração
   decorrida do atual. Comparar mês parcial com mês anterior inteiro faz todo
   delta nascer negativo.
+  - **O personalizado que inclui hoje compara com o mesmo pedaço** (D2 da
+    54ª; PI-01, Decisão E3, decisão do Claude, 01/12): "01/12 a 01/12" às
+    02:30 compara com 30/11 das 00:00 às 02:30, como o atalho "Hoje"; com
+    vários dias, o mesmo número de dias antes dele até o mesmo tempo
+    decorrido. O já encerrado compara com os mesmos dias antes, inteiros.
+    O `to` do personalizado segue o fim do último dia (o
+    `tests/fuso-da-unidade.test.ts` o fixa).
+  - **O "até" antes do "de" vale do menor para o maior** (A8 da 54ª,
+    princípio 3, decisão do Claude, 01/12): `resolvePeriod` põe as duas datas
+    em ordem (`intervaloEmOrdem`), e os seletores do Financeiro (unidade e
+    rede) não aceitam o fim antes do início (`min`/`max`), como o
+    `PeriodSelector` e o quadro do CRM já faziam. Era R$ 0,00.
+  - **A variação diz com o que compara** (A7 da 54ª; PI-01, princípio 3,
+    decisão do Claude, 01/12): "▲ 12,0% vs ontem até 02:30", "vs 01/11 a
+    15/11 até 10:00", "vs 22/10 a 31/10" (`rotuloDoAnterior`,
+    `lib/metrics/period.ts`, no fuso da janela, calculado no servidor). No
+    dashboard da rede e da unidade, nos Relatórios e no Financeiro (unidade e
+    rede); o "sem dados anteriores" diz o mesmo entre parênteses. Teste:
+    `tests/periodo-o-mesmo-pedaco-e-o-rotulo.test.ts` e
+    `tests/comparativo-diz-com-o-que-compara.test.ts`.
 - **Sem base de comparação, sem delta.** `delta()` retorna `null`; a UI mostra
   "sem dados anteriores". Nunca "▲ 100%" a partir do zero.
 - **Nenhuma tela soma dinheiro.** Receita, despesa, ticket e as séries dos
@@ -1866,6 +1886,38 @@ Prova: `tests/relatorios-filtro-de-tags.test.ts`,
 - **A dica do Total vendido cita o atendimento avulso parcelado** (A4 da 50ª;
   VE-03): ele também entra inteiro no dia da primeira parcela paga. Teste:
   `tests/vendas-a-ponte-cita-o-avulso-parcelado.test.ts`.
+- **A fatia da série se lê no fuso em que o banco a montou** (D1 da 54ª,
+  decisão do Claude, 01/12): `metrics_series`, `metrics_series_do_resultado`,
+  `metrics_series_dos_custos_da_venda` e `metrics_new_clients_series` montam
+  cada fatia no `fuso_do_recorte` das unidades PEDIDAS, que pode não ser o
+  fuso da tela (o "Meu faturamento" de quem tem dinheiro em Manaus e em
+  Brasília: a fatia de dezembro, montada em Brasília, caía em novembro no
+  portal de Manaus). `getSeries`, `getSeriesDoResultado` e
+  `getNewClientsSeries` devolvem o `fuso` de cada ponto (`fusoDoRecorte`), e
+  `mesesDoFaturamento`, `pontosDaEvolucao`, `montarBarras` e a aquisição dos
+  Relatórios leem a fatia nele; o eixo segue no fuso da tela. A janela dos
+  6 meses do dashboard da unidade começa na virada do mês mais antigo do eixo
+  no relógio de cada unidade do dinheiro, a mais cedo (`inicioDosMeses`,
+  FU-03): na virada de Manaus, a venda de 00:30 de Brasília do dia 1º ficava
+  fora da primeira barra. Os gráficos de um período (a evolução, as barras do
+  Financeiro) seguem a janela do período, a mesma dos cartões (o dinheiro
+  fica com a janela única, acima). Teste:
+  `tests/serie-lida-no-fuso-em-que-foi-montada.test.ts`.
+- **A hora dos Relatórios e das comissões diz o relógio** (A3 da 54ª, FU-04,
+  decisão do Claude, 01/12): a `NotaDoFuso` na coluna Data das movimentações
+  do Estoque nos Relatórios (com relógios diferentes, em cada linha), no
+  cartão de cada pessoa nas Comissões (o relógio da unidade dela, o do
+  extrato) e em "Últimos fechamentos". Teste:
+  `tests/relatorios-e-comissoes-dizem-o-relogio.test.ts`.
+- **Trocar o período nos Relatórios mantém o recorte** (A9 da 54ª, princípio
+  3, decisão do Claude, 01/12): enquanto a troca do período, do recorte ou
+  da aba não chega, os seletores esperam (travados); antes, o seletor usado
+  nesse meio-tempo montava a URL de antes, e o recorte voltava a "Rede
+  inteira" (ou o período se perdia). O `PeriodSelector` navega numa transição
+  e trava enquanto ela corre, em toda tela; nos Relatórios, ele e o recorte
+  dividem a mesma (`navegar`). Teste:
+  `tests/seletores-esperam-a-troca-terminar.test.ts`; prova:
+  `e2e/relatorios-unidade-na-url.spec.ts` ("A9").
 
 ## O que nunca fazer aqui
 
@@ -1877,5 +1929,6 @@ Prova: `tests/relatorios-filtro-de-tags.test.ts`,
 ❌ Contar como venda o que não tem recebimento pago (D6) — a régua é a do primeiro lançamento de receita pago, a mesma dos seis tipos
 ❌ Número que conta de 0 até o valor na tela (quem olha no meio lê um número que não existe — D3 da 31ª)
 ❌ Número de uma lista cortada (as 20 primeiras) no lugar do total dela
+❌ Ler a fatia de uma série do banco no fuso da tela em vez do `fuso` que veio com ela (o banco a monta no fuso do recorte pedido — D1 da 54ª)
 ❌ "Ver mais N (T no total)" que leva a uma lista sem o recorte do quadro — o resto abre no quadro, pela mesma conta (A18 da 43ª)
 ```

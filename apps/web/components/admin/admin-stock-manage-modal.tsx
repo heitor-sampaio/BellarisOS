@@ -23,7 +23,7 @@ import { useEnvioUnico } from '@/lib/use-envio-unico'
 import { SegSelect } from '@/components/shared/seg-select'
 import { toast } from 'sonner'
 import { parseDecimal } from '@estetica-os/utils'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { avisoDoCustoDaEntrada } from '@/lib/estoque/custo-da-entrada'
 import { CampoDaLista, type ItemDaLista } from '@/components/admin/campo-da-lista'
 import { Dica } from '@/components/shared/dica'
@@ -1218,6 +1218,8 @@ function HistoricoTab({ product, defaultBranchId, podeDesfazer = true, onAlterou
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 360, overflowY: 'auto' }}>
+      {/* A3 da 54ª (FU-04): a hora da lista diz o relógio (em Brasília, nada). */}
+      <NotaDoFuso />
       {perdaADesfazer && (
         <DesfazerPerda movimento={perdaADesfazer}
           onFechar={() => setPerdaADesfazer(null)}

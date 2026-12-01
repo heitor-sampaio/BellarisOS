@@ -11,7 +11,7 @@ import { dinheiroNaGavetaDeHoje } from '@/actions/fechamento'
 import { avisoDaGavetaNoPagamento } from '@/lib/financeiro/conferencia-do-fechamento'
 import type { ResumoDoProfissional, LancamentoDoExtrato, Fechamento } from '@/lib/comissoes/leitura'
 import { origemDoLancamento as origemDe, tituloDoLancamento, baseERegraDoLancamento, csvDoExtrato, ehDeVenda, vinculosDoExtrato, situacaoDoLancamento, textoDoFechamento, quandoFoiLancado } from '@/lib/comissoes/extrato-texto'
-import { useFuso } from '@/components/shared/fuso'
+import { NotaDoFuso, useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { FiltroDeTags } from '@/components/shared/filtro-de-tags'
@@ -210,6 +210,8 @@ export function FinanceiroComissoes(p: PropsDaTela) {
                     <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>{r.branchName}</p>
                     {/* UN-13: o card da unidade desativada diz que é (o do cabeçalho só vale com o filtro). */}
                     {p.unidades?.find(u => u.id === r.branchId)?.ativa === false && <SeloUnidadeDesativada />}
+                    {/* A3 da 54ª (FU-04): o relógio das horas do extrato, o da unidade. */}
+                    <NotaDoFuso fuso={fusos.get(r.branchId) ?? fuso} />
                     {r.aguardando > 0 && (
                       <p data-aguardando style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
                         {formatBRL(r.aguardando)} aguardando o pagamento integral
@@ -255,7 +257,7 @@ export function FinanceiroComissoes(p: PropsDaTela) {
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Fechamentos">
           {/* A11 da 28ª (princípio 3): com tag marcada, o quadro diz que o filtro não vale aqui. */}
           <p className="overline" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span>Últimos fechamentos</span>
+            <span>Últimos fechamentos</span><NotaDoFuso fuso={p.fusoDaRede ?? fuso} />
             {tags.length > 0 && <>
               <span data-fechamentos-sem-tags style={{ color: 'var(--text-muted)' }}>· sem o filtro de tags</span>
               <Dica rotulo="Sobre os fechamentos e as tags">

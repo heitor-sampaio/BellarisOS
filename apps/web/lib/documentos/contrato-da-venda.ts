@@ -26,6 +26,15 @@ export interface ContratoDaVendaLido {
   citaPagamento: boolean
 }
 
+/**
+ * O assinado nesta unidade (ou sem unidade): se ele pede troca, é pelo
+ * pagamento ou pelo desconto — "Manter o pagamento combinado" a evita (DG-03,
+ * A5 da 54ª). Assinado noutra unidade, manter o pagamento não evita a troca.
+ */
+export function trocaSoPeloPagamento(doc: { branch_id: string | null }, unidade: string): boolean {
+  return !doc.branch_id || doc.branch_id === unidade
+}
+
 export function situacaoDoContratoDaVenda(
   doc: ContratoDaVendaLido | null,
   /** O combinado desta venda, normalizado (`pagamentoNormalizado(pagamento, desconto)`). */
@@ -34,7 +43,7 @@ export function situacaoDoContratoDaVenda(
 ): SituacaoDoContratoDaVenda {
   if (!doc || doc.status === 'DISPENSADO') return 'VENDE'
   if (doc.status !== 'ASSINADO') return 'ASSINAR'
-  if (doc.branch_id && doc.branch_id !== unidade) return 'SUBSTITUIR'
+  if (!trocaSoPeloPagamento(doc, unidade)) return 'SUBSTITUIR'
   if (!doc.citaPagamento) return 'VENDE'
   return mesmoPagamento(doc.payment_snapshot, (combinado ?? {}) as Record<string, string | number | null>) ? 'VENDE' : 'SUBSTITUIR'
 }

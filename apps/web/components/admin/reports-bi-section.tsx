@@ -22,7 +22,7 @@ import { getMovimentosDeEstoque, MOVIMENTOS_POR_PAGINA, type MovimentosDoRelator
 import { getEntradasDeEstoque } from '@/lib/metrics/contadora'
 import { getQuemAtende } from '@/lib/metrics/relatorio'
 import {
-  resolvePeriod, getRetention, getNewClientsSeries,
+  resolvePeriod, rotuloDoAnterior, getRetention, getNewClientsSeries,
   getSeries, getTicketMedio, getResultadoDoEstoque, getSeriesDoResultado, getTaxasDoPeriodo,
 } from '@/lib/metrics'
 import { painelComercial } from '@/lib/metrics/painel-comercial'
@@ -397,6 +397,7 @@ export async function ReportsBiSection({
         abasPermitidas={abasPermitidas}
         period={period}
         periodLabel={periodLabel}
+        comparadoCom={rotuloDoAnterior(periodInfo, fuso, now)}
         customFrom={rawFrom}
         customTo={rawTo}
         granularity={granularity}

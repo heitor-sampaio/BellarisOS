@@ -44,7 +44,7 @@ import {
 import { documentosDoMomento, abertosNaTela } from '@/lib/documentos/momento'
 import { notifyClient } from '@/lib/notifications/notify'
 import { documentoParaExibir, resumirDocumentos, type ResumoDeDocumento } from '@/lib/documentos/leitura'
-import { vezesNoCartao, maquininhaDoPagamento } from '@/lib/checkout/pagamento'
+import { vezesNoCartao, maquininhaDoPagamento, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { recusaDasVezesDaRede } from '@/lib/financeiro/vezes-da-rede'
 import { ROTULO_DO_CANAL } from '@/lib/documentos/situacao'
 import { rotuloDoEventoDaTrilha } from '@/lib/documentos/evento-da-trilha'
@@ -248,7 +248,7 @@ export async function prepararDocumentosDoCheckout(
      */
     vendedorId?: string | null
   },
-): Promise<{ itens?: ResumoDeDocumento[]; error?: string; substituiContrato?: { titulo: string; pagamento: string } }> {
+): Promise<{ itens?: ResumoDeDocumento[]; error?: string; substituiContrato?: { titulo: string; pagamento: string; combinado?: { pagamento: PagamentoDoPlano | null; desconto: number } } }> {
   try {
     const ctx = await getTenantContext()
     if (!can(ctx, 'medical_records', 'MANAGE') && !podeReceber(ctx)) throw semAcesso()

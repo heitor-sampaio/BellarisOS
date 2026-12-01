@@ -16,11 +16,11 @@ import { SegSelect } from '@/components/shared/seg-select'
 import { BotaoAplicadoEm, LotesEsgotados } from '@/components/admin/aplicacoes-do-lote'
 import { CorrigirCustoDoLote } from '@/components/admin/corrigir-custo-do-lote'
 import { useFuso } from '@/components/shared/fuso'
-import { linhasNaUnidade } from '@/lib/estoque/linhas-na-unidade'
+import { linhasNaUnidade, linhasDaLista, situacoesDaLista } from '@/lib/estoque/linhas-na-unidade'
 import { Dica } from '@/components/shared/dica'
 import {
   situacaoDoEstoque, saldoParaMostrar, minimoParaMostrar, emEmbalagens, estoqueBaixo, minimoEhDoCadastro, rotuloDoMinimo,
-  formatarQuantidadeComUnidade, ROTULO_DA_SITUACAO,
+  formatarQuantidadeComUnidade, ROTULO_DA_SITUACAO, consumoDoLote,
   type MedidasDoProduto, type SituacaoDoEstoque,
 } from '@/lib/estoque/situacao'
 
@@ -325,15 +325,13 @@ export function AdminStockView({ products, branches, productCategories = [], mar
         if (fornecedor && !(p.fornecedorIds ?? []).includes(fornecedor)) return false
 
         // filtro por unidade (só relevante na view por-unidade, mas aplica em ambas)
-        const naUnidade = unidadeDoFiltro ? linhasNaUnidade(p, unidadeDoFiltro) : null
-        if (naUnidade && naUnidade.length === 0) return false
+        if (unidadeDoFiltro && linhasNaUnidade(p, unidadeDoFiltro).length === 0) return false
 
         // filtro por status (baseado em qualquer unidade)
         if (status !== 'all') {
-          const stocksToCheck = naUnidade ?? p.branches
-
           // Sem linha de saldo em unidade nenhuma é "Sem estoque", como o cartão conta (D10 da 6ª).
-          const situacoes: SituacaoDoEstoque[] = stocksToCheck.length ? stocksToCheck.map(b => situacaoDe(p, b)) : ['SEM_ESTOQUE']
+          // A1 da 54ª: as mesmas linhas do selo da linha (linhasDaLista).
+          const situacoes: SituacaoDoEstoque[] = situacoesDaLista(linhasDaLista(p, unidadeDoFiltro), b => situacaoDe(p, b))
           if (status === 'zero'  && !situacoes.includes('SEM_ESTOQUE')) return false
           if (status === 'baixo' && !situacoes.some(estoqueBaixo))       return false
           if (status === 'ok'    && !situacoes.includes('OK'))          return false
@@ -522,7 +520,13 @@ export function AdminStockView({ products, branches, productCategories = [], mar
               <tbody>
                 {filtered.map((p, i) => {
                   const isExpanded = expanded.has(p.id)
-                  const situacoes   = p.branches.map(b => situacaoDe(p, b))
+                  // A1 da 54ª (ES-20): o selo conta as linhas que o filtro conta — recortada numa
+                  // unidade, as dela, com a do produto que nunca entrou ali.
+                  const situacoes   = situacoesDaLista(linhasDaLista(p, unidadeDoFiltro), b => situacaoDe(p, b))
+                  // O detalhe: as mesmas linhas; na tela de uma unidade só, a dela (também a que ainda não existe).
+                  const linhasDoDetalhe = linhasDaLista(p, unidadeDoFiltro ?? (variasUnidades ? null : branches[0] ?? null))
+                  // Uma unidade na conta (o recorte, ou o produto sem linha): o selo não leva número.
+                  const umaNaConta  = !variasUnidades || !!unidadeDoFiltro || p.branches.length === 0
                   const totalAbaixo = situacoes.filter(s => s === 'ABAIXO').length
                   const totalNoMin  = situacoes.filter(s => s === 'NO_MINIMO').length
                   const totalZero   = situacoes.filter(s => s === 'SEM_ESTOQUE').length
@@ -537,9 +541,9 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                         style={{
                           borderBottom: isExpanded ? 'none' : (i < filtered.length - 1 ? '1px solid var(--hairline)' : 'none'),
                           background: i % 2 === 0 ? 'var(--surface)' : 'transparent',
-                          cursor: p.branches.length > 0 ? 'pointer' : 'default',
+                          cursor: linhasDoDetalhe.length > 0 ? 'pointer' : 'default',
                         }}
-                        onClick={() => p.branches.length > 0 && toggleExpand(p.id)}
+                        onClick={() => linhasDoDetalhe.length > 0 && toggleExpand(p.id)}
                       >
                         <td data-label="" style={{ padding: '13px 16px' }}>
                           <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>
@@ -563,7 +567,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                                 fontSize: 'var(--text-overline)', fontWeight: 700, padding: '1px 6px', borderRadius: 99,
                                 background: 'var(--danger-soft)', color: 'var(--danger)',
                               }}>
-                                {variasUnidades ? `${totalZero} sem estoque` : 'Sem estoque'}
+                                {umaNaConta ? 'Sem estoque' : `${totalZero} sem estoque`}
                               </span>
                             )}
                             {totalZero === 0 && totalAbaixo > 0 && (
@@ -571,7 +575,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                                 fontSize: 'var(--text-overline)', fontWeight: 700, padding: '1px 6px', borderRadius: 99,
                                 background: 'var(--warning-soft)', color: 'var(--warning)',
                               }}>
-                                {variasUnidades ? `${totalAbaixo} abaixo do mín.` : 'Abaixo do mín.'}
+                                {umaNaConta ? 'Abaixo do mín.' : `${totalAbaixo} abaixo do mín.`}
                               </span>
                             )}
                             {totalZero === 0 && totalAbaixo === 0 && totalNoMin > 0 && (
@@ -579,7 +583,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                                 fontSize: 'var(--text-overline)', fontWeight: 700, padding: '1px 6px', borderRadius: 99,
                                 background: 'var(--warning-soft)', color: 'var(--warning)',
                               }}>
-                                {variasUnidades ? `${totalNoMin} no mínimo` : 'No mínimo'}
+                                {umaNaConta ? 'No mínimo' : `${totalNoMin} no mínimo`}
                               </span>
                             )}
                           </div>
@@ -612,7 +616,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                           </td>
                         )}
                         <td data-label="" style={{ padding: '13px 16px', textAlign: 'center' }}>
-                          {p.branches.length > 0 && (
+                          {linhasDoDetalhe.length > 0 && (
                             isExpanded
                               ? <ChevronUp   size={14} style={{ color: 'var(--text-faint)' }} />
                               : <ChevronDown size={14} style={{ color: 'var(--text-faint)' }} />
@@ -623,7 +627,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                         <tr style={{ borderBottom: i < filtered.length - 1 ? '1px solid var(--hairline)' : 'none' }}>
                           <td data-label="" colSpan={(variasUnidades ? 4 : 3) + 1 + (readOnly ? 0 : 1) + 1} style={{ padding: '0 16px 14px 40px', background: 'var(--bg-app)' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                              {p.branches.map(b => {
+                              {linhasDoDetalhe.map(b => {
                                 const lotes = (p.lotes ?? []).filter(l => l.unidadeId === b.branchId)
                                 return (
                                 <div key={b.branchId} style={{
@@ -657,7 +661,8 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                                             <span style={{ color: vencido ? 'var(--danger)' : undefined }}>
                                               {l.validade ? `${vencido ? 'venceu' : 'vence'} ${validadeNaTela(l.validade)}` : 'sem validade'}
                                             </span>
-                                            <span>{quantidadeComMedida(l.quantidade, p.unit, 2)}</span>
+                                            {/* A2 da 54ª (ES-19): o consumo e a embalagem ("36 UI · 0,36 frasco"). */}
+                                            <span data-saldo-do-lote>{[consumoDoLote(l.quantidade, medidas(p)), quantidadeComMedida(l.quantidade, p.unit, 2)].filter(Boolean).join(' · ')}</span>
                                             {podeVerAplicacoes && <BotaoAplicadoEm loteId={l.id} rotulo={`${p.name} · ${l.numero ? `lote ${l.numero}` : 'lote sem número'}`} />}
                                             <span>{l.custoPorEmbalagem != null ? `custo ${fmtBRLv(l.custoPorEmbalagem)}/${p.unit}${l.origemDoCusto === 'AJUSTE' ? ' (último custo)' : ''}` : 'custo —'}</span>
                                             {!readOnly && l.custoEditavel && (

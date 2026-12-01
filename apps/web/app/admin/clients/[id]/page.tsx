@@ -39,6 +39,7 @@ import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import type { ProfileClient, ProfileStats, ProfileAppointment, ProfilePackage, ClientHistoryEvent } from '@/components/branch/client-profile'
 import type { ClientDocumentItem } from '@/components/branch/client-documents-tab'
 import { buildRecordForms, type RawMreEntry } from '@/lib/record-forms'
+import { lerOsEmAndamento } from '@/lib/prontuario/em-andamento'
 import { lotesDosAtendimentos } from '@/lib/prontuario/lotes-dos-atendimentos'
 import { planejamentosAbriveisDasFichas } from '@/lib/injetaveis/alcance'
 import { alergiasDaAnamnese, paraAnamneseGeral } from '@/lib/anamnese-geral'
@@ -321,8 +322,12 @@ export default async function AdminClientProfilePage({
   // A30 da 15ª (minimização da LGPD, sem mudar quem vê): o prontuário só vai à
   // tela, e só se registra, na aba Prontuário (`?aba=fichas`).
   const noProntuario = canViewRecords && aba === 'fichas'
-  const recordForms = noProntuario ? buildRecordForms(mreEntries, apptNameById, new Map(allAppointments.map(a => [a.id, a.scheduledAt])),
-    new Set(allAppointments.filter(a => a.status === 'COMPLETED').map(a => a.id))) : []
+  // D5 da 54ª (Decisão B4; AT-03, UM4): o atendimento EM ANDAMENTO, no topo, para escrever o clínico
+  // sem a tela do atendimento (que pede o Atendimento, UM1) — lido agora, fora do cache da ficha.
+  const emAndamento = noProntuario ? await lerOsEmAndamento(admin, ctx, id, apptNameById) : []
+  const idsEmAndamento = new Set(emAndamento.map(r => r.appointmentId))
+  const recordForms = noProntuario ? [...emAndamento, ...buildRecordForms(mreEntries.filter(e => !idsEmAndamento.has(e.appointment_id ?? '')), apptNameById, new Map(allAppointments.map(a => [a.id, a.scheduledAt])),
+    new Set(allAppointments.filter(a => a.status === 'COMPLETED').map(a => a.id)))] : []
   // A33 da 11ª: o lote que cada atendimento usou (a baixa), no prontuário — e o
   // caminho ao "Aplicado em" do lote, a quem abre o Estoque e as Clientes.
   const lotesDosAtendimentosDaFicha = canViewRecords && aba === 'fichas' ? await lotesDosAtendimentos(admin, ctx.tenantId!, recordForms.map(r => r.appointmentId)) : {}

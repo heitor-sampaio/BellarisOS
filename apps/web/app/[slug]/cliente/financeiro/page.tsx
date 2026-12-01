@@ -1,4 +1,5 @@
 import { situacaoDoVencimento, textoDoVencimento, emAbertoSemVencimento, SEM_VENCIMENTO } from '@/lib/financeiro/vencimentos'
+import { lancamentoAPagarNaUnidade, semADividaRepetida } from '@/lib/financeiro/a-pagar-na-unidade'
 import { getTenantContext, assertClient } from '@/lib/auth'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -56,6 +57,12 @@ type TxRow = {
   plano:          string | null
   /** D7 da 39ª (AG-56): o desconto do que ela pagou, com o motivo — "Desconto R$ 18,00 · aniversário" (o do recibo). */
   desconto:       string | null
+  /** D7 da 54ª (AC-01): a comanda do atendimento fechada em "A receber", sem data — "A pagar na unidade". */
+  aPagarNaUnidade: boolean
+  /** O atendimento do lançamento (a dívida que já está no "a receber" aparece uma vez só). */
+  atendimentoId:  string | null
+  /** O dia do atendimento dela (o que a linha mostra no "A pagar na unidade", como o atendimento sem lançamento). */
+  diaDoAtendimento: string | null
 }
 
 /** Lançamento como o select pede, com o procedimento do agendamento (se houver). */
@@ -71,7 +78,8 @@ type LancamentoLido = {
   type: string; category: string | null; client_packages: { cancelado_em: string | null } | null
   treatment_plans: { cancelado_em: string | null; name: string | null; desconto: number | string | null } | null
   valor_antes_do_estorno: number | string | null
-  appointments: { procedures: { name: string } | null } | null
+  appointment_id: string | null
+  appointments: { scheduled_at: string | null; completed_at: string | null; procedures: { name: string } | null } | null
 }
 
 export default async function ClientFinancialPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -92,7 +100,7 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
       sale_discount, desconto_motivo, client_package_id, procedure_sale_id,
       due_date, data_de_referencia, valor_antes_do_estorno,
       type, category, client_packages(cancelado_em), treatment_plans(cancelado_em, name, desconto),
-      appointments(procedures(name))
+      appointment_id, appointments(scheduled_at, completed_at, procedures(name))
     `)
     // Pela ficha, não pelo agendamento: o pagamento de um plano não tem
     // agendamento, e ficava fora da lista do próprio cliente.
@@ -113,7 +121,7 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
     ? await creditoDasDevolucoesDosLancamentos(fichaDaRede.tenant_id as string, (data ?? []) as { product_sale_id?: string | null }[])
     : {}
   // D8 da 36ª (CR-07): a parcela paga em várias formas é UMA linha, como na equipe.
-  const rows: TxRow[] = juntarAsFormasDaParcela((data ?? []) as unknown as LancamentoLido[]).map(r => ({
+  const lidas: TxRow[] = juntarAsFormasDaParcela((data ?? []) as unknown as LancamentoLido[]).map(r => ({
     id:             r.id,
     description:    r.description,
     amount:         Number(r.amount),
@@ -124,6 +132,10 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
     created_at:     r.created_at,
     vencimento:     r.is_paid || r.notes === 'Estornada' ? null : (r.due_date ?? r.data_de_referencia ?? null),
     semVencimento:  emAbertoSemVencimento({ pago: Boolean(r.is_paid), vencimento: r.due_date, estornado: r.notes === 'Estornada' }),
+    aPagarNaUnidade: lancamentoAPagarNaUnidade({ pago: Boolean(r.is_paid), vencimento: r.due_date, estornado: r.notes === 'Estornada',
+      atendimentoId: r.appointment_id, tipo: r.type, categoria: r.category }),
+    atendimentoId:  r.appointment_id,
+    diaDoAtendimento: r.appointments ? r.appointments.completed_at ?? r.appointments.scheduled_at : null,
     referencia:     r.data_de_referencia ?? r.paid_at ?? r.created_at,
     // A16 da 30ª (CR-05, AC-01): a parcela do crediário diz qual é ("Microagulhamento — parcela 2/3").
     procedure_name: nomeDaLinhaDoLancamento(r.appointments?.procedures?.name, { numero: r.parcela_numero, total: r.parcela_total, descricao: r.description })
@@ -165,6 +177,8 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
     // Financeiro dizia "Nenhuma transação". A mesma conta (`atendimentos_a_receber`).
     getAtendimentosAReceber({ tenantId: ficha.tenant_id as string, clienteId: ctx.clientId! }),
   ])
+  // A mesma dívida uma vez só: o "A pagar na unidade" do atendimento que já está no a receber sai (54ª).
+  const rows = semADividaRepetida(lidas, aReceber.itens.map(a => a.appointmentId))
 
   return (
     <div>
@@ -242,8 +256,11 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
                 {r.procedure_name ?? r.description}
               </p>
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-                {/* D13 da 9ª: a vencida diz que venceu (era só "Pendente"). A4 da 36ª: o sem data diz que não tem. */}
-                {r.semVencimento
+                {/* D13 da 9ª: a vencida diz que venceu (era só "Pendente"). A4 da 36ª: o sem data diz que não tem.
+                    D7 da 54ª: a comanda do atendimento sem data mostra o dia do atendimento, como o "A pagar na unidade" de cima. */}
+                {r.aPagarNaUnidade
+                  ? new Date(r.diaDoAtendimento ?? r.created_at).toLocaleDateString('pt-BR', { timeZone: fuso })
+                  : r.semVencimento
                   ? SEM_VENCIMENTO
                   : r.vencimento && !r.is_paid && !r.estornado && situacaoDoVencimento(r.vencimento, new Date(), fuso) === 'VENCIDA'
                   ? textoDoVencimento(r.vencimento, new Date(), fuso)
@@ -288,10 +305,11 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
               <span style={{
                 fontSize: 'var(--text-overline)',
                 fontWeight: 700,
-                color:      r.estornado || r.estorno ? 'var(--text-muted)' : r.is_paid ? 'var(--success)'
+                color:      r.estornado || r.estorno ? 'var(--text-muted)' : r.is_paid ? 'var(--success)' : r.aPagarNaUnidade ? 'var(--warning)'
                   : !r.semVencimento && r.vencimento && situacaoDoVencimento(r.vencimento, new Date(), fuso) === 'VENCIDA' ? 'var(--danger)' : 'var(--warning)',
               }}>
                 {r.estorno ? 'Estorno' : r.estornado ? (r.is_paid ? 'Estornado' : 'Cancelada') : r.is_paid ? 'Pago'
+                  : r.aPagarNaUnidade ? 'A pagar na unidade'
                   : !r.semVencimento && r.vencimento && situacaoDoVencimento(r.vencimento, new Date(), fuso) === 'VENCIDA' ? 'Vencida' : 'Pendente'}
               </span>
               {/* ven-06: o recibo do que ela pagou (PDF) — um por forma (D8 da 36ª, CR-07). */}

@@ -978,6 +978,10 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   coluna: as listas são montadas campo a campo e `paraOTitular`
   (`lib/lgpd/export.ts`) é a rede de segurança (tira `id`/`…_id`/`…Id`,
   `snake_case` → camelCase, em qualquer nível). O id do pedido saiu.
+  O "gerado em" do PDF diz o relógio fora do de Brasília ("gerado em
+  01/12/2026 10:05 (horário de Porto Velho)", `geradoEmDoPacote`; Decisão D2
+  da 54ª, decisão do Claude, 01/12, pela FU-04 e pela FU-05). Prova:
+  `tests/lgpd-pacote-diz-o-relogio.test.ts`.
   `contaNoApp.primeiroAcesso` é `clients.app_account_created_at` — a hora da
   primeira entrada, e não a da criação: o PDF diz "primeiro acesso em" (A3 da
   31ª, decisão do Claude, 26/11, pelo princípio 3; era "criada em").

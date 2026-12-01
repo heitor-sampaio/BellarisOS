@@ -1115,3 +1115,33 @@ O que você precisa saber:
   - R69: um de texto e o E2E das Movimentações (procura a linha pelo valor de antes);
   - R70: dois testes da frase. Num deles, um bloco que confere o plural dos pontos passou a achar a migration pelo
     nome, porque a da R70 ficou sendo a mais nova; o que ele confere não mudou.
+
+## 36. A 54ª simulação (01/12)
+
+Cinco times e seis redes novas, sem a conta da plataforma. Os temas foram:
+- o estoque de ponta a ponta em duas unidades de Roraima;
+- o prontuário, a ficha de saúde e os injetáveis;
+- o app da cliente, com a mesma pessoa em duas redes;
+- os documentos e a LGPD;
+- os relatórios conferidos contra o Financeiro, em unidades de fusos diferentes.
+
+O dinheiro, as vendas e as comissões fecharam nas seis redes. Foram 8 defeitos, nenhum grave, e 11 atritos. Nenhuma
+correção da 53ª voltou. O resumo está no DEVLOG (01/12).
+
+O que você precisa saber:
+- **Uma pergunta nova, a R71**, na página das perguntas: o período personalizado que inclui hoje conta até agora,
+  como o "Hoje", ou até o fim do dia? Um teste antigo fixa o fim do dia.
+- **Os gráficos com unidades em fusos diferentes** põem cada venda no mês certo, e a variação diz com o que compara
+  ("vs ontem até 02:30").
+- **O estoque:** o "Sem estoque" e o "Estoque crítico" contam o produto que nunca entrou na unidade, e o cartão de
+  insumos do atendimento diz o lote vencido e a falta.
+- **Quem tem só o Prontuário em Gerenciar** escreve a evolução e põe as fotos do atendimento em andamento pela aba
+  Prontuário da ficha. A tela do atendimento continua pedindo o Atendimento, como você decidiu em 23/11.
+- **A ficha de saúde pendente** traz a pergunta que a rede acrescentou depois.
+- **O app:** a comanda em "A receber" diz "A pagar na unidade", e Documentos ganhou entrada no Perfil.
+- **"Manter o pagamento combinado"** volta mesmo ao combinado, no plano e no pacote.
+- **A Auditoria** mostra o documento gerado no agendamento e diz "Registrou a assinatura no papel".
+- **Nenhum teste alterado.**
+- **Uma falha de relógio na completa:** dois casos do "A receber" do Financeiro falham só no dia 1º do mês, porque o
+  teste grava o vencimento "hoje" como 21h da véspera em Brasília. Não é defeito do sistema e o teste não mudou; rodo
+  de novo a partir de 02/12.

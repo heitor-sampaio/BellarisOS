@@ -244,8 +244,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:31`
 - Antes: KA-05
 
-**PO-05.** A mesma pessoa, cliente de várias redes, tem um login só, com uma ficha em cada rede, e escolhe a rede num seletor na entrada. Cada ficha é da sua rede, e a LGPD (pedido, exportação) é por ficha — cada rede responde pelos dados dela.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Concordo"
+**PO-05.** A mesma pessoa, cliente de várias redes, tem um login só, com uma ficha em cada rede, e escolhe a rede num seletor na entrada. Cada ficha é da sua rede, e a LGPD (pedido, exportação) é por ficha — cada rede responde pelos dados dela. Quando uma rede nova chega com a sessão aberta, a sessão continua na rede em que está, e o seletor aparece uma vez no próximo login (CLAUDE.md §5: "uma vez de novo quando entra uma rede nova"). Trocar de rede sem sair é a sugestão nº 277.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Concordo"; a rede nova no meio do dia: decisão do Claude, 01/12 (54ª simulação, Time C, Decisão C2), pelo CLAUDE.md §5
 - Onde: `docs/regras/crm-inbox.md:58`, `docs/revisao.md:1484`, `:1503`
 - Antes: KA-06, KF-32
 
@@ -366,8 +366,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: a regra entra em `docs/regras/crm-inbox.md` com a correção da A23 (25/11); o "Meus dados" do app (`apps/web/components/client-portal/data-request-card.tsx`)
 - Antes: (sem número: A23 da 29ª simulação)
 
-**LG-15.** O pedido de eliminação que chega pelo contato da rede (LG-01) se responde à mão, e arquivar a ficha (CL-26) é o que a tela oferece para isso: arquivar não é eliminar. A ficha sai das listas e segue achável pela busca da topbar, com "Arquivada"; as guardas legais ficam (o prontuário por 20 anos, o fiscal por 5: LG-03); e os documentos assinados seguem válidos no /verificar. O arquivar não pede motivo, então nada registra que ele foi a resposta a um pedido de eliminação (a sugestão nº 106). Arquivar não cancela pedido da titular: o pedido de exportação aberto segue até a resposta, e a cliente arquivada baixa o pacote pelo app.
-- Fonte: decisão do Claude, 26/11 (33ª simulação, Decisão B) — pela LG-01 e pela LG-14 (a eliminação é sob pedido, sem botão) e pela CL-26 (B11 da 33ª: a cliente "ligou e pediu" para apagar, e quem tem Clientes em Gerenciar arquivou a ficha; está certo, e não é defeito); o pedido da arquivada: decisão do Claude, 29/11 (48ª simulação, C09: pedido às 08:13, arquivada às 08:34, liberado às 08:35 e baixado pelo app)
+**LG-15.** O pedido de eliminação que chega pelo contato da rede (LG-01) se responde à mão, e arquivar a ficha (CL-26) é o que a tela oferece para isso: arquivar não é eliminar. A ficha sai das listas e segue achável pela busca da topbar, com "Arquivada"; as guardas legais ficam (o prontuário por 20 anos, o fiscal por 5: LG-03); e os documentos assinados seguem válidos no /verificar. O arquivar não pede motivo, então nada registra que ele foi a resposta a um pedido de eliminação (a sugestão nº 106). Arquivar não cancela pedido da titular: o pedido de exportação aberto segue até a resposta, e a cliente arquivada baixa o pacote pelo app. Da ficha arquivada: ela sai das listas e do agendar (o da equipe e o do app, AG-48 de Atendimento; os agendamentos já marcados ficam na agenda, CL-26); segue achável pela busca da topbar, com "Arquivada"; e abre só para leitura: o histórico, o financeiro, os documentos e o prontuário, pelas guardas da LG-03.
+- Fonte: decisão do Claude, 26/11 (33ª simulação, Decisão B) — pela LG-01 e pela LG-14 (a eliminação é sob pedido, sem botão) e pela CL-26 (B11 da 33ª: a cliente "ligou e pediu" para apagar, e quem tem Clientes em Gerenciar arquivou a ficha; está certo, e não é defeito); o pedido da arquivada: decisão do Claude, 29/11 (48ª simulação, C09: pedido às 08:13, arquivada às 08:34, liberado às 08:35 e baixado pelo app); o que fica visível da ficha arquivada: decisão do Claude, 01/12 (54ª simulação, Time D, Decisão D3), pela própria LG-15, pela LG-03 e pela CL-26
 - Onde: (ainda não está em `docs/regras/crm-inbox.md`; o sistema já faz isso, visto na 33ª simulação); LG-01, LG-03, LG-14, CL-26
 - Antes: (nova, 26/11)
 

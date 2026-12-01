@@ -11,6 +11,9 @@ import { quantidadeComMedida } from '@/lib/estoque/medidas'
  * - A devolução de parte (`produto_devolver_itens`): as unidades da linha da
  *   venda, no dia do movimento da devolução. O lote de onde elas saíram não se
  *   chuta (princípio 4): diz-se a devolução da linha.
+ * - Decisão A1 da 54ª (decisão do Claude, 01/12): quando a devolução está
+ *   ligada aos lotes (`stock_movement_batches`), o lote diz só o que voltou a
+ *   ELE (`devolvidasNoLote`).
  */
 export interface DevolucaoDaVenda { toda: boolean; unidades: number | null; quando: string | null }
 
@@ -26,4 +29,24 @@ export function devolucaoDaVenda(v: {
 export function rotuloDaDevolucao(d: DevolucaoDaVenda, embalagem: string, dia: (iso: string) => string): string {
   const quando = d.quando ? ` em ${dia(d.quando)}` : ''
   return d.toda ? `Voltou ao estoque${quando}` : `Devolução de ${quantidadeComMedida(d.unidades ?? 0, embalagem, 2)}${quando}`
+}
+
+/** Uma devolução de parte da linha, vista de um lote: o que voltou a ele (consumo) e se ela tem ligação de lote. */
+export interface VoltaAoLote { quando: string; noLote: number; ligada: boolean }
+
+/**
+ * Quanto da devolução de parte voltou a ESTE lote (Decisão A1 da 54ª). A
+ * devolução volta a cada lote o que saiu dele, na ordem inversa do FEFO
+ * (`private.devolver_aos_lotes`); a ligação dela diz em qual. Sem ligação
+ * nenhuma (a venda sem lote, ou a de antes), fica a devolução da linha.
+ */
+export function devolvidasNoLote(
+  linha: { devolvidas: number | null; devolvidaEm: string | null }, voltas: VoltaAoLote[],
+): { devolvidas: number | null; devolvidaEm: string | null } {
+  const ligadas = voltas.filter(v => v.ligada)
+  if (!ligadas.length) return linha
+  const aqui = ligadas.filter(v => v.noLote > 0)
+  const devolvidas = Math.round(aqui.reduce((s, v) => s + v.noLote, 0) * 1000) / 1000
+  const devolvidaEm = aqui.length ? aqui.map(v => v.quando).sort().at(-1)! : null
+  return { devolvidas, devolvidaEm }
 }

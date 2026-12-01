@@ -26,16 +26,16 @@ import { diasDesdeAUltimaVisita } from '@/lib/clientes/ultima-visita'
 import { ptBR } from 'date-fns/locale'
 import { getClientesParaReativarDoRecorte } from '@/lib/metrics/unidade'
 import { maisClientesParaReativar } from '@/actions/reativar-clientes'
-import { startOfDayTZ, endOfDayTZ, startOfMonthTZ, addMonthsTZ, addDaysTZ, monthKeyTZ, naParede } from '@/lib/datetime'
+import { startOfDayTZ, endOfDayTZ, addDaysTZ, naParede } from '@/lib/datetime'
 import { fusoDaUnidade, fusoDaRede, fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
 import { horaNaUnidadeDele } from '@/lib/unidades/hora-da-unidade'
 import {
-  resolvePeriod, delta, occupancyPct,
+  resolvePeriod, rotuloDoAnterior, delta, occupancyPct,
   getCore, getSeries, getTopProcedures, getTicketMedio, EMPTY_CORE,
 } from '@/lib/metrics'
 import { recortePessoal, unidadesDoQueEDela, nomesDasUnidades } from '@/lib/metrics/escopo'
 import { totaisDoResumoDasComissoes } from '@/lib/metrics/comissoes'
-import { variacaoDoSemestre } from '@/lib/metrics/evolucao'
+import { inicioDosMeses, mesesDoFaturamento, variacaoDoSemestre } from '@/lib/metrics/evolucao'
 import { configDeComissaoDaRede, resumoDasComissoes } from '@/lib/comissoes/leitura'
 import { unidadesDasMinhasComissoes } from '@/lib/comissoes/unidades-das-minhas'
 import { periodosRecentes } from '@/lib/comissoes/periodo'
@@ -149,7 +149,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
   const period     = resolvePeriod('month', undefined, undefined, now, fuso)
   const todayStart = startOfDayTZ(now, fuso)
   const todayEnd   = endOfDayTZ(now, fuso)
-  const sixMonthsAgo = startOfMonthTZ(addMonthsTZ(now, -5, fuso), fuso)
+  const sixMonthsAgo = inicioDosMeses(now, fuso, unidadesDoDinheiro.map(id => fusos[id] ?? fuso))
   const thirtyDaysAgo = addDaysTZ(now, -30, fuso)
   const ninetyDaysAgo = addDaysTZ(now, -90, fuso)
 
@@ -357,14 +357,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
   const occupancy   = occupancyPct(scheduledMin, horarios, todayStart, todayEnd, fuso)
 
   // -- Gráfico dos últimos 6 meses -------------------------------
-  const seriesByMonth = new Map(monthSeries.map(p => [monthKeyTZ(p.bucket, fuso), p.revenue]))
-  const chartData = Array.from({ length: 6 }, (_, i) => {
-    const month = addMonthsTZ(now, -(5 - i), fuso)
-    return {
-      label: format(naParede(month, fuso), 'MMM', { locale: ptBR }),
-      value: seriesByMonth.get(monthKeyTZ(month, fuso)) ?? 0,
-    }
-  })
+  const chartData = mesesDoFaturamento(monthSeries, now, fuso)
   // A variação do semestre: o último mês FECHADO contra o primeiro, com os
   // meses no selo (C46 da F68; a conta é de lib/metrics).
   const semestre = variacaoDoSemestre(chartData)
@@ -548,7 +541,8 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
           {revDelta && (
             <p style={{ fontSize: 'var(--text-xs-sz)', marginTop: 10, opacity: 0.85, display: 'flex', alignItems: 'center', gap: 4 }}>
               <span style={{ fontWeight: 700 }}>{revDelta.up ? '▲' : '▼'} {revDelta.value}%</span>
-              <span style={{ opacity: 0.75 }}>vs. mês anterior</span>
+              {/* A7 da 54ª: com o que compara, curto ("01/11 até 02:30"). */}
+              <span style={{ opacity: 0.75 }}>vs. {rotuloDoAnterior(period, fuso, now) ?? 'mês anterior'}</span>
             </p>
           )}
         </div>

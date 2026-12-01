@@ -558,8 +558,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:1272-1279`, `:1289-1292`, `:1301-1305`, `:1311-1312`, `:2036`, `:2981`
 - Antes: KC-24, KF-45, KE-11, KC-25
 
-**CI-04.** Pagar com crédito interno desconta do saldo da cliente e é recusado sem saldo; estornar esse pagamento devolve o crédito. Escolhido o crédito interno, a tela de cobrança diz o saldo e quanto sobra depois; se não cobre, o botão de receber fica desligado e a tela diz "Crédito insuficiente". A ficha diz quanto a cliente pagou com crédito interno (que não conta no investido) e de onde veio o crédito: concedido sem dinheiro (não é receita), comprado, ou que ficou de um cancelamento.
-- Fonte: princípio 3; o que não cobre: o Heitor, 30/11 (R68): "Botão desligado, frase 'Crédito insuficiente'"
+**CI-04.** Pagar com crédito interno desconta do saldo da cliente e é recusado sem saldo; estornar esse pagamento devolve o crédito. Escolhido o crédito interno, a tela de cobrança diz o saldo e quanto sobra depois; se não cobre, o botão de receber fica desligado e a tela diz "Crédito insuficiente". Enquanto o saldo carrega, o botão já nasce desligado, sem frase: ele nunca fica ligado antes de o saldo chegar. A ficha diz quanto a cliente pagou com crédito interno (que não conta no investido) e de onde veio o crédito: concedido sem dinheiro (não é receita), comprado, ou que ficou de um cancelamento.
+- Fonte: princípio 3; o que não cobre: o Heitor, 30/11 (R68): "Botão desligado, frase 'Crédito insuficiente'"; o botão desligado enquanto o saldo carrega: decisão do Claude, 01/12 (54ª simulação, Time C, A6), pela R68 (o botão ficava ligado de 1 a 3 segundos)
 - Onde: `docs/regras/vendas-financeiro.md:2968`, `:2987`
 - Antes: KF-44, KF-46
 
@@ -916,8 +916,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 
 ### O lançamento manual e a despesa
 
-**FN-15.** O lançamento manual pago tem "Data do pagamento": hoje por padrão, nunca no futuro; o pagamento de um dia anterior conta no caixa daquele dia.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
+**FN-15.** O lançamento manual pago tem "Data do pagamento": hoje por padrão, nunca no futuro; o pagamento de um dia anterior conta no caixa daquele dia e fica gravado ao meio-dia dele (o de Brasília, que é o mesmo dia em todo fuso do Brasil). Por isso, na comparação do mesmo pedaço (PI-01 dos Indicadores), ele só entra quando o dia de hoje passa do meio-dia, e o rótulo do comparativo diz com que pedaço se compara.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); o meio-dia e a comparação: decisão do Claude, 01/12 (54ª simulação, Decisão G1), pelo código (`apps/web/lib/financeiro/lancamento.ts`, `pagoNoDia`) e pela PI-01
 - Onde: `docs/regras/vendas-financeiro.md:2075`
 - Antes: KE-14
 
@@ -926,8 +926,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:2081`, `:2085`
 - Antes: KE-15, KE-16
 
-**FN-17.** O "Novo lançamento" pede o Fornecedor (na despesa) e a Nota fiscal; no portal da rede, pede também a unidade: a despesa da rede pesa na unidade escolhida, e o Financeiro da rede soma as unidades. A despesa não segue o limite do crediário: parcelada e recorrente vão de 2 vezes para cima; acima de 48 parcelas ou de 60 repetições a tela avisa ("Acima do comum (…). Confira: o valor vale como está.") e o valor vale (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."). Só o impossível é recusado: menos de 2, fração e a última data a mais de 100 anos (cada vez é um lançamento com a sua data: 1.200 parcelas mensais; as repetições pela frequência, 5.214 semanais a 100 anuais — decisão do Claude, 25/11). As duas pedem um vencimento só (o da 1ª parcela, ou o do primeiro lançamento). O "Pagar despesa" sempre abre a janela: na despesa sem forma, o campo começa vazio, é obrigatório e oferece o Boleto; na que já tem forma, a forma lançada vem escolhida, e quem paga confirma ou troca, como na baixa da receita. A janela diz quanto e, quando a despesa diz, a quem. Ela pede só a forma, não a data: a baixa vale com a data de hoje (também a da despesa recorrente), e a despesa paga em dinheiro sai do Dinheiro no Fechamento desse dia.
-- Fonte: decisão do Claude (a despesa com forma também abre a janela: A13 da 26ª, princípio 3 — revê a da 9ª, que pagava direto); a unidade da despesa lançada pela rede: decisão do Claude, 27/11 (39ª simulação, Decisão D) — a rede de uma unidade é o caso comum, e a soma da rede fica certa; a baixa com a data de hoje e o dinheiro no Fechamento do dia do pagamento: decisão do Claude, 29/11 (48ª simulação, Time B), pelo princípio 5 (pagar com outra data é a sugestão nº 234)
+**FN-17.** O "Novo lançamento" pede o Fornecedor (na despesa) e a Nota fiscal; no portal da rede, pede também a unidade: a despesa da rede pesa na unidade escolhida, e o Financeiro da rede soma as unidades. Não existe lançamento sem unidade: o dia é o da unidade escolhida (FU-02 dos Indicadores), e a data passada fica ao meio-dia desse dia (FN-15). A despesa não segue o limite do crediário: parcelada e recorrente vão de 2 vezes para cima; acima de 48 parcelas ou de 60 repetições a tela avisa ("Acima do comum (…). Confira: o valor vale como está.") e o valor vale (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."). Só o impossível é recusado: menos de 2, fração e a última data a mais de 100 anos (cada vez é um lançamento com a sua data: 1.200 parcelas mensais; as repetições pela frequência, 5.214 semanais a 100 anuais — decisão do Claude, 25/11). As duas pedem um vencimento só (o da 1ª parcela, ou o do primeiro lançamento). O "Pagar despesa" sempre abre a janela: na despesa sem forma, o campo começa vazio, é obrigatório e oferece o Boleto; na que já tem forma, a forma lançada vem escolhida, e quem paga confirma ou troca, como na baixa da receita. A janela diz quanto e, quando a despesa diz, a quem. Ela pede só a forma, não a data: a baixa vale com a data de hoje (também a da despesa recorrente), e a despesa paga em dinheiro sai do Dinheiro no Fechamento desse dia.
+- Fonte: decisão do Claude (a despesa com forma também abre a janela: A13 da 26ª, princípio 3 — revê a da 9ª, que pagava direto); a unidade da despesa lançada pela rede: decisão do Claude, 27/11 (39ª simulação, Decisão D) — a rede de uma unidade é o caso comum, e a soma da rede fica certa; a baixa com a data de hoje e o dinheiro no Fechamento do dia do pagamento: decisão do Claude, 29/11 (48ª simulação, Time B), pelo princípio 5 (pagar com outra data é a sugestão nº 234); o dia do lançamento da rede: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E1), pela FU-02
 - Onde: `docs/regras/vendas-financeiro.md:1957`, `:2138`, `:2145`, `:2205-2213`, `:2634`
 - Antes: KE-03, KE-18, KF-07, KE-20
 
@@ -980,10 +980,10 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 
 ## Os pagamentos no app da cliente (AC)
 
-**AC-01.** No app, o Financeiro e o Histórico → Pagamentos mostram também o que está "A pagar na unidade" (o atendimento concluído e não pago), e a parcela pendente diz qual é (parcela 2 de 3) e quando vence. A ordem é uma só: o pendente primeiro, pela próxima a vencer; o resto pelo dia do pagamento, do mais recente.
-- Fonte: princípio 3
+**AC-01.** No app, o Financeiro e o Histórico → Pagamentos mostram também o que está "A pagar na unidade" (o atendimento concluído e não pago, também o fechado em "A receber", que vira um lançamento em aberto sem vencimento: nunca "Pendente · Sem vencimento"), e a parcela pendente diz qual é (parcela 2 de 3) e quando vence. A ordem é uma só: o pendente primeiro, pela próxima a vencer; o resto pelo dia do pagamento, do mais recente.
+- Fonte: princípio 3; o fechado em "A receber": decisão do Claude, 01/12 (54ª simulação, Time C, D7), pela própria AC-01
 - Onde: `docs/regras/vendas-financeiro.md:865-868`, `:3079`, `:3085`
-- Antes: KB-44, KF-82, KF-83
+- Antes: KB-44, KF-82, KF-83; antes de 01/12: o atendimento fechado em "A receber" aparecia como "Pendente · Sem vencimento" (C09, D7 da 54ª)
 
 **AC-02.** O app diz o que aconteceu com o dinheiro de um pacote cancelado: em Histórico → Pagamentos e no Financeiro, o pagamento do pacote diz "Pacote cancelado em 04/11/2026", e o estorno devolvido a ela aparece como saída ("− R$ 600,00 · Estorno").
 - Fonte: decisão do Claude

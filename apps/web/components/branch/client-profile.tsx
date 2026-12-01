@@ -18,6 +18,7 @@ import { AttendanceRecordCard } from './attendance-record-card'
 import { AnexosClinicos } from './anexos-clinicos'
 import { AnotacoesDoAtendimento, RegistroEditado } from './anotacoes-do-atendimento'
 import { CorrecaoDoRegistro } from './correcao-do-registro'
+import { RegistroEmAndamento } from './registro-em-andamento'
 import { FotosDoAtendimento, type FotoDoAtendimento } from './fotos-do-atendimento'
 import type { AnotacoesEVersoes } from '@/lib/prontuario/anotacoes-e-versoes'
 import type { AnotacaoDoPlano } from '@/lib/prontuario/anotacoes-dos-planos'
@@ -308,6 +309,15 @@ export interface ProfileRecordEntry {
   queixas?:        string | null
   /** O atendimento foi concluído: só o registro dele se corrige aqui (D4 da 31ª, PT-11). */
   concluido?:      boolean
+  /**
+   * O atendimento está acontecendo (D5 da 54ª, Decisão B4): o clínico dele se
+   * escreve aqui, sem a tela do atendimento (que pede o Atendimento, UM1).
+   */
+  emAndamento?:    boolean
+  /** Escreve o clínico deste atendimento: o Prontuário em Gerenciar com a unidade ao alcance. */
+  escreve?:        boolean
+  /** O em andamento já tem o registro salvo (a evolução ou a ficha): a foto dele mora no cartão (PR1a). */
+  temRegistro?:    boolean
 }
 
 export interface ClientProfileProps {
@@ -1708,7 +1718,9 @@ export function ClientProfile({
 
   // PR1a: a foto de um atendimento do prontuário aparece no registro dele; a
   // que não tem registro aqui (o atendimento ainda aberto) fica nos anexos.
-  const registrosNoProntuario = new Set(recordForms.map(r => r.appointmentId))
+  // O em andamento sem nada salvo ainda é "sem registro" (PR1b): a foto fica
+  // só nos anexos, e o cartão dele só oferece o "Anexar foto" (D5 da 54ª).
+  const registrosNoProntuario = new Set(recordForms.filter(r => !r.emAndamento || r.temRegistro).map(r => r.appointmentId))
   const ehFotoDeRegistro = (d: ClientDocumentItem) => d.category === 'foto_clinica' && !!d.appointmentId && registrosNoProntuario.has(d.appointmentId)
   const fotosDoRegistro = (appointmentId: string): FotoDoAtendimento[] => anexosClinicos
     .filter(d => ehFotoDeRegistro(d) && d.appointmentId === appointmentId)
@@ -2509,7 +2521,7 @@ export function ClientProfile({
                 key={entry.appointmentId}
                 semOCadastro={soProntuario}
                 client={{ name: client.name, document: client.document, birthDate: client.birthDate, phone: client.phone }}
-                subtitle={`${entry.procedureName ?? 'Atendimento'} · ${entry.diaDoAtendimento || formatarNoFuso(entry.createdAt, "dd/MM/yyyy", fuso)}`}
+                subtitle={`${entry.procedureName ?? 'Atendimento'} · ${entry.diaDoAtendimento || formatarNoFuso(entry.createdAt, "dd/MM/yyyy", fuso)}${entry.emAndamento ? ' · em atendimento' : ''}`}
                 generalAnamnesis={
                   // A ficha de saúde é UMA da cliente: responde-se no bloco atual,
                   // acima (A5 da 47ª); no registro, em leitura e sem a pendência.
@@ -2528,14 +2540,21 @@ export function ClientProfile({
                     )}
                   </div>
                 ) : undefined}
-                fotos={fotosDoRegistro(entry.appointmentId).length > 0 ? (
+                // D5 da 54ª (Decisão B4): no em andamento, quem escreve o clínico escreve aqui a evolução,
+                // a ficha de atendimento e anexa as fotos — a tela do atendimento pede o Atendimento (UM1).
+                evolucaoEditavel={entry.emAndamento && entry.escreve ? (
+                  <RegistroEmAndamento appointmentId={entry.appointmentId} evolucao={entry.evolucao} intercorrencias={entry.intercorrencias} />
+                ) : undefined}
+                fotos={fotosDoRegistro(entry.appointmentId).length > 0 || (entry.emAndamento && entry.escreve && podeAnexarClinico) ? (
                   <FotosDoAtendimento embutido
                     fotos={fotosDoRegistro(entry.appointmentId)}
                     clientId={client.id} branchId={branchId} slug={slug} appointmentId={entry.appointmentId}
-                    podeAnexar={false} podeMexer={podeAnexarClinico} portalNoPlano={portalNoPlano}
+                    podeAnexar={!!(entry.emAndamento && entry.escreve && podeAnexarClinico)} podeMexer={podeAnexarClinico} portalNoPlano={portalNoPlano}
+                    semLista={!!(entry.emAndamento && !entry.temRegistro)}
                   />
                 ) : undefined}
-                anotacoes={podeAnotar || (anotacoesEVersoes.anotacoes[entry.appointmentId] ?? []).length > 0 ? (
+                // A anotação é do CONCLUÍDO (PR2a: antes de concluir, escreve-se na evolução).
+                anotacoes={!entry.emAndamento && (podeAnotar || (anotacoesEVersoes.anotacoes[entry.appointmentId] ?? []).length > 0) ? (
                   <AnotacoesDoAtendimento appointmentId={entry.appointmentId}
                     anotacoes={anotacoesEVersoes.anotacoes[entry.appointmentId] ?? []} podeAnotar={podeAnotar} />
                 ) : undefined}
@@ -2545,7 +2564,9 @@ export function ClientProfile({
                     <AnamnesisFormRenderer
                       appointmentId={entry.appointmentId} slug={slug}
                       formName={entry.ficha.name} rows={entry.ficha.rows}
-                      initial={entry.ficha.answers as AnamnesisAnswers} canEdit={false}
+                      initial={entry.ficha.answers as AnamnesisAnswers} canEdit={!!(entry.emAndamento && entry.escreve)}
+                      // Mexer no mapa de injetáveis é de quem realiza o atendimento (o Heitor, 23/11): aqui, só se lê.
+                      semInjetaveis={!!entry.emAndamento}
                       injetaveis={{ linkDoPlanejamento: linkDoPlanejamento }}
                       fotosDoAtendimento={fotosDoRegistro(entry.appointmentId).length}
                     />

@@ -147,9 +147,15 @@ export function formatarQuantidadeComUnidade(q: Quantidade): string {
  */
 export function saldoDoLoteNaTela(embalagens: number, p: MedidasDoProduto): string {
   const emEmbalagem = formatarQuantidadeComUnidade({ quantidade: embalagens, unidade: p.unit })
+  const consumo = consumoDoLote(embalagens, p)
+  return consumo ? `${consumo} · ${emEmbalagem}` : emEmbalagem
+}
+
+/** O saldo do lote na unidade de consumo ("36 UI"); nulo sem unidade de consumo (A2 da 54ª). */
+export function consumoDoLote(embalagens: number, p: MedidasDoProduto): string | null {
   const upp = rendePorEmbalagem(p)
-  if (!upp) return emEmbalagem
-  return `${formatarQuantidadeComUnidade({ quantidade: embalagens * upp, unidade: p.consumption_unit!.trim() })} · ${emEmbalagem}`
+  if (!upp) return null
+  return formatarQuantidadeComUnidade({ quantidade: embalagens * upp, unidade: p.consumption_unit!.trim() })
 }
 
 /**

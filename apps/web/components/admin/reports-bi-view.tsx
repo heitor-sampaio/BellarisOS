@@ -3,7 +3,7 @@
 import { REPORT_TAB_LABELS } from '@/lib/permissions'
 import { Dica } from '@/components/shared/dica'
 import { DEFINICOES, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
-import { type ReactNode, type CSSProperties } from 'react'
+import { type ReactNode, type CSSProperties, createContext, useContext, useTransition } from 'react'
 import { formatPercent } from '@estetica-os/utils'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { mesclarParams } from '@/lib/query-params'
@@ -47,7 +47,7 @@ import {
   resultadoDoPeriodo, variacaoDaMargemPp, variacaoPercentual, mediaPorExecucao, participacaoPct, taxaDeConclusao, taxaDeRetencao, statusDosAgendamentos, maisRealizado, consumoComPerdas,
   type EstoqueNoResultado,
 } from '@/lib/metrics/resultado'
-import { useFuso } from '@/components/shared/fuso'
+import { NotaDoFuso, useFuso } from '@/components/shared/fuso'
 import { diasAteOVencimento } from '@/lib/financeiro/vencimentos'
 import { NotaDosConcluidosSemPagamento } from '@/components/shared/nota-do-vencimento'
 import type { ConcluidosSemPagamento } from '@/lib/pdv/quem-deve'
@@ -96,6 +96,11 @@ export interface ReportsBiProps {
   abasPermitidas: Tab[]
   period: Period
   periodLabel: string
+  /**
+   * A7 da 54ª: com o que a variação compara, curto ("ontem até 02:30"),
+   * de `rotuloDoAnterior` (lib/metrics/period). Nulo: "anterior".
+   */
+  comparadoCom?: string | null
   customFrom?: string
   customTo?: string
   granularity: 'hour' | 'day'
@@ -133,7 +138,8 @@ export interface ReportsBiProps {
   recebeOsConcluidos?: boolean
   productBatches: LinhaLote[]
   retention: { clientsServed: number; returningClients: number; firstTimeClients: number }
-  newClientsSeries: { bucket: string; count: number }[]
+  /** `fuso`: o fuso em que o banco montou a fatia (D1 da 54ª): o dia dela se lê nele. */
+  newClientsSeries: { bucket: string; count: number; fuso?: string }[]
   evolutionData: ChartPoint[]
   /**
    * O dinheiro do período, agregado no Postgres — a mesma conta que alimenta
@@ -188,6 +194,9 @@ function AnimatedNum({ value, format = 'brl' }: {
 }
 
 // -- KPI card ------------------------------------------------------------------
+/** O rótulo do período com que os cards comparam (A7 da 54ª), dado uma vez pela tela. */
+const ComparadoCom = createContext<string | null>(null)
+
 function KpiCard({
   label, value, format = 'brl', delta, accent, showDelta = false, deltaUnit = '%', hero = false, detalhe, dica, sobre, rotuloDoSobre,
 }: {
@@ -224,6 +233,7 @@ function KpiCard({
 }) {
   const hasDelta = delta != null
   const temDica = dica != null || sobre != null
+  const comparadoCom = useContext(ComparadoCom)
   return (
     <div className="card" style={{
       padding: '16px 20px', flex: '1 1 160px',
@@ -263,14 +273,14 @@ function KpiCard({
             : delta! >= 0 ? 'var(--success)' : 'var(--danger)',
           fontWeight: 600,
         }}>
-          {delta! >= 0 ? '▲' : '▼'} {Math.abs(delta!).toFixed(1).replace('.', ',')}{deltaUnit} vs anterior
+          {delta! >= 0 ? '▲' : '▼'} {Math.abs(delta!).toFixed(1).replace('.', ',')}{deltaUnit} vs {comparadoCom ?? 'anterior'}
         </p>
       ) : showDelta ? (
         <p style={{
           fontSize: 'var(--text-2xs)', margin: '4px 0 0', fontWeight: 500,
           color: hero ? 'color-mix(in srgb, var(--on-brand) 65%, transparent)' : 'var(--text-faint)',
         }}>
-          — sem dados anteriores
+          — sem dados anteriores{comparadoCom ? ` (${comparadoCom})` : ''}
         </p>
       ) : detalhe ? (
         <p style={{
@@ -919,10 +929,10 @@ function TabClientes(p: ReportsBiProps) {
   const gastoMedio = p.ticketMedio
 
   // Série de aquisição agregada no banco, dentro da janela e no fuso do
-  // negócio.
+  // negócio. D1 da 54ª: o dia da fatia, no fuso em que o banco a montou.
   const acquisitionData = newClientsSeries.map(pt => ({
     label: new Date(pt.bucket).toLocaleDateString('pt-BR', {
-      day: '2-digit', month: '2-digit', timeZone: fuso,
+      day: '2-digit', month: '2-digit', timeZone: pt.fuso ?? fuso,
     }),
     value: pt.count,
   }))
@@ -1516,6 +1526,9 @@ function MovimentosDoEstoque({ m, comUnidade }: { m: DadosDosMovimentos; comUnid
     borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap',
   })
   const td = (align: 'left' | 'right' = 'left'): CSSProperties => ({ padding: '10px 12px', textAlign: align, color: 'var(--text)' })
+  // A3 da 54ª (FU-04): a coluna diz o relógio; com unidades em relógios
+  // diferentes, cada linha diz o da unidade dela. Em Brasília, nada (NotaDoFuso).
+  const fusoUnico = new Set(m.linhas.map(l => l.fuso)).size === 1 ? m.linhas[0]!.fuso : null
 
   return (
     <div data-movimentos-do-estoque style={{ gridColumn: '1 / -1' }}>
@@ -1535,7 +1548,7 @@ function MovimentosDoEstoque({ m, comUnidade }: { m: DadosDosMovimentos; comUnid
             <table className="cards-mobile" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm-sz)' }}>
               <thead>
                 <tr>
-                  <th style={th()}>Data</th>
+                  <th style={th()}>Data{fusoUnico && <NotaDoFuso fuso={fusoUnico} prefixo=" · " />}</th>
                   <th style={th()}>Produto</th>
                   <th style={th()}>Tipo</th>
                   <th style={th('right')}>Quantidade</th>
@@ -1551,6 +1564,7 @@ function MovimentosDoEstoque({ m, comUnidade }: { m: DadosDosMovimentos; comUnid
                     style={{ borderBottom: i < m.linhas.length - 1 ? '1px solid var(--hairline)' : 'none' }}>
                     <td data-label="Data" data-par style={{ ...td(), whiteSpace: 'nowrap' }}>
                       {new Date(l.data).toLocaleString('pt-BR', { timeZone: l.fuso, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      {!fusoUnico && <NotaDoFuso fuso={l.fuso} prefixo=" · " />}
                     </td>
                     <td data-label="" style={{ ...td(), fontWeight: 600, minWidth: 160 }}>{l.produto}</td>
                     <td data-label="Tipo" style={td()}>
@@ -1728,12 +1742,17 @@ export function ReportsBiView(props: ReportsBiProps) {
   // Mescla em vez de montar do zero: antes, trocar de aba descartava o período
   // personalizado e vice-versa.
   // A página de uma lista (Vendas, as movimentações do Estoque) não passa de uma aba à outra.
-  const switchTab = (t: Tab) => router.push(mesclarParams(searchParams, { tab: t, pagina: null }))
+  // A9 da 54ª: enquanto a troca do recorte (ou da aba) não chega, a URL que os
+  // outros seletores leem ainda é a de antes, e trocar o período ali voltava o
+  // recorte a "Rede inteira". Os seletores esperam a troca terminar.
+  const [mudando, iniciar] = useTransition()
+  const enquantoMuda: CSSProperties | undefined = mudando ? { pointerEvents: 'none', opacity: 0.6 } : undefined
+  const switchTab = (t: Tab) => iniciar(() => router.push(mesclarParams(searchParams, { tab: t, pagina: null })))
   // O recorte vai em `?unidade=<endereço>` (A57), como o resto da rede; o
   // `?branch=` antigo sai da URL.
   const switchBranch = (id: string) => {
     const unidade = (props.allBranches ?? props.branches).find(b => b.id === id)
-    router.push(mesclarParams(searchParams, { unidade: unidade?.slug ?? (id || null), branch: null }))
+    iniciar(() => router.push(mesclarParams(searchParams, { unidade: unidade?.slug ?? (id || null), branch: null })))
   }
 
   // O filtro de Tags (só nas abas de pessoas): a tag escolhida que saiu do
@@ -1780,12 +1799,13 @@ export function ReportsBiView(props: ReportsBiProps) {
         {/* Recorte: a rede inteira ou uma unidade. Fica ao lado do título
             porque muda o significado de todos os números abaixo. */}
         {props.showBranchFilter && (props.allBranches ?? props.branches).length > 1 && (
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, ...enquantoMuda }} aria-busy={mudando || undefined}>
             <span className="overline">Recorte</span>
             <select
               className="filtro-select"
               style={{ minWidth: 160 }}
               value={props.selectedBranchId ?? ''}
+              disabled={mudando}
               onChange={e => switchBranch(e.target.value)}
             >
               {props.allowNetwork !== false && <option value="">Rede inteira</option>}
@@ -1798,7 +1818,7 @@ export function ReportsBiView(props: ReportsBiProps) {
       </div>
 
       {/* Tab nav + seletor de período na mesma linha */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', ...enquantoMuda }} aria-busy={mudando || undefined}>
         <SegSelect
           options={TABS.filter(t => props.abasPermitidas.includes(t.key))}
           value={tab}
@@ -1821,6 +1841,7 @@ export function ReportsBiView(props: ReportsBiProps) {
             />
           )}
           <PeriodSelector
+            navegar={url => iniciar(() => router.push(url))}
             current={props.period}
             fromDate={props.customFrom}
             toDate={props.customTo}
@@ -1829,7 +1850,7 @@ export function ReportsBiView(props: ReportsBiProps) {
       </div>
 
       {/* Active section */}
-      {activeSection}
+      <ComparadoCom.Provider value={props.comparadoCom ?? null}>{activeSection}</ComparadoCom.Provider>
     </div>
   )
 }

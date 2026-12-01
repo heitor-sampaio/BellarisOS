@@ -168,6 +168,36 @@ test('assinado com outro pagamento: a venda pergunta; confirmado, o assinado vir
   })
 })
 
+// A5 da 54ª (DG-03: "'Substituir o contrato' ou 'Manter o pagamento combinado'", em todo caminho,
+// também o pacote): a pergunta só oferecia "Voltar e escolher". Pela diferença de pagamento, o
+// secundário é "Manter o pagamento combinado" e volta a forma assinada aos campos.
+test('assinado no Pix, vender no Dinheiro pergunta; "Manter o pagamento combinado" volta ao Pix sem trocar o contrato (A5 da 54ª)', async ({ browser }) => {
+  const cliente = await novaCliente('Mantem aa')
+  await como(browser, caixa!.estado, async p => {
+    await p.goto(`/${slug}/pdv`)
+    const contrato = contratoDaResposta(await vender(p, cliente, pix, { semVendedor: true }))!
+    expect(contrato).toBeTruthy()
+    expect((await db().from('issued_documents').update({ status: 'ASSINADO', signed_at: new Date().toISOString() }).eq('id', contrato)).error).toBeNull()
+
+    const dlg = await abrirVendaNoPdv(p, `/${slug}`, cliente)
+    const aba = dlg.getByRole('button', { name: 'Pacote', exact: true })
+    if (await aba.count()) await aba.click()
+    await dlg.getByLabel('Pacote', { exact: true }).selectOption(pacote)
+    const formas = dlg.getByRole('radiogroup', { name: /Forma de pagamento/ })
+    await formas.getByRole('radio', { name: 'Dinheiro', exact: true }).click()
+    await euVendi(dlg)
+    await dlg.getByRole('button', { name: /^Vender por/ }).click()
+    const pergunta = dlg.locator('[data-pergunta-da-venda]')
+    await expect(pergunta).toContainText('já foi assinado para outro pagamento')
+    await expect(pergunta.getByRole('button', { name: 'Voltar e escolher' })).toHaveCount(0)
+    await pergunta.getByRole('button', { name: 'Manter o pagamento combinado' }).click()
+    await expect(pergunta).toHaveCount(0)
+    await expect(formas.getByRole('radio', { name: 'Pix', exact: true })).toHaveAttribute('aria-checked', 'true')
+    expect((await doc(contrato)).status, 'o assinado segue').toBe('ASSINADO')
+    expect(await vendidosDe(cliente), 'nada vendido').toEqual([])
+  })
+})
+
 test('a tela da venda mostra o contrato e o "Colher assinatura" antes do pagamento', async ({ browser }) => {
   const cliente = await novaCliente('Tela aa')
   await como(browser, caixa!.estado, async p => {

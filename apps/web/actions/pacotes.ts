@@ -46,6 +46,7 @@ import { EVENTOS } from '@estetica-os/types'
 import { pontosDoConjunto, pontosDaDevolucaoDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
 import { temComissaoDeVenda } from '@/lib/pacotes/comissao-de-venda-do-cancelamento'
 import { prepararDocumentosDoPacote, contratoDaVendaDoPacote, type ContratoParaAssinar } from '@/lib/documentos/pacote'
+import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { rotuloDoQueFalta } from '@/lib/documentos/leitura'
 import { oQueFalta } from '@/lib/documentos/o-que-falta'
 import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
@@ -145,6 +146,8 @@ type ResultadoDaVendaDoPacote = {
   contratoParaAssinar?: ContratoParaAssinar
   /** O contrato foi assinado com outro pagamento: vender assim pede um novo (A45 da 5ª, como no plano). */
   confirmarSubstituirContrato?: string
+  /** DG-03 (A5 da 54ª): o combinado assinado, quando a troca é só pelo pagamento — o "Manter o pagamento combinado" volta a ele. */
+  combinadoDoContrato?: { pagamento: PagamentoDoPlano | null; desconto: number }
   /** A 1ª sessão do pacote vendido, para o "Agendar a 1ª sessão agora" (A47 da 7ª simulação). */
   primeiraSessao?: { id: string; procedimento: { id: string; nome: string; duracaoMin: number } } | null
   /**
@@ -265,7 +268,7 @@ async function venderPacoteUmaVez(
       pagamento: lido.data, desconto: reais, substituir: equipe?.substituirContrato === true,
     })
     if (contrato && 'substituir' in contrato) {
-      return { confirmarSubstituirContrato: `O contrato “${contrato.substituir.titulo}” já foi assinado para outro pagamento (${contrato.substituir.pagamento}). Vender com este pagamento substitui o contrato: o assinado fica guardado como substituído, e a cliente assina o novo antes do pagamento. Substituir?` }
+      return { combinadoDoContrato: contrato.substituir.combinado, confirmarSubstituirContrato: `O contrato “${contrato.substituir.titulo}” já foi assinado para outro pagamento (${contrato.substituir.pagamento}). Vender com este pagamento substitui o contrato: o assinado fica guardado como substituído, e a cliente assina o novo antes do pagamento. Substituir?` }
     }
     if (contrato) return { contratoParaAssinar: contrato.assinar }
 

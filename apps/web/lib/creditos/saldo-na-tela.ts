@@ -64,3 +64,15 @@ export function creditoInsuficiente(saldo: number | null, noCredito: number): bo
   if (saldo === null || centavos(noCredito) <= 0) return false
   return centavos(noCredito) > Math.max(centavos(saldo), 0)
 }
+
+/**
+ * O botão de receber com o crédito interno (A6 da 54ª; R68, o Heitor, 30/11:
+ * "Botão desligado, frase 'Crédito insuficiente'"): desligado enquanto o saldo
+ * CARREGA (ficava ligado de 1 a 3 s, até o saldo chegar) e com o saldo que não
+ * cobre. Sem frase enquanto carrega. A leitura que falhou (sem saldo, sem
+ * carregar) não trava: o banco recusa de qualquer jeito.
+ */
+export function creditoDesligaOBotao(leitura: { carregando: boolean; saldo: number | null }, noCredito: number): boolean {
+  if (centavos(noCredito) <= 0) return false
+  return leitura.carregando || creditoInsuficiente(leitura.saldo, noCredito)
+}

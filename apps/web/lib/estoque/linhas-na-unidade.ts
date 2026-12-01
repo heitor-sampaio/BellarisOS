@@ -39,3 +39,22 @@ export function linhasNaUnidade<L extends LinhaDeSaldo>(
   }
   return [vazia as L]
 }
+
+/**
+ * As linhas que a lista do Estoque conta e mostra para o produto (A1 da 54ª
+ * simulação, ES-20, princípio 3): recortada numa unidade, as dela
+ * (`linhasNaUnidade`, com a que ainda não existe); sem recorte, as gravadas. O
+ * filtro, o selo da linha e o detalhe usam estas — o selo contava `p.branches`
+ * e não dizia "Sem estoque" do produto que o filtro achava.
+ */
+export function linhasDaLista<L extends LinhaDeSaldo>(
+  p: { branches: L[]; isActive?: boolean; minimoDoCadastro?: number | null },
+  u: { id: string; name: string; slug: string } | null,
+): L[] {
+  return u ? linhasNaUnidade(p, u) : p.branches
+}
+
+/** As situações dessas linhas; sem linha nenhuma, "Sem estoque" (como o cartão conta, D10 da 6ª). */
+export function situacoesDaLista<L, S extends string>(linhas: L[], situacao: (l: L) => S): Array<S | 'SEM_ESTOQUE'> {
+  return linhas.length ? linhas.map(situacao) : ['SEM_ESTOQUE']
+}

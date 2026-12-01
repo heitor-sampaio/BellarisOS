@@ -51,8 +51,8 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/revisao.md:667`, `:687`, `:2025`; `docs/regras/fidelidade.md:18-21`; `docs/regras/atendimento.md:1391`, `:1445`, `:3318`, `:3784`
 - Antes: KA-05, KA-33, KB-05, KC-01
 
-**GA-02.** O ponto sai do dinheiro que entrou: na comanda do atendimento (também no produto dela), na "Nova venda" e na comanda do plano, o ganho é sobre o valor pago, depois do voucher e dos pontos usados. No modo por procedimento, os pontos do procedimento valem na proporção do dinheiro que entrou sobre o preço vendido: o voucher, os pontos usados e o crédito interno saem da base; o desconto comercial já sai do preço vendido e não tira pontos (como no pacote e no plano).
-- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"; decisão do Claude, 28/11 (42ª, B-1 e D1)
+**GA-02.** O ponto sai do dinheiro que entrou: na comanda do atendimento (também no produto dela), na "Nova venda" e na comanda do plano, o ganho é sobre o valor pago, depois do voucher e dos pontos usados. No modo por procedimento, os pontos do procedimento valem na proporção do dinheiro que entrou sobre o preço vendido: o voucher, os pontos usados e o crédito interno saem da base; o desconto comercial já sai do preço vendido e não tira pontos (como no pacote e no plano). Na comanda paga com voucher e crédito interno, pontua só o dinheiro que entrou: o voucher e os pontos usados saem da base, e o crédito interno não pontua no uso (GA-01, GA-07). A sessão de R$ 140 paga com R$ 110 de Pix e o Vale R$ 30 dá 110 pontos no modo por real.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "concordo"; decisão do Claude, 28/11 (42ª, B-1 e D1); a comanda com voucher e crédito: decisão do Claude, 01/12 (54ª simulação, Time C, Decisão C1), pela própria GA-02, pela GA-01 e pela GA-07
 - Onde: `docs/revisao.md:2025`; `docs/regras/fidelidade.md:163-167`, `:171-177`; `docs/regras/vendas-financeiro.md:179`, `:265`
 - Antes: KA-33, KA-34, KC-02
 

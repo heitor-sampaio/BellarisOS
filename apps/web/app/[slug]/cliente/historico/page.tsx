@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { assinadosDoCliente } from '@/lib/documentos/leitura'
 import { ler, lerTodas } from '@/lib/db'
 import { formaDoLancamento } from '@/lib/financeiro/formas'
+import { lancamentoAPagarNaUnidade, semADividaRepetida } from '@/lib/financeiro/a-pagar-na-unidade'
 import { juntarAsFormasDaParcela, formaERecibosDaLinha } from '@/lib/financeiro/formas-da-parcela'
 import { CLIENT_DOCS_BUCKET, getSignedUrls } from '@/lib/storage'
 import { HistoricoTabs } from '@/components/client-portal/historico-tabs'
@@ -77,6 +78,8 @@ export type PagamentoItem = {
   desconto?:      string | null
   /** O atendimento avulso concluído e não pago (A64): não é um lançamento, é `atendimentos_a_receber`. */
   aPagarNaUnidade?: boolean
+  /** O atendimento do lançamento: a dívida que já está no "a receber" aparece uma vez só. */
+  atendimentoId?: string | null
   /** Estornado: o dinheiro voltou — não é "Pago" nem tem recibo (como o Financeiro do app). */
   estornado?:     boolean
   /** O dia de referência (o do pagamento; o vencimento no em aberto): a ordem da lista (D17). */
@@ -114,6 +117,7 @@ type PagamentoLido = {
   sale_discount: number | string | null; desconto_motivo: string | null
   product_sale_id: string | null; client_package_id: string | null; procedure_sale_id: string | null; treatment_plan_id: string | null
   client_packages: { cancelado_em: string | null } | null
+  appointment_id: string | null
   appointments: { procedures: { name: string } | null } | null
 }
 type DocumentoLido = { id: string; name: string; category: string; file_path: string; created_at: string; momento: string | null }
@@ -149,7 +153,7 @@ export default async function HistoricoPage({ params, searchParams }: {
         due_date, data_de_referencia, parcela_numero, parcela_total, type, category, valor_antes_do_estorno,
         sale_discount, desconto_motivo, product_sale_id, client_package_id, procedure_sale_id, treatment_plan_id,
         client_packages(cancelado_em),
-        appointments(procedures(name))
+        appointment_id, appointments(procedures(name))
       `)
       // Pela ficha, não pelo agendamento: o pagamento de um plano não tem
       // agendamento, e ficava fora da lista do próprio cliente.
@@ -212,7 +216,7 @@ export default async function HistoricoPage({ params, searchParams }: {
   const emCredito = ficha
     ? await creditoDasDevolucoesDosLancamentos(ficha.tenant_id, (pagamentosRes ?? []) as { product_sale_id?: string | null }[])
     : {}
-  const pagamentos: PagamentoItem[] = juntarAsFormasDaParcela((pagamentosRes ?? []) as unknown as PagamentoLido[]).map(r => ({
+  const pagamentosLidos: PagamentoItem[] = juntarAsFormasDaParcela((pagamentosRes ?? []) as unknown as PagamentoLido[]).map(r => ({
     id:             r.id,
     description:    r.description,
     amount:         Number(r.amount),
@@ -225,6 +229,10 @@ export default async function HistoricoPage({ params, searchParams }: {
     // A64: o vencimento e a parcela — "Pendente" sozinho não dizia quando.
     vencimento:     r.is_paid ? null : (r.due_date ?? r.data_de_referencia ?? null),
     semVencimento:  emAbertoSemVencimento({ pago: Boolean(r.is_paid), vencimento: r.due_date, estornado: r.notes === 'Estornada' }),
+    // D7 da 54ª (AC-01): a comanda do atendimento fechada em "A receber", sem data, é "A pagar na unidade" — como o atendimento sem lançamento.
+    aPagarNaUnidade: lancamentoAPagarNaUnidade({ pago: Boolean(r.is_paid), vencimento: r.due_date, estornado: r.notes === 'Estornada',
+      atendimentoId: r.appointment_id, tipo: r.type, categoria: r.category }),
+    atendimentoId:  r.appointment_id,
     // D13 da 9ª: "Vencida em 05/11" (o dia decidido aqui, no servidor).
     vencida:        !r.is_paid && r.notes !== 'Estornada' && situacaoDoVencimento(r.due_date, new Date(), fuso) === 'VENCIDA',
     parcela:        r.parcela_numero && r.parcela_total && r.parcela_total > 1 ? `Parcela ${r.parcela_numero} de ${r.parcela_total}` : null,
@@ -242,6 +250,8 @@ export default async function HistoricoPage({ params, searchParams }: {
   // `atendimentos_a_receber`, a mesma do Fechamento e da ficha) — não tinha
   // lançamento, e não aparecia para a cliente.
   const aReceber = ficha ? await getAtendimentosAReceber({ tenantId: ficha.tenant_id, clienteId: ctx.clientId! }) : null
+  // A mesma dívida uma vez só: o "A pagar na unidade" do atendimento que já está no a receber sai (54ª).
+  const pagamentos = semADividaRepetida(pagamentosLidos, (aReceber?.itens ?? []).map(a => a.appointmentId))
   pagamentos.unshift(...(aReceber?.itens ?? []).map(a => ({
     id:             `a-receber-${a.appointmentId}`,
     description:    a.procedureName ?? 'Atendimento',

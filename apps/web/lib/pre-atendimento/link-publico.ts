@@ -99,8 +99,8 @@ export interface FichaPeloLink {
 
 /**
  * O pendente conferido — e a anamnese de agora, para o "nada mudou". Na ficha
- * que a equipe já respondeu (A52), o pré-atendimento DO LINK, com o retrato
- * das perguntas de quando foi mandado.
+ * que a equipe já respondeu (A52), o pré-atendimento DO LINK. As perguntas
+ * são as da ficha atual da rede (D6 da 54ª, `fichaDoPendente`).
  */
 async function pendenteConferido(c: Extract<Conferida, { ok: true }>) {
   const admin = createAdminClient()

@@ -13,12 +13,13 @@ import { EnviarLinkDeAssinatura } from '@/components/shared/enviar-link-de-assin
 import { PedirNoPortal } from '@/components/shared/pedir-no-portal'
 import { avisoDasVazias } from '@/lib/documentos/variaveis'
 import type { ContratoParaAssinar } from '@/lib/documentos/pacote'
+import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import Link from 'next/link'
 import { rotaNoPortal, rotaCliente } from '@/lib/rotas'
 import { schedulePackageSession } from '@/actions/appointments'
 import { SessionScheduler } from '@/components/branch/treatment-sessions-modal'
 import { CamposDoPagamento, estadoDoPagamento, montarPagamento, useRecusaDoPagamento, recusaForaDoCampo, MotivoDoBotao } from '@/components/shared/campos-do-pagamento'
-import { CampoDoDesconto, SEM_DESCONTO, contaDoDesconto, descontoDoEstado } from '@/components/shared/campo-do-desconto'
+import { CampoDoDesconto, SEM_DESCONTO, contaDoDesconto, descontoDoEstado, estadoDoDesconto } from '@/components/shared/campo-do-desconto'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
 import { CampoQuemVendeu, PerguntaDaVenda } from '@/components/shared/pergunta-da-venda'
 import { textoDaComissaoDaVenda, type RegraDeVenda } from '@/lib/comissoes/comissao-da-venda'
@@ -106,7 +107,11 @@ export function FormularioDoPacote({ clienteId, branchId, pacotes, onFim, equipe
   const [responsavelId, setResponsavelId] = useState('')
   // "Quem vendeu" (com-06): nasce VAZIO (r2-ven-12); vazio, a venda pergunta.
   const [vendedorId, setVendedorId] = useState('')
-  const [pergunta, setPergunta] = useState<{ texto: string; sem: 'VENDEDOR' | 'RESPONSAVEL' | 'CONTRATO' } | null>(null)
+  // DG-03 (A5 da 54ª): na troca do contrato só pelo pagamento, o combinado assinado vem junto ("Manter o pagamento combinado").
+  const [pergunta, setPergunta] = useState<{
+    texto: string; sem: 'VENDEDOR' | 'RESPONSAVEL' | 'CONTRATO'
+    combinado?: { pagamento: PagamentoDoPlano | null; desconto: number }
+  } | null>(null)
   const [semVendedor, setSemVendedor] = useState(false)
   const [semResponsavel, setSemResponsavel] = useState(false)
   const quemAtende = equipe.filter(m => m.atende)
@@ -154,6 +159,16 @@ export function FormularioDoPacote({ clienteId, branchId, pacotes, onFim, equipe
   /** Mudou o que o contrato cita (o pacote, o pagamento, o desconto): ele se monta de novo ao vender. */
   function esquecerContrato() { setContrato(null); setContratoAssinado(false); esquecerVendaDoPacote(branchId, clienteId) }
 
+  /**
+   * DG-03 (A5 da 54ª): "Manter o pagamento combinado" volta aos campos a forma, as
+   * vezes, o crediário e o desconto assinados — o contrato assinado segue valendo.
+   */
+  function manterOCombinado(combinado: { pagamento: PagamentoDoPlano | null; desconto: number }) {
+    setEstado(estadoDoPagamento(combinado.pagamento, 'AVISTA', fuso))
+    setDesconto(combinado.desconto > 0 ? estadoDoDesconto(combinado.desconto) : SEM_DESCONTO)
+    setPergunta(null); setErro(null)
+  }
+
   function vender(resposta: { semVendedor?: boolean; semResponsavel?: boolean; substituirContrato?: boolean } = {}) {
     setErro(recusaDoPagamento(estado, fid.aPagar))
     if (recusaDoPagamento(estado, fid.aPagar)) return
@@ -170,7 +185,7 @@ export function FormularioDoPacote({ clienteId, branchId, pacotes, onFim, equipe
         fid.paraEnviar)
       if (r.confirmarSemVendedor) { setPergunta({ texto: r.confirmarSemVendedor, sem: 'VENDEDOR' }); return }
       if (r.confirmarSemResponsavel) { setPergunta({ texto: r.confirmarSemResponsavel, sem: 'RESPONSAVEL' }); return }
-      if (r.confirmarSubstituirContrato) { setPergunta({ texto: r.confirmarSubstituirContrato, sem: 'CONTRATO' }); return }
+      if (r.confirmarSubstituirContrato) { setPergunta({ texto: r.confirmarSubstituirContrato, sem: 'CONTRATO', combinado: r.combinadoDoContrato }); return }
       // PC2: nada se gravou — o contrato primeiro, depois o pagamento.
       if (r.contratoParaAssinar) {
         // A5(b) da 25ª: o "Já assinou: vender" sem a assinatura diz por que não vendeu.
@@ -364,7 +379,8 @@ export function FormularioDoPacote({ clienteId, branchId, pacotes, onFim, equipe
         <PerguntaDaVenda texto={pergunta.texto} pendente={pendente}
           rotuloConfirmar={pergunta.sem === 'RESPONSAVEL' ? 'Vender sem responsável' : pergunta.sem === 'CONTRATO' ? 'Substituir o contrato' : 'Vender assim'}
           aoConfirmar={() => vender(pergunta.sem === 'RESPONSAVEL' ? { semResponsavel: true } : pergunta.sem === 'CONTRATO' ? { substituirContrato: true } : { semVendedor: true })}
-          aoVoltar={() => setPergunta(null)} />
+          rotuloVoltar={pergunta.sem === 'CONTRATO' && pergunta.combinado ? 'Manter o pagamento combinado' : undefined}
+          aoVoltar={() => pergunta.sem === 'CONTRATO' && pergunta.combinado ? manterOCombinado(pergunta.combinado) : setPergunta(null)} />
       ) : (
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
         <MotivoDoBotao motivo={pendente || erro ? null : recusaForaDoCampo(estado, fid.aPagar, recusaDoPagamento(estado, fid.aPagar))} />

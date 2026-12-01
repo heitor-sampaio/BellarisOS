@@ -8,7 +8,7 @@ import { Dica } from '@/components/shared/dica'
 import { getMyDataRequests } from '@/actions/lgpd'
 import { ler } from '@/lib/db'
 import { iniciaisDoNome } from '@estetica-os/utils'
-import { KeyRound } from 'lucide-react'
+import { ChevronRight, FileSignature, KeyRound } from 'lucide-react'
 import { documentoDoPerfil } from '@/lib/clientes/textos-do-app'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import Link from 'next/link'
@@ -16,8 +16,9 @@ import Link from 'next/link'
 export default async function ClientProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const ctx = await getTenantContext()
   assertClient(ctx)
+  const { slug } = await params
   // CA1: o NOME da rede no lugar de "clínica".
-  const { faleCom } = await falaDaRedeDoPortal((await params).slug)
+  const { faleCom } = await falaDaRedeDoPortal(slug)
 
   const admin = createAdminClient()
   const data = await ler(admin
@@ -82,6 +83,17 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
           )}
         </div>
       </div>
+
+      {/* -- Documentos (A4 da 54ª; DC-01, princípio 7): a barra tem cinco lugares, e os
+             documentos (os para assinar e os assinados) não tinham entrada no app. -- */}
+      <Link href={`/${slug}/cliente/documentos`} data-documentos-no-perfil className="card"
+        style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
+        <div style={{ width: 38, height: 38, borderRadius: 'var(--radius-field-token)', background: 'var(--brand-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <FileSignature size={17} color="var(--brand)" aria-hidden="true" />
+        </div>
+        <p style={{ flex: 1, minWidth: 0, fontWeight: 'var(--weight-bold)', color: 'var(--text)', fontSize: 'var(--text-base-sz)' }}>Documentos</p>
+        <ChevronRight size={16} color="var(--text-faint)" aria-hidden="true" />
+      </Link>
 
       {/* -- Dados imutáveis (staff-only) --------------------------- */}
       <section>

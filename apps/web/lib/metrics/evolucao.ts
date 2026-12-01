@@ -1,4 +1,7 @@
-import { addDaysTZ, dayKeyTZ, partsInTZ, startOfDayTZ } from '@/lib/datetime'
+// Os módulos certos, não o índice: o índice dos locales carrega todos.
+import { format } from 'date-fns/format'
+import { ptBR } from 'date-fns/locale/pt-BR'
+import { addDaysTZ, addMonthsTZ, dayKeyTZ, monthKeyTZ, naParede, partsInTZ, startOfDayTZ, zonedToUtc } from '@/lib/datetime'
 import type { SeriesPoint } from '@/lib/metrics/queries'
 
 /** Um ponto do gráfico "Evolução do Período", pronto para desenhar. */
@@ -25,6 +28,8 @@ export interface PontoDaEvolucao {
 export interface FatiaDoResultado {
   bucket: string; compraDeEstoque: number; consumoDeInsumo: number
   taxasDaMaquininha?: number; comissoes?: number; despesaDeComissoes?: number
+  /** O fuso em que o banco montou a fatia (D1 da 54ª): ela se lê nele. */
+  fuso?: string
 }
 
 /**
@@ -46,10 +51,12 @@ export function pontosDaEvolucao(
   /** O fuso do recorte (F62): o mesmo em que o banco montou as barras. Sem ele, o de Brasília. */
   fuso?: string,
 ): PontoDaEvolucao[] {
-  const chave = (bucket: string) =>
-    janela.granularidade === 'hour' ? String(partsInTZ(new Date(bucket), fuso).hour) : dayKeyTZ(bucket, fuso)
-  const porFatia = new Map(serie.map(p => [chave(p.bucket), p]))
-  const estoquePorFatia = new Map(doResultado.map(p => [chave(p.bucket), p]))
+  // D1 da 54ª: cada fatia se lê no fuso em que o banco a montou (o do recorte
+  // da consulta); sem ele, no da tela.
+  const chave = (p: { bucket: string; fuso?: string }) =>
+    janela.granularidade === 'hour' ? String(partsInTZ(new Date(p.bucket), p.fuso ?? fuso).hour) : dayKeyTZ(p.bucket, p.fuso ?? fuso)
+  const porFatia = new Map(serie.map(p => [chave(p), p]))
+  const estoquePorFatia = new Map(doResultado.map(p => [chave(p), p]))
   const ponto = (k: string, day: number, rotulo: string): PontoDaEvolucao => {
     const p       = porFatia.get(k)
     const e       = estoquePorFatia.get(k)
@@ -71,6 +78,40 @@ export function pontosDaEvolucao(
     const k = dayKeyTZ(startOfDayTZ(addDaysTZ(janela.de, i, fuso), fuso), fuso)
     return ponto(k, i + 1, `${k.slice(8, 10)}/${k.slice(5, 7)}`)
   })
+}
+
+/**
+ * Os meses do gráfico de faturamento do dashboard da unidade, do mais antigo
+ * ao atual, a partir da série mensal do banco (`metrics_series`). Puro.
+ *
+ * D1 da 54ª: o mês de cada fatia se lê no fuso em que o banco a montou (o do
+ * recorte das unidades do dinheiro); os meses do eixo, no fuso da tela. Lida
+ * no fuso da tela, a fatia de dezembro montada em Brasília caía em novembro
+ * numa unidade de Manaus.
+ */
+export function mesesDoFaturamento(serie: SeriesPoint[], agora: Date, fuso: string, meses = 6): { label: string; value: number }[] {
+  const porMes = new Map(serie.map(p => [monthKeyTZ(p.bucket, p.fuso ?? fuso), p.revenue]))
+  return Array.from({ length: meses }, (_, i) => {
+    const mes = addMonthsTZ(agora, -(meses - 1 - i), fuso)
+    return {
+      label: format(naParede(mes, fuso), 'MMM', { locale: ptBR }),
+      value: porMes.get(monthKeyTZ(mes, fuso)) ?? 0,
+    }
+  })
+}
+
+/**
+ * O começo da janela da série dos meses de `mesesDoFaturamento`. Puro.
+ *
+ * O mês mais antigo é o do eixo (no fuso da tela); a janela começa na virada
+ * dele no relógio de cada unidade do dinheiro, a mais cedo (FU-03; a mesma
+ * classe do D1 da 54ª): o banco põe cada venda no mês da unidade dela, e a
+ * virada de Manaus deixava fora a venda de 00:30 de Brasília do dia 1º. O que
+ * a janela traz a mais (o fim do mês anterior em outro relógio) cai fora do eixo.
+ */
+export function inicioDosMeses(agora: Date, fuso: string, fusosDasUnidades: readonly string[] = [], meses = 6): Date {
+  const { year, month } = partsInTZ(addMonthsTZ(agora, -(meses - 1), fuso), fuso)
+  return new Date(Math.min(...[fuso, ...fusosDasUnidades].map(f => zonedToUtc(year, month, 1, 0, 0, 0, 0, f).getTime())))
 }
 
 /**

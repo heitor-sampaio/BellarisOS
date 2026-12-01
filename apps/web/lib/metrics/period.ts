@@ -128,8 +128,11 @@ export function resolvePeriod(
 
     case 'custom': {
       if (rawFrom && rawTo) {
-        const [fy, fm, fd] = rawFrom.split('-').map(Number)
-        const [ty, tm, td] = rawTo.split('-').map(Number)
+        // A8 da 54ª (princípio 3): o "até" antes do "de" vale do menor para o
+        // maior — invertido, a janela ficava vazia e a tela dizia R$ 0,00.
+        const [de, ate] = intervaloEmOrdem(rawFrom, rawTo) as [string, string]
+        const [fy, fm, fd] = de.split('-').map(Number)
+        const [ty, tm, td] = ate.split('-').map(Number)
         from  = zonedToUtc(fy!, fm!, fd!)
         to    = zonedToUtc(ty!, tm!, td!, 23, 59, 59, 999)
         label = `${fmtDay(from, tz)} – ${fmtDay(to, tz)}`
@@ -170,6 +173,18 @@ export function resolvePeriod(
     prevFrom = startOfDayTZ(yesterday)
     prevTo   = new Date(Math.min(prevFrom.getTime() + elapsed, endOfDayTZ(yesterday).getTime()))
     prevFullTo = endOfDayTZ(yesterday)
+  } else if (key === 'custom' && rawFrom && rawTo) {
+    // D2 da 54ª (PI-01; Decisão E3, decisão do Claude, 01/12): o mesmo pedaço
+    // dos dias de antes, pelo tempo DECORRIDO. O personalizado fecha às 23:59
+    // do último dia, mesmo quando ele é hoje (ou depois): medido até o fim, o
+    // "01/12 a 01/12" das 02:30 comparava com o 30/11 inteiro, e o atalho
+    // "Hoje", na mesma hora, com 30/11 até as 02:30. Encerrado, o decorrido é
+    // o período todo, e o anterior são os mesmos dias antes dele, inteiros.
+    const dias = Math.round((to.getTime() + 1 - from.getTime()) / 86_400_000)
+    prevFrom   = startOfDayTZ(addDaysTZ(from, -dias))
+    prevFullTo = new Date(from.getTime() - 1)
+    const decorrido = Math.max(0, Math.min(to.getTime(), now.getTime()) - from.getTime())
+    prevTo     = new Date(Math.min(prevFrom.getTime() + decorrido, prevFullTo.getTime()))
   } else {
     // A janela móvel: o anterior acaba onde o atual começa.
     prevTo   = new Date(from.getTime() - 1)
@@ -186,6 +201,47 @@ export function resolvePeriod(
     fullTo: fullTo ?? (to.getTime() === now.getTime() ? endOfDayTZ(now) : to),
     prevFrom, prevTo, prevFullTo, comparable: key !== 'all', label, granularity,
   }
+}
+
+/**
+ * As datas do personalizado ("AAAA-MM-DD") na ordem: o "até" antes do "de"
+ * troca os dois (A8 da 54ª). Puro: os seletores de período e `resolvePeriod`
+ * usam o mesmo.
+ */
+export function intervaloEmOrdem(de?: string, ate?: string): [string | undefined, string | undefined] {
+  return de && ate && ate < de ? [ate, de] : [de, ate]
+}
+
+/**
+ * O período com que a variação compara, curto, para o lado do "vs" (A7 da
+ * 54ª; PI-01): "ontem até 02:30", "01/11 a 15/11 até 10:00", "01/10 a 31/10".
+ * No relógio do recorte; o dia de outro ano leva o ano. Nulo sem comparação.
+ */
+export function rotuloDoAnterior(p: ResolvedPeriod, tz: string = BUSINESS_TZ, agora: Date = new Date()): string | null {
+  if (!p.comparable) return null
+  const f = noFuso(tz)
+  const doMinuto = (d: Date) => new Date(Math.round(d.getTime() / 60_000) * 60_000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const hoje = f.parts(agora)
+  const ontem = f.dayKey(f.addDays(agora, -1))
+  const dia = (d: Date) => {
+    if (f.dayKey(d) === ontem) return 'ontem'
+    const q = f.parts(d)
+    return `${pad(q.day)}/${pad(q.month)}${q.year === hoje.year ? '' : `/${q.year}`}`
+  }
+  const hora = (d: Date) => { const q = f.parts(d); return `${pad(q.hour)}:${pad(q.minute)}` }
+
+  const inicio = doMinuto(p.prevFrom)
+  const fim = p.prevTo
+  const comecaNoDia = inicio.getTime() === f.startOfDay(inicio).getTime()
+  // O fim às 23:59:59 é o dia inteiro: sem hora.
+  const fimDoDia = fim.getTime() >= f.endOfDay(fim).getTime() - 999
+  const mesmoDia = f.dayKey(inicio) === f.dayKey(fim)
+  const deInicio = comecaNoDia ? dia(inicio) : `${dia(inicio)} ${hora(inicio)}`
+
+  if (fimDoDia) return mesmoDia && comecaNoDia ? dia(inicio) : `${deInicio} a ${dia(fim)}`
+  if (mesmoDia) return comecaNoDia ? `${dia(inicio)} até ${hora(doMinuto(fim))}` : `${dia(inicio)} das ${hora(inicio)} às ${hora(doMinuto(fim))}`
+  return `${deInicio} a ${dia(fim)} até ${hora(doMinuto(fim))}`
 }
 
 /**

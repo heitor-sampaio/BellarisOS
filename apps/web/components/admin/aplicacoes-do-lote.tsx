@@ -7,7 +7,7 @@ import { aplicacoesDoLote, lotesEsgotados, type LoteEsgotado } from '@/actions/s
 import type { AplicacaoDoLote } from '@/lib/estoque/aplicacoes-do-lote'
 import { rotuloDaDevolucao } from '@/lib/estoque/devolucao-no-lote'
 import { validadeNaTela } from '@/lib/estoque/validade'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -75,6 +75,8 @@ export function BotaoAplicadoEm({ loteId, rotulo, abrirAoMontar = false, semBota
   const fuso = useFuso()
   const [aberto, setAberto] = useState(abrirAoMontar)
   const [lista, setLista] = useState<AplicacaoDoLote[] | null>(null)
+  // Decisão A3 da 54ª (FU-02): a unidade do lote e o relógio dela — o dia da aplicação é o de lá.
+  const [unidadeDoLote, setUnidadeDoLote] = useState<{ nome: string; fuso: string } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [carregando, iniciar] = useTransition()
 
@@ -83,6 +85,7 @@ export function BotaoAplicadoEm({ loteId, rotulo, abrirAoMontar = false, semBota
       const r = await aplicacoesDoLote(loteId)
       if (r.error) { setErro(r.error); return }
       setLista(r.aplicacoes ?? [])
+      setUnidadeDoLote(r.unidade ?? null)
     })
   }
   function abrir(e: React.MouseEvent) {
@@ -99,7 +102,7 @@ export function BotaoAplicadoEm({ loteId, rotulo, abrirAoMontar = false, semBota
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abrirAoMontar])
 
-  const dia = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: fuso, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const dia = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: unidadeDoLote?.fuso ?? fuso, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   return (
     <>
       {!semBotao && (
@@ -122,7 +125,10 @@ export function BotaoAplicadoEm({ loteId, rotulo, abrirAoMontar = false, semBota
                       A baixa segue o lote que vence primeiro (FEFO): é por ela que cada aplicação fica ligada ao lote.
                     </Dica>
                   </div>
-                  <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>{rotulo}</p>
+                  <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
+                    {rotulo}
+                    {unidadeDoLote?.nome && <span data-unidade-do-lote> · {unidadeDoLote.nome}</span>}
+                  </p>
                 </div>
                 <button type="button" className="btn-ghost" onClick={() => setAberto(false)} aria-label="Fechar" style={{ padding: '4px 6px' }}><X size={16} /></button>
               </div>
@@ -137,7 +143,7 @@ export function BotaoAplicadoEm({ loteId, rotulo, abrirAoMontar = false, semBota
                     <thead>
                       <tr style={{ textAlign: 'left', color: 'var(--text-muted)', fontSize: 'var(--text-2xs)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         <th style={{ padding: '6px 8px' }}>Cliente</th>
-                        <th style={{ padding: '6px 8px' }}>Quando</th>
+                        <th style={{ padding: '6px 8px' }}>Quando <NotaDoFuso fuso={unidadeDoLote?.fuso ?? fuso} prefixo="· " /></th>
                         <th style={{ padding: '6px 8px' }}>Quem</th>
                         <th style={{ padding: '6px 8px', textAlign: 'right' }}>Quantidade</th>
                       </tr>

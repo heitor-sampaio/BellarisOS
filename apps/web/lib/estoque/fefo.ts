@@ -41,21 +41,49 @@ export function lotesDaBaixa(lotes: LoteParaBaixa[], dose: number, fator: number
   return saida
 }
 
-const nomeDoLote = (p: ParteDaBaixa) =>
-  `lote ${p.numero ?? 'sem número'}${p.validade ? ` (vence ${validadeNaTela(p.validade)})` : ''}`
+/**
+ * O que a tela sabe além dos lotes (D4 da 54ª simulação): o dia de hoje DA
+ * UNIDADE (com ele, o lote vencido diz "venceu" — ES-24) e o saldo do produto
+ * na unidade, na unidade de consumo (com ele, o que nem o saldo cobre diz
+ * "falta N no estoque" — AT-15). Sem eles, o texto é o de antes.
+ */
+export interface AvisoDaBaixa { hoje?: Date; fuso?: string; saldo?: number | null }
+
+const nomeDoLote = (p: ParteDaBaixa, a: AvisoDaBaixa = {}) => {
+  if (!p.validade) return `lote ${p.numero ?? 'sem número'}`
+  const venceu = a.hoje ? loteVencido(p.validade, a.hoje, a.fuso) : false
+  return `lote ${p.numero ?? 'sem número'} (${venceu ? 'venceu' : 'vence'} ${validadeNaTela(p.validade)})`
+}
+
+/** O que nem os lotes nem o saldo sem lote cobrem; zero sem o saldo. */
+function faltaNoEstoque(partes: ParteDaBaixa[], dose: number, saldo: number | null | undefined): number {
+  if (saldo == null) return 0
+  const coberto = arred(partes.reduce((s, p) => s + p.quantidade, 0))
+  return Math.max(0, arred(dose - Math.max(saldo, coberto)))
+}
+
+/** A baixa tira de lote vencido, ou falta insumo: a linha do lote se destaca. */
+export function baixaPedeAtencao(partes: ParteDaBaixa[], dose: number, a: AvisoDaBaixa = {}): boolean {
+  const vencido = a.hoje ? partes.some(p => loteVencido(p.validade, a.hoje, a.fuso)) : false
+  return vencido || faltaNoEstoque(partes, dose, a.saldo) > 0.0005
+}
 
 /**
  * "Sai do lote TOX-A1 (vence 26/11/2026)"; com mais de um, a quantidade de
  * cada; o que os lotes não cobrem, "sem lote" (o saldo fica negativo — §10).
  * Sem lote nenhum, nada a dizer. Com `feita` (o atendimento concluído), "Saiu do" — a baixa que houve.
+ * Com o aviso (D4 da 54ª): o vencido diz "venceu", e o que nem o saldo cobre, "falta N no estoque".
  */
-export function textoDosLotesDaBaixa(partes: ParteDaBaixa[], unidade: string, dose: number, feita = false): string | null {
-  if (!partes.length) return null
+export function textoDosLotesDaBaixa(partes: ParteDaBaixa[], unidade: string, dose: number, feita = false, aviso: AvisoDaBaixa = {}): string | null {
+  const falta = faltaNoEstoque(partes, dose, aviso.saldo)
+  const temFalta = falta > 0.0005
+  if (!partes.length) return temFalta ? `Falta ${formatarDose(falta)} ${unidade} no estoque` : null
   const coberto = arred(partes.reduce((s, p) => s + p.quantidade, 0))
-  const semLote = arred(dose - coberto)
+  const semLote = arred(dose - coberto - (temFalta ? falta : 0))
   const sai = feita ? 'Saiu do' : 'Sai do'
-  if (partes.length === 1 && semLote <= 0.0005) return `${sai} ${nomeDoLote(partes[0]!)}`
-  const trechos = partes.map((p, i) => `${i === 0 ? sai : 'e do'} ${nomeDoLote(p)}: ${formatarDose(p.quantidade)} ${unidade}`)
+  if (partes.length === 1 && semLote <= 0.0005 && !temFalta) return `${sai} ${nomeDoLote(partes[0]!, aviso)}`
+  const trechos = partes.map((p, i) => `${i === 0 ? sai : 'e do'} ${nomeDoLote(p, aviso)}: ${formatarDose(p.quantidade)} ${unidade}`)
   if (semLote > 0.0005) trechos.push(`${formatarDose(semLote)} ${unidade} sem lote`)
+  if (temFalta) trechos.push(`falta ${formatarDose(falta)} ${unidade} no estoque`)
   return trechos.join('; ')
 }

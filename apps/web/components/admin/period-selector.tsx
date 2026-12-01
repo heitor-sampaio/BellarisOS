@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SegSelect } from '@/components/shared/seg-select'
 import { mesclarParams } from '@/lib/query-params'
@@ -20,10 +20,19 @@ interface Props {
   current:   Period
   fromDate?: string
   toDate?:   string
+  /**
+   * Quem navega, quando a tela tem outros seletores na mesma URL (o recorte
+   * dos Relatórios): eles dividem a transição e esperam juntos (A9 da 54ª).
+   */
+  navegar?:  (url: string) => void
 }
 
-export function PeriodSelector({ current, fromDate, toDate }: Props) {
+export function PeriodSelector({ current, fromDate, toDate, navegar }: Props) {
   const router = useRouter()
+  // A9 da 54ª: até a troca chegar, o `useSearchParams` ainda é o de antes, e o
+  // clique seguinte montaria a URL sem ela. O seletor trava enquanto ela corre.
+  const [pendente, iniciar] = useTransition()
+  const ir = (url: string) => navegar ? navegar(url) : iniciar(() => router.push(url))
   // Preserva o resto da query: montar a URL do zero apagava a aba aberta e,
   // agora, também o filtro de unidade.
   const searchParams = useSearchParams()
@@ -34,17 +43,18 @@ export function PeriodSelector({ current, fromDate, toDate }: Props) {
   const select = (p: Period) => {
     if (p === 'custom') { setShowCustom(true); return }
     setShowCustom(false)
-    router.push(mesclarParams(searchParams, { period: p, from: null, to: null }))
+    ir(mesclarParams(searchParams, { period: p, from: null, to: null }))
   }
 
   const canApply = !!from && !!to && from <= to
   const applyCustom = () => {
     if (!canApply) return
-    router.push(mesclarParams(searchParams, { period: 'custom', from, to }))
+    ir(mesclarParams(searchParams, { period: 'custom', from, to }))
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', ...(pendente && { pointerEvents: 'none', opacity: 0.6 }) }}
+      aria-busy={pendente || undefined}>
       <SegSelect
         options={PERIODS}
         value={current}

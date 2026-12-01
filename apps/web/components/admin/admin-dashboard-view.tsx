@@ -182,6 +182,8 @@ export interface AdminDashboardProps {
   hotmapRawCepCounts:      Record<string, number>
   hotmapRawCepLtv:         Record<string, number>
   currentPeriod:  Period
+  /** O período com que a variação compara, curto (A7 da 54ª: "ontem até 02:30"); `rotuloDoAnterior`. */
+  comparadoCom?:  string | null
   customFrom?:    string
   customTo?:      string
   granularity:    'hour' | 'day'
@@ -406,7 +408,7 @@ function KpiCard({
 
       {delta == null && semBase && anterior && (
         <span style={{ fontSize: 'var(--text-2xs)', fontWeight: 500, marginTop: -2, color: brand ? 'rgba(255,255,255,.65)' : 'var(--text-faint)' }}>
-          — sem dados anteriores
+          — sem dados anteriores ({anterior})
         </span>
       )}
       {delta != null && anterior && (
@@ -473,10 +475,12 @@ export function AdminDashboardView({
   bestRatedPros, worstRatedPros, bestRatedProcedures, worstRatedProcedures,
   topClients, topClientsByRecurrence, clientAgeGroups, topClientsByLocation,
   hotmapRawBranches, hotmapRawCepCounts, hotmapRawCepLtv,
-  currentPeriod, customFrom, customTo, granularity,
+  currentPeriod, comparadoCom, customFrom, customTo, granularity,
 }: AdminDashboardProps) {
   // "do mês" só no mês: com o filtro "Hoje" os cartões diziam "do mês" (D36).
   const rotulo = rotulosDoPeriodo(currentPeriod)
+  // A7 da 54ª: o "vs" diz o pedaço com que compara ("ontem até 02:30"), não só "ontem".
+  const anterior = rotulo.anterior === null ? null : (comparadoCom ?? rotulo.anterior)
   // O dia do lote vencido (F62b): o relógio da tela.
   const fusoDaTela = useFuso()
 
@@ -561,7 +565,7 @@ export function AdminDashboardView({
           format="brl"
           delta={deltaRevenue}
           semBase={prevRevenue === 0}
-          anterior={rotulo.anterior}
+          anterior={anterior}
           icon={<TrendingUp size={16} color="var(--surface)" />}
         />}
         {can('financial') && !recorteProprio && <KpiCard
@@ -583,7 +587,7 @@ export function AdminDashboardView({
           sobre={`Os concluídos ${rotulo.noPeriodo}.`}
           delta={deltaAppointments}
           semBase={prevAppointments === 0}
-          anterior={rotulo.anterior}
+          anterior={anterior}
           icon={<Calendar size={16} color="var(--brand)" />}
         />}
         {/* "Novos clientes" só na rede (o Heitor, 18/11): no recorte de uma unidade, o número não existe. */}
@@ -595,7 +599,7 @@ export function AdminDashboardView({
           sub={totalClientsEver === null ? undefined : `${totalClientsEver.toLocaleString('pt-BR')} ${unidadeRecortada ? 'clientes da rede' : 'no total'}`}
           delta={deltaNewClients}
           semBase={prevNewClients === 0}
-          anterior={rotulo.anterior}
+          anterior={anterior}
           icon={<Users size={16} color="var(--brand)" />}
         />}
         {/* R61 (o Heitor, 30/11): o ticket é métrica, não operação financeira — vai a quem vê os cartões. */}

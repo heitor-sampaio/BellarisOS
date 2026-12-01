@@ -10,6 +10,7 @@ import { obrigatoriasNovasQueFaltam } from '@/lib/atendimento/obrigatorias'
 import { ofereceAFichaNoApp, STATUS_QUE_ABREM_A_FICHA } from '@/lib/pre-atendimento/oferta-no-app'
 import { notifyUser } from '@/lib/notifications/notify'
 import { lerFusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { fichaDoPendente } from '@/lib/pre-atendimento/ficha-do-pendente'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -54,9 +55,9 @@ export async function gravarAnamneseGeral(admin: Admin, o: {
   origem: Exclude<OrigemDaAnamnese, 'LEGADO'>
   porUsuario: string | null
   /**
-   * As perguntas que a cliente RECEBEU (o retrato do envio): ela respondeu
-   * aquelas, mesmo que a clínica tenha mexido na ficha depois. Sem ele, a ficha
-   * atual da rede (a equipe responde o que vê agora).
+   * As perguntas que a cliente RESPONDEU (a ficha do pendente, que é a atual
+   * da rede: D6 da 54ª, `fichaDoPendente`). Sem ele, a ficha atual da rede (a
+   * equipe responde o que vê agora).
    */
   ficha?: FichaDePreAtendimento
 }): Promise<AnamneseGeral> {
@@ -179,9 +180,11 @@ export async function preAtendimentoPendente(admin: Admin, clientId: string): Pr
     .eq('client_id', clientId).eq('status', 'PENDENTE').maybeSingle(), 'buscar a ficha de saúde pendente') as
     { id: string; tenant_id: string; modo: 'COMPLETO' | 'CONFIRMAR'; ficha: { formId?: string; nome?: string; rows?: unknown } } | null
   if (!p) return null
+  // D6 da 54ª (FI-07): as perguntas são as da ficha ATUAL da rede (`fichaDoPendente`).
+  const retrato = { formId: p.ficha?.formId ?? null, nome: p.ficha?.nome ?? 'Ficha de saúde', rows: normalizeFormSchema({ rows: p.ficha?.rows }).rows }
   return {
     id: p.id, tenantId: p.tenant_id, modo: p.modo,
-    ficha: { formId: p.ficha?.formId ?? null, nome: p.ficha?.nome ?? 'Ficha de saúde', rows: normalizeFormSchema({ rows: p.ficha?.rows }).rows },
+    ficha: fichaDoPendente(retrato, await fichaDePreAtendimento(admin, p.tenant_id)),
   }
 }
 
@@ -195,9 +198,11 @@ export async function preAtendimentoDoLink(admin: Admin, preId: string, clientId
     'buscar a ficha de saúde do link') as
     { id: string; tenant_id: string; modo: 'COMPLETO' | 'CONFIRMAR'; ficha: { formId?: string; nome?: string; rows?: unknown } } | null
   if (!p) return null
+  // D6 da 54ª (FI-07): as perguntas são as da ficha ATUAL da rede (`fichaDoPendente`).
+  const retrato = { formId: p.ficha?.formId ?? null, nome: p.ficha?.nome ?? 'Ficha de saúde', rows: normalizeFormSchema({ rows: p.ficha?.rows }).rows }
   return {
     id: p.id, tenantId: p.tenant_id, modo: p.modo,
-    ficha: { formId: p.ficha?.formId ?? null, nome: p.ficha?.nome ?? 'Ficha de saúde', rows: normalizeFormSchema({ rows: p.ficha?.rows }).rows },
+    ficha: fichaDoPendente(retrato, await fichaDePreAtendimento(admin, p.tenant_id)),
   }
 }
 

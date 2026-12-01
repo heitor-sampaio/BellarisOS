@@ -33,6 +33,7 @@ import type { AReceberDaOperadora, ParcelaDaOperadora } from '@/lib/metrics/oper
 import { FluxoDeCaixa } from '@/components/shared/fluxo-de-caixa'
 import type { MesDoFluxo } from '@/lib/metrics/fluxo-de-caixa'
 import { variacaoPercentual, resultadoDaLista, type ResultadoDoPeriodo } from '@/lib/metrics/resultado'
+import { intervaloEmOrdem } from '@/lib/metrics/period'
 import { CaixaDaLista } from '@/components/shared/caixa-da-lista'
 import { DetalhesDoPeriodo } from '@/components/shared/detalhes-do-periodo'
 import type { PontoDaSerie } from '@/lib/financeiro/barras'
@@ -157,6 +158,8 @@ interface Props {
   /** D11 da 39ª (FN-02): a evolução, as formas e as categorias da rede e de cada unidade. */
   detalhesDoPeriodo?: { total: DetalhesDoRecorte; porUnidade: Record<string, DetalhesDoRecorte> }
   periodLabel:      string
+  /** A7 da 54ª: o rótulo do período com que os cartões comparam (`rotuloDoAnterior`). */
+  comparadoCom?:    string | null
   customFrom?:      string
   customTo?:        string
   totalRevenue:     number
@@ -264,8 +267,10 @@ const pctDelta = variacaoPercentual
 // --- KPI Card ----------------------------------------------------------------
 
 function KpiCard({
-  label, value, delta, icon, brand = false, chave, nota, dica,
+  label, value, delta, icon, brand = false, chave, nota, dica, comparadoCom,
 }: {
+  /** A7 da 54ª: com o que a variação compara ("ontem até 02:30"). Nulo: "período anterior". */
+  comparadoCom?: string | null
   /** `data-kpi`, para o teste achar o cartão. */
   chave?: string
   /** A explicação do número: no "i" ao lado do rótulo, não na tela (2026-11-16). */
@@ -313,7 +318,7 @@ function KpiCard({
             fontSize: 'var(--text-2xs)', fontWeight: 700,
             color: brand ? 'rgba(255,255,255,0.8)' : delta.up ? 'var(--success)' : 'var(--danger)',
           }}>
-            {delta.pct.toFixed(1).replace('.', ',')}% vs. período anterior
+            {delta.pct.toFixed(1).replace('.', ',')}% vs. {comparadoCom ?? 'período anterior'}
           </span>
         </div>
       )}
@@ -325,7 +330,7 @@ function KpiCard({
 // --- Main component -----------------------------------------------------------
 
 export function AdminFinancialView({
-  period, periodStart, detalhesDoPeriodo, periodLabel, customFrom, customTo,
+  period, periodStart, detalhesDoPeriodo, periodLabel, comparadoCom = null, customFrom, customTo,
   totalRevenue, totalExpenses, totalResult, totalConta, totalForaDoLucro, totalCommissions, totalAReceber, totalAReceberEmAberto, totalAReceberSemCliente, totalVencidas, totalConcluidosSemPagamento, pdvDosConcluidos = null, totalAPagar, totalAPagarEmAberto = 0, totalMovimentacoes,
   aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, debitoNoPeriodo = 0, debitoPorUnidade = {}, taxasDoPeriodo, quemCadastraATaxa = null,
   totalProximoAReceber = null, totalProximoAPagar = null,
@@ -379,8 +384,10 @@ export function AdminFinancialView({
       if (aba !== 'resumo') q.set('aba', aba)
       if (aba === 'a-receber' && soAsVencidas) q.set('aberto', 'vencidas')
       q.set('period', p)
-      if (p === 'custom' && f) q.set('from', f)
-      if (p === 'custom' && t) q.set('to',   t)
+      // A8 da 54ª: o "até" antes do "de" vale do menor para o maior (era R$ 0,00).
+      const [de, ate] = intervaloEmOrdem(f, t)
+      if (p === 'custom' && de) q.set('from', de)
+      if (p === 'custom' && ate) q.set('to',   ate)
       if (unidade && unidade !== 'all') q.set('unidade', unidade)
       // As Tags ficam (CLAUDE.md §1): o filtro da lista não some ao trocar o período ou a unidade.
       if (tags.length) q.set('tags', tagsParaAUrl(tags))
@@ -825,9 +832,9 @@ export function AdminFinancialView({
           />
           {period === 'custom' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <input type="date" value={customF} onChange={e => setCustomF(e.target.value)} className="field" style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }} />
+              <input type="date" value={customF} max={customT || undefined} onChange={e => setCustomF(e.target.value)} className="field" style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }} />
               <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-faint)' }}>até</span>
-              <input type="date" value={customT} onChange={e => setCustomT(e.target.value)} className="field" style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }} />
+              <input type="date" value={customT} min={customF || undefined} onChange={e => setCustomT(e.target.value)} className="field" style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }} />
               <button type="button" className="btn-primary" style={{ fontSize: 'var(--text-sm-sz)', padding: '5px 12px' }} onClick={() => navigate('custom', customF, customT)}>
                 Aplicar
               </button>
@@ -859,6 +866,7 @@ export function AdminFinancialView({
             label={statDaUnidade ? 'Receita da unidade' : 'Receita total'}
             value={fmtBRL(revenue)}
             delta={deltaRevenue}
+            comparadoCom={comparadoCom}
             icon={<TrendingUp size={16} color={iconColor(true)} />}
             brand
           />
@@ -870,6 +878,7 @@ export function AdminFinancialView({
             dica={<DespesasDoCaixa compraDeEstoque={daDespesa.compraDeEstoque} despesaDeComissoes={daDespesa.despesaDeComissoes} nomeDoLucro="Resultado líquido" />}
             value={fmtBRL(expenses)}
             delta={deltaExpenses}
+            comparadoCom={comparadoCom}
             icon={<TrendingDown size={16} color="var(--brand)" />}
           />
           <KpiCard

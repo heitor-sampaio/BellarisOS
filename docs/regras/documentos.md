@@ -92,6 +92,13 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     (A45 da 5ª, como no plano: `confirmarSubstituirContrato`); confirmado, o
     assinado vira SUBSTITUIDO e nasce um a assinar. A regra pura é
     `situacaoDoContratoDaVenda` (`lib/documentos/contrato-da-venda.ts`).
+    Quando a troca é só pelo pagamento ou pelo desconto (assinado nesta
+    unidade, `trocaSoPeloPagamento`), o secundário da pergunta é "Manter o
+    pagamento combinado" e volta aos campos a forma, as vezes, o crediário e o
+    desconto assinados (DG-03, A5 da 54ª; `combinadoDoContrato`). Assinado
+    noutra unidade, manter o pagamento não evita a troca: segue "Voltar e
+    escolher". Prova: `tests/pacote-manter-o-pagamento-combinado.test.ts`,
+    `e2e/documentos-pacote-assina-antes-de-pagar.spec.ts` ("A5 da 54ª").
   - O banco guarda um contrato vivo por cliente e pacote antes da venda
     (`uniq_contrato_da_venda_do_pacote`). A validade citada é contada de hoje
     (decisão do Claude pelo princípio 4, 2026-11-18: o vendido conta da venda;
@@ -573,6 +580,13 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   (à vista no Pix)") e não troca nada; só com `{ substituirContrato: true }`
   (o "Substituir o contrato" da tela) substitui. "Manter o pagamento
   combinado" volta ao pagamento. Prova: `e2e/checkout-de-plano.spec.ts` ("A45").
+  **"Manter" devolve o combinado assinado aos campos** (A5 da 54ª; DG-03): a
+  forma, as vezes, o crediário, as outras formas e o desconto — a pergunta
+  fechava e o seletor ficava na forma nova. A pergunta traz o combinado
+  (`contratoQueSeriaSubstituido` → `combinado`), e a tela o aplica pela mesma
+  conta da abertura (`pagamentoDoPlanoNaTela`, `lib/checkout/combinado-na-tela.ts`).
+  O Receber da comanda já fazia (`manterOCombinado`). Prova:
+  `tests/plano-manter-o-pagamento-combinado.test.ts`.
   **Reabrir o checkout parte do pagamento ASSINADO** (A36 da 9ª simulação,
   2026-11-07; princípio 3): reabrir o checkout de um plano com o contrato já
   assinado (outra aba, outro dia) mostrava "Receber no atendimento" — o
@@ -746,6 +760,11 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   texto GENÉRICO — o título pode dizer o procedimento, e o push aparece na tela
   de bloqueio. No Histórico do app, cada assinado abre o documento
   (`/[slug]/cliente/documentos/<id>`, que só abre o DELA — A11 da 18ª).
+  **A entrada dos Documentos no app é o Perfil** (A4 da 54ª; DC-01, princípio 7;
+  decisão do Claude, 01/12): só se chegava pela URL, pelo aviso, pelo agendar ou
+  pelo cartão do Início (que só aparece com algo a assinar). A barra fica com
+  os cinco (`tests/app-da-cliente-barra.test.ts`); o Perfil tem "Documentos"
+  (`[data-documentos-no-perfil]`). Prova: `tests/app-documentos-no-perfil.test.ts`.
   Cliente sem conta no portal: recusado — e **a tela nem oferece**
   (A26 da 7ª simulação, 2026-11-05: o botão aparecia e só no clique dizia que
   ela não tem o app): sem login, "Pedir no portal" some dos Documentos (a ficha e
@@ -1000,6 +1019,8 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   registrada no sistema.", e o PDF troca o rodapé por "Assinatura no papel registrada" e a nota
   da Lei 14.063 por uma que diz que foi no papel. Os outros canais seguem "Assinado
   eletronicamente". Um lugar só: `frasesDaAssinatura` (`lib/documentos/frases-da-assinatura.ts`).
+  A Auditoria diz o mesmo: "Registrou a assinatura no papel de Y no documento X" (A11 da 54ª,
+  decisão do Claude, 01/12; `docs/regras/plataforma.md`, Auditoria).
   Prova: `tests/documento-no-papel-nao-diz-eletronicamente.test.ts`.
 
 ## O que nunca fazer aqui

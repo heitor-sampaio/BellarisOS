@@ -2,9 +2,10 @@ import { combinadoDoPlano } from '@/lib/plano-de-tratamento/desconto-combinado'
 import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
 import { formasDoPagamentoDoAtendimento } from '@/lib/financeiro/pagamento-do-atendimento'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { rotaNoPortal } from '@/lib/rotas'
 import { idOu404 } from '@/lib/id-da-rota'
-import { getTenantContext, can, podeReceber, podeVerClinico, temRecurso } from '@/lib/auth'
+import { getTenantContext, can, podeReceber, podeVerClinico, temRecurso, caminhoDaRequisicao } from '@/lib/auth'
 import { linhasDoHistoricoParaQuemVe } from '@/lib/clients/historico-do-agendamento'
 import { semAcesso } from '@/lib/sem-acesso'
 import { montaPlano } from '@/lib/plano-de-tratamento/quem-monta'
@@ -25,6 +26,7 @@ import { emAbertoDoPlano } from '@/lib/checkout/em-aberto-do-plano'
 import { andamentoDosPlanos } from '@/lib/plano-de-tratamento/andamento-do-plano'
 import { unidadesDosInsumos, procedimentosParaPlano } from '@/lib/checkout/procedimentos-do-plano'
 import { unidadeDoInsumo } from '@/lib/estoque/unidade-de-consumo'
+import { saldosDosInsumos } from '@/lib/estoque/saldos-dos-insumos'
 import { paraAnamneseGeral, anamneseRespondida } from '@/lib/anamnese-geral'
 import { fichaDeSaudeVencida } from '@/lib/pre-atendimento/validade'
 import { responsavelDaFicha } from '@/lib/clients/menor'
@@ -71,6 +73,18 @@ export async function SessaoDeAtendimento({
   const veOAtendimento = can(ctx, 'atendimento', 'VIEW')
   // Como a vistaPessoal: fora do plano da rede (sem a Agenda), nem a vista.
   const pessoal = !veOAtendimento && !ctx.isClient && ctx.providesServices && temRecurso(ctx, 'agenda') ? ctx.internalUserId ?? null : null
+  // A10 da 54ª (AT-03, UM4; Decisão B4 — decisão do Claude, 01/12): sem o
+  // Atendimento e com o Prontuário, o clínico deste atendimento (a evolução, as
+  // fotos, a ficha) mora na aba Prontuário da ficha da cliente — leva para lá,
+  // no portal em que a pessoa está, em vez de parar no "sem acesso".
+  if (!veOAtendimento && !pessoal && podeVerClinico(ctx)) {
+    idOu404(id)
+    const doAtendimento = await ler(createAdminClient().from('appointments').select('client_id')
+      .eq('id', id).eq('branch_id', branchId).maybeSingle(), 'buscar a cliente do atendimento') as { client_id: string | null } | null
+    if (!doAtendimento?.client_id) notFound()
+    const portal = rotaNoPortal((await caminhoDaRequisicao()).split(' ')[1] ?? '', slug, '')
+    redirect(`${portal}/clients/${doAtendimento.client_id}?aba=fichas`)
+  }
   if (!veOAtendimento && !pessoal) throw semAcesso()
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(id)
@@ -364,7 +378,8 @@ export async function SessaoDeAtendimento({
         for (const l of lotes) {
           (prever[l.product_id] ??= []).push({ id: l.id, numero: l.batch_number, validade: l.expires_at, recebidoEm: l.received_at, quantidade: Number(l.quantity) })
         }
-        return { feita: null, prever, fatores, embalagens }
+        // D4 da 54ª (AT-15): o saldo de cada insumo na unidade — o cartão diz a falta antes de concluir.
+        return { feita: null, prever, fatores, embalagens, saldos: await saldosDosInsumos(branchId, fatores) }
       })()
 
   const professionals: SessionProfessional[] = ((professionalsRaw ?? []) as { id: string; name: string }[]).map(p => ({

@@ -68,12 +68,14 @@ export function CampoQuemVendeu({ equipe, valor, aoMudar, comissao = null, rotul
  * servidor faz a MESMA pergunta (devolve o texto sem gravar) e só vende com a
  * resposta.
  */
-export function PerguntaDaVenda({ texto, pendente, aoConfirmar, aoVoltar, rotuloConfirmar = 'Vender assim' }: {
+export function PerguntaDaVenda({ texto, pendente, aoConfirmar, aoVoltar, rotuloConfirmar = 'Vender assim', rotuloVoltar = 'Voltar e escolher' }: {
   texto: string
   pendente: boolean
   aoConfirmar: () => void
   aoVoltar: () => void
   rotuloConfirmar?: string
+  /** O secundário: "Manter o pagamento combinado" na troca do contrato do pacote pelo pagamento (DG-03, A5 da 54ª). */
+  rotuloVoltar?: string
 }) {
   // A1 da 10ª simulação: no celular a pergunta nascia no fim da janela, fora da
   // tela, e o botão de vender parecia morto. Ao aparecer, ela rola até ficar
@@ -96,7 +98,7 @@ export function PerguntaDaVenda({ texto, pendente, aoConfirmar, aoVoltar, rotulo
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', lineHeight: 1.45 }}>{texto}</p>
       </div>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-        <button type="button" className="btn-secondary" onClick={aoVoltar} disabled={pendente}>Voltar e escolher</button>
+        <button type="button" className="btn-secondary" onClick={aoVoltar} disabled={pendente}>{rotuloVoltar}</button>
         <button ref={confirmar} type="button" className="btn-primary" onClick={aoConfirmar} disabled={pendente}>{pendente ? 'Vendendo…' : rotuloConfirmar}</button>
       </div>
     </div>

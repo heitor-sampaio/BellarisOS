@@ -5194,6 +5194,79 @@ O resto do fluxo:
   O repasse para outra pessoa segue sem aviso à cliente (AG-39). Prova:
   `tests/repasse-cancelar-avisa-a-cliente.test.ts`, `e2e/equipe-desativar-repassa.spec.ts`.
 
+## Correções de 01/12 no prontuário e na ficha de saúde (54ª; decisões do Claude, 01/12)
+
+- **O atendimento em andamento está na aba Prontuário da ficha** (D5 da 54ª;
+  Decisão B4; AT-03, UM4: o clínico é do Prontuário em Gerenciar, sem precisar
+  atender). A tela do atendimento segue pedindo o Atendimento em Ver (UM1). Na
+  aba Prontuário, o em andamento aparece com a evolução, as intercorrências, a
+  ficha de atendimento de hoje do procedimento e as fotos; quem tem o Prontuário
+  em Gerenciar, com a unidade ao alcance, escreve ali ("Salvar evolução",
+  `saveDraftNotes`; "Salvar ficha"; "Anexar foto"), pelas mesmas actions da tela
+  do atendimento. O mapa de injetáveis ali só se lê (gravar pede o Atendimento em
+  Gerenciar, o Heitor, 23/11), e a anotação continua só no concluído (PR2a). É
+  lido pelo servidor fora do cache da ficha (`lerOsEmAndamento`,
+  `lib/prontuario/em-andamento.ts`). Sem nada salvo ainda, o em andamento segue
+  "sem registro" para a foto (PR1b): o cartão oferece o "Anexar foto", sem a
+  lista, e a foto fica só nos Anexos clínicos; salva a evolução ou a ficha, ela
+  fica só no cartão. Prova: `tests/prontuario-atendimento-em-andamento-na-ficha.test.ts`,
+  `e2e/clinico-so-com-prontuario.spec.ts` ("D5").
+- **Sem o Atendimento, a tela do atendimento leva à aba Prontuário** (A10 da
+  54ª; princípio 7): quem não tem o Atendimento em Ver nem a vista pessoal da
+  agenda e tem o Prontuário em Ver é levada a `/clients/<id>?aba=fichas`, no
+  mesmo portal; sem o Prontuário, segue "sem acesso".
+- **A ficha de saúde pendente traz as perguntas da ficha ATUAL** (D6 da 54ª;
+  FI-07): no app e no link, a pergunta que a rede acrescenta depois que a
+  pendente nasceu aparece nela, e a resposta se grava com ela
+  (`fichaDoPendente`, `lib/pre-atendimento/ficha-do-pendente.ts`, em
+  `preAtendimentoPendente` e `preAtendimentoDoLink`). O retrato do envio
+  (`pre_atendimentos.ficha`) fica gravado e só vale quando a rede não tem ficha
+  com pergunta. Prova: `tests/ficha-de-saude-pendente-com-a-pergunta-nova.test.ts`,
+  `e2e/ficha-pre-atendimento.spec.ts` ("a pergunta que a rede acrescenta").
+
+## Correções de 01/12 no estoque (54ª; decisões do Claude, 01/12)
+
+- **O "Sem estoque" do quadro do dashboard é o do filtro do Estoque** (D3 da
+  54ª; ES-20, ES-30): todo produto ativo sem saldo positivo na unidade, com ou
+  sem mínimo, e também o que nunca entrou nela, que vem sem saldo e com o mínimo
+  do cadastro (`comOQueNuncaEntrou`, `lib/estoque/quadro-do-minimo.ts`, em
+  `itensAbaixoDoMinimo`). O "no mínimo ou abaixo" segue pedindo o mínimo. Prova:
+  `tests/estoque-quadro-do-minimo-conta-o-que-nunca-entrou.test.ts`.
+  O "Estoque crítico" do dashboard da rede usa a mesma conta, só com mínimo (o
+  do cadastro conta; ES-30): o produto com mínimo no cadastro que nunca entrou
+  numa unidade ativa entra "Sem estoque" (`linhasDoCritico`). Prova:
+  `tests/estoque-critico-da-rede-conta-o-que-nunca-entrou.test.ts`.
+- **O cartão Insumos diz o lote vencido e a falta** (D4 da 54ª; ES-24, AT-15):
+  o lote que a baixa vai tirar (ou tirou) e já venceu no dia da unidade diz
+  "venceu dd/mm/aaaa"; com o saldo da unidade (`LotesDosInsumos.saldos`, na
+  unidade da dose, `saldosDosInsumos`), o que nem os lotes nem o saldo sem lote
+  cobrem diz "falta N no estoque", antes de concluir. A linha fica em
+  `--warning` (`[data-lote-pede-atencao]`; `textoDosLotesDaBaixa` e
+  `baixaPedeAtencao`, `lib/estoque/fefo.ts`). Concluído, o vencido é o do dia
+  da conclusão. Prova: `tests/estoque-insumo-diz-o-vencido-e-a-falta.test.ts`.
+- **O selo da linha do Estoque conta as linhas do filtro** (A1 da 54ª; ES-20):
+  recortada numa unidade, o selo, o filtro e o detalhe usam as linhas dela
+  (`linhasDaLista`/`situacoesDaLista`, `lib/estoque/linhas-na-unidade.ts`), e o
+  produto que nunca entrou ali diz "Sem estoque". Com uma unidade na conta, o
+  selo não leva número. Prova: `tests/estoque-selo-da-linha-conta-as-unidades-do-filtro.test.ts`.
+- **O lote na linha aberta diz o consumo** (A2 da 54ª; ES-19): "36 UI · 0,36
+  frasco" (`consumoDoLote`). Prova: `tests/estoque-lote-na-lista-diz-o-consumo.test.ts`.
+- **A hora do Estoque diz o relógio** (A3 da 54ª; FU-04): o Histórico do produto
+  tem a `NotaDoFuso`. O "Aplicado em" dá o dia no fuso da unidade do lote e diz
+  a unidade (Decisão A3 do Time A; FU-02): o lote transferido é o da unidade
+  que o recebeu, com o número e a validade de origem. Prova:
+  `tests/estoque-hora-diz-o-relogio-e-a-unidade.test.ts`.
+- **A devolução de parte volta na ordem inversa do FEFO** (Decisão A1 do Time
+  A; ES-24, princípio 4): cada lote recebe no máximo o que saiu dele, e primeiro
+  o que saiu por último (o vencido no dia da venda, depois o que vence mais
+  tarde; `private.devolver_aos_lotes`, migration `20270102100001`). O "Aplicado
+  em" de cada lote diz só o que voltou a ele, pela ligação da devolução
+  (`devolvidasNoLote`); sem ligação (a venda sem lote, a antiga), a devolução da
+  linha. Prova: `tests/estoque-devolucao-volta-ao-lote-que-saiu-por-ultimo.test.ts`.
+- **A correção de cadastro** (Decisão A2 do Time A): entra no valor em estoque
+  e fica fora do giro e das perdas. Já era assim (`metrics_giro_estoque` conta
+  só o `PROCEDURE_USAGE`; `metrics_perdas` tira a correção).
+
 ## O que nunca fazer aqui
 
 ❌ Oferecer numa lista (horário, sala, pessoa) o que o servidor recusaria no horário — o ocupado, o bloqueado, a sala ocupada — ou quem está fora do horário dela na unidade: sai da lista, e só a JÁ escolhida fica, marcada (o Heitor, 26/11, R13/R14: "Só mostra os horarios, salas e pessoas que estão livres"; R15: "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)") — e o fora do horário é a conta do aviso do encaixe (foraDoHorarioDeQuemAtende), não outra
@@ -5336,4 +5409,8 @@ O resto do fluxo:
 ❌ Devolver à cliente a sessão paga (pacote, pré-pago, plano) do atendimento INICIADO e cancelado — a desistência no meio gasta a sessão (o Heitor, 2026-11-18; pre_pago_libera)
 ❌ Ação do topo da tela do atendimento numa linha que não quebra, ou a ação principal fora de .sessao-acao-principal (no celular o "Finalizar" saía da tela — D1 da 10ª)
 ❌ Tabela nova com chave estrangeira para appointments E para procedures na chave primária: o PostgREST a lê como junção e TODO embed appointments → procedures(name) quebra com PGRST201 (foi a avaliacoes_dos_procedimentos por ~15 min, 2026-11-04 — migration 20261104001804)
+❌ Montar o "Sem estoque" do quadro do mínimo só com as linhas gravadas com mínimo (o produto que nunca entrou na unidade, ou zerado sem mínimo, some do dashboard e o filtro do Estoque o conta) — é comOQueNuncaEntrou sobre todas as linhas (D3 da 54ª)
+❌ Contar o selo da linha do Estoque por p.branches com a lista recortada numa unidade — é linhasDaLista, a mesma do filtro (A1 da 54ª)
+❌ Dizer "vence" do lote já vencido no cartão Insumos, ou calar a falta antes de concluir: o texto da baixa leva o dia e o saldo da unidade (D4 da 54ª)
+❌ Devolver ao lote por uma ordem que não é a inversa do FEFO da saída (o vencido da venda volta primeiro), ou dizer no "Aplicado em" de um lote a devolução que foi a outro (Decisão A1 da 54ª)
 ```

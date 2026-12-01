@@ -325,6 +325,43 @@ test.describe.serial('dado clínico só com prontuário', () => {
       await expect(identificacao).not.toContainText('CPF')
     })
   })
+
+  // D5 e A10 da 54ª (AT-03, UM4: o clínico é do Prontuário em Gerenciar, sem
+  // precisar atender; Decisão B4, decisão do Claude, 01/12): a tela do atendimento
+  // pede o Atendimento (UM1), e quem só tinha o Prontuário não escrevia no
+  // atendimento que estava acontecendo.
+  test('D5: o Prontuário em Gerenciar, sem o Atendimento, escreve a evolução e anexa a foto do atendimento em andamento pela aba Prontuário', async ({ browser }) => {
+    const clinico = await criarMembro(`clsoan${marca}`, {
+      tenant: f!.outra.tenantId, rotulo: 'Clinico so prontuario andamento',
+      permissoes: [{ modulo: 'medical_records', nivel: 'MANAGE' }],
+    })
+    criado.membros.push(clinico)
+    const cliente = await f!.outra.criarCliente('Paciente Em Andamento')
+    const { data: ap, error } = await db().from('appointments').insert({
+      branch_id: f!.outra.branchId, client_id: cliente, procedure_id: f!.outra.procedureId,
+      professional_id: f!.outra.professionalId, status: 'IN_PROGRESS', source: 'INTERNAL', duration_min: 30, price: 0,
+      scheduled_at: new Date(Date.now() - 30 * 60_000).toISOString(), started_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+    }).select('id').single<{ id: string }>()
+    expect(error, 'criar o atendimento em andamento').toBeNull()
+    const EVOL = `EVOLUCAO-EM-ANDAMENTO-${marca}`
+    await comSessao(browser, clinico.estado, async p => {
+      // A10: a tela do atendimento leva à aba Prontuário da ficha.
+      await p.goto(`/admin/agenda/${ap!.id}`)
+      await expect(p).toHaveURL(url => url.pathname === `/admin/clients/${cliente}` && url.searchParams.get('aba') === 'fichas')
+      const registro = p.locator(`[data-registro-em-andamento="${ap!.id}"]`)
+      await registro.getByLabel('Evolução', { exact: true }).fill(EVOL)
+      await registro.getByRole('button', { name: 'Salvar evolução' }).click()
+      await expect.poll(async () => (await db().from('medical_record_entries').select('notes').eq('appointment_id', ap!.id).maybeSingle()).data?.notes,
+        { message: 'a evolução se salvou', timeout: 20_000 }).toBe(EVOL)
+
+      const fotos = p.locator('[data-fotos-do-atendimento]').first()
+      await fotos.getByRole('button', { name: 'Anexar foto' }).click()
+      await fotos.locator('input[name="file"]').setInputFiles({ name: 'antes.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') })
+      await fotos.getByRole('button', { name: 'Anexar foto' }).last().click()
+      await expect.poll(async () => (await db().from('client_documents').select('category').eq('appointment_id', ap!.id)).data ?? [],
+        { message: 'a foto ficou no atendimento', timeout: 20_000 }).toEqual([{ category: 'foto_clinica' }])
+    })
+  })
 })
 
 test.describe.serial('credencial de integração fora da tela', () => {

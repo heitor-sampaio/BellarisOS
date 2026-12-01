@@ -1774,6 +1774,68 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-01 — A 54ª simulação e as correções dela
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e seis redes
+novas, sem a conta da plataforma:
+- o estoque de ponta a ponta, na Rede Macaúba, em Caracaraí e Rorainópolis (fuso de Boa Vista);
+- o prontuário, a ficha de saúde e os injetáveis, no Instituto Patauá, em Delmiro Gouveia;
+- o app da cliente e a mesma pessoa em duas redes, no Ateliê Jerivá (São Lourenço) e no Studio Inajá (Caxambu);
+- os documentos e a LGPD, no Espaço Puçá, em Guajará-Mirim (fuso de Porto Velho);
+- os relatórios contra o Financeiro, na Rede Piquiá, em Itacoatiara (fuso de Manaus) e Oriximiná (Brasília).
+
+O dinheiro, as vendas, as comissões e o lucro fecharam nas seis redes. Foram 8 defeitos (6 MÉDIA, 2 BAIXA) e 11
+atritos, sem regressão da 53ª. As decisões são do Claude (01/12).
+
+**O que mudou no sistema.**
+- **Indicadores.** O gráfico "Meu faturamento" lê cada barra no fuso em que o banco a montou (D1, FU-03): no portal de
+  Manaus, dezembro caía em novembro para quem atende em unidades de fusos diferentes. O mesmo erro saiu do dashboard da
+  rede, das barras por hora do Financeiro da rede e da aquisição nos Relatórios, e a janela dos 6 meses começa na
+  virada do mês no relógio de cada unidade do dinheiro (`inicioDosMeses`). O personalizado que inclui hoje compara com
+  o mesmo pedaço decorrido, como o "Hoje" (D2, PI-01, Decisão E3). A variação diz com o que compara ("vs ontem até
+  02:30", `rotuloDoAnterior`; A7). O "até" antes do "de" põe as datas em ordem (`intervaloEmOrdem`; A8). Trocar o
+  período nos Relatórios não volta o recorte a "Rede inteira", nem o contrário: o `PeriodSelector` e o recorte navegam
+  na mesma transição e travam até ela terminar (A9). Os Relatórios e as Comissões dizem o relógio (A3).
+- **Estoque.** O "Sem estoque" do dashboard da unidade e o "Estoque crítico" da rede contam o produto que nunca entrou
+  na unidade, como o filtro do Estoque (D3, ES-20/ES-30; o crítico só com mínimo, o do cadastro conta). O cartão
+  Insumos do atendimento diz "venceu dd/mm" e "falta N no estoque" (D4, ES-24, AT-14/AT-15). O selo da linha usa as
+  unidades do filtro (A1), o lote diz "36 UI · 0,36 frasco" (A2) e o Histórico diz o relógio (A3). A devolução de
+  parte que saiu de dois lotes volta primeiro ao lote que saiu por último, o inverso exato do FEFO (Decisão A1; migration
+  `20270102100001`), e o "Aplicado em" do lote transferido diz a unidade e o dia no fuso dela (Decisão A3).
+- **Prontuário.** Quem tem o Prontuário em Gerenciar e não tem o Atendimento escreve a evolução, a ficha de
+  atendimento e as fotos do atendimento em andamento pela aba Prontuário da ficha (D5, AT-03/UM4; Decisão B4); a tela do
+  atendimento continua pedindo o Atendimento em Ver (UM1) e leva essa pessoa à aba (A10). Enquanto nada está salvo, a
+  foto fica só em "Anexos clínicos" (PR1b). A ficha de saúde pendente traz a pergunta acrescentada depois que ela
+  nasceu, no app e no link (D6, FI-07).
+- **App e PDV.** A comanda fechada em "A receber", sem data, é "A pagar na unidade" no app (D7, AC-01). O E2E do D7
+  achou a mesma dívida duas vezes no app quando o a receber não tem a nota do "Concluir" antigo: o
+  `atendimentos_a_receber` não o conta como coberto, e o atendimento aparecia também na lista do a receber. O lançamento
+  do atendimento que já está lá sai da lista (`semADividaRepetida`), no Financeiro e no Histórico. Documentos
+  ganhou entrada no Perfil do app (A4). "Manter o pagamento combinado" devolve aos campos a forma, as vezes e o
+  desconto assinados, no plano e no pacote (no pacote, quando o contrato é desta unidade; de outra, segue "Voltar e
+  escolher") (A5, DG-03). O botão de receber nasce desligado enquanto o saldo do crédito interno carrega (A6, R68).
+- **Auditoria e LGPD.** O documento nascido no agendamento tem a sua linha "Gerou o documento X"; só o contrato da
+  venda entra na gravação da venda (D8, AD-20). A assinatura no papel é "Registrou a assinatura no papel" (A11). O
+  "gerado em" do pacote LGPD diz o relógio fora de Brasília (Decisão D2, FU-05).
+- **Conferidos sem mudança:** as Decisões A2 (a correção de cadastro), B1, B2, B3, C1, C2, D1 e D3 já eram o que o
+  código faz. A C3 ficou como o app mostra ("Cancelado", com o motivo, sem remarcar): o relatório deu como engano o
+  "não diz quem cancelou".
+- **Catálogo:** FU-03, FU-04, FU-05, VP-06, PI-01, PI-02, PI-03, DB-05, ES-15, ES-19, ES-20, ES-25, ES-28, ES-30, AT-03,
+  AT-14, AT-15, PT-04, PT-08, PT-11, FI-07, FI-11, AC-01, DC-01, DG-03, CI-04, AD-20, DE-10, LG-15, GA-02, PO-05, AG-53,
+  FN-15, FN-17, VE-03, RA-03 e CE-01. **Sugestões:** as nº 275–287; a 54ª acrescentada às nº 1, 53, 68, 76, 129, 153,
+  180, 195, 243, 263 e 270–274.
+- **Migration:** `20270102100001_estoque_devolucao_volta_ao_lote_que_saiu_por_ultimo`.
+- **Pergunta ao Heitor:** R71 (o personalizado que inclui hoje conta até agora ou até o fim do dia; um teste antigo
+  fixa o fim do dia).
+
+**Testes alterados ou apagados:** nenhum.
+
+**Testes:** a Vitest passou (1015 arquivos, 7456 testes; o reativar-ver-mais-no-proprio-quadro falhou uma vez com
+carga e passa sozinho). A completa deu 1871 + 927 e 2 falhas, os casos de tela de
+`financeiro-a-receber-todos-os-vencimentos`: o teste grava o vencimento "hoje" como data pura num `timestamptz`
+(00:00 UTC, 21h da véspera em Brasília), e no dia 1º a parcela cai no mês anterior. Passa nos outros dias; o teste não
+mudou. Vale rodá-lo de novo a partir de 02/12.
+
 ### 2026-11-30 — A 53ª simulação, as correções dela e as respostas R65 a R70
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"; pausado no fim da 53ª a pedido

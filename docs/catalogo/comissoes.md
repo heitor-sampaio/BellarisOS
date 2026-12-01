@@ -347,8 +347,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 
 ## Estorno e cancelamento (CE)
 
-**CE-01.** Estornar um pagamento desfaz o "pago por inteiro": a comissão volta a aguardar o pagamento.
-- Fonte: o Heitor, 2026-11-01 (H4): "comissão só paga com pagamento integral do cliente…"
+**CE-01.** Estornar um pagamento desfaz o "pago por inteiro": a comissão volta a aguardar o pagamento. Na venda estornada em parte (hoje só o produto, PR-07 de Vendas e financeiro), a comissão cai na proporção do que voltou; se já foi paga, a diferença entra no fechamento seguinte.
+- Fonte: o Heitor, 2026-11-01 (H4): "comissão só paga com pagamento integral do cliente…"; a venda estornada em parte: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E2), pela VE-03 dos Indicadores
 - Onde: `docs/regras/comissoes.md:35-36`
 - Antes: KA-04
 

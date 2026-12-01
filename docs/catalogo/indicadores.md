@@ -14,18 +14,18 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:24-28`, `:49-54`
 - Antes: KA-04
 
-**FU-03.** No portal da rede, o dia e a hora são os do fuso comum das unidades na tela; com unidades em fusos diferentes, o de Brasília. Mesmo assim, no número somado da rede cada lançamento e cada atendimento cai no dia do relógio da unidade dele: as barras dos gráficos (também os do resultado e dos custos da venda) e o Fechamento da rede, com o dia de cada unidade. A grade da agenda da rede desenha cada coluna no relógio da unidade dela e diz qual é (FU-04; R16, o Heitor, 26/11: "Cada coluna no relógio da sua unidade, dizendo qual é (como ficou)").
-- Fonte: decisão do Claude; a grade da agenda da rede: decisão do Claude, 26/11 (33ª simulação, D4), pela FU-04 e pelo princípio 3
+**FU-03.** No portal da rede, o dia e a hora são os do fuso comum das unidades na tela; com unidades em fusos diferentes, o de Brasília. Mesmo assim, no número somado da rede cada lançamento e cada atendimento cai no dia do relógio da unidade dele: as barras dos gráficos (também os do resultado e dos custos da venda) e o Fechamento da rede, com o dia de cada unidade. A grade da agenda da rede desenha cada coluna no relógio da unidade dela e diz qual é (FU-04; R16, o Heitor, 26/11: "Cada coluna no relógio da sua unidade, dizendo qual é (como ficou)"). Todo gráfico lê cada barra no fuso em que a conta a montou: o gráfico pessoal de quem atende em unidades de fusos diferentes conta os meses no fuso do recorte (o de Brasília), também no portal de uma unidade de Manaus (VP-06).
+- Fonte: decisão do Claude; a grade da agenda da rede: decisão do Claude, 26/11 (33ª simulação, D4), pela FU-04 e pelo princípio 3; a barra lida no fuso em que foi montada: decisão do Claude, 01/12 (54ª simulação, Time E, D1), pela própria FU-03, pela PI-06 e pelo princípio 3
 - Onde: `docs/regras/indicadores.md:29-37`, `:90-92`, `:57-67`
-- Antes: KA-05; antes de 26/11: a grade da rede não dizia o relógio de cada coluna
+- Antes: KA-05; antes de 26/11: a grade da rede não dizia o relógio de cada coluna; antes de 01/12: o "Meu faturamento" lia no fuso do portal (Manaus) o mês montado no de Brasília, e dezembro caía em novembro (D1 da 54ª)
 
-**FU-04.** Quando a unidade não está no horário de Brasília, a tela diz qual é o relógio ("Horário de Manaus"); no de Brasília, não diz nada. Na agenda da rede com unidades em fusos diferentes, o cabeçalho de cada coluna do dia diz o relógio dela (também o de Brasília), sem nota acima da grade (R16, o Heitor, 26/11: "Cada coluna no relógio da sua unidade, dizendo qual é (como ficou)"; "Mas não precisa da explicação"); com um fuso só fora de Brasília, a nota de sempre.
-- Fonte: princípio 3; a agenda da rede: decisão do Claude, 26/11 (33ª simulação, D4), pelo princípio 3
+**FU-04.** Quando a unidade não está no horário de Brasília, a tela diz qual é o relógio ("Horário de Manaus"); no de Brasília, não diz nada. Na agenda da rede com unidades em fusos diferentes, o cabeçalho de cada coluna do dia diz o relógio dela (também o de Brasília), sem nota acima da grade (R16, o Heitor, 26/11: "Cada coluna no relógio da sua unidade, dizendo qual é (como ficou)"; "Mas não precisa da explicação"); com um fuso só fora de Brasília, a nota de sempre. Vale em toda tela que mostra hora, também no Histórico do Estoque, nos Relatórios e no extrato de comissões: "Horário de Boa Vista", como a lista de Unidades já diz.
+- Fonte: princípio 3; a agenda da rede: decisão do Claude, 26/11 (33ª simulação, D4), pelo princípio 3; o Histórico do Estoque, os Relatórios e o extrato de comissões: decisão do Claude, 01/12 (54ª simulação, Time A, A3), pela própria FU-04
 - Onde: `docs/regras/indicadores.md:38-41`, `:85-87`; `DEVLOG.md:13755`, `:57-67`
 - Antes: KA-06; antes de 26/11: a grade da rede não dizia o relógio (era a sugestão nº 57)
 
-**FU-05.** O que é da rede e não tem unidade usa o fuso da rede: a fidelidade (inclusive a rotina dela), a LGPD, os aniversariantes e as campanhas (a agendada e a de todo ano).
-- Fonte: decisão do Claude
+**FU-05.** O que é da rede e não tem unidade usa o fuso da rede: a fidelidade (inclusive a rotina dela), a LGPD, os aniversariantes e as campanhas (a agendada e a de todo ano). O pacote LGPD diz o relógio do "gerado em" ("horário de Porto Velho").
+- Fonte: decisão do Claude; o pacote LGPD diz o relógio: decisão do Claude, 01/12 (54ª simulação, Time D, Decisão D2), pela FU-04
 - Onde: `docs/regras/indicadores.md:42`, `:53-55`
 - Antes: KA-07
 
@@ -51,18 +51,18 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 
 ## O período e a comparação (PI)
 
-**PI-01.** O período em andamento se compara com o mesmo pedaço do período anterior (a mesma duração já decorrida), nunca com o período anterior inteiro: o mês até hoje contra o mesmo número de dias do mês passado.
-- Fonte: decisão do Claude
-- Onde: `docs/regras/indicadores.md:95-97`
-- Antes: KA-11
+**PI-01.** O período em andamento se compara com o mesmo pedaço do período anterior (a mesma duração já decorrida), nunca com o período anterior inteiro: o mês até hoje contra o mesmo número de dias do mês passado. O pedaço se mede pelo tempo decorrido, não em dias inteiros ("o mesmo número de dias" ilustra o mês, não é outra medida): às 02:30 de 01/12, o "Este mês" se compara com 01/11 das 00:00 às 02:30, e o "Hoje" com ontem até 02:30. O personalizado que termina hoje é período em andamento e segue a mesma regra, como o atalho. O comparativo diz, num rótulo curto, com o quê compara ("vs ontem até 02:30"), no dashboard, nos Relatórios e no Financeiro.
+- Fonte: decisão do Claude; o tempo decorrido e o personalizado que termina hoje: decisão do Claude, 01/12 (54ª simulação, Time E, D2 e Decisão E3), pela própria PI-01 e por `docs/regras/indicadores.md:142`; o rótulo com o período anterior: decisão do Claude, 01/12 (54ª simulação, Time E, A7), pelo princípio 3
+- Onde: `docs/regras/indicadores.md:95-97`, `:142`; `apps/web/lib/metrics/period.ts`
+- Antes: KA-11; antes de 01/12: o personalizado "01/12 a 01/12" comparava com o dia 30/11 inteiro (▲ 973,3%) enquanto o atalho "Hoje" dizia "sem dados anteriores", e o comparativo não dizia o período anterior (D2 e A7 da 54ª)
 
-**PI-02.** Sem número no período anterior (o anterior é zero), não há variação: o dashboard e os Relatórios dizem "sem dados anteriores", nunca "▲ 100%" a partir do zero.
-- Fonte: princípio 4
+**PI-02.** Sem número no período anterior (o anterior é zero), não há variação: o dashboard e os Relatórios dizem "sem dados anteriores", nunca "▲ 100%" a partir do zero. O zero se conta no mesmo pedaço da PI-01: com R$ 300 lançados ao meio-dia de 01/11, às 02:30 de 01/12 o "Este mês" diz "sem dados anteriores".
+- Fonte: princípio 4; o zero do mesmo pedaço: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E3), pela PI-01
 - Onde: `docs/regras/indicadores.md:98-99`, `:1003-1007`
 - Antes: KA-12, KD-08
 
-**PI-03.** Toda lista de um período vai até o fim dele, e o que acabou de ser lançado aparece na hora. Com o fim escolhido (personalizado, mês passado), a lista vai até o fim escolhido; o período que ainda corre (7 dias, todo o período) vai até o fim de hoje.
-- Fonte: decisão do Claude
+**PI-03.** Toda lista de um período vai até o fim dele, e o que acabou de ser lançado aparece na hora. Com o fim escolhido (personalizado, mês passado), a lista vai até o fim escolhido; o período que ainda corre (7 dias, todo o período) vai até o fim de hoje. O personalizado nunca fica invertido: em todo seletor de período, o fim antes do início não se aceita (ou os dois se trocam), e a tela nunca mostra R$ 0,00 de um intervalo ao contrário.
+- Fonte: decisão do Claude; o personalizado invertido: decisão do Claude, 01/12 (54ª simulação, Time E, A8), pelo princípio 3
 - Onde: `docs/regras/indicadores.md:609-621`
 - Antes: KB-31
 
@@ -286,8 +286,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:762-771`
 - Antes: KC-07
 
-**RA-03.** A receita dos atendimentos conta no dia em que o atendimento foi feito, qualquer que seja o dia do pagamento: a Limpeza feita em 31/10 e paga em 03/11 é "1 execução · R$ 180" em outubro, e novembro não mostra nada dela — o relatório de outubro muda quando o pagamento chega depois. Assim nenhuma linha fica com valor e 0 execuções. O pagamento estornado não conta. O caixa, o faturamento, o Fechamento e o "Meu faturamento" seguem no dia do pagamento.
-- Fonte: princípio 5 (a frase "contar no dia que foi feita", dada como sua, está na Q01)
+**RA-03.** A receita dos atendimentos conta no dia em que o atendimento foi feito, qualquer que seja o dia do pagamento: a Limpeza feita em 31/10 e paga em 03/11 é "1 execução · R$ 180" em outubro, e novembro não mostra nada dela — o relatório de outubro muda quando o pagamento chega depois. Assim nenhuma linha fica com valor e 0 execuções. O pagamento estornado não conta; o estornado em parte conta o que ficou, no dia do atendimento (VE-03). O caixa, o faturamento, o Fechamento e o "Meu faturamento" seguem no dia do pagamento.
+- Fonte: princípio 5 (a frase "contar no dia que foi feita", dada como sua, está na Q01); o estornado em parte: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E2), pelo princípio 5
 - Onde: `docs/regras/indicadores.md:601-602`, `:1263-1274`, `:1344-1346`
 - Antes: KE-10, KB-28
 
@@ -516,8 +516,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:778-800`, `:822-833`, `:858-869`; `DEVLOG.md:1998`, `:2209`
 - Antes: KC-14
 
-**VE-03.** O valor de cada venda é o vendido menos o cancelado, o devolvido e o desconto comercial. O parcelado (o cartão em várias vezes, a entrada + parcelas e o crediário) é UMA venda e entra inteiro no dia da primeira parcela paga (ver a Q03). O plano vale a soma dos procedimentos dele, já com o desconto rateado. Pontos e voucher são forma de pagamento, não desconto. O pré-pago vendido no crediário (sem atendimento) é venda e entra inteiro, como o parcelado; sem atendimento nem "Quem vendeu", não nasce comissão (princípio 5).
-- Fonte: decisão do Claude; o pré-pago no crediário sem atendimento: confirmado, decisão do Claude, 29/11 (50ª simulação, Time D, D12), pela CR-06 de Vendas e financeiro e pelo princípio 5
+**VE-03.** O valor de cada venda é o vendido menos o cancelado, o devolvido e o desconto comercial. O parcelado (o cartão em várias vezes, a entrada + parcelas e o crediário) é UMA venda e entra inteiro no dia da primeira parcela paga (ver a Q03). O plano vale a soma dos procedimentos dele, já com o desconto rateado. Pontos e voucher são forma de pagamento, não desconto. O pré-pago vendido no crediário (sem atendimento) é venda e entra inteiro, como o parcelado; sem atendimento nem "Quem vendeu", não nasce comissão (princípio 5). A venda estornada em parte vale o vendido menos o devolvido; a receita dos atendimentos fica no dia do atendimento, já sem a parte estornada (RA-03); e a comissão cai na mesma proporção, com a diferença da já paga no fechamento seguinte (CE-01 das Comissões). Hoje só o produto tem estorno parcial (PR-07 de Vendas e financeiro); o do atendimento é a sugestão nº 1.
+- Fonte: decisão do Claude; o pré-pago no crediário sem atendimento: confirmado, decisão do Claude, 29/11 (50ª simulação, Time D, D12), pela CR-06 de Vendas e financeiro e pelo princípio 5; a venda estornada em parte: decisão do Claude, 01/12 (54ª simulação, Time E, Decisão E2), pela própria VE-03 e pelo princípio 5
 - Onde: `docs/regras/indicadores.md:790-793`, `:825-830`, `:868-869`
 - Antes: KC-15
 
@@ -621,8 +621,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1107-1108`, `:1159-1168`
 - Antes: KD-28
 
-**VP-06.** No dashboard da unidade, a vista pessoal de quem atende em mais de uma unidade ("Minhas comissões", "Meus atendimentos", "Meus agendamentos hoje", o "Meu faturamento" e o ticket dela) soma todas as unidades ativas em que ela atende e diz "nas 2 unidades"; o horário de outra unidade diz qual é.
-- Fonte: decisão do Claude
+**VP-06.** No dashboard da unidade, a vista pessoal de quem atende em mais de uma unidade ("Minhas comissões", "Meus atendimentos", "Meus agendamentos hoje", o "Meu faturamento" e o ticket dela) soma todas as unidades ativas em que ela atende e diz "nas 2 unidades"; o horário de outra unidade diz qual é. O "Meu faturamento" dos 6 meses de quem atende em unidades de fusos diferentes põe cada pagamento no mês do fuso do recorte (FU-03), o mesmo em todo portal: o de 01/12 é de dezembro em Manaus e em Brasília.
+- Fonte: decisão do Claude; os meses no fuso do recorte: decisão do Claude, 01/12 (54ª simulação, Time E, D1), pela FU-03 e pela PI-06
 - Onde: `docs/regras/indicadores.md:1426-1431`
 - Antes: KE-30
 
@@ -648,8 +648,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:947-955`
 - Antes: KD-15; antes de 29/11: o Financeiro e as Comissões diziam "da Rede" no título com uma unidade filtrada (A3 da 50ª)
 
-**DB-05.** Os Relatórios também guardam a unidade escolhida no endereço da página (o seletor de unidade a grava), como o dashboard; e o endereço em português ("relatorios", no portal da rede e no da unidade) leva aos Relatórios, com o que veio no endereço. O `?unidade=` é o recorte do portal da rede; no portal da unidade ele não é endereço de nada e se ignora: a tela segue a unidade do portal, sem mostrar dado de fora.
-- Fonte: decisão do Claude; o `?unidade=` no portal da unidade: decisão do Claude, 27/11 (38ª, Decisão 12), pelo drill-down só da rede (CLAUDE.md §6) — avisar é a sugestão nº 56
+**DB-05.** Os Relatórios também guardam a unidade escolhida no endereço da página (o seletor de unidade a grava), como o dashboard; e o endereço em português ("relatorios", no portal da rede e no da unidade) leva aos Relatórios, com o que veio no endereço. O `?unidade=` é o recorte do portal da rede; no portal da unidade ele não é endereço de nada e se ignora: a tela segue a unidade do portal, sem mostrar dado de fora. Mudar o período não mexe no recorte: a unidade escolhida fica.
+- Fonte: decisão do Claude; o `?unidade=` no portal da unidade: decisão do Claude, 27/11 (38ª, Decisão 12), pelo drill-down só da rede (CLAUDE.md §6) — avisar é a sugestão nº 56; o recorte que fica ao mudar o período: decisão do Claude, 01/12 (54ª simulação, Time E, A9), pelo princípio 3
 - Onde: `docs/regras/indicadores.md:959-966`
 - Antes: KD-17
 

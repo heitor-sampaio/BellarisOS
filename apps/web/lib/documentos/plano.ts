@@ -45,16 +45,22 @@ export async function contratosAssinadosComPagamento(
  * O contrato assinado que o pagamento escolhido SUBSTITUIRIA (A45 da 5ª
  * simulação: virava SUBSTITUIDO sem aviso, e quem operava só via "Colher
  * assinatura" de novo). O checkout pergunta antes; sem a confirmação, nada se
- * troca. Devolve o título e o pagamento assinado, por extenso.
+ * troca. Devolve o título e o pagamento assinado, por extenso — e o combinado
+ * em si, para o "Manter o pagamento combinado" voltar a tela a ele (A5 da 54ª).
  */
 export async function contratoQueSeriaSubstituido(
   tenantId: string, planId: string, pagamento: PagamentoDoPlano | null, desconto = 0,
-): Promise<{ titulo: string; pagamento: string } | null> {
+): Promise<{ titulo: string; pagamento: string; combinado: { pagamento: PagamentoDoPlano | null; desconto: number } } | null> {
   if (!(await redeTemRecurso(tenantId, 'documentos'))) return null
   const normalizado = pagamentoNormalizado(pagamento, desconto)
   const c = (await contratosAssinadosComPagamento(tenantId, { planoId: planId })).find(x => !mesmoPagamento(x.payment_snapshot, normalizado))
   if (!c) return null
-  return { titulo: c.title, pagamento: frasesDoPagamento(pagamentoDoRetrato(c.payment_snapshot), descontoDoRetrato(c.payment_snapshot)) }
+  const assinado = pagamentoDoRetrato(c.payment_snapshot)
+  const descontoAssinado = descontoDoRetrato(c.payment_snapshot)
+  return {
+    titulo: c.title, pagamento: frasesDoPagamento(assinado, descontoAssinado),
+    combinado: { pagamento: assinado, desconto: descontoAssinado },
+  }
 }
 
 /**

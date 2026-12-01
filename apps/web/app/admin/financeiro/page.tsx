@@ -19,7 +19,7 @@ import { situacaoDoVencimento } from '@/lib/financeiro/vencimentos'
 import { getAReceberVencido } from '@/lib/metrics/vencidas'
 import { getAReceberSemCliente } from '@/lib/metrics/a-receber-sem-cliente'
 import { nomeDoCsvDosLancamentos } from '@/lib/financeiro/csv-dos-lancamentos'
-import { resolvePeriod, getCore, getByBranch, getMovimentacoes, getEmAberto, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getComposicaoFinanceira, getTaxasDoPeriodo, getSeries } from '@/lib/metrics'
+import { resolvePeriod, rotuloDoAnterior, getCore, getByBranch, getMovimentacoes, getEmAberto, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getComposicaoFinanceira, getTaxasDoPeriodo, getSeries } from '@/lib/metrics'
 import { granularidadeDoPeriodo } from '@/lib/financeiro/barras'
 import { extrasDoCsv, type LancamentoParaOCsv } from '@/lib/financeiro/extras-do-csv'
 import { lerTodas } from '@/lib/db'
@@ -94,8 +94,9 @@ export default async function AdminFinanceiroPage({
   const branchIds  = branches.map(b => b.id)
   // F62: no fuso do recorte — o comum das unidades; com fusos diferentes, o de Brasília.
   const fuso = await fusoDoRecorte(ctx.tenantId, branchIds)
-  const { from: start, to: end, fullTo: fimDoPeriodo, prevFrom: prevStart, prevTo: prevEnd, label } =
-    resolvePeriod(period, sp.from, sp.to, new Date(), fuso)
+  const agora = new Date()
+  const periodo = resolvePeriod(period, sp.from, sp.to, agora, fuso)
+  const { from: start, to: end, fullTo: fimDoPeriodo, prevFrom: prevStart, prevTo: prevEnd, label } = periodo
 
   if (branchIds.length === 0) {
     return (
@@ -325,6 +326,8 @@ export default async function AdminFinanceiroPage({
       <AdminFinancialView
         period={period}
         periodLabel={label}
+        // A7 da 54ª: o rótulo do período com que os cartões comparam.
+        comparadoCom={rotuloDoAnterior(periodo, fuso, agora)}
         customFrom={sp.from}
         customTo={sp.to}
         totalRevenue={totalRevenue}

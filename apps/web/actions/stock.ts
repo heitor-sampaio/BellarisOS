@@ -18,7 +18,7 @@ import { notaDaTransferencia, notaDeTransferenciaSemNome } from '@/lib/estoque/t
 import { partesDoMovimento, type PartesDoMovimento } from '@/lib/estoque/lotes-do-movimento'
 import { idDaVendaDoMovimento } from '@/lib/estoque/venda-do-movimento'
 import { vencidoNaSaidaDoMovimento } from '@/lib/vendas/lote-vencido'
-import { fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
+import { fusosDasUnidades, fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { linhasDoEstoqueInicial } from '@/lib/estoque/estoque-inicial'
 // D1 da 36ª: o cruzamento do mínimo vai à fila no banco; o aviso sai logo depois do movimento.
 import { avisarOMinimoDepois } from '@/lib/estoque/aviso-do-minimo'
@@ -1115,7 +1115,11 @@ export async function searchProducts(query: string) {
  * cliente): sem as Clientes, a tela nem oferece. O lote é da rede e da unidade
  * ao alcance — quem tem unidade fixa só o da dela.
  */
-export async function aplicacoesDoLote(loteId: string): Promise<{ error?: string; lote?: { numero: string | null; produto: string }; aplicacoes?: AplicacaoDoLote[] }> {
+export async function aplicacoesDoLote(loteId: string): Promise<{
+  error?: string; lote?: { numero: string | null; produto: string }; aplicacoes?: AplicacaoDoLote[]
+  /** Decisão A3 da 54ª (FU-02): a unidade do lote (o transferido é da que o recebeu) e o relógio dela. */
+  unidade?: { nome: string; fuso: string }
+}> {
   try {
     const ctx = await getTenantContext()
     assertPermission(ctx, 'stock', 'VIEW')
@@ -1123,12 +1127,13 @@ export async function aplicacoesDoLote(loteId: string): Promise<{ error?: string
     if (typeof loteId !== 'string' || !/^[0-9a-f-]{36}$/i.test(loteId)) return { error: 'Lote não encontrado.' }
     const admin = createAdminClient()
     const lote = await ler(admin.from('product_batches')
-      .select('id, branch_id, batch_number, products!inner(name, unit, consumption_unit, units_per_package, tenant_id)')
+      .select('id, branch_id, batch_number, products!inner(name, unit, consumption_unit, units_per_package, tenant_id), branches(name)')
       .eq('id', loteId).eq('products.tenant_id', ctx.tenantId!).maybeSingle(), 'buscar o lote')
     if (!lote || !alcancaUnidade(ctx, lote.branch_id as string)) return { error: 'Lote não encontrado.' }
     const produto = lote.products as unknown as { name: string } & UnidadesDoProduto
     return {
       lote: { numero: (lote.batch_number as string | null) ?? null, produto: produto.name },
+      unidade: { nome: (lote.branches as unknown as { name: string } | null)?.name ?? '', fuso: await fusoDaUnidade(ctx.tenantId, lote.branch_id as string) },
       aplicacoes: await aplicacoesDoLoteCore(admin, ctx.tenantId!, loteId, unidadeDoInsumo(produto), fatorDoProduto(produto)),
     }
   } catch (e) {

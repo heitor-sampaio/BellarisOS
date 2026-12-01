@@ -1105,7 +1105,16 @@ plano").
     `e2e/portal-cliente-pacote-cancelado.spec.ts`. O Financeiro do app
     também mostra o que está **"A pagar na unidade"** (A14 da 16ª: só
     aparecia em Histórico → Pagamentos), pela mesma leitura do Histórico
-    (`getAtendimentosAReceber`, `[data-a-pagar-na-unidade]`).
+    (`getAtendimentosAReceber`, `[data-a-pagar-na-unidade]`). **A comanda do
+    atendimento fechada em "A receber", sem data, também é "A pagar na
+    unidade"** (D7 da 54ª; AC-01, princípio 3; decisão do Claude, 01/12): é a
+    mesma dívida, agora com lançamento — no Financeiro do app, o dia do
+    atendimento e "A pagar na unidade"; no Histórico → Pagamentos, a linha do
+    atendimento sem lançamento. Era "Pendente · Sem vencimento". O a receber
+    sem data que não é de atendimento segue "Sem vencimento" (A4 da 36ª)
+    (`lancamentoAPagarNaUnidade`, `lib/financeiro/a-pagar-na-unidade.ts`). Prova:
+    `tests/app-a-pagar-na-unidade-da-comanda.test.ts`,
+    `e2e/portal-cliente-pagamentos.spec.ts` ("D7 da 54ª").
   - Prova: `e2e/pacote-cancelar.spec.ts`.
 - **Cancelar o plano fechado é o "Cancelar pacote"** (D4 da 9ª simulação,
   2026-11-07; decisão 2 do Heitor: "sim usa a mesma coisa do pacote, como ja
@@ -3649,7 +3658,11 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   `creditoNoPagamento`/`creditoDaPrimeiraEDasOutras`, `lib/creditos/saldo-na-tela.ts`),
   o Receber do PDV, o Vender (produto, procedimento, pacote) e o seguir do
   checkout do plano ficam desligados (`useCreditoInsuficiente`,
-  `components/shared/saldo-do-credito.tsx`). A recusa do banco
+  `components/shared/saldo-do-credito.tsx`). **Enquanto o saldo carrega, o
+  botão também nasce desligado**, sem frase (A6 da 54ª: ficava ligado de 1 a
+  3 s); a leitura que falha não trava, porque o banco recusa de qualquer jeito
+  (`creditoDesligaOBotao`, `lib/creditos/saldo-na-tela.ts`; prova:
+  `tests/credito-saldo-carregando-desliga.test.ts`). A recusa do banco
   (`on_transaction_credit_use`) segue — é a defesa — e diz o saldo, o pagamento
   e o que falta: "Saldo de crédito interno insuficiente: cliente tem R$ … e o
   pagamento é de R$ … (faltam R$ …)." — sem artigo, como todas as recusas de

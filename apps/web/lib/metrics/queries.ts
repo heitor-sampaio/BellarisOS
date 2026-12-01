@@ -3,6 +3,7 @@ import { lerTodas } from '@/lib/db'
 import { conversaoDasOportunidades, ticketMedio, type EstoqueNoResultado } from './resultado'
 import type { FatiaDoResultado } from './evolucao'
 import { paramDeTags } from './tags-do-relatorio'
+import { fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
 
 /**
  * Acesso às funções de agregação do Postgres (migration 20260909000001).
@@ -61,7 +62,11 @@ export type BranchMetrics = {
   appointmentsCharged:   number
 }
 
-export type SeriesPoint       = { bucket: string; revenue: number; expenses: number }
+/**
+ * Um ponto da série do banco. `fuso`: o fuso em que o banco montou a fatia
+ * (`fuso_do_recorte` das unidades pedidas): a fatia se lê nele (D1 da 54ª).
+ */
+export type SeriesPoint       = { bucket: string; revenue: number; expenses: number; fuso?: string }
 export type ProcedureMetrics  = { procedureId: string; name: string; appointments: number; revenue: number; repeatVisits: number; avgRating: number | null; ratingCount: number }
 export type ProfessionalMetrics = { professionalId: string; name: string; appointments: number; revenue: number; commission: number; avgRating: number | null; ratingCount: number }
 export type ClientMetrics     = { clientId: string; name: string; totalSpent: number; appointments: number }
@@ -169,17 +174,23 @@ export async function getByBranch(
 export async function getSeries(
   args: Args & { granularity?: 'hour' | 'day' | 'week' | 'month' },
 ): Promise<SeriesPoint[]> {
-  const { data, error } = await createAdminClient().rpc('metrics_series', {
-    ...baseArgs(args), p_granularity: args.granularity ?? 'day',
-    p_professional_id: args.professionalId ?? null,
-    // A Visão geral e o Financeiro dos Relatórios com o filtro de Tags (Q05, revisão de 24/11).
-    ...paramDeTags(args.tags),
-  })
+  const [{ data, error }, fuso] = await Promise.all([
+    createAdminClient().rpc('metrics_series', {
+      ...baseArgs(args), p_granularity: args.granularity ?? 'day',
+      p_professional_id: args.professionalId ?? null,
+      // A Visão geral e o Financeiro dos Relatórios com o filtro de Tags (Q05, revisão de 24/11).
+      ...paramDeTags(args.tags),
+    }),
+    // D1 da 54ª: o fuso em que o banco monta a fatia (`fuso_do_recorte` das
+    // unidades pedidas), para a tela ler a fatia nele, não no do portal.
+    fusoDoRecorte(args.tenantId, args.branchIds),
+  ])
   logRpcError('metrics_series', error)
   return ((data as Record<string, unknown>[] | null) ?? []).map(r => ({
     bucket:   String(r.bucket),
     revenue:  n(r.revenue),
     expenses: n(r.expenses),
+    fuso,
   }))
 }
 
@@ -353,9 +364,11 @@ export async function getSeriesDoResultado(
 ): Promise<FatiaDoResultado[]> {
   const admin = createAdminClient()
   const params = { ...baseArgs(args), p_granularity: args.granularity ?? 'day', p_professional_id: args.professionalId ?? null, ...paramDeTags(args.tags) }
-  const [{ data, error }, { data: custos, error: erroCustos }] = await Promise.all([
+  const [{ data, error }, { data: custos, error: erroCustos }, fuso] = await Promise.all([
     admin.rpc('metrics_series_do_resultado', params),
     admin.rpc('metrics_series_dos_custos_da_venda', params),
+    // D1 da 54ª: o fuso em que o banco monta a fatia (o do recorte).
+    fusoDoRecorte(args.tenantId, args.branchIds),
   ])
   logRpcError('metrics_series_do_resultado', error)
   logRpcError('metrics_series_dos_custos_da_venda', erroCustos)
@@ -364,7 +377,7 @@ export async function getSeriesDoResultado(
   const fatia = (bucket: unknown) => {
     const k = new Date(String(bucket)).toISOString()
     let f = porFatia.get(k)
-    if (!f) { f = { bucket: String(bucket), compraDeEstoque: 0, consumoDeInsumo: 0, taxasDaMaquininha: 0, comissoes: 0, despesaDeComissoes: 0 }; porFatia.set(k, f) }
+    if (!f) { f = { bucket: String(bucket), compraDeEstoque: 0, consumoDeInsumo: 0, taxasDaMaquininha: 0, comissoes: 0, despesaDeComissoes: 0, fuso }; porFatia.set(k, f) }
     return f
   }
   for (const r of (data as Record<string, unknown>[] | null) ?? []) {
@@ -692,17 +705,22 @@ export async function getRetention(args: Args): Promise<Retention> {
 /** Novos clientes por bucket, no fuso do negócio e dentro da janela. */
 export async function getNewClientsSeries(
   args: Args & { granularity?: 'hour' | 'day' | 'month' },
-): Promise<{ bucket: string; count: number }[]> {
-  const { data, error } = await createAdminClient().rpc('metrics_new_clients_series', {
-    ...baseArgs(args), p_granularity: args.granularity ?? 'day',
-    // "Só os meus": as novas que têm agendamento não cancelado com ela.
-    p_professional_id: args.professionalId ?? null,
-    ...paramDeTags(args.tags),
-  })
+): Promise<{ bucket: string; count: number; fuso: string }[]> {
+  const [{ data, error }, fuso] = await Promise.all([
+    createAdminClient().rpc('metrics_new_clients_series', {
+      ...baseArgs(args), p_granularity: args.granularity ?? 'day',
+      // "Só os meus": as novas que têm agendamento não cancelado com ela.
+      p_professional_id: args.professionalId ?? null,
+      ...paramDeTags(args.tags),
+    }),
+    // D1 da 54ª: o fuso em que o banco monta a fatia (o do recorte).
+    fusoDoRecorte(args.tenantId, args.branchIds),
+  ])
   logRpcError('metrics_new_clients_series', error)
   return ((data as Record<string, unknown>[] | null) ?? []).map(r => ({
     bucket: String(r.bucket),
     count:  n(r.count),
+    fuso,
   }))
 }
 

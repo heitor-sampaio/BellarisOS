@@ -173,6 +173,12 @@ export interface NomesDaAuditoria {
    * não guarda valor nenhum.
    */
   assinaturasDosDocumentos?: Record<string, string>
+  /**
+   * A11 da 54ª (AD-20; documentos: DF-02): por onde cada documento foi assinado
+   * (o id do documento → `document_signatures.channel`: CLINICA, PAPEL, PORTAL,
+   * LINK), lido agora com o nome — o papel não é "Colheu a assinatura".
+   */
+  canaisDasAssinaturas?: Record<string, string>
 }
 
 export interface ItemDevolvidoDaAuditoria {

@@ -411,6 +411,8 @@ test.describe.serial('o pré-atendimento: a cliente responde no app', () => {
     })
     expect(error).toBeNull()
   }
+  const pendentesDaCliente = async () => (await db().from('pre_atendimentos').select('id')
+    .eq('client_id', cliente.clientId).eq('status', 'PENDENTE')).data ?? []
   const anamnese = async () => (await db().from('medical_records').select('general_anamnesis').eq('client_id', cliente.clientId).maybeSingle()).data?.general_anamnesis as
     { origem?: string; respondidoEm?: string; respostas?: Record<string, string> } | null
 
@@ -505,6 +507,39 @@ test.describe.serial('o pré-atendimento: a cliente responde no app', () => {
       expect(await anamnese()).toMatchObject({ origem: 'CLIENTE_APP' })
     } finally {
       await ctx.close()
+    }
+  })
+
+  // D6 da 54ª (FI-07, "contam as perguntas da ficha ATUAL"; decisão do Claude,
+  // 01/12): a pendente mostrava o retrato de quando nasceu, sem a pergunta que a
+  // rede acrescentou depois.
+  test('a pergunta que a rede acrescenta depois que a pendente nasceu aparece nela', async ({ browser }) => {
+    // Respondida há 40 dias (fora da janela de 30, em que o agendamento nem pede).
+    const antes = new Date(Date.now() - 40 * 86_400_000).toISOString()
+    expect((await db().from('medical_records').update({ general_anamnesis: { ...(await anamnese()), respondidoEm: antes } })
+      .eq('client_id', cliente.clientId)).error).toBeNull()
+    expect((await db().from('pre_atendimentos').update({ respondido_em: antes }).eq('client_id', cliente.clientId).eq('status', 'RESPONDIDO')).error).toBeNull()
+    await agendarC()
+    expect((await pendentesDaCliente()).length, 'a pendente nasceu com a ficha de antes').toBe(1)
+    const ficha = (await db().from('forms').select('id, schema').eq('tenant_id', C.tenantId).eq('tipo', 'PRE_ATENDIMENTO')
+      .single<{ id: string; schema: { rows: unknown[] } }>()).data!
+    const nova = `novaD6${marca}`
+    const comANova = { ...ficha.schema, rows: [...ficha.schema.rows, { id: `r-${nova}`, fields: [{ id: nova, type: 'text', label: `Pergunta nova ${marca}`, required: true }] }] }
+    expect((await db().from('forms').update({ schema: comANova }).eq('id', ficha.id)).error).toBeNull()
+    const ctx = await browser.newContext({ storageState: cliente.estado })
+    const page = await ctx.newPage()
+    try {
+      await page.goto(`${portal()}/pre-atendimento`)
+      await expect(page.locator(`[data-campo="${nova}"]`), 'a pergunta nova está na pendente').toBeVisible()
+      await responderAlergia(page, `pólen ${marca}`)
+      await preencherObrigatorias(page)
+      await page.locator(`[data-campo="${nova}"] input`).fill(`resposta ${marca}`)
+      await page.getByRole('button', { name: 'Enviar respostas' }).click()
+      await expect(page.getByText('Respostas enviadas')).toBeVisible()
+      expect((await anamnese())?.respostas?.[nova], 'a resposta da pergunta nova se grava').toBe(`resposta ${marca}`)
+    } finally {
+      await ctx.close()
+      await db().from('forms').update({ schema: ficha.schema }).eq('id', ficha.id)
     }
   })
 })

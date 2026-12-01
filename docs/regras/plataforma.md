@@ -1828,7 +1828,8 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
       mostrar (AD-08);
     - a geração do documento é "Gerou o documento X"; a do contrato que a
       MESMA pessoa criou há até 5 min entra na gravação que o criou (a venda
-      do pacote: `comAGeracaoNaVenda`); a ficha é "Criou a ficha de X";
+      do pacote: `comAGeracaoNaVenda`; só a venda e a gravação de documentos,
+      D8 da 54ª, abaixo); a ficha é "Criou a ficha de X";
     - a linha sem unidade diz "Da rede" na coluna Unidade (a entrada no
       sistema, não).
   - **A 20ª simulação** (A34–A37, `tests/auditoria-atritos-da-20.test.ts`):
@@ -2094,6 +2095,22 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
       "sem o prontuário" (o `medical_status` que o gatilho guarda); era "Criou
       o pedido de LGPD".
     Prova: `tests/auditoria-a-lgpd-numa-linha-pelo-fato.test.ts`.
+  - **A 54ª simulação** (decisão do Claude, 01/12; AD-20, DF-02):
+    - a geração do documento só entra na gravação que o criou quando essa
+      gravação diz o documento: a venda do pacote (cria ou adota o contrato e
+      os puxados) ou a gravação só de documentos (o contrato colhido antes da
+      venda, o do plano no PDV, a troca de versão). Os documentos que nascem
+      no agendamento ("Agendou X para …") têm cada um a sua linha, "Gerou o
+      documento X" (D8; `levaAGeracao`). A geração repetida junta-se à
+      geração ou à assinatura de antes, nunca à gravação que criou o
+      documento (`comAsRepeticoesJuntas`);
+    - a assinatura no papel é "Registrou a assinatura no papel de Y no
+      documento X" (A11; na menor, a responsável legal da evidência), como o
+      /verificar e o PDF dizem (`frasesDaAssinatura`). O canal se lê agora,
+      da evidência (`document_signatures.channel`, `canaisDasAssinaturas`, com
+      o nome em `assinaturasDosDocumentos`); sem ele, segue "Colheu a
+      assinatura".
+    Prova: `tests/auditoria-a-geracao-do-agendamento-e-a-assinatura-no-papel.test.ts`.
   - Prova: `tests/atritos-da-15.test.ts`, `e2e/auditoria-atritos-da-15.spec.ts`.
 - **A falha do registro não derruba a gravação.** O gatilho segura o erro,
   grava uma linha `incompleto` (quando acha a rede) e deixa um WARNING no log:

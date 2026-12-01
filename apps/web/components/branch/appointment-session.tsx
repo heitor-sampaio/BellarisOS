@@ -56,7 +56,7 @@ import { Dica } from '@/components/shared/dica'
 import { avisoDoMenor, ehMenorDeIdade, linhaDoResponsavel, type ResponsavelLegal } from '@/lib/clients/menor'
 import { textoDoRegistroTravado, TEXTO_DO_CLINICO_SO_LEITURA } from '@/lib/atendimento/registro-travado'
 import { TEXTO_DA_SESSAO_NA_DESISTENCIA, TEXTO_DO_PAGO_QUE_VOLTA, insumosDaDesistencia } from '@/lib/atendimento/desistencia'
-import { lotesDaBaixa, textoDosLotesDaBaixa, type LoteParaBaixa, type ParteDaBaixa } from '@/lib/estoque/fefo'
+import { lotesDaBaixa, textoDosLotesDaBaixa, baixaPedeAtencao, type LoteParaBaixa, type ParteDaBaixa } from '@/lib/estoque/fefo'
 import { textoDoPlanoDoConcluido } from '@/lib/plano-de-tratamento/textos'
 import { mesDeClienteDesde } from '@/lib/clientes/cliente-desde'
 import { textoDaSessaoDoPacote, textoDaSessaoDoPrePago } from '@/lib/appointments/sessao-do-pacote'
@@ -139,6 +139,11 @@ export interface LotesDosInsumos {
   feita:   Record<string, ParteDaBaixa[]> | null
   /** A9 da 18ª: a embalagem de cada produto — a linha diz "1 ml · 1 seringa". */
   embalagens?: Record<string, UnidadesDoProduto>
+  /**
+   * D4 da 54ª: o saldo de cada produto na unidade, na unidade de consumo (o que
+   * não está aqui é zero). Com ele, em aberto, a linha diz "falta N no estoque".
+   */
+  saldos?: Record<string, number>
 }
 
 export interface AvailableProduct {
@@ -758,11 +763,13 @@ function PlanoEmAbertoBanner({ plano, clienteId, branchId, slug, podeReceber }: 
 
 // -- Insumos -------------------------------------------------------------------
 
-function InsumoCard({ items, available, lotes, checkedIds, onToggle, onChangeQty, onAdd, onRemove, readonly, embedded, slug }: {
+function InsumoCard({ items, available, lotes, concluidoEm, checkedIds, onToggle, onChangeQty, onAdd, onRemove, readonly, embedded, slug }: {
   items:       SessionProduct[]
   available:   AvailableProduct[]
   /** De qual lote sai cada insumo (A11 da 9ª): a conta do FEFO, ou a baixa que houve. */
   lotes?:      LotesDosInsumos
+  /** D4 da 54ª: o dia da baixa que houve — o lote vencido naquele dia diz "venceu". */
+  concluidoEm?: string | null
   checkedIds:  Set<string>
   onToggle:    (id: string) => void
   onChangeQty: (id: string, qty: number) => void
@@ -865,10 +872,27 @@ function InsumoCard({ items, available, lotes, checkedIds, onToggle, onChangeQty
                 {(() => {
                   // A11 da 9ª: o lote (e a validade) de onde sai o insumo — o FEFO do gatilho.
                   if (!lotes || (!lotes.feita && !checked)) return null
-                  const texto = lotes.feita
-                    ? textoDosLotesDaBaixa(lotes.feita[item.productId] ?? [], item.unit, item.quantity, true)
-                    : textoDosLotesDaBaixa(lotesDaBaixa(lotes.prever[item.productId] ?? [], item.quantity, lotes.fatores[item.productId] ?? 1, new Date(), fuso), item.unit, item.quantity)
-                  return texto ? <p data-lote-do-insumo style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', marginTop: 2 }}>{texto}</p> : null
+                  // D4 da 54ª (ES-24, AT-15): o lote vencido diz "venceu" e a falta aparece antes de concluir.
+                  let texto: string | null, atencao: boolean
+                  if (lotes.feita) {
+                    const feitas = lotes.feita[item.productId] ?? []
+                    const aviso = { hoje: concluidoEm ? new Date(concluidoEm) : undefined, fuso }
+                    texto   = textoDosLotesDaBaixa(feitas, item.unit, item.quantity, true, aviso)
+                    atencao = baixaPedeAtencao(feitas, item.quantity, aviso)
+                  } else {
+                    const agora = new Date()
+                    const previstas = lotesDaBaixa(lotes.prever[item.productId] ?? [], item.quantity, lotes.fatores[item.productId] ?? 1, agora, fuso)
+                    const aviso = { hoje: agora, fuso, saldo: lotes.saldos ? (lotes.saldos[item.productId] ?? 0) : null }
+                    texto   = textoDosLotesDaBaixa(previstas, item.unit, item.quantity, false, aviso)
+                    atencao = baixaPedeAtencao(previstas, item.quantity, aviso)
+                  }
+                  if (!texto) return null
+                  return (
+                    <p data-lote-do-insumo data-lote-pede-atencao={atencao ? '' : undefined} role={atencao ? 'status' : undefined}
+                      style={{ fontSize: 'var(--text-2xs)', color: atencao ? 'var(--warning)' : 'var(--text-muted)', fontWeight: atencao ? 'var(--weight-semibold)' : undefined, marginTop: 2 }}>
+                      {texto}
+                    </p>
+                  )
                 })()}
               </div>
               {/* Qty */}
@@ -1696,6 +1720,7 @@ export function AppointmentSession({
     items:       insumos,
     available:   availableProducts,
     lotes:       lotesDosInsumos,
+    concluidoEm: appointment.completedAt,
     checkedIds,
     readonly:    isDone,
     onToggle:    (id: string) => {

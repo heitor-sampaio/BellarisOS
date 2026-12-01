@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { NotaDoDebito } from '@/components/shared/nota-do-debito'
-import { useTransition } from 'react'
+import { useTransition, createContext, useContext } from 'react'
 import type { PontoDaSerie } from '@/lib/financeiro/barras'
 import { useFuso } from '@/components/shared/fuso'
 import { DetalhesDoPeriodo } from '@/components/shared/detalhes-do-periodo'
@@ -24,6 +24,7 @@ import type { EmAberto } from '@/lib/metrics/queries'
 import { NotaDoVencimento, DicaDoVencimento } from '@/components/shared/nota-do-vencimento'
 import { Dica } from '@/components/shared/dica'
 import { DEFINICOES } from '@/lib/metrics/definicoes'
+import { intervaloEmOrdem } from '@/lib/metrics/period'
 import { ParcelasDaOperadora, LinkDasParcelas } from '@/components/shared/parcelas-da-operadora'
 import { AvisosDasTaxas, CsvDoFechamentoDoDia } from '@/components/shared/caixa-no-financeiro'
 import type { TaxasDoPeriodo } from '@/lib/metrics/queries'
@@ -103,6 +104,8 @@ interface Props {
   slug:             string
   period:           string
   periodLabel:      string
+  /** A7 da 54ª: com o que a variação compara, curto ("ontem até 02:30"), de `rotuloDoAnterior`. */
+  comparadoCom?:    string | null
   periodStart:      string
   customFrom?:      string
   customTo?:        string
@@ -157,6 +160,9 @@ const PERIOD_OPTIONS = [
 
 // --- KPI Card -----------------------------------------------------
 
+/** O rótulo do período com que os cartões comparam (A7 da 54ª), dado uma vez pelo hub. */
+const ComparadoCom = createContext<string | null>(null)
+
 function KpiCardFull({
   label, curr, prev, icon, iconBg, valueColor, invertDelta = false, format = fmtBRL, highlight = false, chave, nota, dica, rotuloDaDica,
 }: {
@@ -182,6 +188,7 @@ function KpiCardFull({
   // A variação é a de lib/metrics (C46/C-17 da F68: o hub tinha a sua cópia).
   // Sem base (anterior = 0, ou o número nulo), "sem dados anteriores" — nunca "▲ 100%".
   const v = curr === null ? null : variacaoPercentual(curr, prev)
+  const comparadoCom = useContext(ComparadoCom)
   const d = { pct: v?.pct ?? 0, up: v?.up ?? true, neutral: v === null }
   const isGood = invertDelta ? !d.up : d.up
 
@@ -226,10 +233,10 @@ function KpiCardFull({
           <span style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: deltaColor }}>
             {d.pct.toFixed(1).replace('.', ',')}%
           </span>
-          <span style={{ fontSize: 'var(--text-overline)', color: mutedColor }}>vs anterior</span>
+          <span style={{ fontSize: 'var(--text-overline)', color: mutedColor }}>vs {comparadoCom ?? 'anterior'}</span>
         </div>
       ) : (
-        <span style={{ fontSize: 'var(--text-overline)', color: mutedColor }}>sem dados anteriores</span>
+        <span style={{ fontSize: 'var(--text-overline)', color: mutedColor }}>sem dados anteriores{comparadoCom ? ` (${comparadoCom})` : ''}</span>
       )}
       {nota && <div style={{ fontSize: 'var(--text-overline)', color: hl ? 'var(--on-brand)' : 'var(--text-muted)', opacity: hl ? 0.85 : 1, lineHeight: 1.4 }}>{nota}</div>}
     </div>
@@ -351,7 +358,7 @@ function CommissionsCard({ entries }: { entries: CommissionEntry[] }) {
 export function FinancialHub({
   totais, totaisAnteriores, ticketMedio, clientesQuePagaram = 0, estoqueNoResultado, estoqueNoResultadoAnterior, aReceberEmAberto, aReceberSemCliente, concluidosSemPagamento, pdvDosConcluidos = null, aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, composicao,
   branchId, branchName, slug,
-  period, periodLabel, periodStart,
+  period, periodLabel, comparadoCom = null, periodStart,
   customFrom, customTo,
   transactions, soAsVencidas = false, aPagarEmAberto = 0, vencidas, nomeDoCsv, serie, emAberto, emAbertoAnterior,
   commissions,
@@ -374,8 +381,10 @@ export function FinancialHub({
     if (aba !== 'resumo') q.set('aba', aba)
     if (aba === 'a-receber' && soAsVencidas) q.set('aberto', 'vencidas')
     q.set('period', p)
-    if (p === 'custom' && from) q.set('from', from)
-    if (p === 'custom' && to) q.set('to', to)
+    // A8 da 54ª: o "até" antes do "de" vale do menor para o maior (era R$ 0,00).
+    const [de, ate] = intervaloEmOrdem(from, to)
+    if (p === 'custom' && de) q.set('from', de)
+    if (p === 'custom' && ate) q.set('to', ate)
     // As Tags ficam (CLAUDE.md §1): o filtro da lista não some ao trocar o período.
     if (tags.length) q.set('tags', tagsParaAUrl(tags))
     startTransition(() => { router.push(`?${q.toString()}`) })
@@ -494,6 +503,7 @@ export function FinancialHub({
   const tituloDeSecao: React.CSSProperties = { fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.01em' }
 
   return (
+    <ComparadoCom.Provider value={comparadoCom}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
       {/* Header: título (esquerda) + período e o "Novo lançamento" (direita) — FI7: só ele no topo. */}
@@ -518,7 +528,9 @@ export function FinancialHub({
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <input
                 type="date"
+                key={`de-${customFrom ?? ''}`}
                 defaultValue={customFrom}
+                max={customTo}
                 onChange={e => navigatePeriod('custom', e.target.value, customTo ?? new Date().toISOString().slice(0, 10))}
                 className="field"
                 style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }}
@@ -526,7 +538,9 @@ export function FinancialHub({
               <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-faint)' }}>até</span>
               <input
                 type="date"
+                key={`ate-${customTo ?? ''}`}
                 defaultValue={customTo}
+                min={customFrom}
                 onChange={e => navigatePeriod('custom', customFrom ?? new Date().toISOString().slice(0, 10), e.target.value)}
                 className="field"
                 style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }}
@@ -675,5 +689,6 @@ export function FinancialHub({
         </div>
       </>}
     </div>
+    </ComparadoCom.Provider>
   )
 }

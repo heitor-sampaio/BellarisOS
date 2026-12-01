@@ -37,6 +37,11 @@ interface Props {
   /** A evolução e a intercorrência gravadas ao concluir — só no prontuário
    *  (leitura). A avaliação sem ficha tinha só isso, e sumia (D4, 2026-10-27). */
   evolucao?:        { texto: string | null; intercorrencias: string | null; queixas?: string | null } | null
+  /**
+   * A evolução para ESCREVER, no lugar da leitura: o atendimento em andamento,
+   * na aba Prontuário, a quem escreve o clínico (D5 da 54ª, Decisão B4).
+   */
+  evolucaoEditavel?: React.ReactNode
   /** O atendimento deste registro (marca `data-registro-do-atendimento`, no prontuário). */
   registroId?:      string
   /** "Editado por X em dd/mm — ver a anterior" (PR2b): no topo do registro. */
@@ -97,7 +102,7 @@ function TextoClinico({ label, texto }: { label: string; texto: string }) {
   )
 }
 
-export function AttendanceRecordCard({ client, subtitle, generalAnamnesis, procedureNode, insumos, ficha, evolucao, registroId, correcao, fotos, anotacoes, semOCadastro = false }: Props) {
+export function AttendanceRecordCard({ client, subtitle, generalAnamnesis, procedureNode, insumos, ficha, evolucao, evolucaoEditavel, registroId, correcao, fotos, anotacoes, semOCadastro = false }: Props) {
   const age = idadeEm(client.birthDate)
   const birth = formatDia(client.birthDate)
 
@@ -144,7 +149,13 @@ export function AttendanceRecordCard({ client, subtitle, generalAnamnesis, proce
 
         {/* A evolução do atendimento (prontuário). Concluído sem nada escrito,
             diz isso (A19) — o atendimento aconteceu. */}
-        {evolucao && (
+        {evolucaoEditavel && (
+          <div style={sectionDivider} data-evolucao>
+            <SectionOverline label="Evolução do atendimento" />
+            {evolucaoEditavel}
+          </div>
+        )}
+        {!evolucaoEditavel && evolucao && (
           <div style={sectionDivider} data-evolucao>
             <SectionOverline label="Evolução do atendimento" />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

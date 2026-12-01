@@ -1276,6 +1276,11 @@ function responsavelQueAssinou(r: RegistroDaAuditoria, nomes: NomesDaAuditoria):
  * Pela cliente (o link, o app): "Assinou o documento X — Cliente". Pela equipe
  * na tela, quem agiu é o membro e a frase diz de quem colheu: "Colheu a
  * assinatura de Marta Lima, responsável legal de Beatriz Lima, no documento X".
+ * No papel (A11 da 54ª; AD-20, DF-02 — decisão do Claude, 01/12), o fato é
+ * outro: a cliente assinou à caneta e a equipe registrou — "Registrou a
+ * assinatura no papel de Y no documento X", como o /verificar e o PDF dizem
+ * (`frasesDaAssinatura`). O canal é o da evidência, lido agora
+ * (`canaisDasAssinaturas`); sem ele, segue o "Colheu".
  */
 function fraseDaAssinatura(assinados: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string {
   const p = assinados[0]!
@@ -1290,7 +1295,8 @@ function fraseDaAssinatura(assinados: readonly RegistroDaAuditoria[], nomes: Nom
   if (p.ator_tipo === 'membro' || p.ator_tipo === 'suporte' || p.ator_tipo === 'plataforma') {
     const responsavel = responsavelQueAssinou(p, nomes)
     const de = responsavel ? ` de ${responsavel},` : cliente ? ` de ${cliente}` : ''
-    return `Colheu a assinatura${de} ${noQual}`
+    const noPapel = assinados.every(a => !!a.registro_id && nomes.canaisDasAssinaturas?.[a.registro_id] === 'PAPEL')
+    return noPapel ? `Registrou a assinatura no papel${de} ${noQual}` : `Colheu a assinatura${de} ${noQual}`
   }
   return `Assinou ${qual}${cliente ? ` — ${cliente}` : ''}`
 }
@@ -1404,6 +1410,17 @@ const JANELA_DA_GERACAO_MS = 5 * 60_000
 const atorDe = (r: RegistroDaAuditoria) => `${r.ator_user_id ?? ''}|${r.ator_cliente_id ?? ''}|${r.ator_nome}|${r.ator_tipo}`
 const soGeracaoDeDocumento = (g: readonly RegistroDaAuditoria[]) =>
   g.every(l => l.tabela === 'issued_documents' && l.operacao === 'editou' && l.colunas.includes('rendered_at') && !!l.registro_id)
+/**
+ * D8 da 54ª (AD-20: "o contrato gerado na venda entra na gravação da venda";
+ * decisão do Claude, 01/12): a gravação que leva a geração é a que diz o
+ * documento — a venda do pacote (que cria ou adota o contrato e os puxados) e a
+ * gravação só de documentos (o contrato colhido antes da venda, o do plano no
+ * PDV, a troca de versão). A do agendamento ("Agendou X para …") não o cita: a
+ * geração dos documentos dele fica na sua linha, "Gerou o documento X".
+ */
+const levaAGeracao = (g: readonly RegistroDaAuditoria[]) =>
+  g.some(l => l.tabela === 'client_packages' && l.operacao === 'criou')
+  || g.every(l => l.tabela === 'issued_documents' || l.tabela === 'document_sign_links')
 
 /**
  * A35 da 19ª simulação: a venda do pacote cria o contrato, e a montagem do
@@ -1417,7 +1434,7 @@ function comAGeracaoNaVenda(grupos: RegistroDaAuditoria[][]): RegistroDaAuditori
   for (const g of grupos) {
     if (!soGeracaoDeDocumento(g)) continue
     const quando = Date.parse(g[0]!.criado_em)
-    const dono = grupos.find(h => h !== g && !levados.has(h) && !soGeracaoDeDocumento(h) && h.some(l => {
+    const dono = grupos.find(h => h !== g && !levados.has(h) && !soGeracaoDeDocumento(h) && levaAGeracao(h) && h.some(l => {
       const depois = quando - Date.parse(l.criado_em)
       return l.tabela === 'issued_documents' && l.operacao === 'criou' && g.some(x => x.registro_id === l.registro_id)
         && atorDe(l) === atorDe(g[0]!) && depois >= 0 && depois <= JANELA_DA_GERACAO_MS
@@ -1465,7 +1482,11 @@ function comAsRepeticoesJuntas(grupos: RegistroDaAuditoria[][]): RegistroDaAudit
       return l => l.client_id === cliente && ehDaRespostaDaFichaDeSaude(l)
     }
     const doc = g[0]!.registro_id
-    if (soGeracaoOuPdf(g) && g.every(l => l.registro_id === doc)) return l => l.tabela === 'issued_documents' && l.registro_id === doc
+    // D8 da 54ª: a repetição é da geração ou da assinatura de antes (o `editou`), não da gravação que CRIOU o
+    // documento — essa é a de `comAGeracaoNaVenda`, que só a venda e a gravação de documentos levam (AD-20).
+    if (soGeracaoOuPdf(g) && g.every(l => l.registro_id === doc)) {
+      return l => l.tabela === 'issued_documents' && l.operacao === 'editou' && l.registro_id === doc
+    }
     // A8 da 44ª (AD-12): a preparação do pacote entra na gravação que criou o pedido ou decidiu o prontuário.
     if (g.every(l => ehPreparoDoPacoteDaLgpd(l) && l.registro_id === doc)) return l => l.tabela === 'lgpd_requests' && l.registro_id === doc
     return null

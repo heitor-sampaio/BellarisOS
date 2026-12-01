@@ -20,7 +20,7 @@ import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { dayKeyTZ } from '@/lib/datetime'
 import { nomeDoCsvDosLancamentos } from '@/lib/financeiro/csv-dos-lancamentos'
 import { getAReceberSemCliente } from '@/lib/metrics/a-receber-sem-cliente'
-import { resolvePeriod, getCommissionsDetail, getCore, getComposicaoFinanceira, getSeries, getEmAberto, getTicketMedio, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getTaxasDoPeriodo } from '@/lib/metrics'
+import { resolvePeriod, rotuloDoAnterior, getCommissionsDetail, getCore, getComposicaoFinanceira, getSeries, getEmAberto, getTicketMedio, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getTaxasDoPeriodo } from '@/lib/metrics'
 import { extrasDoCsv, type LancamentoParaOCsv } from '@/lib/financeiro/extras-do-csv'
 import { granularidadeDoPeriodo } from '@/lib/financeiro/barras'
 import { ler, lerTodas } from '@/lib/db'
@@ -108,8 +108,9 @@ export default async function FinancialPage({
 
   // Janela no fuso da UNIDADE (F62) e período anterior de mesma duração decorrida.
   const fuso = await fusoDaUnidade(ctx.tenantId, branch.id as string)
-  const { from: start, to: end, fullTo: fimDoPeriodo, prevFrom: prevStart, prevTo: prevEnd, prevFullTo, label } =
-    resolvePeriod(period, sp.from, sp.to, new Date(), fuso)
+  const agora = new Date()
+  const periodo = resolvePeriod(period, sp.from, sp.to, agora, fuso)
+  const { from: start, to: end, fullTo: fimDoPeriodo, prevFrom: prevStart, prevTo: prevEnd, prevFullTo, label } = periodo
 
   // Os totais do período vêm do MESMO lugar que alimenta o dashboard e os
   // relatórios: agregados no Postgres, eixo em `paid_at`, cada lado do estorno no
@@ -301,6 +302,8 @@ export default async function FinancialPage({
         slug={slug}
         period={period}
         periodLabel={label}
+        // A7 da 54ª: o rótulo do período com que os cartões comparam.
+        comparadoCom={rotuloDoAnterior(periodo, fuso, agora)}
         periodStart={start.toISOString()}
         customFrom={sp.from}
         customTo={sp.to}

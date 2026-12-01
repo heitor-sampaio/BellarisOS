@@ -2,6 +2,7 @@
 import { FormasDePagamento, FORMAS_DO_BALCAO } from '@/components/shared/formas-de-pagamento'
 import { OutrasFormas } from '@/components/shared/outras-formas'
 import { recusaDasOutras, valorDaParte, valorDaPrincipal, type EstadoDaParte } from '@/lib/checkout/varias-formas'
+import { pagamentoDoPlanoNaTela } from '@/lib/checkout/combinado-na-tela'
 import { CampoDoTroco } from '@/components/shared/campo-do-troco'
 import { emDinheiro, recusaDoTroco } from '@/lib/checkout/troco'
 import { useFuso } from '@/components/shared/fuso'
@@ -184,7 +185,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
   const [preparando, startPreparar] = useTransition()
   const [abrindo,    startAbrir]    = useTransition()
   // O contrato assinado para OUTRO pagamento (A45): o servidor pergunta antes de substituir.
-  const [substitui,  setSubstitui]  = useState<{ titulo: string; pagamento: string } | null>(null)
+  const [substitui,  setSubstitui]  = useState<{ titulo: string; pagamento: string; combinado?: { pagamento: PagamentoDoPlano | null; desconto: number } } | null>(null)
   // O avulso agendado de um procedimento do plano (A68): a cliente pagaria os dois.
   const [avulsos, setAvulsos] = useState<{ id: string; texto: string }[]>([])
   useEffect(() => {
@@ -414,21 +415,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
     } else if (plan.contratoAssinado) {
       // A36 da 9ª: sem o passo guardado (outra aba, outro dia), o pagamento é o
       // que a cliente ASSINOU — não o "Receber no atendimento" de nascença.
-      const p = plan.contratoAssinado.pagamento
-      // O dia do vencimento: o "AAAA-MM-DD" do campo passa como veio; a âncora
-      // do meio-dia (vencimentoDoDia) se lê em Brasília (F64).
-      const dia = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : dayKeyTZ(iso, BUSINESS_TZ)
-      if (!p) setFormaPgto('AVISTA')
-      else {
-        setFormaPgto(p.forma)
-        setPaymentMethod(p.metodo ?? '')
-        if (p.forma === 'AVISTA') setVezesCartao(p.vezes ?? 1)
-        if (p.forma === 'PARCELADO') {
-          setEntrada(p.entrada > 0 ? p.entrada.toFixed(2).replace('.', ',') : '')
-          setParcelas(p.parcelas); setPrimeiroVenc(dia(p.primeiroVencimento)); setVezesCartao(p.vezes ?? 1)
-        }
-        if (p.forma === 'A_RECEBER' && p.vencimento) setPrimeiroVenc(dia(p.vencimento))
-      }
+      aplicarOPagamentoAssinado(plan.contratoAssinado.pagamento)
       if (plan.contratoAssinado.desconto > 0) setDesconto(estadoDoDesconto(plan.contratoAssinado.desconto))
     }
     // A13 da 13ª: sem o passo guardado (outra aba, outro dia), quem vendeu é o
@@ -460,6 +447,29 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
     if (!passoLido) return
     gravarPassoDoCheckout(plan.id, { step, formaPgto, paymentMethod, entrada, parcelas, vezesCartao, bandeira, maquininha, primeiroVenc, desconto, vendedorId, semVendedor })
   }, [passoLido, plan.id, step, formaPgto, paymentMethod, entrada, parcelas, vezesCartao, bandeira, maquininha, primeiroVenc, desconto, vendedorId, semVendedor])
+
+  // O pagamento assinado de volta nos campos (A36 da 9ª ao abrir; A5 da 54ª no "Manter").
+  // O dia do vencimento: o "AAAA-MM-DD" do campo passa como veio; a âncora
+  // do meio-dia (vencimentoDoDia) se lê em Brasília (F64).
+  function aplicarOPagamentoAssinado(p: PagamentoDoPlano | null) {
+    const t = pagamentoDoPlanoNaTela(p, iso => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : dayKeyTZ(iso, BUSINESS_TZ))
+    setFormaPgto(t.formaPgto); setPaymentMethod(t.paymentMethod); setVezesCartao(t.vezesCartao)
+    setEntrada(t.entrada); setOutras(t.outras)
+    if (t.parcelas !== undefined) setParcelas(t.parcelas)
+    if (t.primeiroVenc) setPrimeiroVenc(t.primeiroVenc)
+  }
+
+  // DG-03 (A5 da 54ª): "Manter o pagamento combinado" volta a forma, as vezes, o
+  // crediário e o desconto ao que a cliente assinou — não só fecha a pergunta.
+  function manterOCombinado() {
+    const combinado = substitui?.combinado ?? (plan.contratoAssinado
+      ? { pagamento: plan.contratoAssinado.pagamento, desconto: plan.contratoAssinado.desconto } : null)
+    if (combinado) {
+      aplicarOPagamentoAssinado(combinado.pagamento)
+      setDesconto(combinado.desconto > 0 ? estadoDoDesconto(combinado.desconto) : SEM_DESCONTO)
+    }
+    setSubstitui(null)
+  }
 
   function abrirParaAssinar(id: string) {
     setError(null)
@@ -1012,7 +1022,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
             Para manter o contrato, volte ao pagamento combinado.
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            <button type="button" className="btn-secondary" onClick={() => setSubstitui(null)}>Manter o pagamento combinado</button>
+            <button type="button" className="btn-secondary" onClick={manterOCombinado}>Manter o pagamento combinado</button>
             <button type="button" className="btn-primary" disabled={preparando} onClick={() => irParaDocumentos(true)}>Substituir o contrato</button>
           </div>
         </div>

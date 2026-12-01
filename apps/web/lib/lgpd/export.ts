@@ -5,6 +5,7 @@ import { dataDeClienteDesde } from '@/lib/clientes/cliente-desde'
 import { CATEGORIAS_DE_ANEXO } from '@/lib/clientes/anexos'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { isoNoFuso } from '@/lib/datetime'
+import { geradoEmDoPacote } from '@/lib/lgpd/gerado-em'
 import { textoDoProntuarioForaDoPacote, prontuarioNaSolicitacao, type SituacaoDoProntuario } from '@/lib/lgpd/situacao-do-prontuario'
 import { generoNoPacote, linhaDaContaNoApp } from '@/lib/lgpd/cadastro-legivel'
 import { buildPdf, type PdfSection } from '@/lib/pdf'
@@ -653,7 +654,7 @@ export async function buildClientExport(
 
   const pdf = buildPdf({
     title:    'Relatório de dados pessoais',
-    subtitle: `${client.name} · gerado em ${formatDateTime(new Date(), fuso)}`,
+    subtitle: `${client.name} · ${geradoEmDoPacote(new Date(), fuso)}`,
     sections,
     footer:   'BellarisOS — documento gerado automaticamente a pedido do titular.',
   })

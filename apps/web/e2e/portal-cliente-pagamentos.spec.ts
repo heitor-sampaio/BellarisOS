@@ -193,3 +193,44 @@ test('a parcela em duas formas é uma linha, e o a receber sem data diz "Sem ven
     await expect(semDataNoHistorico).not.toContainText(diaDaCriacao)
   })
 })
+
+// D7 da 54ª (AC-01): a comanda do atendimento fechada em "A receber", sem data,
+// aparecia no app como "Pendente · Sem vencimento". É a mesma dívida do
+// atendimento concluído sem lançamento: "A pagar na unidade" (decisão do Claude,
+// 01/12). O a receber sem data que não é de atendimento segue "Sem vencimento" (A4 da 36ª).
+test('a comanda do atendimento fechada em "A receber", sem data, diz "A pagar na unidade" (D7 da 54ª)', async ({ browser }) => {
+  const { data: ag, error: eA } = await db().from('appointments').insert({
+    branch_id: rede!.branchId, client_id: cliente!.clientId, procedure_id: rede!.procedureId, professional_id: rede!.professionalId,
+    status: 'COMPLETED', source: 'INTERNAL', duration_min: 30, price: 187,
+    scheduled_at: new Date(Date.now() - 5 * 3600_000).toISOString(), started_at: new Date(Date.now() - 5 * 3600_000).toISOString(),
+    completed_at: new Date(Date.now() - 4 * 3600_000).toISOString(),
+  }).select('id').single<{ id: string }>()
+  expect(eA, 'o atendimento concluído').toBeNull()
+  const { data: tx, error: eTx } = await db().from('financial_transactions').insert({
+    branch_id: rede!.branchId, client_id: cliente!.clientId, appointment_id: ag!.id, type: 'INCOME', category: 'Serviços',
+    description: `${PREFIXO} Comanda a receber ${marca}`, amount: 187, is_paid: false, payment_method: null, due_date: null, created_by: 'e2e',
+  }).select('id').single<{ id: string }>()
+  expect(eTx, 'a comanda fechada em "A receber", sem vencimento').toBeNull()
+  lancamentos.push(tx!.id)
+  try {
+    await como(browser, async p => {
+      await p.goto(`/${slug}/cliente/financeiro`)
+      const linha = p.locator('.card', { hasText: /R\$\s187,00/ })
+      await expect(linha).toHaveCount(1)
+      await expect(linha).toContainText('A pagar na unidade')
+      await expect(linha).not.toContainText('Sem vencimento')
+      await expect(linha).not.toContainText('Pendente')
+
+      await p.goto(`/${slug}/cliente/historico`)
+      await p.getByRole('button', { name: /Pagamentos/ }).click()
+      const naLista = p.locator('[data-pagamento]', { hasText: /R\$\s187,00/ })
+      await expect(naLista).toHaveCount(1)
+      await expect(naLista).toContainText('A pagar na unidade')
+      await expect(naLista).not.toContainText('Sem vencimento')
+    })
+  } finally {
+    await db().from('financial_transactions').delete().eq('id', tx!.id)
+    await db().from('domain_events').delete().eq('entidade_id', ag!.id)
+    await db().from('appointments').delete().eq('id', ag!.id)
+  }
+})

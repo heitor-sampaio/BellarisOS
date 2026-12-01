@@ -10,7 +10,8 @@
  */
 
 export interface BarDatum { label: string; income: number; expense: number }
-export interface PontoDaSerie { bucket: string; revenue: number; expenses: number }
+/** `fuso`: o fuso em que o banco montou a fatia (D1 da 54ª); sem ele, o da tela. */
+export interface PontoDaSerie { bucket: string; revenue: number; expenses: number; fuso?: string }
 
 /** Sem o fuso da unidade (F62), o de Brasília. */
 const FUSO_PADRAO = 'America/Sao_Paulo'
@@ -23,14 +24,15 @@ export function granularidadeDoPeriodo(period: string): 'hour' | 'week' | 'day' 
 
 export function montarBarras(serie: PontoDaSerie[], period: string, inicioISO: string, agora: Date = new Date(), fuso: string = FUSO_PADRAO): BarDatum[] {
   const gran = granularidadeDoPeriodo(period)
-  // No relógio da unidade (F62): o mesmo em que o banco montou as barras.
-  const diaDe  = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(d)
-  const horaDe = (d: Date) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: fuso, hour: '2-digit', hour12: false }).format(d)) % 24
+  // No relógio da unidade (F62). Cada fatia, no fuso em que o banco a montou
+  // (D1 da 54ª: o do recorte da consulta); o eixo, no da tela.
+  const diaDe  = (d: Date, tz: string = fuso) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d)
+  const horaDe = (d: Date, tz: string = fuso) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hour12: false }).format(d)) % 24
 
   if (gran === 'hour') {
     const horas: BarDatum[] = Array.from({ length: 24 }, (_, h) => ({ label: `${h}h`, income: 0, expense: 0 }))
     for (const p of serie) {
-      const h = horaDe(new Date(p.bucket))
+      const h = horaDe(new Date(p.bucket), p.fuso ?? fuso)
       horas[h] = { label: `${h}h`, income: p.revenue, expense: p.expenses }
     }
     return horas
@@ -39,10 +41,10 @@ export function montarBarras(serie: PontoDaSerie[], period: string, inicioISO: s
   if (gran === 'week') {
     return [...serie]
       .sort((a, b) => new Date(a.bucket).getTime() - new Date(b.bucket).getTime())
-      .map(p => ({ label: rotuloDoDia(diaDe(new Date(p.bucket))), income: p.revenue, expense: p.expenses }))
+      .map(p => ({ label: rotuloDoDia(diaDe(new Date(p.bucket), p.fuso ?? fuso)), income: p.revenue, expense: p.expenses }))
   }
 
-  const porDia = new Map(serie.map(p => [diaDe(new Date(p.bucket)), p]))
+  const porDia = new Map(serie.map(p => [diaDe(new Date(p.bucket), p.fuso ?? fuso), p]))
   const saida: BarDatum[] = []
   const hoje = diaDe(agora)
   let dia = diaDe(new Date(inicioISO))
