@@ -71,6 +71,45 @@ export function notaDoPagamentoQueVoltou(t: LancamentoParaNota, emCredito = 0): 
     p.credito > 0 ? `${formatBRL(p.credito)} em crédito interno` : null].filter(Boolean).join(' · ')
 }
 
+/** Um estorno ligado ao pagamento (`estorno_de`): o valor e o dia ("DD/MM", no fuso da unidade). */
+export interface EstornoDoLancamento {
+  valor: number
+  dia: string
+  /** O instante do estorno, para a ordem (sem ele, a ordem do dia/mês). */
+  quando?: string
+}
+
+/**
+ * R69 (o Heitor, 30/11: "O valor de antes, com o estorno ligado (a
+ * proposta)"): nas Movimentações, a venda estornada em parte mostra o valor de
+ * ANTES do estorno, com "R$ 30,00 estornados em 30/11"; a linha do estorno (a
+ * saída) é a que tira — as linhas somam o que entrou e saiu do caixa, e quem
+ * lia não desconta duas vezes. Os dias vêm dos estornos ligados; se eles não
+ * fecham com o estornado (o de antes da ligação), o estornado sem dia (princípio
+ * 4: nunca um dia chutado). Sem estorno, o valor dele e a nota de sempre
+ * (`notaDoPagamentoQueVoltou`). Só a tela: nada gravado muda.
+ */
+export function linhaDaMovimentacao(
+  t: LancamentoParaNota, emCredito = 0, estornos: readonly EstornoDoLancamento[] = [],
+): { valor: number; nota: string | null } {
+  const p = partesDoQueVoltou(t, emCredito)
+  if (!p || !(p.estornado > 0)) return { valor: Number(t.amount), nota: notaDoPagamentoQueVoltou(t, emCredito) }
+  const cents = (v: number) => Math.round(v * 100)
+  const ordem = (e: EstornoDoLancamento) => e.quando ?? e.dia.split('/').reverse().join('')
+  const porDia = new Map<string, number>()
+  for (const e of [...estornos].filter(e => e.valor > 0).sort((a, b) => ordem(a).localeCompare(ordem(b)))) {
+    porDia.set(e.dia, (porDia.get(e.dia) ?? 0) + cents(e.valor))
+  }
+  const fecha = porDia.size > 0 && [...porDia.values()].reduce((s, c) => s + c, 0) === cents(p.estornado)
+  const doEstorno = fecha
+    ? [...porDia].map(([dia, c]) => `${formatBRL(c / 100)} estornados em ${dia}`)
+    : [`${formatBRL(p.estornado)} estornados`]
+  return {
+    valor: p.antes,
+    nota: [...doEstorno, p.credito > 0 ? `${formatBRL(p.credito)} em crédito interno` : null].filter(Boolean).join(' · '),
+  }
+}
+
 /** O mesmo no APP, com as palavras dela e o nome do crédito da CI-10 ("Crédito em <a rede>"). */
 export function notaDoPagamentoQueVoltouParaACliente(t: LancamentoParaNota, emCredito = 0, nomeDoCredito = 'crédito'): string | null {
   const p = partesDoQueVoltou(t, emCredito)

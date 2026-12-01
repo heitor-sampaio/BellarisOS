@@ -29,6 +29,8 @@ import { CampoQuemVendeu, PerguntaDaVenda } from '@/components/shared/pergunta-d
 import { textoDaComissaoDaVenda, type RegraDeVenda } from '@/lib/comissoes/comissao-da-venda'
 import { useFuso } from '@/components/shared/fuso'
 import { useFidelidadeNaVenda } from '@/components/shared/pontos-na-venda'
+import { useCreditoInsuficiente } from '@/components/shared/saldo-do-credito'
+import { creditoNoPagamento } from '@/lib/creditos/saldo-na-tela'
 import type { FidelidadeDaVenda } from '@/lib/fidelidade/conta-na-venda'
 import { Dica } from '@/components/shared/dica'
 
@@ -173,6 +175,8 @@ function FormularioDoProduto({ clienteId, branchId, produtos, onFim, equipe, fid
   const vencidos = linhas.map(l => textoDoVencidoNaVenda(partesVencidasDaSaida(l.prod.lotes, l.qtd, agora, fuso), l.prod.unidade))
   // FD2a: o voucher e os pontos, à vista; o pagamento é o que sobra.
   const fid = useFidelidadeNaVenda(fidelidade, conta.liquido, estado.forma)
+  // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): o crédito que não cobre desliga o Vender.
+  const creditoNaoCobre = useCreditoInsuficiente(clienteId, creditoNoPagamento(estado, fid.aPagar))
   const livres = produtos.filter(p => !itens.some(i => i.prodId === p.id))
   // A chave do envio (D10): o duplo clique vende uma vez só.
   const envio = useEnvioUnico()
@@ -304,7 +308,7 @@ function FormularioDoProduto({ clienteId, branchId, produtos, onFim, equipe, fid
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <MotivoDoBotao motivo={pendente || erro ? null : motivoDaFaltaNoBotao(falta) ?? recusaForaDoCampo(estado, fid.aPagar, recusaDoPagamento(estado, fid.aPagar))} />
           <button type="button" className="btn-secondary" onClick={onFim} disabled={pendente}>Cancelar</button>
-          <button type="button" className="btn-primary" onClick={() => vender()} disabled={pendente || !!falta || !!conta.recusa || !!fid.recusa || !!recusaDoPagamento(estado, fid.aPagar) || !quantidadesValidas}>
+          <button type="button" className="btn-primary" onClick={() => vender()} disabled={pendente || !!falta || !!conta.recusa || !!fid.recusa || !!recusaDoPagamento(estado, fid.aPagar) || !quantidadesValidas || creditoNaoCobre}>
             {pendente ? 'Vendendo…' : `Vender por ${formatBRL(fid.aPagar)}`}
           </button>
         </div>
@@ -457,6 +461,8 @@ function FormularioDoProcedimento({ clienteId, branchId, procedimentos, onFim, p
   const conta = contaDoDesconto(tabela, desconto)
   // FD2a: o voucher e os pontos, à vista; o pagamento é o que sobra.
   const fid = useFidelidadeNaVenda(fidelidade, conta.liquido, estado.forma)
+  // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): o crédito que não cobre desliga o Vender.
+  const creditoNaoCobre = useCreditoInsuficiente(clienteId, creditoNoPagamento(estado, fid.aPagar))
   // O mesmo procedimento já foi atendido e não foi pago: a venda nova cobraria de novo.
   const jaAtendido = aReceber.find(a => a.procedureId === proc.id) ?? null
   // A chave do envio (D10): o duplo clique vende uma vez só.
@@ -573,7 +579,7 @@ function FormularioDoProcedimento({ clienteId, branchId, procedimentos, onFim, p
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <MotivoDoBotao motivo={pendente || erro ? null : recusaForaDoCampo(estado, fid.aPagar, recusaDoPagamento(estado, fid.aPagar))} />
           <button type="button" className="btn-secondary" onClick={onFim} disabled={pendente}>Cancelar</button>
-          <button type="button" className="btn-primary" onClick={() => vender()} disabled={pendente || !!conta.recusa || !!fid.recusa || !!recusaDoPagamento(estado, fid.aPagar) || !!recusaDasSessoesDoPrePago(qtd)}>
+          <button type="button" className="btn-primary" onClick={() => vender()} disabled={pendente || !!conta.recusa || !!fid.recusa || !!recusaDoPagamento(estado, fid.aPagar) || !!recusaDasSessoesDoPrePago(qtd) || creditoNaoCobre}>
             {pendente ? 'Vendendo…' : `Vender por ${formatBRL(fid.aPagar)}`}
           </button>
         </div>

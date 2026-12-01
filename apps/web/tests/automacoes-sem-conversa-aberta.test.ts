@@ -35,7 +35,12 @@ function construtor(tabela: string) {
 
 const notifyClient = vi.fn<(...a: unknown[]) => Promise<void>>(async () => {})
 const enviarNaConversa = vi.fn<(...a: unknown[]) => Promise<{ ok: boolean; mensagemId: string }>>(async () => ({ ok: true, mensagemId: 'm1' }))
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: construtor }) }))
+/** `aparelhos_da_cliente`: os aparelhos da cliente (R66, o Heitor, 30/11: sem aparelho, o aviso fica no sino). */
+const rpc = async (nome: string, args: { p_cliente: string }) =>
+  nome === 'aparelhos_da_cliente'
+    ? { data: (banco.aparelhos ?? []).filter(a => a.client_id === args.p_cliente), error: null }
+    : { data: null, error: { message: `rpc ${nome} desconhecida` } }
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: construtor, rpc }) }))
 vi.mock('@/lib/notifications/notify', () => ({ notifyClient: (...a: unknown[]) => notifyClient(...a) }))
 vi.mock('@/lib/contatos/conversa-de-whatsapp', () => ({ conversaDeWhatsappDaCliente: async () => null }))
 vi.mock('@/lib/inbox/enviar', () => ({ enviarNaConversa: (...a: unknown[]) => enviarNaConversa(...a) }))
@@ -47,6 +52,8 @@ function montar(authId: string | null = 'auth-judite') {
   for (const k of Object.keys(banco)) delete banco[k]
   banco.tenants = [{ id: 't1', name: 'Vinca Centro' }]
   banco.clients = [{ id: 'cl-judite', tenant_id: 't1', auth_id: authId }]
+  // R66 (o Heitor, 30/11): ela tem o app com os avisos ligados — o aviso chega no celular.
+  banco.aparelhos = [{ client_id: 'cl-judite', token: 'fcm-judite', endpoint: null, keys: null }]
 }
 
 describe('D6: a cliente sem conversa aberta no WhatsApp', () => {

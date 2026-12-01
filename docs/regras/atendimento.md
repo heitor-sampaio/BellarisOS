@@ -5175,6 +5175,25 @@ O resto do fluxo:
   `tests/prontuario-anotacao-do-plano-sem-o-atendimento.test.ts`,
   `e2e/clinico-so-com-prontuario.spec.ts` ("A6 da 50ª").
 
+## Correções de 30/11 na agenda e na equipe (53ª; decisões do Claude, 30/11)
+
+- **O dia que já passou não oferece horário** (D1 da 53ª; AG-06, AG-07): a
+  grade de um dia ANTERIOR a hoje, no fuso da unidade, fica vazia, sem o
+  "Outro horário (encaixe)", e diz "Este dia já passou: escolha outro dia."
+  (`diaQueJaPassou`, `lib/checkout/grade-de-horarios.ts`; o `aPartirDeAgora`
+  só limita hoje). Vale nas três telas da `GradeDeHorarios` (o Agendar, as
+  sessões, o checkout do plano). O campo de data e hora do Agendar já recusava
+  pelo `min` ("Escolha a partir de…") e pelo servidor; o app, o CRM e o
+  Copilot, pelo `computeAvailableSlots` (nada antes de agora). Prova:
+  `tests/grade-de-horarios-dia-que-passou.test.ts`, `e2e/pacote-sessao-agendar.spec.ts` ("D1 da 53ª").
+- **O cancelamento pelo repasse avisa a cliente, com o motivo** (D2 da 53ª;
+  AG-37, AG-66): ao desativar alguém (ou ao desmarcar o "Atende"), o
+  agendamento cancelado vai ao sino da cliente com o motivo gravado
+  ("Profissional desativada (X)"), como o Cancelar da agenda e o do Copilot
+  (`notifyCancelledAppointment` depois do `cancelarCore`, `lib/equipe/repasse.ts`).
+  O repasse para outra pessoa segue sem aviso à cliente (AG-39). Prova:
+  `tests/repasse-cancelar-avisa-a-cliente.test.ts`, `e2e/equipe-desativar-repassa.spec.ts`.
+
 ## O que nunca fazer aqui
 
 ❌ Oferecer numa lista (horário, sala, pessoa) o que o servidor recusaria no horário — o ocupado, o bloqueado, a sala ocupada — ou quem está fora do horário dela na unidade: sai da lista, e só a JÁ escolhida fica, marcada (o Heitor, 26/11, R13/R14: "Só mostra os horarios, salas e pessoas que estão livres"; R15: "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)") — e o fora do horário é a conta do aviso do encaixe (foraDoHorarioDeQuemAtende), não outra
@@ -5206,6 +5225,7 @@ O resto do fluxo:
 ❌ Cancelar ou marcar falta num atendimento concluído — o que se desfaz é o pagamento (estorno)
 ❌ Dizer "Chegou" ou "chegada" na tela pela situação ARRIVED ou pelo gesto que a marca: é "Check-in" em todo lugar (o Heitor, 27/11: "Fica Check-in em todos os lugares"; tests/check-in-em-todos-os-lugares.test.ts trava)
 ❌ Deixar a falta só na janela da agenda: a tela do atendimento também oferece o "Não compareceu" (a Agenda em Gerenciar, a partir do horário, de Agendado, Confirmado ou Check-in — mostraAFalta, lib/agenda/falta.ts), com a mesma pergunta (perguntaDaFalta) e a mesma action (A8 da 34ª; decisão do Claude, 26/11, pelo princípio 7)
+❌ Cancelar um agendamento (a agenda, o Copilot, o repasse ao desativar) sem notifyCancelledAppointment com o motivo depois do cancelarCore: a cliente não fica sabendo (AG-37; D2 da 53ª)
 ❌ Mudar a situação do agendamento por update direto em vez dos núcleos (cancelarCore, startAppointment, a falta guardada pela situação): o Cancelado sem motivo, a Falta virando Cancelado e o "Em atendimento" que pulava o termo vinham daí (C10–C12, F65)
 ❌ Concluir (finishSession, concluir_atendimento, completeAppointment) o que não está Em atendimento, ou tirar um agendamento de Concluído (C13, F65)
 ❌ Oferecer ou aceitar no agendamento a profissional que não ATENDE na unidade, ou o procedimento que a unidade não FAZ — é conferirPecasDoAgendamento com o procedimento (F65, D7 da 13ª)

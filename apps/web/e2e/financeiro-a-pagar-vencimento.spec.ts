@@ -30,6 +30,18 @@ async function como(browser: Browser, fn: (p: Page) => Promise<void>) {
   try { await fn(await ctx.newPage()) } finally { await ctx.close() }
 }
 
+/**
+ * O mês (em Brasília) em que vence `iso`, para a lista: o lançamento que vence
+ * amanhã, no último dia do mês, é do mês que vem e não está em "Este mês" (R65,
+ * o Heitor, 30/11: "Pode corrigir, conferindo o mesmo").
+ */
+function mesEmQueVence(iso: string): string {
+  const [a, m] = new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).split('-').map(Number)
+  const ultimo = new Date(Date.UTC(a!, m!, 0)).getUTCDate()
+  const mm = String(m).padStart(2, '0')
+  return `period=custom&from=${a}-${mm}-01&to=${a}-${mm}-${String(ultimo).padStart(2, '0')}`
+}
+
 test.beforeAll(async () => {
   rede = await criarOutraRede(`av${marca}`)
   slug = (await db().from('branches').select('slug').eq('id', rede.branchId).single<{ slug: string }>()).data!.slug
@@ -105,13 +117,14 @@ test.describe('o Pagar da despesa que já tem forma abre a janela, com a forma l
   })
 
   test('o "Pagar" da despesa com forma abre a janela, com a forma lançada escolhida', async ({ browser }) => {
+    const vence = new Date(Date.now() + 86_400_000).toISOString()
     const { data: d, error } = await db().from('financial_transactions').insert({
       branch_id: rede!.branchId, type: 'EXPENSE', category: 'Contas (energia, água, internet)', description: `Luz fap${marca}`,
-      amount: 320, is_paid: false, payment_method: 'BOLETO', due_date: new Date(Date.now() + 86_400_000).toISOString(), created_by: 'e2e',
+      amount: 320, is_paid: false, payment_method: 'BOLETO', due_date: vence, created_by: 'e2e',
     }).select('id').single<{ id: string }>()
     expect(error).toBeNull()
     await como(browser, dona!, async p => {
-      await p.goto(`/${slug}/financeiro?aba=movimentacoes#lancamentos`)
+      await p.goto(`/${slug}/financeiro?aba=movimentacoes&${mesEmQueVence(vence)}#lancamentos`)
       await p.locator(`[data-lancamento="${d!.id}"]`).getByRole('button', { name: 'Pagar' }).click()
       const dlg = p.getByRole('dialog', { name: 'Pagar despesa' })
       await expect(dlg, 'a janela abre, não baixa num clique').toBeVisible()

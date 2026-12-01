@@ -558,8 +558,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:1272-1279`, `:1289-1292`, `:1301-1305`, `:1311-1312`, `:2036`, `:2981`
 - Antes: KC-24, KF-45, KE-11, KC-25
 
-**CI-04.** Pagar com crédito interno desconta do saldo da cliente e é recusado sem saldo; estornar esse pagamento devolve o crédito. Escolhido o crédito interno, a tela de cobrança diz o saldo e quanto sobra depois (ou quanto falta, se não cobre). A ficha diz quanto a cliente pagou com crédito interno (que não conta no investido) e de onde veio o crédito: concedido sem dinheiro (não é receita), comprado, ou que ficou de um cancelamento.
-- Fonte: princípio 3
+**CI-04.** Pagar com crédito interno desconta do saldo da cliente e é recusado sem saldo; estornar esse pagamento devolve o crédito. Escolhido o crédito interno, a tela de cobrança diz o saldo e quanto sobra depois; se não cobre, o botão de receber fica desligado e a tela diz "Crédito insuficiente". A ficha diz quanto a cliente pagou com crédito interno (que não conta no investido) e de onde veio o crédito: concedido sem dinheiro (não é receita), comprado, ou que ficou de um cancelamento.
+- Fonte: princípio 3; o que não cobre: o Heitor, 30/11 (R68): "Botão desligado, frase 'Crédito insuficiente'"
 - Onde: `docs/regras/vendas-financeiro.md:2968`, `:2987`
 - Antes: KF-44, KF-46
 
@@ -645,8 +645,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:105-107`, `:323-336`, `:364-365`, `:404-405`
 - Antes: KA-36, KA-37
 
-**EX-11.** A linha do lançamento diz o que aconteceu: o pagamento estornado em parte diz o pago e o estornado ("Pago R$ 1.100,00 · R$ 990,00 estornados") nos dois Financeiros, e o app diz o mesmo ("R$ 300,00 pagos · R$ 136,36 devolvidos"). A devolução de parte da venda em que o pago além do novo valor voltou em crédito interno (PR-07) também se diz na linha: o pagamento fica, e a linha diz o pago e a parte que virou crédito ("Pago R$ 180,00 · R$ 90,00 em crédito interno"); o app diz o mesmo, com o nome do crédito no app (CI-10). O pagamento de R$ 0 (feito todo com o voucher ou com os pontos) diz com o que foi pago ("Pago com o voucher “X”: R$ 180,00" ou "Pago com pontos: …"); o botão é "Desfazer o pagamento", e a janela avisa que nenhum dinheiro volta (o voucher volta a valer, e os pontos voltam ao saldo).
-- Fonte: princípio 3; a devolução em crédito interno: decisão do Claude, 28/11 (41ª simulação, D6), pela própria EX-11 e pela PR-08
+**EX-11.** A linha do lançamento diz o que aconteceu: nas Movimentações dos dois Financeiros, o pagamento estornado em parte mostra o valor de ANTES do estorno, com o estornado e o dia ("R$ 1.100,00" e, embaixo, "R$ 990,00 estornados em 10/11"), e a linha do estorno ("Estorno parcial: <a descrição do pagamento>") é a que tira — as linhas somam o que entrou e saiu do caixa, e quem lê não desconta duas vezes; só a tela muda (o valor gravado do pagamento segue o que ficou, e os totais do período seguem de `lib/metrics`). O app diz o mesmo ("R$ 300,00 pagos · R$ 136,36 devolvidos"). A devolução de parte da venda em que o pago além do novo valor voltou em crédito interno (PR-07) também se diz na linha: o pagamento fica, e a linha diz o pago e a parte que virou crédito ("Pago R$ 180,00 · R$ 90,00 em crédito interno"); o app diz o mesmo, com o nome do crédito no app (CI-10). O pagamento de R$ 0 (feito todo com o voucher ou com os pontos) diz com o que foi pago ("Pago com o voucher “X”: R$ 180,00" ou "Pago com pontos: …"); o botão é "Desfazer o pagamento", e a janela avisa que nenhum dinheiro volta (o voucher volta a valer, e os pontos voltam ao saldo).
+- Fonte: princípio 3; a devolução em crédito interno: decisão do Claude, 28/11 (41ª simulação, D6), pela própria EX-11 e pela PR-08; o valor de antes com o estorno ligado, nas Movimentações: o Heitor, 30/11 (R69): "O valor de antes, com o estorno ligado (a proposta)"
 - Onde: `docs/regras/vendas-financeiro.md:2010`, `:2018`, `:2028`, `:2030`
 - Antes: KE-09, KE-10, KE-08; antes de 28/11: a devolução que virou crédito interno não aparecia na linha nem no app (D6 da 41ª: "R$ 180" sem os R$ 90,00 que voltaram em crédito)
 

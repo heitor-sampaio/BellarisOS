@@ -25,7 +25,8 @@ describe('a validade da recompensa no singular', () => {
   it('o mesmo plural nos pontos: o mínimo, o saldo e os pontos que os pagamentos deram', async () => {
     const { calcularDescontoComPontos } = await import('@/lib/fidelidade/resgate')
     const regras = { valorDoPonto: 0.1, minimo: 1, tetoPct: 100 }
-    expect(calcularDescontoComPontos({ saldo: 1, preco: 100, pedido: 5, regras }).motivo).toBe('Saldo de pontos insuficiente: o cliente tem 1 ponto.')
+    // R70 (o Heitor, 30/11: "Sem a ou o, somente 'cliente tem'").
+    expect(calcularDescontoComPontos({ saldo: 1, preco: 100, pedido: 5, regras }).motivo).toBe('Saldo de pontos insuficiente: cliente tem 1 ponto.')
     expect(calcularDescontoComPontos({ saldo: 10, preco: 100, pedido: 1, regras: { ...regras, minimo: 2 } }).motivo).toBe('O mínimo para usar pontos é 2 pontos.')
     for (const f of ['components/shared/pontos-na-venda.tsx', 'components/shared/receber-atendimento.tsx']) {
       expect(fonte(f), f).not.toMatch(/Mínimo de \$\{[^}]+\} pontos/)

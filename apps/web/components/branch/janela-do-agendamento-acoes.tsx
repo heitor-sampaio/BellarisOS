@@ -10,6 +10,7 @@ import type { CreditoParaAgendar } from '@/lib/creditos/credito'
 import { O_ATENDE_NA_FICHA } from '@/lib/equipe/atende'
 import { NINGUEM_LIVRE_NO_HORARIO } from '@/lib/agenda/so-o-que-esta-livre'
 import { avisoDeQuemNaoRealiza } from '@/lib/procedimentos/aviso-de-quem-realiza'
+import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 
 /**
  * Trocar quem atende pela janela do agendamento (A22 da 8ª simulação,
@@ -249,7 +250,7 @@ export function UsarOQueJaFoiPago({ appointmentId, onUsou }: { appointmentId: st
         return (
           <button key={chave} type="button" className="btn-secondary" disabled={!!gravando} onClick={() => usar(c)}
             style={{ justifyContent: 'center', background: 'var(--surface)' }}>
-            <HandCoins size={14} /> {gravando === chave ? 'Ligando…' : `Usar ${c.tipo === 'PACOTE' ? `o pacote ${c.origem}` : 'o pré-pago'}${qual}`}
+            <HandCoins size={14} /> {gravando === chave ? 'Ligando…' : `Usar ${c.tipo === 'PACOTE' ? `o ${nomeDePacote(c.origem, 'pacote')}` : 'o pré-pago'}${qual}`}
           </button>
         )
       })}

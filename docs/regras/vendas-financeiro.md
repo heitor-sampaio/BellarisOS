@@ -2506,7 +2506,19 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   `lib/financeiro/notas-do-lancamento.ts`, `[data-estorno-parcial-do-lancamento]`).
   Os estornos parciais de antes da coluna ficam sem a nota. No caixa, o dia do
   pagamento conta o valor de antes, e o estorno sai no dia dele (D2 da 12ª,
-  acima). **E o app da cliente diz o mesmo** (A57 da 12ª): a compra de crédito
+  acima). **Nas Movimentações, a linha mostra o valor de antes** (o Heitor,
+  30/11, R69: "O valor de antes, com o estorno ligado (a proposta)"): a venda
+  de R$ 100 estornada em R$ 30 mostrava R$ 70 com "Pago R$ 100,00 · R$ 30,00
+  estornados", e mais a linha do estorno de R$ 30 — quem lia descontava duas
+  vezes. Agora a linha mostra R$ 100 com "R$ 30,00 estornados em DD/MM" (o dia
+  de cada estorno ligado, `estorno_de`, no fuso; sem o estorno ligado, o
+  estornado sem dia), e a linha do estorno ("Estorno parcial: …") é a que tira
+  (`linhaDaMovimentacao`, `lib/financeiro/notas-do-lancamento.ts`;
+  `estornosDosLancamentos`, `lib/financeiro/estornos-dos-lancamentos.ts`;
+  `valor_na_lista`). Só a tela: o valor gravado e os totais do período (de
+  `lib/metrics`) não mudam. Prova:
+  `tests/financeiro-movimentacao-estornada-em-parte.test.ts`,
+  `e2e/financeiro-atritos-da-11.spec.ts` ("A36 e A37"). **E o app da cliente diz o mesmo** (A57 da 12ª): a compra de crédito
   da Bruna estornada em parte aparecia "Crédito na clínica R$ 163,64 Pago";
   agora, embaixo, "R$ 300,00 pagos · R$ 136,36 devolvidos"
   (`notaDoEstornoParcialParaACliente`, `[data-devolvido-em-parte]`, no
@@ -3622,18 +3634,29 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   simulação, 2026-11-06; princípio 3): escolhido o crédito interno — no
   "Vender" (`CamposDoPagamento`), no recebimento do atendimento (a comanda no PDV) e
   no checkout do plano —, "Crédito interno: R$ 270,00 · depois deste
-  pagamento: R$ 170,00", ou que não cobre e quanto falta
+  pagamento: R$ 170,00", ou "Crédito insuficiente" (R68, abaixo)
   (`[data-saldo-do-credito]`, `SaldoDoCredito`; o saldo do banco,
   `getCreditoInternoDoCliente`, pela action `saldoDoCreditoDaCliente`, de quem
   recebe). Prova: `e2e/caixa-atritos-da-8.spec.ts`. **Dividida a conta, o saldo
   se compara com a PARTE posta no crédito** (A2 da 42ª; princípios 3 e 7): a 1ª
   forma fica com o que falta das outras, e é essa parte que se debita; o checkout
   do plano comparava com o plano inteiro e dizia "recusado" com o Pix cobrindo o
-  resto. Prova: `tests/credito-saldo-na-tela.test.ts`. **Sem saldo nenhum, a
-  mesma frase** (A5 da 52ª, decisão do Claude, 30/11; CI-04): "Crédito interno:
-  R$ 0,00 — não cobre R$ 150,00 (faltam R$ 150,00)."; e a recusa do banco
-  (`on_transaction_credit_use`) diz o saldo, o pagamento e o que falta. Prova:
-  `tests/credito-sem-saldo-diz-quanto-falta.test.ts`.
+  resto. Prova: `tests/credito-saldo-na-tela.test.ts`. **O crédito que não
+  cobre desliga o botão, e a tela diz "Crédito insuficiente"** (o Heitor, 30/11,
+  R68: "Botão desligado, frase 'Crédito insuficiente'"; era a frase longa da A5
+  da 52ª): sem saldo nenhum ou com saldo menor que o que vai no crédito (a 1ª
+  forma, as outras formas no crédito, a entrada do crediário —
+  `creditoNoPagamento`/`creditoDaPrimeiraEDasOutras`, `lib/creditos/saldo-na-tela.ts`),
+  o Receber do PDV, o Vender (produto, procedimento, pacote) e o seguir do
+  checkout do plano ficam desligados (`useCreditoInsuficiente`,
+  `components/shared/saldo-do-credito.tsx`). A recusa do banco
+  (`on_transaction_credit_use`) segue — é a defesa — e diz o saldo, o pagamento
+  e o que falta: "Saldo de crédito interno insuficiente: cliente tem R$ … e o
+  pagamento é de R$ … (faltam R$ …)." — sem artigo, como todas as recusas de
+  saldo (o Heitor, 30/11, R70: "Sem a ou o, somente 'cliente tem'"; migration
+  `20270101000001`). Prova: `tests/credito-insuficiente-desliga-o-receber.test.ts`,
+  `tests/credito-sem-saldo-diz-quanto-falta.test.ts`,
+  `e2e/atendimento-fechamento.spec.ts` ("receber: crédito sem saldo").
 - **O crédito comprado conta no Pago no sistema na compra, e a ficha diz** (A29
   da 10ª simulação, 2026-11-10: logo depois da venda do vale, o LTV foi a R$ 650
   sem nota): com um crédito interno comprado (`internal_credits.credito_vendido_id`),

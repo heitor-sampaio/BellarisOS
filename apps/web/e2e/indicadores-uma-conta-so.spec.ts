@@ -37,8 +37,16 @@ async function como(browser: Browser, m: MembroDeTeste, fn: (p: Page) => Promise
 const brl = (t: string) => Number((/R\$\s*(-?[\d.]+(?:,\d{2})?)/.exec(t)?.[1] ?? 'NaN').replace(/\./g, '').replace(',', '.'))
 const cartao = (p: Page, rotulo: string) =>
   p.getByText(rotulo, { exact: true }).first().locator('xpath=ancestor::div[contains(@class,"card")][1]')
-/** O número no fim da linha do card "Clientes no mês". */
-const etapa = async (p: Page, nome: string) => (await p.locator(`[data-etapa="${nome}"]`).innerText()).replace(/\D/g, '')
+/**
+ * O número no fim da linha do card "Clientes no mês" — só ele, sem a nota da
+ * etapa (no último dia do mês, "2" e "1 ainda hoje" juntos liam "21"; R65, o
+ * Heitor, 30/11: "Pode corrigir, conferindo o mesmo").
+ */
+const etapa = async (p: Page, nome: string) => (await p.locator(`[data-etapa="${nome}"]`).evaluate(el => {
+  const linha = el.cloneNode(true) as HTMLElement
+  linha.querySelector('[data-nota-da-etapa]')?.remove()
+  return linha.textContent ?? ''
+})).replace(/\D/g, '')
 /** O resumo embaixo do título "Oportunidades". */
 const resumoDoQuadro = (p: Page) =>
   p.getByRole('heading', { name: 'Oportunidades', exact: true }).locator('xpath=following-sibling::p[1]')
@@ -122,7 +130,9 @@ test.beforeAll(async () => {
   // -- D12: um marcado e um cancelado mais adiante, ainda neste mês -----------
   const fimDoMes = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).slice(0, 7)}-01T00:00:00-03:00`)
   fimDoMes.setUTCMonth(fimDoMes.getUTCMonth() + 1)
-  const quando = new Date(Math.min(Date.now() + 26 * 3600_000, fimDoMes.getTime() - 3600_000))
+  // No último dia do mês, depois das 23h, "uma hora antes do fim do mês" já passou (R65, o
+  // Heitor, 30/11: "Pode corrigir, conferindo o mesmo"): cinco minutos antes do fim.
+  const quando = new Date(Math.min(Date.now() + 26 * 3600_000, fimDoMes.getTime() - 5 * 60_000))
   for (const status of ['SCHEDULED', 'CANCELLED']) {
     const { error } = await b.from('appointments').insert({
       branch_id: rede.branchId, client_id: joana, procedure_id: rede.procedureId, professional_id: rede.professionalId,

@@ -1,4 +1,5 @@
 import type { CreditoParaAgendar } from '@/lib/creditos/credito'
+import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 
 /** "(sessão 2 de 3)" — sem o número, nada. */
 export const deQual = (rotulo: string, numero?: number, total?: number) =>
@@ -27,7 +28,7 @@ export function textoDoCreditoAoAgendar(
   credito: Pick<CreditoParaAgendar, 'tipo' | 'origem' | 'procedimento' | 'numero' | 'total'>,
 ): string {
   const qual = deQual('sessão', credito.numero, credito.total)
-  if (credito.tipo === 'PACOTE') return `Incluído no pacote ${credito.origem}${qual}`
+  if (credito.tipo === 'PACOTE') return `Incluído no ${nomeDePacote(credito.origem, 'pacote')}${qual}`
   if (credito.tipo === 'PLANO') return `Incluído no plano de tratamento${qual}`
   return `Incluído no pré-pago de ${credito.procedimento}${qual}`
 }

@@ -7,6 +7,7 @@ import { MOTIVO_BRINDE, rotuloDoMotivo } from '@/lib/estoque/perda'
 import { MODULE_LABELS, REPORT_TAB_LABELS } from '@/lib/permissions'
 import type { ReportTab } from '@estetica-os/types'
 import { oQueOPedidoLeva } from '@/lib/lgpd/situacao-do-prontuario'
+import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 import type { LinhaDaAuditoria, NomesDaAuditoria, RegistroDaAuditoria } from './tipos'
 
 /**
@@ -1891,7 +1892,7 @@ function fatoDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAu
     }
     return {
       principal: pacote,
-      frase: `Vendeu ${nome ? `o pacote ${nome}` : 'um pacote'}${preco !== null ? ` (${brl(preco)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas)}${clienteDaGravacao(linhas, nomes, pacote)}`,
+      frase: `Vendeu ${nome ? `o ${nomeDePacote(nome, 'pacote')}` : 'um pacote'}${preco !== null ? ` (${brl(preco)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas)}${clienteDaGravacao(linhas, nomes, pacote)}`,
     }
   }
   const prePago = criada('procedure_sales')
@@ -2027,7 +2028,7 @@ function fraseDoCancelamentoDaVenda(linhas: readonly RegistroDaAuditoria[], nome
     oQue = nome ? `o plano ${nome}` : 'um plano de tratamento'
   } else if (alvo.tabela === 'client_packages') {
     const nome = id ? nomes.pacotesDaCliente?.[id] : null
-    oQue = nome ? `o pacote ${nome}` : 'um pacote'
+    oQue = nome ? `o ${nomeDePacote(nome, 'pacote')}` : 'um pacote'
   } else {
     oQue = (id && texto(nomes.sessoesDoPrePago?.[id])) || 'uma sessão do pré-pago'
   }

@@ -2399,6 +2399,29 @@ o contato junto.
   nenhuma linha mostra aviso do card. O botão conta pessoas, não cards, e não
   muda. Prova: `tests/importacao-previa-sem-card-novo.test.ts`.
 
+## Correções de 30/11 no card (53ª; decisões do Claude)
+
+- **"Comprou Pacote 3 limpezas", sem repetir a palavra** (A4; OP-29,
+  princípio 7): o card e a linha do tempo diziam "Comprou Pacote Pacote 3
+  limpezas" — o banco punha "Pacote " na frente de um nome que já começava por
+  ela. A palavra não se repete quando o nome já começa por "Pacote" (sem
+  diferença de maiúscula; "Pacotão" não é a palavra), no sinal do quadro e da
+  ficha, nos fatos da cliente e no fato gravado da compra
+  (`private.nome_de_pacote`, migration `20270101200002`). O fato já gravado
+  fica como está (é o retrato). Prova: `tests/crm-comprou-sem-repetir-pacote.test.ts`,
+  o caso "A4 da 53ª" de `e2e/crm-lembretes.spec.ts` (escrito, não rodado).
+  **A mesma régua no sistema inteiro**: onde o sistema escreve a palavra antes
+  do nome do pacote, é `nomeDePacote(nome, palavra)` no app
+  (`lib/pacotes/nome-de-pacote.ts`) e `private.nome_de_pacote(nome, palavra)`
+  no banco — o extrato das comissões ("Venda do Pacote 3 limpezas", "Sessão
+  do…", "… (responsável)"), a sessão do pacote e o crédito ao agendar, o botão
+  "Usar o pacote", a Auditoria ("Vendeu o Pacote 3 limpezas"), o Copilot, a
+  descrição do lançamento da venda ("Pacote — 3 peelings" segue; "Pacote 3
+  limpezas" não repete), a nota do pacote cancelado e a descrição gravada na
+  comissão da venda (migrations `20270101200003` e `20270101200004`). O que já
+  foi gravado fica. O "Cancelamento do pacote “…”" (R43, nome entre aspas)
+  segue como está. Prova: `tests/pacote-nome-sem-repetir-a-palavra.test.ts`.
+
 ## O que nunca fazer aqui
 
 ```

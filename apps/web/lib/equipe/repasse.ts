@@ -6,7 +6,7 @@ import type { createAdminClient } from '@/lib/supabase/admin'
 import { alcancaUnidade, can } from '@/lib/auth'
 import { gravar, ler, lerTodas } from '@/lib/db'
 import { conferirPecasDoAgendamento, horarioOcupado, podemOcuparDesde, recusaDoBloqueioNoHorario } from '@/lib/appointments/core'
-import { logHistory, loadApptCtx, fmtDateTime } from '@/lib/appointments/avisos'
+import { logHistory, loadApptCtx, fmtDateTime, notifyCancelledAppointment } from '@/lib/appointments/avisos'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { notifyUser } from '@/lib/notifications/notify'
 import { podeTrocarResponsavel, trocarResponsavelCore } from '@/lib/crm/responsavel'
@@ -374,12 +374,15 @@ export async function aplicarRepasse(
 
   // Cancelar ao desativar (A10 da 8ª simulação): o núcleo da agenda
   // (cancelarCore — status, motivo, histórico e evento), só nos que ainda são dela.
+  // E o aviso à cliente, com o motivo (D2 da 53ª; AG-37: "O motivo vai no aviso à cliente"),
+  // como o Cancelar da agenda e o do Copilot. O repasse para outra pessoa não avisa a cliente (AG-39).
   if (repasse.cancelar.length) {
     const dela = new Set((await agendamentosDoMembro(admin, ctx, membro.id)).map(a => a.id))
     for (const id of repasse.cancelar) {
       if (!dela.has(id)) { falhas.push('Um dos agendamentos já não é desta pessoa (ou já foi fechado).'); continue }
       const r = await cancelarCore(admin, ctx, { appointmentId: id, motivo: motivoDoCancelamento })
-      if ('error' in r) falhas.push(`Um agendamento não foi cancelado: ${r.error}`)
+      if ('error' in r) { falhas.push(`Um agendamento não foi cancelado: ${r.error}`); continue }
+      notifyCancelledAppointment(id, motivoDoCancelamento, ctx.internalUserId)
     }
   }
 

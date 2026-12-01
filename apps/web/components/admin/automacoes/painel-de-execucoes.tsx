@@ -12,10 +12,11 @@ import {
 } from '@/actions/automacoes'
 import { ROTULOS } from '@/lib/automacoes/validar'
 import { fraseDaEspera, esperaDoPasso } from '@/lib/automacoes/frase-da-espera'
-import { descreverResumo, erroDaExecucao } from '@/lib/automacoes/em-portugues'
+import { descreverResumo, erroDaExecucao, ondeFicouOAviso } from '@/lib/automacoes/em-portugues'
 import type { TipoDeNo } from '@estetica-os/types'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
+import { SinoOuCelular } from '@/components/shared/sino-ou-celular'
 
 /**
  * O histórico de execuções — e o ensaio.
@@ -179,6 +180,8 @@ export function PainelDeExecucoes({
               ? { ...ICONE_STATUS.parado!, rotulo: 'Parada' }
               : ICONE_STATUS[ex.status] ?? ICONE_STATUS.parado!
           const expandida = aberta === ex.id
+          // R66 (o Heitor, 30/11): o aviso que ficou guardado no sino é o sino aceso, não a frase.
+          const guardadaNoSino = ex.fim?.rotulo === 'Guardada no sino'
 
           return (
             <div key={ex.id} style={{ borderBottom: '1px solid var(--hairline)' }}>
@@ -196,12 +199,14 @@ export function PainelDeExecucoes({
 
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                    <span style={{
-                      display: 'inline-flex', alignItems: 'center', gap: 4,
-                      color: s.cor, fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-bold)',
-                    }}>
-                      {s.icone} {s.rotulo}
-                    </span>
+                    {guardadaNoSino ? <SinoOuCelular onde="sino" /> : (
+                      <span style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 4,
+                        color: s.cor, fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-bold)',
+                      }}>
+                        {s.icone} {s.rotulo}
+                      </span>
+                    )}
                     {ex.simulacao && <span className="chip chip-muted">ensaio</span>}
                   </div>
                   <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 3 }}>
@@ -213,7 +218,7 @@ export function PainelDeExecucoes({
                       {fraseDaEspera(ex, fuso, ligada)}
                     </p>
                   )}
-                  {ex.fim && (
+                  {ex.fim && !guardadaNoSino && (
                     <p data-fim-da-execucao style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-soft)', marginTop: 3, lineHeight: 1.45 }}>
                       {ex.fim.motivo}
                     </p>
@@ -256,6 +261,8 @@ function Passos({ passos, fuso }: { passos: PassoDaExecucao[]; fuso: string }) {
     <ol style={{ listStyle: 'none', margin: 0, padding: '0 16px 12px 38px' }}>
       {passos.map(p => {
         const s = ICONE_STATUS[p.status === 'ok' ? 'ok' : p.status === 'falhou' ? 'falhou' : 'esperando']!
+        // R66 (o Heitor, 30/11): o aviso no celular diz onde ficou pelos ícones, não pela frase.
+        const aviso = ondeFicouOAviso(p.tipo, p.resumo)
         return (
           <li key={p.ordem} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', marginBottom: 7 }}>
             <span style={{ color: s.cor, marginTop: 2, flexShrink: 0 }}>{s.icone}</span>
@@ -267,7 +274,7 @@ function Passos({ passos, fuso }: { passos: PassoDaExecucao[]; fuso: string }) {
                 fontSize: 'var(--text-overline)', color: 'var(--text-muted)', lineHeight: 1.5, marginTop: 1,
                 wordBreak: 'break-word',
               }}>
-                {esperaDoPasso(p.resumo, fuso) ?? descreverResumo(p.tipo, p.resumo)}
+                {aviso ? <SinoOuCelular onde={aviso} /> : esperaDoPasso(p.resumo, fuso) ?? descreverResumo(p.tipo, p.resumo)}
                 {p.ms != null && p.ms > 400 ? ` · ${p.ms}ms` : ''}
               </p>
             </div>

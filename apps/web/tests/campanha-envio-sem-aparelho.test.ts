@@ -52,8 +52,10 @@ describe('a campanha não conta como enviada a cliente sem aparelho', () => {
     const guardadas = atualizacoes.filter(a => a.valores.status === 'GUARDADA').flatMap(a => a.ids)
     expect(guardadas).toEqual(['d1'])
   })
-  it('o detalhe da campanha diz "Guardada no sino", não "Falhou" nem "Enviada"', () => {
+  // R66 (o Heitor, 30/11: "Inves de uma frase de aviso, usa ícones que acendem. Sino para quando
+  // ficar guardado no sino, celular quando recebeu no app."): o "Guardada no sino" é o sino aceso.
+  it('o detalhe da campanha mostra o guardado com o sino aceso, não "Falhou" nem "Enviada"', () => {
     const p = readFileSync(join(__dirname, '..', 'app/admin/notificacoes/[id]/page.tsx'), 'utf8')
-    expect(p).toMatch(/d\.status === 'GUARDADA'\s*\?\s*\{ label: 'Guardada no sino'/)
+    expect(p).toMatch(/if \(d\.status === 'GUARDADA'\) return <SinoOuCelular onde="sino" \/>/)
   })
 })

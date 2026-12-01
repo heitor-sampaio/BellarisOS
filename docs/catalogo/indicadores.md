@@ -297,7 +297,7 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Antes: KE-11
 
 **RA-05.** A unidade pré-paga usada e a sessão de plano feita entram do mesmo jeito: a parte da unidade no vendido ("3 limpezas por R$ 450" → R$ 150 por limpeza atendida) e a soma dos procedimentos da sessão no plano vendido (com o desconto rateado), no dia da sessão, para quem atendeu.
-- Fonte: o Heitor, 2026-11-03: "para quem atende, sessão de pacote, de pré-pago ou de plano é o mesmo trabalho"
+- Fonte: o Heitor, 2026-11-03: "para quem atende, sessão de pacote, de pré-pago ou de plano é o mesmo trabalho"; confirmado pelo Heitor em 30/11 (R67): "Fica como está: toda sessão feita conta na receita dos atendimentos"
 - Onde: `docs/regras/indicadores.md:1291-1298`
 - Antes: KE-12
 

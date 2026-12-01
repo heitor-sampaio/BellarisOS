@@ -4,6 +4,7 @@ import { rotuloDaBase } from '@/lib/comissoes/config'
 import { textoDaBase } from '@/lib/comissoes/base-efetiva'
 import { relogioSeOutro } from '@/lib/unidades/hora-da-unidade'
 import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
+import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 
 /**
  * Como o extrato das comissões escreve cada lançamento — na tela e no CSV
@@ -19,10 +20,10 @@ export const ORIGEM: Record<string, string> = {
 /** A origem da linha, com o nome do pacote quando é dele (2026-10-30): "Venda do pacote X", "Sessão do pacote X". */
 export function origemDoLancamento(l: LancamentoDoExtrato): string {
   if (!l.origem) return ''
-  if (l.pacote && l.origem === 'PACOTE_VENDA') return `Venda do pacote ${l.pacote}`
+  if (l.pacote && l.origem === 'PACOTE_VENDA') return `Venda do ${nomeDePacote(l.pacote, 'pacote')}`
   // com-04: a comissão de quem atende sobre o valor do pacote, da profissional responsável.
-  if (l.pacote && l.origem === 'PACOTE_RESPONSAVEL') return `Pacote ${l.pacote} (responsável)`
-  if (l.pacote && l.origem === 'PACOTE') return `Sessão do pacote ${l.pacote}`
+  if (l.pacote && l.origem === 'PACOTE_RESPONSAVEL') return `${nomeDePacote(l.pacote)} (responsável)`
+  if (l.pacote && l.origem === 'PACOTE') return `Sessão do ${nomeDePacote(l.pacote, 'pacote')}`
   // Decisão 4 da 7ª: a comissão de quem VENDEU o plano.
   if (l.plano && l.origem === 'PLANO_VENDA') return `Venda do plano ${l.plano}`
   return ORIGEM[l.origem] ?? l.origem
@@ -144,6 +145,16 @@ export function situacaoDoLancamento(l: Pick<LancamentoDoExtrato, 'kind' | 'stat
   return SITUACAO[l.status]
 }
 const dia = (iso: string | null, fuso = 'America/Sao_Paulo') => iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: fuso }) : '—'
+
+/**
+ * O dia e a hora de uma linha do extrato, no relógio dado (A2 da 53ª; CF-02,
+ * princípio 3): o estorno diz "desfaz a comissão das 09:07", e a linha só dizia
+ * o dia — quem lia não achava a das 09:07. "29/11/2026 às 09:07".
+ */
+export function quandoFoiLancado(iso: string, fuso = 'America/Sao_Paulo'): string {
+  const hora = new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso })
+  return `${dia(iso, fuso)} às ${hora}`
+}
 const reais = (v: number | null) => v == null ? '' : v.toFixed(2).replace('.', ',')
 /** A parte do que saiu da base que foi de pontos e voucher (A17 da 25ª); nunca mais que o total. */
 const fidelidadeDaBase = (l: LancamentoDoExtrato) => Math.min(Math.max(l.baseFidelidade ?? 0, 0), l.baseDesconto)

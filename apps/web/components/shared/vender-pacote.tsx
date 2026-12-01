@@ -25,6 +25,8 @@ import { textoDaComissaoDaVenda, type RegraDeVenda } from '@/lib/comissoes/comis
 import type { MembroDaVenda } from '@/components/shared/vender'
 import { useFuso } from '@/components/shared/fuso'
 import { useFidelidadeNaVenda } from '@/components/shared/pontos-na-venda'
+import { useCreditoInsuficiente } from '@/components/shared/saldo-do-credito'
+import { creditoNoPagamento } from '@/lib/creditos/saldo-na-tela'
 import type { FidelidadeDaVenda } from '@/lib/fidelidade/conta-na-venda'
 import { Dica } from '@/components/shared/dica'
 import { guardarVendaDoPacote, lerVendaDoPacote, esquecerVendaDoPacote } from '@/lib/vendas/venda-do-pacote-na-aba'
@@ -96,6 +98,8 @@ export function FormularioDoPacote({ clienteId, branchId, pacotes, onFim, equipe
   const conta = contaDoDesconto(pacote.price, desconto)
   // FD2a: o voucher e os pontos, à vista; o pagamento é o que sobra.
   const fid = useFidelidadeNaVenda(fidelidade, conta.liquido, estado.forma)
+  // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): o crédito que não cobre desliga o Vender.
+  const creditoNaoCobre = useCreditoInsuficiente(clienteId, creditoNoPagamento(estado, fid.aPagar))
   // A chave do envio (D10): o duplo clique vende uma vez só.
   const envio = useEnvioUnico()
   // com-04: a profissional responsável, quando o pacote paga quem atende sobre o valor dele.
@@ -346,7 +350,7 @@ export function FormularioDoPacote({ clienteId, branchId, pacotes, onFim, equipe
             {contrato.status === 'PENDENTE' && <EnviarLinkDeAssinatura documentoId={contrato.id} jaEnviadoAte={contrato.linkAte} />}
             {/* A10 da 37ª (DQ-06): o pedido pelo app, como na ficha — a quem tem o app, com o portal no plano. */}
             {contrato.status === 'PENDENTE' && contrato.noPortal && <PedirNoPortal documentoId={contrato.id} pedidoEm={contrato.noPortal.pedidoEm} />}
-            <button type="button" className="btn-secondary" disabled={pendente} onClick={() => vender()}>Já assinou: vender</button>
+            <button type="button" className="btn-secondary" disabled={pendente || creditoNaoCobre} onClick={() => vender()}>Já assinou: vender</button>
           </div>
         </div>
       )}
@@ -366,7 +370,7 @@ export function FormularioDoPacote({ clienteId, branchId, pacotes, onFim, equipe
         <MotivoDoBotao motivo={pendente || erro ? null : recusaForaDoCampo(estado, fid.aPagar, recusaDoPagamento(estado, fid.aPagar))} />
         <button type="button" className="btn-secondary" onClick={() => { esquecerVendaDoPacote(branchId, clienteId); onFim() }} disabled={pendente}>Cancelar</button>
         <button type="button" className="btn-primary" onClick={() => vender()} data-conferindo-a-assinatura={conferindo || undefined} aria-live="polite"
-          disabled={conferindo || pendente || !!conta.recusa || !!fid.recusa || !!recusaDoPagamento(estado, fid.aPagar)}>
+          disabled={conferindo || pendente || !!conta.recusa || !!fid.recusa || !!recusaDoPagamento(estado, fid.aPagar) || creditoNaoCobre}>
           {conferindo ? 'Conferindo a assinatura…' : pendente ? 'Vendendo…' : `Vender por ${formatBRL(fid.aPagar)}`}
         </button>
       </div>

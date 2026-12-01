@@ -18,6 +18,7 @@ import { clientesDaCampanha } from '@/lib/notifications/clientes-da-campanha'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { Dica } from '@/components/shared/dica'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
+import { SinoOuCelular } from '@/components/shared/sino-ou-celular'
 import { campanhaSeArquiva } from '@/lib/notifications/acoes-da-campanha'
 
 export const dynamic = 'force-dynamic'
@@ -226,10 +227,12 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
                   </td>
                   <td style={{ padding: '11px 16px' }}>
                     {(() => {
+                      // R66 (o Heitor, 30/11): o guardado no sino e o recebido no celular são
+                      // os ícones que acendem, como no passo a passo da automação.
+                      if (d.status === 'GUARDADA') return <SinoOuCelular onde="sino" />
+                      if (d.status === 'SENT') return <SinoOuCelular onde="celular" />
                       const cfg =
                         d.status === 'READ'   ? { label: 'Lida',    color: 'var(--info)' } :
-                        d.status === 'SENT'   ? { label: 'Enviada', color: 'var(--success)' } :
-                        d.status === 'GUARDADA' ? { label: 'Guardada no sino', color: 'var(--text-muted)' } :
                                                 { label: 'Falhou',  color: 'var(--danger)' }
                       return (
                         <span style={{

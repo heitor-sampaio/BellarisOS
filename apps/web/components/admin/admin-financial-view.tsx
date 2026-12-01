@@ -113,6 +113,8 @@ interface AdminTx {
   desconto_texto?: string | null
   /** A36 da 11ª: "Pago R$ 1.100,00 · R$ 990,00 estornados" (o estorno parcial). */
   estorno_parcial_texto?: string | null
+  /** R69: o valor da linha — o de antes do estorno parcial (o estorno é a outra linha). */
+  valor_na_lista?: number | null
   /** A37 da 11ª: o uso do crédito na clínica não é receita. */
   uso_de_credito_texto?: string | null
   /** Da venda de produto: o estorno é da venda e pergunta se o produto voltou (H2). */
@@ -524,7 +526,7 @@ export function AdminFinancialView({
         </td>
 
         <td data-label="Valor" data-par style={{ padding: '11px 16px', textAlign: 'right', fontSize: 'var(--text-base-sz)', fontWeight: 700, color: isIncome ? 'var(--success)' : 'var(--text)', whiteSpace: 'nowrap' }}>
-          {isIncome ? '+' : '−'} {fmtBRL(t.amount)}
+          {isIncome ? '+' : '−'} {fmtBRL(t.valor_na_lista ?? t.amount)}
           {t.desconto_texto && (
             <span data-desconto-do-lancamento style={{ display: 'block', fontSize: 'var(--text-2xs)', fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'normal', maxWidth: 220, marginLeft: 'auto' }}>
               {t.desconto_texto}

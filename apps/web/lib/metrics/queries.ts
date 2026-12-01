@@ -634,6 +634,8 @@ export async function getComposicaoFinanceira(args: Args): Promise<ComposicaoFin
 export type CommissionEntry = {
   id: string; professionalId: string; professionalName: string
   amount: number; isPaid: boolean; referenceAt: string
+  /** O tipo do lançamento (LIBERACAO, AJUSTE, ESTORNO): o estorno diz "A descontar", não "A pagar" (CF-14). */
+  kind: string
 }
 
 /**
@@ -655,6 +657,7 @@ export async function getCommissionsDetail(args: Args): Promise<CommissionEntry[
     amount:           n(r.amount),
     isPaid:           Boolean(r.is_paid),
     referenceAt:      String(r.reference_at),
+    kind:             r.kind === 'ESTORNO' ? 'ESTORNO' : String(r.kind ?? 'LIBERACAO'),
   }))
 }
 

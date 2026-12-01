@@ -484,8 +484,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 
 ## A Equipe (EQ)
 
-**EQ-01.** O cadastro do membro tem nome completo, e-mail, cargo, "Unidades", "Atende", horário de atendimento, registro no conselho (opcional) e a senha temporária. A lista mostra nome, cargo, unidades e situação, com filtros por unidade, cargo e situação. (A comissão de cada pessoa na Equipe: CM-04 a CM-08.) A Equipe abre também para quem tem o Financeiro em Gerenciar sem a Equipe (com as comissões no plano), só com o chip da comissão: sem o lápis, o cadastro nem o desativar; o menu mostra "Equipe" a essa pessoa (CM-04).
-- Fonte: decisão do Claude (levantamento mantido no Bloco: Equipe); a Equipe de quem tem o Financeiro em Gerenciar: decisão do Claude, 27/11 (40ª simulação, D5), pela CM-04
+**EQ-01.** O cadastro do membro tem nome completo, e-mail, cargo, "Unidades", "Atende", horário de atendimento, registro no conselho (opcional) e a senha temporária. A lista mostra nome, cargo, unidades e situação, com filtros por unidade, cargo e situação; na Equipe da rede, a unidade no endereço (`?unidade=`) vale como o filtro de unidade (XS-04). (A comissão de cada pessoa na Equipe: CM-04 a CM-08.) A Equipe abre também para quem tem o Financeiro em Gerenciar sem a Equipe (com as comissões no plano), só com o chip da comissão: sem o lápis, o cadastro nem o desativar; o menu mostra "Equipe" a essa pessoa (CM-04).
+- Fonte: decisão do Claude (levantamento mantido no Bloco: Equipe); a Equipe de quem tem o Financeiro em Gerenciar: decisão do Claude, 27/11 (40ª simulação, D5), pela CM-04; o `?unidade=` na Equipe da rede: decisão do Claude, 30/11 (53ª simulação, Time E, D3 e Decisão E5), pelo CLAUDE.md §6
 - Onde: `docs/revisao.md:1173-1179`, `:2115`
 - Antes: KE-14
 

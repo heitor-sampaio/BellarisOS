@@ -44,7 +44,8 @@ export function TeamFilters({
   }
 
   function handleSelect(key: string, value: string) {
-    router.push(`${pathname}?${buildParams({ [key]: value })}`)
+    // D3 da 53ª: a unidade escolhida aqui troca o drill-down `?unidade=` (senão ele voltaria ao tirar o filtro).
+    router.push(`${pathname}?${buildParams(key === 'branch' ? { branch: value, unidade: '' } : { [key]: value })}`)
   }
 
   function clearAll() {

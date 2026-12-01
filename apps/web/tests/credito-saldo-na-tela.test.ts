@@ -12,10 +12,11 @@ describe('A36: o saldo do crédito na tela de cobrança', () => {
     expect(t.cobre).toBe(true)
     expect(br(t.texto)).toBe('Crédito interno: R$ 450,00 · depois deste pagamento: R$ 360,00')
   })
-  it('não cobre: o que falta, e que o banco recusa', () => {
+  // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): não cobre, a frase curta.
+  it('não cobre: "Crédito insuficiente"', () => {
     const t = textoDoSaldoDoCredito(450, 500)
     expect(t.cobre).toBe(false)
-    expect(br(t.texto)).toContain('faltam R$ 50,00')
+    expect(br(t.texto)).toBe('Crédito insuficiente')
   })
   it('sem saldo', () => {
     expect(textoDoSaldoDoCredito(0, 100).cobre).toBe(false)

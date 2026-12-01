@@ -10,7 +10,7 @@ import { fecharComissoes, estornarFechamento } from '@/actions/comissoes'
 import { dinheiroNaGavetaDeHoje } from '@/actions/fechamento'
 import { avisoDaGavetaNoPagamento } from '@/lib/financeiro/conferencia-do-fechamento'
 import type { ResumoDoProfissional, LancamentoDoExtrato, Fechamento } from '@/lib/comissoes/leitura'
-import { origemDoLancamento as origemDe, tituloDoLancamento, baseERegraDoLancamento, csvDoExtrato, ehDeVenda, vinculosDoExtrato, situacaoDoLancamento, textoDoFechamento } from '@/lib/comissoes/extrato-texto'
+import { origemDoLancamento as origemDe, tituloDoLancamento, baseERegraDoLancamento, csvDoExtrato, ehDeVenda, vinculosDoExtrato, situacaoDoLancamento, textoDoFechamento, quandoFoiLancado } from '@/lib/comissoes/extrato-texto'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { JanelaModal } from '@/components/shared/janela-modal'
@@ -355,7 +355,7 @@ function Fechar({ profissional, periodo, rotuloDoPeriodo, emCurso, lancamentos, 
             {emCurso
               ? <> a pagar até agora. O período de {rotuloDoPeriodo} ainda está em curso: o que for lançado até o fim dele fica para o próximo fechamento.</>
               : <> a pagar até o fim de {rotuloDoPeriodo}.</>}
-            {' '}Vira uma despesa paga no financeiro da unidade. Desmarque o que fica para depois: ele continua a pagar e volta marcado no próximo fechamento.
+            {/* A3 da 53ª (CF-13, princípio 7): o efeito o dizem as caixas e o "Pagar agora" — sem o parágrafo que explicava. */}
           </p>
           <ul data-lancamentos-do-fechamento style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--hairline)' }}>
             {lancamentos.map(l => (
@@ -368,7 +368,7 @@ function Fechar({ profissional, periodo, rotuloDoPeriodo, emCurso, lancamentos, 
                       {tituloDoLancamento(l)}{l.cliente ? ` · ${l.cliente}` : ''}
                     </span>
                     <span style={{ display: 'block', fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-                      {data(l.releasedAt, fusoDe(l))} · {TIPO[l.kind]}{l.motivo ? ` — ${l.motivo}` : ''}{l.origem ? ` · ${origemDe(l)}` : ''}
+                      {quandoFoiLancado(l.releasedAt, fusoDe(l))} · {TIPO[l.kind]}{l.motivo ? ` — ${l.motivo}` : ''}{l.origem ? ` · ${origemDe(l)}` : ''}
                     </span>
                   </span>
                   <strong style={{ fontSize: 'var(--text-sm-sz)', whiteSpace: 'nowrap', color: l.amount < 0 ? 'var(--danger)' : 'var(--text)' }}>
@@ -428,7 +428,8 @@ function Extrato({ linhas, nome, fusoDe }: { linhas: LancamentoDoExtrato[]; nome
               {tituloDoLancamento(l)}{l.cliente ? ` · ${l.cliente}` : ''}
             </p>
             <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-              {data(l.releasedAt, fusoDe(l))} · {l.kind === 'AGUARDANDO' ? (l.motivo ?? SITUACAO.AGUARDANDO) : `${TIPO[l.kind]}${l.motivo ? ` — ${l.motivo}` : ''}`}
+              {/* A2 da 53ª (CF-02): a hora da linha, no relógio da unidade dela — a que o "desfaz a comissão das 09:07" cita. */}
+              {l.kind === 'AGUARDANDO' ? data(l.releasedAt, fusoDe(l)) : quandoFoiLancado(l.releasedAt, fusoDe(l))} · {l.kind === 'AGUARDANDO' ? (l.motivo ?? SITUACAO.AGUARDANDO) : `${TIPO[l.kind]}${l.motivo ? ` — ${l.motivo}` : ''}`}
               {l.origem && !ehDeVenda(l) ? ` · ${origemDe(l)}` : ''}
               {/* D3 da 10ª: a base EFETIVA (a que a conta usou) e o caminho do preço até ela; A17 da 11ª: de onde veio a regra. */}
               {/* D9 da 38ª: no fixo por unidade do produto, a regra (a base não entra na conta); A1 da 38ª: a forma sem taxa cadastrada. */}

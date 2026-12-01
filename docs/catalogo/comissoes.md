@@ -381,8 +381,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:10`, `:563-566`
 - Antes: KB-21
 
-**CF-02.** O extrato liga o estorno à liberação que ele desfaz: a linha do estorno diz "desfaz a liberação das 06:42" (a do mesmo pagamento) e a liberação seguinte diz "de novo, depois do estorno das 06:45". Vale também quando a liberação foi feita pela conclusão (pago antes de concluir).
-- Fonte: princípio 3
+**CF-02.** O extrato liga o estorno à comissão que ele desfaz: a linha do estorno diz "desfaz a comissão das 06:42" (a do mesmo pagamento) e a comissão seguinte diz "de novo, depois do estorno das 06:45". Vale também quando a comissão foi lançada pela conclusão (pago antes de concluir). Cada linha do extrato mostra a data e a hora em que foi lançada, no relógio da unidade, para que a hora citada se ache.
+- Fonte: princípio 3; o nome "comissão" no lugar de "liberação": R55, o Heitor, 29/11: "Troca os nomes" (CB-01); a hora em cada linha: decisão do Claude, 30/11 (53ª simulação, Time B, A2), pelo princípio 3
 - Onde: `docs/regras/comissoes.md:539-549`
 - Antes: KB-20
 
@@ -438,18 +438,18 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:662-674`
 - Antes: KB-36
 
-**CF-13.** Dá para pagar só parte: o "Fechar e pagar" lista os lançamentos a pagar da pessoa na unidade (inclusive os de antes do período), todos marcados, e o "Pagar agora" se refaz ao desmarcar ("Pagar agora (1 lançamento fica a pagar) R$ 54,00"). O desmarcado continua a pagar e volta marcado no próximo fechamento. Não existe pagar um valor digitado: cada lançamento é pago inteiro ou fica.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-10: "concordo com marcar e desmarcar"
+**CF-13.** Dá para pagar só parte: o "Fechar e pagar" lista os lançamentos a pagar da pessoa na unidade (inclusive os de antes do período), todos marcados, e o "Pagar agora" se refaz ao desmarcar ("Pagar agora (1 lançamento fica a pagar) R$ 54,00"). O desmarcado continua a pagar e volta marcado no próximo fechamento. Não existe pagar um valor digitado: cada lançamento é pago inteiro ou fica. A prévia não explica a tela num parágrafo: quem diz o efeito são as caixas marcadas e o botão; fica a frase do período em curso (CF-12).
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-10: "concordo com marcar e desmarcar"; a prévia sem o parágrafo: decisão do Claude, 30/11 (53ª simulação, Time B, A3), pelo princípio 7 (o Heitor, 26/11: "isso não é ser intuitivo, é ser explicativo")
 - Onde: `docs/regras/comissoes.md:675-697`, `:772`
 - Antes: KB-37
 
-**CF-14.** Cada lançamento diz se foi pago: "Paga em 10/11/2026" ou "A pagar" no extrato e nas Minhas comissões, e a coluna "Pago em" no CSV. O estorno já descontado num pagamento diz "Descontada em dd/mm/aaaa" ("A descontar" enquanto aberto; "Descontada no pagamento" no CSV), não "Paga".
-- Fonte: princípio 3
+**CF-14.** Cada lançamento diz se foi pago: "Paga em 10/11/2026" ou "A pagar" no extrato, nas Minhas comissões e no card de comissões do Financeiro → Resumo, e a coluna "Pago em" no CSV. O estorno já descontado num pagamento diz "Descontada em dd/mm/aaaa" ("A descontar" enquanto aberto; "Descontada no pagamento" no CSV), não "Paga" nem "A pagar", em todas essas telas.
+- Fonte: princípio 3; o card do Resumo: decisão do Claude, 30/11 (53ª simulação, Time B, A1), pela própria CF-14
 - Onde: `docs/regras/comissoes.md:693-697`, `:702-705`
 - Antes: KB-38
 
-**CF-15.** O CSV do extrato segue a ordem do tempo (coluna "Hora"), traz a coluna "Ligação" com o mesmo texto da tela ("desfaz a liberação das 13:45") e termina com "Pagamentos das comissões": cada fechamento, o dia e a hora, o valor e se foi estornado.
-- Fonte: princípio 3
+**CF-15.** O CSV do extrato segue a ordem do tempo (coluna "Hora"), traz a coluna "Ligação" com o mesmo texto da tela ("desfaz a comissão das 13:45") e termina com "Pagamentos das comissões": cada fechamento, o dia e a hora, o valor e se foi estornado.
+- Fonte: princípio 3; o "desfaz a comissão": R55, o Heitor, 29/11: "Troca os nomes" (CB-01)
 - Onde: `docs/regras/comissoes.md:698-706`
 - Antes: KB-39
 

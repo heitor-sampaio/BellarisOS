@@ -20,6 +20,8 @@ import { CampoQuemVendeu, PerguntaDaVenda } from '@/components/shared/pergunta-d
 import { PERGUNTA_SEM_VENDEDOR } from '@/lib/vendas/pergunta-sem-vendedor'
 import type { MembroDaVenda } from '@/components/shared/vender'
 import { motivoDaFaltaNoBotao } from '@/lib/vendas/falta-de-estoque'
+import { useCreditoInsuficiente } from '@/components/shared/saldo-do-credito'
+import { creditoNoPagamento } from '@/lib/creditos/saldo-na-tela'
 import {
   CamposDoPagamento, MotivoDoBotao, estadoDoPagamento, montarPagamento, recusaForaDoCampo, useRecusaDoPagamento,
   type EstadoDoPagamento,
@@ -209,6 +211,8 @@ export function FormularioDeReceberAtendimento({
   const maximo  = previa && regras ? maximoDePontos(previa.saldo, base, regras) : 0
   const totalZero = resgate.restante === 0 && !resgate.motivo
   const total = resgate.motivo ? base : resgate.restante
+  // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): o crédito que não cobre desliga o Receber.
+  const creditoNaoCobre = useCreditoInsuficiente(clienteId, creditoNoPagamento(estado, total))
   // Os pontos e o voucher são do à vista (a mesma regra da venda): o crediário e
   // o a receber os tiram.
   const aVista = estado.forma === 'AVISTA'
@@ -369,7 +373,7 @@ export function FormularioDeReceberAtendimento({
         {/* D4 da 39ª: no celular, o Receber fica preso no rodapé (`.acao-presa`, design.md). */}
         <div className="acao-presa">
           {onVoltar && <button type="button" onClick={onVoltar} className="btn-secondary"><X size={13} /> Voltar</button>}
-          <button type="submit" disabled={pending || !!faltaDeEstoque || !!doDesconto.recusa || !!recusa} className="btn-primary"
+          <button type="submit" disabled={pending || !!faltaDeEstoque || !!doDesconto.recusa || !!recusa || creditoNaoCobre} className="btn-primary"
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 22px', fontSize: 'var(--text-base-sz)', minWidth: 170, justifyContent: 'center', flex: 1 }}>
             {pending ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
             {/* No crediário e no a receber, nada (ou só a entrada) entra agora: o botão fecha a comanda. */}

@@ -177,8 +177,8 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:289-292`
 - Antes: KA-38
 
-**AX-04.** Um aviso no celular para uma cliente sem acesso ao app não conta como "enviado": ele fica guardado no sino, e o passo diz "Guardado no sino do app: a cliente não tem acesso ao app.".
-- Fonte: princípio 3
+**AX-04.** Um aviso no celular para uma cliente sem acesso ao app — ou com acesso e sem aparelho com os avisos ligados (o app, ou o navegador com os avisos ligados; a mesma régua da campanha, NC-06) — não conta como "enviado": ele fica guardado no sino. A tela não diz isso numa frase: o passo mostra dois ícones, o sino e o celular; o sino acende quando o aviso ficou guardado no sino, o celular quando chegou no aparelho, e o outro fica apagado (a frase curta, "Guardado no sino" / "Recebido no celular", fica só no `title` e para o leitor de tela). A execução que terminou com o aviso guardado mostra o sino aceso no lugar de "Guardada no sino" e do motivo.
+- Fonte: princípio 3; o sem aparelho e os ícones: o Heitor, 30/11 (R66): "Inves de uma frase de aviso, usa ícones que acendem. Sino para quando ficar guardado no sino, celular quando recebeu no app."
 - Onde: `docs/regras/automacoes.md:348-350`
 - Antes: KB-05
 

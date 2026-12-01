@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import type { Horario } from '@/lib/agenda/horario'
-import { gradeDoCheckout, aPartirDeAgora } from '@/lib/checkout/grade-de-horarios'
+import { gradeDoCheckout, aPartirDeAgora, diaQueJaPassou } from '@/lib/checkout/grade-de-horarios'
 import { useFuso } from '@/components/shared/fuso'
 import { useAgora } from '@/lib/use-agora'
 import { Dica } from '@/components/shared/dica'
@@ -55,8 +55,11 @@ export function GradeDeHorarios({
   const [abriuEm] = useState(() => Date.now())
   const agora = new Date(useAgora() ?? abriuEm)
   const limite = aPartirDeAgora(data, agora, fusoDado ?? fusoDaTela)
+  // D1 da 53ª (AG-06, AG-07): o dia anterior a hoje não oferece horário nenhum,
+  // nem o encaixe — o limite de agora só valia para hoje.
+  const passado = diaQueJaPassou(data, agora, fusoDado ?? fusoDaTela)
   const [erroDoEncaixe, setErroDoEncaixe] = useState<string | null>(null)
-  const daJanela = gradeDoCheckout(horarioDaUnidade, horarioDoProfissional, data, limite, duracaoMin)
+  const daJanela = passado ? [] : gradeDoCheckout(horarioDaUnidade, horarioDoProfissional, data, limite, duracaoMin)
   // R14 (o Heitor, 26/11, na página de perguntas: "Horarios, salas e pessoas não
   // disponíveis não devem aparecer nas listas"): o horário ocupado ou bloqueado
   // SAI da grade — era riscado e desligado. E R15 ("Não: quem está fora do
@@ -65,7 +68,7 @@ export function GradeDeHorarios({
   const doHorarioDela = daJanela.filter(h => h.doProfissional)
   const grade = doHorarioDela.filter(h => !ocupado(h.hora))
   // Ela atende no que resta do dia, mas nada livre comporta a duração (D1 da 39ª): "nenhum livre".
-  const atendeNoQueResta = gradeDoCheckout(horarioDaUnidade, horarioDoProfissional, data, limite).some(h => h.doProfissional)
+  const atendeNoQueResta = !passado && gradeDoCheckout(horarioDaUnidade, horarioDoProfissional, data, limite).some(h => h.doProfissional)
   const nenhumLivre = atendeNoQueResta && grade.length === 0
   const doDiaInteiro = gradeDoCheckout(horarioDaUnidade, horarioDoProfissional, data)
   const jaPassou = !!limite && !atendeNoQueResta && doDiaInteiro.some(h => h.doProfissional)
@@ -91,7 +94,9 @@ export function GradeDeHorarios({
 
       {!carregando && grade.length === 0 && (
         <p data-grade-sem-horario style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-          {nenhumLivre
+          {passado
+            ? 'Este dia já passou: escolha outro dia.'
+            : nenhumLivre
             ? `Nenhum horário livre de ${quem} neste dia: escolha outro dia.`
             : jaPassou
             ? `Os horários de hoje já passaram. Para um encaixe, use ${encaixePor}.`
@@ -124,7 +129,7 @@ export function GradeDeHorarios({
         </div>
       )}
 
-      {!semOutroHorario && (<>
+      {!semOutroHorario && !passado && (<>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text-muted)' }}>
         Outro horário (encaixe)
         <input

@@ -829,7 +829,12 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
     sem fechamento e lançado até o fim, senão nada se paga ("Um dos lançamentos
     escolhidos já foi pago ou mudou…"). `comissao_fechar` (tudo) passou a chamar
     este com todos os abertos — a conta do fechamento mora num lugar só; o
-    `fecharComissoes` sem a lista (chamador antigo) segue pagando tudo. **E cada
+    `fecharComissoes` sem a lista (chamador antigo) segue pagando tudo.
+    **A prévia não explica a tela** (A3 da 53ª; CF-13, princípio 7 — o Heitor,
+    26/11: "isso não é ser intuitivo, é ser explicativo"): saiu "Vira uma despesa paga no
+    financeiro da unidade. Desmarque o que fica para depois…"; o efeito o dizem
+    as caixas marcadas e o "Pagar agora (1 lançamento fica a pagar)". Fica a
+    frase do período em curso (CF-12). **E cada
     lançamento diz se foi pago**: o extrato e o "Minhas comissões" mostram
     "Paga em 10/11/2026" ou "A pagar" na linha (o Resumo do Financeiro
     também: "Paga" / "A pagar", era "Pago" / "Pend." — A11 da 41ª), e o CSV ganhou a coluna "Pago
@@ -844,6 +849,23 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
     pagamento" no CSV ("A descontar" enquanto aberta), não "Paga"; e o CSV
     termina com "Pagamentos das comissões" (cada fechamento, o dia e a hora,
     o valor e se foi estornado). Prova: `tests/atritos-da-22-caixa.test.ts`.
+    **O card de comissões do Resumo também** (A1 da 53ª; CF-14, decisão do
+    Claude, 30/11): a linha de estorno dizia "A pagar"/"Paga"; diz "A
+    descontar" ou "Descontada no pagamento" (`situacaoDoLancamento`), e
+    `metrics_commissions_detail` devolve o `kind` do lançamento (migration
+    `20270101200001`). **E cada linha do extrato diz a hora** (A2 da 53ª;
+    CF-02, princípio 3): o estorno cita "desfaz a comissão das 09:07", e a
+    linha só dizia o dia; agora "29/11/2026 às 09:07", no relógio da unidade
+    dela, também na lista do "Fechar e pagar" (`quandoFoiLancado`; a linha
+    que aguarda segue só com o dia). Prova:
+    `tests/comissoes-estorno-no-resumo-e-hora-no-extrato.test.ts`.
+    **O nome do pacote não repete a palavra** (decisão do Claude, 30/11; a
+    régua da A4 da 53ª, crm-inbox:OP-29, princípio 7): "Venda do Pacote 3
+    limpezas", "Sessão do Pacote 3 limpezas", "Pacote 3 limpezas
+    (responsável)" — e "Venda do pacote 3 peelings" quando o nome não começa
+    pela palavra (`nomeDePacote`; no banco, a descrição que
+    `comissao_acertar_linha` grava, migration `20270101200004`). Prova:
+    `tests/pacote-nome-sem-repetir-a-palavra.test.ts`.
   - Fechamento não se reabre: estorno depois dele vira lançamento negativo
     no próximo. Saldo negativo não fecha.
   - **Estornar um fechamento** (`estornarFechamento` →

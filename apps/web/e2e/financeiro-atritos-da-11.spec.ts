@@ -122,8 +122,13 @@ test('A36 e A37: o pagamento estornado em parte diz o que foi pago e o que volto
 
   await como(browser, dona, async p => {
     await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
-    const linha = p.locator('[data-lancamento]', { hasText: 'Crédito interno' }).filter({ hasText: '70,00' }).first()
-    await expect(linha.locator('[data-estorno-parcial-do-lancamento]')).toContainText(/Pago\s*R\$\s100,00\s*·\s*R\$\s30,00 estornados/)
+    // R69 (o Heitor, 30/11: "O valor de antes, com o estorno ligado (a proposta)"): a linha da venda
+    // mostra o valor de antes (R$ 100) e o estornado com o dia; a linha do estorno é a que tira os R$ 30.
+    const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })
+    const linha = p.locator('[data-lancamento]', { hasText: 'Crédito interno' }).filter({ hasText: '100,00' })
+      .filter({ has: p.locator('[data-estorno-parcial-do-lancamento]') }).first()
+    await expect(linha.locator('[data-estorno-parcial-do-lancamento]')).toContainText(new RegExp(`R\\$\\s30,00 estornados em ${hoje}`))
+    await expect(linha, 'o valor da linha é o de antes, não o que ficou').not.toContainText('70,00')
     const doUso = p.locator('[data-lancamento]', { hasText: 'Drenagem paga com crédito' }).first()
     await expect(doUso.locator('[data-uso-de-credito]')).toContainText('não é receita')
     await expect(doUso.locator('[data-uso-de-credito]')).toContainText('caixa')

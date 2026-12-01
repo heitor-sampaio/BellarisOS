@@ -66,7 +66,12 @@ function construtor(tabela: string) {
   return b
 }
 
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: construtor }) }))
+/** `aparelhos_da_cliente`: os aparelhos da cliente (R66, o Heitor, 30/11: sem aparelho, o aviso fica no sino). */
+const rpc = async (nome: string, args: { p_cliente: string }) =>
+  nome === 'aparelhos_da_cliente'
+    ? { data: (banco.aparelhos ?? []).filter(a => a.client_id === args.p_cliente), error: null }
+    : { data: null, error: { message: `rpc ${nome} desconhecida` } }
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: construtor, rpc }) }))
 vi.mock('@/lib/unidades/fuso-da-unidade', () => ({
   fusoDaUnidade: async () => 'America/Sao_Paulo', fusoDaRede: async () => 'America/Sao_Paulo',
 }))
@@ -188,6 +193,8 @@ describe('A13: o aviso no celular diz quando fica só no sino', () => {
     for (const k of Object.keys(banco)) delete banco[k]
     banco.tenants = [{ id: 't1', name: 'Ateliê Dália' }]
     banco.clients = [{ id: 'cl-camila', tenant_id: 't1', auth_id: 'auth-camila' }]
+    // R66 (o Heitor, 30/11): "enviada" é o aviso que chegou num aparelho com os avisos ligados.
+    banco.aparelhos = [{ client_id: 'cl-camila', token: 'fcm-camila', endpoint: null, keys: null }]
     const { mandarMensagem } = await import('@/lib/automacoes/acoes-mensagem')
     const r = await mandarMensagem(ator as never, { cliente: { id: 'cl-camila' } }, { canal: 'push', texto: 'Oi, Camila!' })
     expect(r.resumo.enviada).toBe(true)

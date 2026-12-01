@@ -1,8 +1,9 @@
 import { cargosAcimaDoMeu } from '@/lib/equipe/cargo-acima'
-import { unidadesParaCriar } from '@/lib/unidades/da-tela'
+import { unidadesParaCriar, unidadesParaLer } from '@/lib/unidades/da-tela'
 import { getCachedTodasAsUnidades } from '@/lib/cached-queries'
 import { desativadasDoMembro } from '@/lib/unidades/do-membro'
-import { getTenantContext, assertPermission, can, temRecurso, unidadesDoContexto } from '@/lib/auth'
+import { getTenantContext, assertPermission, can, temRecurso, unidadesDoContexto, alcancaUnidade } from '@/lib/auth'
+import { unidadeDoFiltroDaEquipe } from '@/lib/equipe/unidade-do-filtro'
 import { contagemDeMembros } from '@/lib/equipe/contagem'
 import { DesativarMembro } from '@/components/admin/desativar-membro'
 import { ComissaoDoMembro, SemComissao } from '@/components/admin/comissao-do-membro'
@@ -43,7 +44,7 @@ function Initials({ name }: { name: string }) {
 export default async function AdminTeamPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; branch?: string; role?: string; status?: string }>
+  searchParams: Promise<{ q?: string; branch?: string; unidade?: string; role?: string; status?: string }>
 }) {
   const ctx = await getTenantContext()
   // "Ver" abre a lista sem as ações, como já acontece no portal da unidade.
@@ -52,7 +53,9 @@ export default async function AdminTeamPage({
   if (!abreAEquipe(ctx.permissions, temRecurso(ctx, 'comissoes'))) assertPermission(ctx, 'team', 'VIEW')
   const canManage = ctx.permissions.team === 'MANAGE'
 
-  const { q = '', branch = '', role = '', status = '' } = await searchParams
+  const { q = '', branch: doFiltro = '', unidade = '', role = '', status = '' } = await searchParams
+  // D3 da 53ª (CLAUDE.md §6): o drill-down da rede é `?unidade=<id|slug>`; o `?branch=` do filtro segue valendo.
+  const branch = unidadeDoFiltroDaEquipe({ branch: doFiltro, unidade }, await unidadesParaLer(ctx.tenantId!), id => alcancaUnidade(ctx, id))
 
   const admin = createAdminClient()
   // A sessão só lê sinais (o Heitor, 19/11, "vai na 2"): a equipe se lê pelo

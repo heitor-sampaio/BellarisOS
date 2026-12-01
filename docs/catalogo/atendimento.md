@@ -39,8 +39,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:49-54`
 - Antes: AG-08
 
-**AG-06.** Não se agenda no passado: o Agendar da equipe recusa o horário que já passou e diz a partir de quando se pode ("Escolha a partir de 01/11/2026 às 10:40."), no navegador e no servidor (todo caminho que agenda: a equipe, as sessões de pacote e de plano, o pré-pago, o CRM, o app e o Copilot); o minuto de agora vale. No dia de hoje, a grade de horários começa em agora, no fuso da unidade, e no app da cliente só se oferece horário de agora em diante.
-- Fonte: o Heitor, 2026-11-25: "recusa, não dá pra agendar no passado" (`docs/para-o-heitor.md`, item 7; era decisão do Claude). A recusa no servidor e o minuto de agora: decisão do Claude, 25/11.
+**AG-06.** Não se agenda no passado: o Agendar da equipe recusa o horário que já passou e diz a partir de quando se pode ("Escolha a partir de 01/11/2026 às 10:40."), no navegador e no servidor (todo caminho que agenda: a equipe, as sessões de pacote e de plano, o pré-pago, o CRM, o app e o Copilot); o minuto de agora vale. No dia de hoje, a grade de horários começa em agora, no fuso da unidade, e no app da cliente só se oferece horário de agora em diante. Num dia anterior a hoje, a grade fica vazia: todo horário dele já passou. A régua é a mesma em toda lista de horário (o agendar da equipe, o remarcar e o app).
+- Fonte: o Heitor, 2026-11-25: "recusa, não dá pra agendar no passado" (`docs/para-o-heitor.md`, item 7; era decisão do Claude). A recusa no servidor e o minuto de agora: decisão do Claude, 25/11. O dia anterior a hoje com a grade vazia: decisão do Claude, 30/11 (53ª simulação, Time A, D1), pela própria AG-06 e pela AG-07 (a lista deixa de fora o horário que passou).
 - Onde: `docs/regras/atendimento.md:57`, `:116-117`
 - Antes: AG-09, AG-15
 
@@ -199,8 +199,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:683-687`, `:772-777`, `:1438-1443`
 - Antes: AG-81, AG-107, AG-120
 
-**AG-37.** O motivo do cancelamento é obrigatório quando a equipe cancela e opcional no app (sem motivo, o registro diz "Pela cliente no app"). O motivo vai no aviso à cliente, e o campo diz isso.
-- Fonte: decisão do Claude
+**AG-37.** O motivo do cancelamento é obrigatório quando a equipe cancela e opcional no app (sem motivo, o registro diz "Pela cliente no app"). O motivo vai no aviso à cliente, e o campo diz isso. Vale em todo caminho que cancela, também no cancelamento pelo repasse ao desativar alguém (AG-66).
+- Fonte: decisão do Claude; o cancelamento pelo repasse: decisão do Claude, 30/11 (53ª simulação, Time E, D2 e Decisão E4)
 - Onde: `docs/regras/atendimento.md:908`, `:917-919`, `:1024-1027`, `:1405`
 - Antes: AG-117, AG-173, AG-186
 
@@ -358,8 +358,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:432-436`
 - Antes: AG-61
 
-**AG-66.** Desativar um membro oferece repassar os agendamentos em aberto e as oportunidades abertas dele, caso a caso ou todos de uma vez; a escolha padrão é deixar com ele. A lista inclui os agendamentos que já passaram sem fechar (últimos 30 dias), e cada um pode ser cancelado (um a um ou todos), com o motivo da desativação, que se grava sozinho ("Profissional desativada (Valdete)"), sem campo de motivo.
-- Fonte: o Heitor, 2026-11-01: "os agendamentos e oportunidades de quem é desativado, no momento da desativação, [dar] a opção de repassar para outra pessoa, caso a caso ou todos de uma vez"; o motivo gravado sozinho: decisão do Claude, 29/11 (46ª simulação, Time D, D06), pelo código (`aplicarRepasse`, `apps/web/lib/equipe/repasse.ts`)
+**AG-66.** Desativar um membro oferece repassar os agendamentos em aberto e as oportunidades abertas dele, caso a caso ou todos de uma vez; a escolha padrão é deixar com ele. A lista inclui os agendamentos que já passaram sem fechar (últimos 30 dias), e cada um pode ser cancelado (um a um ou todos), com o motivo da desativação, que se grava sozinho ("Profissional desativada (Valdete)"), sem campo de motivo. O agendamento cancelado ali avisa a cliente como o cancelamento da agenda, com esse motivo no aviso (AG-37); o repassado a outra pessoa não avisa a cliente, como o "Trocar profissional" (AG-39).
+- Fonte: o Heitor, 2026-11-01: "os agendamentos e oportunidades de quem é desativado, no momento da desativação, [dar] a opção de repassar para outra pessoa, caso a caso ou todos de uma vez"; o motivo gravado sozinho: decisão do Claude, 29/11 (46ª simulação, Time D, D06), pelo código (`aplicarRepasse`, `apps/web/lib/equipe/repasse.ts`); o aviso do cancelado e o silêncio do repassado: decisão do Claude, 30/11 (53ª simulação, Time E, D2 e Decisão E4), pela AG-37 e pela AG-39 (avisar a troca é a sugestão nº 68)
 - Onde: `docs/regras/atendimento.md:377-410`
 - Antes: AG-56, AG-58
 

@@ -226,4 +226,24 @@ test.describe.serial('desativar oferece repassar o que fica com a pessoa', () =>
       await expect(p.locator('[data-painel-picker]')).toContainText(`${nV} (inativo)`)
     })
   })
+
+  // D2 da 53ª (AG-37, "O motivo vai no aviso à cliente"; AG-66): o cancelamento pelo
+  // repasse não avisava a cliente — nada no sino. Agora avisa, com o motivo, como o
+  // Cancelar da agenda. Escrito, não rodado.
+  test('cancelar ao desativar avisa a cliente, com o motivo', async ({ browser }) => {
+    const a5 = await agendar(bianca!, '16:00', 6)
+    const nB = await nome(bianca!)
+    await como(browser, async p => {
+      await p.goto('/admin/team')
+      const r = await chamarAcao(p, 'actions/team.ts', 'deactivateTeamMember', '/admin/team',
+        [bianca!.userId, '/admin/team', { agendamentos: [], cancelar: [a5], oportunidades: [] }])
+      expect(r.status).toBe(200)
+    })
+    await expect.poll(() => ativo(bianca!)).toBe(false)
+    const { data: ag } = await db().from('appointments').select('status, cancellation_reason').eq('id', a5).single()
+    expect(ag).toEqual({ status: 'CANCELLED', cancellation_reason: `Profissional desativada (${nB})` })
+    await expect.poll(async () => ((await db().from('client_notifications').select('body')
+      .eq('client_id', clienteId).eq('title', 'Agendamento cancelado')).data ?? []).map(n => n.body as string).join(' | '),
+    'o aviso à cliente leva o motivo').toContain(`Profissional desativada (${nB})`)
+  })
 })

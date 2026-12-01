@@ -2103,6 +2103,17 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   servidor, o suporte, o texto clínico ausente, a imutabilidade, a sessão que
   não lê, a permissão, a tela, os filtros, as unidades, o CSV, a paginação).
 
+### A Equipe da rede com ?unidade= (D3 da 53ª; decisão do Claude, 30/11)
+
+- O `/admin/team` aceita o drill-down da rede `?unidade=<id|slug>` (CLAUDE.md §6):
+  a unidade da URL, entre as da rede (`unidadesParaLer`) e ao alcance, vira o
+  filtro de unidade (`unidadeDoFiltroDaEquipe`, `lib/equipe/unidade-do-filtro.ts`);
+  a de outra rede ou fora do alcance não recorta nada. O `?branch=` do filtro
+  da tela segue valendo e vence, e escolher a unidade no filtro tira o
+  `?unidade=`. Era a única tela da rede com a versão da unidade que lia só
+  `?branch=` (os Relatórios aceitam os dois). Prova:
+  `tests/equipe-da-rede-filtra-pela-unidade-da-url.test.ts`, `e2e/equipe-varias-unidades.spec.ts` ("D3 da 53ª").
+
 ---
 
 ## O que nunca fazer aqui

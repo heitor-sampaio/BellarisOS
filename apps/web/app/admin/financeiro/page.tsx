@@ -3,7 +3,8 @@ import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
 import { maquininhaDosEstornos } from '@/lib/financeiro/maquininha-do-estorno'
 import { despesasDasComissoes } from '@/lib/financeiro/despesa-das-comissoes'
 import { bandeirasQueAindaMudam } from '@/lib/financeiro/bandeiras-que-mudam'
-import { notaDoPagamentoQueVoltou, notaDoUsoDeCredito, type LancamentoParaNota } from '@/lib/financeiro/notas-do-lancamento'
+import { linhaDaMovimentacao, notaDoUsoDeCredito, type LancamentoParaNota } from '@/lib/financeiro/notas-do-lancamento'
+import { estornosDosLancamentos } from '@/lib/financeiro/estornos-dos-lancamentos'
 import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
 import { redirect } from 'next/navigation'
 import { getTenantContext, assertPermission, temRecurso, can, vistaPessoal, podeReceber } from '@/lib/auth'
@@ -260,7 +261,7 @@ export default async function AdminFinanceiroPage({
   const descontos = await descontosDosLancamentos(txs)
   // A23 e A31 da 10ª: o pago com voucher/pontos e a taxa e o líquido de cada receita (do banco).
   // A44 da 12ª: o desconto em reais e a profissional de cada lançamento, para o CSV.
-  const [semDinheiro, taxas, extras, maquininhas, maquininhaDoEstorno, emCredito, dasComissoes] = await Promise.all([
+  const [semDinheiro, taxas, extras, maquininhas, maquininhaDoEstorno, emCredito, dasComissoes, estornos] = await Promise.all([
     pagosSemDinheiro(txs as unknown as LancamentoSemDinheiro[]),
     getTaxaDosLancamentos(ctx.tenantId!, txs.map(t => t.id)),
     extrasDoCsv(ctx.tenantId!, txs as unknown as LancamentoParaOCsv[]),
@@ -272,6 +273,8 @@ export default async function AdminFinanceiroPage({
     creditoDasDevolucoesDosLancamentos(ctx.tenantId!, txs as unknown as { product_sale_id?: string | null }[]),
     // A3 da 43ª (CF-17): a despesa paga de um fechamento de comissões só se estorna pelo fechamento.
     despesasDasComissoes(ctx.tenantId!, txs.filter(t => t.type === 'EXPENSE' && t.is_paid).map(t => t.id)),
+    // R69 (o Heitor, 30/11): o dia de cada estorno ligado ao pagamento estornado em parte.
+    estornosDosLancamentos(ctx.tenantId!, txs, fuso),
   ])
   // R49 (o Heitor, 28/11): o recebimento no cartão em que a bandeira ainda se informa (o Financeiro em Gerenciar).
   const bandeirasQueMudam = ctx.permissions.financial === 'MANAGE'
@@ -284,7 +287,11 @@ export default async function AdminFinanceiroPage({
   // As opções do filtro de Tags: o vocabulário da rede, lido aqui (quem só tem
   // o Financeiro também as vê); o Resumo não tem o filtro.
   const tagsDaRede = aba === 'resumo' ? [] : await comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!))
-  const transactions = txs.map(({ maquininha_id, ...t }) => ({
+  const transactions = txs.map(({ maquininha_id, ...t }) => {
+    // R69 (o Heitor, 30/11: "O valor de antes, com o estorno ligado (a proposta)"): a venda estornada em
+    // parte mostra o valor de antes e "R$ 30,00 estornados em DD/MM"; a linha do estorno é a que tira.
+    const linha = linhaDaMovimentacao(t as unknown as LancamentoParaNota, emCredito[t.id] ?? 0, estornos[t.id] ?? [])
+    return {
     ...t,
     maquininha_nome: maquininhaDoRotulo(maquininhas, maquininha_id ?? maquininhaDoEstorno[t.id]),
     desconto_texto: descontos[t.id] ?? null,
@@ -294,7 +301,8 @@ export default async function AdminFinanceiroPage({
     pago_com_fidelidade: comFidelidade[t.id] ?? null,
     // A36 e A37 da 11ª: o pago e o estornado em parte; o uso do crédito não é receita.
     // D6 da 41ª: e a parte que virou crédito interno na devolução de parte da venda.
-    estorno_parcial_texto: notaDoPagamentoQueVoltou(t as unknown as LancamentoParaNota, emCredito[t.id] ?? 0),
+    estorno_parcial_texto: linha.nota,
+    valor_na_lista: linha.valor,
     uso_de_credito_texto: notaDoUsoDeCredito(t as unknown as LancamentoParaNota),
     taxa: taxas[t.id]?.taxa ?? null,
     liquido: taxas[t.id]?.liquido ?? null,
@@ -308,7 +316,8 @@ export default async function AdminFinanceiroPage({
     branchName: branchNameMap[t.branch_id] ?? '—',
     clienteNome: t.cliente?.name ?? null,
     amount:     Number(t.amount),
-  }))
+  }
+  })
 
   return (
     <>

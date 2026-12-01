@@ -13,6 +13,7 @@ import { filtroDosClientesNovos } from '@/lib/copilot/clientes-novos'
 import { diaDeClienteDesde, mesDeClienteDesde } from '@/lib/clientes/cliente-desde'
 import type { FerramentaDeLeitura } from '@/lib/copilot/ferramentas/tipos'
 import { getEmAbertoDasVendas } from '@/lib/metrics/pacote-em-aberto'
+import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 import { mostraOValor, planosDaCliente } from '@/lib/copilot/ferramentas/vendas'
 import {
   STATUS_DO_AGENDAMENTO, dinheiro, fusoDe, fusosPorUnidade, hojeNoFuso, nomesPorId, quandoLegivel, resolverCliente, resolverUnidade, rota,
@@ -114,7 +115,7 @@ export const cliente: FerramentaDeLeitura<{ cliente: string }> = {
         { id: string; service_packages: { name: string } | null }[] | null, { id: string; procedures: { name: string } | null }[] | null,
       ]
       const nomes = new Map<string, string>([
-        ...(pacs ?? []).map(p => [p.id, `Pacote ${p.service_packages?.name ?? ''}`.trim()] as [string, string]),
+        ...(pacs ?? []).map(p => [p.id, nomeDePacote(p.service_packages?.name ?? '').trim()] as [string, string]),
         ...(pres ?? []).map(p => [p.id, `Pré-pago ${p.procedures?.name ?? ''}`.trim()] as [string, string]),
       ])
       const aberto = await getEmAbertoDasVendas(c.ctx.tenantId!, [...nomes.keys()])

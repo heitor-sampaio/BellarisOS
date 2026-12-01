@@ -1,6 +1,6 @@
 # Catálogo de regras — O sistema inteiro
 
-Este é o catálogo das regras que valem HOJE para o sistema inteiro, fora de uma área: a aparência da tela, a explicação que mora na dica, o texto e os campos, a sessão e o servidor (com o endereço que traz um id) e o menu. Nasceu em 25/11, das regras de `docs/regras/design.md`, `docs/regras/convencoes.md` e `docs/regras/vendas-financeiro.md` que não tinham par no catálogo (`docs/inventario/leitura.md` §4). Cada regra diz a fonte: uma fala do Heitor (copiada letra por letra do documento), um dos sete princípios de produto, ou "decisão do Claude". "Onde" aponta a linha do documento; "Antes" diz de onde a regra veio. É um RASCUNHO para o Heitor revisar. Contagem: 14 regras (A tela 5, A explicação na dica 2, O texto e os campos 3, A sessão e o servidor 3, O menu 1), nenhuma pergunta e 1 divergência. O que é como o código se testa ou se implanta (`docs/regras/e2e.md`, `docs/regras/infra.md`, a aparência do seletor no CSS, `design.md:55`, `:239`) não é regra do produto e ficou fora.
+Este é o catálogo das regras que valem HOJE para o sistema inteiro, fora de uma área: a aparência da tela, a explicação que mora na dica, o texto e os campos, a sessão e o servidor (com o endereço que traz um id) e o menu. Nasceu em 25/11, das regras de `docs/regras/design.md`, `docs/regras/convencoes.md` e `docs/regras/vendas-financeiro.md` que não tinham par no catálogo (`docs/inventario/leitura.md` §4). Cada regra diz a fonte: uma fala do Heitor (copiada letra por letra do documento), um dos sete princípios de produto, ou "decisão do Claude". "Onde" aponta a linha do documento; "Antes" diz de onde a regra veio. É um RASCUNHO para o Heitor revisar. Contagem: 15 regras (A tela 5, A explicação na dica 2, O texto e os campos 3, A sessão e o servidor 4, O menu 1), nenhuma pergunta e 1 divergência. O que é como o código se testa ou se implanta (`docs/regras/e2e.md`, `docs/regras/infra.md`, a aparência do seletor no CSS, `design.md:55`, `:239`) não é regra do produto e ficou fora.
 
 ## A tela (XT)
 
@@ -74,6 +74,11 @@ Este é o catálogo das regras que valem HOJE para o sistema inteiro, fora de um
 - Fonte: decisão do Claude, pelo princípio 3
 - Onde: `docs/regras/convencoes.md:163-170`
 - Antes: (sem número: `docs/inventario/leitura.md` §4)
+
+**XS-04.** "Ver esta unidade" no portal da rede é o endereço `?unidade=<id ou endereço da unidade>` na própria tela da rede, não um link para o portal da unidade. Vale em toda tela da rede que tem a versão da unidade (a agenda, o financeiro, os relatórios, o painel, a Equipe): com a unidade no endereço, a tela mostra só ela.
+- Fonte: decisão do Claude (CLAUDE.md §6: "Drill-down da rede (“ver esta unidade”) é `?unidade=<id|slug>` na tela da rede"); toda tela da rede, também a Equipe: decisão do Claude, 30/11 (53ª simulação, Time E, D3 e Decisão E5)
+- Onde: `CLAUDE.md` §6
+- Antes: (sem número: CLAUDE.md §6)
 
 ## O menu (XM)
 

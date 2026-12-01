@@ -356,5 +356,14 @@ async function avisoNoCelular(ator: AtorDaAutomacao, contexto: ContextoDaExecuca
   if (!ficha?.auth_id) {
     return { resumo: { enviada: false, guardada: true, canal: 'push', motivo: 'Guardado no sino do app: a cliente não tem acesso ao app.' } }
   }
+  // AX-04 × NC-06 (o Heitor, 30/11, R66): a régua da campanha — sem aparelho
+  // com os avisos ligados (o token do app, ou o navegador com a assinatura),
+  // o aviso fica guardado no sino e não conta como enviado. A tela diz isso
+  // com o sino aceso (`SinoOuCelular`), não com a frase.
+  const aparelhos = (await ler(admin.rpc('aparelhos_da_cliente', { p_cliente: clienteId }),
+    'ver se a cliente tem aparelho com os avisos ligados') ?? []) as { token: string | null; endpoint: string | null; keys: unknown }[]
+  if (!aparelhos.some(a => a.token || (a.endpoint && a.keys))) {
+    return { resumo: { enviada: false, guardada: true, canal: 'push', motivo: 'Guardado no sino do app: a cliente não tem aparelho com os avisos ligados.' } }
+  }
   return { resumo: { enviada: true, canal: 'push' } }
 }

@@ -123,8 +123,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:499`
 - Antes: KB-23
 
-**CL-22.** Quem abre a ficha vê a Visão geral e o Histórico inteiros — os atendimentos de todos que atenderam, os valores, o plano e o contrato. A ficha não se recorta por quem atende.
-- Fonte: o Heitor, 2026-11-07: "ve tudo, só os meus não se aplica para visualização de clientes pq os clientes são da clinica, isso já foi decidido antes"
+**CL-22.** Quem abre a ficha vê a Visão geral e o Histórico inteiros — os atendimentos de todos que atenderam, os valores, o plano e o contrato. A ficha não se recorta por quem atende. Ela mostra o que vale agora já na primeira abertura: logo depois de uma venda (o pacote, até no crediário com entrada), o tratamento e as sessões aparecem como ficaram.
+- Fonte: o Heitor, 2026-11-07: "ve tudo, só os meus não se aplica para visualização de clientes pq os clientes são da clinica, isso já foi decidido antes"; o que vale agora na primeira abertura: decisão do Claude, 30/11 (53ª simulação, Time C, D4 e Decisão G1), pelo princípio 3
 - Onde: `docs/regras/crm-inbox.md:481`
 - Antes: KB-24
 
@@ -749,8 +749,8 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1564`
 - Antes: KE-28
 
-**OP-29.** Quando a cliente ligada COMPROU depois de a oportunidade nascer e o card segue aberto, o card diz "Comprou Pacote X. A oportunidade segue aberta." com "Mover para Fechado". É só sugestão: quem move é a pessoa, no botão. O botão leva à etapa de GANHO do funil do card, com o nome que a rede deu a ela ("Mover para Voltou"); no funil sem etapa de ganho, o card diz isso e não há botão.
-- Fonte: o Heitor, 2026-11-02: "não existe movimento automático padrão nos funis; caso queiram, podem fazer isso através do módulo de automações com as regras que quiserem…"; a etapa de ganho com o nome da rede: decisão do Claude, 28/11 (45ª simulação, Time A, A07b), pelo princípio 1 (a rede decide o nome) e pelo código (`apps/web/components/branch/crm-board.tsx:1069-1074`)
+**OP-29.** Quando a cliente ligada COMPROU depois de a oportunidade nascer e o card segue aberto, o card diz "Comprou Pacote X. A oportunidade segue aberta." com "Mover para Fechado". O nome da compra não repete a palavra quando o nome já começa por ela: o pacote "Pacote 3 limpezas" sai "Comprou Pacote 3 limpezas", no card e na linha do tempo. É só sugestão: quem move é a pessoa, no botão. O botão leva à etapa de GANHO do funil do card, com o nome que a rede deu a ela ("Mover para Voltou"); no funil sem etapa de ganho, o card diz isso e não há botão.
+- Fonte: o Heitor, 2026-11-02: "não existe movimento automático padrão nos funis; caso queiram, podem fazer isso através do módulo de automações com as regras que quiserem…"; a etapa de ganho com o nome da rede: decisão do Claude, 28/11 (45ª simulação, Time A, A07b), pelo princípio 1 (a rede decide o nome) e pelo código (`apps/web/components/branch/crm-board.tsx:1069-1074`); o nome sem a palavra repetida: decisão do Claude, 30/11 (53ª simulação, Time D, A4 e Decisão D4), pelo princípio 7 (o nome óbvio)
 - Onde: `docs/regras/crm-inbox.md:1564-1573`
 - Antes: KE-29
 

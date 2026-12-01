@@ -48,6 +48,7 @@ import { temComissaoDeVenda } from '@/lib/pacotes/comissao-de-venda-do-cancelame
 import { prepararDocumentosDoPacote, contratoDaVendaDoPacote, type ContratoParaAssinar } from '@/lib/documentos/pacote'
 import { rotuloDoQueFalta } from '@/lib/documentos/leitura'
 import { oQueFalta } from '@/lib/documentos/o-que-falta'
+import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 
 type Resultado = { error?: string; ok?: true }
 
@@ -268,7 +269,7 @@ async function venderPacoteUmaVez(
     }
     if (contrato) return { contratoParaAssinar: contrato.assinar }
 
-    const lancamentos = comMotivoDoDesconto(lancamentosDoPagamento(vendido, pagamentoDaVenda, `Pacote ${pacote.name as string}`), motivoDoDesconto(d.data, reais))
+    const lancamentos = comMotivoDoDesconto(lancamentosDoPagamento(vendido, pagamentoDaVenda, nomeDePacote(pacote.name as string)), motivoDoDesconto(d.data, reais))
     // Cada sessão com o seu procedimento e a sua parte do preço VENDIDO (rateio
     // pelo preço de tabela): é a base da comissão dela. O banco confere a soma.
     const sessoes = sessoesDoPacote(await itensParaRateio(ctx.tenantId!, pacoteId, branchId), vendido)

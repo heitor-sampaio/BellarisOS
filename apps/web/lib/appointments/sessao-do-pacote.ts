@@ -1,4 +1,5 @@
 import { formatBRL } from '@estetica-os/utils'
+import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 
 /**
  * A faixa da sessão de pacote na tela do atendimento (A7 da 18ª simulação;
@@ -19,7 +20,7 @@ export function textoDaSessaoDoPacote(s: {
   mostraOValor?: boolean
 }): string {
   const qual = s.total ? `Sessão ${s.numero} de ${s.total}` : `Sessão ${s.numero}`
-  const pacote = s.nome?.trim() ? `do pacote ${s.nome.trim()}` : 'do pacote'
+  const pacote = s.nome?.trim() ? `do ${nomeDePacote(s.nome.trim(), 'pacote')}` : 'do pacote'
   if (!s.deFora && s.emAberto != null && Math.round(s.emAberto * 100) > 0) {
     return `${qual} ${pacote}: incluída no pacote, que tem ${s.mostraOValor ? `${formatBRL(s.emAberto)} em aberto` : 'parcelas em aberto'}.`
   }

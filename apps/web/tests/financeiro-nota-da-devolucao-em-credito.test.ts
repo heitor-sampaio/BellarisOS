@@ -60,8 +60,11 @@ describe('as telas usam a nota', () => {
   const WEB = join(__dirname, '..')
   const ler = (c: string) => readFileSync(join(WEB, c), 'utf8')
   it('os dois Financeiros e o app (Financeiro e Histórico)', () => {
-    expect(ler('app/[slug]/financeiro/page.tsx')).toContain('notaDoPagamentoQueVoltou(')
-    expect(ler('app/admin/financeiro/page.tsx')).toContain('notaDoPagamentoQueVoltou(')
+    // R69 (o Heitor, 30/11: "O valor de antes, com o estorno ligado (a proposta)"): os dois Financeiros
+    // montam a linha por `linhaDaMovimentacao`, que sem estorno é a nota desta (`notaDoPagamentoQueVoltou`).
+    expect(ler('app/[slug]/financeiro/page.tsx')).toContain('linhaDaMovimentacao(')
+    expect(ler('app/admin/financeiro/page.tsx')).toContain('linhaDaMovimentacao(')
+    expect(ler('lib/financeiro/notas-do-lancamento.ts')).toMatch(/return \{ valor: Number\(t\.amount\), nota: notaDoPagamentoQueVoltou\(t, emCredito\) \}/)
     expect(ler('app/[slug]/cliente/financeiro/page.tsx')).toContain('notaDoPagamentoQueVoltouParaACliente(')
     expect(ler('app/[slug]/cliente/historico/page.tsx')).toContain('notaDoPagamentoQueVoltouParaACliente(')
     expect(ler('components/client-portal/historico-tabs.tsx')).toContain('data-devolvido-em-parte')

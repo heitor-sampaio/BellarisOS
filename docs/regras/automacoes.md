@@ -134,7 +134,7 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   **Sem aparelho, não conta como enviada** (D9, decisão do Claude, 25/11;
   princípio 3 e NC-06): o envio da cliente sem aparelho com os avisos ligados
   fica `GUARDADA` (no sino), não `SENT`, e não entra no `total_sent`; o
-  detalhe da campanha diz "Guardada no sino", com a Dica de "Últimos envios"
+  detalhe da campanha mostra o sino aceso (`<SinoOuCelular>`, abaixo), com a Dica de "Últimos envios"
   (`lib/notifications/envio-da-campanha.ts`; teste
   `tests/campanha-envio-sem-aparelho.test.ts`). A coluna "Enviadas" da lista
   tem a mesma dica (A18 da 32ª; princípio 7), da mesma fonte
@@ -374,7 +374,7 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   (`ConfigAcaoMensagem.semConversa`): **Não mandar** (o padrão, princípio 6)
   ou **Mandar como aviso no celular** — a cliente sem a conversa recebe o
   texto pelo `notifyClient`, sem o "É só responder" (`semPedirResposta`), e
-  sem acesso ao app fica guardado no sino (`mandarMensagem`,
+  sem acesso ao app ou sem aparelho fica guardado no sino (`mandarMensagem`,
   `lib/automacoes/acoes-mensagem.ts`). O card do passo diz "sem conversa:
   aviso no celular", e a janela de ligar diz "Quem não tem conversa aberta
   recebe como aviso no celular" (`semConversaVaiNoCelular`). Prova:
@@ -520,10 +520,11 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   `tests/automacoes-mensagem-que-falhou.test.ts`.
 - **O detalhe da execução fala português** (A17 da 32ª; princípio 7): o erro
   técnico do provedor vira "Mandar mensagem: não conseguiu mandar a mensagem
-  (o número não respondeu)."; o passo diz "Aviso no celular: enviado",
+  (o número não respondeu)."; o passo diz
   "WhatsApp: enviada · “…”", o gatilho pelo nome do catálogo de eventos
   ("Atendimento concluído"), "Avisou 2 pessoas" — nunca "chave: valor" do
-  código (`descreverResumo`, `erroDaExecucao`, `lib/automacoes/em-portugues.ts`).
+  código (`descreverResumo`, `erroDaExecucao`, `lib/automacoes/em-portugues.ts`);
+  o aviso no celular, os ícones do sino e do celular (R66, abaixo).
   E a versão atual só diz "no ar" com a automação ligada (A16 da 32ª; RX-04):
   em rascunho ou desligada, "atual · rascunho, não está no ar"
   (`rotuloDaVersaoAtual`).
@@ -533,8 +534,21 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   agendamento dele, lida pelo servidor na rede da sessão (`deQuemEAExecucao`,
   `lib/automacoes/sobre-da-execucao.ts`). Prova: `tests/execucoes-dizem-a-cliente.test.ts`.
 - **O aviso no celular de quem não tem acesso ao app não é "enviada"** (A13
-  da 20ª; princípio 3): fica no sino, e o passo diz "Guardado no sino do app:
-  a cliente não tem acesso ao app." (`enviada: false`, `guardada: true`).
+  da 20ª; princípio 3): fica no sino (`enviada: false`, `guardada: true`).
+  **Nem o de quem tem acesso e não tem aparelho com os avisos ligados** (o
+  Heitor, 30/11, R66; AX-04 × NC-06): a régua é a da campanha
+  (`aparelhos_da_cliente`: o token do app, ou o navegador com a assinatura).
+- **Onde ficou o aviso no celular são ícones que acendem, não frase** (o
+  Heitor, 30/11, R66: "Inves de uma frase de aviso, usa ícones que acendem.
+  Sino para quando ficar guardado no sino, celular quando recebeu no app.").
+  `<SinoOuCelular>` (`components/shared/sino-ou-celular.tsx`): o `Bell` e o
+  `Smartphone` do Lucide, o aceso em `--brand` e o apagado em `--text-faint`,
+  com "Guardado no sino" / "Recebido no celular" só no `title` e no
+  `sr-only`. O passo a passo da execução usa-o no aviso no celular
+  (`ondeFicouOAviso`, `lib/automacoes/em-portugues.ts`), e a execução que
+  terminou com o aviso guardado mostra o sino aceso no lugar de "Guardada no
+  sino" e do motivo; os "Últimos envios" da campanha (NC-06), no `GUARDADA` e
+  no `SENT`. Prova: `tests/automacoes-aviso-no-celular-sem-aparelho.test.ts`.
 - **Os limites da automação: o silêncio noturno e o teto** (D16 do
   levantamento das regras, o Heitor, 2026-11-11, opção a; princípio 1). Valem
   só no "Mandar mensagem" (mensagem e aviso no celular à cliente; avisar a

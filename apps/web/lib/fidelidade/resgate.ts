@@ -74,7 +74,7 @@ export function calcularDescontoComPontos(entrada: {
   if (pedido <= 0) return semDesconto
   if (!(regras.valorDoPonto > 0)) return { ...semDesconto, motivo: 'Os pontos desta rede não valem desconto.' }
   if (pedido < regras.minimo)     return { ...semDesconto, motivo: `O mínimo para usar pontos é ${formatarPontos(regras.minimo)}.` }
-  if (pedido > Math.max(0, saldo)) return { ...semDesconto, motivo: `Saldo de pontos insuficiente: o cliente tem ${formatarPontos(Math.max(0, saldo))}.` }
+  if (pedido > Math.max(0, saldo)) return { ...semDesconto, motivo: `Saldo de pontos insuficiente: cliente tem ${formatarPontos(Math.max(0, saldo))}.` }
 
   const descontoC = Math.min(descontoEmCentavos(pedido, regras.valorDoPonto), precoC)
   const tetoC     = Math.round(precoC * regras.tetoPct / 100)

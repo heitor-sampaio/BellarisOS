@@ -171,3 +171,43 @@ test('D5 e D4 da 48ª: a compra cancelada dá R$ 0,00 vendido, e os fatos da cli
   await b.from('leads').delete().eq('id', lead!.id)
   await b.from('crm_funnels').delete().eq('id', f!.id)
 })
+
+// A4 da 53ª (crm-inbox:OP-29; princípio 7, o nome certo). No Instituto Licuri, o card e a linha do tempo diziam
+// "Comprou Pacote Pacote 3 limpezas": o banco punha "Pacote " na frente de um nome que já começava por "Pacote".
+// A palavra não se repete (sem diferença de maiúscula); o nome sem ela segue ganhando "Pacote ".
+test('A4 da 53ª: "Comprou Pacote 3 limpezas", sem repetir a palavra, no sinal do card, nos fatos e no fato gravado', async () => {
+  const b = db()
+  const { data: f } = await b.from('crm_funnels').insert({ tenant_id: rede.tenantId, name: 'Indicações a4', is_default: false, position: 2 }).select('id').single<{ id: string }>()
+  const { data: etapa } = await b.from('crm_stages').insert({ tenant_id: rede.tenantId, funnel_id: f!.id, name: 'Novo', color: '#c34d6b', position: 0, outcome: 'OPEN' }).select('id').single<{ id: string }>()
+  const caso = async (rotulo: string, nomeDoPacote: string, esperado: string) => {
+    const cliente = await rede.criarCliente(`${rotulo} a4`)
+    const { data: lead } = await b.from('leads').insert({
+      tenant_id: rede.tenantId, name: nome(`${rotulo} a4`), phone: '5548' + String(Date.now() + Math.floor(Math.random() * 1e6)).slice(-9),
+      crm_stage_id: etapa!.id, client_id: cliente, created_at: new Date(Date.now() - 3_600_000).toISOString(),
+    }).select('id, created_at').single<{ id: string; created_at: string }>()
+    const { data: modelo } = await b.from('service_packages').insert({
+      tenant_id: rede.tenantId, name: nomeDoPacote, price: 450, procedure_id: rede.procedureId, total_sessions: 3,
+    }).select('id').single<{ id: string }>()
+    const { error } = await b.from('client_packages').insert({
+      client_id: cliente, branch_id: rede.branchId, package_id: modelo!.id, total_sessions: 3, price: 450, purchased_at: new Date().toISOString(),
+    })
+    expect(error, rotulo).toBeNull()
+
+    const { data: quadro } = await b.rpc('crm_sinais_do_quadro', { p_tenant: rede.tenantId, p_clientes: [cliente] })
+    expect(((quadro ?? []) as { client_id: string; compra: string | null }[]).find(x => x.client_id === cliente)?.compra, `${rotulo}: o card`).toBe(esperado)
+    const { data: dosClientes } = await b.rpc('crm_sinais_dos_clientes', { p_tenant: rede.tenantId, p_clientes: [cliente] })
+    expect(((dosClientes ?? []) as { client_id: string; compra: string | null }[]).find(x => x.client_id === cliente)?.compra, `${rotulo}: a ficha`).toBe(esperado)
+    const { data: fatos } = await b.rpc('crm_fatos_da_cliente', { p_tenant: rede.tenantId, p_cliente: cliente, p_desde: lead!.created_at })
+    expect(((fatos ?? []) as { tipo: string; o_que: string }[]).find(x => x.tipo === 'COMPROU')?.o_que, `${rotulo}: a linha do tempo`).toBe(esperado)
+    const { data: fato } = await b.from('domain_events').select('dados').eq('tenant_id', rede.tenantId)
+      .eq('nome', 'lead.cliente_comprou').eq('entidade_id', lead!.id).maybeSingle<{ dados: { compra: string } }>()
+    expect(fato?.dados.compra, `${rotulo}: o fato gravado`).toBe(esperado)
+    await b.from('leads').delete().eq('id', lead!.id)
+  }
+  await caso('Já tem a palavra', `Pacote 3 limpezas ${marca}`, `Pacote 3 limpezas ${marca}`)
+  await caso('Minúscula', `pacote 3 drenagens ${marca}`, `pacote 3 drenagens ${marca}`)
+  await caso('Sem a palavra', `3 peelings ${marca}`, `Pacote 3 peelings ${marca}`)
+  // "Pacotão" não é a palavra: ganha "Pacote " na frente.
+  await caso('Outra palavra', `Pacotão verão ${marca}`, `Pacote Pacotão verão ${marca}`)
+  await b.from('crm_funnels').delete().eq('id', f!.id)
+})

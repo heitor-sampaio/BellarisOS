@@ -80,6 +80,22 @@ export function erroDaExecucao(erro: string): string {
 
 const quantas = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
+/**
+ * Onde ficou o aviso no celular do passo (o Heitor, 30/11, R66: "Inves de uma
+ * frase de aviso, usa ícones que acendem. Sino para quando ficar guardado no
+ * sino, celular quando recebeu no app."): `sino` quando ficou guardado no sino,
+ * `celular` quando chegou no aparelho; nulo para o que não é aviso no celular
+ * (o WhatsApp, a mensagem que não saiu) — esses seguem com a frase.
+ */
+export function ondeFicouOAviso(
+  tipo: string | null | undefined,
+  resumo: Record<string, unknown> | null | undefined,
+): 'sino' | 'celular' | null {
+  if (tipo !== NODES.ACAO_MENSAGEM || !resumo || resumo.canal !== 'push') return null
+  if (resumo.guardada === true) return 'sino'
+  return resumo.enviada === true ? 'celular' : null
+}
+
 /** O resumo de um passo em linguagem de gente — nunca "chave: valor" do código. */
 export function descreverResumo(tipo: string | null | undefined, resumo: Record<string, unknown> | null | undefined): string {
   if (!resumo || !Object.keys(resumo).length) return '—'

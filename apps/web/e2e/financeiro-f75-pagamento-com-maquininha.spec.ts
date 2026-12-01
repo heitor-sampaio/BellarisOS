@@ -35,6 +35,18 @@ async function como<T>(browser: Browser, fn: (p: Page) => Promise<T>) {
   try { return await fn(await ctx.newPage()) } finally { await ctx.close() }
 }
 
+/**
+ * O mês (em Brasília) em que vence `iso`, para a lista: o lançamento que vence
+ * amanhã, no último dia do mês, é do mês que vem e não está em "Este mês" (R65,
+ * o Heitor, 30/11: "Pode corrigir, conferindo o mesmo").
+ */
+function mesEmQueVence(iso: string): string {
+  const [a, m] = new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).split('-').map(Number)
+  const ultimo = new Date(Date.UTC(a!, m!, 0)).getUTCDate()
+  const mm = String(m).padStart(2, '0')
+  return `period=custom&from=${a}-${mm}-01&to=${a}-${mm}-${String(ultimo).padStart(2, '0')}`
+}
+
 test.beforeAll(async () => {
   test.setTimeout(150_000)
   rede = await criarOutraRede(`f75m${marca}`)
@@ -125,13 +137,14 @@ test.describe('com mais de uma maquininha e nenhuma escolhida, a tela não diz a
     for (const nome of [`Stone fmq${marca}`, `Cielo fmq${marca}`]) {
       expect((await b.from('maquininhas').insert({ tenant_id: rede!.tenantId, nome })).error).toBeNull()
     }
+    const vence = new Date(Date.now() + 86_400_000).toISOString()
     const { data: r, error } = await b.from('financial_transactions').insert({
       branch_id: rede!.branchId, type: 'INCOME', category: 'Procedimento', description: `A receber fmq${marca}`,
-      amount: 200, is_paid: false, payment_method: 'CREDIT_CARD', due_date: new Date(Date.now() + 86_400_000).toISOString(), created_by: 'e2e',
+      amount: 200, is_paid: false, payment_method: 'CREDIT_CARD', due_date: vence, created_by: 'e2e',
     }).select('id').single<{ id: string }>()
     expect(error).toBeNull()
     await como(browser, dona!, async p => {
-      await p.goto(`/${slug}/financeiro?aba=movimentacoes#lancamentos`)
+      await p.goto(`/${slug}/financeiro?aba=movimentacoes&${mesEmQueVence(vence)}#lancamentos`)
       await p.locator(`[data-lancamento="${r!.id}"]`).getByRole('button', { name: 'Receber' }).click()
       const dlg = p.getByRole('dialog', { name: 'Receber no cartão' })
       const qual = dlg.getByLabel('Qual maquininha?')

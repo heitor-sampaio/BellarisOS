@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { saldoDoCreditoDaCliente } from '@/actions/credito-na-tela'
-import { textoDoSaldoDoCredito } from '@/lib/creditos/saldo-na-tela'
+import { textoDoSaldoDoCredito, creditoInsuficiente } from '@/lib/creditos/saldo-na-tela'
 
 /**
  * O saldo do crédito interno da cliente, lido do banco (nulo enquanto não
@@ -20,10 +20,20 @@ export function useSaldoDoCredito(clienteId: string | undefined): number | null 
 }
 
 /**
+ * O crédito da cliente não cobre o que vai nele (R68, o Heitor, 30/11: "Botão
+ * desligado, frase 'Crédito insuficiente'"): o botão de receber se desliga com
+ * isto. Só lê o saldo quando há algo no crédito.
+ */
+export function useCreditoInsuficiente(clienteId: string | undefined, noCredito: number): boolean {
+  const saldo = useSaldoDoCredito(noCredito > 0 ? clienteId : undefined)
+  return creditoInsuficiente(saldo, noCredito)
+}
+
+/**
  * "Crédito na clínica: R$ 450,00 · depois deste pagamento: R$ 360,00" (A36 da
  * 8ª simulação): junto da forma "Crédito interno" em toda tela de cobrança. O
- * saldo é o do banco; sem saldo que cubra, a tela diz quanto falta antes de o
- * banco recusar.
+ * saldo é o do banco; sem saldo que cubra, "Crédito insuficiente" (R68), com o
+ * botão de receber desligado.
  */
 export function SaldoDoCredito({ clienteId, valor }: { clienteId: string; valor: number }) {
   const saldo = useSaldoDoCredito(clienteId)

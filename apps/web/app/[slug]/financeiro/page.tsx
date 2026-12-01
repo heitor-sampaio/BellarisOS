@@ -3,7 +3,8 @@ import { bandeirasQueAindaMudam } from '@/lib/financeiro/bandeiras-que-mudam'
 import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
 import { maquininhaDosEstornos } from '@/lib/financeiro/maquininha-do-estorno'
-import { notaDoPagamentoQueVoltou, notaDoUsoDeCredito, type LancamentoParaNota } from '@/lib/financeiro/notas-do-lancamento'
+import { linhaDaMovimentacao, notaDoUsoDeCredito, type LancamentoParaNota } from '@/lib/financeiro/notas-do-lancamento'
+import { estornosDosLancamentos } from '@/lib/financeiro/estornos-dos-lancamentos'
 import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
 import { notFound, redirect } from 'next/navigation'
 import { comAviso } from '@/lib/aviso-da-url'
@@ -190,7 +191,7 @@ export default async function FinancialPage({
   // A23 e A31 da 10ª: o pago com voucher/pontos e a taxa e o líquido de cada receita (do banco).
   // A44 da 12ª: o desconto em reais e a profissional de cada lançamento, para o CSV;
   // A43: todo o a pagar em aberto da unidade.
-  const [semDinheiro, taxas, extras, aPagarEmAberto, maquininhas, maquininhaDoEstorno, emCredito, dasComissoes] = await Promise.all([
+  const [semDinheiro, taxas, extras, aPagarEmAberto, maquininhas, maquininhaDoEstorno, emCredito, dasComissoes, estornos] = await Promise.all([
     pagosSemDinheiro((lancamentos ?? []) as unknown as LancamentoSemDinheiro[]),
     getTaxaDosLancamentos(ctx.tenantId!, (lancamentos ?? []).map(t => t.id as string)),
     extrasDoCsv(ctx.tenantId!, (lancamentos ?? []) as unknown as LancamentoParaOCsv[]),
@@ -203,6 +204,8 @@ export default async function FinancialPage({
     creditoDasDevolucoesDosLancamentos(ctx.tenantId!, (lancamentos ?? []) as { product_sale_id?: string | null }[]),
     // A3 da 43ª (CF-17): a despesa paga de um fechamento de comissões só se estorna pelo fechamento.
     despesasDasComissoes(ctx.tenantId!, (lancamentos ?? []).filter(t => t.type === 'EXPENSE' && t.is_paid).map(t => t.id as string)),
+    // R69 (o Heitor, 30/11): o dia de cada estorno ligado ao pagamento estornado em parte.
+    estornosDosLancamentos(ctx.tenantId!, lancamentos ?? [], fuso),
   ])
   // R49 (o Heitor, 28/11): o recebimento no cartão em que a bandeira ainda se informa (o Financeiro em Gerenciar).
   const bandeirasQueMudam = ctx.permissions.financial === 'MANAGE'
@@ -215,7 +218,11 @@ export default async function FinancialPage({
   // As opções do filtro de Tags: o vocabulário da rede, lido aqui (quem só tem
   // o Financeiro também as vê); o Resumo não tem o filtro.
   const tagsDaRede = aba === 'resumo' ? [] : await comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!))
-  const transactions = (lancamentos ?? []).map(({ client_id, maquininha_id, ...t }) => ({
+  const transactions = (lancamentos ?? []).map(({ client_id, maquininha_id, ...t }) => {
+    // R69 (o Heitor, 30/11: "O valor de antes, com o estorno ligado (a proposta)"): a venda estornada em
+    // parte mostra o valor de antes e "R$ 30,00 estornados em DD/MM"; a linha do estorno é a que tira.
+    const linha = linhaDaMovimentacao(t as unknown as LancamentoParaNota, emCredito[t.id as string] ?? 0, estornos[t.id as string] ?? [])
+    return {
     ...t,
     maquininha_nome: maquininhaDoRotulo(maquininhas, (maquininha_id as string | null) ?? maquininhaDoEstorno[t.id as string]),
     desconto_texto: descontos[t.id as string] ?? null,
@@ -225,7 +232,8 @@ export default async function FinancialPage({
     pago_com_fidelidade: comFidelidade[t.id as string] ?? null,
     // A36 e A37 da 11ª: o pago e o estornado em parte; o uso do crédito não é receita.
     // D6 da 41ª: e a parte que virou crédito interno na devolução de parte da venda.
-    estorno_parcial_texto: notaDoPagamentoQueVoltou(t as unknown as LancamentoParaNota, emCredito[t.id as string] ?? 0),
+    estorno_parcial_texto: linha.nota,
+    valor_na_lista: linha.valor,
     uso_de_credito_texto: notaDoUsoDeCredito(t as unknown as LancamentoParaNota),
     taxa: taxas[t.id as string]?.taxa ?? null,
     liquido: taxas[t.id as string]?.liquido ?? null,
@@ -238,7 +246,8 @@ export default async function FinancialPage({
     // D13 da 9ª: a vencida decidida aqui (o dia de Brasília), não no navegador.
     vencida: !t.is_paid && situacaoDoVencimento(t.due_date as string | null, new Date(), fuso) === 'VENCIDA',
     cliente: client_id && nomes.clientes[client_id] ? { name: nomes.clientes[client_id] } : null,
-  }))
+  }
+  })
 
 
 
@@ -255,6 +264,7 @@ export default async function FinancialPage({
     amount:           c.amount,
     isPaid:           c.isPaid,
     createdAt:        c.referenceAt,
+    kind:             c.kind,
   }))
 
   // Lançar e estornar são do financeiro. Dar baixa é do PDV ou do Financeiro em

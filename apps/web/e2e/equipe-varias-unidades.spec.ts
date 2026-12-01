@@ -301,3 +301,26 @@ test('EQ-06: a Equipe da unidade diz qual é a principal de quem tem duas', asyn
     await expect(linha.locator('[data-unidades-do-membro]')).toHaveText(`${un.A.nome} (principal) e ${un.B.nome}`)
   })
 })
+
+// D3 da 53ª (CLAUDE.md §6: o drill-down da rede é `?unidade=<id|slug>`): o `/admin/team?unidade=`
+// ignorava a unidade e mostrava a rede inteira. Agora recorta, pelo endereço e pelo id; o `?branch=` segue.
+test('D3 da 53ª: a Equipe da rede recorta pela unidade da URL (?unidade=<slug|id>)', async ({ browser }) => {
+  const deC = await criarMembro(`eqvuu${marca}`, { tenant: rede!.tenantId, branchId: un.C.id, rotulo: 'So da C', permissoes: [] })
+  try {
+    const email = async (m: MembroDeTeste) => (await db().from('users').select('email').eq('id', m.userId).single<{ email: string }>()).data!.email
+    const [eC, eP] = [await email(deC), await email(pessoa!)]
+    await como(browser, dona!, async p => {
+      for (const pedida of [un.C.slug, un.C.id]) {
+        await p.goto(`/admin/team?unidade=${pedida}`)
+        await expect(p.locator('tr').filter({ hasText: eC }), `a de C aparece (${pedida})`).toHaveCount(1)
+        await expect(p.locator('tr').filter({ hasText: eP }), `a de A e B não (${pedida})`).toHaveCount(0)
+      }
+      // O ?branch= do filtro continua valendo.
+      await p.goto(`/admin/team?branch=${un.B.id}`)
+      await expect(p.locator('tr').filter({ hasText: eP })).toHaveCount(1)
+      await expect(p.locator('tr').filter({ hasText: eC })).toHaveCount(0)
+    })
+  } finally {
+    await deC.limpar()
+  }
+})

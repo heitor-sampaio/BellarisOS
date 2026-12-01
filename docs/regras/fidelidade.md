@@ -154,8 +154,10 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
   2.147.483.647; `recusaDoAjusteDePontos`, `lib/fidelidade/pontos-acima-do-comum.ts`),
   o fracionário ("Os pontos são um número inteiro.") e o zero; e o crédito
   que faria o SALDO passar do integer, recusado no banco com "O saldo passaria
-  de 2.147.483.647 pontos (o limite do registro): o cliente tem N pontos."
-  (migration `20261207400001`). Prova:
+  de 2.147.483.647 pontos (o limite do registro): cliente tem N pontos."
+  (migration `20261207400001`; sem artigo, como todas as recusas de saldo dos
+  pontos e do crédito — o Heitor, 30/11, R70: "Sem a ou o, somente 'cliente
+  tem'"; migration `20270101000001` e `lib/fidelidade/resgate.ts`). Prova:
   `tests/pontos-do-ajuste-e-do-procedimento-acima-do-comum.test.ts`.
 - **O extrato do app diz a recompensa trocada** (A26 da 25ª simulação;
   princípio 3): a troca ("Recompensa: Limpeza de pele") e o uso no pagamento

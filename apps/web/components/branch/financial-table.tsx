@@ -51,6 +51,8 @@ export interface Transaction {
   desconto_texto?: string | null
   /** A36 da 11ª: "Pago R$ 1.100,00 · R$ 990,00 estornados" (o estorno parcial). */
   estorno_parcial_texto?: string | null
+  /** R69: o valor da linha — o de antes do estorno parcial (o estorno é a outra linha). */
+  valor_na_lista?: number | null
   /** A37 da 11ª: o uso do crédito na clínica não é receita. */
   uso_de_credito_texto?: string | null
   created_at:     string
@@ -452,7 +454,7 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                           fontSize: 'var(--text-base-sz)', fontWeight: 800, letterSpacing: '-0.01em',
                           color: isIncome ? 'var(--success)' : 'var(--danger)',
                         }}>
-                          {isIncome ? '+' : '- '}{fmtBRL(tx.amount)}
+                          {isIncome ? '+' : '- '}{fmtBRL(tx.valor_na_lista ?? tx.amount)}
                         </span>
                         {tx.desconto_texto && (
                           <p data-desconto-do-lancamento style={{ fontSize: 'var(--text-overline)', fontWeight: 600, color: 'var(--text-muted)', marginTop: 2, whiteSpace: 'normal', maxWidth: 220, marginLeft: 'auto' }}>

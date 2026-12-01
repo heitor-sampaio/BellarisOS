@@ -46,3 +46,12 @@ export function aPartirDeAgora(data: string, agora: Date, fuso?: string): string
   const p = partsInTZ(agora, fuso)
   return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
 }
+
+/**
+ * O dia é ANTERIOR a hoje, no fuso da unidade (D1 da 53ª; AG-06, "Não se
+ * agenda no passado", e AG-07, a lista deixa de fora o horário que passou):
+ * a grade dele fica vazia, sem o encaixe. O `aPartirDeAgora` só limita hoje.
+ */
+export function diaQueJaPassou(data: string, agora: Date, fuso?: string): boolean {
+  return data < dayKeyTZ(agora, fuso)
+}

@@ -1079,3 +1079,39 @@ O que você precisa saber:
   - R70: "a cliente tem" também no resgate de pontos?
 - A R65 (os três testes do último dia do mês) continua esperando a sua resposta.
 - **Nenhum teste existente mudou.**
+
+## 35. A 53ª simulação e as suas respostas R65 a R70 (30/11)
+
+Cinco times e cinco redes novas, sem a conta da plataforma. Os temas foram:
+- as listas da agenda (só o que está livre);
+- as comissões ao centavo;
+- o caixa do dia;
+- o funil e as tags sem WhatsApp;
+- a equipe e a abrangência em duas unidades.
+
+O dinheiro e as comissões fecharam nas cinco redes. Foram 4 defeitos, nenhum grave, e 4 atritos. Nenhuma correção da
+52ª voltou. O resumo está no DEVLOG (30/11).
+
+O que você precisa saber:
+- **As suas seis respostas estão feitas:**
+  - R65: os três testes do último dia do mês;
+  - R66: o sino ou o celular aceso no aviso da automação e da campanha, sem frase;
+  - R67: fica como está;
+  - R68: o botão desligado com "Crédito insuficiente";
+  - R69: as Movimentações com o valor de antes;
+  - R70: "cliente tem".
+- **A grade de um dia que já passou não oferece mais horário.**
+- **Desativar alguém e cancelar o agendamento no repasse agora avisa a cliente**, com o motivo.
+- **A Equipe da rede filtra pela unidade do endereço**, como as outras telas da rede.
+- **Comissões:** o estorno diz "A descontar" também no Resumo, o extrato mostra a hora de cada linha, e a prévia do
+  fechamento perdeu o parágrafo que explicava a tela.
+- **"Comprou Pacote Pacote 3 limpezas" acabou**, em todo lugar.
+- **Nenhuma pergunta nova.**
+- **Testes alterados**, cada um pela sua resposta de hoje (a lista completa está no DEVLOG):
+  - R65: os três specs do último dia do mês (no dos indicadores, o agendamento "mais adiante neste mês" passou para
+    cinco minutos antes do fim do mês, porque depois das 23h a hora de antes já tinha passado);
+  - R66: dois testes da automação (a cliente ganhou um aparelho) e um da campanha (o sino no lugar do texto);
+  - R68: dois de texto e o E2E do receber (confere o botão desligado);
+  - R69: um de texto e o E2E das Movimentações (procura a linha pelo valor de antes);
+  - R70: dois testes da frase. Num deles, um bloco que confere o plural dos pontos passou a achar a migration pelo
+    nome, porque a da R70 ficou sendo a mais nova; o que ele confere não mudou.

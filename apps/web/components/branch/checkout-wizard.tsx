@@ -31,7 +31,8 @@ import { CampoDoDesconto, SEM_DESCONTO, contaDoDesconto, descontoDoEstado, estad
 import { estadoDoCombinado } from '@/lib/plano-de-tratamento/desconto-combinado'
 import { AvisoDaTaxa } from '@/components/shared/aviso-da-taxa'
 import { CampoDaBandeira, CampoDaMaquininha, useFaltaAMaquininha } from '@/components/shared/campo-da-bandeira'
-import { SaldoDoCredito } from '@/components/shared/saldo-do-credito'
+import { SaldoDoCredito, useCreditoInsuficiente } from '@/components/shared/saldo-do-credito'
+import { creditoDaPrimeiraEDasOutras } from '@/lib/creditos/saldo-na-tela'
 import { textoDasSessoesSemData, avisoDoPlanoFechado, textoDaSessaoJaAgendada } from '@/lib/checkout/sessoes-sem-data'
 import { rotuloDoReceberOPlano } from '@/lib/checkout/rotulos-do-plano'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
@@ -266,6 +267,8 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
     ? (outras.length ? valorDaPrincipal(fid.aPagar, outras) : valorAgora)
     : formaPgto === 'PARCELADO' && entradaNum > 0 ? valorAgora : 0
   const noDinheiro = emDinheiro(paymentMethod, naPrimeiraForma, formaPgto === 'AVISTA' ? outras : [])
+  // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): o crédito que não cobre desliga o seguir.
+  const creditoNaoCobre = useCreditoInsuficiente(plan.clientId, creditoDaPrimeiraEDasOutras(paymentMethod, naPrimeiraForma, formaPgto === 'AVISTA' ? outras : []))
   const recusaDoEntregue = recusaDoTroco(noDinheiro, entregue)
   // D2 da 7ª: as parcelas como serão GRAVADAS ("2x de R$ 890,66 + 1x de R$ 890,68"), não a média.
   const textoDasParcelas = parcelasEmTexto(saldo, parcelas)
@@ -1024,7 +1027,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
       )}
 
       <button
-        onClick={() => irParaDocumentos()} disabled={preparando || !!contaDesc.recusa || semForma || !!faltaAMaquininha || (podeCobrar && !!recusaDoEntregue)} title={faltaAMaquininha ?? undefined}
+        onClick={() => irParaDocumentos()} disabled={preparando || !!contaDesc.recusa || semForma || !!faltaAMaquininha || (podeCobrar && !!recusaDoEntregue) || (podeCobrar && creditoNaoCobre)} title={faltaAMaquininha ?? undefined}
         style={{ width: '100%', padding: '14px', borderRadius: 'var(--radius-field-token)', background: 'var(--brand)', color: 'var(--surface)', fontWeight: 700, fontSize: 'var(--text-card-title)', border: 'none', cursor: preparando ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: 'var(--shadow-brand-btn)' }}>
         {preparando ? 'Montando os documentos…' : 'Ir para a documentação'} <ChevronRight size={18} />
       </button>

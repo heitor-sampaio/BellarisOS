@@ -117,6 +117,26 @@ test('a sessão do pacote: sem horário passado, com o procedimento e a sala', a
   expect(ap).toEqual({ room_id: sala, procedure_id: rede!.procedureId })
 })
 
+// D1 da 53ª (AG-06, AG-07): a grade de um dia ANTERIOR a hoje oferecia o dia inteiro
+// (29/11 às 10:00); o limite de agora valia só para hoje. Dia passado: grade vazia, sem encaixe.
+test('a grade de um dia que já passou não oferece horário nenhum (D1 da 53ª)', async ({ browser }) => {
+  const ontem = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() - 24 * 3600_000))
+  await comSessao(browser, async p => {
+    await p.goto(`/admin/clients/${cliente}`)
+    await p.getByText('TRATAMENTO EM ANDAMENTO').first().click()
+    await p.getByRole('button', { name: /Gerenciar/ }).first().click()
+    await p.getByRole('button', { name: 'Agendar', exact: true }).first().click()
+
+    const agendar = p.locator('[data-agendar-sessao]')
+    await agendar.getByLabel('Profissional').selectOption({ index: 1 })
+    await agendar.getByLabel('Data').fill(ontem)
+    const grade = agendar.locator('[data-grade-de-horarios]')
+    await expect(grade.locator('[data-grade-sem-horario]')).toHaveText('Este dia já passou: escolha outro dia.')
+    await expect(grade.locator('[data-horario]'), 'nenhum horário de ontem').toHaveCount(0)
+    await expect(agendar.getByLabel('Outro horário (encaixe)'), 'nem o encaixe').toHaveCount(0)
+  })
+})
+
 test('a sessão do plano grava a sala — e o servidor recusa a sala de outra unidade', async ({ browser }) => {
   const plano = await rede!.criarPlanoProposto(`Plano ${marca}`, { semTermo: true })
   expect((await db().from('treatment_plans').update({ status: 'ACCEPTED' }).eq('id', plano.planId)).error).toBeNull()

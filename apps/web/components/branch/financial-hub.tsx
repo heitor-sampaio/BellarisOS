@@ -18,6 +18,7 @@ import { SegSelect }                                        from '@/components/s
 import { iniciaisDoNome } from '@estetica-os/utils'
 import { resultadoDoPeriodo, variacaoPercentual, type EstoqueNoResultado } from '@/lib/metrics/resultado'
 import { totaisDasComissoes } from '@/lib/metrics/comissoes'
+import { situacaoDoLancamento } from '@/lib/comissoes/extrato-texto'
 import { ContaDoResultado } from '@/components/shared/conta-do-resultado'
 import type { EmAberto } from '@/lib/metrics/queries'
 import { NotaDoVencimento, DicaDoVencimento } from '@/components/shared/nota-do-vencimento'
@@ -46,6 +47,8 @@ interface CommissionEntry {
   amount:           number
   isPaid:           boolean
   createdAt:        string
+  /** LIBERACAO, AJUSTE ou ESTORNO: o estorno diz a situação do extrato (CF-14). */
+  kind?:            string
 }
 
 /** O que `metrics_core` devolve e esta tela consome. */
@@ -235,6 +238,13 @@ function KpiCardFull({
 
 // --- Commissions Card ---------------------------------------------
 
+const chipDaComissao = (pago: boolean) => ({
+  fontSize: 'var(--text-overline)', fontWeight: 700, padding: '2px 5px', borderRadius: 99, whiteSpace: 'nowrap' as const,
+  background: pago ? 'var(--success-bg)' : 'var(--warning-soft)',
+  color:      pago ? 'var(--success)' : 'var(--warning)',
+  border:     `1px solid ${pago ? 'var(--success-border)' : 'var(--warning-border)'}`,
+})
+
 function CommissionsCard({ entries }: { entries: CommissionEntry[] }) {
   const fuso = useFuso()
   // Os totais e os grupos por profissional (na ordem do banco) vêm de lib/metrics (C46/C-17).
@@ -313,14 +323,16 @@ function CommissionsCard({ entries }: { entries: CommissionEntry[] }) {
                         <span style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text)' }}>
                           {fmtBRL(item.amount)}
                         </span>
-                        <span style={{
-                          fontSize: 'var(--text-overline)', fontWeight: 700, padding: '2px 5px', borderRadius: 99,
-                          background: item.isPaid ? 'var(--success-bg)' : 'var(--warning-soft)',
-                          color:      item.isPaid ? 'var(--success)' : 'var(--warning)',
-                          border:     `1px solid ${item.isPaid ? 'var(--success-border)' : 'var(--warning-border)'}`,
-                        }}>
-                          {item.isPaid ? 'Paga' : 'A pagar'}
-                        </span>
+                        {/* A1 da 53ª (CF-14): o estorno não é pago nem a pagar — "A descontar" / "Descontada", como no extrato. */}
+                        {item.kind === 'ESTORNO' ? (
+                          <span style={chipDaComissao(item.isPaid)}>
+                            {situacaoDoLancamento({ kind: 'ESTORNO', status: item.isPaid ? 'PAID' : 'OPEN' })}
+                          </span>
+                        ) : (
+                          <span style={chipDaComissao(item.isPaid)}>
+                            {item.isPaid ? 'Paga' : 'A pagar'}
+                          </span>
+                        )}
                       </div>
                     </div>
                   ))}

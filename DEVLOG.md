@@ -1774,6 +1774,67 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-11-30 — A 53ª simulação, as correções dela e as respostas R65 a R70
+
+O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"; pausado no fim da 53ª a pedido
+dele e retomado às 23h10). Cinco times e cinco redes novas, sem a conta da plataforma:
+- as listas da agenda (só o que está livre, R13–R15), em Xapuri (fuso de Rio Branco);
+- cada comissão ao centavo, em Gravatá;
+- o caixa do dia, em Paraty;
+- o funil e as tags sem WhatsApp, em Porto Nacional;
+- a equipe e a abrangência, em Chapada dos Guimarães e Poconé (fuso de Cuiabá).
+
+O dinheiro e as comissões fecharam nas cinco redes. Foram 4 defeitos (2 MÉDIA, 2 BAIXA) e 4 atritos, sem regressão
+da 52ª. As decisões são do Claude (30/11), salvo as respostas do Heitor citadas.
+
+**As respostas do Heitor (30/11, na página das perguntas).**
+- **R65** ("Pode corrigir, conferindo o mesmo"): os três testes do último dia do mês abrem a lista no mês em que o
+  lançamento vence e leem só o número da etapa; o agendamento "mais adiante neste mês" do mesmo teste vai para cinco
+  minutos antes do fim do mês (depois das 23h, "uma hora antes" já tinha passado).
+- **R66** ("Inves de uma frase de aviso, usa ícones que acendem. Sino para quando ficar guardado no sino, celular quando
+  recebeu no app."): a automação guarda no sino o aviso de quem tem o app e nenhum aparelho com os avisos ligados (como
+  a campanha) e não o conta como enviado; o passo da execução e os envios da campanha mostram o sino ou o celular aceso
+  (`SinoOuCelular`), sem frase.
+- **R67** ("Fica como está"): toda sessão feita conta na receita dos atendimentos (RA-05).
+- **R68** ("Botão desligado, frase 'Crédito insuficiente'"): o Receber, o Vender e a venda do pacote ficam desligados
+  enquanto o crédito interno não cobre, com "Crédito insuficiente" à vista; a recusa do banco segue como defesa.
+- **R69** ("O valor de antes, com o estorno ligado"): nas Movimentações, a venda estornada em parte mostra o valor de
+  antes e "R$ X estornados em DD/MM"; a linha do estorno segue ligada a ela. Só a tela mudou.
+- **R70** ("Sem a ou o, somente 'cliente tem'"): as recusas de saldo (pontos e crédito, no app e no banco) dizem
+  "cliente tem".
+
+**O que mudou no sistema (a 53ª).**
+- **A grade de um dia que já passou fica vazia** (D1, AG-06/AG-07), sem o encaixe, com "Este dia já passou: escolha
+  outro dia." (`diaQueJaPassou`). O campo digitado e as listas do app já recusavam.
+- **O cancelamento pelo repasse, ao desativar alguém, avisa a cliente com o motivo** (D2, AG-37/AG-66), como o da
+  agenda. A troca de profissional pelo repasse segue sem aviso (AG-39; sugestão nº 68).
+- **A Equipe da rede aceita `?unidade=<id|endereço>`** (D3, CLAUDE.md §6; `unidadeDoFiltroDaEquipe`). Era a única tela
+  da rede com a versão da unidade que lia só `?branch=`.
+- D4 (a ficha com a sessão do pacote desatualizada na primeira abertura): NÃO ERA — não se reproduziu, e todos os
+  caminhos expiram o cache da ficha na hora.
+- O card de comissões do Resumo diz "A descontar"/"Descontada no pagamento" na linha de estorno (A1, CF-14;
+  `metrics_commissions_detail` devolve o tipo); cada linha do extrato diz a hora (A2); a prévia do fechamento perdeu o
+  parágrafo que explicava a tela (A3, princípio 7); o nome do pacote não repete a palavra — "Comprou Pacote 3 limpezas",
+  no card, nos fatos, no extrato, na agenda, na venda, na Auditoria, no Copilot e nas descrições que o banco grava
+  (A4, OP-29; `nomeDePacote` e `private.nome_de_pacote`). O que já foi gravado fica como está.
+- **Catálogo:** AG-06, AG-37, AG-66, CF-02 (o texto velho "desfaz a liberação"), CF-13, CF-14, OP-29, CL-22, EQ-01, a
+  regra nova XS-04, e as das respostas (AX-04, NC-06, RA-05, CI-04, EX-11). **Sugestões:** as nº 271–274; a 53ª
+  acrescentada às nº 53, 68, 129, 153 e 263.
+- **Migrations:** `20270101000001_recusas_de_saldo_cliente_tem`,
+  `20270101200001_comissoes_resumo_com_o_tipo_do_lancamento`, `20270101200002_crm_comprou_sem_repetir_pacote`,
+  `20270101200003_pacote_venda_e_cancelamento_sem_repetir_a_palavra`,
+  `20270101200004_comissao_venda_do_pacote_sem_repetir_a_palavra`.
+
+**Testes alterados (todos pelas respostas do Heitor de 30/11):** R65 — `e2e/financeiro-a-pagar-vencimento.spec.ts`,
+`e2e/financeiro-f75-pagamento-com-maquininha.spec.ts`, `e2e/indicadores-uma-conta-so.spec.ts`; R66 —
+`tests/automacoes-atritos-da-20.test.ts`, `tests/automacoes-sem-conversa-aberta.test.ts` (a cliente ganhou um aparelho),
+`tests/campanha-envio-sem-aparelho.test.ts` (o sino no lugar do chip); R68 — `tests/credito-saldo-na-tela.test.ts`,
+`tests/credito-sem-saldo-diz-quanto-falta.test.ts`, `e2e/atendimento-fechamento.spec.ts`; R69 —
+`tests/financeiro-nota-da-devolucao-em-credito.test.ts`, `e2e/financeiro-atritos-da-11.spec.ts`; R70 —
+`tests/fidelidade-validade-no-singular.test.ts`, `tests/recusas-de-saldo-dizem-a-cliente-e-quanto-falta.test.ts` (no
+mesmo arquivo, o bloco do plural dos pontos passou a achar a migration da 52ª pelo nome, porque a da R70 virou a
+"última que cita a função"; a regra dele não mudou).
+
 ### 2026-11-30 — A 52ª simulação e as correções dela
 
 O laço segue (o Heitor, 25/11: "quando acabar essa roda já segue as outras e assim vai"). Cinco times e cinco redes

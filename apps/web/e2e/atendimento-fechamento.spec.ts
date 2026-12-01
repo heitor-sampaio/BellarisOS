@@ -242,8 +242,9 @@ test.describe.serial('fechar um atendimento', () => {
     const form = await receberAtendimentoNoPdv(page, '/admin', c!.agendamento)
 
     await escolherFormaPorValor(form, 'INTERNAL_CREDIT')
-    await botaoDeReceber(form).click()
-    await expect(form.getByText(/crédito interno insuficiente/i), 'a recusa aparece na tela').toBeVisible()
+    // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): a tela recusa antes do banco.
+    await expect(form.getByText('Crédito insuficiente', { exact: true }), 'a recusa aparece na tela').toBeVisible()
+    await expect(botaoDeReceber(form), 'o Receber fica desligado').toBeDisabled()
     const { data: nada } = await db.from('financial_transactions').select('id').eq('appointment_id', c!.agendamento)
     expect(nada ?? [], 'recusado, nada pode ter entrado').toHaveLength(0)
 
