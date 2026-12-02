@@ -1,12 +1,17 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
-import { banco } from './apoio/banco'
+import { banco, PREFIXO } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 
 /**
- * "Novo plano" só grava ao salvar (2026-10-21, decisão do Heitor). O botão
- * criava um plano VAZIO na hora: quem abria por engano, ou desistia, deixava
- * um "Rascunho · 0 sessões" na ficha da cliente.
+ * O plano grava sozinho a cada mudança (R78, o Heitor, 02/12: "O ideal é que
+ * sempre salve automaticamente a qualquer mudança, em ambos os casos, assim
+ * evita que a profisisonal perca um plano só pq nao clicou em salvar."). Era
+ * "Novo plano só grava ao salvar" (2026-10-21), com o "Salvar plano".
+ *
+ * Abrir o "Novo plano" continua sem gravar nada (o botão criava um plano VAZIO
+ * na hora, e quem abria por engano deixava um "Rascunho · 0 sessões" na
+ * ficha): o plano nasce na PRIMEIRA mudança (decisão do Claude, 02/12, R78).
  */
 
 const marca = Date.now().toString(36)
@@ -47,12 +52,14 @@ test.afterAll(async () => {
   await profissional?.limpar(); await rede?.limpar()
 })
 
-test('abrir "Novo plano" e voltar não deixa plano nenhum; salvar grava', async ({ browser }) => {
+test('abrir "Novo plano" e voltar não deixa plano nenhum; a primeira mudança grava sozinha', async ({ browser }) => {
   await como(browser, async p => {
     await p.goto(`/admin/clients/${cliente}?aba=planejamento`)
     await p.getByRole('button', { name: 'Novo plano' }).click()
-    await expect(p.getByRole('button', { name: 'Salvar plano' })).toBeVisible()
-    // Aberto e ainda não salvo: nada no banco.
+    await expect(p.getByRole('button', { name: 'Nova sessão' })).toBeVisible()
+    // Não há mais o que clicar para salvar.
+    await expect(p.getByRole('button', { name: 'Salvar plano' })).toHaveCount(0)
+    // Aberto e sem mudança: nada no banco.
     expect(await planosDaCliente()).toBe(0)
 
     await p.getByRole('button', { name: 'Planos' }).click()
@@ -60,9 +67,25 @@ test('abrir "Novo plano" e voltar não deixa plano nenhum; salvar grava', async 
     expect(await planosDaCliente()).toBe(0)
 
     await p.getByRole('button', { name: 'Novo plano' }).click()
-    await p.getByRole('button', { name: 'Salvar plano' }).click()
-    await expect.poll(planosDaCliente).toBe(1)
-    // Salvo, ele vira o plano de verdade: aceitar já aparece.
+    await p.getByRole('button', { name: 'Nova sessão' }).click()
+    await p.getByRole('button', { name: 'Adicionar procedimento' }).click()
+    await p.locator('select').filter({ hasText: 'Selecionar procedimento…' }).selectOption({ label: `${PREFIXO} Proc pn${marca}` })
+    // A mudança grava sozinha: o plano nasce com a sessão, e a tela diz "Salvo".
+    await expect.poll(planosDaCliente, { timeout: 15_000 }).toBe(1)
+    await expect(p.locator('[data-gravacao-do-plano="salvo"]')).toBeVisible()
+    // Gravado, ele vira o plano de verdade: aceitar já aparece.
     await expect(p.getByRole('button', { name: 'Aceitar plano' })).toBeVisible()
+
+    // Mais uma mudança, e sair na hora: a gravação que esperava não se perde.
+    await p.getByRole('button', { name: 'Nova sessão' }).click()
+    await p.getByRole('button', { name: 'Adicionar procedimento' }).last().click()
+    await p.locator('select').filter({ hasText: 'Selecionar procedimento…' }).last().selectOption({ label: `${PREFIXO} Proc pn${marca}` })
+    await p.getByRole('button', { name: 'Planos' }).click()
+    const sessoes = async () => {
+      const { data } = await db().from('treatment_plans').select('id, treatment_plan_sessions(id)').eq('client_id', cliente)
+      return ((data?.[0]?.treatment_plan_sessions as unknown[] | undefined) ?? []).length
+    }
+    await expect.poll(sessoes, { timeout: 15_000 }).toBe(2)
+    expect(await planosDaCliente()).toBe(1)
   })
 })

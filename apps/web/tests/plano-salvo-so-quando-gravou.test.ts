@@ -17,26 +17,30 @@ import { recusaDaSessaoVazia } from '@/lib/plano-de-tratamento/textos'
  */
 const fonte = (arquivo: string) => readFileSync(join(__dirname, '..', arquivo), 'utf8')
 
-describe('o "Plano salvo." só aparece quando o plano gravou', () => {
+describe('o "Salvo" só aparece quando o plano gravou', () => {
   it('o "Nova sessão" sem procedimento é recusado pela action (o caminho que a tela dava como salvo)', () => {
     expect(recusaDaSessaoVazia([{ procedures: [{}] }, { procedures: [] }]))
       .toBe('A sessão 2 está sem procedimento: inclua um ou tire a sessão.')
   })
 
-  it('o editor só diz "Plano salvo." com o salvar que deu certo', () => {
+  // R78 (o Heitor, 02/12: "O ideal é que sempre salve automaticamente a qualquer
+  // mudança, em ambos os casos, assim evita que a profisisonal perca um plano só
+  // pq nao clicou em salvar."): o botão saiu, e o retorno é o estado da gravação
+  // automática. A regra do item 8 continua: "Salvo" só com o que gravou.
+  it('o editor só diz "Salvo" com a gravação que deu certo', () => {
     const editor = fonte('components/branch/treatment-plan-editor.tsx')
-    expect(editor).toMatch(/onSalvarPorPlano\?: +\(sessions: PlanSessionInput\[\], notes: string\) => Promise<boolean>/)
-    expect(editor).toMatch(/const salvou = await onSalvarPorPlano\(toActionSessions\(\), notes\)\s*\n\s*if \(salvou\) setMsg\('Plano salvo\.'\)/)
-    expect(editor).not.toMatch(/await onSalvarPorPlano\(toActionSessions\(\), notes\)\s*\n\s*setMsg\('Plano salvo\.'\)/)
+    expect(editor).toMatch(/onSalvarPorPlano\?: +\(sessions: PlanSessionInput\[\], notes: string, desconto: Desconto \| null\) => Promise<string \| null>/)
+    expect(editor).toMatch(/const erro = await salvar\(s, n, d\)\s*\n\s*return erro \? \{ erro \} : \{ ok: true \}/)
+    expect(editor).toMatch(/estado\.tipo === 'salvo' && <><CheckCircle2 size=\{13\} \/> \{'Salvo'\}<\/>/)
+    expect(editor).not.toContain('Plano salvo.')
   })
 
-  it('o planejamento devolve false em toda recusa e true só quando gravou', () => {
+  it('o planejamento devolve o erro em toda recusa e nulo só quando gravou', () => {
     const p = fonte('components/branch/planejamento-tratamento.tsx')
-    const salvar = p.slice(p.indexOf('async function salvar(sessions'), p.indexOf('async function enviarParaRecepcao'))
-    expect(salvar).toMatch(/\): Promise<boolean> \{/)
-    expect(salvar).not.toMatch(/return\s*\n|return \}|return$/m)
-    expect(salvar).toMatch(/setErro\(novo\.error \?\? 'Não foi possível criar o plano\.'\); return false \}/)
-    expect(salvar).toMatch(/if \(res\.error\) \{ setErro\(res\.error\); return false \}/)
-    expect(salvar.match(/return true/g)).toHaveLength(2)
+    const gravar = p.slice(p.indexOf('async function gravarDoEditor('), p.indexOf('async function enviarParaRecepcao'))
+    expect(gravar).toMatch(/\): Promise<string \| null> \{/)
+    expect(gravar).toMatch(/return res\.error \?\? null/)
+    expect(gravar).toMatch(/if \(novo\.error \|\| !novo\.planId\) return novo\.error \?\? 'Não foi possível criar o plano\.'/)
+    expect(gravar.match(/return null/g)).toHaveLength(1)
   })
 })

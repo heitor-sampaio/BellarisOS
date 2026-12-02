@@ -78,44 +78,17 @@ describe('15ª A33 = 16ª A11: o app oferece a ficha de saúde a quem tem atendi
   })
 })
 
-// ─── 23ª A21 (resto) ───────────────────────────────────────────────────────
-function armazem(): Storage {
-  const m = new Map<string, string>()
-  return {
-    get length() { return m.size }, clear: () => m.clear(), key: (i: number) => [...m.keys()][i] ?? null,
-    getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) }, removeItem: (k: string) => { m.delete(k) },
-  }
-}
-
-describe('23ª A21 (resto): o plano novo fica no rascunho da aba', () => {
-  const plano = {
-    sessions: [{ procedures: [{ procedureId: 'p1', name: 'Limpeza', price: 150, products: [{ productId: 'x', name: 'Gel', unit: 'ml', quantity: 2 }] }] }],
-    notes: 'três sessões',
-  }
-  it('grava, lê e limpa por cliente e atendimento', async () => {
-    const r = await import('@/lib/atendimento/rascunho')
-    const a = armazem()
-    const chave = r.chaveDoPlanoNaoSalvo('cli', 'ag')
-    r.gravarPlanoNaoSalvo(chave, plano, a)
-    expect(r.lerPlanoNaoSalvo(chave, a)).toEqual(plano)
-    expect(r.lerPlanoNaoSalvo(r.chaveDoPlanoNaoSalvo('cli', null), a)).toBeNull()
-    r.limparPlanoNaoSalvo(chave, a)
-    expect(r.lerPlanoNaoSalvo(chave, a)).toBeNull()
-  })
-  it('o plano vazio não fica guardado, e o lixo não volta', async () => {
-    const r = await import('@/lib/atendimento/rascunho')
-    const a = armazem()
-    const chave = r.chaveDoPlanoNaoSalvo('cli', null)
-    r.gravarPlanoNaoSalvo(chave, { sessions: [{ procedures: [] }], notes: '  ' }, a)
-    expect(a.length).toBe(0)
-    a.setItem(chave, JSON.stringify({ sessions: [{ procedures: [{ procedureId: 1 }] }], notes: 3 }))
-    expect(r.lerPlanoNaoSalvo(chave, a)).toBeNull()
-  })
-  it('o Planejamento usa o rascunho, e o botão vira secundário', () => {
+// ─── 23ª A21 (resto), revisto na R78 ─────────────────────────────────────────
+// O plano novo se perdia ao fechar a janela; a 23ª o guardava no rascunho da aba
+// até o "Salvar plano". A R78 (o Heitor, 02/12: "O ideal é que sempre salve
+// automaticamente a qualquer mudança, em ambos os casos, assim evita que a
+// profisisonal perca um plano só pq nao clicou em salvar.") tirou o rascunho da
+// aba: o plano grava sozinho (tests/plano-grava-sozinho.test.ts).
+describe('23ª A21 (resto): o plano novo não se perde ao fechar a janela', () => {
+  it('o Planejamento grava sozinho, e o botão vira secundário', () => {
     const p = fonte('components/branch/planejamento-tratamento.tsx')
-    expect(p).toContain('gravarPlanoNaoSalvo(')
-    expect(p).toContain('lerPlanoNaoSalvo(')
-    expect(p).toContain('limparPlanoNaoSalvo(')
+    expect(p).toContain('gravarDoEditor(')
+    expect(p).not.toContain('PlanoNaoSalvo')
     expect(fonte('components/branch/appointment-session.tsx'))
       .toMatch(/setPlanejamentoAberto\('tratamento'\)\} className="btn-secondary"/)
   })

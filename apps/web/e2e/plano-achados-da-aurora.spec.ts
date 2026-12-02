@@ -8,7 +8,11 @@ import { chamarAcao } from './apoio/acao-direta'
  * Os achados do plano na montagem da Clínica Aurora (01/12):
  * - Item 8: o "Salvar plano" dizia "Plano salvo." com a action recusando (a
  *   sessão sem procedimento do "Nova sessão"): nada gravado, e o verde embaixo
- *   do botão. Agora só o salvar que gravou diz "Plano salvo.".
+ *   do botão. Desde a R78 (o Heitor, 02/12: "O ideal é que sempre salve
+ *   automaticamente a qualquer mudança, em ambos os casos, assim evita que a
+ *   profisisonal perca um plano só pq nao clicou em salvar.") o plano grava
+ *   sozinho, sem o botão: a sessão sem procedimento espera, a tela diz o que
+ *   falta, e "Salvo" só com o que gravou.
  * - Item 2: o recebimento do plano agendava a sessão num horário que já passou.
  *   A regra (o Heitor, 25/11: "recusa, não dá pra agendar no passado"; todo
  *   caminho que agenda, no servidor) recusa, antes do dinheiro.
@@ -52,15 +56,14 @@ test.afterAll(async () => {
   await rede?.limpar()
 })
 
-test('item 8: o "Salvar plano" recusado mostra o erro e não diz "Plano salvo."', async ({ browser }) => {
+test('item 8: a sessão sem procedimento não se grava, a tela diz o que falta e não diz "Salvo"', async ({ browser }) => {
   const cliente = await rede!.criarCliente('Plano recusado')
   await como(browser, async p => {
     await p.goto(`/admin/clients/${cliente}?aba=planejamento`)
     await p.getByRole('button', { name: 'Novo plano' }).click()
     await p.getByRole('button', { name: 'Nova sessão' }).click()
-    await p.getByRole('button', { name: 'Salvar plano' }).click()
     await expect(p.getByText('está sem procedimento')).toBeVisible()
-    await expect(p.getByText('Plano salvo.')).toHaveCount(0)
+    await expect(p.locator('[data-gravacao-do-plano="salvo"]')).toHaveCount(0)
   })
   const { data } = await db().from('treatment_plans').select('id').eq('client_id', cliente)
   expect(data ?? [], 'nada gravado').toHaveLength(0)

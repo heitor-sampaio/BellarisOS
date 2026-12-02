@@ -58,11 +58,19 @@ describe('A23: o aviso do "A receber" diz o que ficou em aberto e quando', () =>
     expect(sp(recebidaAgoraEmTexto(c, 'America/Rio_Branco')))
       .toBe('Nada recebido agora (A receber): R$ 200,00 em aberto, vence em 06/12. A comanda saiu das abertas e está em “Fechadas hoje”.')
   })
-  it('com entrada: o que entrou e o que ficou', () => {
+  // R75 (o Heitor, 02/12: "\"Recebido R$ 50,00 de entrada (Pix)\" (a proposta)"): era "Recebido R$ 100,00
+  // (Crediário (Pix))", parêntese dentro de parêntese.
+  it('com entrada: o que entrou de entrada, a forma dela, e o que ficou', () => {
     const c = comanda({ recebido: 100, forma: 'CREDIARIO', formas: [{ forma: 'PIX', vezes: 1, valor: 100 }] as never,
       emAberto: 200, parcelasEmAberto: 2, proximaParcela: '2026-12-06T15:00:00Z' })
     expect(sp(recebidaAgoraEmTexto(c, 'America/Sao_Paulo')))
-      .toBe('Recebido R$ 100,00 (Crediário (Pix)). Ficou R$ 200,00 em aberto (2 parcelas, a 1ª em 06/12). A comanda saiu das abertas e está em “Fechadas hoje”.')
+      .toBe('Recebido R$ 100,00 de entrada (Pix). Ficou R$ 200,00 em aberto (2 parcelas, a 1ª em 06/12). A comanda saiu das abertas e está em “Fechadas hoje”.')
+  })
+  it('R75: a entrada no cartão diz a forma dela, sem "Crediário (…)" dentro do parêntese', () => {
+    const c = comanda({ recebido: 300, forma: 'CREDIARIO', formas: [{ forma: 'CREDIT_CARD', vezes: 3, valor: 300 }] as never,
+      emAberto: 600, parcelasEmAberto: 3, proximaParcela: '2026-12-06T15:00:00Z' })
+    expect(sp(recebidaAgoraEmTexto(c, 'America/Sao_Paulo')))
+      .toBe('Recebido R$ 300,00 de entrada (Crédito 3x). Ficou R$ 600,00 em aberto (3 parcelas, a 1ª em 06/12). A comanda saiu das abertas e está em “Fechadas hoje”.')
   })
   it('a tela passa o fuso da rede', () => {
     expect(ler('components/shared/pdv/pdv-tela.tsx')).toMatch(/recebidaAgoraEmTexto\(recebidaAgora, fuso\)/)

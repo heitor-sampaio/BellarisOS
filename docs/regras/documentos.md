@@ -168,10 +168,17 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   - **Quando nascem: na CRIAÇÃO do plano** (DC4, aprovado pelo Heitor com
     "concordo", 2026-11-13: "o do pacote e o do plano, na venda/na criação";
     `docs/revisao.md`: "nascem na criação e se assinam de uma vez"). Os termos
-    e os outros documentos nascem no primeiro "Salvar plano" com cliente
-    (`emitirDocumentosDoPlano`, `lib/documentos/plano.ts`, chamado em cada
-    salvar, no gerar da avaliação, no ligar a cliente e no Excluir/Incluir de
-    novo); o contrato de plano, no PDV com o pagamento (PT1c). A auditoria das
+    e os outros documentos nascem com o plano, antes do aceite
+    (`emitirDocumentosDoPlano`, `lib/documentos/plano.ts`). Como o plano grava
+    sozinho a cada mudança (R78), a emissão não acompanha cada gravação
+    automática: ela sai no ponto final da edição (decisão do Claude, 02/12, na
+    revisão da R78: cada emissão mandava o `termo.emitido`, que dispara
+    automação, e a seguinte cancelava o termo e revogava o link). Os pontos
+    são: sair do editor (voltar à lista, fechar a janela, outra aba ou página:
+    `encerrarEdicaoDoPlano`), o "Cliente vai pensar" (`proposeTreatmentPlan`),
+    o gerar da avaliação, o aceite (o banco, `documentos_bloqueiam_plano`), o
+    ligar a cliente e o Excluir/Incluir de novo. O contrato de plano nasce no
+    PDV com o pagamento (PT1c). A auditoria das
     regras de 2026-11-18 corrigiu o "no ACEITE", que lia o DC4 ao contrário.
     `documentos_emitir_do_plano` só emite para plano com cliente e aberto
     (rascunho, proposto, aceito). Salvar de novo acompanha o plano: o
@@ -1058,7 +1065,7 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
 ❌ Assinar vários documentos juntos fora de documentos_assinar, ou montar o texto do aceite no navegador (é textoDoAceite no servidor, com os títulos do banco)
 ❌ Pôr no link, ou na assinatura de juntos, documento de outra cliente, de outro momento ou com "faltam dados"
 ❌ Gravar o dinheiro da venda do pacote antes de contratoDaVendaDoPacote, ou deixá-lo entrar com o contrato de pacote aberto ("primeiro colhe assinatura, depois paga" — PC2; os termos e os outros documentos não seguram a venda, o "Bloqueia" deles trava a SESSÃO)
-❌ Emitir os termos e os outros documentos do plano só no aceite (DC4: nascem na criação, e cada salvar do plano chama emitirDocumentosDoPlano)
+❌ Emitir os termos e os outros documentos do plano só no aceite (DC4: nascem na criação; o ponto final da edição, encerrarEdicaoDoPlano ao sair do editor e o "Cliente vai pensar", chama emitirDocumentosDoPlano) ou a cada gravação automática (revisão da R78, decisão do Claude, 02/12)
 ❌ Deixar o termo da menor sem responsável em "faltam dados" (decisão 2 da 7ª: "avisar, não barrar" — variavelObrigatoria não olha a idade)
 ❌ Esconder de "Outros documentos" um modelo ativo da rede de tipo aceito (PC7: "qualquer documento que tenha sido criado ou anexado"), além do escolhido no campo próprio
 ❌ Abrir no editor (ou gravar) o JSON do modelo sem normalizarListasDoEditor: a edição mostraria o que o documento não diz (A16 da 12ª)

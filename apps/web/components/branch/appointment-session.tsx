@@ -25,7 +25,10 @@ import {
   reassignProfessional,
   updateAppointmentStatus,
 } from '@/actions/appointments'
-import { generateEvaluationPlan, aceitarPlano } from '@/actions/treatment-plans'
+import { generateEvaluationPlan, aceitarPlano, gravarPlanoDaAvaliacao, encerrarEdicaoDoPlano } from '@/actions/treatment-plans'
+import { registrarGravacaoDoPlano, type EstadoDaGravacao } from '@/lib/plano-de-tratamento/gravacao-automatica'
+import type { Desconto } from '@/lib/vendas/desconto'
+import type { PlanSessionInput } from '@/actions/treatment-plans'
 import { PainelPlanejamento } from '@/components/branch/painel-planejamento'
 import { AnamneseGeralCartao, AnamneseNaAvaliacao, type AnamneseNaAvaliacaoHandle, type AnamneseGeralCartaoHandle } from '@/components/branch/anamnese-geral'
 import { alergiasDaAnamnese, anamneseRespondida, type AnamneseGeral, type FichaDePreAtendimento } from '@/lib/anamnese-geral'
@@ -1200,9 +1203,43 @@ export function AppointmentSession({
   const [perguntaDoPlano,        setPerguntaDoPlano]        = useState<{ texto: string; fecharAgora: boolean } | null>(null)
   const evalEditorRef = useRef<TreatmentPlanEditorRef>(null)
 
+  /**
+   * O cartão "Tratamento" da avaliação grava sozinho (o Heitor, 02/12: "sim, o
+   * cartão da avaliação também grava sozinho"): cada mudança grava o rascunho do
+   * plano da avaliação pela fila do editor (`gravarPlanoDaAvaliacao`, a trava de
+   * quem monta), sem emitir documentos a cada pausa. Ao sair do editor, os
+   * documentos acompanham o que ficou gravado (`encerrarEdicaoDoPlano`); gerar o
+   * plano também os emite (achado 3 da revisão da R78). O rascunho da avaliação
+   * é um por avaliação (o banco o cria ou o reabre pelo agendamento): a resposta
+   * perdida não cria um segundo (achado 5a).
+   */
+  const planoDaAvaliacao = useRef<string | null>(existingPlan?.id || null)
+  const avaliacaoAEmitir = useRef(false)
+  async function gravarDaAvaliacao(sessions: PlanSessionInput[], notes: string, desconto: Desconto | null): Promise<string | null> {
+    const res = await gravarPlanoDaAvaliacao(appointment.id, sessions, notes, desconto)
+    if (res.error) return res.error
+    if (res.planId) { planoDaAvaliacao.current = res.planId; avaliacaoAEmitir.current = true }
+    return null
+  }
+  function aoSairDaAvaliacao(fim: Promise<EstadoDaGravacao>) {
+    const pronto = fim.then(async () => {
+      const id = planoDaAvaliacao.current
+      if (id && avaliacaoAEmitir.current) { avaliacaoAEmitir.current = false; await encerrarEdicaoDoPlano(id) }
+    })
+    // Achado 4: o Planejamento que abrir este plano espera esta gravação.
+    if (planoDaAvaliacao.current) registrarGravacaoDoPlano(planoDaAvaliacao.current, pronto)
+  }
+
   // Aberto em qual aba: o "Planejamento" abre no plano de tratamento, e o "Mapa
   // de injetáveis" direto nos injetáveis (A10 da 9ª simulação).
   const [planejamentoAberto, setPlanejamentoAberto] = useState<false | 'tratamento' | 'injetaveis'>(false)
+  // O Planejamento aberto por cima lista o rascunho desta avaliação: o cartão grava antes o
+  // que está nele, e abrir esse plano lá espera a gravação (achado 4 da revisão da R78).
+  useEffect(() => {
+    if (planejamentoAberto !== 'tratamento') return
+    const fim = evalEditorRef.current?.gravarAgora()
+    if (fim && planoDaAvaliacao.current) registrarGravacaoDoPlano(planoDaAvaliacao.current, fim)
+  }, [planejamentoAberto])
 
   /** Total do plano — some os preços das sessões, como o checkout faz. */
   const totalDoPlano = (existingPlan?.sessions ?? []).reduce(
@@ -1236,6 +1273,12 @@ export function AppointmentSession({
     const falta = concluida ? null : conferirObrigatorias()
     if (falta) { setGenError(falta.mensagem); return }
     setGenerating(true)
+    // O cartão grava sozinho: gerar (aceitar ou "a cliente vai pensar") espera a gravação
+    // do que está na tela, e a recusa ou a sessão sem procedimento param o gesto.
+    const gravacao = await evalEditorRef.current?.gravarAgora()
+    // A mensagem já está no aviso da gravação do cartão (`[data-gravacao-do-plano]`): repetir embaixo do
+    // botão punha a mesma frase duas vezes na tela (completa da R78).
+    if (gravacao?.tipo === 'erro' || gravacao?.tipo === 'espera') { setGenerating(false); return }
     const currentSessions = evalEditorRef.current?.getSessions() ?? []
     const currentNotes    = evalEditorRef.current?.getNotes()    ?? evalPlanNotes
     // 22ª A20: o desconto do plano do editor; sem o editor na tela, não mexe.
@@ -1263,6 +1306,9 @@ export function AppointmentSession({
       if (res.error === FALTAM_AS_DORES) setErroDasDores(res.error)
       return
     }
+    // Gerar o plano emitiu os documentos do que ficou gravado (achado 3 da revisão da R78).
+    planoDaAvaliacao.current = res.planId
+    avaliacaoAEmitir.current = false
     // A evolução e a ficha da avaliação foram gravadas junto: o rascunho não serve mais.
     limparRascunho(appointment.id)
     setAnamneseDigitada(null)
@@ -2701,6 +2747,9 @@ export function AppointmentSession({
                     // A anotação clínica do plano é do Prontuário (PT2).
                     podeAnotar={canEditRecords}
                     onPlanChange={(_items, notes) => setEvalPlanNotes(notes)}
+                    // O cartão grava sozinho (o Heitor, 02/12: "sim, o cartão da avaliação também grava sozinho").
+                    onSalvarPorPlano={montaPlanoNaUnidade ? gravarDaAvaliacao : undefined}
+                    aoSair={aoSairDaAvaliacao}
                   />}
 
                   {/* O que foi USADO hoje. O formulário da avaliação não tinha

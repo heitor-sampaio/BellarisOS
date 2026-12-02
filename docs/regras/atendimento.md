@@ -3096,7 +3096,9 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   entra na trava de montar — criar, salvar, renomear,
   ligar a cliente, "Cliente vai pensar" e o rascunho da avaliação
   (`criarPlanoDoCliente`, `salvarPlanoDoCliente`, `renomearPlano`,
-  `vincularClienteAoPlano`, `proposeTreatmentPlan`, `saveTreatmentPlan`)
+  `vincularClienteAoPlano`, `proposeTreatmentPlan`, `saveTreatmentPlan`, e as
+  da gravação automática: `salvarPlanoNovo`, `gravarPlanoDoEditor`,
+  `gravarPlanoDaAvaliacao`, `encerrarEdicaoDoPlano`)
   devolvem `{ error: RECUSA_QUEM_MONTA }` a quem não monta na unidade do
   plano, depois de conferidos a rede e o alcance. **A busca da cliente para
   ligar ao plano** (`buscarClientesParaPlano`, o "Novo plano" e a tela do
@@ -3330,21 +3332,80 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   salvam o editor antes (o `ref` do `TreatmentPlanEditor`, como o "Enviar para
   a recepção" da avaliação), e a recusa diz "…antes de aceitar o plano ou
   mandá-lo à cliente." Prova: `e2e/agenda-atritos-da-12.spec.ts` ("A29").
-- **"Novo plano" (de tratamento) só grava ao salvar** (2026-10-21, decisão do
-  Heitor): na ficha da cliente e no atendimento, o botão abre o editor com um
-  rascunho que existe só na tela; o plano nasce no primeiro "Salvar plano"
-  (`salvarPlanoNovo`, que cria e grava as sessões — e desfaz o plano vazio se
-  as sessões falharem). Aceitar e "Cliente vai pensar" só aparecem depois de
-  salvo. Antes ele nascia vazio no clique, e quem desistia deixava um rascunho
-  de zero sessões. Prova: `e2e/plano-novo-so-ao-salvar.spec.ts`. **O plano
-  novo ainda não salvo fica guardado NA ABA** (23ª A21, 2026-11-17): fechar o
-  editor (ou recarregar) perdia o que estava montado. Ele se guarda no
-  armazenamento da aba, por cliente e agendamento
-  (`gravarPlanoNaoSalvo`/`lerPlanoNaoSalvo`, `lib/atendimento/rascunho.ts` —
-  como o rascunho da evolução, morre com a aba), o botão diz "Continuar o
-  plano não salvo" e o editor volta com ele (`[data-plano-nao-salvo]`, com
-  "Descartar"); o "Salvar plano" o apaga. O botão "Planejamento" do
-  atendimento é secundário. Prova: `tests/pendencias-area-1.test.ts`.
+- **O plano grava sozinho a cada mudança** (R78, o Heitor, 02/12: "O ideal é
+  que sempre salve automaticamente a qualquer mudança, em ambos os casos, assim
+  evita que a profisisonal perca um plano só pq nao clicou em salvar."; era o
+  "Novo plano só grava ao salvar", 2026-10-21, e o rascunho na aba da 23ª A21).
+  Na ficha, no Planejamento do atendimento, na página do plano (Tratamentos) e
+  no cartão "Tratamento" da avaliação (o Heitor, 02/12: "sim, o cartão da
+  avaliação também grava sozinho"), o editor não tem mais "Salvar plano" nem
+  "Salvar rascunho": cada mudança (sessão, procedimento, preço, insumo,
+  desconto, observação) grava com a mesma trava (o Atendimento em Gerenciar na
+  unidade do plano, UM3): `salvarPlanoNovo` (o plano novo), `gravarPlanoDoEditor`
+  (o que existe) e `gravarPlanoDaAvaliacao` (o rascunho da avaliação). A fila é `criarGravacaoAutomatica`
+  (`lib/plano-de-tratamento/gravacao-automatica.ts`; decisão do Claude, 02/12,
+  R78): espera curta entre teclas (700 ms), uma gravação por vez, a última
+  vence; o lugar do botão diz "Salvando…", "Salvo" (só com o que gravou, item 8
+  da Aurora) ou a recusa (`[data-gravacao-do-plano]`). Sair da tela grava o que
+  esperava, e recarregar a aba com mudança por gravar faz o navegador
+  perguntar. Decisões do Claude, 02/12 (R78):
+  - O "Novo plano" da ficha e do atendimento abre o editor sem gravar; o plano
+    nasce na PRIMEIRA mudança (`salvarPlanoNovo`, que cria com as sessões e
+    desfaz o plano se elas falham). Abrir e voltar não deixa plano vazio. O
+    editor segue montado quando ele nasce (a chave do editor não muda), e o
+    plano vira o de verdade na tela: "Aceitar plano", "Cliente vai pensar" e
+    "Cancelar plano" aparecem quando ele existe.
+  - Na página Tratamentos, o "Criar" (nome, cliente, unidade) continua gravando
+    o plano e abrindo a página dele, onde o editor grava sozinho.
+  - A sessão ainda sem procedimento não se grava (o servidor a recusa, A1(b) da
+    25ª), mas não segura o resto (`sessoesParaGravar`): o plano que existe
+    grava sem as sessões vazias, que ficam só na tela até ganharem um
+    procedimento, e a tela diz "A sessão N está sem procedimento: inclua um ou
+    tire a sessão.", sem "Salvo". O plano novo espera o primeiro procedimento.
+  - O "Aceitar plano" e o "Cliente vai pensar" esperam a fila gravar o que está
+    na tela (`gravarAgora`); a recusa ou a sessão sem procedimento param o gesto
+    com a mensagem junto do botão. Na avaliação, o "Aceitar plano" e o "Gerar
+    plano · a cliente vai pensar" (`gerarPlano`) também.
+  - O proposto se edita e grava sozinho onde o editor salva pelo plano (D6 da
+    35ª); no cartão da avaliação o proposto segue só se mostrando (o aceite
+    dele mora no "A cliente vai pensar"); o fechado segue só leitura (PL-15):
+    nada reabre.
+  - A revisão da gravação automática (decisões do Claude, 02/12):
+    - **Os documentos saem no ponto final, não a cada gravação.** A gravação
+      automática não emite os documentos do plano nem revalida a ficha (cada
+      emissão mandava o `termo.emitido`, que dispara automação, e a seguinte
+      cancelava o termo e revogava o link). Eles acompanham o que ficou gravado
+      ao sair do editor (voltar à lista, fechar a janela, outra aba ou página:
+      `encerrarEdicaoDoPlano`), no "Cliente vai pensar" (`proposeTreatmentPlan`),
+      no gerar da avaliação (`generateEvaluationPlan`) e no aceite (o banco).
+    - **O "Planos" espera a gravação** antes de fechar o plano. Com a recusa, o
+      plano fica aberto com a mensagem; o segundo "Planos" com a mesma recusa
+      sai assim mesmo (o plano que outra pessoa fechou não prende a tela).
+    - **Reabrir espera a gravação pendente do plano** (`esperarGravacaoDoPlano`):
+      sem isso, a tela lia a versão de antes e a próxima mudança a sobrescrevia.
+      Vale também para o Planejamento aberto por cima da avaliação.
+    - **A gravação que termina depois de o Planejamento sair da tela não reabre
+      o plano** (a chave do editor zera ao desmontar): levava a pessoa de volta
+      à aba Planejamento ou entregava o id do plano aos Injetáveis.
+    - **O id do plano novo nasce na tela** (`crypto.randomUUID`): se a resposta
+      da primeira gravação se perde, a próxima grava no mesmo plano em vez de
+      criar outro. O servidor aceita o id que já existe só se for da mesma rede
+      e da mesma cliente ("Plano não encontrado." no resto). No rascunho da
+      avaliação o banco já acha o plano pelo agendamento.
+    - **A primeira gravação recusada não cria o plano**: a sessão vazia, o
+      desconto e o procedimento que a unidade não faz se conferem antes de
+      criar (era criar, emitir o `plano.criado` e apagar).
+    - A gravação automática ainda regrava todas as sessões a cada pausa (a
+      função `plano_gravar_sessoes` não tem como gravar só o cabeçalho): gravar
+      as sessões só quando mudam pede migration, e está em aberto.
+  - Saiu o rascunho na aba ("Continuar o plano não salvo"/"Descartar",
+    `gravarPlanoNaoSalvo`): não há mais plano por salvar. O plano que a pessoa
+    não quer mais se cancela pelo "Cancelar plano" do rascunho (PL-16, com o
+    motivo).
+  O botão "Planejamento" do atendimento é secundário. Prova:
+  `tests/plano-grava-sozinho.test.ts`, `tests/plano-grava-sozinho-achados-da-revisao.test.ts`,
+  `tests/plano-salvo-so-quando-gravou.test.ts`,
+  `e2e/plano-novo-so-ao-salvar.spec.ts`, `e2e/plano-achados-da-aurora.spec.ts` (item 8).
 - **Na avaliação, o plano se monta NA TELA** (A29, 2026-10-27): enquanto o
   plano da avaliação não foi gerado, a tela do atendimento já tem o editor
   dele ("Tratamento"), e o Planejamento aberto por cima (`planoNaTela`) lista
@@ -5524,6 +5585,8 @@ O resto do fluxo:
 ❌ Gravar a avaliação da cliente fora de avaliar_atendimento, ou ler a nota de um procedimento fora de metrics_notas_dos_procedimentos (a configuração e a avaliação de antes moram ali)
 ❌ Dar ao procedimento sem nota própria a nota do atendimento no ranking (princípio 4: fica fora da média — migration 20261123900003)
 ❌ Iniciar, concluir ou desistir no meio (startAppointment, o "Em atendimento", finishSession, o cancelar do Em atendimento, generateEvaluationPlan na avaliação aberta) sem o Atendimento em Gerenciar, ou decidir isso pela Agenda, pelo Prontuário ou pelo "Atende" (o Heitor, 2026-11-18; UM2, UM5)
+❌ Gravar o plano de tratamento do editor fora da fila da gravação automática (criarGravacaoAutomatica): um "Salvar plano" ou "Salvar rascunho" de volta, duas gravações ao mesmo tempo (o aceite grava pela fila, gravarAgora) ou o plano novo criado só por abrir o editor (R78, o Heitor, 02/12: "O ideal é que sempre salve automaticamente a qualquer mudança"; e "sim, o cartão da avaliação também grava sozinho")
+❌ Emitir os documentos do plano (ou revalidar a ficha) a cada gravação automática: eles saem no ponto final (encerrarEdicaoDoPlano ao sair do editor, "Cliente vai pensar", gerar da avaliação, aceite; revisão da R78, decisão do Claude, 02/12)
 ❌ Cancelar o plano proposto ou o rascunho mexendo em dinheiro, comanda ou oportunidade, ou fora de plano_cancelar_proposto (nada foi vendido: "Uma coisa só foi vendida se foi paga." — o Heitor, 18/11; A1a da 25ª)
 ❌ Devolver à cliente a sessão paga (pacote, pré-pago, plano) do atendimento INICIADO e cancelado — a desistência no meio gasta a sessão (o Heitor, 2026-11-18; pre_pago_libera)
 ❌ Ação do topo da tela do atendimento numa linha que não quebra, ou a ação principal fora de .sessao-acao-principal (no celular o "Finalizar" saía da tela — D1 da 10ª)

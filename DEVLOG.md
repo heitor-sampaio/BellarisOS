@@ -1776,6 +1776,29 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-02 — As respostas R75 a R79 do Heitor
+
+- **R75: o crediário diz a entrada.** O texto do recebido no crediário é "Recebido R$ 50,00 de entrada (Pix)", com a forma da
+  entrada (`recebidaAgoraEmTexto`, `formasPagasDaComandaEmTexto` em `lib/pdv/situacoes.ts`).
+- **R76: pagar a despesa escolhe a forma em blocos, como o Receber.** É o mesmo `FormasDePagamento`, com o Boleto
+  (`FORMAS_DA_DESPESA`).
+- **R77: o A30 de `financeiro-atritos-da-9` deixou de falhar pelo calendário.** A venda é de hoje, ou de ontem quando a 1ª
+  parcela cairia no dia 1; o teste confere também que as parcelas caem em meses diferentes.
+- **R78: o plano de tratamento grava sozinho a cada mudança**, na ficha, no Planejamento, na página do plano e no cartão da
+  avaliação (o Heitor, 02/12: "sim, o cartão da avaliação também grava sozinho"). Saíram o "Salvar plano" e o "Salvar
+  rascunho"; o editor diz "Salvando…", "Salvo" ou a recusa (`lib/plano-de-tratamento/gravacao-automatica.ts`: uma gravação por
+  vez, a última vence, 700 ms de pausa). Decisões do Claude, da revisão:
+  - a sessão ainda sem procedimento fica só na tela; o resto do plano grava;
+  - os documentos do plano saem no fim da edição (sair do editor, "Cliente vai pensar", gerar da avaliação, aceite), não a cada
+    pausa: `encerrarEdicaoDoPlano`;
+  - o plano novo leva o id gerado no navegador, e a resposta perdida não cria um segundo;
+  - reabrir o plano espera a gravação em curso; a gravação que termina depois de a pessoa sair não a leva de volta;
+  - a recusa da gravação aparece uma vez só, no aviso do editor.
+  - Em aberto: cada pausa ainda regrava todas as sessões (`plano_gravar_sessoes`), com as linhas de auditoria delas; gravar só
+    as que mudaram pede migration.
+- **R79: a linha do crediário na lista do PDV fica sem as parcelas** (o Heitor: "Fica como está: as parcelas só na comanda
+  aberta"); a PV-14 e as regras dizem o mesmo.
+
 ### 2026-12-02 — O sistema acompanha as redes em teste grátis
 
 O Heitor (02/12): "uma espécie de CRM pra saber exatamente quem entrou em periodo de testes, quanto tempo está no
@@ -1805,7 +1828,7 @@ Depois, as respostas do Heitor (02/12) às perguntas da entrega: "1 - Anotaçõe
   Configurações → Suporte da rede (`REGISTROS_SO_DA_PLATAFORMA`, filtrado na consulta); o sistema segue mostrando.
 - **Editar e apagar:** cada anotação tem "Editar" (o texto e o próximo contato, ali mesmo; fica marcada "editada") e
   "Apagar" (de vez, com a confirmação na própria anotação). Só o ADMIN; vão à auditoria da plataforma sem o texto.
-  `platform_trial_notes` ganhou `updated_at` (na mesma migration, que ainda não foi aplicada em lugar nenhum).
+  `platform_trial_notes` ganhou `updated_at` (na mesma migration, aplicada na produção depois, já com ela).
 - **Saíram do teste:** a aba nova mostra quem não está mais em teste ligada, com o fim do teste nos últimos 30 dias (a
   janela é decisão do Claude), a situação, quando pagou e o fim do teste; a anotação segue valendo. O "Contato para hoje"
   conta as duas abas. A função `plataforma_redes_em_teste()` traz as duas listas.

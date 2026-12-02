@@ -163,8 +163,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:127-139`; `docs/revisao.md:359-373`, `:2051`
 - Antes: KA-15
 
-**DE-07.** Não existe "quando nasce" no modelo. Todo documento do atendimento avulso nasce ao agendar (AG-34 do catálogo do Atendimento); o do pacote, na venda (PA-10 do catálogo de Vendas e financeiro); o termo e os outros documentos do plano, na criação do plano, no primeiro "Salvar plano" com a cliente, e não no aceite; o contrato de plano, no PDV, junto com a forma de pagamento (PL-14 do catálogo do Atendimento).
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo" (DC4: "o do pacote e o do plano, na venda/na criação")
+**DE-07.** Não existe "quando nasce" no modelo. Todo documento do atendimento avulso nasce ao agendar (AG-34 do catálogo do Atendimento); o do pacote, na venda (PA-10 do catálogo de Vendas e financeiro); o termo e os outros documentos do plano, na criação do plano, antes do aceite: como o plano grava sozinho (PL-11), eles saem no ponto final da edição, e não a cada gravação (ao sair do editor, no "Cliente vai pensar", no gerar da avaliação e no aceite), e daí em diante acompanham o que ficou gravado; o contrato de plano, no PDV, junto com a forma de pagamento (PL-14 do catálogo do Atendimento).
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo" (DC4: "o do pacote e o do plano, na venda/na criação"); o ponto final da edição, no lugar de cada gravação automática: decisão do Claude, 02/12 (revisão da R78)
 - Onde: `docs/regras/documentos.md:140-149`, `:335`; `docs/revisao.md:822-823`, `:2054`
 - Antes: KA-16, KC-16
 
