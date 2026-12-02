@@ -29,6 +29,7 @@ import { CampoDaLista, type ItemDaLista } from '@/components/admin/campo-da-list
 import { Dica } from '@/components/shared/dica'
 import { rotuloDoMotivo, MOTIVO_VENDA_ESTORNADA } from '@/lib/estoque/perda'
 import { ROTULO_DO_AJUSTE } from '@/lib/estoque/tipo-do-movimento'
+import { textoDaNotaFiscal } from '@/lib/estoque/nota-fiscal'
 
 type BranchStock = {
   branchId:     string
@@ -77,6 +78,11 @@ interface Props {
   motivosDePerda?: ItemDaLista[]
   /** C16: aberto pelo leitor de código de barras — só a Entrada. */
   somenteEntrada?: boolean
+  /**
+   * D2 da 60ª (CLAUDE.md §11: quem tem o módulo em Ver vê tudo): quem tem o
+   * Estoque em Ver abre só o Histórico, sem desfazer nada (o Movimentar é do Gerenciar).
+   */
+  somenteHistorico?: boolean
   onClose:         () => void
   onSuccess:       () => void
 }
@@ -674,7 +680,7 @@ function AjusteForm({ product, allBranches, defaultBranchId, sugerida, onClose, 
                 <option key={l.id} value={l.id}>
                   {l.numero ? `Lote ${l.numero}` : 'Lote sem número'}
                   {l.validade ? ` · ${loteVencido(l.validade, agora, fuso) ? 'venceu' : 'vence'} ${validadeNaTela(l.validade)}` : ''}
-                  {` · ${fmtQ(l.quantidade)} ${product.unit}`}
+                  {` · ${fmtQ(l.quantidade)} ${pl(product.unit, l.quantidade)}`}
                 </option>
               ))}
             </select>
@@ -705,7 +711,7 @@ function AjusteForm({ product, allBranches, defaultBranchId, sugerida, onClose, 
                   <option key={l.id} value={l.id}>
                     {l.numero ? `Lote ${l.numero}` : 'Lote sem número'}
                     {l.validade ? ` · ${loteVencido(l.validade, agora, fuso) ? 'venceu' : 'vence'} ${validadeNaTela(l.validade)}` : ''}
-                    {` · ${fmtQ(l.quantidade)} ${product.unit}`}
+                    {` · ${fmtQ(l.quantidade)} ${pl(product.unit, l.quantidade)}`}
                   </option>
                 ))}
               </select>
@@ -838,7 +844,7 @@ function PerdaForm({ product, allBranches, defaultBranchId, sugerida, motivosDeP
             <option key={l.id} value={l.id}>
               {l.numero ? `Lote ${l.numero}` : 'Lote sem número'}
               {l.validade ? ` · ${loteVencido(l.validade, agora, fuso) ? 'venceu' : 'vence'} ${validadeNaTela(l.validade)}` : ''}
-              {` · ${fmt(l.quantidade)} ${product.unit}`}
+              {` · ${fmt(l.quantidade)} ${pl(product.unit, l.quantidade)}`}
             </option>
           ))}
         </select>
@@ -1037,7 +1043,7 @@ function MinStockTab({ product, allBranches, defaultBranchId }: {
 }
 
 // -- Modal principal ---------------------------------------------------
-export function AdminStockManageModal({ product, allBranches, defaultBranchId, origemSugerida, marcas = [], fornecedores = [], motivosDePerda = [], somenteEntrada = false, onClose, onSuccess }: Props) {
+export function AdminStockManageModal({ product, allBranches, defaultBranchId, origemSugerida, marcas = [], fornecedores = [], motivosDePerda = [], somenteEntrada = false, somenteHistorico = false, onClose, onSuccess }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const router = useRouter()
   const [tab,   setTab]   = useState<Tab>('movimentacoes')
@@ -1078,7 +1084,7 @@ export function AdminStockManageModal({ product, allBranches, defaultBranchId, o
       }}>
         <div>
           <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)' }}>
-            {somenteEntrada ? 'Entrada por código de barras' : 'Gerenciar estoque'}
+            {somenteEntrada ? 'Entrada por código de barras' : somenteHistorico ? 'Histórico do estoque' : 'Gerenciar estoque'}
           </h2>
           <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 1 }}>{product.name}</p>
         </div>
@@ -1091,8 +1097,8 @@ export function AdminStockManageModal({ product, allBranches, defaultBranchId, o
         </button>
       </div>
 
-      {/* Tabs (o leitor abre só a Entrada — C16) */}
-      {!somenteEntrada && <div style={{
+      {/* Tabs (o leitor abre só a Entrada — C16; quem só vê, só o Histórico — D2 da 60ª) */}
+      {!somenteEntrada && !somenteHistorico && <div style={{
         display: 'flex', gap: 0,
         borderBottom: '1px solid var(--border)',
         padding: '0 22px',
@@ -1118,6 +1124,8 @@ export function AdminStockManageModal({ product, allBranches, defaultBranchId, o
       <div style={{ padding: '20px 22px 26px' }}>
         {somenteEntrada ? (
           <EntradaForm product={product} allBranches={allBranches} defaultBranchId={defaultBranchId} sugerida={origemSugerida} marcas={marcas} fornecedores={fornecedores} onClose={onClose} onSuccess={onSuccess} />
+        ) : somenteHistorico ? (
+          <HistoricoTab product={product} defaultBranchId={defaultBranchId} podeDesfazer={false} />
         ) : tab === 'movimentacoes' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {/* Sub-tabs de operação */}
@@ -1180,7 +1188,7 @@ const EM_EMBALAGENS = new Set(['PURCHASE', 'TRANSFER_IN', 'TRANSFER_OUT'])
 function HistoricoTab({ product, defaultBranchId, podeDesfazer = true, onAlterou }: {
   product: ProductInfo
   defaultBranchId?: string
-  /** O modal é de quem tem o Estoque em Gerenciar (o botão da engrenagem). */
+  /** O "Movimentar" é de quem tem o Estoque em Gerenciar; o "Histórico" de quem só vê não desfaz (D2 da 60ª). */
   podeDesfazer?: boolean
   /** O saldo mudou (a entrada desfeita): a tela de trás recarrega. */
   onAlterou?: () => void
@@ -1272,7 +1280,7 @@ function HistoricoTab({ product, defaultBranchId, podeDesfazer = true, onAlterou
               {/* A37 da 10ª + E14: a nota, a marca e o fornecedor da entrada (o nome gravado nela). */}
               {(m.fornecedor || m.marca || m.notaFiscal) && (
                 <p data-nota-da-entrada style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', marginTop: 1 }}>
-                  {[m.notaFiscal ? `NF ${m.notaFiscal}` : null, m.marca, m.fornecedor].filter(Boolean).join(' · ')}
+                  {[textoDaNotaFiscal(m.notaFiscal), m.marca, m.fornecedor].filter(Boolean).join(' · ')}
                 </p>
               )}
               {m.desfeita && (
@@ -1312,13 +1320,13 @@ function HistoricoTab({ product, defaultBranchId, podeDesfazer = true, onAlterou
                     {entrada ? '+' : '−'}{fmt(Math.abs(m.emEmbalagens))} {pl(m.embalagem, m.emEmbalagens)}
                   </p>
                   <p style={{ fontSize: 'var(--text-overline)', color: 'var(--text-muted)' }}>
-                    {fmt(Math.abs(m.quantity))} {m.unidade}
+                    {fmt(Math.abs(m.quantity))} {pl(m.unidade, m.quantity)}
                   </p>
                 </>
               ) : (
                 <>
                   <p data-quantidade-principal style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: entrada ? 'var(--success)' : 'var(--danger)' }}>
-                    {entrada ? '+' : ''}{fmt(m.quantity)} {m.unidade}
+                    {entrada ? '+' : ''}{fmt(m.quantity)} {pl(m.unidade, m.quantity)}
                   </p>
                   {/* O movimento também em embalagens (J-44): −32 UI = 0,32 frasco. */}
                   {m.emEmbalagens != null && (
@@ -1331,7 +1339,7 @@ function HistoricoTab({ product, defaultBranchId, podeDesfazer = true, onAlterou
               {/* O movimento está na unidade de consumo (ml, UI); o saldo
                   mostra também a equivalência em embalagens. */}
               <p style={{ fontSize: 'var(--text-overline)', color: 'var(--text-faint)' }}>
-                saldo {m.balanceAfter.toLocaleString('pt-BR')} {m.unidade}
+                saldo {m.balanceAfter.toLocaleString('pt-BR')} {pl(m.unidade, m.balanceAfter)}
                 {m.saldoEmEmbalagens != null ? ` · ${m.saldoEmEmbalagens.toLocaleString('pt-BR')} ${pl(m.embalagem, m.saldoEmEmbalagens)}` : ''}
               </p>
               {/* A38 da 10ª: a entrada errada se desfaz enquanto o lote dela não teve saída. */}
@@ -1391,7 +1399,7 @@ function DesfazerPerda({ movimento, onFechar, onDesfeita }: {
   const [erro, setErro] = useState<string | null>(null)
   const [gravando, iniciar] = useTransition()
   const fmt = (n: number, casas = 3) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas })
-  const qtd = `${fmt(Math.abs(movimento.quantity))} ${movimento.unidade}`
+  const qtd = `${fmt(Math.abs(movimento.quantity))} ${pl(movimento.unidade, movimento.quantity)}`
     + (movimento.emEmbalagens != null ? ` (${fmt(Math.abs(movimento.emEmbalagens))} ${pl(movimento.embalagem, movimento.emEmbalagens)})` : '')
   function desfazer() {
     setErro(null)
@@ -1503,7 +1511,7 @@ function DesfazerAjuste({ movimento, onFechar, onDesfeito }: {
   const [erro, setErro] = useState<string | null>(null)
   const [gravando, iniciar] = useTransition()
   const fmt = (n: number, casas = 3) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas })
-  const qtd = `${fmt(Math.abs(movimento.quantity))} ${movimento.unidade}`
+  const qtd = `${fmt(Math.abs(movimento.quantity))} ${pl(movimento.unidade, movimento.quantity)}`
     + (movimento.emEmbalagens != null ? ` (${fmt(Math.abs(movimento.emEmbalagens))} ${pl(movimento.embalagem, movimento.emEmbalagens)})` : '')
   const achouAMais = movimento.quantity > 0
   function desfazer() {

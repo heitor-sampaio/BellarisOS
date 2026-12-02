@@ -6,7 +6,8 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatBRL } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
-import { previaDoEstornoDoCredito, estornarVendaDeCredito } from '@/actions/credito-interno'
+import { previaDoEstornoDoCredito, estornarVendaDeCredito, pontosDoEstornoDoCredito } from '@/actions/credito-interno'
+import { textoDosPontosDoEstornoDoCredito, type PontosDaVendaDeCredito } from '@/lib/fidelidade/pontos-do-estorno-do-credito'
 import { contaDaEscolha, type PreviaDoEstornoDoCredito } from '@/lib/creditos/venda-de-credito'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { textoDoJaUsado } from '@/lib/creditos/bonus'
@@ -41,6 +42,14 @@ export function EstornarVendaDeCredito({ transacaoId, descricao, onFechar }: {
   // A20 da 11ª (decisão do Heitor: "No estorno sai o bonus junto, a clinica
   // decide se integral ou parcial"): na venda com bônus, como ele sai.
   const [bonusComo, setBonusComo] = useState<'INTEIRO' | 'PROPORCIONAL' | null>(null)
+  // ES-02 (D1 da 60ª): os pontos do pagamento e o saldo dela; a proporção sai do que volta.
+  const [pontos, setPontos] = useState<PontosDaVendaDeCredito | null>(null)
+
+  useEffect(() => {
+    let vivo = true
+    pontosDoEstornoDoCredito(transacaoId).then(r => { if (vivo) setPontos(r.pontos) }).catch(() => {})
+    return () => { vivo = false }
+  }, [transacaoId])
 
   useEffect(() => {
     let vivo = true
@@ -60,6 +69,7 @@ export function EstornarVendaDeCredito({ transacaoId, descricao, onFechar }: {
   // da proporção chegar, e confirmar nesse meio mandava o "volta" errado).
   const conta = contaDaEscolha(previa, bonusComo)
   const calculando = temBonus && !!bonusComo && !conta
+  const textoDosPontos = conta ? textoDosPontosDoEstornoDoCredito(pontos, conta, conta.parcial ? escolha.comoEstornar : null) : null
   const pronto = !!conta && conta.volta > 0 && motivo.trim().length > 0 && escolhaCompleta(conta.volta, conta.parcial, escolha) && !faltaMaquininha
 
   function confirmar() {
@@ -149,6 +159,9 @@ export function EstornarVendaDeCredito({ transacaoId, descricao, onFechar }: {
               <EscolhaDaDevolucao prefixo="estorno-credito" devolver={conta.volta} parcial={conta.parcial} fidelidade={false}
                 estado={escolha} aoMudar={setEscolha} desligado={estornando} opcoesDeVezes={opcoesDeVezes} soEstorno />
             ) : null}
+            {textoDosPontos && (
+              <p data-pontos-do-estorno-do-credito style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>{textoDosPontos}</p>
+            )}
           </>
         )}
         {previa && (

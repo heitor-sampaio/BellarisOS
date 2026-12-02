@@ -32,6 +32,8 @@ import { LIMITE_DE_VEZES_NO_CARTAO } from '@/lib/acima-do-comum'
 import { CLIENTE_ARQUIVADA } from '@/lib/clients/arquivada'
 import { recusaDaVendaNaUnidade } from '@/lib/vendas/unidade-da-venda'
 import { lerPreviaDoEstornoDoCredito, type PreviaDoEstornoDoCredito } from '@/lib/creditos/venda-de-credito'
+import { textoDosPontosDoEstorno } from '@/lib/fidelidade/pontos-do-estorno'
+import type { PontosDaVendaDeCredito } from '@/lib/fidelidade/pontos-do-estorno-do-credito'
 
 const UUID = /^[0-9a-f-]{36}$/i
 const FORMAS: ['PIX', 'CASH', 'DEBIT_CARD', 'CREDIT_CARD'] = ['PIX', 'CASH', 'DEBIT_CARD', 'CREDIT_CARD']
@@ -167,6 +169,57 @@ export async function previaDoEstornoDoCredito(
   } catch (e) {
     if ((e as { digest?: string })?.digest) throw e
     return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
+ * ES-02 (D1 da 60ª): os pontos do pagamento que `credito_estornar_venda` estorna (o último vivo da venda), pela
+ * conta do estorno inteiro (`fidelidade_pontos_do_estorno`), e o saldo dela; a janela faz a proporção pelo que
+ * volta (`textoDosPontosDoEstornoDoCredito`). A permissão e o alcance são os do estorno. Nulo: nada a dizer.
+ */
+export async function pontosDoEstornoDoCredito(transacaoId: string): Promise<{ pontos: PontosDaVendaDeCredito | null }> {
+  try {
+    const { ctx, venda } = await vendaDoLancamento(transacaoId)
+    if (!venda) return { pontos: null }
+    const admin = createAdminClient()
+    // O mesmo pagamento que `credito_estornar_venda` estorna.
+    const pagamento = await ler(admin.from('financial_transactions').select('id')
+      .eq('credito_vendido_id', venda.id).eq('type', 'INCOME').eq('is_paid', true)
+      .or('notes.is.null,notes.neq.Estornada').neq('category', 'Estorno')
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle(),
+      'ler o pagamento da venda do crédito') as { id: string } | null
+    if (!pagamento) return { pontos: null }
+    const l = ((await ler(admin.rpc('fidelidade_pontos_do_estorno', { p_tenant: ctx.tenantId!, p_transacao: pagamento.id }),
+      'ler os pontos do estorno')) as {
+        ligada: boolean; cliente: string | null; ganhos: number; usados: number; saldo: number
+        indicadora: string | null; premio_pontos: number; premio_voucher: string | null; premio_voucher_status: string | null; premio_passa: boolean
+      }[] | null ?? [])[0]
+    if (!l || !l.ligada) return { pontos: null }
+    const cfg = await ler(admin.from('loyalty_configs').select('points_per_real').eq('tenant_id', ctx.tenantId!).maybeSingle(),
+      'ler a configuração da fidelidade')
+    // O voucher usado neste pagamento, o mesmo que `estornar_transacao` devolve a ativo.
+    const voucher = await ler(admin.from('loyalty_vouchers').select('name')
+      .eq('tenant_id', ctx.tenantId!).eq('used_transaction_id', pagamento.id).eq('status', 'USADO').limit(1).maybeSingle(), 'ler o voucher do pagamento')
+    const cliente = l.cliente ?? 'a cliente'
+    const temPremio = !!l.indicadora && (Number(l.premio_pontos) > 0 || (!!l.premio_voucher && l.premio_voucher_status !== 'CANCELADO'))
+    const doInteiro = (passaParaOutro: boolean) => textoDosPontosDoEstorno({
+      ligada: true, cliente, ganhos: 0, usados: 0, saldo: Number(l.saldo),
+      premio: temPremio ? {
+        indicadora: l.indicadora!, pontos: Number(l.premio_pontos), voucher: l.premio_voucher,
+        voucherUsado: l.premio_voucher_status === 'USADO', passaParaOutro,
+      } : null,
+      voucherDoPagamento: (voucher?.name as string | null | undefined) ?? null,
+    })
+    return { pontos: {
+      ligada: true, cliente, saldo: Number(l.saldo), ganhos: Number(l.ganhos), usados: Number(l.usados),
+      pontosPorReal: cfg ? Number(cfg.points_per_real) : null,
+      doInteiro: doInteiro(!!l.premio_passa),
+      // O usado lançado de novo vira o pagamento que vale: o prêmio (o voucher já usado fica) sai e volta.
+      doInteiroComRelancamento: doInteiro(l.premio_voucher_status === 'USADO' ? !!l.premio_passa : true),
+    } }
+  } catch (e) {
+    if ((e as { digest?: string })?.digest) throw e
+    return { pontos: null }
   }
 }
 

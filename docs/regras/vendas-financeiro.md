@@ -512,7 +512,13 @@ comanda (PDV-P1).
 - **O PDV e o caixa da 23ª simulação** (2026-11-17; princípios 3 e 7;
   prova: `tests/atritos-da-23-financeiro.test.ts`):
   - O topo das Abertas diz "N vendas com parcelas a receber", com o link para
-    elas (A12, `textoDasComValorEmAberto`).
+    elas (A12, `textoDasComValorEmAberto`). A venda de valor único a receber,
+    sem parcelas, é "1 venda a receber"; com as duas, "1 venda com parcelas a
+    receber e 1 venda a receber", e o filtro diz "Só as vendas a receber" (A3
+    da 60ª, decisão do Claude, 02/12, pela CR-06 e pelo princípio 3; a régua
+    das parcelas é a do título da comanda: `contagemComValorEmAberto`,
+    `emParcelas` em `comandasDoPdv`). Prova:
+    `tests/pdv-comanda-diz-so-o-que-se-aplica.test.ts`.
   - Nenhuma comanda aberta aqui e alguma na outra unidade: o vazio diz
     "Nenhuma comanda aberta em <unidade>." e põe o link da outra dentro dele
     (A11, `vazioDasAbertas`).
@@ -1705,7 +1711,8 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   `[data-concedido-fica]`; prova: `e2e/vendas-auditoria-c-dinheiro.spec.ts`).
   Voltando tudo, o estorno de sempre; voltando parte, a escolha de sempre
   (`EscolhaDaDevolucao soEstorno`): estorno parcial (o pagamento fica com o
-  usado e um "Estorno parcial" leva o resto, com os pontos na proporção) ou o
+  usado e um "Estorno parcial" leva o resto, com os pontos na proporção, que a
+  janela diz com o saldo: ES-02, D1 da 60ª) ou o
   pagamento inteiro estornado e o usado lançado de novo — no CARTÃO, só este
   (r2-fin-03). O usado lançado de novo se chama "<descrição> — parte usada da
   compra de DD/MM" (A8 da 52ª, decisão do Claude, 30/11; era "o usado, lançado

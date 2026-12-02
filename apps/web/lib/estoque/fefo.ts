@@ -1,5 +1,6 @@
 import { loteVencido, validadeNaTela } from './validade'
 import { formatarDose } from '@/lib/injetaveis/dose'
+import { medidaNoPlural } from './medidas'
 
 /**
  * De qual lote sai o insumo do atendimento (A11 da 9ª simulação, 2026-11-07):
@@ -77,13 +78,15 @@ export function baixaPedeAtencao(partes: ParteDaBaixa[], dose: number, a: AvisoD
 export function textoDosLotesDaBaixa(partes: ParteDaBaixa[], unidade: string, dose: number, feita = false, aviso: AvisoDaBaixa = {}): string | null {
   const falta = faltaNoEstoque(partes, dose, aviso.saldo)
   const temFalta = falta > 0.0005
-  if (!partes.length) return temFalta ? `Falta ${formatarDose(falta)} ${unidade} no estoque` : null
+  // A2 da 60ª (ES-19): a medida vai ao plural a partir de 2 ("2 frascos sem lote").
+  const qtd = (n: number) => `${formatarDose(n)} ${medidaNoPlural(unidade, n)}`
+  if (!partes.length) return temFalta ? `Falta ${qtd(falta)} no estoque` : null
   const coberto = arred(partes.reduce((s, p) => s + p.quantidade, 0))
   const semLote = arred(dose - coberto - (temFalta ? falta : 0))
   const sai = feita ? 'Saiu do' : 'Sai do'
   if (partes.length === 1 && semLote <= 0.0005 && !temFalta) return `${sai} ${nomeDoLote(partes[0]!, aviso)}`
-  const trechos = partes.map((p, i) => `${i === 0 ? sai : 'e do'} ${nomeDoLote(p, aviso)}: ${formatarDose(p.quantidade)} ${unidade}`)
-  if (semLote > 0.0005) trechos.push(`${formatarDose(semLote)} ${unidade} sem lote`)
-  if (temFalta) trechos.push(`falta ${formatarDose(falta)} ${unidade} no estoque`)
+  const trechos = partes.map((p, i) => `${i === 0 ? sai : 'e do'} ${nomeDoLote(p, aviso)}: ${qtd(p.quantidade)}`)
+  if (semLote > 0.0005) trechos.push(`${qtd(semLote)} sem lote`)
+  if (temFalta) trechos.push(`falta ${qtd(falta)} no estoque`)
   return trechos.join('; ')
 }

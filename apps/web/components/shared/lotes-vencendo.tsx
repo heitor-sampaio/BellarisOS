@@ -1,5 +1,6 @@
 import { CalendarClock } from 'lucide-react'
 import { validadeNaTela, loteVencido } from '@/lib/estoque/validade'
+import { quantidadeComMedida } from '@/lib/estoque/medidas'
 
 /**
  * Os lotes que vencem em 30 dias, no dashboard de quem tem o Estoque (A41 da 7ª
@@ -55,7 +56,7 @@ export function LotesVencendo({ lotes, agora, fuso }: { lotes: LoteNoDashboard[]
                   {[
                     l.numero ? `Lote ${l.numero}` : 'Lote sem número',
                     l.validade ? `${vencido ? 'venceu' : 'vence'} ${validadeNaTela(l.validade)}` : null,
-                    l.saldo ?? `${l.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${l.embalagem}`,
+                    l.saldo ?? quantidadeComMedida(l.quantidade, l.embalagem),
                     l.unidade ?? null,
                   ].filter(Boolean).join(' · ')}
                 </p>

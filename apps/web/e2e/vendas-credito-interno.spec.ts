@@ -182,6 +182,9 @@ test('decisão 1: estornar a venda do crédito devolve só o saldo não usado (e
     await expect(conta).toContainText(/Já usado\s*R\$\s119,00/)
     await expect(conta).toContainText(/Volta à cliente\s*R\$\s181,00/)
     await dlg.getByRole('radio', { name: /Estorno parcial/ }).check()
+    // ES-02 (D1 da 60ª): a janela diz os pontos que saem e o saldo, antes de confirmar.
+    await expect(dlg.locator('[data-pontos-do-estorno-do-credito]'))
+      .toHaveText(/^Saem 181 pontos de .+: o saldo dela vai de 300 a 119 pontos\.$/)
     await dlg.getByLabel('Motivo do estorno').fill('Desistiu do vale')
     await dlg.getByRole('button', { name: 'Confirmar estorno' }).click()
     await expect(dlg).toBeHidden({ timeout: 15_000 })

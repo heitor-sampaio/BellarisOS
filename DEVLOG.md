@@ -1774,6 +1774,49 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-02 — A 60ª simulação e as correções dela
+
+A 60ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova do teste grátis:
+- **Rede Carnaúba, em Pimenta Bueno (relógio de Porto Velho, uma hora atrás de Brasília):** estoque e procedimentos;
+- **Rede Guaraná, em Pacaraima (relógio de Boa Vista):** o portal da cliente e a fidelidade;
+- **Rede Ouricuri, em Senhor do Bonfim e Jacobina:** equipe, cargos, comissões e indicadores, em duas unidades.
+
+O dinheiro, os pontos (os 12 saldos iguais ao extrato), as comissões e o lucro fecharam nas três redes. Nenhuma gravação fora da
+permissão e nenhuma tag nascida sozinha. Nada da 59ª voltou. Foram 4 defeitos e 5 atritos. As decisões são do Claude (02/12).
+
+**O que mudou no sistema.**
+- **A janela do estorno da venda de crédito interno diz os pontos (D1, fidelidade:ES-02):** "Saem 120 pontos de X: o saldo dela
+  vai de 300 a 180 pontos.", pelo jeito de estornar escolhido e pela mesma conta de `credito_estornar_venda` (o bônus nunca
+  pontuou). No "estornar inteiro e lançar o usado de novo", o prêmio da indicação diz que passa para o lançamento novo, porque o
+  banco o recria nele (achado da revisão).
+- **Quem tem o Estoque em Ver abre o Histórico do produto (D2):** o botão "Histórico" abre a janela só com o histórico, sem
+  gravar nem desfazer. O nome da cliente nas notas de venda, devolução e brinde só aparece para quem tem as Clientes em Ver
+  (ES-25).
+- **A coluna "Não atende mais nesta unidade" (D3, AG-68)** só aparece no dia (ou na semana) mostrado em que a pessoa tem
+  agendamento ali. Antes valia a janela de três meses que a página lê.
+- **A Auditoria (D4, A4):**
+  - o placar que a importação grava a cada pedaço de linhas é andamento e não entra mais (AD-04, migration
+    `20270109400001`); a linha antiga diz "Importou mais linhas de X". A limpeza automática das listas de erros e avisos
+    depois de 7 dias também sai, por ser retenção do registro;
+  - a linha negativa da comissão, que o estorno cria, diz "Estornou R$ 54,00 da comissão do atendimento de X".
+- **Textos do estoque:** a nota digitada com "NF" (e "NF-e", "NFC-e", "NFS-e") não ganha outro "NF" (A1), e a medida vai ao
+  plural a partir de 2 ("5 frascos em estoque") na venda, no "Aplicado em", no Ajuste, na Perda, no Histórico, na baixa do
+  insumo, no produto da comanda do PDV, nos lotes vencendo e no insumo da tela do atendimento (A2).
+- **O topo do PDV** diz "1 venda a receber" quando o que falta é um valor único, e "com parcelas a receber" só com parcelas
+  (A3, CR-06 alinhada).
+- **O resumo do cargo** só cita o PDV na Fidelidade quando o cargo tem o PDV (A5).
+- **Catálogo:** a CA-03 e `docs/regras/comissoes.md` descrevem a comissão da pessoa como a tela mostra (E7).
+- **Conferidos sem mudança:** os 15 enganos do relatório, entre eles o pacote trazido vencido (PA-21, que virou a sugestão
+  nº 302), o "Sem estoque" no lugar de "Só há 0" e as dicas que o agente não abriu.
+
+**Testes alterados:** nenhum.
+
+**Sugestão nova:** nº 302, a ficha dizer que o pacote trazido está vencido também na opção "Não se cancela".
+
+**A completa da 60ª:** 1886 + 937 + 1 aprovados, 2 pulados e uma falha, de novo o A30 de `financeiro-atritos-da-9`, de
+calendário (a R77, na página das perguntas). As três correções da revisão entraram depois do build da completa; os specs que
+elas tocam rodaram de novo contra um build novo.
+
 ### 2026-12-02 — A 59ª simulação e as correções dela
 
 A 59ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova do teste grátis:

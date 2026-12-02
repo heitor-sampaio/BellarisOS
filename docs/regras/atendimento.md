@@ -685,9 +685,14 @@
   coluna de quem tem agendamento ali** sem atender mais
   (`colunasDeQuemNaoAtende`, "Não atende mais nesta unidade",
   `[data-nao-atende-aqui]`, no dia e na semana): nada some; a coluna não entra
-  no agendar. O "a partir de" (A8) não existe: a mudança vale na hora, e o
+  no agendar. Ela aparece só no período MOSTRADO em que a pessoa tem
+  agendamento ali, o dia ou a semana (`colunasDeQuemNaoAtendeNoPeriodo`, pela
+  régua do cartão, `agendamentosNoDia`; D3 da 60ª, decisão do Claude, 02/12,
+  pela AG-68: a tela a montava sobre os três meses que o servidor manda, e a
+  da desativada aparecia em dia sem agendamento dela). O "a partir de" (A8) não existe: a mudança vale na hora, e o
   repasse cuida do que já estava marcado. Prova:
-  `e2e/equipe-unidade-da-9.spec.ts` ("D3").
+  `e2e/equipe-unidade-da-9.spec.ts` ("D3", "D3 da 60ª"),
+  `tests/agenda-coluna-de-quem-nao-atende.test.ts`.
 - **A Admin da rede que atende** (D2 da simulação de 2026-10-29): o Admin da rede
   marca "Atende clientes", a comissão e o horário na Equipe da rede com o
   cargo TRAVADO (CLAUDE.md §11; só outra Admin da rede muda o cargo dela,
@@ -5351,6 +5356,32 @@ O resto do fluxo:
   fica na de baixo. Prova: `tests/minha-agenda-diz-o-responsavel-da-menor.test.ts`,
   `e2e/ficha-menor-de-idade.spec.ts` ("a Minha agenda diz no bloco de 60 min…").
 
+## Correções de 02/12 no estoque (60ª; decisões do Claude, 02/12)
+
+- **Quem tem o Estoque em Ver abre o Histórico do produto** (D2 da 60ª; CLAUDE.md
+  §11, "quem tem o módulo em Ver vê tudo"; ES-19): ele morava só no "Movimentar",
+  do Gerenciar. A linha de quem só vê tem o botão "Histórico", que abre a janela
+  "Histórico do estoque" sem as abas de gravar e sem os "Desfazer"
+  (`somenteHistorico`); os lotes já se viam na linha aberta. A leitura
+  (`getProductMovements`) segue pedindo o Estoque em Ver. **A cliente na nota do
+  movimento segue o "Aplicado em"** (ES-25): a venda, a devolução e o brinde da
+  fidelidade gravam o nome dela na nota, e sem as Clientes em Ver ela sai
+  ("Devolução — estorno da venda", "Entrega de recompensa: Máscara"; a da venda
+  some, porque repetiria o título) — `notaSemACliente`,
+  `lib/estoque/nota-sem-cliente.ts`. Prova: `tests/estoque-historico-de-quem-so-ve.test.ts`,
+  `e2e/estoque-produto-por-unidades.spec.ts` ("D2 (60ª)…").
+- **A nota fiscal não repete o "NF"** (A1 da 60ª; princípios 3 e 7): a nota
+  digitada "NF 1001" saía "NF NF 1001" no lote e no Histórico. O prefixo só
+  entra quando a nota não começa com ele, sem diferenciar maiúscula, com ou sem
+  ponto ou espaço ("NF-1002", "N.F. 1001", "NFe 123" ficam como foram
+  digitadas) — `textoDaNotaFiscal`, `lib/estoque/nota-fiscal.ts`. Prova:
+  `tests/estoque-nota-fiscal-sem-o-prefixo-repetido.test.ts`.
+- **O plural da medida chega à venda, ao "Aplicado em", aos lotes do Ajuste e
+  da Perda, ao Histórico e à baixa do insumo** (A2 da 60ª; ES-19, a regra da A49
+  da 12ª): "5 frascos em estoque", "2 frascos", "2 frascos sem lote"
+  (`medidaNoPlural`/`quantidadeComMedida`). Prova:
+  `tests/estoque-quantidade-no-plural-na-venda-e-no-lote.test.ts`.
+
 ## O que nunca fazer aqui
 
 ❌ Oferecer numa lista (horário, sala, pessoa) o que o servidor recusaria no horário — o ocupado, o bloqueado, a sala ocupada — ou quem está fora do horário dela na unidade: sai da lista, e só a JÁ escolhida fica, marcada (o Heitor, 26/11, R13/R14: "Só mostra os horarios, salas e pessoas que estão livres"; R15: "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)") — e o fora do horário é a conta do aviso do encaixe (foraDoHorarioDeQuemAtende), não outra
@@ -5467,7 +5498,9 @@ O resto do fluxo:
 ❌ Pesar o custo da saída de vários lotes pelas embalagens do lote × o rendimento (o resto das 4 casas muda o custo): é o que cada lote cobre em consumo, com 2 casas (A6 da 49ª)
 ❌ Custo do insumo na calculadora do procedimento pelo procedure_products.unit_cost quando o produto tem custo: é custoDoInsumoNaCalculadora, o mesmo da margem do catálogo (D5 da 49ª)
 ❌ Mostrar no Ajuste um custo calculado no app: é estoque_custo_do_ajuste, as funções do próprio ajuste (A2 da 49ª)
-❌ Escrever a quantidade com a embalagem no singular fixo ("3 frasco") — é medidaNoPlural/quantidadeComMedida (A49 da 12ª)
+❌ Escrever a quantidade com a embalagem no singular fixo ("3 frasco") — é medidaNoPlural/quantidadeComMedida (A49 da 12ª; A2 da 60ª)
+❌ Pôr "NF " na frente da nota fiscal à mão (a digitada "NF 1001" virava "NF NF 1001") — é textoDaNotaFiscal (A1 da 60ª)
+❌ Deixar o Histórico do produto só no "Movimentar" (quem tem o Estoque em Ver também o lê), ou mostrar a cliente da nota do movimento a quem não tem as Clientes em Ver — é notaSemACliente no servidor (D2 da 60ª)
 ❌ Contar a entrega do voucher de produto (reference voucher:) como "Inventário" em metrics_perdas — é BRINDE, pelo custo do lote (A40 da 12ª)
 ❌ Gravar o custo de um movimento por UPDATE depois do insert (a Auditoria lê como "Corrigiu o custo do lote"): o custo vai no insert, pelo gatilho ANTES (D7 da 33ª)
 ❌ Entrada com lote que enche o lote sem pagar a falta que ficou sem lote (a soma dos lotes passa do saldo), ou gravar as embalagens da entrada somando ao saldo de antes em vez de arredondar o rendimento (D5 da 33ª)

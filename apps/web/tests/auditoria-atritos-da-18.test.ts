@@ -95,6 +95,20 @@ describe('A33: a linha do pagamento da comissão diz de qual comissão', () => {
     expect(ditas).toContain('Marcou como paga a comissão do atendimento de Sônia Prado (Limpeza de pele)')
     expect(ditas).toContain('Marcou como paga a comissão da venda a Beatriz Lima')
   })
+  // A4 da 60ª (AD-16, princípio 3; decisão do Claude, 02/12): a linha do ESTORNO da comissão (o valor
+  // negativo que o estorno do pagamento cria) dizia "Criou a comissão do atendimento…".
+  it('a linha do estorno da comissão diz que estornou, e quanto', async () => {
+    const { fraseDaAuditoria } = await import('@/lib/auditoria/frase')
+    const estorno = { operacao: 'criou' as const, depois: { type: 'PERCENTAGE', amount: -54, status: 'OPEN' } }
+    const nbsp = (s: string) => s.replace(/ /g, ' ')
+    expect(nbsp(fraseDaAuditoria(r({ tabela: 'commissions', registro_id: 'co1', ...estorno }), nomes)))
+      .toBe('Estornou R$ 54,00 da comissão do atendimento de Sônia Prado (Limpeza de pele)')
+    expect(nbsp(fraseDaAuditoria(r({ tabela: 'commissions', registro_id: 'coX', ...estorno }), nomes)))
+      .toBe('Estornou R$ 54,00 de uma comissão')
+    // A comissão positiva segue "Criou".
+    expect(fraseDaAuditoria(r({ tabela: 'commissions', registro_id: 'co1', operacao: 'criou', depois: { amount: 54 } }), nomes))
+      .toBe('Criou a comissão do atendimento de Sônia Prado (Limpeza de pele)')
+  })
 })
 
 // A Auditoria é só da Admin da rede (2026-11-16): o contexto que lê a tem. O

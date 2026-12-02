@@ -83,6 +83,31 @@ describe('A34: o que a gravação fecha, cancela ou conclui diz o fato', () => {
       .toBe('A importação clientes.csv falhou')
     expect(fraseDaAuditoria(imp({ colunas: ['erros_expiram_em'] }), nomes)).toBe('Editou a importação clientes.csv (prazo da lista de erros)')
   })
+  // D4 da 60ª (AD-04; decisão do Claude, 02/12): o placar gravado a cada pedaço de linhas saía
+  // "Editou a importação contatos.csv (andamento)", com o nome da coluna. A linha já gravada diz o fato.
+  it('o andamento da importação diz o fato, sem o nome da coluna', async () => {
+    const { fraseDaAuditoria } = await import('@/lib/auditoria/frase')
+    const imp = (x: Partial<RegistroDaAuditoria>) => r({ tabela: 'importacoes', registro_id: 'im1', ...x })
+    expect(fraseDaAuditoria(imp({ colunas: ['completadas', 'novas', 'processadas'] }), nomes)).toBe('Importou mais linhas de clientes.csv')
+    expect(fraseDaAuditoria(imp({ colunas: ['com_erro', 'erros', 'processadas'] }), nomes)).toBe('Importou mais linhas de clientes.csv')
+    expect(fraseDaAuditoria(r({ tabela: 'importacoes', registro_id: 'imX', colunas: ['novas', 'processadas'] }), nomes)).toBe('Importou mais linhas da importação')
+  })
+  // D4 da 60ª (AD-04: "O que só registra andamento … não entra"): o gatilho deixa de gravar o placar.
+  it('o gatilho ignora as colunas do andamento da importação', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const dir = path.resolve(__dirname, '../../../supabase/migrations')
+    const sql = fs.readdirSync(dir).filter(n => n.endsWith('.sql')).sort()
+      .map(n => fs.readFileSync(path.join(dir, n), 'utf8'))
+      .find(s => /trocar_no_corpo/.test(s) && /v_andamento_da_importacao/.test(s))
+    expect(sql, 'nenhuma migration tira o andamento da importação do gatilho').toBeTruthy()
+    for (const c of ['processadas', 'novas', 'completadas', 'sem_mudanca', 'com_erro', 'oportunidades', 'com_aviso', 'sem_mudanca_com_aviso', 'erros', 'avisos']) {
+      expect(sql).toContain(`'${c}'`)
+    }
+    expect(sql).toMatch(/v_tab = 'importacoes' and k = any\(v_andamento_da_importacao\)/)
+    expect(sql).toMatch(/plan_cache_mode\s*=\s*force_generic_plan/)
+    expect(sql).toMatch(/notify pgrst, 'reload schema';\s*$/)
+  })
 })
 
 describe('A35: a entrada diz o custo; o desfazer é o fato', () => {

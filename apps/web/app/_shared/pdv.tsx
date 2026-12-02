@@ -4,7 +4,7 @@ import { getFechamentoDoDia } from '@/lib/metrics'
 import { diaDoFechamento, janelaDoDia } from '@/lib/financeiro/fechamento'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { comandasDoPdv, situacaoDoPdv } from '@/lib/pdv/comandas'
-import { contarComValorEmAberto } from '@/lib/pdv/situacoes'
+import { contagemComValorEmAberto } from '@/lib/pdv/situacoes'
 import { creditosDoCliente } from '@/lib/creditos/credito'
 import { combinadoDoContratoDoAtendimento } from '@/lib/pdv/contrato-do-atendimento'
 import { ler } from '@/lib/db'
@@ -250,7 +250,7 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
           comandas={lista}
           abertas={(abertas ?? lista).length}
           abertasNasOutras={abertasNasOutras}
-          comValorEmAberto={contarComValorEmAberto(pagasHoje ?? lista)}
+          comValorEmAberto={contagemComValorEmAberto(pagasHoje ?? lista)}
           recebidoHoje={resumo.total.entradas}
           escolhida={escolhida}
           slugDaUnidade={slugDaUnidade}

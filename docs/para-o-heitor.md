@@ -1301,3 +1301,28 @@ O que você precisa saber:
 - **Nenhum teste alterado.**
 - **Duas sugestões novas** para você decidir se estão no escopo (nº 300 e 301): a ficha mostrar a alteração de dados, e o número de
   clientes ativos contar o que o filtro de tag deixou.
+
+## 42. A 60ª simulação (02/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- estoque e procedimentos em Pimenta Bueno (Rondônia, uma hora atrás de Brasília);
+- o portal da cliente e a fidelidade em Pacaraima (Roraima);
+- equipe, cargos, comissões e indicadores em Senhor do Bonfim e Jacobina.
+
+O dinheiro, os pontos e as comissões fecharam, e as permissões seguraram. Nada da 59ª voltou. Foram 4 defeitos e 5 atritos. O
+resumo está no DEVLOG (02/12).
+
+O que você precisa saber:
+- **O estorno da venda de crédito interno** agora diz, antes de confirmar, quantos pontos saem e como fica o saldo, como a
+  devolução de atendimento já dizia. Os pontos já saíam certos.
+- **Quem só vê o Estoque** abre o Histórico do produto. Antes ele ficava dentro do "Movimentar", que só aparece para quem
+  gerencia.
+- **A agenda** só mostra a coluna da profissional desativada no dia em que ela ainda tem agendamento.
+- **A Auditoria** parou de registrar o andamento da importação (a cada pedaço de linhas) e diz "Estornou" na linha negativa da
+  comissão.
+- **Textos:** "NF NF 1001" virou "NF 1001", "5 frasco" virou "5 frascos", o topo do PDV diz "1 venda a receber" para o valor único,
+  e o resumo do cargo sem o PDV não cita o PDV.
+- **A completa** passou inteira, menos o mesmo teste do calendário da R77.
+- **Nenhum teste alterado.**
+- **Uma sugestão nova** (nº 302): a ficha dizer que o pacote trazido está vencido.
+- **R74 a R77 seguem na página**, sem resposta.

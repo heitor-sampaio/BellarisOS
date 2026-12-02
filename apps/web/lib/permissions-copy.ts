@@ -423,13 +423,17 @@ export function conclusaoNoResumo(
  * A13 da 30ª (PG-05, CG-16; princípio 3): a Fidelidade não é entrada do menu —
  * aparece na ficha da cliente, que pede Clientes em Ver, e (em Gerenciar) no
  * PDV, na troca de pontos. O resumo diz onde. Nulo sem a Fidelidade.
+ * O PDV só entra com o PDV (A5 da 60ª: o cargo sem ele lia "e no PDV"; o PDV
+ * abre com `podeReceber`, o PDV em Gerenciar). Sem o nível do PDV informado,
+ * fica como antes; o resumo do cargo passa os níveis inteiros.
  */
-export function fidelidadeNoResumo(niveis: Partial<Record<'loyalty' | 'clients', string>>): string | null {
+export function fidelidadeNoResumo(niveis: Partial<Record<'loyalty' | 'clients' | 'cashier', string>>): string | null {
   const nivel = niveis.loyalty ?? 'NONE'
   if (nivel === 'NONE') return null
   const base = 'A Fidelidade não é entrada do menu: aparece na ficha da cliente'
   if ((niveis.clients ?? 'NONE') === 'NONE') return `${base}, que pede Clientes em “Ver” — sem ele, a Fidelidade não aparece.`
-  return `${base} (o saldo, o extrato e os vouchers)${nivel === 'MANAGE' ? ' e no PDV, para trocar pontos por recompensa' : ''}.`
+  const temOPdv = niveis.cashier === undefined || niveis.cashier === 'MANAGE'
+  return `${base} (o saldo, o extrato e os vouchers)${nivel === 'MANAGE' && temOPdv ? ' e no PDV, para trocar pontos por recompensa' : ''}.`
 }
 
 /**

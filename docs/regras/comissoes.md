@@ -113,8 +113,10 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   - **A comissão da profissional, na Equipe, diz QUAIS procedimentos têm a
     geral** (A11 da 10ª simulação, 2026-11-10; princípio 3: a Camila tinha
     35% e a janela não dizia que o Microagulhamento pagava 40% "para todos"):
-    "Com comissão geral — vale para todas e vence a regra acima; muda em
-    Procedimentos: Microagulhamento: 40%" (`[data-gerais-que-vencem]`,
+    "Com comissão geral (vence a regra acima):" e a lista, um por linha
+    ("Microagulhamento: 40%"); o "vale para todas … Muda em Procedimentos" fica
+    na dica do título das exceções (texto alinhado à tela na 60ª, 02/12; a
+    regra não mudou) (`[data-gerais-que-vencem]`,
     `procedimentosComComissaoGeral`). A regra não mudou. O "aplicar a todas que
     estão sem comissão" do relatório ficou de fora (ver o relatório da F50).
     Prova: `e2e/configuracoes-atritos-da-10.spec.ts` ("A11").

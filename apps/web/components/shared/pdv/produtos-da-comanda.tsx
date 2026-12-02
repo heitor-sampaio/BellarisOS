@@ -12,6 +12,7 @@ import { MotivoDoBotao } from '@/components/shared/campos-do-pagamento'
 import { useFuso } from '@/components/shared/fuso'
 import type { LoteParaBaixa } from '@/lib/estoque/fefo'
 import { partesVencidasDaSaida, textoDoVencidoNaVenda } from '@/lib/vendas/lote-vencido'
+import { quantidadeComMedida } from '@/lib/estoque/medidas'
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -205,7 +206,7 @@ export function ProdutosDaComanda({ comandaId, slug, itens, produtos, aReceber =
                 <option value="">Escolha o produto…</option>
                 {produtos.map(p => (
                   <option key={p.id} value={p.id} disabled={p.disponivel < 1}>
-                    {p.name} · {brl(p.price)} · {p.disponivel < 1 ? 'sem estoque' : `${p.disponivel} ${p.unidade} na unidade`}
+                    {p.name} · {brl(p.price)} · {p.disponivel < 1 ? 'sem estoque' : `${quantidadeComMedida(p.disponivel, p.unidade)} na unidade`}
                   </option>
                 ))}
               </select>

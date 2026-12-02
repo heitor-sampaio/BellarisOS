@@ -69,6 +69,7 @@ import { mostraAFalta, perguntaDaFalta } from '@/lib/agenda/falta'
 import { buscaDoReagendar } from '@/components/shared/novo-agendamento-da-url'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { buscaDeInsumo } from '@/lib/estoque/busca-de-insumo'
+import { quantidadeComMedida } from '@/lib/estoque/medidas'
 
 
 // -- Types ----------------------------------------------------------------------
@@ -902,7 +903,7 @@ function InsumoCard({ items, available, lotes, concluidoEm, checkedIds, onToggle
               {readonly || !checked ? (
                 <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: checked ? 'var(--text-muted)' : 'var(--text-faint)', whiteSpace: 'nowrap' }}>
                   {/* A19 da 10ª: "0,2 un", com vírgula (era "0.2 un" — design.md: pt-BR). */}
-                  {item.quantity.toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {item.unit}
+                  {quantidadeComMedida(item.quantity, item.unit, 4)}
                 </span>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

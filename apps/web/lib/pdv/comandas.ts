@@ -4,6 +4,7 @@ import { lerTodas } from '@/lib/db'
 import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
 import { valorDoResgateNaDescricao } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
+import { CHAVES_DA_VENDA } from '@/lib/pdv/parcelas-da-cliente'
 
 /**
  * As comandas do PDV (PDV1/PDV2, a revisão do Heitor de 2026-11-13). A
@@ -106,6 +107,8 @@ export async function comandasDoPdv(args: {
       pontosDe.set(r.appointment_id, Math.round(((pontosDe.get(r.appointment_id) ?? 0) + valor) * 100) / 100)
     }
   }
+  const emParcelas = await comandasEmParcelas(admin, args.tenantId, args.branchId, linhas
+    .filter(l => l.paga && !l.estornada && !l.cancelada_em && Number(l.em_aberto ?? 0) > 0).map(l => l.id))
   return linhas.map(l => ({
     id: l.id, numero: l.numero, origem: l.origem, abertaEm: l.aberta_em, canceladaEm: l.cancelada_em, canceladaMotivo: l.cancelada_motivo,
     clienteId: l.client_id, cliente: l.cliente ?? '—', agendamentoId: l.appointment_id,
@@ -116,6 +119,7 @@ export async function comandasDoPdv(args: {
     recebido: l.recebido == null ? null : Number(l.recebido), forma: l.forma, estornada: !!l.estornada,
     planoId: l.treatment_plan_id,
     emAberto: Number(l.em_aberto ?? 0), parcelasEmAberto: l.parcelas_em_aberto ?? 0, proximaParcela: l.proxima_parcela, produtos: l.produtos ?? 0,
+    emParcelas: emParcelas.has(l.id),
     jaPago: Number(l.ja_pago ?? 0),
     // D3, A1 e A2 da 17ª: as formas, os descontos e o estorno anterior (do banco).
     // A1 da 19ª: e a bandeira do cartão.
@@ -128,4 +132,63 @@ export async function comandasDoPdv(args: {
       fidelidade: Number(l.estorno_anterior.fidelidade ?? 0), voucher: l.estorno_anterior.voucher ?? null,
     } satisfies EstornoAnteriorDaComanda : null,
   }))
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const emLotesDe150 = (xs: readonly string[]) => Array.from({ length: Math.ceil(xs.length / 150) }, (_, i) => xs.slice(i * 150, (i + 1) * 150))
+
+/**
+ * A3 da 60ª simulação (CR-06; princípio 3): das comandas fechadas com valor a
+ * receber, as que o têm em PARCELAS do crediário — o lançamento em aberto com
+ * número e total de parcela, a mesma régua do título da comanda
+ * (`tituloDoEmAbertoDaComanda`). O topo dizia "1 venda com parcelas a receber"
+ * para o valor único. As chaves da venda ligam a comanda aos lançamentos, como
+ * em `parcelasEmAbertoDaCliente`; só os desta unidade.
+ */
+async function comandasEmParcelas(
+  admin: ReturnType<typeof createAdminClient>, tenantId: string, branchId: string, ids: readonly string[],
+): Promise<Set<string>> {
+  const em = new Set<string>()
+  if (!ids.length) return em
+  type Chaves = Partial<Record<(typeof CHAVES_DA_VENDA)[number] | 'appointment_id', string | null>> & { id: string }
+  const comandas: Chaves[] = []
+  for (const lote of emLotesDe150(ids)) {
+    comandas.push(...await lerTodas<Chaves>((de, ate) => admin.from('comandas')
+      .select('id, appointment_id, client_package_id, procedure_sale_id, product_sale_id, credito_vendido_id, treatment_plan_id')
+      .eq('tenant_id', tenantId).in('id', lote).order('id').range(de, ate), 'ler as vendas das comandas a receber'))
+  }
+  // Os produtos acrescentados na comanda do atendimento são recebidos junto (lançamentos com a venda deles).
+  const doAtendimento = comandas.filter(c => c.appointment_id).map(c => c.id)
+  const produtos: { comanda_id: string; product_sale_id: string }[] = []
+  for (const lote of emLotesDe150(doAtendimento)) {
+    produtos.push(...await lerTodas<{ comanda_id: string; product_sale_id: string }>((de, ate) => admin.from('comanda_itens')
+      .select('comanda_id, product_sale_id').eq('tenant_id', tenantId).in('comanda_id', lote).not('product_sale_id', 'is', null)
+      .order('comanda_id').order('product_sale_id').range(de, ate), 'ler os produtos das comandas a receber'))
+  }
+  // Cada chave (a coluna e o id) leva às comandas dela.
+  const donos = new Map<string, Set<string>>()
+  const ligar = (coluna: string, valor: string | null | undefined, comanda: string) => {
+    if (!valor || !UUID.test(valor)) return
+    const k = `${coluna}:${valor}`
+    donos.set(k, (donos.get(k) ?? new Set()).add(comanda))
+  }
+  for (const c of comandas) for (const k of ['appointment_id', ...CHAVES_DA_VENDA] as const) ligar(k, c[k], c.id)
+  for (const p of produtos) ligar('product_sale_id', p.product_sale_id, p.comanda_id)
+  const porColuna = new Map<string, string[]>()
+  for (const k of donos.keys()) {
+    const [coluna, valor] = k.split(':') as [string, string]
+    porColuna.set(coluna, [...(porColuna.get(coluna) ?? []), valor])
+  }
+  for (const [coluna, valores] of porColuna) {
+    for (const lote of emLotesDe150(valores)) {
+      const abertas = await lerTodas<Record<string, string | null>>((de, ate) => admin.from('financial_transactions')
+        .select('id, appointment_id, client_package_id, procedure_sale_id, product_sale_id, credito_vendido_id, treatment_plan_id')
+        .eq('branch_id', branchId).eq('type', 'INCOME').eq('is_paid', false).is('estorno_de', null).gt('amount', 0)
+        .or('notes.is.null,notes.neq.Estornada')
+        .not('parcela_numero', 'is', null).not('parcela_total', 'is', null)
+        .in(coluna, lote).order('id').range(de, ate), 'ler as parcelas das comandas a receber')
+      for (const a of abertas) for (const c of donos.get(`${coluna}:${a[coluna]}`) ?? []) em.add(c)
+    }
+  }
+  return em
 }

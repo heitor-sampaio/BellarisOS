@@ -17,6 +17,7 @@ import { rotaCliente, rotaDaComanda, rotaNoPortal } from '@/lib/rotas'
 import { faltaDeEstoqueNaVenda, fimDoResumoDoProduto, motivoDaFaltaNoBotao } from '@/lib/vendas/falta-de-estoque'
 import { venderProduto } from '@/actions/produtos'
 import type { LoteParaBaixa } from '@/lib/estoque/fefo'
+import { quantidadeComMedida } from '@/lib/estoque/medidas'
 import { partesVencidasDaSaida, textoDoVencidoNaVenda } from '@/lib/vendas/lote-vencido'
 import { SessionScheduler } from '@/components/branch/treatment-sessions-modal'
 import { SegSelect } from '@/components/shared/seg-select'
@@ -216,7 +217,7 @@ function FormularioDoProduto({ clienteId, branchId, produtos, onFim, equipe, fid
               <select className="field" aria-label={`Produto${sufixo}`} value={item.prodId} onChange={e => mudar(n, { prodId: e.target.value })}>
                 {produtos.filter(p => p.id === item.prodId || !itens.some(i => i.prodId === p.id)).map(p => (
                   <option key={p.id} value={p.id}>
-                    {p.name} — {formatBRL(p.price)} · {p.disponivel > 0 ? `${p.disponivel} ${p.unidade} em estoque` : 'sem estoque'}
+                    {p.name} — {formatBRL(p.price)} · {p.disponivel > 0 ? `${quantidadeComMedida(p.disponivel, p.unidade)} em estoque` : 'sem estoque'}
                   </option>
                 ))}
               </select>

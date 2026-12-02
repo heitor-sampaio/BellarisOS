@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { Fragment, useState, useMemo, useRef, useEffect } from 'react'
-import { Search, X, ChevronDown, ChevronUp, AlertTriangle, CheckCircle2, PackageX, PackagePlus, Barcode, Pencil, Plus } from 'lucide-react'
+import { Search, X, ChevronDown, ChevronUp, AlertTriangle, CheckCircle2, PackageX, PackagePlus, Barcode, Pencil, Plus, History } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { AdminStockManageModal } from './admin-stock-manage-modal'
 import { BarcodeEntryModal } from './barcode-entry-modal'
@@ -12,6 +12,7 @@ import type { StockProduct, StockProductModalHandle } from '../branch/stock-prod
 import type { ItemDaLista } from './campo-da-lista'
 import { rotuloDoUso } from '@/lib/estoque/uso'
 import { quantidadeComMedida } from '@/lib/estoque/medidas'
+import { textoDaNotaFiscal } from '@/lib/estoque/nota-fiscal'
 import { SegSelect } from '@/components/shared/seg-select'
 import { BotaoAplicadoEm, LotesEsgotados } from '@/components/admin/aplicacoes-do-lote'
 import { CorrigirCustoDoLote } from '@/components/admin/corrigir-custo-do-lote'
@@ -258,6 +259,19 @@ function EntradaEPerdaButton({ onClick }: { onClick: (e: React.MouseEvent) => vo
     </button>
   )
 }
+/**
+ * D2 da 60ª (CLAUDE.md §11: quem tem o módulo em Ver vê tudo): o Histórico
+ * morava só no "Movimentar", do Gerenciar. Quem só vê tem o botão dele.
+ */
+function HistoricoButton({ onClick }: { onClick: (e: React.MouseEvent) => void }) {
+  return (
+    <button type="button" className="btn-secondary" title="Histórico do estoque"
+      onClick={e => { e.stopPropagation(); onClick(e) }}
+      style={{ padding: '4px 10px', fontSize: 'var(--text-xs-sz)', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <History size={13} aria-hidden /> Histórico
+    </button>
+  )
+}
 function PencilButton({ onClick }: { onClick: (e: React.MouseEvent) => void }) {
   return <IconButton onClick={onClick} title="Editar produto"><Pencil size={12} /></IconButton>
 }
@@ -286,6 +300,8 @@ export function AdminStockView({ products, branches, productCategories = [], mar
   const [sortDir,    setSortDir]    = useState<'asc' | 'desc'>('asc')
   const [managing,   setManaging]   = useState<ProductStock | null>(null)
   const [editing,    setEditing]    = useState<ProductStock | null>(null)
+  // D2 da 60ª: quem só vê abre o Histórico do produto.
+  const [vendoHistorico, setVendoHistorico] = useState<ProductStock | null>(null)
   const [scanning,   setScanning]   = useState(false)
   // C16: o produto que o leitor achou abre a MESMA Entrada do Gerenciar
   // (em embalagens, com fornecedor, nota e "Não gera despesa"); ao gravar,
@@ -513,7 +529,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                   <th style={thStyle}>{variasUnidades ? 'TOTAL REDE' : 'ESTOQUE'}</th>
                   {variasUnidades && <th style={thStyle}>ESTOQUE POR UNIDADE</th>}
                   <th style={{ ...thStyle, textAlign: 'right' }}>VALOR EM ESTOQUE</th>
-                  {!readOnly && <th style={{ ...thStyle, width: 170 }} />}
+                  <th style={{ ...thStyle, width: readOnly ? 120 : 170 }} />
                   <th style={{ ...thStyle, width: 36 }} />
                 </tr>
               </thead>
@@ -607,14 +623,16 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                             }
                           </td>
                         )}
-                        {!readOnly && (
-                          <td data-label="" style={{ padding: '13px 10px' }}>
-                            <div style={{ display: 'flex', gap: 4 }}>
-                              {podeEditarProduto && <PencilButton onClick={() => setEditing(p)} />}
-                              <EntradaEPerdaButton onClick={() => setManaging(p)} />
-                            </div>
-                          </td>
-                        )}
+                        <td data-label="" style={{ padding: '13px 10px' }}>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            {readOnly ? <HistoricoButton onClick={() => setVendoHistorico(p)} /> : (
+                              <>
+                                {podeEditarProduto && <PencilButton onClick={() => setEditing(p)} />}
+                                <EntradaEPerdaButton onClick={() => setManaging(p)} />
+                              </>
+                            )}
+                          </div>
+                        </td>
                         <td data-label="" style={{ padding: '13px 16px', textAlign: 'center' }}>
                           {linhasDoDetalhe.length > 0 && (
                             isExpanded
@@ -625,7 +643,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                       </tr>
                       {isExpanded && (
                         <tr style={{ borderBottom: i < filtered.length - 1 ? '1px solid var(--hairline)' : 'none' }}>
-                          <td data-label="" colSpan={(variasUnidades ? 4 : 3) + 1 + (readOnly ? 0 : 1) + 1} style={{ padding: '0 16px 14px 40px', background: 'var(--bg-app)' }}>
+                          <td data-label="" colSpan={(variasUnidades ? 4 : 3) + 1 + 1 + 1} style={{ padding: '0 16px 14px 40px', background: 'var(--bg-app)' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                               {linhasDoDetalhe.map(b => {
                                 const lotes = (p.lotes ?? []).filter(l => l.unidadeId === b.branchId)
@@ -670,7 +688,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                                                 custoAtual={l.custoPorEmbalagem} embalagem={p.unit} />
                                             )}
                                             {(l.notaFiscal || l.marca || l.fornecedor) && (
-                                              <span data-compra-do-lote>{[l.notaFiscal ? `NF ${l.notaFiscal}` : null, l.marca, l.fornecedor].filter(Boolean).join(' · ')}</span>
+                                              <span data-compra-do-lote>{[textoDaNotaFiscal(l.notaFiscal), l.marca, l.fornecedor].filter(Boolean).join(' · ')}</span>
                                             )}
                                           </p>
                                         )
@@ -710,7 +728,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                   <th style={{ ...thStyle, textAlign: 'right' }}>MÍNIMO</th>
                   <th style={{ ...thStyle, textAlign: 'right' }}>VALOR</th>
                   <th style={thStyle}>STATUS</th>
-                  {!readOnly && <th style={{ ...thStyle, width: 170 }} />}
+                  <th style={{ ...thStyle, width: readOnly ? 120 : 170 }} />
                 </tr>
               </thead>
               <tbody>
@@ -765,14 +783,16 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                       <td data-label="Status" data-par style={{ padding: '12px 16px' }}>
                         <StockBadge situacao={situacao} />
                       </td>
-                      {!readOnly && (
-                        <td data-label="" style={{ padding: '12px 10px' }}>
-                          <div style={{ display: 'flex', gap: 4 }}>
-                            {podeEditarProduto && <PencilButton onClick={() => setEditing(row)} />}
-                            <EntradaEPerdaButton onClick={() => setManaging(row)} />
-                          </div>
-                        </td>
-                      )}
+                      <td data-label="" style={{ padding: '12px 10px' }}>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          {readOnly ? <HistoricoButton onClick={() => setVendoHistorico(row)} /> : (
+                            <>
+                              {podeEditarProduto && <PencilButton onClick={() => setEditing(row)} />}
+                              <EntradaEPerdaButton onClick={() => setManaging(row)} />
+                            </>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   )
                 })}
@@ -793,6 +813,17 @@ export function AdminStockView({ products, branches, productCategories = [], mar
           motivosDePerda={motivosDePerda}
           onClose={() => setManaging(null)}
           onSuccess={() => { setManaging(null); router.refresh() }}
+        />
+      )}
+
+      {vendoHistorico && (
+        <AdminStockManageModal
+          product={vendoHistorico}
+          allBranches={branches}
+          defaultBranchId={defaultBranchId}
+          somenteHistorico
+          onClose={() => setVendoHistorico(null)}
+          onSuccess={() => setVendoHistorico(null)}
         />
       )}
 

@@ -19,7 +19,7 @@ import {
   estornoAnteriorEmTexto, escolhaDeNovoDoEstornoEmTexto, tituloDoEmAbertoDaComanda, valorNaLista, produtosEstornadosEmTexto, pagoJuntoEmTexto, rotuloDoPagamentoDaComanda,
   estornoDaVendaEmTexto, recebidaAgoraEmTexto, voucherDoProdutoEstornadoEmTexto, vendaEstornadaEmTexto, rotuloDoDiaNoPdv, textoDasComValorEmAberto,
   abertasNasOutrasEmTexto, vazioDasAbertas, vazioComTags, hrefDasComValorEmAberto, comandasDoFiltro, FILTRO_COM_VALOR_EM_ABERTO,
-  rotuloDoTotalDaComanda, separarAsQueNaoValem, tituloDoPdv, verboDaComandaPaga, type AbertasNaOutraUnidade, type SaiDaComanda, type ComandaDoPdv, type SituacaoDoPdv,
+  rotuloDoTotalDaComanda, separarAsQueNaoValem, tituloDoPdv, verboDaComandaPaga, type AbertasNaOutraUnidade, type ContagemDoAReceber, type SaiDaComanda, type ComandaDoPdv, type SituacaoDoPdv,
 } from '@/lib/pdv/situacoes'
 import { NovaVenda, type VendaDoPdv } from '@/components/shared/pdv/nova-venda'
 import { ProdutosDaComanda } from '@/components/shared/pdv/produtos-da-comanda'
@@ -86,20 +86,22 @@ function Selo({ c }: { c: ComandaDoPdv }) {
   )
 }
 
+const SEM_A_RECEBER: ContagemDoAReceber = { comParcelas: 0, semParcelas: 0 }
+
 /**
  * O topo do PDV (PDV1; CX4): o título, o que entrou hoje e quantas comandas
  * estão abertas. Nas comandas, o "Fechar o dia" abre o fechamento DENTRO do
  * PDV (`?fechar=1`); no fechamento, "Voltar às comandas" (a quem recebe).
  */
-export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoje, abertas, comValorEmAberto = 0, unidadeNome = null, podeReceber = true, podeVerFechamento = true, children }: {
+export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoje, abertas, comValorEmAberto = SEM_A_RECEBER, unidadeNome = null, podeReceber = true, podeVerFechamento = true, children }: {
   basePath:     string
   unidadeId:    string
   naRede:       boolean
   vista:        'comandas' | 'fechar'
   recebidoHoje: number
   abertas:      number
-  /** A2 da 21ª: as comandas de hoje pagas com valor ainda a receber (o crediário). */
-  comValorEmAberto?: number
+  /** A2 da 21ª: as comandas de hoje pagas com valor ainda a receber; A3 da 60ª: as com parcelas e as de valor único. */
+  comValorEmAberto?: ContagemDoAReceber
   /** A10 da 21ª: na rede, o nome da unidade — o "Hoje" é o dela. */
   unidadeNome?: string | null
   podeReceber?: boolean
@@ -107,6 +109,7 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
   children?:    React.ReactNode
 }) {
   const daUnidade = naRede ? `unidade=${unidadeId}` : ''
+  const textoDoAReceber = textoDasComValorEmAberto(comValorEmAberto.comParcelas, comValorEmAberto.semParcelas)
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
       <h1 style={{ fontSize: 'var(--text-title)', fontWeight: 800, letterSpacing: 'var(--tracking-tight)', color: 'var(--text)' }}>{tituloDoPdv(vista)}</h1>
@@ -114,8 +117,9 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
         {rotuloDoDiaNoPdv(naRede ? unidadeNome : null)}: <b style={{ color: 'var(--text)' }}>{brl(recebidoHoje)}</b> recebidos · <b style={{ color: 'var(--text)' }}>{abertas}</b> {abertas === 1 ? 'comanda aberta' : 'comandas abertas'}
         {/* A12 da 23ª: a venda fechada com parcelas a receber está em "Fechadas hoje" — o topo leva a ela. */}
         {/* A14 da 24ª: e só a elas (`?so=a-receber`), não a "Fechadas hoje" inteira. */}
-        {textoDasComValorEmAberto(comValorEmAberto) && <> · <Link data-com-valor-em-aberto href={hrefDasComValorEmAberto(basePath, naRede ? unidadeId : null)}
-          style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>{textoDasComValorEmAberto(comValorEmAberto)}</Link></>}
+        {/* A3 da 60ª (CR-06): a venda de valor único é "a receber", não "com parcelas a receber". */}
+        {textoDoAReceber && <> · <Link data-com-valor-em-aberto href={hrefDasComValorEmAberto(basePath, naRede ? unidadeId : null)}
+          style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>{textoDoAReceber}</Link></>}
         {/* A1 da 44ª (FU-04): fora de Brasília, o relógio do PDV, da comanda e do Fechamento (o FusoProvider da unidade). */}
         <NotaDoFuso prefixo=" · " />
       </span>
@@ -143,7 +147,7 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
  * e o "Receber". Não existe pagamento sem forma (PDV8): o "Receber" espera a
  * forma escolhida.
  */
-export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = 0, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, podeAbrirAFicha, recebidaAgora = null, tagsDaRede = [], tags = [] }: {
+export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = SEM_A_RECEBER, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, podeAbrirAFicha, recebidaAgora = null, tagsDaRede = [], tags = [] }: {
   basePath:      string
   /** `ativa: false`: a unidade desativada (não entra no "Em qual unidade é a venda?"). */
   unidades:      { id: string; name: string; ativa?: boolean }[]
@@ -153,8 +157,8 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
   abertas:       number
   /** A15 da 22ª: no PDV da rede, as comandas abertas de cada OUTRA unidade. */
   abertasNasOutras?: AbertasNaOutraUnidade[]
-  /** A2 da 21ª: as de hoje pagas com valor a receber (o topo as cita). */
-  comValorEmAberto?: number
+  /** A2 da 21ª: as de hoje pagas com valor a receber (o topo as cita); A3 da 60ª: com parcelas e de valor único. */
+  comValorEmAberto?: ContagemDoAReceber
   recebidoHoje:  number
   escolhida:     ComandaEscolhida | null
   slugDaUnidade: string
@@ -176,7 +180,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
   const pathname = usePathname()
   const parametros = useSearchParams()
   const clienteDaUrl = parametros.get('cliente')
-  // A14 da 24ª: `?so=a-receber` — só as vendas com parcelas a receber (o link do topo).
+  // A14 da 24ª: `?so=a-receber` — só as vendas a receber (o link do topo).
   const so = situacao === 'PAGAS' && parametros.get('so') === FILTRO_COM_VALOR_EM_ABERTO ? FILTRO_COM_VALOR_EM_ABERTO : null
   const fuso = useFuso()
   const hora = horaNo(fuso)
@@ -276,7 +280,8 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
           </div>
           {so && (
             <p data-so-as-com-valor-em-aberto style={{ padding: '0 14px 10px', fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
-              <span>Só as vendas com parcelas a receber</span>
+              {/* A3 da 60ª: "com parcelas" só quando todas têm parcelas. */}
+              <span>{comValorEmAberto.semParcelas > 0 ? 'Só as vendas a receber' : 'Só as vendas com parcelas a receber'}</span>
               <Link href={semOFiltro()} style={{ color: 'var(--brand)', fontWeight: 700 }}>Ver todas as fechadas hoje</Link>
             </p>
           )}
@@ -294,7 +299,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
                 {busca.trim() ? `Nenhuma comanda de “${busca.trim()}”.`
                   : tags.length ? vazioComTags(situacao)
                   : situacao === 'ABERTAS' ? vazioDasAbertas(naRede ? unidades.find(u => u.id === unidadeId)?.name : null, abertasNasOutras)
-                  : situacao === 'PAGAS' ? (so ? 'Nenhuma venda de hoje com parcelas a receber.' : 'Nenhuma comanda fechada hoje.') : 'Nenhuma comanda hoje.'}
+                  : situacao === 'PAGAS' ? (so ? 'Nenhuma venda de hoje a receber.' : 'Nenhuma comanda fechada hoje.') : 'Nenhuma comanda hoje.'}
               </p>
               {/* A11 da 23ª: a comanda aberta na outra unidade é o caminho, dentro do vazio. */}
               {!busca.trim() && situacao === 'ABERTAS' && abertasNasOutrasEmTexto(abertasNasOutras).length > 0 && (

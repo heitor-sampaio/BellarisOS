@@ -33,6 +33,7 @@ import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { LEGENDA_DA_AGENDA } from '@/lib/agenda/legenda'
 import { buscaComFiltro, ocupacaoSeMede, bloqueioPassaNoFiltro, SEM_FILTRO, type FiltrosDaAgenda } from '@/lib/agenda/filtros'
 import { FiltrosDaAgendaNaBarra } from '@/components/shared/filtros-da-agenda'
+import { colunasDeQuemNaoAtendeNoPeriodo } from '@/lib/agenda/coluna-de-quem-nao-atende'
 
 type ViewMode = 'dia' | 'semana' | 'mes'
 
@@ -224,8 +225,6 @@ export function AgendaCalendar({
   // E o bloqueio, o da profissional ou o da sala escolhida (`bloqueioPassaNoFiltro`).
   const bloqueiosDaGrade = useMemo(() => bloqueios.filter(b => bloqueioPassaNoFiltro(b, filtros)), [bloqueios, filtros])
   const bloqueiosNaParede = useMemo(() => bloqueiosDaGrade.map(b => ({ ...b, inicio: isoNaParede(b.inicio, fuso)!, fim: isoNaParede(b.fim, fuso)! })), [bloqueiosDaGrade, fuso])
-  // A grade (dia e semana) tem também a coluna de quem não atende mais aqui e tem agendamento (D3 da 9ª).
-  const colunas = colunasDeQuemNaoAtende.length ? [...daGrade, ...colunasDeQuemNaoAtende] : daGrade
   // Os filtros vão para a URL e o servidor relê a agenda com eles (nunca
   // recortando no navegador o que já veio). O dia aberto vai junto.
   function mudarFiltro(mudanca: Partial<FiltrosDaAgenda>) {
@@ -250,6 +249,12 @@ export function AgendaCalendar({
   // o Router durante a renderização da agenda (o React avisava). A URL só
   // ganha o `?date=` quando o dia muda (abrir em hoje não a toca).
   const setCurrentDate = setCurrentDateState
+  // A grade (dia e semana) tem também a coluna de quem não atende mais aqui e
+  // tem agendamento (D3 da 9ª) — só no período mostrado, o dia ou a semana
+  // (D3 da 60ª, AG-68): o servidor manda três meses, e a coluna aparecia em
+  // dia sem agendamento dela.
+  const naoAtendeNoPeriodo = colunasDeQuemNaoAtendeNoPeriodo(colunasDeQuemNaoAtende, eventosNaParede, diasDoPeriodo(view, currentDate).map(d => new Date(`${d}T12:00:00`)))
+  const colunas = naoAtendeNoPeriodo.length ? [...daGrade, ...naoAtendeNoPeriodo] : daGrade
   const diaNaUrl = format(currentDate, 'yyyy-MM-dd')
   const diaInicial = useRef(diaNaUrl)
   useEffect(() => {

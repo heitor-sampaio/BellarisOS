@@ -1822,7 +1822,9 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
       (a auditoria não guarda texto livre);
     - a comissão diz de qual é: "Marcou como paga a comissão do atendimento
       de X (procedimento)" / "da venda a X" — no CSV, as linhas do pagamento
-      eram iguais;
+      eram iguais; a linha negativa que o estorno do pagamento cria diz
+      "Estornou R$ 54,00 da comissão do atendimento de X (procedimento)"
+      (A4 da 60ª, decisão do Claude, 02/12, pela AD-16; era "Criou a comissão");
     - o recorte de quem tem unidades leva também o que ELA gravou sem
       unidade (a oportunidade, o contato: são da rede) —
       `filtroDoAlcanceDaAuditoria`; hoje é só a segunda parede (a Auditoria
@@ -1872,7 +1874,15 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
     - a importação: "Criou a importação clientes.csv (40 linhas, para
       clientes)", "Concluiu a importação … (30 novas, 8 completadas, 2 com
       erro)", "A importação … falhou"; o resto pelo arquivo ("prazo da lista
-      de erros", não "validade dos erros");
+      de erros", não "validade dos erros"). O placar gravado a cada pedaço de
+      linhas (processadas, novas, completadas, os erros e os avisos) é
+      andamento e não entra (AD-04): o gatilho o ignora na tabela importacoes
+      (migration `20270109400001`), e a linha gravada antes diz "Importou mais
+      linhas de X" (D4 da 60ª, decisão do Claude, 02/12; era "Editou a
+      importação X (andamento)"). A limpeza das listas de erros e avisos
+      depois de 7 dias (`manterImportacoes`) também sai: é a retenção do
+      registro, feita pelo sistema, não um fato de alguém (decisão do Claude,
+      02/12, revisão da 60ª);
     - a entrada diz o custo, lido agora ("Deu entrada em 2 X (R$ 240,00)":
       a quantidade × o custo do movimento); a entrada ao contrário é "Desfez
       a entrada de 2 X", também com o lote gravado primeiro;

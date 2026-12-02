@@ -583,6 +583,11 @@ function fraseDoRegistroDa17(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, cl
   return null
 }
 
+/** O placar que a importação grava a cada pedaço de linhas (`sinal`, lib/importacao/processar.ts). */
+const ANDAMENTO_DA_IMPORTACAO = new Set([
+  'processadas', 'novas', 'completadas', 'sem_mudanca', 'com_erro', 'oportunidades', 'com_aviso', 'sem_mudanca_com_aviso', 'erros', 'avisos',
+])
+
 const FECHOU_O_DOCUMENTO: Record<string, string> = { CANCELADO: 'Cancelou', DISPENSADO: 'Dispensou', SUBSTITUIDO: 'Substituiu' }
 const FEZ_NA_SESSAO: Record<string, string> = { CANCELLED: 'Cancelou', USED: 'Usou', AVAILABLE: 'Devolveu' }
 
@@ -629,6 +634,12 @@ function fraseDoRegistroDa20(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, cl
     }
     if (r.operacao === 'editou' && status === 'falhou') return `A importação${arquivo} falhou`
     if (r.operacao === 'editou' && status === 'importando') return `Começou a importação${arquivo}`
+    // D4 da 60ª (AD-04; decisão do Claude, 02/12): o placar de cada pedaço de linhas saía "Editou a
+    // importação X (andamento)". O gatilho não o grava mais (20270109400001); a linha de antes diz o fato.
+    if (r.operacao === 'editou' && r.colunas.length && r.colunas.every(c => ANDAMENTO_DA_IMPORTACAO.has(c))
+      && r.colunas.some(c => c !== 'erros' && c !== 'avisos')) {
+      return `Importou mais linhas ${imp?.arquivo ? `de ${imp.arquivo}` : 'da importação'}`
+    }
   }
   if (r.tabela === 'stock_movements' && r.operacao === 'editou' && r.colunas.includes('desfeita_em')) return 'Marcou a entrada como desfeita'
   if (r.tabela === 'appointments' && r.operacao === 'criou') {
@@ -1076,6 +1087,13 @@ export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria
   if (r.tabela === 'issued_documents' && r.operacao === 'editou' && r.colunas.includes('rendered_at')) {
     const nome = nomeDoRegistro(r, nomes)
     return `Gerou o documento${nome ? ` ${nome}` : ''}${cliente ? ` — ${cliente}` : ''}`
+  }
+  // A4 da 60ª (AD-16, princípio 3; decisão do Claude, 02/12): a linha negativa que o estorno do
+  // pagamento cria é o estorno da comissão — dizia "Criou a comissão do atendimento…".
+  const estornoDaComissao = r.tabela === 'commissions' && r.operacao === 'criou' ? numero(r.depois.amount) : null
+  if (estornoDaComissao !== null && estornoDaComissao < 0) {
+    const qual = r.registro_id ? nomes.comissoes?.[r.registro_id] : null
+    return `Estornou ${brl(-estornoDaComissao)} ${qual ? `da comissão ${qual}` : 'de uma comissão'}`
   }
   // A33 da 18ª: a comissão diz de qual é (o atendimento, a venda) — no CSV, as linhas do pagamento eram iguais.
   if (r.tabela === 'commissions' && r.registro_id && nomes.comissoes?.[r.registro_id]) {

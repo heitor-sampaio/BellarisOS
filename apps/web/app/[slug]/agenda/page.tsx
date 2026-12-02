@@ -270,6 +270,8 @@ export default async function AgendaPage({ params, searchParams }: {
   // Priscila desmarcou a Moinhos e os dela de hoje sumiram da grade, com o
   // cabeçalho dizendo "6 atendimentos" e 4 na tela. A coluna dela fica enquanto
   // houver agendamento, marcada — sem entrar no agendar (não atende aqui).
+  // Daqui saem as candidatas da janela de três meses; a grade mostra só as do
+  // dia ou da semana aberta (`colunasDeQuemNaoAtendeNoPeriodo`, D3 da 60ª).
   const naGrade = new Set(((professionals ?? []) as { id: string }[]).map(p => p.id))
   const semColuna = [...new Set((rawAppointments ?? []).map(a => a.professional_id as string | null).filter((x): x is string => !!x && !naGrade.has(x)))]
   const colunasDeQuemNaoAtende = semColuna.map(id => ({ id, name: nomes.membros[id] || 'Profissional', foraDoAtende: true as const }))

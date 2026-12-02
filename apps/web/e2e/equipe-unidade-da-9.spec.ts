@@ -142,6 +142,34 @@ test('D3: a grade da Moinhos mantém a coluna de quem tem agendamento ali, mesmo
   }
 })
 
+// D3 da 60ª (AG-68: "a coluna aparece no dia do agendamento"): a coluna da
+// Dra. Gilvanete, desativada e com a C07 repassada, seguia em 03/12, sem
+// agendamento dela — a tela a montava sobre os três meses que o servidor manda.
+test('D3 da 60ª: a coluna de quem não atende mais aqui só aparece no dia (ou na semana) do agendamento dela', async ({ browser }) => {
+  const dia = diaEmQueAUnidadeAbre(5)
+  // Não é domingo (diaEmQueAUnidadeAbre): o dia seguinte é da mesma semana (de segunda a domingo).
+  const seguinte = new Date(new Date(`${dia}T12:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10)
+  expect((await db().from('users').update({ atende_em: [menino] }).eq('id', priscila!.userId)).error).toBeNull()
+  const ficou = await agendar(priscila!, moinhos, em(dia, '11:00'))
+  const nomeDaPriscila = await nome(priscila!)
+  const marcaDaColuna = (p: Page) => p.locator('[data-nao-atende-aqui]').filter({ hasText: 'Não atende mais nesta unidade' })
+  try {
+    await como(browser, gerente!.estado, async p => {
+      await p.goto(`/${slugMoinhos}/agenda?date=${seguinte}`)
+      await expect(p.getByRole('button', { name: 'Semana', exact: true }), 'a agenda abriu').toBeVisible()
+      await expect(p.locator(`[data-coluna-do-profissional="${nomeDaPriscila}"]`), 'no dia sem agendamento dela, sem a coluna').toHaveCount(0)
+      await expect(marcaDaColuna(p)).toHaveCount(0)
+      // A semana do agendamento tem a linha dela; a seguinte, não.
+      await p.getByRole('button', { name: 'Semana', exact: true }).click()
+      await expect(marcaDaColuna(p), 'na semana do agendamento, a linha dela').toHaveCount(1)
+      await p.getByRole('button', { name: 'Próxima semana' }).click()
+      await expect(marcaDaColuna(p), 'na semana seguinte, sem a linha').toHaveCount(0)
+    })
+  } finally {
+    await db().from('appointments').delete().eq('id', ficou)
+  }
+})
+
 test('D9: a sessão aberta antes de mudar a unidade do membro não dá erro: leva à unidade nova, com a agenda dela', async ({ browser }) => {
   const dia = diaEmQueAUnidadeAbre(6)
   const daMenino = await agendar(priscila!, menino, em(dia, '09:00'))

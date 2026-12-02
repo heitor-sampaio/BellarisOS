@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import * as situacoes from '@/lib/pdv/situacoes'
 import { escolhaDeNovoDoEstornoEmTexto, tituloDoEmAbertoDaComanda, type ComandaDoPdv } from '@/lib/pdv/situacoes'
 
 /**
@@ -14,7 +15,9 @@ import { escolhaDeNovoDoEstornoEmTexto, tituloDoEmAbertoDaComanda, type ComandaD
  *
  * CR-06: "Parcelas desta venda" é o título da comanda com as parcelas do
  * crediário. A comanda fechada em "A receber", sem parcelas, mostrava o valor
- * único sob esse título (A3 da 59ª): ela diz "A receber desta venda".
+ * único sob esse título (A3 da 59ª): ela diz "A receber desta venda". O topo
+ * do PDV dizia "1 venda com parcelas a receber" para o mesmo valor único (A3 da
+ * 60ª): sem parcelas, "1 venda a receber"; a contagem mista diz as duas.
  */
 
 const WEB = join(__dirname, '..')
@@ -69,5 +72,38 @@ describe('A3 (CR-06): o valor único a receber não é "Parcelas desta venda"', 
     const tela = ler('components/shared/pdv/pdv-tela.tsx')
     expect(tela).toContain('titulo={tituloDoEmAbertoDaComanda(e.parcelasDaComanda)}')
     expect(tela).not.toContain('titulo="Parcelas desta venda"')
+  })
+})
+
+describe('A3 da 60ª (CR-06): o topo diz "a receber" quando a venda não tem parcelas', () => {
+  const s = situacoes as unknown as Record<string, (...a: unknown[]) => unknown>
+  const paga = (mais: Partial<ComandaDoPdv>) => comanda({ origem: 'VENDA', agendamentoId: null, paga: true, pagaEm: '2026-12-02T13:00:00Z', ...mais })
+  it('conta à parte as com parcelas e as de valor único', () => {
+    expect(typeof s.contagemComValorEmAberto).toBe('function')
+    expect(s.contagemComValorEmAberto!([
+      paga({ id: 'a', emAberto: 600, parcelasEmAberto: 5, emParcelas: true } as Partial<ComandaDoPdv>),
+      paga({ id: 'b', emAberto: 120, parcelasEmAberto: 1, emParcelas: false } as Partial<ComandaDoPdv>),
+      paga({ id: 'c', emAberto: 0 }),
+      paga({ id: 'd', emAberto: 80, estornada: true }),
+    ])).toEqual({ comParcelas: 1, semParcelas: 1 })
+  })
+  it('o texto: só valor único, só parcelas, e as duas', () => {
+    const t = situacoes.textoDasComValorEmAberto as (a: number, b?: number) => string | null
+    expect(t(0, 1)).toBe('1 venda a receber')
+    expect(t(0, 2)).toBe('2 vendas a receber')
+    expect(t(1, 0)).toBe('1 venda com parcelas a receber')
+    expect(t(1, 1)).toBe('1 venda com parcelas a receber e 1 venda a receber')
+    expect(t(2, 3)).toBe('2 vendas com parcelas a receber e 3 vendas a receber')
+    expect(t(0, 0)).toBeNull()
+  })
+  it('a página conta pela nova contagem, e o topo e o filtro usam as duas partes', () => {
+    expect(ler('app/_shared/pdv.tsx')).toContain('comValorEmAberto={contagemComValorEmAberto(')
+    const tela = ler('components/shared/pdv/pdv-tela.tsx')
+    expect(tela).toContain('textoDasComValorEmAberto(comValorEmAberto.comParcelas, comValorEmAberto.semParcelas)')
+    expect(tela).not.toContain('<span>Só as vendas com parcelas a receber</span>')
+    expect(tela).not.toContain('Nenhuma venda de hoje com parcelas a receber.')
+  })
+  it('a leitura das comandas diz se o a receber é em parcelas', () => {
+    expect(ler('lib/pdv/comandas.ts')).toMatch(/emParcelas:/)
   })
 })

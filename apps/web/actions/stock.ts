@@ -1,7 +1,7 @@
 ﻿'use server'
 
 import { revalidatePath, revalidateTag } from 'next/cache'
-import { getTenantContext, assertPermission, alcancaUnidade } from '@/lib/auth'
+import { getTenantContext, assertPermission, alcancaUnidade, can } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, lerTodas, mensagemDoErro } from '@/lib/db'
 import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
@@ -17,6 +17,7 @@ import { unidadeDoInsumo, type UnidadesDoProduto } from '@/lib/estoque/unidade-d
 import { notaDaTransferencia, notaDeTransferenciaSemNome } from '@/lib/estoque/transferencia'
 import { partesDoMovimento, type PartesDoMovimento } from '@/lib/estoque/lotes-do-movimento'
 import { idDaVendaDoMovimento } from '@/lib/estoque/venda-do-movimento'
+import { notaSemACliente } from '@/lib/estoque/nota-sem-cliente'
 import { vencidoNaSaidaDoMovimento } from '@/lib/vendas/lote-vencido'
 import { fusosDasUnidades, fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { linhasDoEstoqueInicial } from '@/lib/estoque/estoque-inicial'
@@ -987,8 +988,20 @@ export async function getProductMovements(
     ligacoes: (m.stock_movement_batches ?? []).flatMap(l => l.product_batches
       ? [{ numero: l.product_batches.batch_number, validade: l.product_batches.expires_at, embalagens: Number(l.quantity) }] : []),
   })
+  // D2 da 60ª (ES-25): a cliente que a nota da venda, da devolução e do brinde
+  // guarda só aparece a quem tem as Clientes em Ver, como no "Aplicado em".
+  const veClientes = can(ctx, 'clients', 'VIEW')
+  const recompensas = new Map<string, string>()
+  const vouchers = veClientes ? [] : [...new Set(linhas.map(m => m.reference ?? '').filter(r => r.startsWith('voucher:')).map(r => r.slice('voucher:'.length)))]
+  if (vouchers.length) {
+    const vs = await ler(admin.from('loyalty_vouchers').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', vouchers),
+      'ler as recompensas entregues') as { id: string; name: string }[] | null
+    for (const v of vs ?? []) recompensas.set(v.id, v.name)
+  }
+  const notaVisivel = (m: Row) => veClientes ? m.notes
+    : notaSemACliente(m, recompensas.get((m.reference ?? '').slice('voucher:'.length)) ?? null)
   const nota = (m: Row) => {
-    if (!m.reference || !notaDeTransferenciaSemNome(m.type, m.notes)) return m.notes
+    if (!m.reference || !notaDeTransferenciaSemNome(m.type, m.notes)) return notaVisivel(m)
     const outra = outraPerna.get(`${m.reference}|${m.type === 'TRANSFER_OUT' ? 'TRANSFER_IN' : 'TRANSFER_OUT'}`) || null
     return notaDaTransferencia(m.type, m.notes, outra)
   }
@@ -998,7 +1011,7 @@ export async function getProductMovements(
     quantity:     Number(m.quantity),
     balanceAfter: Number(m.balance_after),
     // A perda diz o motivo antes da observação (D-7): "Vencido · frasco aberto".
-    notes:        m.motivo_da_perda ? [rotuloDoMotivo(m.motivo_da_perda), m.notes].filter(Boolean).join(' · ') : nota(m),
+    notes:        m.motivo_da_perda ? [rotuloDoMotivo(m.motivo_da_perda), notaVisivel(m)].filter(Boolean).join(' · ') : nota(m),
     createdAt:    m.created_at,
     branchName:   m.branches?.name ?? '—',
     unidade:      emConsumo ? consumo! : embalagem,

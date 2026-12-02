@@ -144,6 +144,12 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
   `lib/fidelidade/pontos-da-devolucao.ts`; `[data-pontos-da-devolucao]`).
   Prova: `tests/fidelidade-pontos-da-devolucao-de-parte.test.ts`,
   `e2e/vendas-produto-devolver-parte.spec.ts` ("ES-02").
+  **E o estorno da venda de crédito interno** (ES-02; D1 da 60ª: a janela não dizia os pontos):
+  "Saem 120 pontos de Iolanda: o saldo dela vai de 300 a 180 pontos.", pela conta de
+  `credito_estornar_venda` (os pontos do pagamento pela do estorno inteiro, o parcial na proporção do que
+  volta; o bônus nunca pontuou), do jeito escolhido (`textoDosPontosDoEstornoDoCredito`,
+  `lib/fidelidade/pontos-do-estorno-do-credito.ts`; `[data-pontos-do-estorno-do-credito]`). Prova:
+  `tests/fidelidade-pontos-do-estorno-da-venda-de-credito.test.ts`, `e2e/vendas-credito-interno.spec.ts`.
 - **Ajuste manual** pela equipe (`loyalty: MANAGE`), com motivo, por
   `ajustar_pontos` — débito acima do saldo é recusado.
   **Sem teto de 1.000.000** (o Heitor, 25/11: "Se não for impossível, ainda
@@ -171,7 +177,8 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
 - Módulo `loyalty`: VIEW = saldo, extrato e vouchers, na ficha da cliente (a
   ficha pede Clientes em Ver; a Fidelidade não é entrada do menu, e o resumo
   do cargo diz isso — `fidelidadeNoResumo`, A13 da 30ª, decisão do Claude,
-  25/11); MANAGE = trocar pontos por recompensa (ficha e PDV), cancelar e
+  25/11; o PDV, só no cargo que tem o PDV: A5 da 60ª); MANAGE = trocar pontos
+  por recompensa (ficha e PDV), cancelar e
   entregar o voucher e ajustar. Ligar o programa e definir as regras é só da
   Admin da rede (18/11). **Quem só vê lê a quem pedir** (A38 da 9ª simulação,
   2026-11-07; a regra de cargo fica, como a A33 da 8ª): na ficha, "Trocar

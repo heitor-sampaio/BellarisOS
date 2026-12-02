@@ -7,6 +7,7 @@ import { aplicacoesDoLote, lotesEsgotados, type LoteEsgotado } from '@/actions/s
 import type { AplicacaoDoLote } from '@/lib/estoque/aplicacoes-do-lote'
 import { rotuloDaDevolucao } from '@/lib/estoque/devolucao-no-lote'
 import { validadeNaTela } from '@/lib/estoque/validade'
+import { quantidadeComMedida } from '@/lib/estoque/medidas'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 
@@ -162,7 +163,7 @@ export function BotaoAplicadoEm({ loteId, rotulo, abrirAoMontar = false, semBota
                             )}
                           </td>
                           <td style={{ padding: '8px', color: 'var(--text-soft)' }}>{a.quem ?? '—'}</td>
-                          <td style={{ padding: '8px', textAlign: 'right', color: a.devolucao?.toda ? 'var(--text-muted)' : 'var(--text)', textDecoration: a.devolucao?.toda ? 'line-through' : undefined }}>{a.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} {a.unidade}</td>
+                          <td style={{ padding: '8px', textAlign: 'right', color: a.devolucao?.toda ? 'var(--text-muted)' : 'var(--text)', textDecoration: a.devolucao?.toda ? 'line-through' : undefined }}>{quantidadeComMedida(a.quantidade, a.unidade)}</td>
                         </tr>
                       ))}
                     </tbody>

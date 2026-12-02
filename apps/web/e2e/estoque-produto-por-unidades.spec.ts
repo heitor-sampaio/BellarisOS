@@ -135,6 +135,27 @@ test('E13: quem só VÊ o Estoque não cadastra (pela action direta)', async ({ 
   expect((await produtoChamado(nome)).existe).toBe(false)
 })
 
+test('D2 (60ª): quem só VÊ o Estoque abre o Histórico, sem botão de gravar; a nota digitada com "NF" não repete o prefixo (A1)', async ({ browser }) => {
+  const nome = `${PREFIXO} Sérum do histórico ${marca}`
+  await como(browser, deDuas, async p => {
+    await chamarAcaoComFormulario(p, 'actions/stock.ts', 'createProduct', `/${un.A.slug}/estoque`, [undefined],
+      cadastro(nome, [[un.A.id, '2']], { initial_nota_fiscal: 'NF 4630' }))
+  })
+  expect((await produtoChamado(nome)).entradas, 'a entrada do estoque inicial').toBe(1)
+  await como(browser, soVe, async p => {
+    await p.goto(`/${un.A.slug}/estoque`)
+    const linha = p.getByRole('row').filter({ hasText: nome }).first()
+    await expect(linha.getByRole('button', { name: 'Movimentar' }), 'o Movimentar é do Gerenciar').toHaveCount(0)
+    await linha.getByRole('button', { name: 'Histórico' }).click()
+    const modal = p.locator('dialog[open]').filter({ hasText: 'Histórico do estoque' })
+    await expect(modal.locator('[data-movimento]').first()).toBeVisible({ timeout: 20_000 })
+    await expect(modal.locator('[data-nota-da-entrada]').first()).toContainText('NF 4630')
+    await expect(modal.locator('[data-nota-da-entrada]').first()).not.toContainText('NF NF')
+    await expect(modal.getByRole('button', { name: /^(Entrada|Transferência|Ajuste|Perda)$/ }), 'nada de movimentar').toHaveCount(0)
+    await expect(modal.getByRole('button', { name: /Desfazer/ }), 'nem desfazer').toHaveCount(0)
+  })
+})
+
 test('E13 + EQ1d: quem é de UMA unidade vê a unidade preenchida e travada', async ({ browser }) => {
   await como(browser, deUma, async p => {
     await p.goto(`/${un.A.slug}/estoque`)

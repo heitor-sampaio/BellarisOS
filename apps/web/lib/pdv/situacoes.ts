@@ -50,6 +50,12 @@ export interface ComandaDoPdv {
    */
   emAberto:         number
   parcelasEmAberto: number
+  /**
+   * A3 da 60ª (CR-06): o que está em aberto é em parcelas do crediário (o
+   * lançamento tem número e total de parcela, como em `tituloDoEmAbertoDaComanda`);
+   * falso, um valor único a receber.
+   */
+  emParcelas?:      boolean
   proximaParcela:   string | null
   /** A3 da 15ª: quantos produtos a comanda do atendimento leva. */
   produtos:         number
@@ -552,6 +558,15 @@ export function contarComValorEmAberto(comandas: readonly ComandaDoPdv[]): numbe
   return comandas.filter(temValorEmAberto).length
 }
 
+/** O que o topo cita, à parte (A3 da 60ª, CR-06): as vendas com parcelas a receber e as de valor único. */
+export interface ContagemDoAReceber { comParcelas: number; semParcelas: number }
+
+export function contagemComValorEmAberto(comandas: readonly ComandaDoPdv[]): ContagemDoAReceber {
+  const em = comandas.filter(temValorEmAberto)
+  const comParcelas = em.filter(c => c.emParcelas).length
+  return { comParcelas, semParcelas: em.length - comParcelas }
+}
+
 /**
  * A14 da 24ª simulação (princípio 3): o "2 vendas com parcelas a receber" do
  * topo abria "Fechadas hoje" inteira — as pagas, as estornadas e as a receber
@@ -572,10 +587,17 @@ export function hrefDasComValorEmAberto(basePath: string, unidadeId: string | nu
 /**
  * "1 venda com parcelas a receber"; nenhuma, nulo. A12 da 23ª (princípio 3):
  * "0 comandas abertas · 2 com valor a receber" se contradizia — é a venda
- * fechada no crediário, e o topo leva a ela (em "Fechadas hoje").
+ * fechada no crediário, e o topo leva a ela (em "Fechadas hoje"). A3 da 60ª
+ * (CR-06, princípio 3): a venda de valor único, sem parcelas, é "1 venda a
+ * receber"; com as duas, a frase diz as duas.
  */
-export function textoDasComValorEmAberto(n: number): string | null {
-  return n > 0 ? `${n} ${n === 1 ? 'venda' : 'vendas'} com parcelas a receber` : null
+export function textoDasComValorEmAberto(comParcelas: number, semParcelas = 0): string | null {
+  const vendas = (n: number) => `${n} ${n === 1 ? 'venda' : 'vendas'}`
+  const partes = [
+    comParcelas > 0 ? `${vendas(comParcelas)} com parcelas a receber` : null,
+    semParcelas > 0 ? `${vendas(semParcelas)} a receber` : null,
+  ].filter(Boolean)
+  return partes.length ? partes.join(' e ') : null
 }
 
 /**

@@ -65,8 +65,8 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:72-83`
 - Antes: KA-11
 
-**CA-03.** Na Equipe, a comissão da pessoa diz quais procedimentos têm a geral, que vence o que ela tem: "Com comissão geral — vale para todas e vence a regra acima; muda em Procedimentos: Microagulhamento: 40%".
-- Fonte: princípio 3
+**CA-03.** Na Equipe, a comissão da pessoa diz quais procedimentos têm a geral, que vence o que ela tem: "Com comissão geral (vence a regra acima):" e a lista, um por linha ("Microagulhamento: 40%"). O "vale para todas e vence a regra desta pessoa. Muda em Procedimentos." fica na dica do título "Exceções por procedimento".
+- Fonte: princípio 3; o texto alinhado à tela: decisão do Claude, 02/12 (60ª simulação, E7)
 - Onde: `docs/regras/comissoes.md:87-94`
 - Antes: KA-13
 
