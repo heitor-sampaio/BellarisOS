@@ -1871,6 +1871,8 @@ perdido, saldo, pagantes, entraram no teste, converteram, recebido, gasto com to
   vencida, cortesia, sem cobrança, em teste, teste vencido, suspensa, desligada, cancelada no mês), com o Copilot e o
   histórico de quatro meses, e cada número das duas telas calculado à mão no spec (MRR R$ 450, churn 33,3%, LTV R$ 675,
   conversão 60%, o mês a mês, o por plano). Um caso liga uma rede `[sim]` pagando e confere que nada muda.
+  **Aplicada na produção em 02/12**, conferida: só o service role executa as duas funções, e o Painel passou a contar
+  as 2 redes reais (eram 194 "em teste", quase todas `[sim]`; agora 0).
 
 ### 2026-12-02 — A 61ª simulação e as correções dela
 
