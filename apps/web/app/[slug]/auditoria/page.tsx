@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, assertAuditoria, alcancaUnidade } from '@/lib/auth'
+import { assertAuditoria, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { TelaDaAuditoria } from '@/app/_shared/auditoria'
@@ -16,7 +17,7 @@ export default async function AuditoriaDaUnidadePage({
   searchParams: Promise<FiltrosDaAuditoria>
 }) {
   const { slug } = await params
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   assertAuditoria(ctx)
   const unidade = await ler(createAdminClient().from('branches').select('id')
     .eq('slug', slug).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'buscar a unidade')

@@ -1,4 +1,5 @@
-import { getTenantContext, temRecurso, can, podeVerRelatorio } from '@/lib/auth'
+import { temRecurso, can, podeVerRelatorio } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { ParcelasVencidas } from '@/components/shared/parcelas-vencidas'
 import { getAReceberVencido } from '@/lib/metrics/vencidas'
 import { umaUnidadeSo } from '@/lib/unidades/uma-so'
@@ -71,7 +72,7 @@ export default async function AdminDashboardPage({
 }) {
   const { period: rawPeriod, from: rawFrom, to: rawTo, funil: rawFunil, unidade: rawUnidade } = await searchParams
 
-  const ctx   = await getTenantContext()
+  const ctx   = await portalDaRede()
 
   // A mesma trava do `admin/layout.tsx`, repetida DE PROPÓSITO: layout e página
   // renderizam em paralelo, e o `redirect` do layout decide a resposta mas não

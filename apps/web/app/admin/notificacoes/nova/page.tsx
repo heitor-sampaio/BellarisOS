@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { getTenantContext, assertPermission, assertRecurso, can } from '@/lib/auth'
+import { assertPermission, assertRecurso, can } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { getCachedNetworkProcedures } from '@/lib/cached-queries'
 import { NotificationCampaignForm } from '@/components/admin/notification-campaign-form'
 import { Dica } from '@/components/shared/dica'
@@ -10,7 +11,7 @@ import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 export const dynamic = 'force-dynamic'
 
 export default async function NovaCampanhaPage() {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'campanhas')
   assertPermission(ctx, 'marketing', 'MANAGE')

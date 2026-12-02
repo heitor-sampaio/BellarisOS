@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { ehNovaNaLista, type FichaDoSelo } from '@/lib/clientes/selo-novo'
-import { getTenantContext, can, alcancaUnidade } from '@/lib/auth'
+import { can, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ClientsSidebar } from '@/components/branch/clients-sidebar'
 import { ListaDetalhe } from '@/components/shared/lista-detalhe'
@@ -18,7 +19,7 @@ export default async function ClientsLayout({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // D11 da 7ª simulação: a trava LANÇADA aqui, no layout, sai antes do
   // streaming — fora do Suspense do loading.tsx — e a resposta era HTTP 500,
   // enquanto as outras telas sem o módulo respondem 200 com a tela "sem

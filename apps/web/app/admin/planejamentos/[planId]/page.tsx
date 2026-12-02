@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
 import { DetalheDePlano } from '@/app/_shared/detalhe-de-plano'
 import { idOu404 } from '@/lib/id-da-rota'
-import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
+import { assertPermission, assertRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 
 /** Um plano de tratamento aberto pelo portal da rede. */
 export default async function AdminPlanoPage({
@@ -16,7 +17,7 @@ export default async function AdminPlanoPage({
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(planId)
   // A trava da PÁGINA (§6: o layout protege a navegação, não a URL).
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   assertRecurso(ctx, 'planos_de_tratamento')
   assertPermission(ctx, 'atendimento', 'VIEW')
   return <DetalheDePlano planId={planId} branchId={null} slug="" basePath="/admin/planejamentos" />

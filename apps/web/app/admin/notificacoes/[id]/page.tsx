@@ -2,7 +2,8 @@
 import { idOu404 } from '@/lib/id-da-rota'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, Zap, Clock, Users, Send, BookOpen, Pencil } from 'lucide-react'
-import { getTenantContext, assertPermission, assertRecurso, can } from '@/lib/auth'
+import { assertPermission, assertRecurso, can } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { AudiencePreview } from '@/components/admin/audience-preview'
 import { getCampaign, activateCampaign, pauseCampaign, archiveCampaign, deleteCampaign } from '@/actions/notification-campaigns'
 import type { CampaignStatus, CampaignType } from '@/actions/notification-campaigns'
@@ -19,6 +20,7 @@ import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { Dica } from '@/components/shared/dica'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
 import { SinoOuCelular } from '@/components/shared/sino-ou-celular'
+import { NotaDoFuso } from '@/components/shared/fuso'
 import { campanhaSeArquiva } from '@/lib/notifications/acoes-da-campanha'
 
 export const dynamic = 'force-dynamic'
@@ -40,7 +42,7 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
   const { id } = await params
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(id)
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'campanhas')
   assertPermission(ctx, 'marketing', 'VIEW')
@@ -214,6 +216,8 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
                 {['Cliente', 'Data/hora', 'Status'].map(h => (
                   <th key={h} style={{ padding: '9px 16px', fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'left' }}>
                     {h}
+                    {/* A1 da 63ª (FU-04): a hora do envio diz o relógio da rede fora de Brasília. */}
+                    {h === 'Data/hora' && <span style={{ textTransform: 'none', letterSpacing: 0 }}><NotaDoFuso fuso={fuso} prefixo=" · " /></span>}
                   </th>
                 ))}
               </tr>

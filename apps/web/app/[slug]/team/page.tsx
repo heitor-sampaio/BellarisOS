@@ -1,4 +1,5 @@
-import { getTenantContext, assertPermission, can, temRecurso, unidadesDoContexto, alcancaUnidade } from '@/lib/auth'
+import { assertPermission, can, temRecurso, unidadesDoContexto, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { contagemDeMembros } from '@/lib/equipe/contagem'
 import { DesativarMembro } from '@/components/admin/desativar-membro'
 import { ComissaoDoMembro, SemComissao } from '@/components/admin/comissao-do-membro'
@@ -53,7 +54,7 @@ export default async function TeamPage({
   const { slug } = await params
   // `?q=` filtra por nome ou e-mail (a busca universal entra por aqui).
   const termo    = termoDaUrl((await searchParams).q)
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // A página lista a equipe da unidade e todos os cargos do tenant. Sem este gate
   // bastava a URL direta: o cargo sem acesso a Equipe via tudo, só sem botões.
   // D5 da 40ª (CM-04): quem muda a comissão (o Financeiro em Gerenciar) chega ao chip sem a Equipe.

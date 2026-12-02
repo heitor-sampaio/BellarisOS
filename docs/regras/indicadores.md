@@ -96,6 +96,11 @@
     diz o relógio dela ("Hoje, 07:12 (horário de Cuiabá)",
     `relogioDaLinhaDoTempo`), como os agendamentos (`quandoNaFicha`). Prova:
     `tests/ficha-diz-o-relogio.test.ts`.
+    A1 da 63ª (FU-04; decisão do Claude, 02/12): a mesma nota no cabeçalho
+    das Execuções e das Versões da automação, no do histórico do card de
+    oportunidade e na coluna Data/hora dos "Últimos envios" da campanha (o
+    relógio da rede). Prova:
+    `tests/automacoes-execucoes-versoes-envios-e-historico-dizem-o-relogio.test.ts`.
   - A campanha (a agendada e a de todo ano) é da REDE (não tem unidade): roda no fuso comum.
   - Helper novo com dia ou hora recebe o fuso como parâmetro opcional (padrão
     o de Brasília) — nunca lê `America/Sao_Paulo` fixo. Componente com data

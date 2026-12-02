@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
-import { getTenantContext, assertPermission, alcancaUnidade, unidadesDoContexto } from '@/lib/auth'
+import { assertPermission, alcancaUnidade, unidadesDoContexto } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { destinoDaAbaPedida } from '@/lib/relatorios/aba-pedida'
 import { umaUnidadeSo } from '@/lib/unidades/uma-so'
 import { unidadesParaLer, periodoDaTela, nomeNaTela } from '@/lib/unidades/da-tela'
@@ -14,7 +15,7 @@ export default async function AdminReportsPage({
 }) {
   const { tab: rawTab, period: rawPeriod, from: rawFrom, to: rawTo, unidade: rawUnidade, branch: rawBranch, funil: rawFunil, tipo: rawTipo, pagina: rawPagina, tags: rawTags } = await searchParams
 
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   assertPermission(ctx, 'reports', 'VIEW')
   // A21 da 26ª: a aba fora da permissão leva à primeira dela, com a URL certa e o aviso.
   const destino = destinoDaAbaPedida('/admin/reports', {

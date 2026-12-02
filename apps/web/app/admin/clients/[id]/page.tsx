@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { nomesDasSessoesDoPlano } from '@/lib/plano-de-tratamento/nome-da-sessao-no-servidor'
 import { idOu404 } from '@/lib/id-da-rota'
-import { getTenantContext, can, podeReceber, podeVerClinico, temRecurso } from '@/lib/auth'
+import { can, podeReceber, podeVerClinico, temRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { montaPlano } from '@/lib/plano-de-tratamento/quem-monta'
 import { quemDesfazNoCaixa, quemCompletaOCadastro } from '@/lib/equipe/quem-desfaz'
 import { quemCancelaNosCartoes } from '@/lib/plano-de-tratamento/quem-cancela-na-ficha'
@@ -75,7 +76,7 @@ export default async function AdminClientProfilePage({
   const { id } = await params
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(id)
-  const ctx     = await getTenantContext()
+  const ctx     = await portalDaRede()
   // A ficha abre com o Clientes em Ver ou o Prontuário em Ver; sem o Clientes,
   // é só a aba Prontuário (o clínico é do Prontuário — CLAUDE.md §11, o Heitor,
   // 2026-11-23: "cada passo do atendimento, um módulo").

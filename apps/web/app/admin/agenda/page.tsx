@@ -1,5 +1,6 @@
-﻿import { getTenantContext, can, podeReceber, vistaPessoal } from '@/lib/auth'
+﻿import { can, podeReceber, vistaPessoal } from '@/lib/auth'
 import { semAcesso } from '@/lib/sem-acesso'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { lerTodas } from '@/lib/db'
 import type { ComponentProps } from 'react'
@@ -33,7 +34,7 @@ export default async function AdminAgendaPage({
 }) {
   const { view: rawView, date: rawDate, unidade, ...pedidoDosFiltros } = await searchParams
 
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A Agenda em Ver abre a agenda inteira; a vista pessoal (SM2), a quem atende
   // e não tem a Agenda: só os dela, só para ver.
   const agendaOwner = vistaPessoal(ctx, 'agenda')

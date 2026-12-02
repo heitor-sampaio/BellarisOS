@@ -1,4 +1,5 @@
-import { getTenantContext, assertPermission } from '@/lib/auth'
+import { assertPermission } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { listarEventosDeDominio, resumoDoCatalogo } from '@/actions/eventos'
 import { SettingsEventos } from '@/components/admin/settings-eventos'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
@@ -14,7 +15,7 @@ import { Dica } from '@/components/shared/dica'
  * (`/admin/settings?tab=eventos`) leva para cá.
  */
 export default async function EventosDasAutomacoesPage() {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A page confere por si: o layout protege a navegação, não a URL.
   assertPermission(ctx, 'automations', 'VIEW')
 

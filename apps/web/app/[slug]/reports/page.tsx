@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
-import { getTenantContext, assertPermission } from '@/lib/auth'
+import { assertPermission } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { destinoDaAbaPedida } from '@/lib/relatorios/aba-pedida'
 import { redeTemUmaUnidade } from '@/lib/unidades/uma-so'
@@ -29,7 +30,7 @@ export default async function BranchReportsPage({
   const { slug } = await params
   const { tab: rawTab, period: rawPeriod, from: rawFrom, to: rawTo, tipo: rawTipo, pagina: rawPagina, tags: rawTags } = await searchParams
 
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   assertPermission(ctx, 'reports', 'VIEW')
   // A21 da 26ª: a aba fora da permissão leva à primeira dela, com a URL certa e o aviso.
   const destino = destinoDaAbaPedida(`/${slug}/reports`, {

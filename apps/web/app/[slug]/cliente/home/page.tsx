@@ -37,6 +37,7 @@ import { NotaDoFuso } from '@/components/shared/fuso'
 import { relogioForaDeBrasilia } from '@/lib/unidades/hora-da-unidade'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import type { FalaDaRede } from '@/lib/clientes/fala-da-rede'
+import { textoDoParaAssinarNoApp, STATUS_ANTES_DO_ATENDIMENTO } from '@/lib/documentos/para-assinar-no-app'
 
 // -- Helpers --------------------------------------------------------
 /** No relógio da unidade (F62). */
@@ -112,6 +113,43 @@ async function agendamentosDoCartao(
     .order('scheduled_at').order('id')
     .range(de, fim), 'buscar os agendamentos em andamento')
   return [...jaComecados, ...(futuro ?? [])] as unknown as AgendamentoDoCartao[]
+}
+
+/**
+ * A7 da 63ª (DC-04, princípio 3): algum documento a assinar tem um atendimento
+ * por vir — o do agendamento dele, uma sessão do plano ou do pacote dele, ainda
+ * não iniciado? Só então o cartão diz "antes do seu atendimento".
+ */
+async function documentoAntesDeUmAtendimento(admin: ReturnType<typeof createAdminClient>, clientId: string): Promise<boolean> {
+  type Aberto = { appointment_id: string | null; treatment_plan_id: string | null; client_package_id: string | null }
+  const abertos = await lerTodas<Aberto>((de, fim) => admin.from('issued_documents')
+    .select('appointment_id, treatment_plan_id, client_package_id')
+    .eq('client_id', clientId).in('status', ['A_GERAR', 'PENDENTE'])
+    .order('id').range(de, fim), 'ler os documentos para assinar')
+  const unicos = (l: (string | null)[]) => [...new Set(l.filter((x): x is string => !!x))]
+  const agendamentos = new Set(unicos(abertos.map(d => d.appointment_id)))
+  const planos = unicos(abertos.map(d => d.treatment_plan_id))
+  const pacotes = unicos(abertos.map(d => d.client_package_id))
+  if (pacotes.length) {
+    const sessoes = await lerTodas<{ appointment_id: string | null }>((de, fim) => admin.from('package_sessions')
+      .select('appointment_id').in('client_package_id', pacotes).not('appointment_id', 'is', null)
+      .order('appointment_id').range(de, fim), 'ler as sessões agendadas dos pacotes')
+    for (const s of sessoes) if (s.appointment_id) agendamentos.add(s.appointment_id)
+  }
+  const ligados = [
+    agendamentos.size ? `id.in.(${[...agendamentos].join(',')})` : null,
+    planos.length ? `treatment_plan_id.in.(${planos.join(',')})` : null,
+  ].filter(Boolean).join(',')
+  if (!ligados) return false
+  // O que ficou para trás sem ninguém marcar falta nem conclusão não é "por vir"
+  // (revisão da 63ª): a janela é a das últimas 24 horas, o início de hoje em
+  // qualquer fuso (a mesma do cartão da agenda), para o de hoje que já chegou.
+  const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const porVir = await ler(admin.from('appointments').select('id')
+    .eq('client_id', clientId).in('status', [...STATUS_ANTES_DO_ATENDIMENTO]).or(ligados)
+    .gte('scheduled_at', desde)
+    .limit(1), 'buscar o atendimento por vir dos documentos')
+  return (porVir ?? []).length > 0
 }
 
 type ActivePackage = {
@@ -297,6 +335,9 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
   // Termos e contratos esperando a assinatura dele (§9.4.1).
   const paraAssinar = await contar(admin.from('issued_documents').select('id', { count: 'exact', head: true })
     .eq('client_id', ctx.clientId!).in('status', ['A_GERAR', 'PENDENTE']), 'contar os documentos para assinar')
+  const cartaoParaAssinar = paraAssinar > 0
+    ? textoDoParaAssinarNoApp({ quantos: paraAssinar, antesDeUmAtendimento: await documentoAntesDeUmAtendimento(admin, ctx.clientId!) })
+    : null
   // A ficha de pré-atendimento que a clínica mandou ao agendar (2026-10-20).
   const preAtendimento = await preAtendimentoPendente(admin, ctx.clientId!)
   // 15ª A33 = 16ª A11: sem pendente (o envio automático desligado), o Início
@@ -349,7 +390,7 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
       {ofertaDaFicha && <OfertaDaFichaDeSaude appointmentId={ofertaDaFicha} slug={slug} />}
 
       {/* -- Documentos para assinar --------------------------------- */}
-      {paraAssinar > 0 && (
+      {cartaoParaAssinar && (
         <Link href={`/${slug}/cliente/documentos`} data-testid="documentos-para-assinar" className="card" style={{
           textDecoration: 'none', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12,
           borderColor: 'var(--brand-soft-border)', background: 'var(--brand-soft)',
@@ -357,9 +398,10 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
           <FileSignature size={20} color="var(--brand)" style={{ flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
             <p style={{ fontWeight: 800, color: 'var(--text)', fontSize: 'var(--text-base-sz)' }}>
-              {paraAssinar === 1 ? '1 documento para assinar' : `${paraAssinar} documentos para assinar`}
+              {cartaoParaAssinar.titulo}
             </p>
-            <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>Leia e assine pelo celular, antes do seu atendimento.</p>
+            {/* A7 da 63ª: "antes do seu atendimento" só com um atendimento por vir ligado a um deles. */}
+            <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>{cartaoParaAssinar.linha}</p>
           </div>
           <ChevronRight size={16} color="var(--brand)" />
         </Link>

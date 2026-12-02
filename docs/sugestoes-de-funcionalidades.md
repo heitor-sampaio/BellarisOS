@@ -108,7 +108,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 95 | A janela do agendamento dizer que o link da ficha caiu ("o link caiu depois de 5 tentativas: gere outro") | 33ª, A06 (A3) |
 | 96 | O fuso do Amazonas oeste (Eirunepé/Tabatinga, UTC−5) na lista, com o nome da região | 33ª, Time A |
 | 97 | "Respondida pela equipe em dd/mm" dizer quem respondeu | 33ª, A07 |
-| 98 | A variável opcional vazia sumir com a pontuação em volta ("Desconto: ." → nada) | 33ª, B03; 36ª, Time E (o termo de adulta com ", , CPF ."); 37ª, Time D (o "Desconto:" vazio e o "(registro )") |
+| 98 | A variável opcional vazia sumir com a pontuação em volta ("Desconto: ." → nada) | 33ª, B03; 36ª, Time E (o termo de adulta com ", , CPF ."); 37ª, Time D (o "Desconto:" vazio e o "(registro )"); também na 63ª simulação, Time C |
 | 99 | O Termo de uso de imagem assinado valer por um prazo da rede, sem pedir de novo a cada agendamento | 33ª, B09 |
 | 100 | O "vs anterior" dizer o período comparado, e a Auditoria do lançamento à mão citar a data do pagamento | 33ª, Time C (A12, Decisão C); também na 44ª, Time D (D09: a data do pagamento lançado à mão); também na 48ª simulação, Time B (o "vs anterior" sem dizer que compara o mesmo pedaço do período, PI-01) |
 | 101 | A ficha do atendimento concluído sem pagamento mostrar o saldo ("R$ 300 a receber") | 33ª, C06; 34ª, Time A (também o valor no "Aguardando o pagamento no PDV") |
@@ -158,7 +158,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 145 | Uma variável do sexo da cliente nos modelos, além da concordância do "o(a)" (DV-09) | 37ª, Time D |
 | 146 | A linha "Abriu o prontuário" dizer de onde (a lista dos injetáveis, a ficha, o atendimento) | 37ª, Time C (ligada à nº 73) |
 | 147 | O "a quem pedir" da Fidelidade (PG-05) mais à vista para quem tem a Fidelidade só em Ver (hoje na dica) | 37ª, Time B |
-| 148 | A linha da comissão de EXECUÇÃO dizer de onde veio a regra ("— da comissão geral do procedimento", "— exceção de Ítalo"), como a CF-05 faz na de venda | 38ª, Time A (três papéis; A05, A06); também na 47ª simulação, Time B (a nº 227) |
+| 148 | A linha da comissão de EXECUÇÃO dizer de onde veio a regra ("— da comissão geral do procedimento", "— exceção de Ítalo"), como a CF-05 faz na de venda | 38ª, Time A (três papéis; A05, A06); também na 47ª simulação, Time B (a nº 227); também na 63ª simulação, Time A |
 | 149 | "Dar entrada no Estoque" voltar à venda em curso, sem perder o que estava escolhido | 38ª, B05 |
 | 150 | O Histórico do produto dizer quem fez cada movimento | 38ª, Time B (Jucineide); também na 42ª, Time E (Marlei; e a cliente na baixa do atendimento) |
 | 151 | A margem de cada produto (preço − custo) e o CSV de Relatórios → Estoque, com as unidades vendidas por produto | 38ª, Time B |
@@ -311,6 +311,9 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 298 | O cartão da oportunidade criada pelo Copilot dizer sempre o funil e a etapa, mesmo sem a pessoa pedir | 58ª simulação, Time B |
 | 299 | O Copilot dizer o consumo e a cota do mês, como a Assinatura mostra (hoje ele indica a aba) | 58ª simulação, correção do A8 |
 | 300 | A linha do tempo da ficha mostrar a alteração de dados (o telefone mudado por outra unidade aparece em "O que já aconteceu" e na Auditoria, e a ficha só diz "Cliente cadastrado") | 59ª simulação, Time C (a C09) |
-| 301 | O número "12 ativos" no cabeçalho da lista de Clientes contar o que o filtro de tag deixou | 59ª simulação, Time C |
+| 301 | O número "12 ativos" no cabeçalho da lista de Clientes contar o que o filtro de tag deixou | 59ª simulação, Time C; também na 63ª simulação, Time C |
 | 302 | A ficha dizer que o pacote trazido está vencido também na opção padrão "Não se cancela" (hoje a cliente aparece com "Nenhum pacote ativo.") | 60ª simulação, Time B (a B07) |
 | 303 | A Auditoria mostrar a nota fiscal da entrada do estoque | 61ª simulação, Time B (o fechamento) |
+| 304 | A busca da lista de Clientes pôr antes a ficha cujo nome casa inteiro ("Volume 1049") | 62ª simulação, Time C |
+| 305 | Responsável legal (ou curador) na ficha da cliente adulta: hoje o campo só abre para menor de idade (CL-05), e a importação não grava o responsável de adulta (IM-23) | 63ª simulação, Time C (a C04) |
+| 306 | A Auditoria dizer qual automação fez a gravação ("O sistema (automação Agendou: o card muda de etapa)"); hoje diz "O sistema" | 63ª simulação, Time B (a correção da D3) |

@@ -93,7 +93,7 @@ const AREAS = [
     chaves: ['client', 'prontuario', 'medical', 'record', 'lgpd', 'ficha', 'anamnes', 'forms', 'planejamento', 'importac', 'tags'],
     specs: /^(prontuario|ficha|clientes|lgpd|portal-cliente|fase5|planejamentos|permissoes-acoes|clinico|importacao|tags)/ },
   { nome: 'autorização e equipe',
-    chaves: ['permiss', 'cargo', 'role', 'team', 'equipe', 'membro', 'login', 'register', 'password', 'senha'],
+    chaves: ['permiss', 'cargo', 'role', 'team', 'equipe', 'membro', 'login', 'register', 'password', 'senha', 'abrangencia'],
     specs: /^(autenticacao|sessao-httponly|plataforma-hosts|permissoes|vistas-pessoais|fase4|membro|equipe|portais|abrangencia|rls|api-sem|privacidade|acoes-entre-redes|rotas-com-sessao)/ },
   { nome: 'a entrada da clínica (o /)',
     chaves: ['apps/web/app/page.tsx', 'auth-redirect', 'app/auth/redirect', 'not-found', '[...rota]'],

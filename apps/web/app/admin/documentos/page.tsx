@@ -1,4 +1,4 @@
-import { getTenantContext } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { assertVeOsDocumentos } from '@/lib/documentos/acesso'
 import { DocumentosEmitidos, type ParamsDosDocumentos } from '@/app/_shared/documentos-emitidos'
 
@@ -6,6 +6,6 @@ import { DocumentosEmitidos, type ParamsDosDocumentos } from '@/app/_shared/docu
 export default async function AdminDocumentosPage({ searchParams }: { searchParams: Promise<ParamsDosDocumentos> }) {
   // A página confere por si (§6): o layout protege a navegação, não a URL.
   // Vê os documentos quem vê a cliente (o Heitor, 2026-11-16).
-  assertVeOsDocumentos(await getTenantContext())
+  assertVeOsDocumentos(await portalDaRede())
   return <DocumentosEmitidos unidade={null} params={await searchParams} />
 }

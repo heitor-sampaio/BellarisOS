@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, podeReceber, podeVerFechamento, alcancaUnidade } from '@/lib/auth'
+import { podeReceber, podeVerFechamento, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
@@ -17,7 +18,7 @@ export default async function PdvDaUnidadePage({ params, searchParams }: {
   searchParams: Promise<{ ver?: string; comanda?: string; nova?: string; cliente?: string; recebida?: string; fechar?: string; dia?: string; tags?: string }>
 }) {
   const { slug } = await params
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   const sp = await searchParams
   const fechar = sp.fechar === '1'
   if (fechar ? !podeVerFechamento(ctx) : !podeReceber(ctx)) throw semAcesso()

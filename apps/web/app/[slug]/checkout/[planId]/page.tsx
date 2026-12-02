@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { idOu404 } from '@/lib/id-da-rota'
-import { getTenantContext, assertRecurso, alcancaUnidade } from '@/lib/auth'
+import { assertRecurso, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CheckoutDePlano } from '@/app/_shared/checkout-de-plano'
 import { ler } from '@/lib/db'
@@ -13,7 +14,7 @@ export default async function CheckoutPage({
   const { slug, planId } = await params
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(planId)
-  const ctx              = await getTenantContext()
+  const ctx              = await portalDaUnidade(slug)
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'planos_de_tratamento')
 

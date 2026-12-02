@@ -133,11 +133,21 @@ export function linhasDeOutroNomeQueJuntam(p: EscolhasDaPrevia): number[] {
 const numero = (n: number) => n.toLocaleString('pt-BR')
 const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`
 
+/**
+ * Quantas fichas (ou contatos) a importação cria: as prontas menos as que
+ * juntam com outra linha e as que completam quem já existe. O botão conta por
+ * ela, e o aviso sem "Cliente desde" só sai com alguma (A8 da 63ª, IM-12 e
+ * princípio 3: a mesma planilha de novo avisava das "fichas novas" sem nenhuma).
+ */
+export function quantasNovas(p: { prontas: number; juntamNaPlanilha: number; completam: number }): number {
+  return Math.max(0, p.prontas - p.juntamNaPlanilha - p.completam)
+}
+
 /** "Importar 10 linhas: 9 contatos novos, 1 linha junta com outra" — só o "Importar N linhas" quando todas viram pessoa nova. */
 export function textoDoBotaoDeImportar(p: { destino: Destino; prontas: number; juntamNaPlanilha: number; completam: number }): string {
   const base = `Importar ${plural(p.prontas, 'linha', 'linhas')}`
   if (!p.juntamNaPlanilha && !p.completam) return base
-  const novos = Math.max(0, p.prontas - p.juntamNaPlanilha - p.completam)
+  const novos = quantasNovas(p)
   const partes = [
     novos === 0
       ? (p.destino === 'clientes' ? 'nenhuma ficha nova' : 'nenhum contato novo')

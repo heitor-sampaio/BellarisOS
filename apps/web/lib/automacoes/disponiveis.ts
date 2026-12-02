@@ -4,6 +4,8 @@ import type {
 } from '@estetica-os/types'
 import { chaveDoPasso, nomeDoPasso } from './passos'
 import { dataHoraNoFuso } from '@/lib/datetime'
+import { ROTULO_DO_STATUS } from '@/lib/agenda/rotulo-do-status'
+import { situacaoDoFato } from './situacao-do-fato'
 
 /**
  * O que existe para escolher NESTE ponto do fluxo.
@@ -155,6 +157,41 @@ const CLIENTE_SEM_FICHA = 'Cliente (vazio se a pessoa ainda não tem ficha)'
 /** Id visto no payload (`clienteId`, `branch_id`): não é pergunta que o fluxo faz (A25 da 25ª). */
 const EH_ID = (caminho: string) => /(^|[._])id$|[a-z]Id$|_id$/.test(caminho)
 
+/**
+ * A situação como a cliente a lê (A2 da 63ª; ED-08, princípios 3 e 7): o
+ * código gravado ("COMPLETED") vira o nome da tela, o da agenda ("Concluído")
+ * e, no fato de plano, o do plano ("Fechado" — `situacaoDoFato`). É o MESMO
+ * texto no exemplo do editor e na mensagem (`interpolarTexto`): o exemplo é o
+ * que a mensagem imprime. Só o caminho puro; a condição e a expressão
+ * comparam o código, como sempre. `null` quando o caminho não é de situação.
+ */
+export function situacaoComoSeLe(caminho: string, valor: unknown, nomeDoEvento?: string | null): string | null {
+  if (typeof valor !== 'string') return null
+  if (caminho === 'evento.dados.status') return situacaoDoFato(nomeDoEvento ?? '', valor)
+  if (caminho === 'agendamento.status') return (ROTULO_DO_STATUS as Record<string, string>)[valor] ?? valor
+  return null
+}
+
+/**
+ * O exemplo ao lado do campo: a situação pelo nome, e o id sem o uuid (A2 da
+ * 63ª: "Id do cliente — 6f1c…" não diz nada a quem monta o fluxo).
+ */
+function exemploNaTela(caminho: string, exemplo: string | undefined, evento: string | null): string | undefined {
+  if (exemplo === undefined || EH_ID(caminho)) return undefined
+  return situacaoComoSeLe(caminho, exemplo, evento) ?? exemplo
+}
+
+/**
+ * A lista do "Inserir variável…" (A2 da 63ª): a mesma do "Se", sem os ids —
+ * ninguém lê um id num texto. No "Se" eles ficam ("Id do cliente está vazio" é
+ * pergunta de verdade, A25 da 25ª).
+ */
+export function variaveisDoTexto(grupos: GrupoDeVariaveis[]): GrupoDeVariaveis[] {
+  return grupos
+    .map(g => ({ ...g, itens: g.itens.filter(i => !EH_ID(i.caminho)) }))
+    .filter(g => g.itens.length > 0)
+}
+
 export function variaveisDisponiveis(
   grafo: GrafoDeAutomacao,
   noId:  string,
@@ -173,13 +210,13 @@ export function variaveisDisponiveis(
   const doGatilho: ItemDeVariavel[] = declarados.map(c => ({
     caminho: c.caminho,
     rotulo:  c.rotulo,
-    exemplo: vistos.find(v => v.caminho === c.caminho)?.exemplo,
+    exemplo: exemploNaTela(c.caminho, vistos.find(v => v.caminho === c.caminho)?.exemplo, evento),
   }))
 
   const jaTem = new Set(doGatilho.map(i => i.caminho))
   for (const v of vistos) {
     if (jaTem.has(v.caminho) || EH_ID(v.caminho)) continue
-    doGatilho.push({ caminho: v.caminho, rotulo: ultimaParte(v.caminho), exemplo: v.exemplo })
+    doGatilho.push({ caminho: v.caminho, rotulo: ultimaParte(v.caminho), exemplo: exemploNaTela(v.caminho, v.exemplo, evento) })
   }
 
   if (doGatilho.length) {

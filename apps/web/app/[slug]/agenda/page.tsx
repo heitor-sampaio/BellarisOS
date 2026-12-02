@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, can, alcancaUnidade, podeReceber, vistaPessoal } from '@/lib/auth'
+import { can, alcancaUnidade, podeReceber, vistaPessoal } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { normalizarHorario, type Horario, type BlocoOcupado } from '@/lib/agenda/horario'
@@ -43,7 +44,7 @@ export default async function AgendaPage({ params, searchParams }: {
   // ficam fora da grade, e voltam — apagados, com o motivo — por este botão.
   const comCancelados = busca.cancelados === '1'
   const dataInicial = dataDaUrl && /^\d{4}-\d{2}-\d{2}$/.test(dataDaUrl) ? dataDaUrl : null
-  const ctx      = await getTenantContext()
+  const ctx      = await portalDaUnidade(slug)
   // A Agenda em Ver abre a agenda da unidade; a "Minha agenda" é a vista
   // pessoal (SM2): a quem atende e não tem a Agenda, só os dela, só para ver.
   const pessoal = vistaPessoal(ctx, 'agenda')

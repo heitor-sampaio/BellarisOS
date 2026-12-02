@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, assertPermission, can, unidadesDoContexto } from '@/lib/auth'
+import { assertPermission, can, unidadesDoContexto } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loteDaUrl } from '@/lib/estoque/lote-da-url'
 import { AdminStockView } from '@/components/admin/admin-stock-view'
@@ -32,7 +33,7 @@ export default async function BranchStockPage({
   const { slug } = await params
   // `?q=` abre a lista filtrada (a busca universal entra por aqui).
   const busca    = termoDaUrl((await searchParams).q)
-  const ctx      = await getTenantContext()
+  const ctx      = await portalDaUnidade(slug)
   assertPermission(ctx, 'stock', 'VIEW')
   const readOnly = ctx.permissions.stock !== 'MANAGE'
 

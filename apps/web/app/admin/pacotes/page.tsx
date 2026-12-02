@@ -1,4 +1,5 @@
-import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
+import { assertPermission, assertRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { PacotesDaRede } from '@/app/_shared/pacotes'
 import { termoDaUrl } from '@/lib/texto'
 
@@ -8,7 +9,7 @@ export default async function PacotesPage({
 }: {
   searchParams: Promise<{ q?: string | string[] }>
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'pacotes')
   assertPermission(ctx, 'procedures', 'VIEW')

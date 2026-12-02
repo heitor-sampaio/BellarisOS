@@ -1352,7 +1352,11 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
     “Novo”)." (`avisoSemClienteDesde`, `[data-sem-cliente-desde]`). Prova:
     `tests/atritos-da-25-ficha-estoque-app.test.ts`,
     `tests/importacao-aviso-sem-cliente-desde.test.ts` (a coluna em "Não
-    importar" avisa; mapeada, não).
+    importar" avisa; mapeada, não). **Só com ficha nova** (A8 da 63ª, IM-12 e
+    princípio 3; decisão do Claude, 02/12: a mesma planilha de novo avisava
+    sem nenhuma): o aviso espera o cruzamento e sai só quando a importação
+    cria alguma ficha, pela mesma conta do botão (`quantasNovas`). Prova:
+    `tests/importacao-aviso-sem-cliente-desde-so-com-ficha-nova.test.ts`.
   - **"Pacote de antes (procedimento; total; usadas)"** — e, opcionais, o valor
     de referência e a validade ("Limpeza de pele; 10; 7; 1500; 31/12/2027";
     mais de um com "|"; `lerPacotesDaPlanilha`): cria o pacote trazido de

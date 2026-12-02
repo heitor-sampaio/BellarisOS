@@ -11,10 +11,10 @@ import { ROTULOS } from '@/lib/automacoes/validar'
 import { RelogioDaRede } from '@/components/shared/fuso'
 import { Dica as DicaDoTexto } from '@/components/shared/dica'
 import {
-  variaveisDisponiveis, eventoDoGatilhoDe, rotulosUnicos, CAMPOS_DE_PROCEDIMENTO, CAMPOS_DE_ETAPA,
+  variaveisDisponiveis, variaveisDoTexto, eventoDoGatilhoDe, rotulosUnicos, CAMPOS_DE_PROCEDIMENTO, CAMPOS_DE_ETAPA,
   type GrupoDeVariaveis, type CampoVisto,
 } from '@/lib/automacoes/disponiveis'
-import { nomeDoPasso } from '@/lib/automacoes/passos'
+import { nomeDoPasso, nomeRepetido } from '@/lib/automacoes/passos'
 import { partesDoDeslocamento, minutosDoDeslocamento, type PartesDoDeslocamento } from '@/lib/automacoes/deslocamento'
 import { semPedirResposta } from '@/lib/automacoes/modelos'
 import { SITUACOES_DO_AGENDAMENTO, ehSituacaoDoAgendamento, DESFECHOS_DA_ETAPA, ehDesfechoDaEtapa } from '@/lib/automacoes/resumo'
@@ -98,6 +98,8 @@ export function PainelDoNo({
   const nomeGravado = nomeDoPasso(no, grafo)
   const [nomeVisto, setNomeVisto] = useState(nomeGravado)
   if (nomeVisto !== nomeGravado) { setNomeVisto(nomeGravado); setRascunhoNome(nomeGravado) }
+  // A3 da 63ª (ED-02): o nome é único no fluxo. O repetido se recusa no campo e não se grava.
+  const repetido = nomeRepetido(grafo, no.id, rascunhoNome)
 
   const variaveis = variaveisDisponiveis(grafo, no.id, { vistos })
 
@@ -138,11 +140,18 @@ export function PainelDoNo({
           <input
             className="field" value={rascunhoNome}
             disabled={somenteLeitura}
+            aria-invalid={repetido || undefined}
+            style={repetido ? { borderColor: 'var(--danger)' } : undefined}
             onChange={e => setRascunhoNome(e.target.value)}
-            onBlur={() => { if (rascunhoNome !== nomeDoPasso(no, grafo)) onRenomear(rascunhoNome) }}
+            onBlur={() => { if (!repetido && rascunhoNome !== nomeDoPasso(no, grafo)) onRenomear(rascunhoNome) }}
             onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
             placeholder={ROTULOS[no.tipo as TipoDeNo]}
           />
+          {repetido && (
+            <span role="alert" data-nome-repetido style={{ display: 'block', marginTop: 5, fontSize: 'var(--text-2xs)', color: 'var(--danger)', fontWeight: 'var(--weight-semibold)' }}>
+              Já existe um passo com esse nome.
+            </span>
+          )}
           {/* A11 da 14ª: era jargão ({{passos.um_dia_antes.…}}). O que importa
               a quem monta é que o nome aparece na lista de campos dos passos
               seguintes. */}
@@ -1086,7 +1095,8 @@ function TextoComVariaveis({
           onChange={e => { inserir(e.target.value); e.target.value = '' }}
         >
           <option value="">Inserir variável…</option>
-          {grupos.map(g => (
+          {/* A2 da 63ª: o texto não oferece id (ninguém o lê); a situação vem pelo nome. */}
+          {variaveisDoTexto(grupos).map(g => (
             <optgroup key={g.grupo} label={g.rotulo ?? g.grupo}>
               {g.itens.map(i => (
                 <option key={i.caminho} value={i.caminho}>

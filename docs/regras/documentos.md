@@ -258,7 +258,11 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   "Marta Lima, responsável legal de Beatriz Lima", `signer_document` o CPF
   dele; `dadosDoAssinante`) e a tela de assinar (`cliente.assinante`). A
   adulta, ou a menor ainda sem responsável, assina por si. Prova:
-  `e2e/ficha-menor-de-idade.spec.ts`.
+  `e2e/ficha-menor-de-idade.spec.ts`. A janela do agendamento da menor sem
+  responsável diz, ao lado do "Menor de idade", só "Sem responsável legal no
+  cadastro" (A6 da 63ª, DA-11 e princípio 3; decisão do Claude, 02/12: dizia
+  "é ele quem assina o termo", e sem ele quem assina é ela). Prova:
+  `tests/janela-do-agendamento-menor-sem-responsavel.test.ts`.
 - **Cada tipo com as suas variáveis** (`lib/documentos/variaveis.ts`,
   catálogo FECHADO): o termo também serve ao plano, então não usa
   `agendamento.*`; o Documento usa exatamente as do termo; o contrato do
@@ -780,6 +784,15 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   pelo cartão do Início (que só aparece com algo a assinar). A barra fica com
   os cinco (`tests/app-da-cliente-barra.test.ts`); o Perfil tem "Documentos"
   (`[data-documentos-no-perfil]`). Prova: `tests/app-documentos-no-perfil.test.ts`.
+  **O cartão do Início só diz "antes do seu atendimento" com um atendimento
+  por vir** (A7 da 63ª, DC-04 e princípio 3; decisão do Claude, 02/12): um
+  agendamento ainda não iniciado (`STATUS_ANTES_DO_ATENDIMENTO`) ligado a um
+  documento a assinar — o do agendamento, uma sessão do plano ou do pacote
+  dele. Sem ele (o atendimento concluído com o termo que só avisa), "Leia e
+  assine pelo celular." (`textoDoParaAssinarNoApp`,
+  `lib/documentos/para-assinar-no-app.ts`). Prova:
+  `tests/app-inicio-documentos-para-assinar.test.ts`, `e2e/documentos-portal.spec.ts`
+  ("A7 da 63ª").
   Cliente sem conta no portal: recusado — e **a tela nem oferece**
   (A26 da 7ª simulação, 2026-11-05: o botão aparecia e só no clique dizia que
   ela não tem o app): sem login, "Pedir no portal" some dos Documentos (a ficha e

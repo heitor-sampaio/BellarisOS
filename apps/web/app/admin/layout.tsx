@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { quantasUnidadesAtivas, unidadesParaCriar } from '@/lib/unidades/da-tela'
-import { getTenantContext, vistaPessoal, alcancaUnidade } from '@/lib/auth'
+import { vistaPessoal, alcancaUnidade } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { AdminSidebar } from '@/components/admin/sidebar'
@@ -11,7 +12,6 @@ import { Suspense } from 'react'
 import { Copilot } from '@/components/copilot/copilot'
 import { CopilotForaDoPlano } from '@/components/copilot/copilot-fora-do-plano'
 import { copilotNaTela, copilotForaDoPlanoNaTela, redeEmTeste } from '@/lib/copilot/disponivel'
-import { comAviso } from '@/lib/aviso-da-url'
 import { AvisoDaUrl, UnidadesDesativadasProvider } from '@/components/shared/aviso-da-url'
 import { UmaUnidadeProvider } from '@/components/shared/uma-unidade'
 import { redeTemUmaUnidade } from '@/lib/unidades/uma-so'
@@ -24,16 +24,10 @@ import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { saudacao } from '@/lib/saudacao'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await getTenantContext()
-
-  // Portal da rede: apenas usuários de abrangência de rede (branch_id null) ou o admin.
-  if (ctx.isClient) redirect('/auth/redirect') // a cliente volta à home dela (A43), não ao login
-  // Quem tem unidade fixa vai à dela, com o aviso (J-29: voltava calado).
-  if (ctx.branchId !== null && !ctx.isNetworkAdmin) {
-    const unidade = await ler(createAdminClient().from('branches').select('slug')
-      .eq('id', ctx.branchId).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'buscar a unidade')
-    redirect(unidade?.slug ? comAviso(`/${unidade.slug}/dashboard`, 'portal-da-rede') : '/')
-  }
+  // Portal da rede: de quem tem "A rede inteira" e da Admin da rede; a cliente
+  // volta à home dela (A43), quem tem unidades vai à principal com o aviso
+  // (J-29). A mesma trava abre cada tela do /admin (D1 da 63ª).
+  const ctx = await portalDaRede()
 
   const admin = createAdminClient()
 

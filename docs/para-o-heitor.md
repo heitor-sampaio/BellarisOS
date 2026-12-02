@@ -1377,3 +1377,29 @@ O que você precisa saber:
 - **A completa** passou inteira, sem nenhuma falha.
 - **Uma sugestão nova** (nº 304): a busca da lista de Clientes pôr primeiro a ficha cujo nome casa inteiro.
 - **R75 a R80 estão respondidas**, e a página está sem pergunta aberta.
+
+## 45. A 63ª simulação (02/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- as comissões e o estoque entre Barra do Garças (horário de Cuiabá) e Aragarças (horário de Brasília);
+- as automações e as campanhas sem WhatsApp em Cruzeiro do Sul (horário de Rio Branco);
+- os documentos com responsável legal, o app da cliente e os relatórios em Imperatriz, com 1.050 linhas importadas.
+
+Dinheiro, comissões, estoque e fechamentos bateram, e nada da 62ª voltou. Foram 3 defeitos e 8 atritos, todos corrigidos. O
+resumo está no DEVLOG (02/12).
+
+O que você precisa saber:
+- **Um defeito de segurança, corrigido:** quem só tem uma unidade, ao abrir pela URL uma tela da rede ou de outra unidade, era
+  mandado de volta, mas a resposta levava junto os dados da tela (comissões, Financeiro, estoque da outra unidade). Quem usa o
+  navegador não via nada; quem lia a resposta crua, via. Agora toda tela confere a unidade antes de ler, e um teste trava as
+  telas novas.
+- **O CSV da Auditoria** passa de 1.000 linhas e avisa quando chega ao limite.
+- **O que uma automação grava** aparece na Auditoria como "O sistema", e não mais na conta de quem agendou.
+- **A Auditoria** diz "Ativou / Pausou / Arquivou / Enviou a campanha X" e "Pôs o insumo … em …".
+- **A mensagem da automação** dizia "COMPLETED" para a cliente; agora diz "Concluído". As telas das automações e o histórico do
+  card dizem "Horário de Rio Branco" quando a unidade está fora de Brasília.
+- **Frases fora do caso:** a menor sem responsável, o app falando em "antes do seu atendimento" com o atendimento já feito, e o
+  aviso da importação sem ficha nova.
+- **Testes alterados:** nenhum.
+- **A completa** teve uma falha, uma corrida no cadastro pela conversa, corrigida no código.
+- **Duas sugestões novas:** nº 305, responsável legal na ficha da cliente adulta; nº 306, a Auditoria dizer qual automação gravou.

@@ -966,6 +966,56 @@ function fraseDasSalasDoProcedimento(linhas: readonly RegistroDaAuditoria[], nom
 }
 
 /**
+ * A5 da 63ª simulação (AD-13; decisão do Claude, 02/12): o insumo posto,
+ * tirado ou mudado no cadastro do procedimento (`trocarLigacoes`, um lado por
+ * gravação) era "Criou/Apagou o insumo do procedimento", sem o produto nem o
+ * procedimento. O gatilho guarda `procedure_id` e `product_id` desde
+ * 20270112200001 (só os ids; os nomes e a medida se leem agora). A gravação
+ * de antes não tem os ids: "um insumo" e "o procedimento". Pôr e tirar na
+ * mesma gravação segue cada parte com o seu plural (R40), pelo grupo.
+ */
+function fraseDosInsumosDoProcedimento(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  const op = linhas[0]?.operacao
+  if (!linhas.length || (op !== 'criou' && op !== 'apagou' && op !== 'editou')) return null
+  if (!linhas.every(l => l.tabela === 'procedure_products' && l.operacao === op)) return null
+  const lado = (l: RegistroDaAuditoria) => (op === 'apagou' ? l.antes : l.depois)
+  const produtoDe = (l: RegistroDaAuditoria) => { const p = texto(lado(l).product_id); return p ? nomes.produtos?.[p] ?? null : null }
+  const medidaDe = (l: RegistroDaAuditoria) => { const p = texto(lado(l).product_id); return p ? texto(nomes.medidasDosProdutos?.[p]) : null }
+  const quanto = (q: unknown, medida: string | null) => {
+    const n = numero(q)
+    return n === null ? null : medida ? quantidadeComMedida(n, medida) : n.toLocaleString('pt-BR')
+  }
+  const procs = [...new Set(linhas.map(l => texto(lado(l).procedure_id)))]
+  const procedimento = procs.length === 1 && procs[0] ? nomes.procedimentos?.[procs[0]] ?? null : null
+
+  if (op === 'editou') {
+    if (linhas.length !== 1) return null
+    const l = linhas[0]!
+    const produto = produtoDe(l)
+    const qual = `do insumo${produto ? ` ${produto}` : ''} ${procedimento ? `em ${procedimento}` : 'do procedimento'}`
+    const outras = camposMudados(l.colunas.filter(c => c !== 'quantity'), l.tabela)
+    if (!l.colunas.includes('quantity')) return outras ? `Mudou o ${outras} ${qual}` : null
+    const de = quanto(l.antes.quantity, medidaDe(l))
+    const para = quanto(l.depois.quantity, medidaDe(l))
+    return `Mudou a quantidade ${qual}${de && para ? `: ${de} → ${para}` : ''}${outras ? ` (e editou: ${outras})` : ''}`
+  }
+
+  const insumos = linhas.map(l => {
+    const produto = produtoDe(l)
+    if (!produto) return null
+    const q = op === 'criou' ? quanto(lado(l).quantity, medidaDe(l)) : null
+    return `${produto}${q ? ` (${q})` : ''}`
+  })
+  const conhecidos = insumos.filter((s): s is string => !!s)
+  const faltam = linhas.length - conhecidos.length
+  const umOuMais = (n: number) => (n === 1 ? 'um insumo' : `${n} insumos`)
+  const quais = !conhecidos.length ? umOuMais(linhas.length)
+    : `${conhecidos.length === 1 ? 'o insumo' : 'os insumos'} ${emLista(conhecidos)}${faltam ? ` e mais ${umOuMais(faltam)}` : ''}`
+  if (op === 'apagou') return `Tirou ${quais} ${procedimento ? `de ${procedimento}` : 'do procedimento'}`
+  return `Pôs ${quais} ${procedimento ? `em ${procedimento}` : 'no procedimento'}`
+}
+
+/**
  * A16 da 39ª simulação (AD-13; decisão do Claude, 27/11): "Remarcar
  * vencimento" (`lancamento_remarcar_vencimento`) grava o vencimento e o
  * histórico dele; a frase diz de qual conta (a descrição da despesa, lida
@@ -1022,6 +1072,9 @@ export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria
   // A6 da 62ª (AD-13): a sala marcada ou tirada do procedimento — era "Criou a sala do procedimento".
   const salasDoProcedimento = fraseDasSalasDoProcedimento([r], nomes)
   if (salasDoProcedimento) return salasDoProcedimento
+  // A5 da 63ª (AD-13): o insumo posto, tirado ou mudado no procedimento — era "Criou o insumo do procedimento".
+  const insumosDoProcedimento = fraseDosInsumosDoProcedimento([r], nomes)
+  if (insumosDoProcedimento) return insumosDoProcedimento
   // A16 da 39ª (AD-13): o vencimento remarcado, de qual conta e de quando para quando.
   const remarcou = fraseDoVencimentoRemarcado(r, nomes)
   if (remarcou) return remarcou
@@ -1192,6 +1245,11 @@ const ATIVO_DA_TABELA: Record<string, string> = {
 }
 const LIGADA = (s: string | null) => s === 'ATIVA'
 
+/** A situação que a campanha passou a ter, pelo que o banco grava (`actions/notification-campaigns.ts`). */
+const VERBO_DA_CAMPANHA: Record<string, string> = {
+  ACTIVE: 'Ativou', PAUSED: 'Pausou', ARCHIVED: 'Arquivou', COMPLETED: 'Enviou',
+}
+
 /**
  * A5 da 30ª (plataforma:AD-13, princípio 3): desativar, reativar, arquivar,
  * ligar e desligar são o fato — "Desativou a unidade Jacarandá Manaus", "Ligou
@@ -1223,6 +1281,24 @@ function fraseDaSituacao(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, client
     const antes = LIGADA(texto(r.antes.status))
     const depois = LIGADA(texto(r.depois.status))
     if ('status' in r.depois && antes !== depois) return `${depois ? 'Ligou' : 'Desligou'} a automação${nome ? ` ${nome}` : ''}${resto('status')}`
+  }
+  // A4 da 63ª (AD-13): ativar, pausar e arquivar a campanha são o fato — era "Editou a campanha X
+  // (situação)". A que saiu (a imediata no "Ativar", a agendada pela rotina) é "Enviou"; a última
+  // execução e as enviadas, gravadas junto, são o próprio envio.
+  if (r.tabela === 'notification_campaigns' && r.colunas.includes('status')) {
+    const para = texto(r.depois.status)
+    const verbo = para && para !== texto(r.antes.status) ? VERBO_DA_CAMPANHA[para] : undefined
+    if (verbo) {
+      const doEnvio = para === 'COMPLETED' ? ['last_run_at', 'total_sent'] : []
+      const outras = camposMudados(r.colunas.filter(c => c !== 'status' && !doEnvio.includes(c)), r.tabela)
+      return `${verbo} a campanha${nome ? ` ${nome}` : ''}${outras ? ` (e editou: ${outras})` : ''}`
+    }
+  }
+  // A campanha de todo ano segue ativa: a rotina grava só a última execução e as enviadas, que são
+  // o envio do ano — era "Editou a campanha X (última execução e enviadas)" (AD-13).
+  if (r.tabela === 'notification_campaigns' && r.colunas.includes('last_run_at')
+    && r.colunas.every(c => c === 'last_run_at' || c === 'total_sent')) {
+    return `Enviou a campanha${nome ? ` ${nome}` : ''}`
   }
   // A1 da 49ª (AD-13): revogar é o fato do link ("Editou o link de assinatura (revogação)"). O
   // gatilho não guarda o valor (é credencial), e a revogação nunca se desfaz: mudou, revogou.
@@ -2421,6 +2497,9 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   // A6 da 62ª: várias salas marcadas (ou tiradas) do procedimento de uma vez.
   const salasDoProcedimento = fraseDasSalasDoProcedimento(linhas, nomes)
   if (salasDoProcedimento) return salasDoProcedimento
+  // A5 da 63ª: vários insumos postos (ou tirados) do procedimento de uma vez.
+  const insumosDoProcedimento = fraseDosInsumosDoProcedimento(linhas, nomes)
+  if (insumosDoProcedimento) return insumosDoProcedimento
 
   // O pai e as filhas: "Criou o cargo X (19 permissões)".
   const pai = paiDaGravacao(linhas)

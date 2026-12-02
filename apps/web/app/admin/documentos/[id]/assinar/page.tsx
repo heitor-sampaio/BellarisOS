@@ -1,4 +1,4 @@
-import { getTenantContext } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { assertColheOsDocumentos } from '@/lib/documentos/acesso'
 import { idOu404 } from '@/lib/id-da-rota'
 import { AssinaturaDeDocumento } from '@/app/_shared/assinatura-de-documento'
@@ -12,7 +12,7 @@ export default async function AssinarDocumentoNaRede({
   // A página confere por si (§6): o layout protege a navegação, não a URL.
   // Abre a quem colhe — sem o módulo Documentos, que é o dos modelos (o
   // Heitor, 2026-11-16); o documento ainda passa pelo alcance e pelo escopo.
-  assertColheOsDocumentos(await getTenantContext())
+  assertColheOsDocumentos(await portalDaRede())
   const [{ id }, { voltar }] = await Promise.all([params, searchParams])
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(id)

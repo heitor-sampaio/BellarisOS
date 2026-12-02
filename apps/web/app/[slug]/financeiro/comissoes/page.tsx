@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, alcancaUnidade, assertRecurso, can, vistaPessoal } from '@/lib/auth'
+import { alcancaUnidade, assertRecurso, can, vistaPessoal } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
@@ -16,7 +17,7 @@ export default async function ComissoesDaUnidadePage({
   searchParams: Promise<{ periodo?: string; unidade?: string; tags?: string }>
 }) {
   const { slug } = await params
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'comissoes')
   // Com o Financeiro em Ver, as de todos; quem atende sem ele, a vista pessoal

@@ -1,6 +1,7 @@
 import { ehNovaNaLista, type FichaDoSelo } from '@/lib/clientes/selo-novo'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
-import { getTenantContext, can } from '@/lib/auth'
+import { can } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { ClientsSidebar } from '@/components/branch/clients-sidebar'
 import { ListaDetalhe } from '@/components/shared/lista-detalhe'
 import { getCachedNetworkClients, getCachedUltimasVisitas } from '@/lib/cached-queries'
@@ -13,7 +14,7 @@ export default async function AdminClientsLayout({
 }: {
   children: React.ReactNode
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // D11 da 7ª simulação: a trava LANÇADA aqui, no layout, sai antes do
   // streaming — fora do Suspense do loading.tsx — e a resposta era HTTP 500,
   // enquanto as outras telas sem o módulo respondem 200 com a tela "sem

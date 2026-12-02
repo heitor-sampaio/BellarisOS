@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { getTenantContext, assertPermission, assertRecurso, can, temRecurso } from '@/lib/auth'
+import { assertPermission, assertRecurso, can, temRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { listCampaigns } from '@/actions/notification-campaigns'
 import { NotificationCampaignsList } from '@/components/admin/notification-campaigns-list'
 import { CanalDaCampanha } from '@/components/admin/canal-da-campanha'
@@ -10,7 +11,7 @@ import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminNotificacoesPage() {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'campanhas')
   assertPermission(ctx, 'marketing', 'VIEW')

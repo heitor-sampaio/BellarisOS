@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, alcancaUnidade } from '@/lib/auth'
+import { alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ListaDeInjetaveis } from '@/app/_shared/lista-de-injetaveis'
 import { ler } from '@/lib/db'
@@ -12,7 +13,7 @@ export default async function BranchInjetaveisLayout({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
 
   const branch = await ler(createAdminClient()
     .from('branches')

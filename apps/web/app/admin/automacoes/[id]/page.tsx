@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { idOu404 } from '@/lib/id-da-rota'
-import { getTenantContext, assertPermission, can } from '@/lib/auth'
+import { assertPermission, can } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { getAutomacao } from '@/actions/automacoes'
 import { EditorDeAutomacao } from '@/components/admin/automacoes/editor'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
@@ -10,7 +11,7 @@ import { relogioDoSilencio } from '@/lib/automacoes/relogio-do-silencio'
 export default async function AutomacaoPage({
   params,
 }: { params: Promise<{ id: string }> }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   assertPermission(ctx, 'automations', 'VIEW')
 
   const { id } = await params

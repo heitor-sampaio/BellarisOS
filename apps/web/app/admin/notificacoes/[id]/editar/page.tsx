@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { idOu404 } from '@/lib/id-da-rota'
 import { notFound, redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
-import { getTenantContext, assertPermission, assertRecurso, can } from '@/lib/auth'
+import { assertPermission, assertRecurso, can } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { getCachedNetworkProcedures } from '@/lib/cached-queries'
 import { getCampaign } from '@/actions/notification-campaigns'
 import { NotificationCampaignForm } from '@/components/admin/notification-campaign-form'
@@ -19,7 +20,7 @@ export default async function EditarCampanhaPage({ params }: { params: Promise<{
   const { id } = await params
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(id)
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'campanhas')
   assertPermission(ctx, 'marketing', 'MANAGE')

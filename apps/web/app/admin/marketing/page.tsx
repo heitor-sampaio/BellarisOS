@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
+import { assertPermission, assertRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdsConfig, resolveAdsProvider } from '@/lib/ads/factory'
 import { MarketingOverview } from '@/components/admin/marketing-overview'
@@ -71,7 +72,7 @@ export default async function AdminMarketingPage({
 }: {
   searchParams: Promise<{ view?: string; period?: string }>
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'anuncios')
   assertPermission(ctx, 'marketing', 'VIEW')

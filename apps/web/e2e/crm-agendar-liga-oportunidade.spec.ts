@@ -181,6 +181,41 @@ test.describe.serial('agendar a cliente que tem oportunidade aberta', () => {
       { timeout: 20_000 }).toEqual([{ actor_name: expect.stringMatching(/^Automação · /), to_stage_id: etapas!.marcado }])
   })
 
+  // D3 da 63ª (plataforma AD-05: o que ninguém fez, a rotina automática, é "O sistema"; automacoes AX-08):
+  // a automação roda no `after()` da requisição de quem agendou, e a Auditoria punha o card movido na conta
+  // dessa pessoa. O agendamento é dela; o movimento do card, do sistema.
+  test('D3 da 63ª: na Auditoria, o card que a automação moveu é do sistema, e o agendamento de quem agendou', async ({ browser }) => {
+    for (const id of automacoes) await db().from('automations').update({ status: 'PAUSADA' }).eq('id', id)
+    const { data: auto, error } = await db().from('automations').insert({
+      tenant_id: rede!.tenantId, nome: `${PREFIXO} Agendou, quem moveu ${marca}`, status: 'ATIVA', gatilhos: ['agendamento.criado'],
+      grafo: {
+        nos: [
+          { id: 'g', tipo: 'gatilho.evento', nome: 'Agendamento criado', pos: { x: 0, y: 0 }, config: { evento: 'agendamento.criado' } },
+          { id: 'm', tipo: 'acao.mover_etapa', nome: 'Para Marcado', pos: { x: 280, y: 0 }, config: { etapaId: etapas!.marcado } },
+        ],
+        ligacoes: [{ id: 'l1', de: 'g', para: 'm' }],
+      },
+    }).select('id').single<{ id: string }>()
+    expect(error).toBeNull()
+    automacoes.push(auto!.id)
+
+    const { clientId, leadId } = await clienteComLead('Quem moveu', etapas!.novo)
+    await como(browser, recepcao!, p => agendarPelaAgenda(p, clientId, diaDaquiA2(), '18:00'))
+    await expect.poll(() => etapaDe(leadId), { timeout: 20_000 }).toBe(etapas!.marcado)
+
+    const doCard = async () => ((await db().from('auditoria').select('operacao, colunas, ator_tipo, ator_nome, ator_user_id')
+      .eq('tenant_id', rede!.tenantId).eq('tabela', 'leads').eq('registro_id', leadId).eq('operacao', 'editou')).data ?? [])
+      .filter(l => (l.colunas as string[]).includes('crm_stage_id'))
+    await expect.poll(async () => (await doCard()).length, { timeout: 20_000 }).toBeGreaterThan(0)
+    expect((await doCard()).map(l => [l.ator_tipo, l.ator_nome, l.ator_user_id]))
+      .toEqual((await doCard()).map(() => ['sistema', 'O sistema', null]))
+
+    const [ag] = await agendamentosDe(clientId)
+    const doAgendamento = (await db().from('auditoria').select('ator_tipo, ator_user_id')
+      .eq('tabela', 'appointments').eq('registro_id', ag!.id).eq('operacao', 'criou')).data ?? []
+    expect(doAgendamento, 'o agendamento segue de quem agendou').toEqual([{ ator_tipo: 'membro', ator_user_id: recepcao!.userId }])
+  })
+
   test('o fato da agenda que só conhece a cliente também acha o card: "Agendamento confirmado → Mover de etapa"', async ({ browser }) => {
     const { data: auto, error } = await db().from('automations').insert({
       tenant_id: rede!.tenantId, nome: `${PREFIXO} Confirmou, marcado ${marca}`, status: 'ATIVA', gatilhos: ['agendamento.confirmado'],

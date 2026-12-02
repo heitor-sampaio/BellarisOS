@@ -13,7 +13,8 @@ import { notFound, redirect } from 'next/navigation'
 import { capacidadeEmMinutos, normalizarHorario, type BlocoOcupado } from '@/lib/agenda/horario'
 import { blocosDosBloqueios } from '@/lib/agenda/horario-livre'
 import { bloqueiosDoPeriodo } from '@/lib/agenda/bloqueios'
-import { getTenantContext, alcancaUnidade, temRecurso } from '@/lib/auth'
+import { alcancaUnidade, temRecurso } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedBranchBySlug, filtroDeQuemAtendeNaUnidade } from '@/lib/cached-queries'
 import { ALL_MODULES, MODULE_LABELS } from '@/lib/permissions'
@@ -89,7 +90,7 @@ function formatBRL(v: number) {
 // -----------------------------------------------------------------
 export default async function BranchDashboardPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const ctx      = await getTenantContext()
+  const ctx      = await portalDaUnidade(slug)
 
   // O dashboard é a única tela da unidade sem `assertPermission` — de
   // propósito: toda a equipe o vê, até o cargo que não abre mais nada. Mas o

@@ -7,7 +7,8 @@ import { linhaDaMovimentacao, notaDoUsoDeCredito, type LancamentoParaNota } from
 import { estornosDosLancamentos } from '@/lib/financeiro/estornos-dos-lancamentos'
 import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
 import { redirect } from 'next/navigation'
-import { getTenantContext, assertPermission, temRecurso, can, vistaPessoal, podeReceber } from '@/lib/auth'
+import { assertPermission, temRecurso, can, vistaPessoal, podeReceber } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { quemCadastraATaxa } from '@/lib/financeiro/quem-cadastra-a-taxa-no-servidor'
 import { podeDarBaixa } from '@/lib/financeiro/so-os-meus'
 import { abaDoFinanceiro } from '@/lib/financeiro/abas'
@@ -73,7 +74,7 @@ export default async function AdminFinanceiroPage({
   // período anterior de mesma duração. A resolução local antes montava "custom"
   // com o início em UTC e o fim no fuso do processo — duas convenções na mesma
   // função — e comparava o mês parcial com uma janela de tamanho diferente.
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // Esta tela é do financeiro. `cashier` governa RECEBER — no atendimento e no
   // checkout do plano —, não ler o consolidado da rede. Quem ATENDE sem o
   // Financeiro tem a vista pessoal: o financeiro dela é "Minhas comissões" (A52).

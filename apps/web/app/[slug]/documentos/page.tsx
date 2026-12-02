@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { assertVeOsDocumentos } from '@/lib/documentos/acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
@@ -13,7 +13,7 @@ export default async function BranchDocumentosPage({
   searchParams: Promise<ParamsDosDocumentos>
 }) {
   const { slug } = await params
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // A página confere por si (§6): o layout de [slug] deixa o cliente final passar.
   // Vê os documentos quem vê a cliente (o Heitor, 2026-11-16).
   assertVeOsDocumentos(ctx)

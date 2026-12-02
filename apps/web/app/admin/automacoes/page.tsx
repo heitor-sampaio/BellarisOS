@@ -1,4 +1,5 @@
-import { getTenantContext, assertPermission, can, temRecurso } from '@/lib/auth'
+import { assertPermission, can, temRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { listarAutomacoes } from '@/actions/automacoes'
 import { redeTemWhatsapp } from '@/lib/automacoes/canal-da-rede'
 import { ListaDeAutomacoes } from '@/components/admin/automacoes/lista'
@@ -14,7 +15,7 @@ import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
  * integrações (CLAUDE.md §6).
  */
 export default async function AutomacoesPage() {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A page confere por si, mesmo com o layout já conferindo: o layout protege
   // a navegação, não a URL.
   assertPermission(ctx, 'automations', 'VIEW')

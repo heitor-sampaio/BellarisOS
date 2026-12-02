@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, assertPermission, alcancaUnidade, assertRecurso } from '@/lib/auth'
+import { assertPermission, alcancaUnidade, assertRecurso } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { PacotesDaRede } from '@/app/_shared/pacotes'
@@ -14,7 +15,7 @@ export default async function PacotesDaUnidadePage({
 }) {
   const { slug } = await params
   const busca    = termoDaUrl((await searchParams).q)
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'pacotes')
   assertPermission(ctx, 'procedures', 'VIEW')

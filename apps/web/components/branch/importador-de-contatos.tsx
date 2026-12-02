@@ -12,7 +12,7 @@ import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo
 import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
-import { avisoSemClienteDesde, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
+import { avisoSemClienteDesde, quantasNovas, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
 import { ehPortalDaRede, rotaClientes, rotaOportunidades } from '@/lib/rotas'
@@ -230,6 +230,8 @@ export function ImportadorDeContatos(p: Props) {
   const completamQuemExiste = destino === 'clientes'
     ? (cruzados ?? []).filter(i => i.como === 'cpf' || !naoCompletar.has(i.numero)).length
     : (cruzados ?? []).length
+  // A8 da 63ª (IM-12): a prévia só fala das fichas novas quando sabe que há alguma.
+  const haFichaNova = cruzados !== null && quantasNovas({ prontas, juntamNaPlanilha, completam: completamQuemExiste }) > 0
   // A10 da 51ª (IM-06, IM-12): a linha que não cria card — a pessoa já tem
   // oportunidade aberta no funil, ou uma linha anterior dela cria o card —
   // não mostra os avisos do card, e o destino diz por quê.
@@ -502,11 +504,16 @@ export function ImportadorDeContatos(p: Props) {
                 </p>
               )
             })()}
-            {/* A22 da 25ª (princípio 3): sem "Cliente desde", as fichas novas são clientes novas de hoje. */}
-            {avisoSemClienteDesde(destino, mapa) && (
-              <p data-sem-cliente-desde style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', margin: 0 }}>
-                {avisoSemClienteDesde(destino, mapa)}
-              </p>
+            {/* A22 da 25ª (princípio 3): sem "Cliente desde", as fichas novas são clientes novas de hoje.
+                A8 da 63ª: só quando a importação cria alguma. */}
+            {haFichaNova && (
+              <>
+                {avisoSemClienteDesde(destino, mapa) && (
+                  <p data-sem-cliente-desde style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', margin: 0 }}>
+                    {avisoSemClienteDesde(destino, mapa)}
+                  </p>
+                )}
+              </>
             )}
             {/* A7 da 10ª: o que entra — era só "20 linhas prontas". A13 da 33ª (IM-12): CADA linha, com o destino dela. */}
             {prontas > 0 && (() => {

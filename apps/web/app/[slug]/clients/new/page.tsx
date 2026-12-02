@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
-import { getTenantContext, assertPermission, alcancaUnidade } from '@/lib/auth'
+import { assertPermission, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ClientForm } from '@/components/branch/client-form'
 import { prefillDaBusca } from '@/lib/busca/acoes'
@@ -15,7 +16,7 @@ export default async function NewClientPage({ params, searchParams }: {
   // A busca universal manda o termo que não achou ninguém (`?nome=` ou `?telefone=`).
   const prefill = prefillDaBusca(await searchParams)
   const { slug } = await params
-  const ctx      = await getTenantContext()
+  const ctx      = await portalDaUnidade(slug)
   assertPermission(ctx, 'clients', 'MANAGE')
 
   const branch = await ler(createAdminClient()

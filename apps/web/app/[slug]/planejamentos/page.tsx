@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, assertRecurso, assertPermission, alcancaUnidade } from '@/lib/auth'
+import { assertRecurso, assertPermission, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ListaDePlanejamentos } from '@/app/_shared/lista-de-planejamentos'
 import { ler } from '@/lib/db'
@@ -13,7 +14,7 @@ export default async function BranchPlanejamentosPage({
 }) {
   const { slug } = await params
   const sp = await searchParams
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'planos_de_tratamento')
   // A trava da PÁGINA (§6: o layout protege a navegação, não a URL).

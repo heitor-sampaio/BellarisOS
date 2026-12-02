@@ -2,7 +2,8 @@ import { notFound, redirect } from 'next/navigation'
 import { conversaDoEnderecoForaDoAlcance } from '@/lib/inbox/conversa-do-endereco'
 import { comAviso } from '@/lib/aviso-da-url'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
-import { getTenantContext, assertPermission, can, assertRecurso, alcancaUnidade, unidadesDoContexto } from '@/lib/auth'
+import { assertPermission, can, assertRecurso, alcancaUnidade, unidadesDoContexto } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { unidadesDaPessoa } from '@/lib/unidades/do-membro'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { caixasDoAlcance } from '@/lib/inbox/alcance'
@@ -24,7 +25,7 @@ export default async function BranchInboxPage({
   const { slug } = await params
   const { c: convParam, aviso: avisoParam } = await searchParams
 
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
 
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
 

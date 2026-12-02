@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { idOu404 } from '@/lib/id-da-rota'
 import { ArrowLeft } from 'lucide-react'
-import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
+import { assertPermission, assertRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { getCampaignDetail } from '@/actions/meta-campaign'
 import { CampaignDetailContent } from '@/components/admin/campaign-detail-content'
 import type { DatePreset } from '@/lib/ads/types'
@@ -90,7 +91,7 @@ export default async function CampaignDetailPage({
 
   // A action também confere, mas a página monta título e navegação antes dela:
   // toda page.tsx responde pela própria permissão, e não pela do layout acima.
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'anuncios')
   assertPermission(ctx, 'marketing', 'VIEW')

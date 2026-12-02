@@ -124,17 +124,32 @@ export async function lerAuditoria(
   }
 
   const inicio = (pagina - 1) * porPagina
-  // Uma a mais diz se há a próxima página, sem contar a tabela inteira.
-  const linhas = (await ler(consulta().order('id', { ascending: false }).range(inicio, inicio + porPagina), 'ler a auditoria') ?? []) as RegistroDaAuditoria[]
-  const registros = linhas.slice(0, porPagina)
+  // D2 da 63ª: a página inteira e, à parte, se há uma linha depois da última lida. Pedir uma a mais
+  // (`porPagina + 1`) não servia no CSV: o PostgREST devolve no máximo 1.000, e a 1.001ª nunca chegava.
+  const registros = (await ler(consulta().order('id', { ascending: false }).range(inicio, inicio + porPagina - 1), 'ler a auditoria') ?? []) as RegistroDaAuditoria[]
+  const temMais = await haMaisDepoisDe(consulta, registros, porPagina)
 
   return {
     ...vazia,
     ...(unidade
       ? await soAsGravacoesDaUnidade(ctx, consulta, registros, unidade)
       : { registros, nomes: await nomesDaAuditoria(ctx, registros) }),
-    temMais: linhas.length > porPagina,
+    temMais,
   }
+}
+
+/** O máximo de linhas que o PostgREST devolve numa resposta (corta o resto calado). */
+const MAXIMO_DO_POSTGREST = 1000
+
+/**
+ * Se há linha mais antiga que a última lida (a ordem é pelo id, do maior ao menor). A página que veio
+ * mais curta que o pedido (e que o corte do PostgREST) é a última: não pergunta.
+ */
+async function haMaisDepoisDe(consulta: () => Consulta, lidas: readonly RegistroDaAuditoria[], porPagina: number): Promise<boolean> {
+  const ultima = lidas[lidas.length - 1]
+  if (!ultima || lidas.length < Math.min(porPagina, MAXIMO_DO_POSTGREST)) return false
+  const depois = await ler(consulta().lt('id', ultima.id).order('id', { ascending: false }).limit(1), 'ver se há mais auditoria') ?? []
+  return depois.length > 0
 }
 
 /**
@@ -179,9 +194,9 @@ async function lerPorGravacao(
 ): Promise<PaginaDaAuditoria> {
   const cursor = antes && /^\d+$/.test(antes) ? antes : null
   const primeira = cursor ? consulta().lt('id', cursor) : consulta()
-  const linhas = (await ler(primeira.order('id', { ascending: false }).limit(porPagina + 1), 'ler a auditoria') ?? []) as RegistroDaAuditoria[]
-  let registros = linhas.slice(0, porPagina)
-  let temMais = linhas.length > porPagina
+  // D2 da 63ª: o "tem mais" à parte, como na leitura por página (a uma a mais passaria do corte de 1.000).
+  let registros = (await ler(primeira.order('id', { ascending: false }).limit(porPagina), 'ler a auditoria') ?? []) as RegistroDaAuditoria[]
+  let temMais = await haMaisDepoisDe(consulta, registros, porPagina)
   if (temMais && registros.length) {
     const ultima = registros[registros.length - 1]!
     // Revisão da 62ª: o resto inteiro, paginado (uma importação grande passa de 1.000 linhas numa gravação).
@@ -233,7 +248,9 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     .map(r => doRegistro(r, 'room_id')).filter((v): v is string => !!v))]
   const cargosDeMembro = [...new Set(registros.filter(r => r.tabela === 'users')
     .flatMap(r => [r.antes?.role_id, r.depois?.role_id]).filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
-  const produtos = [...new Set(registros.filter(r => r.tabela === 'stock_movements').map(r => doRegistro(r, 'product_id')).filter((v): v is string => !!v))]
+  // A5 da 63ª: e o produto do insumo posto ou tirado do procedimento ("Pôs o insumo X (1 ml) em Y").
+  const produtos = [...new Set(registros.filter(r => r.tabela === 'stock_movements' || r.tabela === 'procedure_products')
+    .map(r => doRegistro(r, 'product_id')).filter((v): v is string => !!v))]
   // A7 da 21ª: a aba de relatório também diz de qual cargo é (a auditoria não guarda o `role_id` dela).
   const cargosDaPermissao = new Map<string, string>()
   for (const tabela of ['role_permissions', 'role_report_tabs'] as const) {
@@ -376,6 +393,8 @@ async function nomesDa20(ctx: TenantContext, registros: readonly RegistroDaAudit
     ...registros.filter(r => r.tabela === 'procedure_professionals').map(r => r.depois?.procedure_id ?? r.antes?.procedure_id),
     // A6 da 62ª: o procedimento da sala marcada ou tirada.
     ...registros.filter(r => r.tabela === 'procedure_rooms').map(r => r.depois?.procedure_id ?? r.antes?.procedure_id),
+    // A5 da 63ª: o procedimento do insumo posto, tirado ou mudado.
+    ...registros.filter(r => r.tabela === 'procedure_products').map(r => r.depois?.procedure_id ?? r.antes?.procedure_id),
   ].filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
   // D12 da 35ª (AD-13): o agendamento que a sessão do pacote ligou ou desligou — a unidade é a dele.
   const agendamentosDasSessoes = [...new Set(registros

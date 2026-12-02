@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, assertPermission, can, alcancaUnidade } from '@/lib/auth'
+import { assertPermission, can, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { CatalogoDeProcedimentos } from '@/app/_shared/catalogo-de-procedimentos'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ProceduresClient } from '@/components/branch/procedures-client'
@@ -18,7 +19,7 @@ export default async function BranchProceduresPage({
 }) {
   const { slug } = await params
   const busca    = termoDaUrl((await searchParams).q)
-  const ctx      = await getTenantContext()
+  const ctx      = await portalDaUnidade(slug)
   assertPermission(ctx, 'procedures', 'VIEW')
 
   const admin    = createAdminClient()

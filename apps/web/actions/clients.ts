@@ -285,10 +285,12 @@ async function addClientInterno(ctx: TenantContext, formData: FormData): Promise
   // 4) O contato passa a ser cliente. É aqui que o selo aparece na conversa, e
   //    nenhuma oportunidade é tocada: cadastrar cliente não fecha negócio.
   if (conversationId) {
-    await ligarContatoAoCliente(admin, ctx.tenantId!, conversationId, client.id as string)
     // D4 da 38ª (CL-14, IN-06): quem cadastra pela conversa já disse quem é — o
     // contato recebe o nome e o e-mail da ficha, como no "Sim, é a mesma pessoa".
+    // ANTES de ligar a conversa (a completa da 63ª): quem vê a conversa ligada
+    // já lê o contato com a ficha.
     await levarAFichaAoContato(admin, ctx, { conversationId }, client.id as string)
+    await ligarContatoAoCliente(admin, ctx.tenantId!, conversationId, client.id as string)
     revalidatePath('/admin/inbox')
   }
   // "É a mesma pessoa do lead": as outras oportunidades e as conversas dela.
@@ -488,9 +490,10 @@ async function reativarPeloCadastro(
     await emitirEventoDeCliente(EVENTOS.CLIENTE_REATIVADO, clientId, ctx)
   }
   if (de.conversationId) {
-    await ligarContatoAoCliente(admin, ctx.tenantId!, de.conversationId, clientId)
-    // D4 da 38ª: a ficha que já existia (unificada ou reativada) também dá o nome e o e-mail ao contato.
+    // D4 da 38ª: a ficha que já existia (unificada ou reativada) também dá o nome e o e-mail ao contato,
+    // antes de ligar a conversa (a completa da 63ª).
     await levarAFichaAoContato(admin, ctx, { conversationId: de.conversationId }, clientId)
+    await ligarContatoAoCliente(admin, ctx.tenantId!, de.conversationId, clientId)
   }
   if (de.leadId) {
     await gravar(admin.from('leads').update({ client_id: clientId }).eq('id', de.leadId).eq('tenant_id', ctx.tenantId!), 'vincular a oportunidade ao cliente')

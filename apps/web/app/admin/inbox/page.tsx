@@ -1,4 +1,5 @@
-import { getTenantContext, assertPermission, can, assertRecurso } from '@/lib/auth'
+import { assertPermission, can, assertRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { unidadesAtivas } from '@/lib/branches'
 import { getConversations, opcoesDoInbox } from '@/actions/inbox'
@@ -19,7 +20,7 @@ export default async function AdminInboxPage({
 }: {
   searchParams: Promise<{ c?: string; aviso?: string }>
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'inbox')
   assertPermission(ctx, 'crm', 'VIEW')

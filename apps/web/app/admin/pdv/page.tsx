@@ -1,5 +1,6 @@
 import type { TenantContext } from '@estetica-os/types'
-import { getTenantContext, podeReceber, podeVerFechamento, alcancaUnidade } from '@/lib/auth'
+import { podeReceber, podeVerFechamento, alcancaUnidade } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { unidadesParaLer, nomeNaTela } from '@/lib/unidades/da-tela'
 import { SeloUnidadeDesativada } from '@/components/shared/selo-unidade-desativada'
@@ -20,7 +21,7 @@ import { unidadeQueOPdvAbre } from '@/lib/pdv/situacoes'
 export default async function PdvDaRedePage({ searchParams }: {
   searchParams: Promise<{ ver?: string; comanda?: string; nova?: string; cliente?: string; recebida?: string; unidade?: string; fechar?: string; dia?: string; tags?: string }>
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   const sp = await searchParams
   const fechar = sp.fechar === '1'
   if (fechar ? !podeVerFechamento(ctx) : !podeReceber(ctx)) throw semAcesso()

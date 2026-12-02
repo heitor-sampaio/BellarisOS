@@ -433,7 +433,12 @@ pessoa está**. Confundir os dois foi o que fazia o `/admin` jogar quem clicava 
   conferindo: o layout protege a navegação, não a URL. E mais: **layout e
   página renderizam em PARALELO** — o `redirect` do layout decide a resposta,
   mas o código da página roda mesmo assim, com as consultas dela. Página sem
-  módulo (os dashboards) repete a trava do layout.
+  módulo (os dashboards) repete a trava do layout. Por isso, antes do
+  `assertPermission`, toda tela de equipe (page.tsx e layout de dentro) abre
+  por `portalDaRede()` ou `portalDaUnidade(slug)`
+  (`lib/abrangencia-do-portal.ts`, D1 da 63ª): até 02/12 o corpo do 307 da
+  abrangência levava o que a página leu, e quem só alcança a unidade A lia as
+  comissões da B na resposta crua. Trava: `tests/paginas-conferem-a-abrangencia.test.ts`.
 - O layout de `[slug]` deixa o CLIENTE passar (é por ele que se chega a
   `/[slug]/cliente`): tela de equipe em `[slug]` sem `assertPermission` é tela
   aberta ao cliente final. Prova em `e2e/portais-isolamento.spec.ts`.
@@ -844,6 +849,7 @@ do arquivo dele em `docs/regras/` ("O que nunca fazer aqui").
 ❌ Construir componente visual sem invocar /lumiere-design primeiro
 ❌ Usar o slug do registro para decidir portal (é lib/rotas quem decide)
 ❌ page.tsx sem assertPermission próprio, confiando no layout
+❌ page.tsx ou layout de dentro do portal que lê antes de portalDaRede/portalDaUnidade (o corpo do 307 leva o que ela leu)
 ❌ Rota de /api/* sem defesa própria (segredo, assinatura ou sessão + permissão) — o proxy não barra
 ❌ Somar/contar indicador na tela em vez de usar lib/metrics (trunca em 1000 linhas)
 ❌ Tela que lê as unidades com o próprio .eq('is_active', true) — é unidadesParaLer (a desativada com o que ficou conta e se alcança) ou unidadesParaCriar (lib/unidades/da-tela; tests/unidades-da-tela trava)

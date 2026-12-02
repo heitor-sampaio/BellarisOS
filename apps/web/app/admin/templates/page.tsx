@@ -1,11 +1,12 @@
-import { getTenantContext, assertPermission, can, assertRecurso } from '@/lib/auth'
+import { assertPermission, can, assertRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { listTemplates, getTemplateSetup } from '@/actions/message-templates'
 import { TemplatesManager } from '@/components/admin/templates-manager'
 import { Dica } from '@/components/shared/dica'
 import { CONFIG_DA_REDE, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 
 export default async function AdminTemplatesPage() {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'templates')
   assertPermission(ctx, 'marketing', 'VIEW')

@@ -1673,7 +1673,15 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   `packages/nucleo/src/lib/supabase/ator-da-escrita.ts`, com o mesmo memo por
   token da marca do suporte) — e o `x-bellaris-suporte-sessao`. O banco só lê
   os cabeçalhos com a chave de serviço: pela sessão, o forjado não vale. Sem
-  ninguém (cron, webhook, script, SQL): "O sistema". O nome é o do `ctx`: o
+  ninguém (cron, webhook, script, SQL): "O sistema". **O que a automação
+  grava também é "O sistema"** (D3 da 63ª, decisão do Claude, 02/12, pela
+  AD-05 e AX-08): o motor roda no `after()` de quem causou o fato, e o card
+  que a automação moveu saía na conta de quem agendou. `despacharEvento` e
+  `executarRun` rodam dentro de `comoOSistema` (`ator-da-escrita.ts`, por
+  contexto assíncrono, como a via do Copilot), e toda escrita ali dentro, de
+  qualquer ação, vai sem o `x-bellaris-ator`. Prova:
+  `tests/auditoria-a-gravacao-da-automacao-e-do-sistema.test.ts`,
+  `e2e/crm-agendar-liga-oportunidade.spec.ts` ("D3 da 63ª"). O nome é o do `ctx`: o
   membro, e na sessão de suporte "Fulana (via suporte: Atendente)" — a conta
   de `nomeComSuporte`, refeita no banco. **A gravação do Copilot** (CP1,
   2026-11-16) é de quem pediu, com a marca: o Confirmar põe
@@ -1697,6 +1705,11 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   `anon`/`authenticated` (as restritivas `suporte_sem_escrita_*` estão lá
   mesmo assim). A tela e o CSV leem pelo servidor (`lib/auditoria/leitura.ts`),
   paginado no banco (`.range`, 50 na tela, 1000 por vez no CSV com teto dito).
+  Se há a próxima página se pergunta à parte (uma linha depois da última
+  lida): pedir uma a mais que a página não serve com 1.000, que é o corte do
+  PostgREST — o CSV parava na primeira página, sem a nota "Parou em…" (D2 da
+  63ª, decisão do Claude, 02/12; AD-29). Prova:
+  `tests/auditoria-o-csv-passa-de-mil-linhas.test.ts`.
   Toda lista de ids (ou de instantes) que a leitura leva a um `.in(…)` vai em
   lotes de 150 (`lerEmLotes`, `lib/auditoria/em-lotes.ts`): a lista vai na URL
   do PostgREST, e com ~1.000 ids (as clientes de uma página do CSV) ela passava
@@ -2245,6 +2258,23 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
       `20270111100001`); a gravação de antes diz "Marcou uma sala para o
       procedimento" (era "Criou a sala do procedimento"; A6). Prova:
       `tests/auditoria-a-sala-do-procedimento.test.ts`.
+  - **A 63ª simulação** (decisão do Claude, 02/12; AD-13, AD-14):
+    - a situação da campanha é o fato: "Ativou / Pausou / Arquivou a
+      campanha X" e, quando ela sai (a imediata no "Ativar", a agendada pela
+      rotina), "Enviou a campanha X" — era "Editou a campanha X (situação)".
+      A situação vem do que o banco grava (`ACTIVE`, `PAUSED`, `ARCHIVED`,
+      `COMPLETED`; A4). A de todo ano segue ativa, e a rotina grava só a
+      última execução e as enviadas: também "Enviou a campanha X" (era
+      "Editou a campanha X (última execução e enviadas)");
+    - o insumo do procedimento diz qual e de qual: "Pôs o insumo Ácido
+      hialurônico (1 ml) em Preenchimento labial", "Tirou o insumo … de …",
+      "Mudou a quantidade do insumo … em …: 1 ml → 2 ml" (a medida lida agora).
+      O gatilho de `procedure_products` passa a guardar `procedure_id` e
+      `product_id` (só os ids; migration `20270112200001`); a gravação de antes
+      diz "Pôs um insumo no procedimento" (era "Criou o insumo do
+      procedimento"; A5). Pôr e tirar juntos segue "Criou 3 insumos e apagou 3
+      insumos do procedimento" (R40). Prova:
+      `tests/auditoria-a-situacao-da-campanha-e-o-insumo-do-procedimento.test.ts`.
   - Prova: `tests/atritos-da-15.test.ts`, `e2e/auditoria-atritos-da-15.spec.ts`.
 - **A falha do registro não derruba a gravação.** O gatilho segura o erro,
   grava uma linha `incompleto` (quando acha a rede) e deixa um WARNING no log:

@@ -1,4 +1,5 @@
-import { getTenantContext, assertPermission, can, assertRecurso, temRecurso } from '@/lib/auth'
+import { assertPermission, can, assertRecurso, temRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { motivosDaRede } from '@/lib/crm/motivos-perda'
 import { origensDaRede } from '@/lib/crm/origens'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -42,7 +43,7 @@ export default async function AdminOportunidadesPage({
 }: {
   searchParams: Promise<{ funil?: string; lead?: string; contato?: string }>
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'oportunidades')
   assertPermission(ctx, 'crm', 'VIEW')

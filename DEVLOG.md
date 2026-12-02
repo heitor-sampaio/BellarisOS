@@ -1776,6 +1776,63 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-02 — A 63ª simulação e as correções dela
+
+A 63ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Pequi, em Barra do Garças (horário de Cuiabá) e Aragarças (horário de Brasília):** as comissões e o estoque entre
+  duas unidades em dois relógios;
+- **Rede Bacuri, em Cruzeiro do Sul (horário de Rio Branco):** as automações e as campanhas, sem WhatsApp;
+- **Rede Murici, em Imperatriz:** os documentos com responsável legal, o app da cliente, os relatórios, 1.050 linhas importadas
+  e a mesma planilha de novo.
+
+Dinheiro, comissões, estoque e fechamentos bateram nas três redes; as ações diretas de quem não podia foram recusadas, e nada da
+62ª voltou. Foram 3 defeitos e 8 atritos, todos corrigidos; as decisões são do Claude (02/12).
+
+**O que mudou no sistema.**
+- **O redirect da abrangência não leva mais a página no corpo (D1, segurança; CLAUDE.md §6 e §11):** quem só alcança a unidade
+  A pedia `/admin/financeiro/comissoes` ou `/<unidade B>/estoque`, recebia o 307 e, no corpo da resposta, as comissões, o
+  Financeiro e o estoque da B (o layout e a página rodam em paralelo; o navegador seguia o redirect e não mostrava nada). Agora
+  toda tela de equipe dos dois portais, page.tsx e layout de dentro, abre por `portalDaRede()` ou `portalDaUnidade(slug)`
+  (`lib/abrangencia-do-portal.ts`) antes de ler qualquer coisa; os dois layouts usam o mesmo helper. Trava:
+  `tests/paginas-conferem-a-abrangencia.test.ts`; prova: `e2e/abrangencia-aviso-ao-redirecionar.spec.ts`.
+- **O CSV da Auditoria passa de 1.000 linhas (D2, AD-29):** a página pedia 1.001 linhas, o PostgREST devolvia 1.000 e o "tem
+  mais" saía falso já na primeira. A página lê até 1.000 e o "tem mais" é uma consulta à parte; a nota "Parou em…" volta a sair
+  no teto.
+- **O que a automação grava é "O sistema" na Auditoria (D3, AD-05 e AX-08):** o card que a automação moveu no `after()` do
+  agendamento saía na conta de quem agendou. O motor roda em `comoOSistema` (`ator-da-escrita.ts`), sem o cabeçalho do ator; a
+  gravação da pessoa na mesma requisição segue dela. Vale também para o ensaio e o "rodar de novo": quem age é a automação
+  (decisão do Claude, 02/12, pela AX-08).
+- **A Auditoria diz o fato (AD-13):** "Ativou / Pausou / Arquivou a campanha X", "Enviou a campanha X" (a imediata e a de todo
+  ano que a rotina envia), e "Pôs o insumo Ácido hialurônico (1 ml) em Preenchimento labial" / "Tirou o insumo…" (o gatilho de
+  `procedure_products` guarda o procedimento e o produto, `20270112200001`).
+- **Toda hora fora de Brasília diz o relógio (A1, FU-04):** Execuções e Versões da automação, "Últimos envios" da campanha e o
+  histórico do card de oportunidade.
+- **A situação sai em português, no editor e na mensagem (A2, ED-08):** `{{evento.dados.status}}` mandava "COMPLETED" à
+  cliente; agora "Concluído" (o nome da tela). Condições comparam o código, como antes. O id da cliente saiu do "Inserir
+  variável…".
+- **Nome de passo repetido recusa no campo (A3, ED-02):** "Já existe um passo com esse nome.", e o passo fica com o nome de antes.
+- **A janela do agendamento da menor sem responsável diz só "Sem responsável legal no cadastro" (A6).** Na ficha, a frase
+  "Cadastre o responsável na aba Dados: é ele quem assina o termo." não era defeito: o "ele" é o responsável a cadastrar.
+- **O app só diz "antes do seu atendimento" com um atendimento por vir ligado ao documento (A7, DC-04)**; sem ele, "Leia e
+  assine pelo celular.".
+- **O aviso sem "Cliente desde" só sai quando a importação cria ficha (A8, IM-12)**, pela mesma conta do botão.
+- **O cadastro pela conversa leva a ficha ao contato ANTES de ligar a conversa (a completa da 63ª, D4 da 38ª):** sob carga,
+  `e2e/inbox-contato-email.spec.ts` leu a conversa já ligada com o contato ainda de nome e e-mail antigos. A ordem inverteu nos
+  dois pontos de `actions/clients.ts`.
+
+**Testes alterados:** nenhum.
+
+**Sugestões novas:** nº 305 (responsável legal na ficha da cliente adulta) e nº 306 (a Auditoria dizer qual automação gravou).
+Confirmadas de novo: 98, 148 e 301.
+
+**Migration:** `20270112200001`, aplicada na produção em 02/12 e conferida (os três gatilhos de `procedure_products` com
+`procedure_id,product_id`).
+
+**A completa da 63ª:** 1906 + 937 + 1 aprovados, 1 pulado, 1 falha (`inbox-contato-email.spec.ts:97`, a corrida acima: passou
+3 de 3 sozinho, e corrigida no código; os specs do cadastro, 17 + 4, passaram no build novo). Vitest 7967/7967.
+
+**Sem testar:** a janela de Noronha (roda às 21:50 de 02/12); o lembrete em D+2; a virada do período de comissão.
+
 ### 2026-12-02 — A 62ª simulação e as correções dela
 
 A 62ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

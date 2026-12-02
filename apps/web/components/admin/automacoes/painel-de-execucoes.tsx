@@ -14,7 +14,7 @@ import { ROTULOS } from '@/lib/automacoes/validar'
 import { fraseDaEspera, esperaDoPasso } from '@/lib/automacoes/frase-da-espera'
 import { descreverResumo, erroDaExecucao, ondeFicouOAviso } from '@/lib/automacoes/em-portugues'
 import type { TipoDeNo } from '@estetica-os/types'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { SinoOuCelular } from '@/components/shared/sino-ou-celular'
 
@@ -116,6 +116,8 @@ export function PainelDeExecucoes({
           display: 'flex', alignItems: 'center', gap: 7,
         }}>
           <History size={15} /> Execuções
+          {/* A1 da 63ª (FU-04): a hora da lista diz o relógio fora de Brasília. */}
+          <NotaDoFuso prefixo="· " />
         </span>
         <div style={{ display: 'flex', gap: 4 }}>
           <button

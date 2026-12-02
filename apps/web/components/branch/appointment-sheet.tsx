@@ -337,13 +337,14 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
           <h2 style={{ fontSize: 'var(--text-name)', fontWeight: 'var(--weight-extrabold)', color: 'var(--text)', letterSpacing: 'var(--tracking-tight)' }}>
             {appointment.clientName}
           </h2>
-          {/* A menor de idade: a marca e quem a acompanha — ou a falta dele (decisão 2). */}
+          {/* A menor de idade: a marca e quem a acompanha — ou a falta dele (decisão 2). Sem
+              responsável, a frase da grade, sem dizer quem assina (A6 da 63ª: sem ele, assina ela). */}
           {appointment.menor && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
               <span data-menor className="chip chip-brand">Menor de idade</span>
               {appointment.menor.responsavel
                 ? <span data-responsavel-do-agendamento style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>{appointment.menor.responsavel}</span>
-                : <span data-aviso-do-menor style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>Sem responsável legal no cadastro: é ele quem assina o termo.</span>}
+                : <span data-aviso-do-menor style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>Sem responsável legal no cadastro</span>}
             </div>
           )}
           <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', marginTop: 4 }}>

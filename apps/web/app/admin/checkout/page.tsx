@@ -1,4 +1,5 @@
-import { getTenantContext, assertRecurso } from '@/lib/auth'
+import { assertRecurso } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { unidadesAtivas } from '@/lib/branches'
 import { ListaDeCheckout } from '@/app/_shared/lista-de-checkout'
 
@@ -9,7 +10,7 @@ import { ListaDeCheckout } from '@/app/_shared/lista-de-checkout'
  * portal da unidade para fechar um plano que ele mesmo tinha listado.
  */
 export default async function AdminCheckoutListPage() {
-  const ctx   = await getTenantContext()
+  const ctx   = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'planos_de_tratamento')
   // `treatment_plans` não tem `tenant_id`: a rede é o conjunto das unidades ativas.

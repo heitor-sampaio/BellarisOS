@@ -2,7 +2,8 @@ import { cargosAcimaDoMeu } from '@/lib/equipe/cargo-acima'
 import { unidadesParaCriar, unidadesParaLer } from '@/lib/unidades/da-tela'
 import { getCachedTodasAsUnidades } from '@/lib/cached-queries'
 import { desativadasDoMembro } from '@/lib/unidades/do-membro'
-import { getTenantContext, assertPermission, can, temRecurso, unidadesDoContexto, alcancaUnidade } from '@/lib/auth'
+import { assertPermission, can, temRecurso, unidadesDoContexto, alcancaUnidade } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { unidadeDoFiltroDaEquipe } from '@/lib/equipe/unidade-do-filtro'
 import { contagemDeMembros } from '@/lib/equipe/contagem'
 import { DesativarMembro } from '@/components/admin/desativar-membro'
@@ -46,7 +47,7 @@ export default async function AdminTeamPage({
 }: {
   searchParams: Promise<{ q?: string; branch?: string; unidade?: string; role?: string; status?: string }>
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // "Ver" abre a lista sem as ações, como já acontece no portal da unidade.
   // Antes o menu aparecia com Ver e o clique caía em Forbidden.
   // D5 da 40ª (CM-04): quem muda a comissão (o Financeiro em Gerenciar) chega ao chip sem a Equipe.

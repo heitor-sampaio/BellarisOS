@@ -44,6 +44,18 @@ export function chaveDoPasso(no: NoDoGrafo, grafo: GrafoDeAutomacao): string {
 }
 
 /**
+ * O nome já é de OUTRO passo do fluxo (A3 da 63ª; ED-02: o nome é único). A
+ * comparação é pela chave (`slugDoPasso`), a mesma do validador: "Avisar a
+ * equipe" e "avisar a EQUIPE!" são o mesmo `{{passos.avisar_a_equipe.…}}`. O
+ * vazio não repete (volta ao nome derivado do tipo).
+ */
+export function nomeRepetido(grafo: GrafoDeAutomacao, noId: string, nome: string): boolean {
+  const chave = slugDoPasso(nome)
+  if (!chave) return false
+  return grafo.nos.some(n => n.id !== noId && chaveDoPasso(n, grafo) === chave)
+}
+
+/**
  * Renomeia um passo **e conserta quem o citava**.
  *
  * O nome é a chave (`{{passos.mandar_mensagem.enviada}}`), então trocá-lo sem

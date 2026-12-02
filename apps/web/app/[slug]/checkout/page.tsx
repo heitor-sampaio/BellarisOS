@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getTenantContext, assertRecurso, alcancaUnidade } from '@/lib/auth'
+import { assertRecurso, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ListaDeCheckout } from '@/app/_shared/lista-de-checkout'
 import { ler } from '@/lib/db'
@@ -10,7 +11,7 @@ export default async function CheckoutListPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const ctx      = await getTenantContext()
+  const ctx      = await portalDaUnidade(slug)
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'planos_de_tratamento')
 

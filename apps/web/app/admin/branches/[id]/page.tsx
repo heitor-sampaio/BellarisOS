@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { idOu404 } from '@/lib/id-da-rota'
 import Link from 'next/link'
-import { getTenantContext, assertPermission, alcancaUnidade } from '@/lib/auth'
+import { assertPermission, alcancaUnidade } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { toggleBranchStatus } from '@/actions/branches'
 import type { ComponentProps } from 'react'
 import { BranchEditForm } from '@/components/admin/branch-edit-form'
@@ -26,7 +27,7 @@ export default async function BranchDetailPage({ params }: Props) {
   const { id } = await params
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(id)
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   assertPermission(ctx, 'settings', 'MANAGE')
 
   const branch = await ler(createAdminClient()

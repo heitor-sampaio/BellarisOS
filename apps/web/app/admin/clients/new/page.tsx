@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { ChevronLeft } from 'lucide-react'
-import { getTenantContext, assertPermission } from '@/lib/auth'
+import { assertPermission } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { ClientForm } from '@/components/branch/client-form'
 import { prefillDaBusca } from '@/lib/busca/acoes'
 
@@ -16,7 +17,7 @@ import { prefillDaBusca } from '@/lib/busca/acoes'
 export default async function AdminNewClientPage({ searchParams }: { searchParams: Promise<{ nome?: string; telefone?: string }> }) {
   // A busca universal manda o termo que não achou ninguém (`?nome=` ou `?telefone=`).
   const prefill = prefillDaBusca(await searchParams)
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   assertPermission(ctx, 'clients', 'MANAGE')
 
   // As unidades ATIVAS (lib/unidades/da-tela): só dizem se há mais de uma.

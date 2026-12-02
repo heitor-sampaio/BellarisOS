@@ -170,4 +170,25 @@ test.describe.serial('documentos: portal do cliente', () => {
     })
     expect((await db().from('client_notifications').select('id').eq('client_id', semPortal)).data).toEqual([])
   })
+
+  // A7 da 63ª (DC-04, princípio 3): a home dizia "antes do seu atendimento" com o
+  // atendimento já concluído. Só o atendimento por vir, ligado ao documento, o diz.
+  test('a home só diz "antes do seu atendimento" com o atendimento por vir', async ({ browser }) => {
+    const d = await agendar(cliente!.clientId)
+    const { data: doDoc } = await db().from('issued_documents').select('appointment_id').eq('id', d).single<{ appointment_id: string }>()
+    const cartao = (p: Page) => p.getByTestId('documentos-para-assinar')
+    await como(browser, cliente!.estado, async page => {
+      await page.goto(`/${slug}/cliente/home`)
+      await expect(cartao(page)).toContainText('1 documento para assinar')
+      await expect(cartao(page)).toContainText('Leia e assine pelo celular, antes do seu atendimento.')
+    })
+    // O termo que só avisa segue aberto depois da conclusão (D5 da 46ª).
+    expect((await db().from('issued_documents').update({ enforcement: 'AVISA' }).eq('id', d)).error).toBeNull()
+    expect((await db().from('appointments').update({ status: 'COMPLETED', completed_at: new Date().toISOString() }).eq('id', doDoc!.appointment_id)).error).toBeNull()
+    await como(browser, cliente!.estado, async page => {
+      await page.goto(`/${slug}/cliente/home`)
+      await expect(cartao(page)).toContainText('Leia e assine pelo celular.')
+      await expect(cartao(page)).not.toContainText('antes do seu atendimento')
+    })
+  })
 })

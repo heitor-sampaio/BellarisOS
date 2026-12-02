@@ -31,6 +31,7 @@ import { fimDoPasso } from './em-portugues'
 import { gravar, ler, contar } from '@/lib/db'
 import { redeEstaBloqueada } from '@/lib/redes/bloqueio'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
+import { comoOSistema } from '@estetica-os/nucleo/lib/supabase/ator-da-escrita'
 
 /**
  * O executor: um passo por vez, dirigido por `automation_runs`.
@@ -119,10 +120,20 @@ export interface ResultadoDoNo {
  * Chamada em `after()` pelo emissor: o insert do evento continua síncrono e o
  * despacho não entra no caminho crítico de quem gravou o fato.
  */
-export async function despacharEvento(
+export function despacharEvento(
   evento: EventoDoGatilho,
   tenantId: string,
   profundidadeDoGatilho = 0,
+): Promise<void> {
+  // D3 da 63ª (AD-05, AX-08): o que a automação grava é do sistema, não de quem
+  // fez a requisição em cujo `after()` ela roda (`comoOSistema`).
+  return comoOSistema(() => despacharEventoComoOSistema(evento, tenantId, profundidadeDoGatilho))
+}
+
+async function despacharEventoComoOSistema(
+  evento: EventoDoGatilho,
+  tenantId: string,
+  profundidadeDoGatilho: number,
 ): Promise<void> {
   try {
     // Evento nascido de automação pode disparar outra — é o que torna fluxos
@@ -194,7 +205,16 @@ export async function despacharEvento(
  *
  * Devolve o status final, para o cron somar o lote.
  */
-export async function executarRun(
+export function executarRun(
+  runId: string,
+  opcoes?: { ignorarStatus?: boolean },
+): Promise<string> {
+  // D3 da 63ª: a execução grava como o sistema, venha do despacho, do cron ou
+  // do "rodar de novo" de alguém pela tela (a ação é da automação).
+  return comoOSistema(() => executarRunComoOSistema(runId, opcoes))
+}
+
+async function executarRunComoOSistema(
   runId: string,
   opcoes?: { ignorarStatus?: boolean },
 ): Promise<string> {

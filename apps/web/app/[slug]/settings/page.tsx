@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
-import { getTenantContext, can, alcancaUnidade } from '@/lib/auth'
+import { can, alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
@@ -32,7 +33,7 @@ export default async function BranchSettingsPage({
   const { tab, meta_step, meta_error, meta_error_reason } = await searchParams
   // CF2: o Eventos é o "O que já aconteceu" das Automações (que são da rede).
   if (tab === 'eventos') redirect('/admin/automacoes/eventos')
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // Entra quem abre alguma aba da unidade, no nível de cada aba: as Fichas e os
   // Cargos com o Ver (o Heitor, 25/11, "8 - a"), a LGPD com Clientes em Ver
   // (LG-08, D1 da 51ª).

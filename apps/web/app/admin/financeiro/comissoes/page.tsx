@@ -1,4 +1,5 @@
-import { getTenantContext, assertRecurso, can, vistaPessoal } from '@/lib/auth'
+import { assertRecurso, can, vistaPessoal } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { unidadesParaLer, nomeNaTela } from '@/lib/unidades/da-tela'
 import { ComissoesDaEquipe } from '@/app/_shared/comissoes-da-equipe'
@@ -10,7 +11,7 @@ export default async function ComissoesDaRedePage({
 }: {
   searchParams: Promise<{ periodo?: string; unidade?: string; tags?: string }>
 }) {
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'comissoes')
   // Com o Financeiro em Ver, as de todos; quem atende sem ele, a vista pessoal

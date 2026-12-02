@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 
 /**
  * O painel comercial virou a aba "Comercial" de Relatórios.
@@ -16,6 +17,8 @@ export default async function ComercialRedirect({
 }: {
   searchParams: Promise<{ funil?: string }>
 }) {
+  // A abrangência antes de tudo (D1 da 63ª): fora dela, o mesmo desvio do layout.
+  await portalDaRede()
   const { funil } = await searchParams
   const params = new URLSearchParams({ tab: 'comercial' })
   if (funil) params.set('funil', funil)

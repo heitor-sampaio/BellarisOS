@@ -8,7 +8,8 @@ import { estornosDosLancamentos } from '@/lib/financeiro/estornos-dos-lancamento
 import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
 import { notFound, redirect } from 'next/navigation'
 import { comAviso } from '@/lib/aviso-da-url'
-import { getTenantContext, assertPermission, assertUnidade, temRecurso, alcancaUnidade, can, vistaPessoal, podeReceber } from '@/lib/auth'
+import { assertPermission, assertUnidade, temRecurso, alcancaUnidade, can, vistaPessoal, podeReceber } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { quemCadastraATaxa } from '@/lib/financeiro/quem-cadastra-a-taxa-no-servidor'
 import { podeDarBaixa } from '@/lib/financeiro/so-os-meus'
 import { abaDoFinanceiro } from '@/lib/financeiro/abas'
@@ -75,7 +76,7 @@ export default async function FinancialPage({
   // TODAS as tags marcadas — na consulta (comAsTags); o Resumo não tem a lista.
   const tags = aba === 'resumo' ? [] : tagsDaUrl(sp.tags)
 
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // `cashier` governa RECEBER — no atendimento e no checkout do plano. Esta
   // tela é o financeiro da unidade, e pede o módulo dela. Quem ATENDE sem o
   // Financeiro tem a vista pessoal: o financeiro dela é "Minhas comissões" (A52).

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
-import { getTenantContext, can } from '@/lib/auth'
+import { can } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { abreAlgumaAba } from '@/lib/configuracoes/abas'
 import { Configuracoes, ABAS_DA_REDE } from '@/app/_shared/configuracoes'
@@ -13,7 +14,7 @@ export default async function AdminSettingsPage({
   // CF2 (2026-11-14): o Eventos saiu daqui — é o "O que já aconteceu" das Automações.
   if (tab === 'eventos') redirect('/admin/automacoes/eventos')
 
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   // Entra quem abre alguma aba da rede, no nível de cada aba: as Fichas e os
   // Cargos com o Ver (o Heitor, 25/11, "8 - a"), a LGPD com Clientes em Ver
   // (LG-08, D1 da 51ª).

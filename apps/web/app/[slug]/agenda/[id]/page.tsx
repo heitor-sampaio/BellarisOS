@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { idOu404 } from '@/lib/id-da-rota'
-import { getTenantContext, alcancaUnidade } from '@/lib/auth'
+import { alcancaUnidade } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SessaoDeAtendimento } from '@/app/_shared/sessao-de-atendimento'
 import { ler } from '@/lib/db'
@@ -13,7 +14,7 @@ export default async function AppointmentSessionPage({
   const { slug, id } = await params
   // O id vai a uma coluna uuid: o que não é uuid é 404, não 22P02 (D15).
   idOu404(id)
-  const ctx          = await getTenantContext()
+  const ctx          = await portalDaUnidade(slug)
 
   const branch = await ler(createAdminClient()
     .from('branches')

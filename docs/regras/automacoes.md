@@ -239,7 +239,10 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   - O **nome do passo** (`NoDoGrafo.nome`) é a chave — por isso ele é único no
     grafo e a validação recusa nome repetido ou referência a passo que não é
     antecessor. Renomear depois de citar quebra a referência, e é o validador
-    que avisa.
+    que avisa. O campo "Nome do passo" recusa o nome de outro passo ali mesmo,
+    "Já existe um passo com esse nome.", e não o grava (A3 da 63ª; ED-02,
+    princípio 7; decisão do Claude, 02/12; `nomeRepetido`, pela chave). Prova:
+    `tests/automacoes-nome-de-passo-repetido.test.ts`.
   - **O que cada node produz se declara em `DADOS_DO_NO`**, e o que cada evento
     carrega em `CAMPOS_DO_EVENTO` (`packages/types`). Node ou evento sem
     entrada ali funciona, mas fica invisível para quem monta o fluxo — que é o
@@ -743,6 +746,14 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   é", o valor sai da lista dos procedimentos ativos da rede — o salvo que
   saiu da lista aparece "(fora da lista)". Prova:
   `e2e/automacoes-modelo-retorno-atritos.spec.ts`.
+  **A situação sai pelo nome, no exemplo e na mensagem** (A2 da 63ª; ED-08,
+  princípios 3 e 7; decisão do Claude, 02/12): `{{evento.dados.status}}` e
+  `{{agendamento.status}}` saem "Concluído" (no fato de plano, "Fechado"),
+  nunca "COMPLETED", e o exemplo do campo no editor é esse mesmo texto
+  (`situacaoComoSeLe`, `lib/automacoes/disponiveis.ts`, usada por
+  `interpolarTexto`); a condição e a expressão comparam o código. O id não
+  mostra o uuid de exemplo e sai do "Inserir variável…" (`variaveisDoTexto`);
+  no "Se" ele fica. Prova: `tests/automacoes-variaveis-como-a-cliente-le.test.ts`.
 - **O passo novo nasce LIGADO ao anterior** (J-14, 2026-10-30): o anterior é o
   passo aberto no painel ou, sem nenhum, o último que entrou; a ligação sai da
   primeira saída livre dele (no "Se", a Sim, depois a Não), e o passo nasce na

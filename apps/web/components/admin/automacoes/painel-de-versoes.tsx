@@ -7,7 +7,7 @@ import {
   versoesDaAutomacao, lerVersao, type VersaoNaLista,
 } from '@/actions/automacoes'
 import type { GrafoDeAutomacao, LimitesDaAutomacao } from '@estetica-os/types'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { rotuloDaVersaoAtual } from '@/lib/automacoes/em-portugues'
 
@@ -79,6 +79,8 @@ export function PainelDeVersoes({
         }}>
           <GitBranch size={15} />
           <span>Versões</span>
+          {/* A1 da 63ª (FU-04): a hora de cada versão diz o relógio fora de Brasília. */}
+          <NotaDoFuso prefixo="· " />
           {/* O "como funciona" mora na dica (2026-11-16 — era o parágrafo no pé). */}
           <Dica rotulo="Como voltar a um fluxo de antes">
             Voltar para uma versão <strong>carrega</strong> o fluxo dela na tela —

@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 import { motivosDaRede } from '@/lib/crm/motivos-perda'
 import { origensDaRede } from '@/lib/crm/origens'
-import { getTenantContext, assertPermission, can, assertRecurso, temRecurso, alcancaUnidade, unidadesDoContexto } from '@/lib/auth'
+import { assertPermission, can, assertRecurso, temRecurso, alcancaUnidade, unidadesDoContexto } from '@/lib/auth'
+import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { unidadesDaPessoa } from '@/lib/unidades/do-membro'
 import { avisoDosFunis, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
@@ -48,7 +49,7 @@ export default async function BranchOportunidadesPage({
   // `?lead=` abre o card (a busca universal entra por aqui). Só serve se for um
   // id; o alcance é o da lista abaixo — lead que ela não carrega não abre.
   const leadAberto = rawLead && UUID.test(rawLead) ? rawLead : null
-  const ctx = await getTenantContext()
+  const ctx = await portalDaUnidade(slug)
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'oportunidades')
   assertPermission(ctx, 'crm', 'VIEW')

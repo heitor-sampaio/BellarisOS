@@ -1,4 +1,5 @@
 import { valorDoCampo, caminhosDoCampo } from './condicoes'
+import { situacaoComoSeLe } from './disponiveis'
 
 /**
  * As variáveis dos textos: `Olá {{cliente.nome}}, seu horário é {{agendamento.data}}`.
@@ -42,6 +43,9 @@ export function interpolarTexto(texto: string, contexto: Record<string, unknown>
     if (v instanceof Date) return formatarData(v.toISOString(), fuso)
     if (Array.isArray(v)) return v.join(', ')
     if (typeof v === 'object') return ''
+    // A2 da 63ª (ED-08): a situação sai pelo nome da tela ("Concluído"), nunca o código.
+    const situacao = situacaoComoSeLe(dentro.trim(), v, (contexto.evento as { nome?: string } | undefined)?.nome)
+    if (situacao !== null) return situacao
     // Data em ISO vira data legível: ninguém quer ler
     // "2026-09-24T14:30:00.000Z" numa mensagem de lembrete.
     if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return formatarData(v, fuso)

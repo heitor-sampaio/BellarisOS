@@ -167,6 +167,29 @@ comissões, no checkout, nas automações e nos injetáveis.
 - Prova: `e2e/listas-sem-corte.spec.ts` (uma rede com mais de 1000 linhas em
   cada lista, e o alvo depois da linha 1000).
 
+### A tela abre pela trava do portal (D1 da 63ª, 02/12)
+
+Layout e página renderizam em PARALELO (CLAUDE.md §6): o `redirect` do layout
+decide a resposta, mas o que a página leu ia serializado no CORPO do 307. Quem
+só tinha a unidade A lia as comissões, o Financeiro e o estoque da B na resposta
+crua de `/admin/financeiro/comissoes` e de `/<B>/estoque`.
+
+- A abrangência do portal mora em `lib/abrangencia-do-portal.ts`, que os dois
+  layouts usam: `portalDaRede()` (o `/admin`: "A rede inteira" ou a Admin da
+  rede; a cliente volta à home dela, quem tem unidades vai à principal com o
+  aviso) e `abrirPortalDaUnidade(slug)` (o `/[slug]`: o endereço reservado é
+  404, a cliente só abre unidade ativa da rede da ficha, a equipe só as
+  unidades dela, e fora delas vale `saidaDoEndereco`).
+- Toda `page.tsx` de equipe e todo layout de dentro dos portais chamam a trava
+  como PRIMEIRA espera, antes de qualquer leitura: `await portalDaRede()` ou
+  `await portalDaUnidade(slug)`, que devolvem o contexto (no lugar do
+  `getTenantContext()`). O `assertPermission` da tela continua depois dela.
+- Fica de fora a página que só desvia: o corpo lê `params`/`searchParams` e
+  chama `redirect(...)` ou `notFound()`, sem ler nada.
+- Trava: `tests/paginas-conferem-a-abrangencia.test.ts`. Prova:
+  `e2e/abrangencia-aviso-ao-redirecionar.spec.ts` (o corpo do 307 sem o dado
+  da outra unidade).
+
 ### O id que vem da URL — conferido antes do banco (2026-10-29)
 
 Toda rota `[id]` (`[planId]`, `[mapId]`) do app da rede chama `idOu404(id)`

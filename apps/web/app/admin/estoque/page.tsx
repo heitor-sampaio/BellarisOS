@@ -1,4 +1,5 @@
-import { getTenantContext, assertPermission, can, unidadesDoContexto } from '@/lib/auth'
+import { assertPermission, can, unidadesDoContexto } from '@/lib/auth'
+import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { unidadesDoCadastro } from '@/lib/estoque/estoque-inicial'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loteDaUrl } from '@/lib/estoque/lote-da-url'
@@ -31,7 +32,7 @@ export default async function AdminEstoquePage({
   const { unidade: unidadeParam, q } = await searchParams
   // `?q=` abre a lista filtrada (a busca universal entra por aqui).
   const busca = termoDaUrl(q)
-  const ctx = await getTenantContext()
+  const ctx = await portalDaRede()
   assertPermission(ctx, 'stock', 'VIEW')
   const canEdit = ctx.permissions.stock === 'MANAGE'
 

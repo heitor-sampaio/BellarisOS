@@ -8,7 +8,7 @@ import {
 import { formatDurationLong, secondsSince } from '@estetica-os/utils'
 import { getLeadEvents, getContactEvents, getClientEvents } from '@/actions/lead-events'
 import type { LeadEvent } from '@/lib/lead-events'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { trocaDoResponsavel, motivoDaPerdaNoEvento } from '@/lib/crm/linha-do-tempo'
 
 // No relógio da unidade (F62b): montado com o fuso da tela.
@@ -200,7 +200,11 @@ export function LeadTimeline({
         display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
         gap: 10, marginBottom: 10,
       }}>
-        <p className="overline" style={{ margin: 0 }}>HISTÓRICO</p>
+        <p className="overline" style={{ margin: 0 }}>
+          HISTÓRICO
+          {/* A1 da 63ª (FU-04): a hora de cada linha diz o relógio fora de Brasília. */}
+          <span style={{ textTransform: 'none', letterSpacing: 0 }}><NotaDoFuso prefixo=" · " /></span>
+        </p>
         {paradoDesde && (
           <span style={{
             fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', fontWeight: 600,
