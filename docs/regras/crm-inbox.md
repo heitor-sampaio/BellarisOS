@@ -769,7 +769,11 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   `SO_CONSULTA_CLIENTES` (`lib/clients/so-consulta.ts`) em `{ error }`: o
   `semAcesso()` lançado dentro do `useActionState` derrubava o inbox inteiro
   em "Você não tem acesso", e a promessa rejeitada da aba Dados dava 500 mudo.
-  Prova: `e2e/permissoes-quem-so-ve.spec.ts`.
+  Quem não tem as Clientes nem em Ver recebe "Cadastrar e editar clientes
+  pedem Clientes em Gerenciar.", sem o "só consulta" (A3 da 62ª, decisão do
+  Claude, 02/12, pela CL-24; `recusaDoCadastroDeClientes`).
+  Prova: `e2e/permissoes-quem-so-ve.spec.ts`,
+  `tests/clientes-recusa-de-quem-nao-tem-clientes.test.ts`.
 - **A ficha só leva à tela do atendimento quem tem o Atendimento em Ver**
   (UM1, o Heitor, 23/11: abrir a tela do atendimento é desse módulo; a agenda
   já escondia o "Retomar atendimento", `abreOAtendimento`): sem ele, os
@@ -1143,6 +1147,23 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   (migration `20261208400001`). Prova: `e2e/importacao-previa-cruzamento.spec.ts`,
   `tests/importacao-mesmo-telefone-outro-nome-desmarcada.test.ts`,
   `tests/importacao-servidor-mesmo-telefone-outro-nome.test.ts`.
+  **A prévia espera o cruzamento** (D2 da 62ª; decisão do Claude, 02/12, pela
+  IM-12 e pelo princípio 3: a planilha já importada dizia "ficha nova" nas
+  linhas que já existiam). Até ele chegar, nenhuma linha tem destino e o botão
+  diz "Conferindo o cadastro…", desligado; o erro aparece com "Tentar de novo".
+  "Importar outro arquivo" esquece o cruzamento de antes. O servidor cruza em
+  lotes de 500 linhas (o PostgREST corta em 1.000), e `importacao_cruzamento`
+  lê as fichas sem CPF uma vez e só chama `telefone_casa` nas que têm os 8
+  dígitos finais da linha (era ~5 s para 12 linhas numa rede de 1.062 fichas;
+  migration `20270111200001`). O mesmo filtro vale em `cliente_por_telefone`
+  (a gravação, a cada linha), `fichas_do_telefone`, nas buscas e no inbox
+  (`20270111200002`). O acompanhamento da importação que não consegue ler
+  tenta de novo a cada 2 s e, na terceira falha seguida, diz "Não consegui
+  acompanhar a importação." (`acompanhamentoFalhou`). Prova:
+  `tests/importacao-previa-espera-o-cruzamento.test.ts`,
+  `tests/telefone-casa-com-o-filtro-dos-digitos-finais.test.ts`,
+  `tests/importacao-acompanhamento-diz-quando-falha.test.ts`,
+  `e2e/importacao-previa-cruzamento.spec.ts` ("62ª").
   **O botão conta o que entra** (A14 da 17ª; princípio 3): "Importar 10
   linhas: 9 contatos novos, 1 linha junta com outra" — e "N completam quem já
   existe" (`textoDoBotaoDeImportar`, `lib/importacao/o-que-entra.ts`). Todas
@@ -2563,7 +2584,9 @@ o contato junto.
 ❌ Importar (importarContatos, retomarImportacao) sem recusaDaConfigDaRede: as Importações são da rede, e só a Admin da rede as faz (H8; F70, C73; 18/11)
 ❌ Unificar ficha trocando o documento que ela já tem (CPF por passaporte, um passaporte por outro): a ficha tem UM documento (F70, C31)
 ❌ Barrar o cadastro ou o atendimento da menor sem responsável (é aviso — princípio 2), ou decidir "menor" fora de ehMenorDeIdade
-❌ Oferecer cadastrar ou editar cliente a quem tem Clientes em Ver, ou recusar isso lançando semAcesso dentro do useActionState (é { error: SO_CONSULTA_CLIENTES })
+❌ Oferecer cadastrar ou editar cliente a quem tem Clientes em Ver, ou recusar isso lançando semAcesso dentro do useActionState (é { error: recusaDoCadastroDeClientes(…) }: "só consulta" só a quem vê as Clientes)
+❌ Mostrar o destino da linha ou liberar o "Importar" antes de o cruzamento chegar, ou descartar o erro dele (a linha que já existe vira "ficha nova" na tela — D2 da 62ª)
+❌ Chamar private.telefone_casa em toda ficha, contato ou conversa da rede sem o filtro barato dos dígitos finais antes (0,4 ms por chamada; 20270111200001, 20270111200002)
 ❌ Mostrar o campo de resposta do inbox a quem tem o CRM só em Ver, ou recusar o envio lançando (é { error: SO_VE_AS_CONVERSAS } — D1 da 38ª)
 ❌ Criar oportunidade pela TELA (quadro, inbox) sem a conferência da duplicata no funil — é oportunidadeAbertaNoFunil, uma só (D1 da 58ª)
 ❌ Decidir o nome da caixa na fila pelas conversas carregadas — são as caixas da rede (mostraACaixaNaFila; A6 da 58ª)

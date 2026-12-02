@@ -83,3 +83,38 @@ test('o Histórico do app mostra a hora marcada e a hora real do concluído', as
     await expect(horario).toHaveText(`marcado para 23:30 · concluído em ${ddmm} às 00:22`)
   })
 })
+
+// A1 da 62ª (AG-24: "na agenda da unidade e da rede, na janela"; CLAUDE.md §6,
+// telas iguais nos dois portais): aberta em /admin/agenda, a janela do
+// concluído dizia só a hora marcada ("20:00, quarta-feira") e "Valor R$ 180,00"
+// onde a da unidade diz "Recebido Pix · R$ 180,00".
+test('na agenda da rede, a janela do concluído diz a hora real e o recebido, como na da unidade', async ({ browser }) => {
+  const dona = await criarMembro(`hrd${marca}`, { tenant: rede!.tenantId, donoDaRede: true, rotulo: 'Dona', permissoes: [] })
+  try {
+    expect((await db().from('tenants').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', rede!.tenantId)).error).toBeNull()
+    const { data: ag, error } = await db().from('appointments').insert({
+      branch_id: rede!.branchId, client_id: cliente!.clientId, procedure_id: rede!.procedureId, professional_id: rede!.professionalId,
+      scheduled_at: new Date(`${DIA}T20:00:00-03:00`).toISOString(), duration_min: 60, price: 180, status: 'COMPLETED', source: 'INTERNAL',
+      completed_at: new Date(`${DIA}T20:40:00-03:00`).toISOString(),
+    }).select('id').single<{ id: string }>()
+    expect(error).toBeNull()
+    expect((await db().from('financial_transactions').insert({
+      branch_id: rede!.branchId, client_id: cliente!.clientId, appointment_id: ag!.id, type: 'INCOME', category: 'Serviços',
+      description: '[e2e] Atendimento recebido', amount: 180, is_paid: true, paid_at: new Date(`${DIA}T20:41:00-03:00`).toISOString(),
+      payment_method: 'PIX', created_by: 'e2e',
+    })).error).toBeNull()
+
+    for (const [onde, url] of [['unidade', `/${slug}/agenda?date=${DIA}`], ['rede', `/admin/agenda?view=day&date=${DIA}`]] as const) {
+      await como(browser, onde === 'rede' ? dona.estado : recepcao!.estado, async p => {
+        await p.goto(url)
+        await p.locator(`[data-agendamento="${ag!.id}"]`).first().click()
+        const janela = p.getByRole('dialog', { name: 'Agendamento' })
+        await expect(janela, `a janela da ${onde} diz a hora real`).toContainText('concluído às 20:40')
+        await expect(janela.locator('[data-recebido]'), `a janela da ${onde} diz o recebido`).toHaveText(/Pix · R\$\s180,00/)
+      })
+    }
+  } finally {
+    await db().from('financial_transactions').delete().eq('branch_id', rede!.branchId)
+    await dona.limpar()
+  }
+})

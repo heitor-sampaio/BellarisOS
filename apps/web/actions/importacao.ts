@@ -26,6 +26,8 @@ import { ehUuid } from '@/lib/id-da-rota'
 const MAX_LINHAS = 10_000
 const MAX_COLUNAS = 100
 const MAX_VALOR = 2_000
+/** As linhas de cada pedido do cruzamento da prévia: abaixo do corte de 1.000 do PostgREST. */
+const LOTE_DO_CRUZAMENTO = 500
 
 type Ctx = Awaited<ReturnType<typeof getTenantContext>>
 
@@ -204,9 +206,17 @@ export async function cruzamentoDaImportacao(entrada: {
   if (!corpo.length) return { itens: [], comOportunidadeAberta: [], etapasAbertas: null }
   const admin = createAdminClient()
   type Achado = { numero: number; id: string; nome: string | null; como: CruzamentoDaLinha['como'] }
-  const cruzar = async (d: Destino) => (await ler(admin.rpc('importacao_cruzamento', {
-    p_tenant: ctx.tenantId!, p_destino: d, p_linhas: corpo,
-  }), 'cruzar a planilha com o cadastro') as Achado[] | null) ?? []
+  // Em lotes (D2 da 62ª): o PostgREST corta a resposta em 1.000 linhas, e cada
+  // pedido fica longe do limite de 8 s numa rede de muitas fichas.
+  const cruzar = async (d: Destino) => {
+    const achados: Achado[] = []
+    for (let i = 0; i < corpo.length; i += LOTE_DO_CRUZAMENTO) {
+      achados.push(...((await ler(admin.rpc('importacao_cruzamento', {
+        p_tenant: ctx.tenantId!, p_destino: d, p_linhas: corpo.slice(i, i + LOTE_DO_CRUZAMENTO),
+      }), 'cruzar a planilha com o cadastro') as Achado[] | null) ?? []))
+    }
+    return achados
+  }
   let achados: Achado[]
   try {
     achados = await cruzar(destino)

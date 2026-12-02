@@ -1,6 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { ler } from '@/lib/db'
+import { lerEmLotes } from './em-lotes'
 import type { TenantContext } from '@estetica-os/types'
 import type { NomesDaAuditoria, RegistroDaAuditoria } from './tipos'
 
@@ -37,31 +37,31 @@ export async function unidadesDosRegistrosClinicos(
   if (!anotacoes.length && !evolucoes.length && !aplicacoes.length && !mapas.length && !termos.length) return {}
 
   const admin = createAdminClient()
-  const nada = Promise.resolve([] as Linha[])
+  // D1 da 62ª: as listas de ids em lotes (vão na URL do PostgREST).
   const [an, ev, ap, tm] = await Promise.all([
-    anotacoes.length ? ler(admin.from('prontuario_anotacoes').select('id, appointment_id').eq('tenant_id', tenant).in('id', anotacoes),
-      'ler o atendimento das anotações da auditoria') : nada,
-    evolucoes.length ? ler(admin.from('medical_record_entries').select('id, appointment_id, medical_records!inner(clients!inner(tenant_id))')
-      .eq('medical_records.clients.tenant_id', tenant).in('id', evolucoes),
-      'ler o atendimento das evoluções da auditoria') : nada,
-    aplicacoes.length ? ler(admin.from('injectable_applications').select('id, appointment_id, map_id, clients!inner(tenant_id)')
-      .eq('clients.tenant_id', tenant).in('id', aplicacoes),
-      'ler o atendimento das aplicações da auditoria') : nada,
-    termos.length ? ler(admin.from('consent_terms').select('id, treatment_plan_id, medical_records!inner(clients!inner(tenant_id))')
-      .eq('medical_records.clients.tenant_id', tenant).in('id', termos),
-      'ler o plano dos termos da auditoria') : nada,
+    lerEmLotes(anotacoes, lote => admin.from('prontuario_anotacoes').select('id, appointment_id').eq('tenant_id', tenant).in('id', lote),
+      'ler o atendimento das anotações da auditoria'),
+    lerEmLotes(evolucoes, lote => admin.from('medical_record_entries').select('id, appointment_id, medical_records!inner(clients!inner(tenant_id))')
+      .eq('medical_records.clients.tenant_id', tenant).in('id', lote),
+      'ler o atendimento das evoluções da auditoria'),
+    lerEmLotes(aplicacoes, lote => admin.from('injectable_applications').select('id, appointment_id, map_id, clients!inner(tenant_id)')
+      .eq('clients.tenant_id', tenant).in('id', lote),
+      'ler o atendimento das aplicações da auditoria'),
+    lerEmLotes(termos, lote => admin.from('consent_terms').select('id, treatment_plan_id, medical_records!inner(clients!inner(tenant_id))')
+      .eq('medical_records.clients.tenant_id', tenant).in('id', lote),
+      'ler o plano dos termos da auditoria'),
   ]) as Linha[][]
 
   const agendamentos = [...new Set([...(an ?? []), ...(ev ?? []), ...(ap ?? [])].map(x => str(x.appointment_id)).filter((v): v is string => !!v))]
   const mapasDasAplicacoes = [...new Set([...mapas, ...(ap ?? []).filter(x => !str(x.appointment_id)).map(x => str(x.map_id)).filter((v): v is string => !!v)])]
   const planos = [...new Set((tm ?? []).map(x => str(x.treatment_plan_id)).filter((v): v is string => !!v))]
   const [ag, mp, pl] = await Promise.all([
-    agendamentos.length ? ler(admin.from('appointments').select('id, branch_id, branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', agendamentos), 'ler a unidade dos atendimentos da auditoria') : nada,
-    mapasDasAplicacoes.length ? ler(admin.from('injectable_maps').select('id, branch_id').eq('tenant_id', tenant).in('id', mapasDasAplicacoes),
-      'ler a unidade dos mapas da auditoria') : nada,
-    planos.length ? ler(admin.from('treatment_plans').select('id, branch_id, branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', planos), 'ler a unidade dos planos da auditoria') : nada,
+    lerEmLotes(agendamentos, lote => admin.from('appointments').select('id, branch_id, branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler a unidade dos atendimentos da auditoria'),
+    lerEmLotes(mapasDasAplicacoes, lote => admin.from('injectable_maps').select('id, branch_id').eq('tenant_id', tenant).in('id', lote),
+      'ler a unidade dos mapas da auditoria'),
+    lerEmLotes(planos, lote => admin.from('treatment_plans').select('id, branch_id, branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler a unidade dos planos da auditoria'),
   ]) as Linha[][]
   const unidadeDe = (xs: Linha[] | null | undefined) => new Map((xs ?? []).flatMap(x => {
     const b = str(x.branch_id)

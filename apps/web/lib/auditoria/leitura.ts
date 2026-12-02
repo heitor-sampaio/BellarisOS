@@ -14,6 +14,7 @@ import { contasDasAutorizacoes } from './contas-das-autorizacoes'
 import { assinaturasDosDocumentos } from './assinaturas-dos-documentos'
 import { documentosDosLinks } from './documentos-dos-links'
 import { fusoValido } from '@/lib/unidades/fuso'
+import { LOTE_DE_IDS, lerEmLotes } from './em-lotes'
 
 /**
  * A leitura da auditoria (CF3a) — pelo servidor, só para a Admin da rede
@@ -31,7 +32,6 @@ import { fusoValido } from '@/lib/unidades/fuso'
 
 export const POR_PAGINA = 50
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const escaparLike = (s: string) => s.replace(/[\\%_]/g, m => `\\${m}`)
 
 const COLUNAS = 'id, criado_em, branch_id, client_id, tabela, operacao, registro_id, colunas, antes, depois, ator_user_id, ator_cliente_id, ator_nome, ator_tipo, incompleto'
 const baseDaAuditoria = (admin: ReturnType<typeof createAdminClient>) => admin.from('auditoria').select(COLUNAS)
@@ -86,20 +86,20 @@ export async function lerAuditoria(
   }
   if (minhas !== null && minhas.length === 0) return vazia
 
-  // A cliente pelo nome: as fichas da rede que casam, e as linhas delas.
-  let clientesDoFiltro: string[] | null = null
+  // A cliente pelo nome: as linhas de TODAS as fichas da rede cujo nome casa,
+  // filtradas no banco (`auditoria_das_clientes_do_nome`, revisão da 62ª): ler
+  // as fichas com um teto e levar os ids a um `.in` cortava as outras em silêncio.
   const nomeDaCliente = filtros.cliente?.trim()
-  if (nomeDaCliente) {
-    const achadas = await ler(admin.from('clients').select('id').eq('tenant_id', ctx.tenantId!)
-      .ilike('name', `%${escaparLike(nomeDaCliente)}%`).limit(200), 'procurar a cliente da auditoria')
-    clientesDoFiltro = (achadas ?? []).map(c => c.id as string)
-    if (!clientesDoFiltro.length) return vazia
-  }
 
   // Um construtor a cada consulta: os filtros do supabase-js mudam o próprio objeto.
   // `semUnidade`: para completar a gravação filtrada pela unidade (A28 da 17ª).
   const consulta = (semUnidade = false) => {
-    let q = baseDaAuditoria(admin)
+    const base = nomeDaCliente
+      ? admin.rpc('auditoria_das_clientes_do_nome', {
+        p_tenant: ctx.tenantId!, p_nome: nomeDaCliente, p_de: periodo.from.toISOString(), p_ate: periodo.fullTo.toISOString(),
+      }).select(COLUNAS) as unknown as Consulta
+      : baseDaAuditoria(admin)
+    let q = base
       .eq('tenant_id', ctx.tenantId!)
       .gte('criado_em', periodo.from.toISOString())
       .lte('criado_em', periodo.fullTo.toISOString())
@@ -115,7 +115,6 @@ export async function lerAuditoria(
     // A37 da 16ª: "Só o que foi pelo Copilot" — a marca que a gravação do Copilot deixa (`via`).
     else if (filtros.pessoa === 'copilot') q = q.eq('via', 'copilot')
     if (filtros.tipo && OPERACOES.some(o => o.key === filtros.tipo)) q = q.eq('operacao', filtros.tipo)
-    if (clientesDoFiltro) q = q.in('client_id', clientesDoFiltro)
     return q
   }
 
@@ -150,10 +149,14 @@ async function soAsGravacoesDaUnidade(
   ctx: TenantContext, consulta: (semUnidade?: boolean) => Consulta,
   registros: readonly RegistroDaAuditoria[], unidade: string,
 ): Promise<{ registros: RegistroDaAuditoria[]; nomes: NomesDaAuditoria }> {
+  // D1 da 62ª: os instantes em lotes (a lista vai na URL), e cada lote inteiro (o PostgREST corta em 1000).
   const instantes = [...new Set(registros.map(r => r.criado_em))]
-  const outras = instantes.length
-    ? (await ler(consulta(true).in('criado_em', instantes).order('id', { ascending: false }).limit(5000), 'completar as gravações da unidade') ?? []) as RegistroDaAuditoria[]
-    : []
+  const outras: RegistroDaAuditoria[] = []
+  for (let i = 0; i < instantes.length; i += LOTE_DE_IDS) {
+    const lote = instantes.slice(i, i + LOTE_DE_IDS)
+    outras.push(...await lerTodas<RegistroDaAuditoria>((de, ate) => consulta(true).in('criado_em', lote)
+      .order('id', { ascending: false }).range(de, ate), 'completar as gravações da unidade'))
+  }
   const porId = new Map<number, RegistroDaAuditoria>()
   for (const r of [...registros, ...outras]) porId.set(r.id, r)
   const inteiras = [...porId.values()].sort((a, b) => b.id - a.id)
@@ -181,8 +184,9 @@ async function lerPorGravacao(
   let temMais = linhas.length > porPagina
   if (temMais && registros.length) {
     const ultima = registros[registros.length - 1]!
-    const resto = (await ler(consulta().eq('criado_em', ultima.criado_em).lt('id', ultima.id)
-      .order('id', { ascending: false }).limit(1000), 'ler o resto da gravação') ?? []) as RegistroDaAuditoria[]
+    // Revisão da 62ª: o resto inteiro, paginado (uma importação grande passa de 1.000 linhas numa gravação).
+    const resto = await lerTodas<RegistroDaAuditoria>((de, ate) => consulta().eq('criado_em', ultima.criado_em).lt('id', ultima.id)
+      .order('id', { ascending: false }).range(de, ate), 'ler o resto da gravação')
     if (resto.length) {
       registros = [...registros, ...resto]
       const menor = registros[registros.length - 1]!.id
@@ -224,7 +228,9 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     ...registros.filter(r => r.tabela === 'procedure_professionals').map(r => doRegistro(r, 'user_id')).filter((v): v is string => !!v),
   ])]
   // A16: a sala do bloqueio; A17: o cargo do membro editado (o de → para e o "Promoveu").
-  const salas = [...new Set(registros.filter(r => r.tabela === 'agenda_bloqueios').map(r => doRegistro(r, 'room_id')).filter((v): v is string => !!v))]
+  // A6 da 62ª: e a sala marcada ou tirada do procedimento ("Marcou a sala Sala 2 em Marabá para Peeling").
+  const salas = [...new Set(registros.filter(r => r.tabela === 'agenda_bloqueios' || r.tabela === 'procedure_rooms')
+    .map(r => doRegistro(r, 'room_id')).filter((v): v is string => !!v))]
   const cargosDeMembro = [...new Set(registros.filter(r => r.tabela === 'users')
     .flatMap(r => [r.antes?.role_id, r.depois?.role_id]).filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
   const produtos = [...new Set(registros.filter(r => r.tabela === 'stock_movements').map(r => doRegistro(r, 'product_id')).filter((v): v is string => !!v))]
@@ -235,8 +241,8 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     for (const r of linhas) { const cargo = doRegistro(r, 'role_id'); if (cargo) cargosDaPermissao.set(r.registro_id!, cargo) }
     const semCargo = linhas.filter(r => !cargosDaPermissao.has(r.registro_id!)).map(r => r.registro_id!)
     if (!semCargo.length) continue
-    const lidas = await ler(admin.from(tabela).select('id, role_id').eq('tenant_id', ctx.tenantId!).in('id', [...new Set(semCargo)]),
-      'ler o cargo das permissões') ?? []
+    const lidas = await lerEmLotes(semCargo, lote => admin.from(tabela).select('id, role_id').eq('tenant_id', ctx.tenantId!).in('id', lote),
+      'ler o cargo das permissões')
     for (const p of lidas) cargosDaPermissao.set(p.id as string, p.role_id as string)
   }
   const cargos = [...new Set(cargosDaPermissao.values())]
@@ -245,37 +251,20 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
   // A38 da 22ª: o lançamento CRIADO também (as vezes do crédito e as parcelas do crediário).
   const lancamentos = [...new Set(registros.filter(r => r.tabela === 'financial_transactions' && (r.operacao === 'editou' || r.operacao === 'criou')
     && r.registro_id && UUID.test(r.registro_id)).map(r => r.registro_id!))]
-  const lerLancamentos = async () => {
-    // Em lotes: o CSV pode trazer muitos, e a lista de ids vai na URL.
-    const lidos: Record<string, unknown>[] = []
-    for (let i = 0; i < lancamentos.length; i += 150) {
-      const lote = await ler(admin.from('financial_transactions')
-        .select('id, type, amount, payment_method, parcela_numero, parcela_total, appointment_id, cartao_vezes, description, category, estorno_motivo, branches!inner(tenant_id)')
-        .eq('branches.tenant_id', ctx.tenantId!).in('id', lancamentos.slice(i, i + 150)), 'ler os lançamentos da auditoria')
-      lidos.push(...((lote ?? []) as Record<string, unknown>[]))
-    }
-    return lidos
-  }
   // A21 da 32ª: o valor da parcela da operadora (o "Marcar como recebida" grava só as datas).
   const recebiveis = [...new Set(registros.filter(r => r.tabela === 'recebiveis_do_cartao' && r.registro_id && UUID.test(r.registro_id))
     .map(r => r.registro_id!))]
-  const lerRecebiveis = async () => {
-    const lidos: { id: string; valor: number | string | null }[] = []
-    for (let i = 0; i < recebiveis.length; i += 150) {
-      const lote = await ler(admin.from('recebiveis_do_cartao').select('id, valor')
-        .eq('tenant_id', ctx.tenantId!).in('id', recebiveis.slice(i, i + 150)), 'ler as parcelas da operadora da auditoria')
-      lidos.push(...((lote ?? []) as { id: string; valor: number | string | null }[]))
-    }
-    return lidos
-  }
+  // Toda lista de ids em lotes (`lerEmLotes`): o CSV pode trazer muitos, e a lista vai na URL (D1 da 62ª).
   const [pk, ft, rc] = await Promise.all([
-    pacotes.length
-      ? ler(admin.from('service_packages').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', pacotes), 'ler os nomes dos pacotes')
-      : Promise.resolve([]),
-    lancamentos.length ? lerLancamentos() : Promise.resolve([]),
-    recebiveis.length ? lerRecebiveis() : Promise.resolve([]),
+    lerEmLotes(pacotes, lote => admin.from('service_packages').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', lote), 'ler os nomes dos pacotes'),
+    lerEmLotes(lancamentos, lote => admin.from('financial_transactions')
+      .select('id, type, amount, payment_method, parcela_numero, parcela_total, appointment_id, cartao_vezes, description, category, estorno_motivo, branches!inner(tenant_id)')
+      .eq('branches.tenant_id', ctx.tenantId!).in('id', lote), 'ler os lançamentos da auditoria'),
+    lerEmLotes(recebiveis, lote => admin.from('recebiveis_do_cartao').select('id, valor')
+      .eq('tenant_id', ctx.tenantId!).in('id', lote), 'ler as parcelas da operadora da auditoria'),
   ])
-  const recebiveisLidos = Object.fromEntries(rc.map(x => [x.id, { valor: x.valor === null ? null : Number(x.valor) }]))
+  const recebiveisLidos = Object.fromEntries((rc as { id: string; valor: number | string | null }[])
+    .map(x => [x.id, { valor: x.valor === null ? null : Number(x.valor) }]))
   const lancamentosLidos = Object.fromEntries(((ft ?? []) as {
     id: string; type: string | null; amount: number | string | null; payment_method: string | null
     parcela_numero: number | null; parcela_total: number | null; appointment_id: string | null; cartao_vezes: number | null
@@ -290,12 +279,10 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
   }]))
   const [extras, da20, anexosEDevolucoes, sl, cm, clinicos, autorizacoes, assinaturas, dosLinks] = await Promise.all([
     nomesDa17(ctx, registros), nomesDa20(ctx, registros), nomesDosAnexosEDevolucoes(ctx, registros),
-    salas.length
-      ? ler(admin.from('rooms').select('id, name, branches!inner(tenant_id)').eq('branches.tenant_id', ctx.tenantId!).in('id', salas), 'ler as salas da auditoria')
-      : Promise.resolve([]),
-    cargosDeMembro.length
-      ? ler(admin.from('tenant_roles').select('id, label, key, is_system').eq('tenant_id', ctx.tenantId!).in('id', cargosDeMembro), 'ler os cargos dos membros da auditoria')
-      : Promise.resolve([]),
+    lerEmLotes(salas, lote => admin.from('rooms').select('id, name, branch_id, branches!inner(tenant_id)').eq('branches.tenant_id', ctx.tenantId!).in('id', lote),
+      'ler as salas da auditoria'),
+    lerEmLotes(cargosDeMembro, lote => admin.from('tenant_roles').select('id, label, key, is_system').eq('tenant_id', ctx.tenantId!).in('id', lote),
+      'ler os cargos dos membros da auditoria'),
     // D13 da 30ª (AD-25): a unidade do registro clínico gravado sozinho (só ids).
     unidadesDosRegistrosClinicos(ctx, registros),
     // A9 da 33ª (AD-08, AD-21): de quem é a conta da autorização do suporte (`contasDasAutorizacoes`).
@@ -311,20 +298,14 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
   const todasAsClientes = [...new Set([...clientes, ...Object.values(dosLinks.documentosDosLinks ?? {})
     .map(d => d.cliente).filter((v): v is string => !!v)])]
   const [c, m, u, p, cg] = await Promise.all([
-    todasAsClientes.length
-      ? ler(admin.from('clients').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', todasAsClientes), 'ler os nomes das clientes')
-      : Promise.resolve([]),
-    membros.length
-      ? ler(admin.from('users').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', membros), 'ler os nomes da equipe')
-      : Promise.resolve([]),
+    // D1 da 62ª: as clientes de uma página do CSV eram ~1.000 ids num `.in` só (500 no "Baixar CSV").
+    lerEmLotes(todasAsClientes, lote => admin.from('clients').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', lote), 'ler os nomes das clientes'),
+    lerEmLotes(membros, lote => admin.from('users').select('id, name').eq('tenant_id', ctx.tenantId!).in('id', lote), 'ler os nomes da equipe'),
     // As unidades da rede são poucas (o caso comum é uma).
     ler(admin.from('branches').select('id, name, fuso').eq('tenant_id', ctx.tenantId!), 'ler as unidades'),
-    produtos.length
-      ? ler(admin.from('products').select('id, name, unit, consumption_unit, units_per_package').eq('tenant_id', ctx.tenantId!).in('id', produtos), 'ler os nomes dos produtos')
-      : Promise.resolve([]),
-    cargos.length
-      ? ler(admin.from('tenant_roles').select('id, name:label').eq('tenant_id', ctx.tenantId!).in('id', cargos), 'ler os nomes dos cargos')
-      : Promise.resolve([]),
+    lerEmLotes(produtos, lote => admin.from('products').select('id, name, unit, consumption_unit, units_per_package').eq('tenant_id', ctx.tenantId!).in('id', lote),
+      'ler os nomes dos produtos'),
+    lerEmLotes(cargos, lote => admin.from('tenant_roles').select('id, name:label').eq('tenant_id', ctx.tenantId!).in('id', lote), 'ler os nomes dos cargos'),
   ])
   const mapa = (xs: { id: unknown; name: unknown }[] | null) =>
     Object.fromEntries((xs ?? []).map(x => [x.id as string, (x.name as string | null) ?? '']))
@@ -351,6 +332,8 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     produtos: mapa(p), medidasDosProdutos, cargos: cargosPorPermissao,
     pacotes: mapa(pk as { id: unknown; name: unknown }[] | null), lancamentos: lancamentosLidos, recebiveis: recebiveisLidos,
     salas: mapa(sl as { id: unknown; name: unknown }[] | null), cargosDosMembros,
+    unidadesDasSalas: Object.fromEntries((sl as { id: string; branch_id: string | null }[])
+      .filter(s => s.branch_id).map(s => [s.id, s.branch_id!])),
     ...extras,
     ...da20,
     ...anexosEDevolucoes,
@@ -391,35 +374,36 @@ async function nomesDa20(ctx: TenantContext, registros: readonly RegistroDaAudit
     ...registros.filter(r => r.tabela === 'commission_rules').map(r => r.depois?.procedure_id ?? r.antes?.procedure_id),
     // A15 da 39ª: o procedimento de "Quem realiza" (o tirado o tem no `antes`).
     ...registros.filter(r => r.tabela === 'procedure_professionals').map(r => r.depois?.procedure_id ?? r.antes?.procedure_id),
+    // A6 da 62ª: o procedimento da sala marcada ou tirada.
+    ...registros.filter(r => r.tabela === 'procedure_rooms').map(r => r.depois?.procedure_id ?? r.antes?.procedure_id),
   ].filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
   // D12 da 35ª (AD-13): o agendamento que a sessão do pacote ligou ou desligou — a unidade é a dele.
   const agendamentosDasSessoes = [...new Set(registros
     .filter(r => r.tabela === 'package_sessions' && r.operacao === 'editou' && r.colunas.includes('appointment_id'))
     .flatMap(r => [r.depois?.appointment_id, r.antes?.appointment_id])
     .filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
-  const nada = Promise.resolve([] as Record<string, unknown>[])
-
+  // D1 da 62ª: cada lista de ids em lotes (`lerEmLotes`; a lista vazia não consulta).
   const [dc, ss, pk, im, en, pr, ag, pc, su, cf, vp] = await Promise.all([
-    documentos.length ? ler(admin.from('issued_documents').select('id, closed_reason').eq('tenant_id', tenant).in('id', documentos), 'ler os motivos dos documentos') : nada,
-    sessoes.length ? ler(admin.from('package_sessions').select('id, session_number, client_packages!inner(branches!inner(tenant_id), service_packages(name))')
-      .eq('client_packages.branches.tenant_id', tenant).in('id', sessoes), 'ler as sessões dos pacotes') : nada,
-    pacotes.length ? ler(admin.from('client_packages').select('id, cancelamento_motivo, service_packages(name), branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', pacotes), 'ler os pacotes cancelados') : nada,
-    importacoes.length ? ler(admin.from('importacoes').select('id, nome_arquivo, destino, total, novas, completadas, com_erro')
-      .eq('tenant_id', tenant).in('id', importacoes), 'ler as importações da auditoria') : nada,
-    entradas.length ? ler(admin.from('stock_movements').select('id, quantity, unit_cost, branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', entradas), 'ler o custo das entradas') : nada,
-    procedimentos.length ? ler(admin.from('procedures').select('id, name').eq('tenant_id', tenant).in('id', procedimentos), 'ler os procedimentos agendados') : nada,
-    agendamentosDasSessoes.length ? ler(admin.from('appointments').select('id, branch_id, branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', agendamentosDasSessoes), 'ler a unidade dos agendamentos das sessões de pacote') : nada,
-    planosCancelados.length ? ler(admin.from('treatment_plans').select('id, cancelamento_motivo, branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', planosCancelados), 'ler o motivo dos planos cancelados') : nada,
-    sessoesDoPrePago.length ? ler(admin.from('procedure_sale_units').select('id, numero, cancel_reason, procedure_sales!inner(tenant_id, procedures(name))')
-      .eq('procedure_sales.tenant_id', tenant).in('id', sessoesDoPrePago), 'ler as sessões canceladas do pré-pago') : nada,
-    pacotesCriados.length ? ler(admin.from('client_packages').select('id, de_fora, branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', pacotesCriados), 'ler os pacotes trazidos') : nada,
-    vendasDeProdutoCanceladas.length ? ler(admin.from('product_sales').select('id, estorno_motivo')
-      .eq('tenant_id', tenant).in('id', vendasDeProdutoCanceladas), 'ler o motivo das vendas de produto canceladas') : nada,
+    lerEmLotes(documentos, lote => admin.from('issued_documents').select('id, closed_reason').eq('tenant_id', tenant).in('id', lote), 'ler os motivos dos documentos'),
+    lerEmLotes(sessoes, lote => admin.from('package_sessions').select('id, session_number, client_packages!inner(branches!inner(tenant_id), service_packages(name))')
+      .eq('client_packages.branches.tenant_id', tenant).in('id', lote), 'ler as sessões dos pacotes'),
+    lerEmLotes(pacotes, lote => admin.from('client_packages').select('id, cancelamento_motivo, service_packages(name), branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler os pacotes cancelados'),
+    lerEmLotes(importacoes, lote => admin.from('importacoes').select('id, nome_arquivo, destino, total, novas, completadas, com_erro')
+      .eq('tenant_id', tenant).in('id', lote), 'ler as importações da auditoria'),
+    lerEmLotes(entradas, lote => admin.from('stock_movements').select('id, quantity, unit_cost, branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler o custo das entradas'),
+    lerEmLotes(procedimentos, lote => admin.from('procedures').select('id, name').eq('tenant_id', tenant).in('id', lote), 'ler os procedimentos agendados'),
+    lerEmLotes(agendamentosDasSessoes, lote => admin.from('appointments').select('id, branch_id, branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler a unidade dos agendamentos das sessões de pacote'),
+    lerEmLotes(planosCancelados, lote => admin.from('treatment_plans').select('id, cancelamento_motivo, branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler o motivo dos planos cancelados'),
+    lerEmLotes(sessoesDoPrePago, lote => admin.from('procedure_sale_units').select('id, numero, cancel_reason, procedure_sales!inner(tenant_id, procedures(name))')
+      .eq('procedure_sales.tenant_id', tenant).in('id', lote), 'ler as sessões canceladas do pré-pago'),
+    lerEmLotes(pacotesCriados, lote => admin.from('client_packages').select('id, de_fora, branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler os pacotes trazidos'),
+    lerEmLotes(vendasDeProdutoCanceladas, lote => admin.from('product_sales').select('id, estorno_motivo')
+      .eq('tenant_id', tenant).in('id', lote), 'ler o motivo das vendas de produto canceladas'),
   ]) as Record<string, unknown>[][]
   const str = (v: unknown) => (typeof v === 'string' ? v : null)
   const num = (v: unknown) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
@@ -484,18 +468,20 @@ async function nomesDa17(ctx: TenantContext, registros: readonly RegistroDaAudit
   const comissoes = ids('commissions')
   const etapas = [...new Set(registros.filter(r => r.tabela === 'leads').flatMap(r => [r.antes, r.depois])
     .flatMap(x => [x?.crm_stage_id, x?.stage_id]).filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
-  const nada = Promise.resolve([] as Record<string, unknown>[])
-
+  // D1 da 62ª: cada lista de ids em lotes (`lerEmLotes`; a lista vazia não consulta).
   const [ld, ct, et, it, po, lt, fe, ca, co] = await Promise.all([
-    leads.length ? ler(admin.from('leads').select('id, name, contato_id').eq('tenant_id', tenant).in('id', leads), 'ler as oportunidades da auditoria') : nada,
-    contatos.length ? ler(admin.from('contacts').select('id, name').eq('tenant_id', tenant).in('id', contatos), 'ler os contatos da auditoria') : nada,
-    etapas.length ? ler(admin.from('crm_stages').select('id, name').eq('tenant_id', tenant).in('id', etapas), 'ler as etapas da auditoria') : nada,
-    itens.length ? ler(admin.from('comanda_itens').select('id, product_id').eq('tenant_id', tenant).in('id', itens), 'ler os itens da comanda da auditoria') : nada,
-    pagamentos.length ? ler(admin.from('commission_payouts').select('id, professional_id').eq('tenant_id', tenant).in('id', pagamentos), 'ler os pagamentos de comissão da auditoria') : nada,
-    pontos.length ? ler(admin.from('loyalty_transactions').select('id, loyalty_account_id, kind, description').in('id', pontos), 'ler os lançamentos de pontos da auditoria') : nada,
-    fechamentos.length ? ler(admin.from('fechamentos_do_dia').select('id, branch_id, dia, fechado_em, contado_dinheiro, conferido').eq('tenant_id', tenant).in('id', fechamentos), 'ler os fechamentos da auditoria') : nada,
-    cancelados.length ? ler(admin.from('appointments').select('id, cancellation_reason, branches!inner(tenant_id)').eq('branches.tenant_id', tenant).in('id', cancelados), 'ler os motivos do cancelamento') : nada,
-    comissoes.length ? ler(admin.from('commissions').select('id, appointment_id, transaction_id, branches!inner(tenant_id)').eq('branches.tenant_id', tenant).in('id', comissoes), 'ler as comissões da auditoria') : nada,
+    lerEmLotes(leads, lote => admin.from('leads').select('id, name, contato_id').eq('tenant_id', tenant).in('id', lote), 'ler as oportunidades da auditoria'),
+    lerEmLotes(contatos, lote => admin.from('contacts').select('id, name').eq('tenant_id', tenant).in('id', lote), 'ler os contatos da auditoria'),
+    lerEmLotes(etapas, lote => admin.from('crm_stages').select('id, name').eq('tenant_id', tenant).in('id', lote), 'ler as etapas da auditoria'),
+    lerEmLotes(itens, lote => admin.from('comanda_itens').select('id, product_id').eq('tenant_id', tenant).in('id', lote), 'ler os itens da comanda da auditoria'),
+    lerEmLotes(pagamentos, lote => admin.from('commission_payouts').select('id, professional_id').eq('tenant_id', tenant).in('id', lote), 'ler os pagamentos de comissão da auditoria'),
+    lerEmLotes(pontos, lote => admin.from('loyalty_transactions').select('id, loyalty_account_id, kind, description').in('id', lote), 'ler os lançamentos de pontos da auditoria'),
+    lerEmLotes(fechamentos, lote => admin.from('fechamentos_do_dia').select('id, branch_id, dia, fechado_em, contado_dinheiro, conferido').eq('tenant_id', tenant).in('id', lote),
+      'ler os fechamentos da auditoria'),
+    lerEmLotes(cancelados, lote => admin.from('appointments').select('id, cancellation_reason, branches!inner(tenant_id)').eq('branches.tenant_id', tenant).in('id', lote),
+      'ler os motivos do cancelamento'),
+    lerEmLotes(comissoes, lote => admin.from('commissions').select('id, appointment_id, transaction_id, branches!inner(tenant_id)').eq('branches.tenant_id', tenant).in('id', lote),
+      'ler as comissões da auditoria'),
   ]) as Record<string, unknown>[][]
   const str = (v: unknown) => (typeof v === 'string' ? v : null)
 
@@ -505,25 +491,24 @@ async function nomesDa17(ctx: TenantContext, registros: readonly RegistroDaAudit
   const produtos = [...new Set((it ?? []).map(i => str(i.product_id)).filter((v): v is string => !!v))]
   const profissionais = [...new Set((po ?? []).map(x => str(x.professional_id)).filter((v): v is string => !!v))]
   const [ct2, contasLidas, pr, us] = await Promise.all([
-    contatosDosLeads.length ? ler(admin.from('contacts').select('id, name').eq('tenant_id', tenant).in('id', contatosDosLeads), 'ler os contatos das oportunidades') : nada,
-    contas.length ? ler(admin.from('loyalty_accounts').select('id, client_id').in('id', contas), 'ler as contas de pontos da auditoria') : nada,
-    produtos.length ? ler(admin.from('products').select('id, name').eq('tenant_id', tenant).in('id', produtos), 'ler os produtos da comanda') : nada,
-    profissionais.length ? ler(admin.from('users').select('id, name').eq('tenant_id', tenant).in('id', profissionais), 'ler quem recebeu a comissão') : nada,
+    lerEmLotes(contatosDosLeads, lote => admin.from('contacts').select('id, name').eq('tenant_id', tenant).in('id', lote), 'ler os contatos das oportunidades'),
+    lerEmLotes(contas, lote => admin.from('loyalty_accounts').select('id, client_id').in('id', lote), 'ler as contas de pontos da auditoria'),
+    lerEmLotes(produtos, lote => admin.from('products').select('id, name').eq('tenant_id', tenant).in('id', lote), 'ler os produtos da comanda'),
+    lerEmLotes(profissionais, lote => admin.from('users').select('id, name').eq('tenant_id', tenant).in('id', lote), 'ler quem recebeu a comissão'),
   ]) as Record<string, unknown>[][]
   const clientesDasContas = [...new Set((contasLidas ?? []).map(x => str(x.client_id)).filter((v): v is string => !!v))]
   // A cliente só sai se for desta rede (a conta de pontos não tem rede própria).
-  const cl = clientesDasContas.length
-    ? (await ler(admin.from('clients').select('id, name').eq('tenant_id', tenant).in('id', clientesDasContas), 'ler as clientes dos pontos') ?? []) as Record<string, unknown>[]
-    : []
+  const cl = await lerEmLotes(clientesDasContas, lote => admin.from('clients').select('id, name').eq('tenant_id', tenant).in('id', lote),
+    'ler as clientes dos pontos') as Record<string, unknown>[]
 
   // A33 da 18ª: a comissão pelo atendimento (a cliente e o procedimento) ou pela venda (a cliente do lançamento).
   const agDasComissoes = [...new Set((co ?? []).map(x => str(x.appointment_id)).filter((v): v is string => !!v))]
   const lcDasComissoes = [...new Set((co ?? []).filter(x => !x.appointment_id).map(x => str(x.transaction_id)).filter((v): v is string => !!v))]
   const [agc, lcc] = await Promise.all([
-    agDasComissoes.length ? ler(admin.from('appointments').select('id, clients(name), procedures(name), branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', agDasComissoes), 'ler os atendimentos das comissões') : nada,
-    lcDasComissoes.length ? ler(admin.from('financial_transactions').select('id, clients(name), branches!inner(tenant_id)')
-      .eq('branches.tenant_id', tenant).in('id', lcDasComissoes), 'ler as vendas das comissões') : nada,
+    lerEmLotes(agDasComissoes, lote => admin.from('appointments').select('id, clients(name), procedures(name), branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler os atendimentos das comissões'),
+    lerEmLotes(lcDasComissoes, lote => admin.from('financial_transactions').select('id, clients(name), branches!inner(tenant_id)')
+      .eq('branches.tenant_id', tenant).in('id', lote), 'ler as vendas das comissões'),
   ]) as Record<string, unknown>[][]
   const nomeDe = (x: unknown) => str((x as { name?: unknown } | null)?.name)
   const atendimentoDa = new Map((agc ?? []).map(a => {
@@ -549,9 +534,13 @@ async function nomesDa17(ctx: TenantContext, registros: readonly RegistroDaAudit
     .map(f => [f.id, conferidoDoFechamento(f.contado_dinheiro ?? null, f.conferido ?? null)] as const).filter(([, t]) => t))
   const fechamentosDeNovo: Record<string, boolean> = {}
   if (fechamentosLidos.length) {
-    const doMesmoDia = (await ler(admin.from('fechamentos_do_dia').select('id, branch_id, dia, fechado_em').eq('tenant_id', tenant)
-      .in('branch_id', [...new Set(fechamentosLidos.map(f => f.branch_id))]).in('dia', [...new Set(fechamentosLidos.map(f => f.dia))]),
-    'ler os fechamentos do mesmo dia') ?? []) as { id: string; branch_id: string; dia: string; fechado_em: string }[]
+    // D1 da 62ª: as unidades e os dias de cada lote de fechamentos (as listas vão na URL).
+    const fechamentoPorId = new Map(fechamentosLidos.map(f => [f.id, f]))
+    const doMesmoDia = await lerEmLotes(fechamentosLidos.map(f => f.id), lote => {
+      const doLote = lote.map(id => fechamentoPorId.get(id)!)
+      return admin.from('fechamentos_do_dia').select('id, branch_id, dia, fechado_em').eq('tenant_id', tenant)
+        .in('branch_id', [...new Set(doLote.map(f => f.branch_id))]).in('dia', [...new Set(doLote.map(f => f.dia))])
+    }, 'ler os fechamentos do mesmo dia') as { id: string; branch_id: string; dia: string; fechado_em: string }[]
     for (const f of fechamentosLidos) {
       fechamentosDeNovo[f.id] = doMesmoDia.some(o => o.id !== f.id && o.branch_id === f.branch_id && o.dia === f.dia && o.fechado_em < f.fechado_em)
     }

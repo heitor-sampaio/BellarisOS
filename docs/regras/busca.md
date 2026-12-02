@@ -112,7 +112,10 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
   o espelho do navegador é `clienteCasaComBusca` / `telefoneCasaComDigitos`,
   `lib/busca/cliente.ts`). O telefone da ficha continua guardado como foi
   digitado. Prova: `e2e/busca-de-cliente-uma-regra.spec.ts`,
-  `tests/busca-de-cliente.test.ts`.
+  `tests/busca-de-cliente.test.ts`. Cada `telefone_casa` vem depois de um
+  filtro barato, os dígitos finais do termo (~0,4 ms por chamada em toda ficha
+  da rede: 465 ms numa rede de 1.062 fichas; a regra não muda — adendo da D2
+  da 62ª, migration `20270111200002`, `tests/telefone-casa-com-o-filtro-dos-digitos-finais.test.ts`).
 - **Telefone por dígitos só quando o termo é um telefone — sem letra.** Vale
   para `busca_universal`, `inbox_pagina` (migration `20261007000010`) e a
   guarda do navegador. Até 2026-10-07 o inbox pegava os dígitos soltos de um

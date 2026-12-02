@@ -936,6 +936,36 @@ function fraseDeQuemRealiza(linhas: readonly RegistroDaAuditoria[], nomes: Nomes
 }
 
 /**
+ * A6 da 62ª simulação (AD-13; decisão do Claude, 02/12): marcar ou tirar uma
+ * sala do procedimento (`gravarSalasDoProcedimento`, um lado por gravação) era
+ * "Criou a sala do procedimento", sem a sala nem o procedimento. O gatilho
+ * guarda `room_id` e `procedure_id` desde 20270111100001; a sala diz a unidade
+ * dela, como "Criou a sala X em Moinhos". A gravação de antes não tem os ids:
+ * "uma sala" e "o procedimento".
+ */
+function fraseDasSalasDoProcedimento(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  const op = linhas[0]?.operacao
+  if (!linhas.length || (op !== 'criou' && op !== 'apagou')) return null
+  if (!linhas.every(l => l.tabela === 'procedure_rooms' && l.operacao === op)) return null
+  const lado = (l: RegistroDaAuditoria) => (op === 'apagou' ? l.antes : l.depois)
+  const salas = linhas.map(l => {
+    const s = texto(lado(l).room_id)
+    const nome = s ? nomes.salas?.[s] ?? null : null
+    const unidade = s && nomes.unidadesDasSalas?.[s] ? nomes.unidades[nomes.unidadesDasSalas[s]!] ?? null : null
+    return nome ? `${nome}${unidade ? ` em ${unidade}` : ''}` : null
+  })
+  const conhecidas = salas.filter((s): s is string => !!s)
+  const faltam = linhas.length - conhecidas.length
+  const umaOuMais = (n: number) => (n === 1 ? 'uma sala' : `${n} salas`)
+  const quais = !conhecidas.length ? umaOuMais(linhas.length)
+    : `${conhecidas.length === 1 ? 'a sala' : 'as salas'} ${emLista(conhecidas)}${faltam ? ` e mais ${umaOuMais(faltam)}` : ''}`
+  const procs = [...new Set(linhas.map(l => texto(lado(l).procedure_id)))]
+  const nomeDoProcedimento = procs.length === 1 && procs[0] ? nomes.procedimentos?.[procs[0]] ?? null : null
+  if (!nomeDoProcedimento) return op === 'apagou' ? `Tirou ${quais} do procedimento` : `Marcou ${quais} para o procedimento`
+  return op === 'apagou' ? `Tirou ${quais} de ${nomeDoProcedimento}` : `Marcou ${quais} para ${nomeDoProcedimento}`
+}
+
+/**
  * A16 da 39ª simulação (AD-13; decisão do Claude, 27/11): "Remarcar
  * vencimento" (`lancamento_remarcar_vencimento`) grava o vencimento e o
  * histórico dele; a frase diz de qual conta (a descrição da despesa, lida
@@ -989,6 +1019,9 @@ export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria
   // A15 da 39ª (AD-13): quem entrou ou saiu de "Quem realiza" — era "Apagou quem faz o procedimento".
   const quemRealiza = fraseDeQuemRealiza([r], nomes)
   if (quemRealiza) return quemRealiza
+  // A6 da 62ª (AD-13): a sala marcada ou tirada do procedimento — era "Criou a sala do procedimento".
+  const salasDoProcedimento = fraseDasSalasDoProcedimento([r], nomes)
+  if (salasDoProcedimento) return salasDoProcedimento
   // A16 da 39ª (AD-13): o vencimento remarcado, de qual conta e de quando para quando.
   const remarcou = fraseDoVencimentoRemarcado(r, nomes)
   if (remarcou) return remarcou
@@ -1014,6 +1047,11 @@ export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria
     const tipo = texto(r.depois.type)
     const categoria = texto(r.depois.category)
     const valor = numero(r.depois.amount)
+    // R80 (o Heitor, 02/12): a receita lançada sem receber diz que ficou a receber. A
+    // gravação sem `is_paid` não diz, e segue "Criou a receita".
+    if (tipo === 'INCOME' && categoria !== 'Estorno' && r.depois.is_paid === false && valor != null) {
+      return `Lançou ${brl(valor)} a receber${categoria ? ` (${categoria})` : ''}${cliente ? ` — ${cliente}` : ''}`
+    }
     const oQue = categoria === 'Estorno' ? 'o estorno' : tipo === 'EXPENSE' ? 'a despesa' : tipo === 'INCOME' ? 'a receita' : 'o lançamento'
     // A7 da 28ª (princípio 3): a despesa se lê pelo que a pessoa escreveu, com a categoria ao lado.
     const descricao = tipo === 'EXPENSE' ? texto(r.depois.description) : null
@@ -1481,6 +1519,15 @@ const ehDoLinkDaFichaUsado = (l: RegistroDaAuditoria) =>
  */
 const ehPreparoDoPacoteDaLgpd = (l: RegistroDaAuditoria) =>
   l.tabela === 'lgpd_requests' && l.operacao === 'editou' && !!l.registro_id && !l.colunas.includes('medical_status')
+/**
+ * A sessão pré-paga ligada a um agendamento: o UPDATE de `ligarCredito`, só o `appointment_id`. Devolve o
+ * agendamento ligado, que o gatilho guarda desde 20270111100002; a gravação de antes não o tem (nulo: não se junta).
+ */
+const agendamentoDaSessaoPrePagaLigada = (l: RegistroDaAuditoria): string | null =>
+  l.tabela === 'procedure_sale_units' && l.operacao === 'editou' && l.colunas.length > 0 && l.colunas.every(c => c === 'appointment_id')
+    ? texto(l.depois.appointment_id) : null
+/** A ligação da sessão pré-paga roda na MESMA requisição que cria o agendamento: segundos, não minutos. */
+const JANELA_DA_LIGACAO_MS = 10_000
 /** O documento gerado de novo ou o PDF assinado, gravados sozinhos. */
 const soGeracaoOuPdf = (g: readonly RegistroDaAuditoria[]) => g.every(l => l.tabela === 'issued_documents' && l.operacao === 'editou'
   && !!l.registro_id && (l.colunas.includes('rendered_at') || l.colunas.includes('signed_pdf_path')))
@@ -1495,30 +1542,40 @@ const soGeracaoOuPdf = (g: readonly RegistroDaAuditoria[]) => g.every(l => l.tab
  * de ser gravado: fica no detalhe. Sem a anterior na mesma página, fica sozinha.
  */
 function comAsRepeticoesJuntas(grupos: RegistroDaAuditoria[][]): RegistroDaAuditoria[][] {
-  const doMesmoAto = (g: readonly RegistroDaAuditoria[]): ((l: RegistroDaAuditoria) => boolean) | null => {
+  type Ato = { casa: (l: RegistroDaAuditoria) => boolean; janela: number }
+  const doMesmoAto = (g: readonly RegistroDaAuditoria[]): Ato | null => {
+    const ato = (casa: Ato['casa'], janela = JANELA_DA_REPETICAO_MS): Ato => ({ casa, janela })
     const cliente = g[0]!.client_id
     if (cliente && g.every(l => l.client_id === cliente && (ehDaRespostaDaFichaDeSaude(l) || ehDoLinkDaFichaUsado(l)))) {
-      return l => l.client_id === cliente && ehDaRespostaDaFichaDeSaude(l)
+      return ato(l => l.client_id === cliente && ehDaRespostaDaFichaDeSaude(l))
     }
     const doc = g[0]!.registro_id
     // D8 da 54ª: a repetição é da geração ou da assinatura de antes (o `editou`), não da gravação que CRIOU o
     // documento — essa é a de `comAGeracaoNaVenda`, que só a venda e a gravação de documentos levam (AD-20).
     if (soGeracaoOuPdf(g) && g.every(l => l.registro_id === doc)) {
-      return l => l.tabela === 'issued_documents' && l.operacao === 'editou' && l.registro_id === doc
+      return ato(l => l.tabela === 'issued_documents' && l.operacao === 'editou' && l.registro_id === doc)
     }
     // A8 da 44ª (AD-12): a preparação do pacote entra na gravação que criou o pedido ou decidiu o prontuário.
-    if (g.every(l => ehPreparoDoPacoteDaLgpd(l) && l.registro_id === doc)) return l => l.tabela === 'lgpd_requests' && l.registro_id === doc
+    if (g.every(l => ehPreparoDoPacoteDaLgpd(l) && l.registro_id === doc)) return ato(l => l.tabela === 'lgpd_requests' && l.registro_id === doc)
+    // A5 da 62ª (AD-13; decisão do Claude, 02/12): a sessão pré-paga ligada ao agendamento (`ligarCredito`, noutra
+    // ida ao banco, na mesma requisição) entra na gravação que CRIOU aquele agendamento — o fato é o "Agendou". O
+    // "Usar o pré-pago" num agendamento que já existia liga a sessão a outro e fica na linha dele.
+    const agendamento = g.length === 1 ? agendamentoDaSessaoPrePagaLigada(g[0]!) : null
+    if (cliente && agendamento) {
+      return ato(l => l.tabela === 'appointments' && l.operacao === 'criou' && l.registro_id === agendamento && l.client_id === cliente,
+        JANELA_DA_LIGACAO_MS)
+    }
     return null
   }
   const levados = new Set<RegistroDaAuditoria[]>()
   const ficam: RegistroDaAuditoria[][] = []
   // Da mais antiga à mais nova: a repetição vai para a gravação de antes dela.
   for (const g of [...grupos].reverse()) {
-    const casa = doMesmoAto(g)
+    const ato = doMesmoAto(g)
     const quando = Date.parse(g[0]!.criado_em)
-    const dono = casa ? [...ficam].reverse().find(h => h.some(l => {
+    const dono = ato ? [...ficam].reverse().find(h => h.some(l => {
       const depois = quando - Date.parse(l.criado_em)
-      return casa(l) && atorDe(l) === atorDe(g[0]!) && depois >= 0 && depois <= JANELA_DA_REPETICAO_MS
+      return ato.casa(l) && atorDe(l) === atorDe(g[0]!) && depois >= 0 && depois <= ato.janela
     })) : undefined
     if (!dono) { ficam.push(g); continue }
     dono.push(...g)
@@ -2361,6 +2418,9 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   // A15 da 39ª: tirar (ou marcar) várias pessoas de "Quem realiza" de uma vez.
   const quemRealiza = fraseDeQuemRealiza(linhas, nomes)
   if (quemRealiza) return quemRealiza
+  // A6 da 62ª: várias salas marcadas (ou tiradas) do procedimento de uma vez.
+  const salasDoProcedimento = fraseDasSalasDoProcedimento(linhas, nomes)
+  if (salasDoProcedimento) return salasDoProcedimento
 
   // O pai e as filhas: "Criou o cargo X (19 permissões)".
   const pai = paiDaGravacao(linhas)

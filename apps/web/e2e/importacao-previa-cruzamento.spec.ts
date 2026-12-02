@@ -272,3 +272,38 @@ test('59ª: a linha com CPF depois da sem CPF, o mesmo telefone e o mesmo nome, 
   const { data: fichas } = await db().from('clients').select('name, document').eq('tenant_id', rede.tenantId).eq('name', ines)
   expect(fichas).toEqual([{ name: ines, document: '86288366757' }])
 })
+
+// D2 da 62ª (IM-12, "pela mesma conta do botão"; princípio 3; CLAUDE.md §14): a
+// mesma planilha de novo, na mesma tela, dizia "ficha nova" nas linhas que já
+// existiam — o cruzamento velho (de antes da importação) valia, e sem ele cada
+// linha caía em "ficha nova" com o botão liberado. A prévia espera o cruzamento.
+test('62ª: a mesma planilha de novo diz que cada linha completa a ficha que já existe, e o botão espera o cruzamento', async ({ browser }) => {
+  const nome = `de-novo-${marca}.csv`
+  const zelia = `${PREFIXO} Zélia ${marca}`
+  const otilia = `${PREFIXO} Otília ${marca}`
+  const conteudo = [
+    'Nome,Celular,CPF',
+    `${zelia},(84) 9${fim}-0062,74821359600`,
+    `${otilia},(84) 9${fim}-1062,`,
+  ].join('\n')
+  await como(browser, admin, async p => {
+    let previa = await ateAPrevia(p, nome, conteudo, 'Como clientes')
+    await p.getByRole('button', { name: 'Importar 2 linhas', exact: true }).click()
+    await expect(p.locator('[data-importacao]')).toContainText('Concluída', { timeout: 60_000 })
+    await p.getByRole('button', { name: 'Importar outro arquivo' }).click()
+    // Na MESMA tela (sem recarregar): o cruzamento de antes da importação não vale mais.
+    await p.getByLabel('Arquivo CSV').setInputFiles({ name: nome, mimeType: 'text/csv', buffer: Buffer.from(conteudo, 'utf-8') })
+    await p.getByRole('button', { name: 'Como clientes', exact: true }).click()
+    await p.getByRole('button', { name: 'Continuar', exact: true }).click()
+    await p.getByRole('button', { name: 'Continuar', exact: true }).click()
+    previa = p.locator('[data-previa]')
+    const destinos = previa.locator('[data-destino-da-linha]')
+    // Nenhuma linha diz "ficha nova": a de CPF completa pelo CPF, a outra pelo telefone (o nome casa).
+    await expect(destinos.nth(0)).toContainText(`completa a ficha de ${zelia} (o mesmo CPF)`, { timeout: 15_000 })
+    await expect(destinos.nth(1)).toContainText(`completa a ficha de ${otilia} (o mesmo telefone)`)
+    await expect(destinos.filter({ hasText: 'ficha nova' })).toHaveCount(0)
+    await expect(p.getByRole('button', { name: 'Importar 2 linhas: nenhuma ficha nova, 2 completam quem já existe', exact: true })).toBeEnabled()
+  })
+  const { data: fichas } = await db().from('clients').select('name').eq('tenant_id', rede.tenantId).in('name', [zelia, otilia])
+  expect(fichas, 'nada se duplicou').toHaveLength(2)
+})

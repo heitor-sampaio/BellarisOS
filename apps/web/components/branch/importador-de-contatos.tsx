@@ -12,7 +12,7 @@ import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo
 import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
-import { avisoSemClienteDesde, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
+import { avisoSemClienteDesde, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
 import { ehPortalDaRede, rotaClientes, rotaOportunidades } from '@/lib/rotas'
@@ -180,9 +180,16 @@ export function ImportadorDeContatos(p: Props) {
   } | null>(null)
   // O que a pessoa marcou ou desmarcou na prévia (true = juntar), por arquivo.
   const [escolhas, setEscolhas] = useState<{ chave: string; m: Map<number, boolean> }>(() => ({ chave: '', m: new Map() }))
+  // D2 da 62ª (IM-12, CLAUDE.md §14): sem o cruzamento, a prévia não diz o
+  // destino nem libera o botão — cada linha caía em "ficha nova". O erro
+  // aparece, e "Tentar de novo" pede outra vez (vale para a tentativa dele).
+  const [tentativa, setTentativa] = useState(0)
+  const chaveDaTentativa = `${chaveDoCruzamento}#${tentativa}`
+  const [erroDoCruzamento, setErroDoCruzamento] = useState<{ chave: string; mensagem: string } | null>(null)
   useEffect(() => {
     if (!chaveDoCruzamento) return
     let vivo = true
+    const desta = chaveDaTentativa
     const linhas = validadas.filter(l => !l.erros.length).map(l => ({
       numero: l.numero,
       phone: (l.dados.phone as string | undefined) ?? undefined,
@@ -192,16 +199,20 @@ export function ImportadorDeContatos(p: Props) {
     }))
     cruzamentoDaImportacao({ destino, linhas, etapaId: comOportunidade ? etapaId : null })
       .then(r => {
-        if (vivo && 'itens' in r) {
-          setCruzamento({ chave: chaveDoCruzamento, itens: r.itens, comOportunidadeAberta: r.comOportunidadeAberta, etapasAbertas: r.etapasAbertas })
-        }
+        if (!vivo) return
+        if ('error' in r) { setErroDoCruzamento({ chave: desta, mensagem: r.error }); return }
+        setCruzamento({ chave: chaveDoCruzamento, itens: r.itens, comOportunidadeAberta: r.comOportunidadeAberta, etapasAbertas: r.etapasAbertas })
       })
-      .catch(() => { /* sem o cruzamento, a prévia só não diz quem junta */ })
-    return () => { vivo = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a chave resume as linhas
-  }, [chaveDoCruzamento])
+      .catch(() => {
+        if (vivo) setErroDoCruzamento({ chave: desta, mensagem: 'Não consegui cruzar a planilha com o cadastro.' })
+      })
+    // Todo pedido novo começa sem o erro do anterior (a limpeza roda antes dele e ao sair da prévia).
+    return () => { vivo = false; setErroDoCruzamento(null) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a chave resume as linhas (e a tentativa)
+  }, [chaveDaTentativa])
   const cruzamentoAtual = cruzamento?.chave === chaveDoCruzamento ? cruzamento : null
   const cruzados = cruzamentoAtual?.itens ?? null
+  const falhaDoCruzamento = !cruzados && erroDoCruzamento?.chave === chaveDaTentativa ? erroDoCruzamento.mensagem : null
   // O mesmo telefone sem CPF vem desmarcado, a não ser que o nome case (o
   // Heitor, 25/11: "Vem desmarcada, a não ser que o nome case").
   const escolhasDoArquivo = escolhas.chave === chaveDoCruzamento ? escolhas.m : null
@@ -228,7 +239,7 @@ export function ImportadorDeContatos(p: Props) {
     etapaDaTela: etapaDoCard, etapasAbertas: cruzamentoAtual?.etapasAbertas ? new Set(cruzamentoAtual.etapasAbertas) : null,
   }) : new Map(), [destino, validadas, cruzamentoAtual, etapaDoCard])
   // A13 da 33ª (IM-12): o destino de CADA linha pronta, pela mesma conta do botão.
-  const destinos = destinoDeCadaLinha({ destino, prontas: validadas.filter(l => !l.erros.length), cruzados: cruzados ?? [], naoCompletar, semCardNovo })
+  const destinos = cruzados === null ? new Map<number, string>() : destinoDeCadaLinha({ destino, prontas: validadas.filter(l => !l.erros.length), cruzados, naoCompletar, semCardNovo })
   // D2 (F35): as que entram sem algum campo, a menor sem responsável (A5) e o
   // responsável que não vai para a ficha da adulta — a mesma conta do resultado (D6 da 43ª).
   const comAviso = validadas.filter(l => !l.erros.length).map(l => {
@@ -260,17 +271,23 @@ export function ImportadorDeContatos(p: Props) {
     })
   }
 
-  // Acompanha a importação enquanto roda.
+  // Acompanha a importação enquanto roda. A leitura que falha (ou não acha a
+  // importação) tenta de novo no próximo intervalo; seguidas, a tela diz
+  // (adendo da D2 da 62ª — o `.catch` vazio a deixava "Em andamento" calada).
   const rodando = !andamento || andamento.status === 'pendente' || andamento.status === 'importando'
+  const [falhasDoAcompanhamento, setFalhasDoAcompanhamento] = useState(0)
   useEffect(() => {
     if (!importacaoId || !rodando) return
     let vivo = true
+    const falhou = () => { if (vivo) setFalhasDoAcompanhamento(n => n + 1) }
     const ler = () => andamentoDaImportacao(importacaoId).then(a => {
-      if (!vivo || !a) return
+      if (!vivo) return
+      if (!a) { falhou(); return }
+      setFalhasDoAcompanhamento(0)
       setAndamento(a)
       // Terminou: a lista de clientes ao lado passa a mostrar quem entrou.
       if (a.status === 'concluida' || a.status === 'falhou') router.refresh()
-    }).catch(() => {})
+    }).catch(falhou)
     void ler()
     const t = setInterval(ler, 2000)
     return () => { vivo = false; clearInterval(t) }
@@ -278,6 +295,8 @@ export function ImportadorDeContatos(p: Props) {
 
   function recomecar() {
     setPasso(1); setArquivo(null); setImportacaoId(null); setAndamento(null); setComOportunidade(false); setErroEnvio(null); setEscolhas({ chave: '', m: new Map() })
+    // O cadastro mudou com a importação: o mesmo arquivo de novo cruza de novo (D2 da 62ª).
+    setCruzamento(null); setErroDoCruzamento(null); setFalhasDoAcompanhamento(0)
   }
 
   const exemplo = (i: number) => arquivo?.linhas.find(l => (l[i] ?? '').trim())?.[i]?.trim() ?? ''
@@ -554,8 +573,20 @@ export function ImportadorDeContatos(p: Props) {
             {/* A16 da 7ª simulação: como a origem da planilha entra, antes de importar. */}
             <OrigensDaPlanilha validadas={validadas}
               brutas={mapa.indexOf('op_origem') >= 0 ? arquivo.linhas.map(l => (l[mapa.indexOf('op_origem')] ?? '').trim()) : null} />
-            <OQueJunta destino={destino} validadas={validadas} cruzados={cruzados} naoCompletar={naoCompletar}
-              alternar={alternarJuntar} />
+            {cruzados !== null && (
+              <OQueJunta destino={destino} validadas={validadas} cruzados={cruzados} naoCompletar={naoCompletar}
+                alternar={alternarJuntar} />
+            )}
+            {falhaDoCruzamento && (
+              <div data-cruzamento-falhou>
+                <Aviso tom="erro">
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <span>{falhaDoCruzamento}</span>
+                    <button type="button" className="btn-ghost" onClick={() => setTentativa(t => t + 1)}>Tentar de novo</button>
+                  </span>
+                </Aviso>
+              </div>
+            )}
           </div>
 
           {comOportunidade && (
@@ -573,10 +604,12 @@ export function ImportadorDeContatos(p: Props) {
           {erroEnvio && <Aviso tom="erro">{erroEnvio}</Aviso>}
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <button type="button" className="btn-ghost" onClick={() => setPasso(2)} disabled={isPending}>Voltar</button>
-            <button type="button" className="btn-primary" onClick={importar} disabled={!prontas || isPending}
+            <button type="button" className="btn-primary" onClick={importar} disabled={!prontas || isPending || cruzados === null}
               style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {isPending ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
-              {textoDoBotaoDeImportar({ destino, prontas, juntamNaPlanilha, completam: completamQuemExiste })}
+              {isPending || (cruzados === null && !falhaDoCruzamento) ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
+              {cruzados === null
+                ? 'Conferindo o cadastro…'
+                : textoDoBotaoDeImportar({ destino, prontas, juntamNaPlanilha, completam: completamQuemExiste })}
             </button>
           </div>
         </div>
@@ -609,6 +642,9 @@ export function ImportadorDeContatos(p: Props) {
                   </p>
                 )}
                 {a?.erro && <Aviso tom="erro">{a.erro}</Aviso>}
+                {rodando && acompanhamentoFalhou(falhasDoAcompanhamento) && (
+                  <div data-acompanhamento-falhou><Aviso tom="erro">Não consegui acompanhar a importação.</Aviso></div>
+                )}
                 {/* A6 da 8ª: o resultado lista as recusadas e as importadas com aviso. */}
                 {a && <LinhasDoRelatorio rotulo={`${plural(a.com_erro, 'linha recusada', 'linhas recusadas')}:`} atributo="data-linhas-recusadas" linhas={a.erros} />}
                 {a && <LinhasDoRelatorio rotulo={rotuloDasLinhasComAviso({ novas: a.novas, completadas: a.completadas, comAviso: a.com_aviso, semMudancaComAviso: a.sem_mudanca_com_aviso })} atributo="data-importadas-com-aviso" linhas={a.avisos} />}

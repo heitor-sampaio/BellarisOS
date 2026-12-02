@@ -1352,3 +1352,28 @@ O que você precisa saber:
 - **Nenhum teste alterado.**
 - **Uma sugestão nova** (nº 303): a Auditoria mostrar a nota fiscal da entrada do estoque.
 - **R75 a R79 seguem na página**, sem resposta.
+
+## 44. A 62ª simulação (02/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- a agenda em Marabá e Parauapebas (Pará), com pausa no horário e salas;
+- o caixa e o financeiro em Fernando de Noronha (relógio de Noronha);
+- o cadastro, as planilhas, a LGPD e a busca em Mossoró, numa rede de 1.061 fichas.
+
+O dinheiro, os pontos e as comissões fecharam, e nenhuma ação de quem não podia gravou. Nada da 61ª voltou. Foram 2 defeitos e
+8 atritos. O resumo está no DEVLOG (02/12).
+
+O que você precisa saber:
+- **O "Baixar CSV" da Auditoria** dava erro numa rede com mil fichas. Agora baixa.
+- **Importar de novo a mesma planilha** dizia "ficha nova" em quem já existia. A prévia agora espera o cruzamento e diz
+  "completa a ficha de X"; se o cruzamento falha, ela diz e oferece tentar de novo. O cruzamento ficou bem mais rápido.
+- **A agenda da rede** diz "concluído às HH:mm" na janela do agendamento, como a da unidade.
+- **O horário com pausa** diz o nome de cada hora: "Abre · Pausa … às … · Fecha".
+- **A Auditoria** diz qual sala foi marcada para qual procedimento, junta o agendar da sessão pré-paga numa linha só e, pela
+  sua R80, diz "Lançou R$ 150,00 a receber (Serviços)" na receita a receber.
+- **A ficha da cliente** diz quem cancela a sessão do pré-pago; **as Movimentações** quebram a descrição em até duas linhas sem
+  partir a palavra.
+- **Testes alterados**, pela R80: os dois que exigiam "Criou a receita" na receita a receber.
+- **A completa** passou inteira, sem nenhuma falha.
+- **Uma sugestão nova** (nº 304): a busca da lista de Clientes pôr primeiro a ficha cujo nome casa inteiro.
+- **R75 a R80 estão respondidas**, e a página está sem pergunta aberta.

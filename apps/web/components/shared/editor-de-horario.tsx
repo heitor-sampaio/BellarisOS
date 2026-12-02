@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { HORARIO_PADRAO, MEIA_NOITE, FIM_NO_CAMPO, periodoAoAbrirODia, type Horario, type Intervalo } from '@/lib/agenda/horario'
-import { aoDesligarAs24Horas, comAPausa, diasQueValem, resumoDoEditorDeHorario } from '@/lib/unidades/horario-no-editor'
+import { aoDesligarAs24Horas, comAPausa, diasQueValem, nomeDoCampoDoHorario, resumoDoEditorDeHorario } from '@/lib/unidades/horario-no-editor'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -33,6 +33,10 @@ const ehAMeiaNoite = (ate: string) => ate === MEIA_NOITE || ate === FIM_NO_CAMPO
 /** O resumo "Fica assim" diz o fim à meia-noite como será gravado: 24:00. */
 const comAMeiaNoite = (dias: Record<string, Intervalo[]>): Record<string, Intervalo[]> =>
   Object.fromEntries(Object.entries(dias).map(([k, l]) => [k, l.map(i => (ehAMeiaNoite(i.ate) ? { ...i, ate: MEIA_NOITE } : i))]))
+
+/** O nome do campo de hora (Abre, Pausa, às, Fecha) ao lado dele, como o "às" de antes (A2 da 62ª). */
+const nomeECampo = { display: 'flex', alignItems: 'center', gap: 6 } as const
+const nomeDoCampo = { fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-semibold)', color: 'var(--text-muted)' } as const
 
 const copiar = (h: Horario): Record<string, Intervalo[]> =>
   Object.fromEntries(DIAS.map(d => [d.chave, (h.dias[d.chave] ?? []).map(i => ({ ...i }))]))
@@ -140,28 +144,60 @@ export function EditorDeHorario({ nome, valor, seguir, base, dentroDe = null }: 
                 </button>
               </span>
             )}
-            {!diaInteiro(lista) && lista.map((i, n) => (
-              <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {n > 0 && <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>e</span>}
-                <input type="time" className="field" style={{ width: 110 }} value={i.de} aria-label={`${nomeDoDia}, abre às`}
-                  onChange={e => mudar(chave, lista.map((x, k) => k === n ? { ...x, de: e.target.value } : x))} />
-                <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>às</span>
-                <input type="time" className="field" style={{ width: 110 }} value={noCampo(i.ate)} aria-label={`${nomeDoDia}, fecha às`}
-                  onChange={e => mudar(chave, lista.map((x, k) => k === n ? { ...x, ate: e.target.value } : x))} />
-                {ehAMeiaNoite(i.ate) && (
-                  <span data-ate-a-meia-noite style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>meia-noite (24:00)</span>
-                )}
-                {/* O X tira ESTE período (A7 da 5ª simulação): era "Tirar a pausa", que
-                    juntava os dois — a profissional de 07–12 e 18–22 ficava 07–22. */}
-                {n > 0 && (
-                  <button type="button" className="btn-ghost" aria-label={`Tirar o período das ${i.de} às ${i.ate} de ${nomeDoDia}`}
-                    title="Tirar este período" style={{ padding: '4px 6px' }}
-                    onClick={() => mudar(chave, lista.filter((_, k) => k !== n))}>
-                    <X size={13} />
-                  </button>
-                )}
-              </span>
-            ))}
+            {/* A2 da 62ª (AG-01, princípio 7): cada campo com o seu nome, na ordem do dia —
+                "Abre 07:00 · Pausa 12:00 às 13:00 · Fecha 22:00". Eram dois períodos sem nome
+                ("07:00 às 12:00 e 13:00 às 22:00"), e a pausa foi escrita no lugar do fechamento.
+                O que se grava continua os períodos (nomeDoCampoDoHorario). */}
+            {!diaInteiro(lista) && lista.length > 0 && (() => {
+              const campoDe = (n: number) => {
+                const i = lista[n]!
+                const c = nomeDoCampoDoHorario(nomeDoDia, n, lista.length, 'de')
+                return (
+                  <label style={nomeECampo}>
+                    <span style={nomeDoCampo}>{c.nome}</span>
+                    <input type="time" className="field" style={{ width: 110 }} value={i.de} aria-label={c.rotulo}
+                      onChange={e => mudar(chave, lista.map((x, k) => k === n ? { ...x, de: e.target.value } : x))} />
+                  </label>
+                )
+              }
+              const campoAte = (n: number) => {
+                const i = lista[n]!
+                const c = nomeDoCampoDoHorario(nomeDoDia, n, lista.length, 'ate')
+                return (
+                  <>
+                    <label style={nomeECampo}>
+                      <span style={nomeDoCampo}>{c.nome}</span>
+                      <input type="time" className="field" style={{ width: 110 }} value={noCampo(i.ate)} aria-label={c.rotulo}
+                        onChange={e => mudar(chave, lista.map((x, k) => k === n ? { ...x, ate: e.target.value } : x))} />
+                    </label>
+                    {ehAMeiaNoite(i.ate) && (
+                      <span data-ate-a-meia-noite style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>meia-noite (24:00)</span>
+                    )}
+                  </>
+                )
+              }
+              return (
+                <>
+                  {campoDe(0)}
+                  {lista.slice(1).map((_, k) => (
+                    <span key={k} data-pausa-do-dia style={nomeECampo}>
+                      {campoAte(k)}
+                      {campoDe(k + 1)}
+                    </span>
+                  ))}
+                  {campoAte(lista.length - 1)}
+                  {/* O X tira o período depois da pausa (A7 da 5ª simulação): era "Tirar a pausa",
+                      que juntava os dois — a profissional de 07–12 e 18–22 ficava 07–22. */}
+                  {lista.slice(1).map((i, k) => (
+                    <button key={k} type="button" className="btn-ghost" aria-label={`Tirar o período das ${i.de} às ${i.ate} de ${nomeDoDia}`}
+                      title={`Tirar o período das ${i.de} às ${i.ate}`} style={{ padding: '4px 6px' }}
+                      onClick={() => mudar(chave, lista.filter((_, j) => j !== k + 1))}>
+                      <X size={13} />
+                    </button>
+                  ))}
+                </>
+              )
+            })()}
             {lista.length === 2 && (
               <button type="button" className="btn-ghost" aria-label={`Juntar os períodos de ${nomeDoDia}`}
                 style={{ fontSize: 'var(--text-xs-sz)' }}

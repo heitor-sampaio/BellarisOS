@@ -1697,6 +1697,16 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   `anon`/`authenticated` (as restritivas `suporte_sem_escrita_*` estão lá
   mesmo assim). A tela e o CSV leem pelo servidor (`lib/auditoria/leitura.ts`),
   paginado no banco (`.range`, 50 na tela, 1000 por vez no CSV com teto dito).
+  Toda lista de ids (ou de instantes) que a leitura leva a um `.in(…)` vai em
+  lotes de 150 (`lerEmLotes`, `lib/auditoria/em-lotes.ts`): a lista vai na URL
+  do PostgREST, e com ~1.000 ids (as clientes de uma página do CSV) ela passava
+  do limite e o "Baixar CSV" respondia 500 (D1 da 62ª, decisão do Claude,
+  02/12; AD-02, AD-29). O filtro "Cliente" se faz no banco, com todas as
+  fichas da rede cujo nome casa (`auditoria_das_clientes_do_nome`, migration
+  `20270111100003`, só o service_role executa): ler as fichas com um teto e
+  levar os ids a um `.in` cortava as outras em silêncio. A gravação do fim da
+  página na tela vem inteira (`lerTodas`; uma importação grande passa de 1.000
+  linhas). Prova: `tests/auditoria-o-csv-le-os-nomes-em-lotes.test.ts`.
 - **A Auditoria é SÓ da Admin da rede** (o Heitor, 2026-11-16: "Auditoria é
   só admin"). O módulo `audit` segue existindo (o menu, o plano — nenhuma
   funcionalidade do plano o cobre), mas NÃO se dá a cargo nenhum: saiu da
@@ -2018,8 +2028,11 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
     migration `20261205400001`):
     - a receita CRIADA já paga, sozinha na gravação (o recebimento de quem
       atende sem comissão), é "Recebeu R$ 280,00 (Dinheiro) — Georgina", como a
-      de várias linhas (decisão do Claude, 25/11); a criada em aberto segue
-      "Criou a receita";
+      de várias linhas (decisão do Claude, 25/11); a criada em aberto (a
+      receber) é "Lançou R$ 150,00 a receber (Serviços) — cliente" (R80, o
+      Heitor, 02/12: "\"Lançou R$ 150,00 a receber (Serviços)\" (a proposta)";
+      `tests/auditoria-a-receita-a-receber.test.ts`). A gravação sem `is_paid`
+      segue "Criou a receita";
     - o bloqueio da agenda diz de quem (ou a sala), o horário e o motivo:
       "Bloqueou a agenda de Dra. Paula em 26/11/2026, das 14:00 às 16:00
       (motivo: Curso)", "Tirou o bloqueio …"; o gatilho passa a guardar
@@ -2214,6 +2227,24 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
       o nome em `assinaturasDosDocumentos`); sem ele, segue "Colheu a
       assinatura".
     Prova: `tests/auditoria-a-geracao-do-agendamento-e-a-assinatura-no-papel.test.ts`.
+  - **A 62ª simulação** (decisão do Claude, 02/12; AD-12, AD-13):
+    - agendar a sessão do pré-pago cria o agendamento e liga a sessão a ele
+      noutra ida ao banco, na mesma requisição (`ligarCredito`); a ligação (só
+      o `appointment_id`), da mesma pessoa, até 10 s depois, entra na gravação
+      que CRIOU aquele agendamento (o `appointment_id` guardado é o registro do
+      "criou"; `comAsRepeticoesJuntas`): uma linha, "Agendou X para …", e a
+      ligação no detalhe (era também "Editou a sessão pré-paga (agendamento)";
+      A5). O "Usar o pré-pago" num agendamento que já existia fica na linha
+      dele. O gatilho de `procedure_sale_units` passa a guardar o
+      `appointment_id` (migration `20270111100002`); a gravação de antes, sem
+      ele, não se junta. Prova: `tests/auditoria-a-sessao-pre-paga-agendada.test.ts`;
+    - a sala do procedimento diz qual e de qual: "Marcou a sala Sala 2 em
+      Marabá para Peeling" / "Tirou a sala … de Peeling" (a unidade da sala
+      lida agora, `unidadesDasSalas`). O gatilho de `procedure_rooms` passa a
+      guardar `room_id` e `procedure_id` (só os ids; migration
+      `20270111100001`); a gravação de antes diz "Marcou uma sala para o
+      procedimento" (era "Criou a sala do procedimento"; A6). Prova:
+      `tests/auditoria-a-sala-do-procedimento.test.ts`.
   - Prova: `tests/atritos-da-15.test.ts`, `e2e/auditoria-atritos-da-15.spec.ts`.
 - **A falha do registro não derruba a gravação.** O gatilho segura o erro,
   grava uma linha `incompleto` (quando acha a rede) e deixa um WARNING no log:
