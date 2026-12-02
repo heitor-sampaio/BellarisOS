@@ -1930,6 +1930,9 @@ perdido, saldo, pagantes, entraram no teste, converteram, recebido, gasto com to
   conversão 60%, o mês a mês, o por plano). Um caso liga uma rede `[sim]` pagando e confere que nada muda.
   **Aplicada na produção em 02/12**, conferida: só o service role executa as duas funções, e o Painel passou a contar
   as 2 redes reais (eram 194 "em teste", quase todas `[sim]`; agora 0).
+- **A aba Em teste também sem as `[sim]`** (o Heitor, 02/12: "sim, tira as [sim] da aba Em teste também"): elas só
+  aparecem com "Redes de teste" ligado (`?teste=1`), como as `[e2e]`. Caso novo em `e2e/sistema-em-teste.spec.ts`,
+  visto falhando (a `[sim]` aparecia) antes do código. Sem migration.
 
 ### 2026-12-02 — A 61ª simulação e as correções dela
 

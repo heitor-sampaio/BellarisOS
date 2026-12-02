@@ -4,6 +4,7 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste } from './apoio/plataforma'
 import { chamarAcao } from './apoio/acao-direta'
+import { adiarRede, apagarRedeDeTeste, limpezaAdiada } from './apoio/limpeza-adiada'
 
 /**
  * O acompanhamento das redes em teste grátis, no sistema (o Heitor, 02/12/2026:
@@ -22,7 +23,9 @@ import { chamarAcao } from './apoio/acao-direta'
  * - a rede que sai do teste sai da lista e aparece em "Saíram do teste" (o
  *   Heitor, 02/12, "4 - sim");
  * - a rede não vê o acompanhamento no registro da plataforma (o Heitor, 02/12:
- *   "3 - esconde da rede, fica só no sistema").
+ *   "3 - esconde da rede, fica só no sistema");
+ * - a rede de simulação ([sim]) só aparece com "Redes de teste" ligado (o
+ *   Heitor, 02/12: "sim, tira as [sim] da aba Em teste também").
  */
 
 test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build (playwright.build.config.ts)')
@@ -252,5 +255,30 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
       await expect(secao).toBeVisible()
       await expect(secao).not.toContainText('acompanhamento do período de teste')
     })
+  })
+
+  // O Heitor, 02/12: "sim, tira as [sim] da aba Em teste também".
+  test('a rede [sim] em teste não aparece na aba Em teste; com "Redes de teste" ligado, aparece', async ({ browser }) => {
+    const { data, error } = await db().from('tenants').insert({
+      name: `[sim] Em teste ${marca}`, slug: `e2e-sim-et-${marca}`, email: `e2e-sim-et-${marca}@bellaris.invalid`,
+      plan_status: 'trial', is_active: true, trial_ends_at: new Date(Date.now() + 10 * 86_400_000).toISOString(),
+    }).select('id').single<{ id: string }>()
+    expect(error).toBeNull()
+    const sim = data!.id
+    const daSim = (p: Page) => p.locator(`[data-rede-em-teste="${sim}"]`)
+    try {
+      await comSessao(browser, admin.estado, async p => {
+        await p.goto(`${SIS()}/em-teste`)
+        await expect(p.getByRole('heading', { name: 'Em teste', exact: true })).toBeVisible()
+        await expect(daSim(p)).toHaveCount(0)
+        await p.goto(`${SIS()}/em-teste?teste=1`)
+        await expect(daSim(p)).toBeVisible()
+      })
+    } finally {
+      // A limpeza do apoio nunca apaga [sim]: renomeia antes.
+      await db().from('tenants').update({ name: `[e2e] Em teste ${marca}` }).eq('id', sim)
+      if (limpezaAdiada()) adiarRede(sim)
+      else for (const f of await apagarRedeDeTeste(sim)) console.warn(`[e2e] não apagou ${f.o_que}: ${f.erro}`)
+    }
   })
 })

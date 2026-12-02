@@ -645,7 +645,8 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   (`REGISTROS_SO_DA_PLATAFORMA`, no núcleo; o filtro vai na consulta de
   `dadosDaAbaSuporte`, antes do limite de 50). O sistema os mostra no painel da
   rede.
-- As redes `[e2e]` só com `?teste=1`, como em Redes.
+- As redes `[e2e]` e as `[sim]` só com `?teste=1` (as `[sim]`, o Heitor,
+  02/12: "sim, tira as [sim] da aba Em teste também").
 - Prova: `apps/sistema/tests/redes-em-teste.test.ts` e
   `e2e/sistema-em-teste.spec.ts` (contra o build).
 

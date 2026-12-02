@@ -20,8 +20,9 @@ const diaCurto = (iso: string) =>
  * Os fatos vêm de `plataforma_redes_em_teste` (agregada no banco) e das
  * anotações; todo número e texto sai de `acompanharTestes`. O ADMIN anota,
  * edita e apaga; o GERENTE vê. A aba "Saíram do teste" (`?ver=saiu`) mostra
- * quem saiu nos últimos 30 dias, com a situação. As redes de teste ([e2e]) só
- * com `?teste=1`.
+ * quem saiu nos últimos 30 dias, com a situação. As redes de teste ([e2e]) e as
+ * de simulação ([sim]) só com `?teste=1` (o Heitor, 02/12: "sim, tira as [sim]
+ * da aba Em teste também").
  */
 export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ teste?: string; ver?: string }> }) {
   const ctx = await getPlatformContext({ verSistema: true })
@@ -32,7 +33,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
   const admin = createAdminClient()
   const redesDoBanco = (await lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
     .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'))
-    .filter(r => comTeste || !r.nome.startsWith('[e2e]'))
+    .filter(r => comTeste || !(r.nome.startsWith('[e2e]') || r.nome.startsWith('[sim]')))
 
   // As anotações só das redes da tela (em teste e as que saíram há até 30
   // dias), em lotes: a lista de ids vai na URL do PostgREST.
