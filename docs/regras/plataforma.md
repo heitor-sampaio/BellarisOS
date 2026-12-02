@@ -645,8 +645,10 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   (`REGISTROS_SO_DA_PLATAFORMA`, no núcleo; o filtro vai na consulta de
   `dadosDaAbaSuporte`, antes do limite de 50). O sistema os mostra no painel da
   rede.
-- As redes `[e2e]` e as `[sim]` só com `?teste=1` (as `[sim]`, o Heitor,
-  02/12: "sim, tira as [sim] da aba Em teste também").
+- As redes `[e2e]` só com `?teste=1`, como em Redes. As `[sim]` aparecem na
+  lista e ficam fora dos cartões do topo e do "N redes no teste grátis" (o
+  Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
+  metricas").
 - Prova: `apps/sistema/tests/redes-em-teste.test.ts` e
   `e2e/sistema-em-teste.spec.ts` (contra o build).
 
@@ -691,15 +693,23 @@ veem; ninguém grava nada ali.
     `COTACAO_DOLAR`; **custo médio por rede** = o gasto ÷ as redes que usaram
     no mês. Sem custo registrado, "—" (nunca zero). O topo mostra o mês
     corrente; o mês a mês, cada mês.
-- **Quais redes contam** (o Heitor, 02/12: "tira as [sim] do relatório e do
-  painel") é `private.rede_do_relatorio`, a mesma no Relatórios e no Painel
-  (indicadores e lista "Precisam de atenção"): as reais, nem `[e2e]` nem
-  `[sim]`. Com `?teste=1`, só as `[e2e]`; com `&grupo=…`, só as `[e2e]` que têm
-  esse texto no nome.
+- **Quais redes contam** (o Heitor, 02/12: "não tira as redes de teste em
+  nada, só não conta para as metricas") é `private.rede_do_relatorio`, a mesma
+  nos números do Relatórios e do Painel: as reais, nem `[e2e]` nem `[sim]`.
+  Com `?teste=1`, só as `[e2e]`; com `&grupo=…`, só as `[e2e]` que têm esse
+  texto no nome. A lista "Precisam de atenção" mostra as `[sim]`.
+- **A regra vale para o sistema inteiro: a rede `[sim]` aparece em toda
+  lista e fica fora de todo número** (`ehSimulacao`,
+  `apps/sistema/lib/redes/simulacao.ts`). Na aba Em teste, a lista a mostra e
+  os cartões do topo não a contam. No Uso do Copilot, a tabela a mostra; os
+  cartões e o histórico não a contam. O custo real da OpenAI e o estimado de
+  "todas as redes" continuam com ela, porque são a fatura, e ela também
+  gastou (decisão do Claude, 02/12). As `[e2e]` seguem só com "Redes de
+  teste" ligado.
 - **Os números batem** com um cenário fechado de dez redes, cada número
   calculado à mão no spec: `e2e/sistema-relatorios-numeros.spec.ts` (o grupo
   isola o cenário das redes dos outros specs, e uma rede `[sim]` ligada e
-  pagando não mexe em nada).
+  pagando não mexe em número nenhum).
 - Prova: `apps/sistema/tests/relatorio-comercial.test.ts`,
   `e2e/sistema-relatorios.spec.ts` e `e2e/sistema-relatorios-numeros.spec.ts`
   (contra o build).

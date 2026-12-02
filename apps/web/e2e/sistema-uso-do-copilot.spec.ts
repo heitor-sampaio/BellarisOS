@@ -1,5 +1,6 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { banco } from './apoio/banco'
+import { adiarRede, apagarRedeDeTeste, limpezaAdiada } from './apoio/limpeza-adiada'
 import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste } from './apoio/plataforma'
 import { redeDoCopilot, comSessao, TODAS, type RedeDoCopilot } from './apoio/copilot'
 import { subirOpenaiFalsa, type OpenaiFalsa } from './apoio/openai-falsa'
@@ -119,4 +120,45 @@ test('o custo REAL da OpenAI no mês, e o rateio dele por rede (na proporção d
     expect(va / vb).toBeCloseTo(5, 3)
   })
   expect(falsa.pedidos.some(x => x.caminho.endsWith('/organization/costs') && x.autorizacao === 'Bearer e2e-chave-admin-da-openai-falsa')).toBe(true)
+})
+
+// O Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
+// metricas". A rede de simulação ([sim]) aparece na tabela, mas os cartões e o
+// histórico (das redes) não a contam. O custo real e o estimado de "todas as
+// redes" são a fatura da OpenAI, que ela também gastou: continuam com ela.
+test('a rede [sim] aparece na tabela, mas fica fora dos tokens, das redes que usaram e do histórico', async ({ browser }) => {
+  const cartao = (p: Page, rotulo: string) => p.locator('.sistema-kpi', { has: p.getByText(rotulo, { exact: true }) })
+  const numeros = async (p: Page) => ({
+    tokens: await cartao(p, 'Tokens no mês').textContent(),
+    usaram: await cartao(p, 'Redes que usaram').textContent(),
+    sub: await p.locator('.suporte-sub').textContent(),
+    historico: await p.locator('[data-historico-do-copilot] tbody tr[aria-current="true"]').textContent(),
+  })
+  let antes: Awaited<ReturnType<typeof numeros>> | null = null
+  await comSessao(browser, admin.estado, async p => {
+    await p.goto(`${SIS()}/copilot`)
+    await expect(p.getByRole('heading', { name: 'Uso do Copilot' })).toBeVisible()
+    antes = await numeros(p)
+  })
+  const { data, error } = await db().from('tenants').insert({
+    name: `[sim] Copilot ${marca}`, slug: `e2e-sim-uc-${marca}`, email: `e2e-sim-uc-${marca}@bellaris.invalid`,
+  }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  const sim = data!.id
+  try {
+    const uso = await db().from('copilot_uso_mensal')
+      .insert({ tenant_id: sim, mes: mes(), tokens: 7_777_777, pedidos: 77, custo_usd: 0.77 })
+    expect(uso.error).toBeNull()
+    await comSessao(browser, admin.estado, async p => {
+      await p.goto(`${SIS()}/copilot`)
+      await expect(p.locator('[data-uso-por-rede] tbody tr', { hasText: `[sim] Copilot ${marca}` })).toContainText('7.777.777')
+      expect(await numeros(p)).toEqual(antes)
+    })
+  } finally {
+    await db().from('copilot_uso_mensal').delete().eq('tenant_id', sim)
+    // A limpeza do apoio nunca apaga [sim]: renomeia antes.
+    await db().from('tenants').update({ name: `[e2e] Copilot ${marca}` }).eq('id', sim)
+    if (limpezaAdiada()) adiarRede(sim)
+    else for (const f of await apagarRedeDeTeste(sim)) console.warn(`[e2e] não apagou ${f.o_que}: ${f.erro}`)
+  }
 })

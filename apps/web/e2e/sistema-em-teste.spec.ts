@@ -24,8 +24,9 @@ import { adiarRede, apagarRedeDeTeste, limpezaAdiada } from './apoio/limpeza-adi
  *   Heitor, 02/12, "4 - sim");
  * - a rede não vê o acompanhamento no registro da plataforma (o Heitor, 02/12:
  *   "3 - esconde da rede, fica só no sistema");
- * - a rede de simulação ([sim]) só aparece com "Redes de teste" ligado (o
- *   Heitor, 02/12: "sim, tira as [sim] da aba Em teste também").
+ * - a rede de simulação ([sim]) aparece na lista, mas não conta nos números
+ *   (o Heitor, 02/12: "não tira as redes de teste em nada, só não conta para
+ *   as metricas").
  */
 
 test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build (playwright.build.config.ts)')
@@ -257,11 +258,27 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
     })
   })
 
-  // O Heitor, 02/12: "sim, tira as [sim] da aba Em teste também".
-  test('a rede [sim] em teste não aparece na aba Em teste; com "Redes de teste" ligado, aparece', async ({ browser }) => {
+  // O Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
+  // metricas" (era "tira as [sim] da aba Em teste também", no mesmo dia).
+  test('a rede [sim] em teste aparece na lista, mas não conta nos números da aba', async ({ browser }) => {
+    const cartao = (p: Page, rotulo: string) =>
+      p.locator('.sistema-kpi', { has: p.getByText(rotulo, { exact: true }) }).locator('.sistema-kpi-valor')
+    const numeros = async (p: Page) => ({
+      emTeste: await cartao(p, 'Em teste').textContent(),
+      em7: await cartao(p, 'Terminam em 7 dias').textContent(),
+      nunca: await cartao(p, 'Nunca acessaram').textContent(),
+      sub: await p.locator('.suporte-sub').textContent(),
+    })
+    let antes: Awaited<ReturnType<typeof numeros>> | null = null
+    await comSessao(browser, admin.estado, async p => {
+      await p.goto(`${SIS()}/em-teste`)
+      await expect(p.getByRole('heading', { name: 'Em teste', exact: true })).toBeVisible()
+      antes = await numeros(p)
+    })
+    // Termina em 3 dias e ninguém entrou: contaria nos três cartões.
     const { data, error } = await db().from('tenants').insert({
       name: `[sim] Em teste ${marca}`, slug: `e2e-sim-et-${marca}`, email: `e2e-sim-et-${marca}@bellaris.invalid`,
-      plan_status: 'trial', is_active: true, trial_ends_at: new Date(Date.now() + 10 * 86_400_000).toISOString(),
+      plan_status: 'trial', is_active: true, trial_ends_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
     }).select('id').single<{ id: string }>()
     expect(error).toBeNull()
     const sim = data!.id
@@ -269,10 +286,8 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
     try {
       await comSessao(browser, admin.estado, async p => {
         await p.goto(`${SIS()}/em-teste`)
-        await expect(p.getByRole('heading', { name: 'Em teste', exact: true })).toBeVisible()
-        await expect(daSim(p)).toHaveCount(0)
-        await p.goto(`${SIS()}/em-teste?teste=1`)
         await expect(daSim(p)).toBeVisible()
+        expect(await numeros(p)).toEqual(antes)
       })
     } finally {
       // A limpeza do apoio nunca apaga [sim]: renomeia antes.

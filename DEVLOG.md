@@ -1930,9 +1930,17 @@ perdido, saldo, pagantes, entraram no teste, converteram, recebido, gasto com to
   conversão 60%, o mês a mês, o por plano). Um caso liga uma rede `[sim]` pagando e confere que nada muda.
   **Aplicada na produção em 02/12**, conferida: só o service role executa as duas funções, e o Painel passou a contar
   as 2 redes reais (eram 194 "em teste", quase todas `[sim]`; agora 0).
-- **A aba Em teste também sem as `[sim]`** (o Heitor, 02/12: "sim, tira as [sim] da aba Em teste também"): elas só
-  aparecem com "Redes de teste" ligado (`?teste=1`), como as `[e2e]`. Caso novo em `e2e/sistema-em-teste.spec.ts`,
-  visto falhando (a `[sim]` aparecia) antes do código. Sem migration.
+- **As `[sim]` em toda lista, fora de todo número** (o Heitor, 02/12, depois de pedir que saíssem da aba Em teste:
+  "não tira as redes de teste em nada, só não conta para as metricas"). Elas voltaram à lista "Precisam de atenção"
+  do Painel e à lista da aba Em teste. Ficam fora dos números do Relatórios e do Painel (a migration acima), dos
+  cartões da aba Em teste e dos cartões e do histórico do Uso do Copilot (`ehSimulacao`,
+  `apps/sistema/lib/redes/simulacao.ts`). O custo real da OpenAI e o estimado de "todas as redes" continuam com elas,
+  porque são a fatura (decisão do Claude). As `[e2e]` seguem atrás de "Redes de teste". Sem migration nova.
+  **Testes alterados pela regra nova** (a fala acima): em `e2e/sistema-relatorios-numeros.spec.ts`, o caso `[sim]` passa
+  a exigir a `[sim]` suspensa na lista do Painel (era "não aparece"), e o `afterAll` renomeia a `[sim]` antes de apagar
+  (a limpeza do apoio nunca apaga `[sim]`, e uma rodada que falhava a deixava no banco); em
+  `e2e/sistema-em-teste.spec.ts`, o caso da `[sim]` passa a exigir a rede na lista e os cartões iguais (era "só com
+  `?teste=1`"). **Caso novo** em `e2e/sistema-uso-do-copilot.spec.ts`. Os três vistos falhando antes do código.
 
 ### 2026-12-02 — A 61ª simulação e as correções dela
 

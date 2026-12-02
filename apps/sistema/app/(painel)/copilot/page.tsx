@@ -7,6 +7,7 @@ import {
 import { cotacaoDoDolar, dolares, ratearCusto, reaisEstimados } from '@estetica-os/nucleo/lib/planos/custo-do-copilot'
 import { custoRealDaOpenai, custoRealDoProjeto } from '@estetica-os/nucleo/lib/planos/custo-real-da-openai'
 import { FiltroNaUrl } from '@/components/sistema/filtro-na-url'
+import { ehSimulacao } from '@/lib/redes/simulacao'
 import { Dica } from '@estetica-os/nucleo/components/dica'
 import { textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos'
 
@@ -20,7 +21,8 @@ import { textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos
  * REAL (a Costs API, o número da fatura) — no destaque, com o estimado ao lado
  * e a diferença — e o RATEIO dele por rede, na proporção do estimado de cada
  * uma (`ratearCusto`): a OpenAI não sabe quais são as redes.
- * As redes de teste ([e2e]) só com `?teste=1`. O ADMIN e o GERENTE veem.
+ * As redes de teste ([e2e]) só com `?teste=1`. As de simulação ([sim]) ficam na
+ * tabela e fora dos números (`ehSimulacao`). O ADMIN e o GERENTE veem.
  */
 
 const MESES_NO_SELETOR = 12
@@ -55,21 +57,27 @@ export default async function UsoDoCopilotPage({ searchParams }: {
   const rateio = realDoMes !== null ? ratearCusto(realDoMes, todas) : null
   const deTeste = new Set(todas.filter(r => r.nome.startsWith('[e2e]')).map(r => r.tenantId))
   const redes = todas.filter(r => comTeste || !deTeste.has(r.tenantId))
-  // O histórico conta as redes que a tela conta (sem as de teste, salvo o filtro).
+  // Os números (cartões e histórico) contam as redes da tabela menos as de
+  // simulação ([sim]), que a tabela mostra (o Heitor, 02/12: "não tira as redes
+  // de teste em nada, só não conta para as metricas").
   const nomeDe = new Map(todas.map(r => [r.tenantId, r.nome]))
-  const historico = await historicoDoCopilot(admin, atual, MESES_NO_HISTORICO,
-    id => comTeste || !(nomeDe.get(id) ?? '').startsWith('[e2e]'))
+  const historico = await historicoDoCopilot(admin, atual, MESES_NO_HISTORICO, id => {
+    const nome = nomeDe.get(id) ?? ''
+    return (comTeste || !nome.startsWith('[e2e]')) && !ehSimulacao(nome)
+  })
 
-  const usaram = redes.filter(r => r.pedidos > 0)
-  const tokens = redes.reduce((s, r) => s + r.tokens, 0)
-  const pedidos = redes.reduce((s, r) => s + r.pedidos, 0)
-  const comCusto = redes.filter(r => r.custoUsd !== null)
+  const contadas = redes.filter(r => !ehSimulacao(r.nome))
+  const usaram = contadas.filter(r => r.pedidos > 0)
+  const tokens = contadas.reduce((s, r) => s + r.tokens, 0)
+  const pedidos = contadas.reduce((s, r) => s + r.pedidos, 0)
+  const comCusto = contadas.filter(r => r.custoUsd !== null)
   const custo = comCusto.length ? comCusto.reduce((s, r) => s + r.custoUsd!, 0) : null
-  // A estimativa de TODAS as redes (a base do rateio), para comparar com o real.
+  // A estimativa de TODAS as redes (a base do rateio), para comparar com o real:
+  // é a fatura da OpenAI, e as de teste e de simulação também gastaram.
   const estimadoTotal = todas.reduce((s, r) => s + (r.custoUsd ?? 0), 0)
   const diferenca = realDoMes !== null && estimadoTotal > 0
     ? Math.round(((realDoMes - estimadoTotal) / estimadoTotal) * 100) : null
-  const noPlano = redes.filter(r => r.noPlano).length
+  const noPlano = contadas.filter(r => r.noPlano).length
 
   return (
     <div className="suporte-pilha-larga">

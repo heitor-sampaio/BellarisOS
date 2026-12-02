@@ -5,6 +5,7 @@ import { lerTodas } from '@estetica-os/nucleo/lib/db'
 import { acompanharTestes, type AnotacaoDoBanco, type RedeEmTeste, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
+import { ehSimulacao } from '@/lib/redes/simulacao'
 
 /** O dia do instante em Brasília, dd/mm/aaaa. */
 const diaCurto = (iso: string) =>
@@ -20,9 +21,9 @@ const diaCurto = (iso: string) =>
  * Os fatos vêm de `plataforma_redes_em_teste` (agregada no banco) e das
  * anotações; todo número e texto sai de `acompanharTestes`. O ADMIN anota,
  * edita e apaga; o GERENTE vê. A aba "Saíram do teste" (`?ver=saiu`) mostra
- * quem saiu nos últimos 30 dias, com a situação. As redes de teste ([e2e]) e as
- * de simulação ([sim]) só com `?teste=1` (o Heitor, 02/12: "sim, tira as [sim]
- * da aba Em teste também").
+ * quem saiu nos últimos 30 dias, com a situação. As redes de teste ([e2e]) só
+ * com `?teste=1`. As de simulação ([sim]) aparecem na lista, mas não contam
+ * nos números do topo (`ehSimulacao`).
  */
 export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ teste?: string; ver?: string }> }) {
   const ctx = await getPlatformContext({ verSistema: true })
@@ -33,7 +34,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
   const admin = createAdminClient()
   const redesDoBanco = (await lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
     .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'))
-    .filter(r => comTeste || !(r.nome.startsWith('[e2e]') || r.nome.startsWith('[sim]')))
+    .filter(r => comTeste || !r.nome.startsWith('[e2e]'))
 
   // As anotações só das redes da tela (em teste e as que saíram há até 30
   // dias), em lotes: a lista de ids vai na URL do PostgREST.
@@ -51,7 +52,10 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
     id: n.id, tenant_id: n.tenant_id, nota: n.nota, proximo_contato: n.proximo_contato,
     created_at: n.created_at, updated_at: n.updated_at, autor: n.platform_staff?.name ?? null,
   }))
-  const { redes, saidas, resumo } = acompanharTestes(redesDoBanco, anotacoes, new Date())
+  const agora = new Date()
+  const { redes, saidas } = acompanharTestes(redesDoBanco, anotacoes, agora)
+  // Os números do topo sem as redes de simulação; a lista as mostra.
+  const { resumo } = acompanharTestes(redesDoBanco.filter(r => !ehSimulacao(r.nome)), anotacoes, agora)
   const lista = verSaidas ? saidas : redes
   const link = (saiu: boolean, teste: boolean) => {
     const q = new URLSearchParams()
@@ -73,7 +77,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
       <div className="suporte-cabecalho">
         <div>
           <h1 className="suporte-titulo">Em teste</h1>
-          <p className="suporte-sub">{redes.length} {redes.length === 1 ? 'rede no teste grátis' : 'redes no teste grátis'}</p>
+          <p className="suporte-sub">{resumo.emTeste} {resumo.emTeste === 1 ? 'rede no teste grátis' : 'redes no teste grátis'}</p>
         </div>
         <div className="suporte-filtros">
           <Link href={link(verSaidas, !comTeste)} className="filtro-toggle" aria-pressed={comTeste}>

@@ -9,7 +9,9 @@ import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
  * O PAINEL do negócio. Os números saem do banco, numa conta só
  * (`plataforma_indicadores`), sem as redes de teste ([e2e]) nem as de
  * simulação ([sim]); a lista "precisa de atenção" é o que pede ação agora:
- * atraso, suspensão, teste acabando. `?teste=1&grupo=…` mostra só as [e2e]
+ * atraso, suspensão, teste acabando, e mostra as [sim] (só os números as
+ * deixam de fora: o Heitor, 02/12, "não tira as redes de teste em nada, só
+ * não conta para as metricas"). `?teste=1&grupo=…` mostra só as [e2e]
  * daquele grupo: é por onde `e2e/sistema-relatorios-numeros.spec.ts` confere
  * cada número num cenário fechado.
  */
@@ -39,7 +41,7 @@ export default async function PainelDoSistemaPage({ searchParams }: {
   const redesDaLista = () => {
     const q = admin.from('tenants').select('id, name, is_active, plan_status, trial_ends_at, em_atraso_desde')
     if (comTeste) return grupo ? q.like('name', '[e2e]%').like('name', `%${grupo}%`) : q.like('name', '[e2e]%')
-    return q.not('name', 'like', '[e2e]%').not('name', 'like', '[sim]%')
+    return q.not('name', 'like', '[e2e]%')
   }
   const em7 = daquiADias(7)
   const [ind, atencao] = await Promise.all([
