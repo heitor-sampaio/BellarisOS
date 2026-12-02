@@ -1494,6 +1494,12 @@ o procedimento avulso pago antes.
   ficou como está e desconta do que volta. `procedimento_cancelar_unidade`
   virou um invólucro sem a escolha (por estorno; no cartão, recusa). Migration
   `20261104002004`. Prova: `e2e/pre-pago-cancelar-unidade.spec.ts`.
+  A quem não cancela, o card diz quem cancela, pelo nome, como o cartão do
+  pacote (A7 da 62ª, EX-02): "Cancelar uma sessão é de quem tem o Financeiro
+  em Gerenciar: …" (`[data-quem-cancela-a-sessao]`), na venda com sessão livre:
+  quem alcança a unidade DA VENDA (`quemCancelaNosCartoes`, D5 da 42ª), e a
+  lista do portal só de reserva. Prova:
+  `tests/pre-pago-ficha-diz-quem-cancela.test.ts`.
 - **Fidelidade por procedimento**: os pontos das unidades ativas, na proporção
   do pago (como o plano). O pacote passou a ganhar do mesmo jeito (dava zero).
 - Na ficha: card "Procedimentos pagos" (`ProcedimentosPagos`); no portal, em

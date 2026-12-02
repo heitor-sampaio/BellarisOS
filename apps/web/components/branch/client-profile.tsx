@@ -438,6 +438,8 @@ export interface ClientProfileProps {
    * vê já desfaz (ou não recebe).
    */
   quemDesfaz?:           string[] | null
+  /** A7 da 62ª (D5 da 42ª): por venda do pré-pago, quem cancela a sessão — quem alcança a unidade DELA. */
+  quemCancelaOPrePago?:  Record<string, string[]> | null
   /** A22 da 10ª: quem remarca o vencimento (o Financeiro em Gerenciar) o faz aqui também. */
   podeRemarcar?:         boolean
   /** A32 da 12ª: o estorno também na ficha (o Financeiro em Gerenciar). */
@@ -1625,7 +1627,7 @@ export function ClientProfile({
   fidelidade, activePackage, outrosPacotes = [],
   transactions, internalCredits, documents, recordForms = [], lotesDosAtendimentos = {}, podeAbrirLote = false, anexosClinicosFora = 0, anexosClinicos = [], anotacoesEVersoes = { anotacoes: {}, versoes: {} }, anotacoesDosPlanos = [], podeAnotar = false, pedidoLgpd = null, podeVerProntuario = false, planejamentosQueAbrem = [], acessosAoProntuario = null, generalAnamnesis = null, podeEditarFichaDeSaude = false, fichaDeSaudeAtual = null, alergias = null, canGrantCredit, branches, currentBranchId, slug, canManageProcedures, podeAnexarClinico = false, podeAnexarComum = false, portalNoPlano = false, veFinanceiro = false, isNetworkWide, unidadeDoPlano, unidadesDoPlano = [], perguntaAUnidade = false, clientHistory, opportunities = [], veOportunidades = true,
   planProcedures = [], planProducts = [], podeReceber = false, podeMontarPlano = false, podeEditarInjetaveis = false, termos = null,
-  prePagos = [], podeAgendar = false, abreOAtendimento = false, podeCancelarPacote = false, pacoteVencido = null, quemDesfaz = null, pagoComCredito = 0, podeRemarcar = false, podeEstornar = false, podeReceberParcela = false, podeEditarCadastro = false, quemCompletaOCadastro: quemCompleta = null, podeExportarProntuario = false, podeVerPlanos = false, podeIniciarAtendimento = false,
+  prePagos = [], podeAgendar = false, abreOAtendimento = false, podeCancelarPacote = false, pacoteVencido = null, quemDesfaz = null, quemCancelaOPrePago = null, pagoComCredito = 0, podeRemarcar = false, podeEstornar = false, podeReceberParcela = false, podeEditarCadastro = false, quemCompletaOCadastro: quemCompleta = null, podeExportarProntuario = false, podeVerPlanos = false, podeIniciarAtendimento = false,
   aReceber = { itens: [], total: { n: 0, valor: 0 } }, comandaParaReceber = null, planosNaoRecebidos = [], podeReceberAtendimento = false,
   totaisFinanceiros = { pago: 0, aReceber: 0, credito: null },
 }: ClientProfileProps) {
@@ -2110,7 +2112,7 @@ export function ClientProfile({
         {client.indicacao && (
           <IndicacaoNaVisaoGeral indicacao={client.indicacao} linkDaFicha={id => rotaCliente(pathname, slug, id)} linkDosDados={linkDaAba('dados')} />
         )}
-        <ProcedimentosPagos vendas={prePagos} podeCancelar={podeCancelarPacote} podeAgendar={podeAgendar && !arquivada}
+        <ProcedimentosPagos vendas={prePagos} podeCancelar={podeCancelarPacote} quemCancela={quemDesfaz} quemCancelaPorVenda={quemCancelaOPrePago ?? undefined} podeAgendar={podeAgendar && !arquivada}
           branches={branches} currentBranchId={currentBranchId ?? ''} />
         {/* Item 9 da auditoria: o pacote vencido, quando a rede o cancela (Configurações → Geral). */}
         {pacoteVencido && podeCancelarPacote && (

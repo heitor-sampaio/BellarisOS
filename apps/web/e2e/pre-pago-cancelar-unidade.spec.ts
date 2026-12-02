@@ -29,6 +29,7 @@ const db = () => banco()
 let rede: OutraRede | null = null
 let gestor: MembroDeTeste | null = null
 let soVe: MembroDeTeste | null = null
+let caixa: MembroDeTeste | null = null
 const n = (v: unknown) => Number(v ?? 0)
 
 test.beforeAll(async () => {
@@ -46,6 +47,10 @@ test.beforeAll(async () => {
   })
   soVe = await criarMembro(`ppcv${marca}`, {
     tenant: rede.tenantId, rotulo: 'Só vê clientes', permissoes: [{ modulo: 'clients', nivel: 'VIEW' }],
+  })
+  // A7 da 62ª: recebe no PDV e vê a ficha, sem o Financeiro (não cancela a sessão).
+  caixa = await criarMembro(`ppcx${marca}`, {
+    tenant: rede.tenantId, rotulo: 'Só caixa', permissoes: [{ modulo: 'cashier', nivel: 'MANAGE' }, { modulo: 'clients', nivel: 'VIEW' }],
   })
 })
 
@@ -66,6 +71,7 @@ test.afterAll(async () => {
     const t = await b.from('payment_fees').delete().eq('tenant_id', rede.tenantId)
     if (t.error) falhas.push(t.error.message)
   }
+  await caixa?.limpar()
   await soVe?.limpar()
   await gestor?.limpar()
   await rede?.limpar()
@@ -241,6 +247,26 @@ test.describe('D1: cancelar a unidade do pré-pago, como o pacote', () => {
     })
     expect((await lancamentos(venda)).map(t => [t.amount, t.is_paid, t.notes])).toEqual([[250, true, null], [250, false, 'Estornada']])
     expect((await db().from('procedure_sale_units').select('status').eq('id', unidades[1]!).single()).data?.status).toBe('CANCELADA')
+  })
+
+  // A7 da 62ª (EX-02 × PP-03): o cartão do pré-pago diz quem cancela, pelo nome, como o do pacote.
+  test('A7 da 62ª: a quem não cancela, o cartão do pré-pago diz quem cancela a sessão, pelo nome', async ({ browser }) => {
+    const c = await rede!.criarCliente('Pré-pago quem cancela')
+    await vender(c, 2, [{ amount: 500, payment_method: 'PIX', is_paid: true }])
+    await comSessao(browser, caixa!, async p => {
+      await p.goto(`/admin/clients/${c}`)
+      const card = p.locator('[data-procedimentos-pagos]')
+      await expect(card).toContainText('2 para agendar')
+      await expect(card.getByRole('button', { name: 'Cancelar', exact: true })).toHaveCount(0)
+      await expect(card.locator('[data-quem-cancela-a-sessao]').first())
+        .toContainText(/Cancelar uma sessão é de quem tem o Financeiro em Gerenciar: .*ppcg/)
+    })
+    await comSessao(browser, gestor!, async p => {
+      await p.goto(`/admin/clients/${c}`)
+      const card = p.locator('[data-procedimentos-pagos]')
+      await expect(card.getByRole('button', { name: 'Cancelar', exact: true }).first()).toBeVisible()
+      await expect(card.locator('[data-quem-cancela-a-sessao]')).toHaveCount(0)
+    })
   })
 
   test('recusas: sem dizer como devolver, sem o valor que a janela mostrou, e por quem não recebe', async ({ browser }) => {

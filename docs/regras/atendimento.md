@@ -5443,6 +5443,26 @@ O resto do fluxo:
   (`medidaNoPlural`/`quantidadeComMedida`). Prova:
   `tests/estoque-quantidade-no-plural-na-venda-e-no-lote.test.ts`.
 
+## Correções de 02/12 na agenda (62ª; decisões do Claude, 02/12)
+
+- **A janela da agenda da rede diz a hora real do concluído** (A1 da 62ª;
+  AG-24, CLAUDE.md §6): `/admin/agenda` montava o `AppointmentSheet` sem o
+  `completedAt`, e a janela dizia só a hora marcada. Agora passa o do
+  agendamento (o instante, não o da grade), como a agenda da unidade. O
+  "Recebido" é o mesmo `situacaoDaCobranca` nos dois portais. Prova:
+  `tests/agenda-da-rede-janela-do-concluido.test.ts`,
+  `e2e/agenda-concluido-hora-real.spec.ts` ("na agenda da rede, a janela do
+  concluído…").
+- **O dia com pausa diz cada campo pelo nome** (A2 da 62ª; AG-01, princípio
+  7): "Abre 07:00 · Pausa 12:00 às 13:00 · Fecha 22:00", na ordem do dia, no
+  lugar de "07:00 às 12:00 e 13:00 às 22:00"; sem pausa, "Abre … Fecha …"
+  (`nomeDoCampoDoHorario`, `lib/unidades/horario-no-editor.ts`). A pausa foi
+  escrita no lugar do fechamento, e a unidade fechava às 13:00. O que se grava
+  continua os períodos; o nome acessível segue o "abre às"/"fecha às", com a
+  pausa dita ("fecha às (início da pausa)", "abre às (fim da pausa)"). O X tira
+  o período depois da pausa (A7 da 5ª), e "Sem pausa" junta. Prova:
+  `tests/horario-pausa-com-nome.test.ts`.
+
 ## O que nunca fazer aqui
 
 ❌ Oferecer numa lista (horário, sala, pessoa) o que o servidor recusaria no horário — o ocupado, o bloqueado, a sala ocupada — ou quem está fora do horário dela na unidade: sai da lista, e só a JÁ escolhida fica, marcada (o Heitor, 26/11, R13/R14: "Só mostra os horarios, salas e pessoas que estão livres"; R15: "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)") — e o fora do horário é a conta do aviso do encaixe (foraDoHorarioDeQuemAtende), não outra

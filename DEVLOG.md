@@ -1777,6 +1777,63 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-02 — A 62ª simulação e as correções dela
+
+A 62ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Cajarana, em Marabá e Parauapebas (horário de Brasília):** a agenda, com pausa no horário, salas e duas unidades;
+- **Rede Pitomba, em Fernando de Noronha (relógio de Noronha):** o caixa e o financeiro;
+- **Rede Mangaba, em Mossoró:** o cadastro, as duas planilhas, a LGPD, a busca e a configuração, numa rede de 1.061 fichas.
+
+O dinheiro, os pontos e as comissões fecharam nas três redes, e nenhuma ação direta de quem não podia gravou. Nada da 61ª
+voltou. Foram 2 defeitos e 8 atritos; um atrito dependia do Heitor e ele respondeu no mesmo dia (R80). As decisões são do
+Claude (02/12).
+
+**O que mudou no sistema.**
+- **O "Baixar CSV" da Auditoria deixou de dar 500 numa rede grande (D1, AD-02):** os nomes se leem em lotes de 150
+  (`lib/auditoria/em-lotes.ts`), e o filtro por nome de cliente vai ao banco (`auditoria_das_clientes_do_nome`, só service
+  role) em vez de mandar todos os ids na URL.
+- **A prévia da importação espera o cruzamento (D2, IM-12):** a mesma planilha de novo dizia "ficha nova" nas linhas que já
+  existiam, porque o cruzamento falhava em silêncio (`.catch` vazio) e a prévia seguia sem ele. Agora a prévia não mostra destino
+  nem libera o botão antes de o cruzamento chegar; se ele falha, diz e oferece "Tentar de novo". O cruzamento caiu de 5 s para
+  cerca de 40 ms numa rede de 1.061 fichas (`20270111200001`), e `private.telefone_casa` ganhou na frente um filtro dos dígitos
+  finais nas buscas por telefone (`20270111200002`; conferido igual ao de antes em 69.840 pares). O acompanhamento da
+  importação diz quando não consegue acompanhar.
+- **A recusa a quem não tem as Clientes (A3, CL-24):** "Cadastrar e editar clientes pedem Clientes em Gerenciar.", sem o "só
+  consulta", que valia só para quem tem o módulo em Ver.
+- **A janela do agendamento na agenda da rede diz "concluído às HH:mm" (A1, AG-01).** A parte do "Recebido" não era defeito: a
+  janela lê a cobrança uma vez, ao abrir.
+- **O horário com pausa diz o nome de cada hora (A2, AG-24):** "Abre · Pausa … às … · Fecha". O que se grava continua os dois
+  períodos.
+- **A Auditoria diz o fato (AD-13):**
+  - A5: agendar a sessão do pré-pago sai numa linha só, "Agendou…", e a ligação à sessão se lê junto dela (o gatilho de
+    `procedure_sale_units` guarda o `appointment_id`, `20270111100002`);
+  - A6: "Marcou a sala Sala 2 em Marabá para Peeling" e "Tirou a sala … de Peeling", em vez de "Criou a sala do procedimento"
+    (o gatilho de `procedure_rooms` guarda a sala e o procedimento, `20270111100001`).
+- **O cartão do pré-pago na ficha diz quem cancela (A7, EX-02)**, pelo nome, como o do pacote.
+- **A descrição nas Movimentações quebra em até duas linhas (A8, design.md)**, sem partir a palavra no meio; o texto inteiro
+  fica no `title`.
+- **A receita lançada a receber diz que ficou a receber (A4, R80):** "Lançou R$ 150,00 a receber (Serviços) — cliente", no
+  lugar de "Criou a receita…" (o Heitor, 02/12: "\"Lançou R$ 150,00 a receber (Serviços)\" (a proposta)"). A gravação sem
+  `is_paid` segue "Criou a receita".
+- **Conferidos sem mudança:** os 16 enganos do relatório, entre eles as ações diretas que voltam 500 com `semAcesso()` de
+  botão escondido (a E8 da 60ª) e a comanda estornada inteira sem "Já pago" (PV-12).
+
+**Testes alterados (R80, o Heitor, 02/12):** em `tests/auditoria-o-fato-do-recebimento-do-bloqueio-e-do-membro.test.ts` e
+`tests/auditoria-o-crediario-sem-entrada.test.ts`, a receita criada em aberto passou de "Criou a receita Serviços (R$ …)" a
+"Lançou R$ … a receber (Serviços)". Os E2E tocados só ganharam casos.
+
+**Sugestão nova:** nº 304, a busca da lista de Clientes pôr antes a ficha cujo nome casa inteiro ("Volume 1049").
+
+**Sem testar de novo:** a janela 23:00–24:00 de Noronha e a espelho 00:00–01:00 (os papéis rodaram das 10:56 às 12:35 de
+Noronha).
+
+**Migrations:** `20270111100001`, `100002`, `100003`, `200001` e `200002`, aplicadas na produção uma por vez em 02/12 e
+conferidas (os gatilhos com as colunas novas; a função da Auditoria só no service role; as sete funções do telefone com o
+filtro, sem execução pela sessão e com o `search_path` de antes).
+
+**A completa da 62ª:** 1903 + 938 + 1 aprovados, 1 pulado, nenhuma falha. Vitest 7912/7912. A R80 entrou depois do build da
+completa; só muda a frase, e o Vitest a cobre.
+
 ### 2026-12-02 — As respostas R75 a R79 do Heitor
 
 - **R75: o crediário diz a entrada.** O texto do recebido no crediário é "Recebido R$ 50,00 de entrada (Pix)", com a forma da

@@ -127,6 +127,8 @@ export interface NomesDaAuditoria {
   devolucoes?: Record<string, ItemDevolvidoDaAuditoria[]>
   /** A16 (AD-13): a sala do bloqueio da agenda (o id → o nome), lida agora. */
   salas?: Record<string, string>
+  /** A6 da 62ª (AD-13): a unidade de cada sala lida (o id da sala → o id da unidade), para "a sala X em Marabá". */
+  unidadesDasSalas?: Record<string, string>
   /**
    * A17 (AD-13, AD-21): o cargo do membro editado (o id do cargo → o nome e se é
    * o cargo de SISTEMA Admin da rede, pela chave no banco), lido agora — para o

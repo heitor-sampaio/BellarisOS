@@ -358,9 +358,10 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                       </td>
 
                       {/* Descrição */}
-                      {/* A2 da 48ª (a regra da A36 da 12ª): o limite de largura mora dentro — o de um td a tabela ignora. */}
+                      {/* A2 da 48ª (a regra da A36 da 12ª): o limite de largura mora dentro — o de um td a tabela ignora.
+                          A8 da 62ª: a palavra não se parte ("Drenage m") e a coluna não encolhe até uma letra. */}
                       <td data-label="" style={{ padding: '13px 16px' }}>
-                        <div data-descricao-do-lancamento style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 260, overflowWrap: 'anywhere' }}>
+                        <div data-descricao-do-lancamento style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 140, maxWidth: 260, overflowWrap: 'break-word' }}>
                           <div style={{
                             width: 28, height: 28, borderRadius: 8, flexShrink: 0,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -370,8 +371,9 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                               ? <TrendingUp   size={13} style={{ color: 'var(--success)' }} />
                               : <TrendingDown size={13} style={{ color: 'var(--danger)' }} />}
                           </div>
-                          <div>
-                            <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: isReversed ? 'var(--text-muted)' : 'var(--text)', lineHeight: 1.3 }}>
+                          <div style={{ minWidth: 0 }}>
+                            {/* A8 da 62ª: até duas linhas; o texto inteiro no title. */}
+                            <p title={tx.description ?? undefined} style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: isReversed ? 'var(--text-muted)' : 'var(--text)', lineHeight: 1.3, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                               {tx.description}
                             </p>
                             {/* A52: o contra-lançamento diz o que é — não é despesa, anula a receita.

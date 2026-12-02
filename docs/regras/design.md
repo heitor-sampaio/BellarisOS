@@ -141,6 +141,12 @@ Princípios inegociáveis:
   (`financial-table.tsx`). Teste:
   `tests/financeiro-lista-da-unidade-cabe-no-cartao.test.ts`; E2E: o mesmo spec
   ("A2 da 48ª").
+  A palavra não se parte (A8 da 62ª: "Drenage m"): a descrição quebra com
+  `overflowWrap: 'break-word'`, nunca `'anywhere'` (que deixa a coluna
+  encolher até uma letra), com largura mínima na caixa de dentro e até duas
+  linhas (`line-clamp`, o texto inteiro no `title`). Teste:
+  `tests/financeiro-descricao-em-ate-duas-linhas.test.ts`; E2E: o mesmo spec
+  ("A8 da 62ª").
 - **A ação que fecha o trabalho de uma tela longa fica à vista no celular**
   (D1 da 10ª): a barra presa no rodapé, com o `safe-area`, abaixo da topbar e
   do Copilot na ordem das camadas, e um espaço no fim da página — como a

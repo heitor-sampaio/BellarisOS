@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { getTenantContext, assertClient, assertPermission, can } from '@/lib/auth'
-import { SO_CONSULTA_CLIENTES } from '@/lib/clients/so-consulta'
+import { recusaDoCadastroDeClientes } from '@/lib/clients/so-consulta'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { leadAoAlcance } from '@/lib/crm/alcance'
 import { conversaAoAlcance } from '@/lib/inbox/alcance'
@@ -98,7 +98,7 @@ export async function addClient(
   const ctx     = await getTenantContext()
   // Com Clientes em Ver, a recusa vem em { error }: lançada dentro do
   // useActionState, derrubava a tela do inbox inteira (D4, 2026-11-01).
-  if (!can(ctx, 'clients', 'MANAGE')) return { error: SO_CONSULTA_CLIENTES }
+  if (!can(ctx, 'clients', 'MANAGE')) return { error: recusaDoCadastroDeClientes(can(ctx, 'clients', 'VIEW')) }
 
   // D10 (5ª simulação): duas fichas "Valdir Duplicado" com 0,7 s de diferença.
   // O MESMO envio (a chave `_envio` da tela) grava uma vez; o reenvio recebe a
@@ -642,7 +642,7 @@ export async function updateClientContactData(
   const ctx = await getTenantContext()
   // A aba Dados e as anotações de quem só vê não salvam; a recusa vem em
   // { error } (a promessa rejeitada dava 500 mudo — D5, 2026-11-01).
-  if (!can(ctx, 'clients', 'MANAGE')) return { error: SO_CONSULTA_CLIENTES }
+  if (!can(ctx, 'clients', 'MANAGE')) return { error: recusaDoCadastroDeClientes(can(ctx, 'clients', 'VIEW')) }
 
   const admin = createAdminClient()
 
@@ -826,7 +826,7 @@ export async function marcarTagEmClientes(
 ): Promise<{ error: string } | { marcadas: number; jaTinham: number; tag: string }> {
   try {
     const ctx = await getTenantContext()
-    if (!can(ctx, 'clients', 'MANAGE')) return { error: SO_CONSULTA_CLIENTES }
+    if (!can(ctx, 'clients', 'MANAGE')) return { error: recusaDoCadastroDeClientes(can(ctx, 'clients', 'VIEW')) }
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     const ids = [...new Set((Array.isArray(clientIds) ? clientIds : []).filter(id => typeof id === 'string' && uuid.test(id)))]
     if (!ids.length) return { error: 'Escolha ao menos uma cliente.' }

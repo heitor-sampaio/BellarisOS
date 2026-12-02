@@ -571,14 +571,18 @@ export default async function ClientProfilePage({
   ])
 
   // D5 da 42ª (DP-08): a quem pedir o cancelamento é quem alcança a unidade DO
-  // cartão (o plano, o pacote), não a do portal.
+  // cartão (o plano, o pacote), não a do portal. A7 da 62ª: e a sessão do
+  // pré-pago, pela unidade da venda.
+  let quemCancelaOPrePago: Record<string, string[]> | null = null
   if (quemDesfaz) {
     const cartoes = [activePackage, ...outrosPacotes].filter((c): c is ProfilePackage => !!c)
     const unidadeDoCartao = (c: ProfilePackage): string | null => c.planId
       ? ((activePlansRaw?.[0] as { branch_id?: string | null } | undefined)?.branch_id ?? null)
       : ((pkgsArray.find(p => p.id === c.id) as { branch_id?: string | null } | undefined)?.branch_id ?? null)
-    const quem = await quemCancelaNosCartoes(ctx.tenantId!, cartoes.map(c => ({ id: c.id, unidadeId: unidadeDoCartao(c) })), branch.id as string)
+    const vendas = prePagos.map(v => ({ id: v.id, unidadeId: v.branchId }))
+    const quem = await quemCancelaNosCartoes(ctx.tenantId!, [...cartoes.map(c => ({ id: c.id, unidadeId: unidadeDoCartao(c) })), ...vendas], branch.id as string)
     for (const c of cartoes) c.quemCancela = quem.get(c.id) ?? []
+    quemCancelaOPrePago = Object.fromEntries(vendas.map(v => [v.id, quem.get(v.id) ?? []]))
   }
 
   // Sem o Clientes, a ficha inteira não chega a ser desenhada: vai só o
@@ -655,6 +659,7 @@ export default async function ClientProfilePage({
       podeEstornar={podeEstornar(ctx)}
       podeReceberParcela={podeDarBaixa(ctx)}
       quemDesfaz={quemDesfaz}
+      quemCancelaOPrePago={quemCancelaOPrePago}
       pagoComCredito={pagoComCredito}
       isNetworkWide={ctx.branchId === null}
       clientHistory={clientHistory}

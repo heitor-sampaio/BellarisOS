@@ -956,6 +956,8 @@ export function AdminAgendaView({
             clientId:         selecionado.client_id ?? null,
             procedureId:      selecionado.procedure_id ?? null,
             start:            selecionado.scheduled_at,
+            // A hora REAL da conclusão (AG-24; A1 da 62ª), como na agenda da unidade.
+            completedAt:      selecionado.completed_at ?? null,
             motivoDoCancelamento: selecionado.cancellation_reason ?? null,
             professionalId:   selecionado.professional_id ?? null,
             menor:            selecionado.menor ?? null,

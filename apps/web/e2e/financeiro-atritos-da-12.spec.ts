@@ -186,6 +186,29 @@ test('A2 da 48ª: a 1440 px, as ações da lista do Financeiro da unidade cabem 
   })
 })
 
+// A8 da 62ª (design.md, "Tabela com coluna de ações cabe no cartão"): a descrição
+// partia a palavra no meio ("Drenage m") e a linha ocupava várias alturas.
+test('A8 da 62ª: a 1440 px, a descrição da lista da unidade não parte a palavra e cabe em duas linhas', async ({ browser }) => {
+  await como(browser, dona, async p => {
+    await p.goto(`/${slug}/financeiro?aba=movimentacoes&period=month`)
+    const lista = p.locator('[data-aba-do-financeiro="movimentacoes"] .table-wrap')
+    await expect(lista.locator('[data-lancamento]').first()).toBeVisible({ timeout: 30_000 })
+    for (const d of (await lista.locator('[data-descricao-do-lancamento] p[title]').all()).slice(0, 20)) {
+      const medida = await d.evaluate(el => {
+        const altura = parseFloat(getComputedStyle(el).lineHeight)
+        // A maior palavra cabe na largura da caixa: nada partido no meio.
+        const palavras = (el.textContent ?? '').split(/\s+/).filter(Boolean)
+        const medir = (w: string) => { const s = document.createElement('span'); s.textContent = w; s.style.whiteSpace = 'nowrap'; el.appendChild(s); const l = s.getBoundingClientRect().width; s.remove(); return l }
+        return { linhas: Math.round(el.getBoundingClientRect().height / altura), maior: Math.max(0, ...palavras.map(medir)), largura: el.getBoundingClientRect().width }
+      })
+      expect(medida.linhas, 'até duas linhas').toBeLessThanOrEqual(2)
+      expect(medida.maior, 'a palavra cabe inteira na coluna').toBeLessThanOrEqual(medida.largura + 1)
+    }
+    const semRolar = await lista.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+    expect(semRolar, 'a tabela segue sem passar da largura do cartão').toBe(true)
+  })
+})
+
 test('A42 e A43: quem tem o Financeiro em Ver lê "Ver a lista"; as contas a pagar de qualquer mês têm lista', async ({ browser }) => {
   await como(browser, contadora, async p => {
     await p.goto('/admin/financeiro?period=month')

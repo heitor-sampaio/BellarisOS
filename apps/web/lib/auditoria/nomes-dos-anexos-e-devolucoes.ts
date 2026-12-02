@@ -1,6 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { ler } from '@/lib/db'
+import { lerEmLotes } from './em-lotes'
 import type { TenantContext } from '@estetica-os/types'
 import type { ItemDevolvidoDaAuditoria, NomesDaAuditoria, RegistroDaAuditoria } from './tipos'
 
@@ -27,12 +27,12 @@ export async function nomesDosAnexosEDevolucoes(ctx: TenantContext, registros: r
   if (!anexos.length && !devolucoes.length) return {}
 
   const admin = createAdminClient()
-  const nada = Promise.resolve([] as Record<string, unknown>[])
+  // D1 da 62ª: as listas de ids em lotes (vão na URL do PostgREST).
   const [ax, dv] = await Promise.all([
-    anexos.length ? ler(admin.from('client_documents').select('id, category, clients!inner(tenant_id)')
-      .eq('clients.tenant_id', tenant).in('id', anexos), 'ler a categoria dos anexos') : nada,
-    devolucoes.length ? ler(admin.from('product_sale_returns').select('id, retrato')
-      .eq('tenant_id', tenant).in('id', devolucoes), 'ler as devoluções de produto') : nada,
+    lerEmLotes(anexos, lote => admin.from('client_documents').select('id, category, clients!inner(tenant_id)')
+      .eq('clients.tenant_id', tenant).in('id', lote), 'ler a categoria dos anexos'),
+    lerEmLotes(devolucoes, lote => admin.from('product_sale_returns').select('id, retrato')
+      .eq('tenant_id', tenant).in('id', lote), 'ler as devoluções de produto'),
   ]) as Record<string, unknown>[][]
 
   return {

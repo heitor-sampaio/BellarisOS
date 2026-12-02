@@ -25,9 +25,13 @@ const diaEHora = (iso: string, fuso = TZ) => new Date(iso).toLocaleString('pt-BR
  */
 interface Agenda { podeAgendar: boolean; branches: { id: string; name: string }[]; currentBranchId: string }
 
-export function ProcedimentosPagos({ vendas, podeCancelar, podeAgendar = false, branches = [], currentBranchId = '' }: {
+export function ProcedimentosPagos({ vendas, podeCancelar, quemCancela = null, quemCancelaPorVenda = {}, podeAgendar = false, branches = [], currentBranchId = '' }: {
   vendas:       PrePagoDoCliente[]
   podeCancelar: boolean
+  /** A7 da 62ª (EX-02, PP-03): a quem não cancela, quem cancela, pelo nome (a lista do cartão do pacote). */
+  quemCancela?: string[] | null
+  /** D5 da 42ª (DP-08): por venda, quem alcança a unidade DELA (`quemCancelaNosCartoes`); `quemCancela` é a reserva. */
+  quemCancelaPorVenda?: Record<string, string[]>
   /** Agendar uma unidade livre aqui mesmo (agenda: MANAGE). */
   podeAgendar?: boolean
   branches?:    { id: string; name: string }[]
@@ -43,12 +47,12 @@ export function ProcedimentosPagos({ vendas, podeCancelar, podeAgendar = false, 
         <Receipt size={14} style={{ color: 'var(--brand)' }} aria-hidden />
         <h3 style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Procedimentos pagos</h3>
       </div>
-      {vendas.map(v => <Venda key={v.id} venda={v} podeCancelar={podeCancelar} agenda={agenda} />)}
+      {vendas.map(v => <Venda key={v.id} venda={v} podeCancelar={podeCancelar} quemCancela={quemCancelaPorVenda[v.id] ?? quemCancela} agenda={agenda} />)}
     </section>
   )
 }
 
-function Venda({ venda: v, podeCancelar, agenda }: { venda: PrePagoDoCliente; podeCancelar: boolean; agenda: Agenda }) {
+function Venda({ venda: v, podeCancelar, quemCancela, agenda }: { venda: PrePagoDoCliente; podeCancelar: boolean; quemCancela: string[] | null; agenda: Agenda }) {
   const fuso = useFuso()
   const [aberta, setAberta] = useState(v.disponiveis > 0)
   return (
@@ -69,6 +73,12 @@ function Venda({ venda: v, podeCancelar, agenda }: { venda: PrePagoDoCliente; po
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {v.unidades.map(u => <Unidade key={u.id} unidade={u} podeCancelar={podeCancelar} agenda={agenda} />)}
         </ul>
+      )}
+      {/* A7 da 62ª: no lugar do "Cancelar" da sessão livre, a quem pedir (como o cartão do pacote). */}
+      {aberta && !podeCancelar && v.disponiveis > 0 && (quemCancela?.length ?? 0) > 0 && (
+        <p data-quem-cancela-a-sessao style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
+          Cancelar uma sessão é de quem tem o Financeiro em Gerenciar: {quemCancela!.join(', ')}.
+        </p>
       )}
     </div>
   )

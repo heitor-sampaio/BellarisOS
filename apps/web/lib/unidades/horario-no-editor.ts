@@ -58,3 +58,19 @@ export function comAPausa(lista: Intervalo[]): Intervalo[] {
   if (!p || lista.length !== 1) return lista
   return [{ de: p.de, ate: '12:00' }, { de: '13:00', ate: p.ate }]
 }
+
+/**
+ * O nome de cada campo de hora do dia (A2 da 62ª; AG-01 e princípio 7): o dia
+ * com pausa aparecia como dois períodos sem nome ("07:00 às 12:00 e 13:00 às
+ * 22:00"), e a pausa foi escrita no lugar do fechamento. Na ordem do dia:
+ * "Abre", a pausa ("Pausa … às …") e "Fecha". O que se grava continua os
+ * períodos ({ de, ate }); o fim de um período é o começo da pausa, e o começo
+ * do seguinte, o fim dela. O rótulo (o nome acessível) segue o "abre às" e o
+ * "fecha às" de sempre, com a pausa dita. Decisão do Claude, 02/12. Puro.
+ */
+export function nomeDoCampoDoHorario(dia: string, n: number, total: number, ponta: 'de' | 'ate'): { nome: string; rotulo: string } {
+  if (ponta === 'de') {
+    return n === 0 ? { nome: 'Abre', rotulo: `${dia}, abre às` } : { nome: 'às', rotulo: `${dia}, abre às (fim da pausa)` }
+  }
+  return n === total - 1 ? { nome: 'Fecha', rotulo: `${dia}, fecha às` } : { nome: 'Pausa', rotulo: `${dia}, fecha às (início da pausa)` }
+}

@@ -51,10 +51,12 @@ describe('o crediário sem entrada diz as parcelas', () => {
     expect(sp(fraseDoGrupo(linhas, nomes))).toBe('Concluiu o atendimento e lançou 3 parcelas no crediário (R$ 300,00) — Edileusa')
   })
 
-  it('o a receber sem parcela segue "Criou a receita" (não é crediário)', async () => {
+  // R80 (o Heitor, 02/12: "\"Lançou R$ 150,00 a receber (Serviços)\" (a proposta)"): o a receber
+  // sem parcela diz que ficou a receber; era "Criou a receita Serviços (R$ 200,00) — Edileusa".
+  it('o a receber sem parcela diz "Lançou … a receber" (não é crediário)', async () => {
     const { fraseDoGrupo } = await import('@/lib/auditoria/frase')
     const so = r({ depois: { type: 'INCOME', amount: 200, is_paid: false, category: 'Serviços' } })
-    expect(sp(fraseDoGrupo([so], nomes))).toBe('Criou a receita Serviços (R$ 200,00) — Edileusa')
+    expect(sp(fraseDoGrupo([so], nomes))).toBe('Lançou R$ 200,00 a receber (Serviços) — Edileusa')
   })
 
   it('com entrada, a frase de antes', async () => {

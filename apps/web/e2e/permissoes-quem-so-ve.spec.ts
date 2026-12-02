@@ -181,6 +181,21 @@ test('D5, D6, A23: na ficha, quem só vê não edita os Dados, não agenda, não
   })
 })
 
+// A3 da 62ª (crm-inbox CL-24: "só consulta" é de quem tem Clientes em Ver): quem
+// não tem as Clientes nem em Ver recebe a permissão que falta, sem "só consulta".
+test('A3 da 62ª: sem as Clientes, editar a ficha recusa com { error } sem dizer "só consulta"', async ({ browser }) => {
+  await como(browser, contadora!, async p => {
+    const r = await chamarAcao(p, 'actions/clients.ts', 'updateClientContactData', `/admin/clients/${cliente}`, [cliente, {
+      name: 'Nome furado sem clientes', document: null, phone: null, email: null, birthDate: null, zipCode: null, address: null,
+      addressNumber: null, addressComplement: null, neighborhood: null, city: null, state: null,
+    }, slug])
+    expect(r.status, 'a recusa não é um 500').toBeLessThan(500)
+    expect(r.texto).toContain('Cadastrar e editar clientes pedem Clientes em Gerenciar.')
+    expect(r.texto).not.toContain('só consulta')
+  })
+  expect((await db().from('clients').select('name').eq('id', cliente).single<{ name: string }>()).data?.name).not.toBe('Nome furado sem clientes')
+})
+
 test('D7: quem tem o Financeiro em Ver não vê "Novo lançamento", e a recusa fala português', async ({ browser }) => {
   await como(browser, contadora!, async p => {
     await p.goto('/admin/financeiro')

@@ -44,10 +44,12 @@ describe('D10: o recebimento de uma linha só é "Recebeu", como o de várias', 
     expect(sp(g!.oQue)).toBe('Recebeu R$ 280,00 (Dinheiro) — Georgina Holanda')
   })
 
-  it('a receita criada em aberto segue "Criou a receita", e a despesa paga segue pela descrição', async () => {
+  // R80 (o Heitor, 02/12: "\"Lançou R$ 150,00 a receber (Serviços)\" (a proposta)"): a receita
+  // criada em aberto diz que ficou a receber; era "Criou a receita Serviços (R$ 89,00)".
+  it('a receita criada em aberto diz "Lançou … a receber", e a despesa paga segue pela descrição', async () => {
     const { fraseDoGrupo } = await import('@/lib/auditoria/frase')
     expect(sp(fraseDoGrupo([r({ depois: { type: 'INCOME', amount: 89, is_paid: false, category: 'Serviços' } })], nomes)))
-      .toBe('Criou a receita Serviços (R$ 89,00)')
+      .toBe('Lançou R$ 89,00 a receber (Serviços)')
     expect(sp(fraseDoGrupo([r({ depois: { type: 'EXPENSE', amount: 480, is_paid: true, paid_at: '2026-11-25T14:00:00Z',
       category: 'Energia', description: 'Conta de energia', payment_method: 'PIX' } })], nomes)))
       .toBe('Criou a despesa Conta de energia, em Energia (R$ 480,00)')

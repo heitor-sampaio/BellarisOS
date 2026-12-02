@@ -398,3 +398,13 @@ export function avisosDaLinhaNaPrevia(
 ): string[] {
   return [...(l.avisos ?? []), ...(criaCard && !semCardNovo.has(l.numero) ? l.avisosDoCard ?? [] : [])]
 }
+
+/**
+ * O acompanhamento da importação (a leitura do andamento a cada 2 s) que não
+ * consegue ler (adendo da D2 da 62ª; CLAUDE.md §14): uma ou duas falhas
+ * seguidas são passageiras e se tentam no próximo intervalo; a partir da
+ * terceira, a tela diz que não consegue acompanhar.
+ */
+export function acompanhamentoFalhou(falhasSeguidas: number): boolean {
+  return falhasSeguidas >= 3
+}
