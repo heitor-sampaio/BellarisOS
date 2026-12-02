@@ -150,7 +150,9 @@ Três superfícies: **portal da rede** (`/admin`), **portal da unidade**
   negócio (MRR, redes por situação), redes (criar, editar, desligar), planos,
   assinatura e cobrança pelo **Asaas** (webhook + regras de teste e carência),
   equipe da plataforma e auditoria. Rede bloqueada (desligada, suspensa ou
-  cancelada) só vê a tela de regularizar.
+  cancelada) só vê a tela de regularizar. Desde 2026-12-02, a aba **Em teste**:
+  o acompanhamento das redes no teste grátis (uso, último acesso, contato de
+  quem criou) com as anotações do follow-up.
 
 ---
 
@@ -1773,6 +1775,27 @@ que atende em mais de uma unidade, e revogar consentimento / pedir exclusão
 pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
+
+### 2026-12-02 — O sistema acompanha as redes em teste grátis
+
+O Heitor (02/12): "uma espécie de CRM pra saber exatamente quem entrou em periodo de testes, quanto tempo está no
+periodo de testes, quando foi o ultimo login, se criou uma unidade, em fim, dados para que eu possa acompanhar esse
+periodo de testes e fazer um followup nesse cliente se necessário". O sistema ganhou a aba **Em teste** (`/em-teste`):
+uma linha por rede no teste, com o dia ("Dia 2 de 15") e o que falta, o último acesso de alguém da rede (sem contar o
+"entrar como" do suporte), as unidades, a equipe, os clientes e os agendamentos, quem criou a rede (nome, e-mail,
+telefone, e se o e-mail foi confirmado) e o próximo contato. O botão "Anotar" abre o contato e as anotações; cada
+anotação tem a nota e a data opcional do próximo contato, e a lista põe primeiro quem é para contatar hoje. O topo
+conta o contato para hoje, as redes em teste, as que terminam em 7 dias e as que nunca acessaram. Só o ADMIN anota; o
+GERENTE lê. Regra em `docs/regras/plataforma.md` ("O acompanhamento das redes em teste grátis").
+
+- Migration `20270111900001_acompanhamento_do_teste_gratis.sql`: a tabela `platform_trial_notes` (RLS ligada, zero
+  políticas, as restritivas do suporte) e a função `plataforma_redes_em_teste()` (só service role). **Falta aplicar na
+  produção.**
+- `diasDoTeste` passou para o núcleo (`packages/nucleo/src/lib/redes/dias-do-teste.ts`; o app da rede reexporta): o
+  sistema conta os dias do teste com a mesma conta da aba Assinatura.
+- **Testes novos:** `apps/sistema/tests/redes-em-teste.test.ts` (15 casos; antes, "Failed to resolve import
+  '@/lib/redes/em-teste'" e "expected undefined to be truthy", a migration que não existia) e
+  `apps/web/e2e/sistema-em-teste.spec.ts` (5 casos, contra o build). Nenhum teste alterado.
 
 ### 2026-12-02 — A 61ª simulação e as correções dela
 

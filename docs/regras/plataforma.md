@@ -13,7 +13,7 @@ dela fica no app da rede:
 
 | App | Host | Quem entra | O que tem |
 |---|---|---|---|
-| `apps/sistema` | `admin.bellarisos.com` (`SISTEMA_URL`) | ADMIN (administra) e GERENTE (só vê) | painel, redes, planos, cobrança/Asaas, equipe, auditoria, configurações, webhook do Asaas, cron `assinaturas`, primeiro admin |
+| `apps/sistema` | `admin.bellarisos.com` (`SISTEMA_URL`) | ADMIN (administra) e GERENTE (só vê) | painel, redes, redes em teste (o follow-up), planos, cobrança/Asaas, equipe, auditoria, configurações, webhook do Asaas, cron `assinaturas`, primeiro admin |
 | `apps/suporte` | `suporte.bellarisos.com` (`SUPORTE_URL`) | SUPORTE e ADMIN | chamados, redes (consulta e diagnóstico), reenviar acesso, reativar membro, a abertura do "entrar como" |
 
 Por que dois hosts: o app da rede desenha conteúdo de fora (WhatsApp, editor de
@@ -590,6 +590,46 @@ um muro que não depende de cada trava do código.
     `tests/assinatura-dias-do-teste.test.ts`.
 - Prova: `e2e/sistema-redes.spec.ts` (criar, editar, desligar, as regras) e
   `e2e/assinaturas-asaas.spec.ts` (contra o build, com o Asaas falso).
+
+**O acompanhamento das redes em teste grátis** (o Heitor, 02/12/2026: "uma
+espécie de CRM pra saber exatamente quem entrou em periodo de testes, quanto
+tempo está no periodo de testes, quando foi o ultimo login, se criou uma
+unidade, em fim, dados para que eu possa acompanhar esse periodo de testes e
+fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
+(`/em-teste`). O que segue, fora a fala dele, é decisão do Claude.
+- **Em teste** = `plan_status = 'trial'` e a rede ligada. Os fatos vêm de
+  `plataforma_redes_em_teste()` (banco, só service role): quando a rede nasceu
+  (o cadastro do site e o "Nova rede" já a criam no teste), o fim do teste,
+  quem a criou (o primeiro membro no cargo de SISTEMA Admin da rede, com o
+  telefone e se o e-mail foi confirmado: o cadastro do site cria a rede antes
+  da confirmação), o último acesso e o uso (unidades ativas, membros ativos,
+  clientes ativos e agendamentos de qualquer situação).
+- **O último acesso não conta o suporte**: é a atividade das sessões do Auth
+  de qualquer membro e o último login, menos a sessão do "entrar como"
+  (`support_sessions.auth_session_id`) e o login dentro da janela de uma
+  sessão de suporte (a entrada dela muda o `last_sign_in_at` do membro). A
+  sessão some no "Sair" e o último login fica.
+- **Todo número e texto da tela sai de `acompanharTestes`**
+  (`apps/sistema/lib/redes/em-teste.ts`), em dias de CALENDÁRIO em Brasília,
+  o relógio do fim do teste (`diasDoTeste`, que passou ao núcleo): "Dia 2 de
+  15" (o dia da entrada é o 1; dia + o que falta = o total), o fim ("termina
+  em 13 dias", "termina hoje", "terminou", "sem prazo"), o último acesso
+  ("hoje", "ontem", "há 7 dias", "Nunca") e o resumo do topo (contato para
+  hoje, preenchido; em teste; terminam em 7 dias; nunca acessaram).
+- **As anotações** (`platform_trial_notes`, RLS ligada e zero políticas, como
+  toda tabela da plataforma): a nota (até 2000 caracteres) e a data opcional
+  do próximo contato, uma linha por contato, sem editar nem apagar. O próximo
+  contato da rede é o da anotação MAIS NOVA (sem data nela, nenhum);
+  "Atrasado" antes de hoje, "Hoje" no dia. A lista põe primeiro quem é para
+  contatar hoje (o mais atrasado antes), depois o teste que termina antes.
+- Anota só o ADMIN (`anotarAcompanhamento`, `getPlatformContext({ papel:
+  'ADMIN' })`); o GERENTE abre as anotações com o formulário travado. Cada
+  anotação vai a `platform_audit_log` (`teste.anotado`, só a data, sem o texto
+  da nota: a rede vê o registro em Configurações → Suporte); o registro que
+  falha depois da anotação gravada vai para o log, sem erro na tela.
+- As redes `[e2e]` só com `?teste=1`, como em Redes.
+- Prova: `apps/sistema/tests/redes-em-teste.test.ts` e
+  `e2e/sistema-em-teste.spec.ts` (contra o build).
 
 **Entrar como (impersonificação autorizada):**
 - **Só com AUTORIZAÇÃO vigente da rede** (`support_grants`: 24 h, 72 h

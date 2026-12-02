@@ -49,6 +49,7 @@ export type TipoDeRegistroDaPlataforma =
   | 'assinatura.contestacao'
   | 'plano.salvo'
   | 'plataforma.configurada'
+  | 'teste.anotado'
 
 export async function registrarNaPlataforma(
   ctx: Pick<PlatformContext, 'staffId'>,
@@ -118,4 +119,5 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'assinatura.contestacao':     'Estorno ou contestação de um pagamento (automático)',
   'plano.salvo':        'Salvou um plano do catálogo',
   'plataforma.configurada': 'Alterou as configurações da plataforma',
+  'teste.anotado':      'Anotou o acompanhamento do período de teste',
 }

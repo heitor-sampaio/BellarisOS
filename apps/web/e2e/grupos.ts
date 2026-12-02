@@ -290,6 +290,8 @@ export const ISOLADOS = [
   'suporte-impersonar.spec.ts',
   'chamados.spec.ts',
   'sistema-redes.spec.ts',
+  // O acompanhamento das redes em teste grátis (02/12/2026).
+  'sistema-em-teste.spec.ts',
   'assinaturas-asaas.spec.ts',
   'suporte-clinico.spec.ts',
   'suporte-credenciais.spec.ts',

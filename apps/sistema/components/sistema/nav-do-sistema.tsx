@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 const ITENS = [
   { href: '/',               rotulo: 'Painel', exato: true },
   { href: '/redes',         rotulo: 'Redes' },
+  { href: '/em-teste',      rotulo: 'Em teste' },
   { href: '/planos',        rotulo: 'Planos' },
   { href: '/copilot',       rotulo: 'Copilot' },
   { href: '/equipe',        rotulo: 'Equipe' },

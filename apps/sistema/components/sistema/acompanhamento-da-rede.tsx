@@ -1,0 +1,126 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { X } from 'lucide-react'
+import { JanelaModal } from '@estetica-os/nucleo/components/shared/janela-modal'
+import { anotarAcompanhamento } from '@/actions/em-teste'
+import { MAXIMO_DA_ANOTACAO, type SituacaoDoContato } from '@/lib/redes/em-teste'
+
+/** 'AAAA-MM-DD' → '09/12/2026' (o dia, sem hora: não passa por fuso). */
+const diaBR = (dia: string) => dia.split('-').reverse().join('/')
+
+const quando = (iso: string) =>
+  new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
+
+/** A data do próximo contato, com o selo quando é para hoje ou já passou. */
+export function DiaDoContato({ dia, contato }: { dia: string | null; contato: SituacaoDoContato | null }) {
+  if (!dia) return <>—</>
+  return (
+    <span className="em-teste-contato">
+      {diaBR(dia)}
+      {contato === 'atrasado' && <span className="sistema-selo" data-tom="perigo">Atrasado</span>}
+      {contato === 'hoje' && <span className="sistema-selo" data-tom="aviso">Hoje</span>}
+    </span>
+  )
+}
+
+interface Anotacao { id: string; nota: string; proximoContato: string | null; em: string; autor: string | null }
+
+/**
+ * O follow-up de uma rede em teste: o contato de quem criou a rede, as
+ * anotações (da mais nova para a mais antiga) e o formulário da próxima (a nota
+ * e a data do próximo contato). O GERENTE abre para ler, com o formulário
+ * travado.
+ */
+export function AcompanhamentoDaRede({ rede, podeEditar }: {
+  rede: {
+    id: string; nome: string; email: string | null; telefone: string | null
+    responsavel: { nome: string | null; email: string | null; telefone: string | null; emailConfirmado: boolean }
+    anotacoes: Anotacao[]
+  }
+  podeEditar: boolean
+}) {
+  const router = useRouter()
+  const [aberta, setAberta] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [pendente, iniciar] = useTransition()
+  const titulo = `Acompanhamento: ${rede.nome}`
+  const r = rede.responsavel
+
+  function salvar(form: FormData) {
+    setErro(null)
+    iniciar(async () => {
+      const res = await anotarAcompanhamento(rede.id, {
+        nota: String(form.get('nota') ?? ''), proximoContato: String(form.get('proximo') ?? '') || null,
+      })
+      if (!res.ok) { setErro(res.error); return }
+      toast.success('Anotação salva.')
+      setAberta(false)
+      router.refresh()
+    })
+  }
+
+  return (
+    <>
+      <button type="button" className="btn-secondary" onClick={() => setAberta(true)}>
+        {podeEditar ? 'Anotar' : 'Anotações'}{rede.anotacoes.length > 0 && ` (${rede.anotacoes.length})`}
+      </button>
+      {aberta && (
+        <JanelaModal onFechar={() => setAberta(false)} rotulo={titulo} largura={560} travado={pendente} fechaNoFundo={false}>
+          <div className="sistema-janela">
+            <div className="sistema-janela-topo">
+              <h2>{titulo}</h2>
+              <button type="button" className="btn-ghost" onClick={() => setAberta(false)} disabled={pendente} aria-label="Fechar"><X size={15} /></button>
+            </div>
+
+            <dl className="rede-dados">
+              <dt>Quem criou</dt>
+              <dd>{r.nome ?? '—'}</dd>
+              <dt>E-mail</dt>
+              <dd>
+                {r.email ? <a href={`mailto:${r.email}`}>{r.email}</a> : '—'}
+                {!r.emailConfirmado && <> <span className="sistema-selo" data-tom="aviso">não confirmado</span></>}
+              </dd>
+              <dt>Telefone</dt>
+              <dd>{r.telefone ? <a href={`tel:${r.telefone.replace(/[^\d+]/g, '')}`}>{r.telefone}</a> : '—'}</dd>
+              {(rede.email && rede.email !== r.email) || (rede.telefone && rede.telefone !== r.telefone) ? <>
+                <dt>Da rede</dt>
+                <dd>{[rede.email, rede.telefone].filter(Boolean).join(' · ')}</dd>
+              </> : null}
+            </dl>
+
+            <fieldset className="sistema-leitura" disabled={!podeEditar}>
+              <form action={salvar} className="suporte-secao">
+                <label className="suporte-campo"><span className="field-label">Anotação</span>
+                  <textarea className="field" name="nota" required maxLength={MAXIMO_DA_ANOTACAO} rows={3} />
+                </label>
+                <label className="suporte-campo"><span className="field-label">Próximo contato</span>
+                  <input className="field" name="proximo" type="date" />
+                </label>
+                {erro && <p className="suporte-erro" role="alert">{erro}</p>}
+                <div className="sistema-janela-acoes">
+                  <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? 'Salvando…' : 'Salvar anotação'}</button>
+                </div>
+              </form>
+            </fieldset>
+
+            {rede.anotacoes.length === 0 ? <p className="suporte-texto-fraco">Nenhuma anotação ainda.</p> : (
+              <ol className="em-teste-anotacoes" aria-label="Anotações">
+                {rede.anotacoes.map(a => (
+                  <li key={a.id}>
+                    <p className="em-teste-anotacao-texto">{a.nota}</p>
+                    <p className="suporte-texto-fraco">
+                      {quando(a.em)}{a.autor && ` · ${a.autor}`}{a.proximoContato && ` · próximo contato ${diaBR(a.proximoContato)}`}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </JanelaModal>
+      )}
+    </>
+  )
+}
