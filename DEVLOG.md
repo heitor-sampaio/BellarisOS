@@ -1797,6 +1797,23 @@ GERENTE lê. Regra em `docs/regras/plataforma.md` ("O acompanhamento das redes e
   '@/lib/redes/em-teste'" e "expected undefined to be truthy", a migration que não existia) e
   `apps/web/e2e/sistema-em-teste.spec.ts` (5 casos, contra o build). Nenhum teste alterado.
 
+Depois, as respostas do Heitor (02/12) às perguntas da entrega: "1 - Anotações devem poder ser editadas e apagadas",
+"2 - ok" ("entrou no teste" é a data em que a rede nasceu), "3 - esconde da rede, fica só no sistema" e "4 - sim"
+(acompanhar também quem acabou de sair do teste).
+- **A rede não vê o acompanhamento:** os registros "anotou/editou/apagou uma anotação do acompanhamento" saem de
+  Configurações → Suporte da rede (`REGISTROS_SO_DA_PLATAFORMA`, filtrado na consulta); o sistema segue mostrando.
+- **Editar e apagar:** cada anotação tem "Editar" (o texto e o próximo contato, ali mesmo; fica marcada "editada") e
+  "Apagar" (de vez, com a confirmação na própria anotação). Só o ADMIN; vão à auditoria da plataforma sem o texto.
+  `platform_trial_notes` ganhou `updated_at` (na mesma migration, que ainda não foi aplicada em lugar nenhum).
+- **Saíram do teste:** a aba nova mostra quem não está mais em teste ligada, com o fim do teste nos últimos 30 dias (a
+  janela é decisão do Claude), a situação, quando pagou e o fim do teste; a anotação segue valendo. O "Contato para hoje"
+  conta as duas abas. A função `plataforma_redes_em_teste()` traz as duas listas.
+- **Testes:** em `redes-em-teste.test.ts` entraram 6 casos (antes do código, "expected [ 'ligar', 'assinou', 'emteste', …]
+  to deeply equal [ 'emteste' ]" e a migration sem `updated_at` nem as colunas novas). Alterado: o molde `rede()` ganhou
+  `situacao: 'trial', ativa: true, pagou_em: null`, os três campos novos da função (a regra mudou: o "4 - sim"). No E2E
+  entraram 4 casos (editar e apagar, a recusa ao GERENTE e ao SUPORTE, a aba "Saíram do teste", a rede que não vê o
+  acompanhamento em Configurações → Suporte).
+
 ### 2026-12-02 — A 61ª simulação e as correções dela
 
 A 61ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova do teste grátis:

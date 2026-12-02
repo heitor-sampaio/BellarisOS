@@ -34,6 +34,12 @@ export interface RedeEmTesteDoBanco {
   membros: number
   clientes: number
   agendamentos: number
+  /** `tenants.plan_status`. Em teste = 'trial' e ligada; o resto saiu do teste. */
+  situacao: string | null
+  /** `tenants.is_active` (desligada à mão pela plataforma = false). */
+  ativa: boolean
+  /** O primeiro pagamento confirmado da assinatura, se houve. */
+  pagou_em: string | null
 }
 
 /** Uma anotação de `platform_trial_notes`, com o nome de quem anotou. */
@@ -43,6 +49,8 @@ export interface AnotacaoDoBanco {
   nota: string
   proximo_contato: string | null
   created_at: string
+  /** Quando foi editada pela última vez (nunca editada: nulo). */
+  updated_at?: string | null
   autor: string | null
 }
 
@@ -74,6 +82,9 @@ export interface RedeEmTeste {
   /** O da anotação mais nova ('AAAA-MM-DD'); sem data nela, nenhum. */
   proximoContato: string | null
   contato: SituacaoDoContato | null
+  situacao: string | null
+  ativa: boolean
+  pagouEm: string | null
 }
 
 export interface ResumoDosTestes {
@@ -102,9 +113,18 @@ function situacaoDoContato(dia: string | null, hoje: string): SituacaoDoContato 
 const maisNovaPrimeiro = (a: AnotacaoDoBanco, b: AnotacaoDoBanco) =>
   b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)
 
+/** Em teste = 'trial' e ligada; o resto (assinou, atraso, suspensa, cancelada, desligada) saiu. */
+export const estaEmTeste = (r: { situacao: string | null; ativa: boolean }) => r.situacao === 'trial' && r.ativa
+
+/**
+ * `redes`: as que estão em teste. `saidas`: as que saíram do teste (o banco
+ * manda só as dos últimos 30 dias — o Heitor, 02/12, sim a acompanhar quem
+ * acabou de sair). O resumo do topo é das redes em teste; o "contato para
+ * hoje" conta as duas listas, porque é a lista de quem ligar.
+ */
 export function acompanharTestes(
   redes: RedeEmTesteDoBanco[], anotacoes: AnotacaoDoBanco[], agora: Date,
-): { redes: RedeEmTeste[]; resumo: ResumoDosTestes } {
+): { redes: RedeEmTeste[]; saidas: RedeEmTeste[]; resumo: ResumoDosTestes } {
   const hoje = diaNoFuso(agora)
   const porRede = new Map<string, AnotacaoDoBanco[]>()
   for (const a of anotacoes) porRede.set(a.tenant_id, [...(porRede.get(a.tenant_id) ?? []), a])
@@ -129,29 +149,40 @@ export function acompanharTestes(
       ultimoAcesso: r.ultimo_acesso, textoDoUltimoAcesso: textoDoUltimoAcesso(r.ultimo_acesso, agora),
       unidades: r.unidades, membros: r.membros, clientes: r.clientes, agendamentos: r.agendamentos,
       anotacoes: doTeste, proximoContato, contato: situacaoDoContato(proximoContato, hoje),
+      situacao: r.situacao, ativa: r.ativa, pagouEm: r.pagou_em,
     }
   })
 
-  // Primeiro quem é para contatar hoje (o mais atrasado antes); depois o teste
-  // que termina antes; sem prazo por último.
+  // Primeiro quem é para contatar hoje (o mais atrasado antes); depois, em
+  // teste, o que termina antes (sem prazo por último); das que saíram, a que
+  // saiu mais recentemente (o fim do teste mais novo).
   const paraHoje = (r: RedeEmTeste) => r.contato === 'atrasado' || r.contato === 'hoje'
-  lista.sort((a, b) => {
+  const contatoPrimeiro = (a: RedeEmTeste, b: RedeEmTeste) => {
     if (paraHoje(a) !== paraHoje(b)) return paraHoje(a) ? -1 : 1
     if (paraHoje(a) && paraHoje(b) && a.proximoContato !== b.proximoContato) {
       return a.proximoContato! < b.proximoContato! ? -1 : 1
     }
+    return 0
+  }
+  const emTeste = lista.filter(estaEmTeste).sort((a, b) => {
+    const c = contatoPrimeiro(a, b)
+    if (c) return c
     const fa = a.faltam ?? Number.POSITIVE_INFINITY
     const fb = b.faltam ?? Number.POSITIVE_INFINITY
     if (fa !== fb) return fa - fb
     return a.nome.localeCompare(b.nome, 'pt-BR')
   })
+  const fim = (r: RedeEmTeste) => (r.fimDoTeste ? Date.parse(r.fimDoTeste) : Number.NEGATIVE_INFINITY)
+  const saidas = lista.filter(r => !estaEmTeste(r)).sort((a, b) =>
+    contatoPrimeiro(a, b) || fim(b) - fim(a) || a.nome.localeCompare(b.nome, 'pt-BR'))
 
   return {
-    redes: lista,
+    redes: emTeste,
+    saidas,
     resumo: {
-      emTeste: lista.length,
-      terminamEm7Dias: lista.filter(r => r.faltam !== null && r.faltam <= 7).length,
-      nuncaAcessaram: lista.filter(r => !r.ultimoAcesso).length,
+      emTeste: emTeste.length,
+      terminamEm7Dias: emTeste.filter(r => r.faltam !== null && r.faltam <= 7).length,
+      nuncaAcessaram: emTeste.filter(r => !r.ultimoAcesso).length,
       contatoParaHoje: lista.filter(paraHoje).length,
     },
   }

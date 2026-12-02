@@ -6,11 +6,15 @@
 -- acompanhar esse periodo de testes e fazer um followup nesse cliente se
 -- necessário".
 --
--- 1. `plataforma_redes_em_teste()`: os fatos de cada rede em teste, agregados
---    no banco (sem o teto de 1000 linhas do PostgREST). Os números e os textos
---    da tela saem de `apps/sistema/lib/redes/em-teste.ts`.
+-- 1. `plataforma_redes_em_teste()`: os fatos de cada rede em teste e de cada
+--    uma que SAIU do teste nos últimos 30 dias (o Heitor, 02/12: "sim" a
+--    acompanhar quem acabou de sair), agregados no banco (sem o teto de 1000
+--    linhas do PostgREST). Os números e os textos da tela saem de
+--    `apps/sistema/lib/redes/em-teste.ts`.
 -- 2. `platform_trial_notes`: as anotações do follow-up (a nota e a data do
---    próximo contato), uma linha por contato. Só o servidor lê e grava.
+--    próximo contato), uma linha por contato; editáveis e apagáveis (o Heitor,
+--    02/12: "Anotações devem poder ser editadas e apagadas"). Só o servidor lê
+--    e grava.
 
 -- ─── 1. As anotações ─────────────────────────────────────────────────────────
 create table if not exists public.platform_trial_notes (
@@ -19,7 +23,10 @@ create table if not exists public.platform_trial_notes (
   staff_id         uuid references public.platform_staff(id) on delete set null,
   nota             text not null check (length(btrim(nota)) between 1 and 2000),
   proximo_contato  date,
-  created_at       timestamptz not null default now()
+  created_at       timestamptz not null default now(),
+  -- A última edição (nula enquanto não foi editada). A ordem e o "próximo
+  -- contato" da rede seguem o created_at.
+  updated_at       timestamptz
 );
 create index if not exists platform_trial_notes_tenant on public.platform_trial_notes (tenant_id, created_at desc);
 
@@ -42,10 +49,13 @@ create policy suporte_sem_escrita_del on public.platform_trial_notes as restrict
 
 comment on table public.platform_trial_notes is
   'O follow-up de uma rede em teste grátis: a nota e a data do próximo contato, uma linha por contato. '
-  'Grava a action anotarAcompanhamento do sistema (só ADMIN); lê o sistema (ADMIN e GERENTE).';
+  'Gravam, editam e apagam as actions de apps/sistema/actions/em-teste.ts (só ADMIN); lê o sistema (ADMIN e GERENTE).';
 
--- ─── 2. As redes em teste ────────────────────────────────────────────────────
--- Em teste = `plan_status = 'trial'` e a rede ligada (a desligada à mão sai).
+-- ─── 2. As redes em teste e as que saíram ────────────────────────────────────
+-- Em teste = `plan_status = 'trial'` e a rede ligada. Saiu do teste = o resto
+-- (assinou, atraso, suspensa, cancelada, desligada à mão) com o fim do teste
+-- há no máximo 30 dias (ou ainda por vir: quem assinou ou foi desligada antes
+-- do fim); a rede que nunca teve teste (`trial_ends_at` nulo) não entra.
 -- - entrou_em: quando a rede nasceu (o cadastro do site e o "Nova rede" a
 --   criam já no teste);
 -- - o responsável: o primeiro membro com o cargo de SISTEMA Admin da rede
@@ -57,14 +67,18 @@ comment on table public.platform_trial_notes is
 --   `last_sign_in_at` dele (o login dentro da janela da sessão de suporte não
 --   conta). A sessão some no "Sair", e o último login fica;
 -- - os sinais de uso: unidades ativas, membros ativos, clientes ativos e
---   agendamentos (todos, de qualquer situação).
+--   agendamentos (todos, de qualquer situação);
+-- - a situação (`plan_status`, `is_active`) e o primeiro pagamento confirmado
+--   da assinatura.
+drop function if exists public.plataforma_redes_em_teste();
 create or replace function public.plataforma_redes_em_teste()
 returns table (
   id uuid, nome text, email text, telefone text,
   entrou_em timestamptz, fim_do_teste timestamptz,
   responsavel_nome text, responsavel_email text, responsavel_telefone text, email_confirmado boolean,
   ultimo_acesso timestamptz,
-  unidades int, membros int, clientes int, agendamentos int
+  unidades int, membros int, clientes int, agendamentos int,
+  situacao text, ativa boolean, pagou_em timestamptz
 )
 language sql stable security definer set search_path = public
 as $$
@@ -78,7 +92,11 @@ as $$
     (select count(*) from public.clients c where c.tenant_id = t.id and c.is_active)::int,
     (select count(*) from public.appointments a
        join public.branches b on b.id = a.branch_id
-      where b.tenant_id = t.id)::int
+      where b.tenant_id = t.id)::int,
+    t.plan_status, t.is_active,
+    (select min(i.pago_em) from public.subscription_invoices i
+      where i.tenant_id = t.id and not i.removida
+        and i.situacao in ('CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH'))
   from public.tenants t
   left join lateral (
     select u.name, coalesce(u.email, au.email) as email, u.phone, au.email_confirmed_at
@@ -109,7 +127,8 @@ as $$
                                          and coalesce(ss.ended_at, ss.expires_at))
     ) x
   ) acesso on true
-  where t.plan_status = 'trial' and t.is_active
+  where (t.plan_status = 'trial' and t.is_active)
+     or t.trial_ends_at >= now() - interval '30 days'
   order by t.created_at desc, t.id
 $$;
 

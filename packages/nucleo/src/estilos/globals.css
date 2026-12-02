@@ -2533,6 +2533,16 @@ a.suporte-link-forte:hover { color: var(--brand); }
 .em-teste-anotacoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .em-teste-anotacoes li { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-row); padding: 10px 12px; }
 .em-teste-anotacao-texto { font-size: var(--text-sm-sz); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.em-teste-anotacao-acoes { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.em-teste-anotacao-acoes .btn-ghost { padding: 4px 8px; font-size: var(--text-xs-sz); }
+.em-teste-anotacao-acoes > .suporte-texto-fraco { margin-right: auto; }
+/* As abas Em teste / Saíram do teste: o desenho das abas da ficha e do Financeiro. */
+.em-teste-aba {
+  padding: 10px 18px; margin-bottom: -1px;
+  font-size: var(--text-base-sz); font-weight: var(--weight-bold); text-decoration: none;
+  color: var(--text-muted); border-bottom: 2px solid transparent; transition: color 0.1s;
+}
+.em-teste-aba[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
 
 /* ── O aviso da assinatura no topo (quem administra a rede) ───────────────── */
 .aviso-assinatura {

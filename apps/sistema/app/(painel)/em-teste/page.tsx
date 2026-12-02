@@ -2,8 +2,13 @@ import Link from 'next/link'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { lerTodas } from '@estetica-os/nucleo/lib/db'
-import { acompanharTestes, type AnotacaoDoBanco, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
+import { acompanharTestes, type AnotacaoDoBanco, type RedeEmTeste, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
+import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
+
+/** O dia do instante em Brasília, dd/mm/aaaa. */
+const diaCurto = (iso: string) =>
+  new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
 
 /**
  * As redes em teste grátis, para o follow-up (o Heitor, 02/12/2026: "uma
@@ -13,32 +18,54 @@ import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompan
  * anotações com o próximo contato.
  *
  * Os fatos vêm de `plataforma_redes_em_teste` (agregada no banco) e das
- * anotações; todo número e texto sai de `acompanharTestes`. O ADMIN anota; o
- * GERENTE vê. As redes de teste ([e2e]) só com `?teste=1`.
+ * anotações; todo número e texto sai de `acompanharTestes`. O ADMIN anota,
+ * edita e apaga; o GERENTE vê. A aba "Saíram do teste" (`?ver=saiu`) mostra
+ * quem saiu nos últimos 30 dias, com a situação. As redes de teste ([e2e]) só
+ * com `?teste=1`.
  */
-export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ teste?: string }> }) {
+export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ teste?: string; ver?: string }> }) {
   const ctx = await getPlatformContext({ verSistema: true })
-  const comTeste = (await searchParams).teste === '1'
+  const params = await searchParams
+  const comTeste = params.teste === '1'
+  const verSaidas = params.ver === 'saiu'
 
   const admin = createAdminClient()
-  const [redesDoBanco, notasDoBanco] = await Promise.all([
-    lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
-      .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'),
-    lerTodas((de, ate) => admin.from('platform_trial_notes')
-      .select('id, tenant_id, nota, proximo_contato, created_at, platform_staff(name), tenants!inner(plan_status, is_active)')
-      .eq('tenants.plan_status', 'trial').eq('tenants.is_active', true)
-      .order('created_at', { ascending: false }).order('id').range(de, ate), 'carregar as anotações'),
-  ])
+  const redesDoBanco = (await lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
+    .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'))
+    .filter(r => comTeste || !r.nome.startsWith('[e2e]'))
+
+  // As anotações só das redes da tela (em teste e as que saíram há até 30
+  // dias), em lotes: a lista de ids vai na URL do PostgREST.
+  const ids = redesDoBanco.map(r => r.id)
+  const lotes: string[][] = []
+  for (let i = 0; i < ids.length; i += 100) lotes.push(ids.slice(i, i + 100))
+  const notasDoBanco = (await Promise.all(lotes.map(lote => lerTodas((de, ate) => admin.from('platform_trial_notes')
+    .select('id, tenant_id, nota, proximo_contato, created_at, updated_at, platform_staff(name)')
+    .in('tenant_id', lote)
+    .order('created_at', { ascending: false }).order('id').range(de, ate), 'carregar as anotações')))).flat()
   const anotacoes: AnotacaoDoBanco[] = (notasDoBanco as unknown as {
     id: string; tenant_id: string; nota: string; proximo_contato: string | null; created_at: string
-    platform_staff: { name: string } | null
+    updated_at: string | null; platform_staff: { name: string } | null
   }[]).map(n => ({
     id: n.id, tenant_id: n.tenant_id, nota: n.nota, proximo_contato: n.proximo_contato,
-    created_at: n.created_at, autor: n.platform_staff?.name ?? null,
+    created_at: n.created_at, updated_at: n.updated_at, autor: n.platform_staff?.name ?? null,
   }))
-  const { redes, resumo } = acompanharTestes(
-    redesDoBanco.filter(r => comTeste || !r.nome.startsWith('[e2e]')), anotacoes, new Date(),
-  )
+  const { redes, saidas, resumo } = acompanharTestes(redesDoBanco, anotacoes, new Date())
+  const lista = verSaidas ? saidas : redes
+  const link = (saiu: boolean, teste: boolean) => {
+    const q = new URLSearchParams()
+    if (saiu) q.set('ver', 'saiu')
+    if (teste) q.set('teste', '1')
+    const s = q.toString()
+    return s ? `/em-teste?${s}` : '/em-teste'
+  }
+  const dadosDaJanela = (r: RedeEmTeste) => ({
+    id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, responsavel: r.responsavel,
+    anotacoes: r.anotacoes.map(a => ({
+      id: a.id, nota: a.nota, proximoContato: a.proximo_contato, em: a.created_at,
+      editadaEm: a.updated_at ?? null, autor: a.autor,
+    })),
+  })
 
   return (
     <div className="suporte-pilha-larga">
@@ -48,7 +75,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
           <p className="suporte-sub">{redes.length} {redes.length === 1 ? 'rede no teste grátis' : 'redes no teste grátis'}</p>
         </div>
         <div className="suporte-filtros">
-          <Link href={comTeste ? '/em-teste' : '/em-teste?teste=1'} className="filtro-toggle" aria-pressed={comTeste}>
+          <Link href={link(verSaidas, !comTeste)} className="filtro-toggle" aria-pressed={comTeste}>
             Redes de teste
           </Link>
         </div>
@@ -74,17 +101,30 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
         </div>
       </div>
 
+      <div className="tabs-bar" role="tablist" aria-label="Redes em teste e que saíram">
+        <Link href={link(false, comTeste)} role="tab" aria-selected={!verSaidas} className="em-teste-aba">
+          Em teste ({redes.length})
+        </Link>
+        <Link href={link(true, comTeste)} role="tab" aria-selected={verSaidas} className="em-teste-aba">
+          Saíram do teste ({saidas.length})
+        </Link>
+      </div>
+
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        {redes.length === 0 ? <p className="suporte-vazio">Nenhuma rede em teste.</p> : (
+        {lista.length === 0 ? (
+          <p className="suporte-vazio">{verSaidas ? 'Nenhuma rede saiu do teste nos últimos 30 dias.' : 'Nenhuma rede em teste.'}</p>
+        ) : (
           <table className="cards-mobile suporte-tabela">
             <thead>
               <tr>
-                <th>Rede</th><th>Teste</th><th>Último acesso</th><th>Unidades</th><th>Equipe</th>
+                <th>Rede</th>
+                {verSaidas ? <><th>Situação</th><th>Fim do teste</th></> : <th>Teste</th>}
+                <th>Último acesso</th><th>Unidades</th><th>Equipe</th>
                 <th>Clientes</th><th>Agendamentos</th><th>Próximo contato</th><th><span className="sr-only">Anotações</span></th>
               </tr>
             </thead>
             <tbody>
-              {redes.map(r => (
+              {lista.map(r => (
                 <tr key={r.id} data-rede-em-teste={r.id}>
                   <td data-label="">
                     <Link href={`/redes/${r.id}`} className="suporte-link-forte">{r.nome}</Link>
@@ -93,10 +133,18 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
                     </span>
                     {!r.responsavel.emailConfirmado && <span className="sistema-selo" data-tom="aviso">E-mail não confirmado</span>}
                   </td>
-                  <td data-label="Teste" data-par>
-                    <span data-dia-do-teste>{r.textoDoDia}</span>
-                    <span className="em-teste-quem">{r.textoDoFim}</span>
-                  </td>
+                  {verSaidas ? <>
+                    <td data-label="Situação" data-par>
+                      <SituacaoDaRede ativa={r.ativa} planStatus={r.situacao} />
+                      {r.pagouEm && <span className="em-teste-quem">pagou em {diaCurto(r.pagouEm)}</span>}
+                    </td>
+                    <td data-label="Fim do teste" data-par>{r.fimDoTeste ? diaCurto(r.fimDoTeste) : '—'}</td>
+                  </> : (
+                    <td data-label="Teste" data-par>
+                      <span data-dia-do-teste>{r.textoDoDia}</span>
+                      <span className="em-teste-quem">{r.textoDoFim}</span>
+                    </td>
+                  )}
                   <td data-label="Último acesso" data-par data-ultimo-acesso>{r.textoDoUltimoAcesso}</td>
                   <td data-label="Unidades" data-par data-unidades>{r.unidades}</td>
                   <td data-label="Equipe" data-par>{r.membros}</td>
@@ -106,12 +154,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
                     <DiaDoContato dia={r.proximoContato} contato={r.contato} />
                   </td>
                   <td data-label="">
-                    <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={{
-                      id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, responsavel: r.responsavel,
-                      anotacoes: r.anotacoes.map(a => ({
-                        id: a.id, nota: a.nota, proximoContato: a.proximo_contato, em: a.created_at, autor: a.autor,
-                      })),
-                    }} />
+                    <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={dadosDaJanela(r)} />
                   </td>
                 </tr>
               ))}

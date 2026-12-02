@@ -5,9 +5,10 @@ import type { PlatformContext } from './contexto'
 /**
  * O que a plataforma fez, e onde — `platform_audit_log`, que só acrescenta.
  *
- * É o registro que a clínica vê em Configurações → Suporte ("o suporte abriu
- * o painel da sua rede", "reenviou o acesso da Ana") e o que responde "quem
- * fez isto" dentro da plataforma. `dados` nunca leva segredo.
+ * É o registro que a rede vê em Configurações → Suporte ("o suporte abriu o
+ * painel da sua rede", "reenviou o acesso da Ana"), menos
+ * `REGISTROS_SO_DA_PLATAFORMA`, e o que responde "quem fez isto" dentro da
+ * plataforma. `dados` nunca leva segredo.
  */
 export type TipoDeRegistroDaPlataforma =
   | 'rede.visualizada'
@@ -50,6 +51,17 @@ export type TipoDeRegistroDaPlataforma =
   | 'plano.salvo'
   | 'plataforma.configurada'
   | 'teste.anotado'
+  | 'teste.anotacao_editada'
+  | 'teste.anotacao_apagada'
+
+/**
+ * Os registros que ficam SÓ no sistema: a rede não os vê em Configurações →
+ * Suporte. O acompanhamento do teste grátis é o follow-up comercial da
+ * plataforma (o Heitor, 02/12/2026: "esconde da rede, fica só no sistema").
+ */
+export const REGISTROS_SO_DA_PLATAFORMA: readonly TipoDeRegistroDaPlataforma[] = [
+  'teste.anotado', 'teste.anotacao_editada', 'teste.anotacao_apagada',
+]
 
 export async function registrarNaPlataforma(
   ctx: Pick<PlatformContext, 'staffId'>,
@@ -120,4 +132,6 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'plano.salvo':        'Salvou um plano do catálogo',
   'plataforma.configurada': 'Alterou as configurações da plataforma',
   'teste.anotado':      'Anotou o acompanhamento do período de teste',
+  'teste.anotacao_editada': 'Editou uma anotação do acompanhamento do período de teste',
+  'teste.anotacao_apagada': 'Apagou uma anotação do acompanhamento do período de teste',
 }

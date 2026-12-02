@@ -16,8 +16,13 @@ import { chamarAcao } from './apoio/acao-direta'
  * - o ADMIN anota (a nota e o próximo contato), fica no banco e na auditoria
  *   da plataforma, e a linha diz "Hoje";
  * - o GERENTE vê as anotações com o formulário travado; nem ele nem o SUPORTE
- *   anotam pela action direta;
- * - a rede que sai do teste sai da lista.
+ *   anotam, editam ou apagam pela action direta;
+ * - o ADMIN edita e apaga a anotação (o Heitor, 02/12: "Anotações devem poder
+ *   ser editadas e apagadas");
+ * - a rede que sai do teste sai da lista e aparece em "Saíram do teste" (o
+ *   Heitor, 02/12, "4 - sim");
+ * - a rede não vê o acompanhamento no registro da plataforma (o Heitor, 02/12:
+ *   "3 - esconde da rede, fica só no sistema").
  */
 
 test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build (playwright.build.config.ts)')
@@ -26,10 +31,12 @@ const SIS = () => urlDaPlataforma('sistema')
 const marca = Date.now().toString(36)
 const db = () => banco()
 const NOTA = `Liguei para a dona, volta a testar na segunda ${marca}`
+const NOTA_EDITADA = `Ela pediu para ligar amanhã ${marca}`
 
 /** 'AAAA-MM-DD' do instante em Brasília (o relógio do teste grátis). */
 const diaEmSP = (d: Date | string) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(typeof d === 'string' ? new Date(d) : d)
+const diaBR = (dia: string) => dia.split('-').reverse().join('/')
 
 let admin: AtendenteDeTeste
 let gerente: AtendenteDeTeste
@@ -148,12 +155,102 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
     expect(data ?? []).toHaveLength(0)
   })
 
+  // O Heitor, 02/12: "Anotações devem poder ser editadas e apagadas".
+  test('o GERENTE não vê editar nem apagar; nem ele nem o SUPORTE editam ou apagam pela action direta', async ({ browser }) => {
+    const { data: n } = await db().from('platform_trial_notes').select('id').eq('tenant_id', outra.tenantId).single<{ id: string }>()
+    await comSessao(browser, gerente.estado, async p => {
+      await p.goto(`${SIS()}/em-teste?teste=1`)
+      await linha(p).getByRole('button', { name: /^Anotações \(1\)/ }).click()
+      const item = p.getByRole('dialog', { name: `Acompanhamento: ${nomeDaRede}` })
+        .getByRole('list', { name: 'Anotações' }).getByRole('listitem')
+      await expect(item).toContainText(NOTA)
+      await expect(item.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0)
+      await expect(item.getByRole('button', { name: 'Apagar', exact: true })).toHaveCount(0)
+    })
+    for (const [quem, estado] of [['gerente', gerente.estado], ['suporte', await suporte.estadoNo('sistema')]] as const) {
+      await comSessao(browser, estado, async p => {
+        await chamarAcao(p, 'actions/em-teste.ts', 'editarAnotacao', `${SIS()}/em-teste`, [
+          n!.id, { nota: `hack ${quem} ${marca}`, proximoContato: null },
+        ]).catch(() => null)
+        await chamarAcao(p, 'actions/em-teste.ts', 'apagarAnotacao', `${SIS()}/em-teste`, [n!.id]).catch(() => null)
+      })
+    }
+    const { data } = await db().from('platform_trial_notes').select('nota, updated_at').eq('id', n!.id).single()
+    expect(data).toEqual({ nota: NOTA, updated_at: null })
+  })
+
+  test('o ADMIN edita a anotação (o texto e o próximo contato) e depois a apaga', async ({ browser }) => {
+    const amanha = diaEmSP(new Date(Date.now() + 86_400_000))
+    const registros = async (kind: string) => ((await db().from('platform_audit_log').select('id')
+      .eq('tenant_id', outra.tenantId).eq('kind', kind)).data ?? []).length
+    await comSessao(browser, admin.estado, async p => {
+      await p.goto(`${SIS()}/em-teste?teste=1`)
+      await linha(p).getByRole('button', { name: /^Anotar \(1\)/ }).click()
+      const janela = p.getByRole('dialog', { name: `Acompanhamento: ${nomeDaRede}` })
+      const item = janela.getByRole('list', { name: 'Anotações' }).getByRole('listitem')
+
+      await item.getByRole('button', { name: 'Editar', exact: true }).click()
+      await item.getByLabel('Anotação').fill(NOTA_EDITADA)
+      await item.getByLabel('Próximo contato').fill(amanha)
+      await item.getByRole('button', { name: 'Salvar', exact: true }).click()
+      await expect(p.getByText('Anotação editada.')).toBeVisible({ timeout: 15_000 })
+      await expect(item).toContainText(NOTA_EDITADA)
+      await expect(item).toContainText('editada')
+      // A anotação mais nova manda no próximo contato da linha: amanhã, sem selo.
+      await expect(linha(p).locator('[data-proximo-contato]')).toHaveText(diaBR(amanha))
+
+      const { data: editada } = await db().from('platform_trial_notes').select('nota, proximo_contato, updated_at')
+        .eq('tenant_id', outra.tenantId).single<{ nota: string; proximo_contato: string; updated_at: string | null }>()
+      expect(editada!.nota).toBe(NOTA_EDITADA)
+      expect(editada!.proximo_contato).toBe(amanha)
+      expect(editada!.updated_at).not.toBeNull()
+      await expect.poll(() => registros('teste.anotacao_editada')).toBe(1)
+
+      await item.getByRole('button', { name: 'Apagar', exact: true }).click()
+      await item.getByRole('button', { name: 'Apagar anotação' }).click()
+      await expect(p.getByText('Anotação apagada.')).toBeVisible({ timeout: 15_000 })
+      await expect(janela.getByText('Nenhuma anotação ainda.')).toBeVisible()
+      await expect(linha(p).locator('[data-proximo-contato]')).toHaveText('—')
+    })
+    const { data: restantes } = await db().from('platform_trial_notes').select('id').eq('tenant_id', outra.tenantId)
+    expect(restantes ?? []).toHaveLength(0)
+    await expect.poll(() => registros('teste.anotacao_apagada')).toBe(1)
+  })
+
   test('a rede que sai do teste sai da lista', async ({ browser }) => {
     expect((await db().from('tenants').update({ plan_status: 'active' }).eq('id', outra.tenantId)).error).toBeNull()
     await comSessao(browser, admin.estado, async p => {
       await p.goto(`${SIS()}/em-teste?teste=1`)
       await expect(p.getByRole('heading', { name: 'Em teste', exact: true })).toBeVisible()
       await expect(linha(p)).toHaveCount(0)
+    })
+  })
+
+  // O Heitor, 02/12 ("4 - sim"): acompanhar também quem acabou de sair do teste.
+  test('a rede que saiu aparece em "Saíram do teste", com a situação', async ({ browser }) => {
+    await comSessao(browser, admin.estado, async p => {
+      await p.goto(`${SIS()}/em-teste?teste=1`)
+      await p.getByRole('tab', { name: /^Saíram do teste/ }).click()
+      await expect(p.getByRole('tab', { name: /^Saíram do teste/ })).toHaveAttribute('aria-selected', 'true')
+      await expect(linha(p)).toBeVisible()
+      await expect(linha(p)).toContainText(nomeDaRede)
+      await expect(linha(p).locator('[data-situacao]')).toHaveText('Em dia')
+      // A anotação continua valendo para quem saiu.
+      await expect(linha(p).getByRole('button', { name: /^Anotar/ })).toBeVisible()
+    })
+  })
+
+  // O Heitor, 02/12: "3 - esconde da rede, fica só no sistema".
+  test('a rede não vê o acompanhamento em Configurações → Suporte; ele fica só no sistema', async ({ browser }) => {
+    // Os três registros existem (anotou, editou, apagou) e o sistema os mostra.
+    const { data: doTeste } = await db().from('platform_audit_log').select('kind')
+      .eq('tenant_id', outra.tenantId).like('kind', 'teste.%')
+    expect((doTeste ?? []).map(r => r.kind).sort()).toEqual(['teste.anotacao_apagada', 'teste.anotacao_editada', 'teste.anotado'])
+    await comSessao(browser, dona.estado, async p => {
+      await p.goto('/admin/settings?tab=suporte')
+      const secao = p.locator('section', { has: p.getByRole('heading', { name: 'O que a plataforma fez na sua rede' }) })
+      await expect(secao).toBeVisible()
+      await expect(secao).not.toContainText('acompanhamento do período de teste')
     })
   })
 })

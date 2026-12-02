@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { X } from 'lucide-react'
 import { JanelaModal } from '@estetica-os/nucleo/components/shared/janela-modal'
-import { anotarAcompanhamento } from '@/actions/em-teste'
+import { anotarAcompanhamento, apagarAnotacao, editarAnotacao } from '@/actions/em-teste'
 import { MAXIMO_DA_ANOTACAO, type SituacaoDoContato } from '@/lib/redes/em-teste'
 
 /** 'AAAA-MM-DD' → '09/12/2026' (o dia, sem hora: não passa por fuso). */
@@ -26,7 +26,89 @@ export function DiaDoContato({ dia, contato }: { dia: string | null; contato: Si
   )
 }
 
-interface Anotacao { id: string; nota: string; proximoContato: string | null; em: string; autor: string | null }
+interface Anotacao {
+  id: string; nota: string; proximoContato: string | null; em: string; editadaEm: string | null; autor: string | null
+}
+
+/**
+ * Uma anotação do histórico. Quem pode editar (o ADMIN) a edita ali mesmo (o
+ * texto e o próximo contato) ou a apaga, com a confirmação na própria linha
+ * (o Heitor, 02/12: "Anotações devem poder ser editadas e apagadas").
+ */
+function ItemDaAnotacao({ anotacao: a, podeEditar }: { anotacao: Anotacao; podeEditar: boolean }) {
+  const router = useRouter()
+  const [modo, setModo] = useState<'ver' | 'editar' | 'apagar'>('ver')
+  const [erro, setErro] = useState<string | null>(null)
+  const [pendente, iniciar] = useTransition()
+
+  function salvar(form: FormData) {
+    setErro(null)
+    iniciar(async () => {
+      const res = await editarAnotacao(a.id, {
+        nota: String(form.get('nota') ?? ''), proximoContato: String(form.get('proximo') ?? '') || null,
+      })
+      if (!res.ok) { setErro(res.error); return }
+      toast.success('Anotação editada.')
+      setModo('ver')
+      router.refresh()
+    })
+  }
+
+  function apagar() {
+    setErro(null)
+    iniciar(async () => {
+      const res = await apagarAnotacao(a.id)
+      if (!res.ok) { setErro(res.error); return }
+      toast.success('Anotação apagada.')
+      router.refresh()
+    })
+  }
+
+  if (modo === 'editar') {
+    return (
+      <li>
+        <form action={salvar} className="suporte-secao">
+          <label className="suporte-campo"><span className="field-label">Anotação</span>
+            <textarea className="field" name="nota" required maxLength={MAXIMO_DA_ANOTACAO} rows={3} defaultValue={a.nota} />
+          </label>
+          <label className="suporte-campo"><span className="field-label">Próximo contato</span>
+            <input className="field" name="proximo" type="date" defaultValue={a.proximoContato ?? ''} />
+          </label>
+          {erro && <p className="suporte-erro" role="alert">{erro}</p>}
+          <div className="sistema-janela-acoes">
+            <button type="button" className="btn-ghost" onClick={() => { setErro(null); setModo('ver') }} disabled={pendente}>Cancelar</button>
+            <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? 'Salvando…' : 'Salvar'}</button>
+          </div>
+        </form>
+      </li>
+    )
+  }
+
+  return (
+    <li>
+      <p className="em-teste-anotacao-texto">{a.nota}</p>
+      <p className="suporte-texto-fraco">
+        {quando(a.em)}{a.autor && ` · ${a.autor}`}{a.proximoContato && ` · próximo contato ${diaBR(a.proximoContato)}`}
+        {a.editadaEm && <span title={`Editada em ${quando(a.editadaEm)}`}> · editada</span>}
+      </p>
+      {erro && <p className="suporte-erro" role="alert">{erro}</p>}
+      {podeEditar && (modo === 'apagar' ? (
+        <div className="em-teste-anotacao-acoes">
+          <span className="suporte-texto-fraco">Apagar esta anotação?</span>
+          <button type="button" className="btn-ghost" onClick={() => setModo('ver')} disabled={pendente}>Cancelar</button>
+          <button type="button" className="btn-primary" onClick={apagar} disabled={pendente}>
+            {pendente ? 'Apagando…' : 'Apagar anotação'}
+          </button>
+        </div>
+      ) : (
+        <div className="em-teste-anotacao-acoes">
+          <button type="button" className="btn-ghost" onClick={() => setModo('editar')}>Editar</button>
+          <button type="button" className="btn-ghost" onClick={() => setModo('apagar')}>Apagar</button>
+        </div>
+      ))}
+    </li>
+  )
+}
 
 /**
  * O follow-up de uma rede em teste: o contato de quem criou a rede, as
@@ -108,14 +190,7 @@ export function AcompanhamentoDaRede({ rede, podeEditar }: {
 
             {rede.anotacoes.length === 0 ? <p className="suporte-texto-fraco">Nenhuma anotação ainda.</p> : (
               <ol className="em-teste-anotacoes" aria-label="Anotações">
-                {rede.anotacoes.map(a => (
-                  <li key={a.id}>
-                    <p className="em-teste-anotacao-texto">{a.nota}</p>
-                    <p className="suporte-texto-fraco">
-                      {quando(a.em)}{a.autor && ` · ${a.autor}`}{a.proximoContato && ` · próximo contato ${diaBR(a.proximoContato)}`}
-                    </p>
-                  </li>
-                ))}
+                {rede.anotacoes.map(a => <ItemDaAnotacao key={a.id} anotacao={a} podeEditar={podeEditar} />)}
               </ol>
             )}
           </div>

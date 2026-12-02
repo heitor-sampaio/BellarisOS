@@ -27,6 +27,7 @@ function rede(p: Partial<RedeEmTesteDoBanco> = {}): RedeEmTesteDoBanco {
     responsavel_nome: 'Ana', responsavel_email: 'ana@x.com', responsavel_telefone: '(48) 99999-0000',
     email_confirmado: true, ultimo_acesso: '2026-12-02T12:00:00Z',
     unidades: 1, membros: 2, clientes: 3, agendamentos: 4,
+    situacao: 'trial', ativa: true, pagou_em: null,
     ...p,
   }
 }
@@ -132,6 +133,54 @@ describe('a ordem e o resumo', () => {
   })
 })
 
+describe('as redes que saíram do teste (o Heitor, 02/12: "4 - sim")', () => {
+  // Saiu = não está mais em teste ligada: assinou, ficou em atraso, foi
+  // suspensa, cancelada ou desligada. O banco só manda as dos últimos 30 dias.
+  const redes = [
+    rede({ id: 'emteste', nome: 'A em teste' }),
+    rede({ id: 'assinou', nome: 'B assinou', situacao: 'active', pagou_em: '2026-11-28T14:00:00Z',
+      fim_do_teste: '2026-12-10T23:59:59-03:00' }),
+    rede({ id: 'atraso', nome: 'C atraso', situacao: 'past_due', fim_do_teste: '2026-11-30T23:59:59-03:00' }),
+    rede({ id: 'desligada', nome: 'D desligada', ativa: false, fim_do_teste: '2026-11-20T23:59:59-03:00' }),
+    rede({ id: 'ligar', nome: 'E ligar', situacao: 'canceled', fim_do_teste: '2026-11-15T23:59:59-03:00' }),
+  ]
+  const anotacoes = [nota({ id: 'n1', tenant_id: 'ligar', proximo_contato: '2026-12-02' })]
+
+  it('ficam numa lista à parte, com a situação, o fim do teste e o pagamento', () => {
+    const { redes: emTeste, saidas } = acompanharTestes(redes, anotacoes, AGORA)
+    expect(emTeste.map(r => r.id)).toEqual(['emteste'])
+    expect(saidas.map(r => r.id).sort()).toEqual(['assinou', 'atraso', 'desligada', 'ligar'])
+    const assinou = saidas.find(r => r.id === 'assinou')!
+    expect(assinou.situacao).toBe('active')
+    expect(assinou.ativa).toBe(true)
+    expect(assinou.pagouEm).toBe('2026-11-28T14:00:00Z')
+    expect(saidas.find(r => r.id === 'desligada')!.ativa).toBe(false)
+  })
+
+  it('primeiro o contato para hoje; depois quem saiu mais recentemente (o fim do teste mais novo)', () => {
+    const { saidas } = acompanharTestes(redes, anotacoes, AGORA)
+    expect(saidas.map(r => r.id)).toEqual(['ligar', 'assinou', 'atraso', 'desligada'])
+  })
+
+  it('o resumo do topo é das redes em teste; o contato para hoje conta as duas listas', () => {
+    const { resumo } = acompanharTestes(redes, anotacoes, AGORA)
+    expect(resumo).toEqual({ emTeste: 1, terminamEm7Dias: 0, nuncaAcessaram: 0, contatoParaHoje: 1 })
+  })
+})
+
+describe('a anotação editada (o Heitor, 02/12: "Anotações devem poder ser editadas e apagadas")', () => {
+  it('leva a data da edição; a ordem e o próximo contato seguem a data em que foi criada', () => {
+    const [r] = acompanharTestes([rede()], [
+      nota({ id: 'a', tenant_id: 'r1', created_at: '2026-12-01T15:00:00Z', proximo_contato: '2026-12-01',
+        updated_at: '2026-12-02T12:30:00Z' }),
+      nota({ id: 'b', tenant_id: 'r1', created_at: '2026-12-02T12:00:00Z', proximo_contato: '2026-12-09' }),
+    ], AGORA).redes
+    expect(r!.anotacoes.map(a => a.id)).toEqual(['b', 'a'])
+    expect(r!.anotacoes[1]!.updated_at).toBe('2026-12-02T12:30:00Z')
+    expect(r!.proximoContato).toBe('2026-12-09')
+  })
+})
+
 describe('validar a anotação', () => {
   it('a nota é obrigatória; a data é opcional e precisa ser um dia de verdade', () => {
     expect(validarAnotacao('  ', '')).toEqual({ ok: false, error: 'Escreva a anotação.' })
@@ -164,6 +213,15 @@ describe('a migration do acompanhamento', () => {
       expect(sql).toContain(`create policy ${p} on public.platform_trial_notes`)
     }
     expect(sql).toMatch(/revoke all on table public\.platform_trial_notes from anon, authenticated/)
+  })
+
+  it('a anotação guarda quando foi editada', () => {
+    expect(sql).toMatch(/updated_at\s+timestamptz/)
+  })
+
+  it('a função traz também as redes que saíram do teste nos últimos 30 dias, com a situação e o pagamento', () => {
+    expect(sql).toMatch(/situacao text, ativa boolean, pagou_em timestamptz/)
+    expect(sql).toMatch(/interval '30 days'/)
   })
 
   it('a função das redes em teste é só do servidor e não conta a entrada do suporte como acesso', () => {

@@ -616,17 +616,35 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   em 13 dias", "termina hoje", "terminou", "sem prazo"), o último acesso
   ("hoje", "ontem", "há 7 dias", "Nunca") e o resumo do topo (contato para
   hoje, preenchido; em teste; terminam em 7 dias; nunca acessaram).
+- **Quem saiu do teste** (o Heitor, 02/12: "4 - sim", a acompanhar também as
+  redes que acabaram de sair): a aba "Saíram do teste" (`?ver=saiu`) mostra a
+  rede que não está mais em teste ligada (assinou, em atraso, suspensa,
+  cancelada, desligada) com o fim do teste há no máximo 30 dias, ou ainda por
+  vir (quem assinou ou saiu antes do fim). A janela de 30 dias é decisão do
+  Claude. Cada linha diz a situação (o selo de Redes), quando pagou pela
+  primeira vez e o fim do teste, e segue anotável. A lista põe primeiro o
+  contato para hoje, depois quem saiu mais recentemente. O "Contato para hoje"
+  do topo conta as duas abas; os outros três números são das redes em teste.
 - **As anotações** (`platform_trial_notes`, RLS ligada e zero políticas, como
   toda tabela da plataforma): a nota (até 2000 caracteres) e a data opcional
-  do próximo contato, uma linha por contato, sem editar nem apagar. O próximo
-  contato da rede é o da anotação MAIS NOVA (sem data nela, nenhum);
-  "Atrasado" antes de hoje, "Hoje" no dia. A lista põe primeiro quem é para
-  contatar hoje (o mais atrasado antes), depois o teste que termina antes.
-- Anota só o ADMIN (`anotarAcompanhamento`, `getPlatformContext({ papel:
-  'ADMIN' })`); o GERENTE abre as anotações com o formulário travado. Cada
-  anotação vai a `platform_audit_log` (`teste.anotado`, só a data, sem o texto
-  da nota: a rede vê o registro em Configurações → Suporte); o registro que
-  falha depois da anotação gravada vai para o log, sem erro na tela.
+  do próximo contato, uma linha por contato. Editam-se (o texto e o próximo
+  contato; `updated_at` marca "editada") e apagam-se de vez, com a confirmação
+  na própria anotação (o Heitor, 02/12: "Anotações devem poder ser editadas e
+  apagadas"). O próximo contato da rede é o da anotação MAIS NOVA pela data em
+  que foi criada (sem data nela, nenhum; apagada, vale a anterior); "Atrasado"
+  antes de hoje, "Hoje" no dia. A lista põe primeiro quem é para contatar hoje
+  (o mais atrasado antes), depois o teste que termina antes.
+- Anota, edita e apaga só o ADMIN (`anotarAcompanhamento`, `editarAnotacao`,
+  `apagarAnotacao`, `getPlatformContext({ papel: 'ADMIN' })`); o GERENTE abre
+  as anotações com o formulário travado e sem editar nem apagar. Cada ação vai
+  a `platform_audit_log` (`teste.anotado`, `teste.anotacao_editada`,
+  `teste.anotacao_apagada`, sem o texto da nota); o registro que falha depois
+  do efeito gravado vai para o log, sem erro na tela.
+- **A rede não vê o acompanhamento** (o Heitor, 02/12: "esconde da rede, fica
+  só no sistema"): esses três registros ficam fora de Configurações → Suporte
+  (`REGISTROS_SO_DA_PLATAFORMA`, no núcleo; o filtro vai na consulta de
+  `dadosDaAbaSuporte`, antes do limite de 50). O sistema os mostra no painel da
+  rede.
 - As redes `[e2e]` só com `?teste=1`, como em Redes.
 - Prova: `apps/sistema/tests/redes-em-teste.test.ts` e
   `e2e/sistema-em-teste.spec.ts` (contra o build).

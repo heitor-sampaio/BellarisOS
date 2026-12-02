@@ -1,6 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
-import { ROTULO_DO_REGISTRO, type TipoDeRegistroDaPlataforma } from '@/lib/plataforma/auditoria'
+import { REGISTROS_SO_DA_PLATAFORMA, ROTULO_DO_REGISTRO, type TipoDeRegistroDaPlataforma } from '@/lib/plataforma/auditoria'
 
 /**
  * O que a CLÍNICA vê do suporte em Configurações → Suporte: quem ela pode
@@ -28,8 +28,11 @@ export async function dadosDaAbaSuporte(tenantId: string): Promise<DadosDaAbaSup
     ler(admin.from('support_sessions')
       .select('id, motivo, started_at, ended_at, status, end_reason, includes_clinical, platform_staff(name), users!support_sessions_target_user_id_fkey(name), support_access_log(count)')
       .eq('tenant_id', tenantId).neq('status', 'abrindo').order('started_at', { ascending: false }).limit(50), 'carregar as sessões do suporte'),
+    // Sem o que fica só no sistema (o acompanhamento do teste grátis), na
+    // consulta: filtrar depois do limit tiraria linhas das 50.
     ler(admin.from('platform_audit_log').select('id, kind, at, platform_staff(name)')
-      .eq('tenant_id', tenantId).order('at', { ascending: false }).limit(50), 'carregar o registro da plataforma'),
+      .eq('tenant_id', tenantId).not('kind', 'in', `(${REGISTROS_SO_DA_PLATAFORMA.map(k => `"${k}"`).join(',')})`)
+      .order('at', { ascending: false }).limit(50), 'carregar o registro da plataforma'),
   ])
 
   return {
