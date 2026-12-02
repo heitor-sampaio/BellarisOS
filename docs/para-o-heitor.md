@@ -1295,6 +1295,9 @@ O que você precisa saber:
   despesa" com as formas em blocos, como o "Receber". As duas mudanças são minhas e testes antigos seguram o texto de hoje.
 - **O fuso de Eirunepé** não está na lista do sistema: a unidade usa o de Rio Branco, que é a mesma hora. Pôr a região na lista já
   é a sugestão nº 96.
+- **Uma terceira pergunta** (R77): o teste do "A receber da operadora" falha em poucos dias do ano. A venda de 02/12 tem as duas
+  parcelas em janeiro (01/01 e 31/01, a cada 30 dias, como a sua regra), e o teste espera uma só. O sistema está certo; a proposta
+  é o teste lançar a venda num dia fixo e conferir o mesmo. Só mexo com o seu ok.
 - **Nenhum teste alterado.**
 - **Duas sugestões novas** para você decidir se estão no escopo (nº 300 e 301): a ficha mostrar a alteração de dados, e o número de
   clientes ativos contar o que o filtro de tag deixou.

@@ -1819,6 +1819,10 @@ do Claude (02/12).
 **O teste do a receber no dia 1º.** `financeiro-a-receber-todos-os-vencimentos` passou em 02/12 contra o build (6 de 6): as
 falhas das completas da 54ª à 58ª eram só do dia 1º, quando o vencimento gravado à meia-noite UTC cai na véspera em Brasília.
 
+**A completa da 59ª:** 1883 + 937 + 1 aprovados e uma falha, o A30 de `financeiro-atritos-da-9` (o "A receber da operadora").
+É de calendário: a venda de 02/12 tem as parcelas em 01/01 e 31/01 (a cada 30 dias, r2-fin-01), as duas em janeiro, e o teste
+espera uma só no mês da 1ª. A tela está certa. Mudar o teste é a R77, na página das perguntas.
+
 ### 2026-12-01 — A 58ª simulação e as correções dela
 
 A 58ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova:
