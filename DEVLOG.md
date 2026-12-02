@@ -1854,7 +1854,8 @@ perdido, saldo, pagantes, entraram no teste, converteram, recebido, gasto com to
   vez que o MRR de uma rede muda, gravada por gatilhos em `tenants` e `tenant_subscriptions`; RLS sem política), a regra
   `private.mrr_da_rede` (a mesma do MRR do Painel) e a função `plataforma_relatorio_comercial` (só service role). A
   história começa agora: quem já paga entra com o MRR de hoje, datado do primeiro pagamento. Por isso o churn e o LTV
-  mostram "—" até haver meses fechados com redes pagantes. **Ainda não aplicada na produção.**
+  mostram "—" até haver meses fechados com redes pagantes. **Aplicada na produção em 02/12**, conferida: RLS ligada, só
+  as três restritivas, a sessão sem leitura nem execução, os dois gatilhos, a função respondendo os 12 meses.
 - Na produção hoje há duas redes reais, as duas com plano e sem cobrança ligada (cortesia ou "sem cobrança"), e nenhuma
   fatura paga: a tela abre com MRR zero.
 - **Testes novos:** `apps/sistema/tests/relatorio-comercial.test.ts` (17 casos; antes do código, todos falhavam:
