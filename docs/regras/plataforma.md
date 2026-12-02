@@ -645,9 +645,74 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   (`REGISTROS_SO_DA_PLATAFORMA`, no núcleo; o filtro vai na consulta de
   `dadosDaAbaSuporte`, antes do limite de 50). O sistema os mostra no painel da
   rede.
-- As redes `[e2e]` só com `?teste=1`, como em Redes.
+- As redes `[e2e]` só com `?teste=1`, como em Redes. As `[sim]` aparecem na
+  lista e ficam fora dos cartões do topo e do "N redes no teste grátis" (o
+  Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
+  metricas").
 - Prova: `apps/sistema/tests/redes-em-teste.test.ts` e
   `e2e/sistema-em-teste.spec.ts` (contra o build).
+
+**Os relatórios comerciais** (o Heitor, 02/12/2026: "quero saber MMR, LTV e
+todas as informações de controle comercial do sistema em relação a assinantes
+e tudo mais"). Aba "Relatórios" do sistema (`/relatorios`), ADMIN e GERENTE
+veem; ninguém grava nada ali.
+- **O MRR de uma rede** é `private.mrr_da_rede`: rede ligada, em dia ou em
+  atraso, cobrança ligada no Asaas, `valor_total_centavos` (a regra do MRR do
+  Painel). Cortesia e "sem cobrança" valem zero.
+- **O histórico** é `platform_mrr_historico`: uma linha a cada vez que o MRR da
+  rede muda, gravada pelos gatilhos `trg_mrr_historico` de `tenants`
+  (`plan_status`, `is_active`) e `tenant_subscriptions` (qualquer mudança).
+  O MRR num instante é a última linha até ele. Só o servidor lê (RLS sem
+  política). A história começa em 02/12/2026: quem pagava antes entrou com o
+  MRR daquele dia, datado do primeiro pagamento.
+- **`plataforma_relatorio_comercial(p_somente_teste)`** agrega no banco: os
+  números de agora, os 12 últimos meses (de Brasília, o corrente incluído) e o
+  MRR por plano. As contas derivadas moram em
+  `apps/sistema/lib/relatorios/comercial.ts`.
+- **As definições** (decisão do Claude, 02/12, as de mercado para assinatura;
+  o Heitor pode mudar):
+  - ARR = MRR × 12; ticket médio = MRR ÷ redes pagantes.
+  - No mês, por rede: **novo** (de zero para um valor, sem ter pago antes),
+    **reativado** (de zero, já tendo pago; a tela soma ao novo), **expansão**
+    e **contração** (entre dois valores acima de zero), **perdido** (de um valor
+    para zero: cancelou, foi suspensa, virou cortesia, foi desligada).
+  - **Churn mensal** = redes perdidas ÷ redes pagantes no começo do mês,
+    somados os 6 meses fechados (o corrente é parcial e fica fora).
+  - **LTV** = ticket médio ÷ churn mensal. Sem perda nenhuma não há LTV
+    (seria infinito): a tela mostra "—".
+  - **Conversão do teste** = das redes que saíram do teste nos últimos 12
+    meses (o fim passou, ou assinaram antes, ou foram desligadas), quantas já
+    pagaram uma fatura. **Converteram** no mês = o primeiro pagamento caiu nele;
+    **entraram no teste** = redes criadas no mês.
+  - **Recebido** = faturas pagas no mês (a regra do "Recebido no mês" do
+    Painel). **MRR em atraso** = o MRR das redes em atraso; **vencido** = as
+    faturas `OVERDUE`.
+  - **Gasto com tokens** (o Heitor, 02/12: "inclui nos relatorios, gasto e custo
+    médio de tokens por rede") = o custo estimado do Copilot no mês
+    (`copilot_uso_mensal.custo_usd`, a conta da aba Copilot), em reais pela
+    `COTACAO_DOLAR`; **custo médio por rede** = o gasto ÷ as redes que usaram
+    no mês. Sem custo registrado, "—" (nunca zero). O topo mostra o mês
+    corrente; o mês a mês, cada mês.
+- **Quais redes contam** (o Heitor, 02/12: "não tira as redes de teste em
+  nada, só não conta para as metricas") é `private.rede_do_relatorio`, a mesma
+  nos números do Relatórios e do Painel: as reais, nem `[e2e]` nem `[sim]`.
+  Com `?teste=1`, só as `[e2e]`; com `&grupo=…`, só as `[e2e]` que têm esse
+  texto no nome. A lista "Precisam de atenção" mostra as `[sim]`.
+- **A regra vale para o sistema inteiro: a rede `[sim]` aparece em toda
+  lista e fica fora de todo número** (`ehSimulacao`,
+  `apps/sistema/lib/redes/simulacao.ts`). Na aba Em teste, a lista a mostra e
+  os cartões do topo não a contam. No Uso do Copilot, a tabela a mostra; os
+  cartões e o histórico não a contam. O custo real da OpenAI e o estimado de
+  "todas as redes" continuam com ela, porque são a fatura, e ela também
+  gastou (decisão do Claude, 02/12). As `[e2e]` seguem só com "Redes de
+  teste" ligado.
+- **Os números batem** com um cenário fechado de dez redes, cada número
+  calculado à mão no spec: `e2e/sistema-relatorios-numeros.spec.ts` (o grupo
+  isola o cenário das redes dos outros specs, e uma rede `[sim]` ligada e
+  pagando não mexe em número nenhum).
+- Prova: `apps/sistema/tests/relatorio-comercial.test.ts`,
+  `e2e/sistema-relatorios.spec.ts` e `e2e/sistema-relatorios-numeros.spec.ts`
+  (contra o build).
 
 **Entrar como (impersonificação autorizada):**
 - **Só com AUTORIZAÇÃO vigente da rede** (`support_grants`: 24 h, 72 h

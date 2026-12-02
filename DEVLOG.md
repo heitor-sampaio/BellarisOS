@@ -152,7 +152,8 @@ Três superfícies: **portal da rede** (`/admin`), **portal da unidade**
   equipe da plataforma e auditoria. Rede bloqueada (desligada, suspensa ou
   cancelada) só vê a tela de regularizar. Desde 2026-12-02, a aba **Em teste**:
   o acompanhamento das redes no teste grátis (uso, último acesso, contato de
-  quem criou) com as anotações do follow-up.
+  quem criou) com as anotações do follow-up, e a aba **Relatórios**: MRR, ARR,
+  ticket médio, churn, LTV, conversão do teste, o mês a mês e o MRR por plano.
 
 ---
 
@@ -1951,6 +1952,52 @@ Depois, as respostas do Heitor (02/12) às perguntas da entrega: "1 - Anotaçõe
   `situacao: 'trial', ativa: true, pagou_em: null`, os três campos novos da função (a regra mudou: o "4 - sim"). No E2E
   entraram 4 casos (editar e apagar, a recusa ao GERENTE e ao SUPORTE, a aba "Saíram do teste", a rede que não vê o
   acompanhamento em Configurações → Suporte).
+
+### 2026-12-02 (continuação) — Os relatórios comerciais do sistema
+
+O Heitor (02/12): "quero saber MMR, LTV e todas as informações de controle comercial do sistema em relação a assinantes
+e tudo mais". O sistema ganhou a aba **Relatórios** (`/relatorios`, ADMIN e GERENTE): no topo, MRR (com o ARR), redes
+pagantes, ticket médio, churn mensal, LTV, conversão do teste, MRR em atraso (com o vencido) e as redes sem cobrança
+(cortesia e "sem cobrança"), o gasto com tokens do Copilot no mês e o custo médio de tokens por rede que usou (o
+Heitor, 02/12: "inclui nos relatorios, gasto e custo médio de tokens por rede"); embaixo, o **mês a mês** dos 12 últimos meses (MRR no fim, novo, expansão, contração,
+perdido, saldo, pagantes, entraram no teste, converteram, recebido, gasto com tokens e o médio por rede) e o MRR **por plano**. As definições são do Claude
+(as de mercado para assinatura) e estão em `docs/regras/plataforma.md` ("Os relatórios comerciais").
+
+- Até aqui nada guardava a história da assinatura (só a situação de agora), e sem ela não há MRR de um mês passado,
+  churn nem LTV. Migration `20270112100001_relatorio_comercial.sql`: a tabela `platform_mrr_historico` (uma linha a cada
+  vez que o MRR de uma rede muda, gravada por gatilhos em `tenants` e `tenant_subscriptions`; RLS sem política), a regra
+  `private.mrr_da_rede` (a mesma do MRR do Painel) e a função `plataforma_relatorio_comercial` (só service role). A
+  história começa agora: quem já paga entra com o MRR de hoje, datado do primeiro pagamento. Por isso o churn e o LTV
+  mostram "—" até haver meses fechados com redes pagantes. **Aplicada na produção em 02/12**, conferida: RLS ligada, só
+  as três restritivas, a sessão sem leitura nem execução, os dois gatilhos, a função respondendo os 12 meses.
+- Na produção hoje há duas redes reais, as duas com plano e sem cobrança ligada (cortesia ou "sem cobrança"), e nenhuma
+  fatura paga: a tela abre com MRR zero.
+- **Testes novos:** `apps/sistema/tests/relatorio-comercial.test.ts` (17 casos; antes do código, todos falhavam:
+  `montarRelatorio` sem os números e a migration que não existia; os 3 do gasto com tokens entraram depois, também
+  vistos falhando) e `apps/web/e2e/sistema-relatorios.spec.ts`
+  (3 casos, contra o build). Nenhum teste alterado.
+- **Sem as redes `[sim]`, com os números provados** (o Heitor, 02/12: "sim, tira as [sim] do relatório e do painel, mas
+  pra isso preciso ter certeza que os calculos dos números batem pq hj não temos nenhuma rede real pra calcular isso").
+  Migration `20270112100002_relatorio_sem_simulacao.sql`: `private.rede_do_relatorio` decide quais redes contam, a
+  mesma no Relatórios e no Painel (indicadores e "Precisam de atenção"), fora `[e2e]` e `[sim]`; as duas funções
+  ganham `p_grupo`, que no modo de teste deixa só as `[e2e]` de um grupo. Como não há rede real pagando, a prova é
+  `e2e/sistema-relatorios-numeros.spec.ts`: dez redes num cenário fechado (pagando, cancelada, em atraso com fatura
+  vencida, cortesia, sem cobrança, em teste, teste vencido, suspensa, desligada, cancelada no mês), com o Copilot e o
+  histórico de quatro meses, e cada número das duas telas calculado à mão no spec (MRR R$ 450, churn 33,3%, LTV R$ 675,
+  conversão 60%, o mês a mês, o por plano). Um caso liga uma rede `[sim]` pagando e confere que nada muda.
+  **Aplicada na produção em 02/12**, conferida: só o service role executa as duas funções, e o Painel passou a contar
+  as 2 redes reais (eram 194 "em teste", quase todas `[sim]`; agora 0).
+- **As `[sim]` em toda lista, fora de todo número** (o Heitor, 02/12, depois de pedir que saíssem da aba Em teste:
+  "não tira as redes de teste em nada, só não conta para as metricas"). Elas voltaram à lista "Precisam de atenção"
+  do Painel e à lista da aba Em teste. Ficam fora dos números do Relatórios e do Painel (a migration acima), dos
+  cartões da aba Em teste e dos cartões e do histórico do Uso do Copilot (`ehSimulacao`,
+  `apps/sistema/lib/redes/simulacao.ts`). O custo real da OpenAI e o estimado de "todas as redes" continuam com elas,
+  porque são a fatura (decisão do Claude). As `[e2e]` seguem atrás de "Redes de teste". Sem migration nova.
+  **Testes alterados pela regra nova** (a fala acima): em `e2e/sistema-relatorios-numeros.spec.ts`, o caso `[sim]` passa
+  a exigir a `[sim]` suspensa na lista do Painel (era "não aparece"), e o `afterAll` renomeia a `[sim]` antes de apagar
+  (a limpeza do apoio nunca apaga `[sim]`, e uma rodada que falhava a deixava no banco); em
+  `e2e/sistema-em-teste.spec.ts`, o caso da `[sim]` passa a exigir a rede na lista e os cartões iguais (era "só com
+  `?teste=1`"). **Caso novo** em `e2e/sistema-uso-do-copilot.spec.ts`. Os três vistos falhando antes do código.
 
 ### 2026-12-02 — A 61ª simulação e as correções dela
 
