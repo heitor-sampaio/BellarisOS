@@ -41,7 +41,7 @@ import { dayKeyTZ } from '@/lib/datetime'
 import { useTagsDaRede } from '@/components/shared/use-tags-da-rede'
 import { alternarTag, opcoesDeTag, temTag } from '@/lib/tags/escolha'
 import { formatarNoFuso, diaRelativo } from '@/lib/formatar-no-fuso'
-import { quandoNaFicha, diaNaFicha } from '@/lib/clientes/hora-na-ficha'
+import { quandoNaFicha, diaNaFicha, relogioDaLinhaDoTempo } from '@/lib/clientes/hora-na-ficha'
 import { FidelidadeDoCliente } from '@/components/branch/fidelidade-do-cliente'
 import type { FidelidadeDoPerfil } from '@/lib/fidelidade/leitura'
 import { ProcedimentosPagos } from '@/components/shared/procedimentos-pagos'
@@ -69,7 +69,7 @@ import { isoDaLinha } from '@/lib/clientes/ordem-das-transacoes'
 import { emAbertoSemVencimento, SEM_VENCIMENTO } from '@/lib/financeiro/vencimentos'
 import { AvisoDoPacoteEmAberto } from '@/components/shared/aviso-do-pacote-em-aberto'
 import type { PacoteVencidoDaFicha } from '@/lib/pacotes/regras'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { avisoDaAbaFechada, avisoDaAbaQueNaoExiste } from '@/lib/clients/aba-fechada'
 import { chaveDaAbaPedida } from '@/lib/clientes/aba-da-ficha'
 import { SOBRE_O_PACOTE_VENCIDO } from '@/lib/clientes/pacotes-da-ficha'
@@ -775,6 +775,7 @@ function HistoryEventRow({ ev, isLast, unidade = null }: {
 }) {
   const fuso = useFuso()
   const cfg = HISTORY_CONFIG[ev.type]
+  const relogioDoEvento = relogioDaLinhaDoTempo(ev.date, ev.fuso, fuso)
 
   const content = (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 0' }}>
@@ -799,7 +800,11 @@ function HistoryEventRow({ ev, isLast, unidade = null }: {
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
-          <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>{fmtHistoryDate(ev.date, ev.fuso ?? fuso)}</span>
+          <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>
+            {fmtHistoryDate(ev.date, ev.fuso ?? fuso)}
+            {/* A1 da 61ª (FU-04): o evento de outra unidade, com a hora à mostra, diz o relógio dela. */}
+            {relogioDoEvento && ` (${relogioDoEvento})`}
+          </span>
           {ev.autor && (
             <>
               <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--hairline)' }}>·</span>
@@ -2224,7 +2229,7 @@ export function ClientProfile({
             <div className="card" data-proximos-agendamentos style={{ padding: '18px 20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
                 <Clock size={14} style={{ color: 'var(--brand)' }} />
-                <h3 style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Próximos agendamentos</h3>
+                <h3 style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Próximos agendamentos<NotaDoFuso prefixo=" · " /></h3>
                 <span style={{ fontSize: 'var(--text-overline)', fontWeight: 700, padding: '2px 7px', borderRadius: 10, background: 'var(--brand-soft)', color: 'var(--brand)', marginLeft: 'auto' }}>
                   {proximosDeHoje.length}
                 </span>
@@ -2271,7 +2276,7 @@ export function ClientProfile({
             <div className="card" data-em-aberto-de-antes style={{ padding: '18px 20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                 <AlertCircle size={14} style={{ color: 'var(--warning)' }} />
-                <h3 style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Em aberto de dias anteriores</h3>
+                <h3 style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Em aberto de dias anteriores<NotaDoFuso prefixo=" · " /></h3>
                 <Dica rotulo="Por que estão aqui">O horário já passou e ninguém registrou o que aconteceu. Na agenda, marque a falta, faça o check-in ou conclua o atendimento.</Dica>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -2368,7 +2373,7 @@ export function ClientProfile({
           {/* header */}
           <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>
-              Linha do tempo
+              Linha do tempo<NotaDoFuso prefixo=" · " />
             </span>
             <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
               {clientHistory.length} evento{clientHistory.length !== 1 ? 's' : ''}

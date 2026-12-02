@@ -15,7 +15,7 @@ import {
   enviarLinkPelaConversa, substituirPelaVersaoNova,
   type LinkDeAssinatura,
 } from '@/actions/documentos'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -53,6 +53,8 @@ export interface ItemDeTermo {
 
 const ICONE: Record<TipoDeDocumento, typeof FileText> = { TERMO: FileSignature, CONTRATO: FileText, CONTRATO_PLANO: ScrollText, CONTRATO_PACOTE: ScrollText, DOCUMENTO: FileCheck }
 const CANAL = { CLINICA: 'na tela', PORTAL: 'pelo portal', LINK: 'por link', PAPEL: 'no papel' } as const
+
+const codigoDaLinha = (item: ItemDeTermo) => (item.status === 'ASSINADO' && item.codigo ? `código ${item.codigo}` : null)
 
 function Situacao({ item }: { item: ItemDeTermo }) {
   const fuso = useFuso()
@@ -227,11 +229,15 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
               <div style={{ flex: 1, minWidth: 180 }}>
                 <p style={{ fontWeight: 'var(--weight-bold)', color: 'var(--text)', fontSize: 'var(--text-sm-sz)', overflowWrap: 'anywhere' }}>{item.titulo}</p>
                 <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-                  {[
-                    item.procedimento,
-                    item.agendamentoEm ? `atendimento de ${formatDate(item.agendamentoEm, fuso)} às ${formatTime(item.agendamentoEm, fuso)}` : null,
-                    item.status === 'ASSINADO' && item.codigo ? `código ${item.codigo}` : null,
-                  ].filter(Boolean).join(' · ') || `emitido em ${formatDate(item.criadoEm, fuso)}`}
+                  {/* A1 da 61ª (FU-04): a hora do atendimento diz o relógio, fora de Brasília. */}
+                  {item.procedimento || item.agendamentoEm || codigoDaLinha(item) ? <>
+                    {[
+                      item.procedimento,
+                      item.agendamentoEm ? `atendimento de ${formatDate(item.agendamentoEm, fuso)} às ${formatTime(item.agendamentoEm, fuso)}` : null,
+                    ].filter(Boolean).join(' · ')}
+                    {item.agendamentoEm && <NotaDoFuso prefixo=" · " />}
+                    {codigoDaLinha(item) && `${item.procedimento || item.agendamentoEm ? ' · ' : ''}${codigoDaLinha(item)}`}
+                  </> : `emitido em ${formatDate(item.criadoEm, fuso)}`}
                 </p>
               </div>
               <Situacao item={item} />
@@ -292,7 +298,7 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
                 {/* A validade e o "só aparece agora" (aviso que pede ação) ficam à vista; o que o cliente
                     confirma ao abrir mora na dica (2026-11-16). */}
                 <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-                  Link de uso único, vale até {formatDate(link.dados.expiraEm, fuso)} às {formatTime(link.dados.expiraEm, fuso)}.
+                  Link de uso único, vale até {formatDate(link.dados.expiraEm, fuso)} às {formatTime(link.dados.expiraEm, fuso)}<NotaDoFuso prefixo=" · " />.
                   Ele só aparece agora: se perder, gere outro.{' '}
                   <Dica rotulo="O que o cliente confirma no link">
                     O cliente confirma {link.dados.pede === 'CPF' ? 'o CPF' : 'a data de nascimento'} antes de ver o documento.
@@ -330,12 +336,12 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
             )}
             {item.pedidoNoPortalEm && item.status === 'PENDENTE' && (
               <p data-pedido-no-portal style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-                Pedido no portal em {formatDate(item.pedidoNoPortalEm, fuso)} às {formatTime(item.pedidoNoPortalEm, fuso)}: a cliente foi avisada no app.
+                Pedido no portal em {formatDate(item.pedidoNoPortalEm, fuso)} às {formatTime(item.pedidoNoPortalEm, fuso)}<NotaDoFuso prefixo=" · " />: a cliente foi avisada no app.
               </p>
             )}
             {item.linkAte && link?.id !== item.id && item.status === 'PENDENTE' && (
               <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <span>Link de assinatura enviado · vale até {formatDate(item.linkAte, fuso)} às {formatTime(item.linkAte, fuso)}</span>
+                <span>Link de assinatura enviado · vale até {formatDate(item.linkAte, fuso)} às {formatTime(item.linkAte, fuso)}<NotaDoFuso prefixo=" · " /></span>
                 <button type="button" className="btn-ghost" disabled={ocupado} onClick={() => revogarLink(item.id)}
                   style={{ padding: '2px 8px', fontSize: 'var(--text-xs-sz)' }}>
                   Revogar link

@@ -1325,4 +1325,30 @@ O que você precisa saber:
 - **A completa** passou inteira, menos o mesmo teste do calendário da R77.
 - **Nenhum teste alterado.**
 - **Uma sugestão nova** (nº 302): a ficha dizer que o pacote trazido está vencido.
-- **R74 a R77 seguem na página**, sem resposta.
+- **R75 a R77 seguem na página**, sem resposta (a R74 você respondeu em 01/12).
+
+## 43. A 61ª simulação (02/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- os documentos em Manacapuru (Amazonas, relógio de Manaus);
+- o prontuário e o plano de tratamento em Sorriso e Lucas do Rio Verde (Mato Grosso, relógio de Cuiabá);
+- o CRM, os pacotes e o pré-pago com cancelamento em Iguatu (Ceará).
+
+O dinheiro, os pontos e as comissões fecharam, e as permissões seguraram. Nada da 60ª voltou. Foram 3 defeitos e 4 atritos. O
+resumo está no DEVLOG (02/12).
+
+O que você precisa saber:
+- **Cancelar uma sessão do pré-pago** agora diz, antes de confirmar, quantos pontos saem e como fica o saldo, como o cancelar
+  pacote já dizia. Os pontos já saíam certos.
+- **A lista do PDV** mostra o valor que ficou depois de cancelar parte da venda (pré-pago, crédito interno, pacote, plano). Antes
+  mostrava o valor de antes do estorno.
+- **A Auditoria** diz "Cancelou a sessão 2 do pré-pago…" em vez de "Editou a sessão pré-paga".
+- **A ficha da cliente** numa rede fora de Brasília diz o relógio na linha do tempo, nos agendamentos e na aba Documentos.
+- **A tela de "Documento assinado"** diz qual documento foi assinado.
+- **Duas perguntas novas na página** (R78 e R79), porque a regra é decisão minha e um teste existente exige o contrário:
+  - R78: o "Novo plano" da página Tratamentos grava o plano ao clicar "Criar"; na ficha e no atendimento ele só grava ao salvar;
+  - R79: a linha do crediário na lista do PDV não diz as parcelas ("3 parcelas, a 1ª em 15/12"); a comanda aberta diz.
+- **A completa** passou inteira, menos o mesmo teste do calendário da R77.
+- **Nenhum teste alterado.**
+- **Uma sugestão nova** (nº 303): a Auditoria mostrar a nota fiscal da entrada do estoque.
+- **R75 a R79 seguem na página**, sem resposta.

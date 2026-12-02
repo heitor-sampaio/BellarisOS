@@ -313,3 +313,4 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 300 | A linha do tempo da ficha mostrar a alteração de dados (o telefone mudado por outra unidade aparece em "O que já aconteceu" e na Auditoria, e a ficha só diz "Cliente cadastrado") | 59ª simulação, Time C (a C09) |
 | 301 | O número "12 ativos" no cabeçalho da lista de Clientes contar o que o filtro de tag deixou | 59ª simulação, Time C |
 | 302 | A ficha dizer que o pacote trazido está vencido também na opção padrão "Não se cancela" (hoje a cliente aparece com "Nenhum pacote ativo.") | 60ª simulação, Time B (a B07) |
+| 303 | A Auditoria mostrar a nota fiscal da entrada do estoque | 61ª simulação, Time B (o fechamento) |

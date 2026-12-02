@@ -30,7 +30,7 @@ import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { ParcelasEmAberto } from '@/components/shared/pdv/parcelas-em-aberto'
 import { AcoesDoLancamentoDaFicha } from '@/components/shared/acoes-do-lancamento-da-ficha'
 import type { LancamentoDaComanda } from '@/lib/pdv/lancamentos-da-comanda'
-import type { LinhaDaComanda } from '@/lib/pdv/linha-da-comanda'
+import { devolvidoDaComanda, rotuloDoDevolvido, type LinhaDaComanda } from '@/lib/pdv/linha-da-comanda'
 import type { MembroDaVenda } from '@/components/shared/vender'
 import type { LoteParaBaixa } from '@/lib/estoque/fefo'
 
@@ -403,7 +403,8 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
   const descontoDaVenda = c.origem === 'VENDA' ? e.linha?.desconto ?? 0 : 0
   // D9 da 29ª (PR-08): a venda devolvida em parte vale o vendido menos o devolvido
   // (`c.valor`, do banco); o item segue dizendo o vendido, e o devolvido tem a linha dele.
-  const devolvido = c.origem === 'VENDA' ? e.linha?.devolvido ?? null : null
+  // D3 da 61ª: e o que saiu do pré-pago, do crédito, do pacote e do plano, pela régua do banco.
+  const devolvido = devolvidoDaComanda(c, e.linha)
   const devolvidoDaVenda = devolvido?.valor ?? 0
   const totalPago = c.origem === 'ATENDIMENTO' && c.paga && !c.estornada && c.recebido != null
   // A2 da 17ª: a comanda reaberta diz o pagamento estornado de antes.
@@ -485,7 +486,7 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
           )}
           {devolvido && devolvidoDaVenda > 0 && (
             <div data-devolvido-da-venda style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingTop: 10, color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)' }}>
-              <span>{devolvido.itens ? `Devolvido: ${devolvido.itens}` : 'Devolvido'}</span>
+              <span>{rotuloDoDevolvido(devolvido)}</span>
               <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>−{brl(devolvidoDaVenda)}</span>
             </div>
           )}

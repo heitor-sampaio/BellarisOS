@@ -440,6 +440,18 @@ comanda (PDV-P1).
     estornar diz "1 das 5 sessões já foi feita, e o pacote segue com as 4 que
     restam." (`textoDaReaberturaDoPacote`, `lib/financeiro/reabertura-do-estorno.ts`).
   - Prova: `e2e/pdv-atritos-da-19.spec.ts`, `tests/atritos-da-19-caixa.test.ts`.
+- **A comanda da venda desfeita em parte vale o que ficou** (D3 da 61ª;
+  decisão do Claude, 02/12, pela PP-03, pela PR-08 e pelo princípio 3): o
+  pré-pago vale o vendido menos as sessões canceladas; o crédito vendido, o
+  vendido menos o devolvido; o pacote e o plano, o preço menos o valor
+  cancelado (`pdv_comandas`, migration `20270110200001`; o produto já era
+  assim, D9 da 29ª). Era o valor de antes do estorno parcial: o pré-pago de
+  R$ 600,00 com uma sessão cancelada seguia R$ 600,00 na lista. A comanda
+  mostra o item pelo vendido e a linha do que saiu ("Cancelado: 1 sessão
+  −R$ 150,00", `[data-devolvido-da-venda]`, `devolvidoDaComanda`). A venda
+  estornada inteira e a comanda cancelada seguem com o valor de antes. Prova:
+  `tests/pdv-comanda-vale-o-que-ficou.test.ts`, `e2e/pre-pago.spec.ts`
+  ("D3 da 61ª").
 - **O PDV e o caixa da 20ª simulação** (2026-11-17; princípios 3 e 4):
   - O selo da comanda diz a origem (D4): a do plano é "Plano aceito, a
     pagar"; a da Nova venda, "A receber"; "Atendida, a pagar" é só a do
@@ -4075,4 +4087,5 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
 ❌ Mandar as taxas da maquininha à tela só a quem tem o PDV: quem dá a baixa no Financeiro também recebe no cartão (podeDarBaixa — D3 da 44ª)
 ❌ Apagar a conta a pagar cancelada, ou cancelar a que tem pagamento: é a marca "Estornada" com o motivo, só na pendente (cancelarContaAPagar — o Heitor, 28/11, à R50)
 ❌ Trocar a bandeira do recebimento depois que a operadora pagou uma parcela (recusaDaBandeiraDepois — o Heitor, 28/11, à R49)
+❌ Dar à comanda da venda desfeita em parte (sessão do pré-pago cancelada, crédito estornado em parte, pacote ou plano cancelado) o valor de antes do estorno: é o que ficou, pela régua da venda (pdv_comandas — D3 da 61ª)
 ```

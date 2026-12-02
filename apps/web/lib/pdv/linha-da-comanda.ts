@@ -19,17 +19,47 @@ import { formatBRL } from '@estetica-os/utils'
  */
 export type VendaDaLinha =
   | { tipo: 'PRODUTO'; quantidade: number; precoUnitario: number | null; total: number; itens: number; desconto?: number; devolvido?: DevolvidoDaVenda }
-  | { tipo: 'PRE_PAGO'; quantidade: number; precoUnitario: number | null; total: number; desconto?: number }
-  | { tipo: 'PLANO'; sessoes: { procedimentos: string[] }[] }
-  | { tipo: 'PACOTE'; desconto: number }
+  | { tipo: 'PRE_PAGO'; quantidade: number; precoUnitario: number | null; total: number; desconto?: number; devolvido?: DevolvidoDaVenda }
+  | { tipo: 'PLANO'; sessoes: { procedimentos: string[] }[]; devolvido?: DevolvidoDaVenda }
+  | { tipo: 'PACOTE'; desconto: number; devolvido?: DevolvidoDaVenda }
+  | { tipo: 'CREDITO'; devolvido?: DevolvidoDaVenda }
 
 /**
  * D9 da 29ª (PR-08: depois da devolução de parte, a venda "passa a valer o
  * vendido menos o devolvido … em tudo o que a usa"): o que já voltou da venda
  * de produto — o valor (`product_sales.valor_devolvido`) e o que voltou
  * ("1× Sérum", de `product_sale_items.devolvidas`).
+ *
+ * D3 da 61ª (PP-03, princípio 3; decisão do Claude, 02/12): e o que saiu das
+ * outras vendas desfeitas em parte — as sessões canceladas do pré-pago
+ * ("Cancelado: 1 sessão"), o devolvido do crédito, o cancelado do pacote e do
+ * plano. Essas levam sempre o `rotulo`; o produto, não (sem ele, "Devolvido").
  */
-export interface DevolvidoDaVenda { valor: number; itens: string | null }
+export interface DevolvidoDaVenda { valor: number; itens: string | null; rotulo?: 'Devolvido' | 'Cancelado' }
+
+/** "Devolvido: 1× Sérum", "Cancelado: 1 sessão", "Devolvido". */
+export function rotuloDoDevolvido(d: DevolvidoDaVenda): string {
+  const rotulo = d.rotulo ?? 'Devolvido'
+  return d.itens ? `${rotulo}: ${d.itens}` : rotulo
+}
+
+/**
+ * A linha do que saiu, na comanda da venda e do plano (D3 da 61ª): a mesma
+ * régua do banco (`pdv_comandas`), que só tira o que saiu da comanda viva — a
+ * venda estornada inteira e a comanda cancelada seguem com o valor de antes, e
+ * então a linha não aparece. A venda de produto devolvida em parte (o devolvido
+ * sem `rotulo`) tem a linha sempre: o valor dela é o vendido menos o devolvido
+ * em qualquer situação (D9 da 29ª).
+ */
+export function devolvidoDaComanda(
+  c: { origem: string; estornada: boolean; canceladaEm: string | null },
+  linha: LinhaDaComanda | null | undefined,
+): DevolvidoDaVenda | null {
+  const d = linha?.devolvido
+  if (!d || (c.origem !== 'VENDA' && c.origem !== 'PLANO')) return null
+  if (!d.rotulo) return d
+  return c.estornada || c.canceladaEm ? null : d
+}
 
 export interface LinhaDaComanda {
   quantidade: number
@@ -40,6 +70,7 @@ export interface LinhaDaComanda {
   /**
    * D9 da 29ª: a venda de produto devolvida em parte — a linha segue dizendo o
    * vendido, e a comanda mostra o devolvido numa linha própria (só quando há).
+   * D3 da 61ª: e o que saiu do pré-pago, do crédito, do pacote e do plano.
    */
   devolvido?: DevolvidoDaVenda
 }
@@ -60,20 +91,21 @@ function descontoDaVenda(quantidade: number, preco: number | null, total: number
 
 const comDesconto = (l: LinhaDaComanda, desconto: number): LinhaDaComanda => (desconto > 0 ? { ...l, desconto } : l)
 const comDevolvido = (l: LinhaDaComanda, d: DevolvidoDaVenda | undefined): LinhaDaComanda =>
-  (d && centavos(d.valor) > 0 ? { ...l, devolvido: { valor: centavos(d.valor) / 100, itens: d.itens } } : l)
+  (d && centavos(d.valor) > 0 ? { ...l, devolvido: { ...d, valor: centavos(d.valor) / 100 } } : l)
 
 export function linhaDaComanda(v: VendaDaLinha | null): LinhaDaComanda {
   if (!v) return { quantidade: 1, detalhe: null }
-  if (v.tipo === 'PACOTE') return comDesconto({ quantidade: 1, detalhe: null }, Math.max(0, centavos(v.desconto)) / 100)
+  if (v.tipo === 'CREDITO') return comDevolvido({ quantidade: 1, detalhe: null }, v.devolvido)
+  if (v.tipo === 'PACOTE') return comDevolvido(comDesconto({ quantidade: 1, detalhe: null }, Math.max(0, centavos(v.desconto)) / 100), v.devolvido)
   if (v.tipo === 'PLANO') {
     const n = v.sessoes.length
-    if (!n) return { quantidade: 1, detalhe: null }
+    if (!n) return comDevolvido({ quantidade: 1, detalhe: null }, v.devolvido)
     const conta = new Map<string, number>()
     for (const s of v.sessoes) for (const p of s.procedimentos) conta.set(p, (conta.get(p) ?? 0) + 1)
     const itens = [...conta].sort((a, b) => b[1] - a[1]).map(([nome, q]) => `${q} × ${nome}`)
-    return { quantidade: n, detalhe: `${n} ${n === 1 ? 'sessão' : 'sessões'}${itens.length ? `: ${itens.join(', ')}` : ''}` }
+    return comDevolvido({ quantidade: n, detalhe: `${n} ${n === 1 ? 'sessão' : 'sessões'}${itens.length ? `: ${itens.join(', ')}` : ''}` }, v.devolvido)
   }
-  const devolvido = v.tipo === 'PRODUTO' ? v.devolvido : undefined
+  const devolvido = v.devolvido
   if (v.tipo === 'PRODUTO' && v.itens > 1) {
     return comDevolvido(comDesconto({ quantidade: 1, detalhe: null }, Math.max(0, centavos(v.desconto ?? 0)) / 100), devolvido)
   }

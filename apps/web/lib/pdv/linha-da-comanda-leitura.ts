@@ -8,13 +8,14 @@ type Admin = ReturnType<typeof createAdminClient>
 /**
  * O que a linha da comanda diz (D3 e A5 da 21ª simulação): a venda de produto,
  * o pré-pago e o plano da comanda, lidos pela chave dela (`comandas`). A
- * comanda do atendimento, do pacote e do crédito é um. A rede é conferida na
+ * comanda do atendimento, do pacote e do crédito é um. D3 da 61ª: e o que saiu
+ * da venda desfeita em parte (as sessões canceladas, o devolvido, o cancelado). A rede é conferida na
  * comanda; as vendas se leem pelo id que ela guarda.
  */
 export async function linhaDaComandaDoPdv(admin: Admin, tenantId: string, comandaId: string): Promise<LinhaDaComanda> {
-  const c = await ler(admin.from('comandas').select('product_sale_id, procedure_sale_id, treatment_plan_id, client_package_id')
+  const c = await ler(admin.from('comandas').select('product_sale_id, procedure_sale_id, treatment_plan_id, client_package_id, credito_vendido_id')
     .eq('id', comandaId).eq('tenant_id', tenantId).maybeSingle(), 'ler a venda da comanda') as
-    { product_sale_id: string | null; procedure_sale_id: string | null; treatment_plan_id: string | null; client_package_id: string | null } | null
+    { product_sale_id: string | null; procedure_sale_id: string | null; treatment_plan_id: string | null; client_package_id: string | null; credito_vendido_id: string | null } | null
   if (!c) return linhaDaComanda(null)
   let venda: VendaDaLinha | null = null
   if (c.product_sale_id) {
@@ -38,21 +39,42 @@ export async function linhaDaComandaDoPdv(admin: Admin, tenantId: string, comand
       devolvido: { valor: valorDevolvido, itens: devolvidos.length ? devolvidos.join(' + ') : null },
     }
   } else if (c.procedure_sale_id) {
-    const v = await ler(admin.from('procedure_sales').select('quantity, preco_unitario_tabela, price, desconto')
-      .eq('id', c.procedure_sale_id).eq('tenant_id', tenantId).maybeSingle(), 'ler o pré-pago da comanda') as
-      { quantity: number | null; preco_unitario_tabela: number | string | null; price: number | string | null; desconto: number | string | null } | null
+    const [v, canceladas] = await Promise.all([
+      ler(admin.from('procedure_sales').select('quantity, preco_unitario_tabela, price, desconto')
+        .eq('id', c.procedure_sale_id).eq('tenant_id', tenantId).maybeSingle(), 'ler o pré-pago da comanda') as
+        Promise<{ quantity: number | null; preco_unitario_tabela: number | string | null; price: number | string | null; desconto: number | string | null } | null>,
+      // D3 da 61ª (PP-03): as sessões canceladas, que saem do que a venda vale (a régua de `pdv_comandas`).
+      ler(admin.from('procedure_sale_units').select('preco').eq('sale_id', c.procedure_sale_id).eq('status', 'CANCELADA'),
+        'ler as sessões canceladas do pré-pago da comanda') as Promise<{ preco: number | string | null }[] | null>,
+    ])
+    const n = (canceladas ?? []).length
     if (v) venda = {
       tipo: 'PRE_PAGO', quantidade: Number(v.quantity ?? 1), total: Number(v.price ?? 0),
       precoUnitario: v.preco_unitario_tabela == null ? null : Number(v.preco_unitario_tabela),
       desconto: v.desconto == null ? undefined : Number(v.desconto),
+      devolvido: {
+        valor: Math.round((canceladas ?? []).reduce((s, u) => s + Number(u.preco ?? 0) * 100, 0)) / 100,
+        itens: n ? `${n} ${n === 1 ? 'sessão' : 'sessões'}` : null, rotulo: 'Cancelado',
+      },
     }
   } else if (c.client_package_id) {
     // A15 da 24ª: o pacote vendido com desconto (o item cheio e a linha do desconto).
-    const v = await ler(admin.from('client_packages').select('desconto')
+    // D3 da 61ª: e o cancelado, que sai do que o pacote vale.
+    const v = await ler(admin.from('client_packages').select('desconto, valor_cancelado')
       .eq('id', c.client_package_id).maybeSingle(), 'ler o pacote da comanda') as
-      { desconto: number | string | null } | null
-    if (v) venda = { tipo: 'PACOTE', desconto: Number(v.desconto ?? 0) }
+      { desconto: number | string | null; valor_cancelado: number | string | null } | null
+    if (v) venda = { tipo: 'PACOTE', desconto: Number(v.desconto ?? 0), devolvido: { valor: Number(v.valor_cancelado ?? 0), itens: null, rotulo: 'Cancelado' } }
+  } else if (c.credito_vendido_id) {
+    // D3 da 61ª (CI-06): o crédito estornado em parte vale o vendido menos o devolvido.
+    const v = await ler(admin.from('creditos_vendidos').select('valor_devolvido')
+      .eq('id', c.credito_vendido_id).eq('tenant_id', tenantId).maybeSingle(), 'ler o crédito da comanda') as
+      { valor_devolvido: number | string | null } | null
+    if (v) venda = { tipo: 'CREDITO', devolvido: { valor: Number(v.valor_devolvido ?? 0), itens: null, rotulo: 'Devolvido' } }
   } else if (c.treatment_plan_id) {
+    // D3 da 61ª: o plano cancelado vale o que não se cancelou.
+    const plano = await ler(admin.from('treatment_plans').select('valor_cancelado')
+      .eq('id', c.treatment_plan_id).maybeSingle(), 'ler o cancelado do plano da comanda') as
+      { valor_cancelado: number | string | null } | null
     const sessoes = await ler(admin.from('treatment_plan_sessions')
       .select('sort_order, treatment_plan_session_procedures(sort_order, procedures(name))')
       .eq('plan_id', c.treatment_plan_id).order('sort_order'), 'ler as sessões do plano da comanda') as
@@ -64,6 +86,7 @@ export async function linhaDaComandaDoPdv(admin: Admin, tenantId: string, comand
           .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
           .map(p => p.procedures?.name).filter((n): n is string => !!n),
       })),
+      devolvido: { valor: Number(plano?.valor_cancelado ?? 0), itens: null, rotulo: 'Cancelado' },
     }
   }
   return linhaDaComanda(venda)

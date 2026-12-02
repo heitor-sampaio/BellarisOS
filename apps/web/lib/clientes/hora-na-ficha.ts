@@ -1,4 +1,4 @@
-import { formatarNoFuso } from '@/lib/formatar-no-fuso'
+import { formatarNoFuso, diaRelativo } from '@/lib/formatar-no-fuso'
 import { fusoValido } from '@/lib/unidades/fuso'
 import { relogioSeOutro } from '@/lib/unidades/hora-da-unidade'
 
@@ -16,6 +16,21 @@ export function quandoNaFicha(
   const fuso = fusoDoAgendamento ? fusoValido(fusoDoAgendamento) : fusoDaTela
   const relogio = relogioSeOutro(fuso, fusoDaTela)
   return `${formatarNoFuso(instante, padrao, fuso)}${relogio ? ` (${relogio})` : ''}`
+}
+
+/**
+ * O relógio de um evento da "Linha do tempo" (A1 da 61ª; FU-04): a linha só
+ * mostra a hora em "Hoje" e "Ontem" (no dia da unidade do evento); com ela à
+ * mostra e o evento noutro relógio que o da tela, o nome dele ("horário de
+ * Cuiabá"). O relógio da tela, o cabeçalho diz. Sem hora ou sem o fuso do
+ * evento, nulo.
+ */
+export function relogioDaLinhaDoTempo(
+  instante: string, fusoDoEvento: string | null | undefined, fusoDaTela: string, agora: Date = new Date(),
+): string | null {
+  if (!fusoDoEvento) return null
+  if (!diaRelativo(instante, fusoValido(fusoDoEvento), agora)) return null
+  return relogioSeOutro(fusoDoEvento, fusoDaTela)
 }
 
 /** Só o dia (o histórico), no dia da unidade do agendamento — sem o relógio. */

@@ -1,5 +1,6 @@
 import { formatBRL } from '@estetica-os/utils'
 import { lerParcelasQueCaem, lerParcial, type PagamentoEmParte, type ParcelaQueCai } from '@/lib/pacotes/cancelamento'
+import type { PontosDaDevolucaoNaTela } from '@/lib/produtos/devolucao'
 
 /**
  * A conta do CANCELAMENTO DE UMA UNIDADE do pré-pago (D1 da 6ª simulação, o
@@ -30,6 +31,11 @@ export interface PreviaDoCancelamentoDaUnidade {
   devolver:     number
   fidelidade:   boolean
   parcial:      PagamentoEmParte | null
+  /**
+   * ES-02 (D1 da 61ª): o texto dos pontos que saem no estorno, com o saldo de antes e de depois, por jeito de
+   * estornar (`pontosDaDevolucaoDoConjunto` com a venda). Nulo sem fidelidade ou sem nada a devolver.
+   */
+  pontosDaDevolucao?: PontosDaDevolucaoNaTela | null
 }
 
 const num = (v: unknown) => Math.round(Number(v ?? 0) * 100) / 100

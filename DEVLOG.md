@@ -1774,6 +1774,47 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-02 — A 61ª simulação e as correções dela
+
+A 61ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova do teste grátis:
+- **Rede Gabiroba, em Manacapuru (relógio de Manaus):** os documentos, com assinatura na tela, no papel, pelo link, pelo app e
+  pelo responsável legal;
+- **Rede Mucajá, em Sorriso e Lucas do Rio Verde (relógio de Cuiabá):** o prontuário e o plano de tratamento, em duas unidades;
+- **Rede Tarumã, em Iguatu:** o CRM, as tags como filtro, os pacotes e o pré-pago com cancelamento.
+
+O dinheiro, os pontos e as comissões fecharam nas três redes, e cada permissão segurou. Nada da 60ª voltou. Foram 3 defeitos e
+4 atritos; dois deles dependem do Heitor (R78 e R79). As decisões são do Claude (02/12).
+
+**O que mudou no sistema.**
+- **Cancelar uma sessão do pré-pago diz os pontos (D1, fidelidade:ES-02):** "Saem 150 pontos de X: o saldo dela vai de 600 a
+  450 pontos.", pela mesma conta de `procedimento_cancelar_unidade_devolvendo` (os pagamentos da venda, do mais novo ao mais
+  antigo, e a proporção do pego em parte). `pontosDaDevolucaoDoConjunto` ganhou o alvo `venda`.
+- **A lista e a comanda do PDV valem o que ficou (D3, PP-03 e PR-08):** o pré-pago com sessão cancelada, o crédito vendido
+  devolvido em parte e o pacote ou plano cancelado em parte mostram o valor que restou; a comanda mostra o item pelo vendido e a
+  linha "Cancelado: 1 sessão −R$ 150,00". A venda estornada inteira e a comanda cancelada seguem com o valor de antes e a
+  marca "Estornada". Migration `20270110200001`.
+- **A Auditoria lê o cancelamento da sessão pré-paga como cancelamento (A4, AD-13):** a frase existia desde a 35ª, mas
+  comparava a situação com `CANCELLED`, e o banco grava `CANCELADA`.
+- **A ficha diz o relógio fora de Brasília (A1, FU-04):** a Linha do tempo, os Próximos agendamentos, o Em aberto de dias
+  anteriores e a aba Documentos; a linha de "Hoje"/"Ontem" de outra unidade diz o relógio dela (`relogioDaLinhaDoTempo`).
+- **A tela de "Documento assinado" diz qual (A2, DA-05):** o título do documento, antes do código de verificação.
+- **Para o Heitor (na página das perguntas):**
+  - R78 (D2): o "Novo plano" da página Tratamentos grava ao "Criar"; o PL-11 (decisão do Claude) diz que só grava ao salvar, e
+    três E2E exigem o de hoje;
+  - R79 (A3): a linha do crediário na lista do PDV sem "(N parcelas, a 1ª em dd/mm)"; a PV-14 (princípio 3) manda dizer, e
+    `tests/atritos-da-15.test.ts` exige a linha sem as parcelas.
+- **Conferidos sem mudança:** os 18 enganos do relatório, entre eles o resumo da Recepção sem o PDV (a A5 da 60ª está certa:
+  trocar pontos é do Gerenciar) e os vencimentos mensais do crediário (CR-05).
+
+**Testes alterados:** nenhum.
+
+**Sugestão nova:** nº 303, a Auditoria mostrar a nota fiscal da entrada do estoque.
+
+**Sem testar de novo:** a janela 23:00–24:00 da unidade (os papéis rodaram do começo da manhã até 08:05 local).
+
+**A completa da 61ª:** 1888 + 937 + 1 aprovados, 2 pulados e uma falha, de novo o A30 de `financeiro-atritos-da-9`, de
+calendário (a R77).
+
 ### 2026-12-02 — A 60ª simulação e as correções dela
 
 A 60ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova do teste grátis:

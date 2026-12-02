@@ -89,6 +89,13 @@
     Histórico do app, em cada atendimento no relógio da unidade dele
     ("marcado para 21:00 · Horário de Manaus"). Prova:
     `tests/documentos-acessos-eventos-e-historico-dizem-o-relogio.test.ts`.
+    A1 da 61ª (FU-04; decisão do Claude, 02/12): a ficha da cliente diz o
+    relógio no cabeçalho da "Linha do tempo", dos "Próximos agendamentos" e
+    do "Em aberto de dias anteriores", e, na aba Documentos, junto de cada
+    hora; o evento da Linha do tempo de outra unidade, com a hora à mostra,
+    diz o relógio dela ("Hoje, 07:12 (horário de Cuiabá)",
+    `relogioDaLinhaDoTempo`), como os agendamentos (`quandoNaFicha`). Prova:
+    `tests/ficha-diz-o-relogio.test.ts`.
   - A campanha (a agendada e a de todo ano) é da REDE (não tem unidade): roda no fuso comum.
   - Helper novo com dia ou hora recebe o fuso como parâmetro opcional (padrão
     o de Brasília) — nunca lê `America/Sao_Paulo` fixo. Componente com data

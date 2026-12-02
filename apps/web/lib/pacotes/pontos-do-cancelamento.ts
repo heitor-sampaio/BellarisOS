@@ -25,9 +25,11 @@ export async function pontosDoConjunto(tenantId: string, alvo: { pacote?: string
  * de estornar. Os pagamentos são os que `private.cancelamento_dinheiro` estorna (vivos, pagos, do conjunto); os
  * pontos de cada um, os da conta do estorno inteiro (`fidelidade_pontos_do_estorno`); a ordem e a proporção,
  * `pontosDaDevolucao`. Nulo sem nada a devolver.
+ * A `venda` é a do pré-pago (D1 da 61ª): `procedimento_cancelar_unidade_devolvendo` estorna os pagamentos vivos
+ * e pagos da venda na mesma ordem, e o pego em parte na mesma proporção.
  */
 export async function pontosDaDevolucaoDoConjunto(
-  tenantId: string, alvo: { pacote?: string; plano?: string }, devolver: number,
+  tenantId: string, alvo: { pacote?: string; plano?: string; venda?: string }, devolver: number,
 ): Promise<PontosDaDevolucaoNaTela | null> {
   if (devolver <= 0) return null
   const admin = createAdminClient()
@@ -36,7 +38,9 @@ export async function pontosDaDevolucaoDoConjunto(
     let q = admin.from('financial_transactions')
       .select('id, amount, notes, category, paid_at, created_at, branches!inner(tenant_id)')
       .eq('branches.tenant_id', tenantId).eq('type', 'INCOME').eq('is_paid', true)
-    q = alvo.pacote ? q.eq('client_package_id', alvo.pacote) : q.eq('treatment_plan_id', alvo.plano ?? '')
+    q = alvo.pacote ? q.eq('client_package_id', alvo.pacote)
+      : alvo.venda ? q.eq('procedure_sale_id', alvo.venda)
+      : q.eq('treatment_plan_id', alvo.plano ?? '')
     return q.order('id').range(de, ate) as unknown as PromiseLike<{ data: Pagamento[] | null; error: null }>
   }, 'ler os pagamentos do cancelamento')
   // Os vivos, como em `cancelamento_dinheiro`: sem o estornado, sem o estorno, com valor.

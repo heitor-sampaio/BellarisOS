@@ -224,6 +224,44 @@ test.describe.serial('procedimento pré-pago', () => {
     expect(cred?.map(x => n(x.amount))).toEqual([300])
   })
 
+  // D3 da 61ª (PP-03, princípio 3; decisão do Claude, 02/12): a lista do PDV dizia o valor de antes do
+  // estorno parcial (o pré-pago de R$ 600,00 com uma sessão cancelada seguia R$ 600,00). A comanda vale o
+  // que ficou, e mostra o item pelo vendido com a linha "Cancelado: 1 sessão".
+  test('D3 da 61ª: cancelada uma sessão com estorno parcial, a comanda do PDV vale o que ficou', async ({ browser }) => {
+    const c = await rede!.criarCliente('Lista do PDV')
+    const { data: cl } = await db().from('clients').select('name').eq('id', c).single<{ name: string }>()
+    const v = await vender(c, 2, [{ amount: 600, payment_method: 'PIX', is_paid: true }])
+    const { data: us } = await db().from('procedure_sale_units').select('id').eq('sale_id', v).order('numero')
+    await comSessao(browser, gestor!, async p => {
+      const r = await chamarAcao(p, 'actions/pre-pago.ts', 'cancelarUnidadePrePaga', `/admin/clients/${c}`,
+        [us![0]!.id, { motivo: 'Desistiu de uma sessão', destino: 'ESTORNO', esperado: 300, estorno: 'PARCIAL' }])
+      expect(r.texto).toContain('"devolver":300')
+    })
+    // O banco: a comanda vale R$ 300,00 (o pagamento de R$ 600,00 ficou com R$ 300,00).
+    const { data: tx } = await db().from('financial_transactions').select('amount, valor_antes_do_estorno')
+      .eq('procedure_sale_id', v).eq('type', 'INCOME').single()
+    expect([n(tx!.amount), n(tx!.valor_antes_do_estorno)]).toEqual([300, 600])
+    const { data: comandas, error } = await db().rpc('pdv_comandas', {
+      p_tenant: rede!.tenantId, p_branch: rede!.branchId, p_situacao: 'TODAS',
+      p_de: new Date(Date.now() - 86_400_000).toISOString(), p_ate: new Date(Date.now() + 3_600_000).toISOString(),
+    })
+    expect(error).toBeNull()
+    const daVenda = ((comandas ?? []) as { client_id: string; valor: number; estornada: boolean }[]).find(x => x.client_id === c)
+    expect(daVenda && [n(daVenda.valor), daVenda.estornada]).toEqual([300, false])
+    // A tela: a linha da lista e a comanda.
+    await comSessao(browser, gestor!, async p => {
+      await p.goto(`/admin/pdv?unidade=${rede!.branchId}&ver=PAGAS`)
+      const linha = p.locator('[data-lista-de-comandas] .pdv-linha', { hasText: cl!.name })
+      await expect(linha).toContainText(/R\$\s300,00/)
+      await expect(linha).not.toContainText(/R\$\s600,00/)
+      await linha.click()
+      const comanda = p.locator('[data-comanda-aberta]')
+      await expect(comanda.locator('[data-devolvido-da-venda]')).toContainText('Cancelado: 1 sessão')
+      await expect(comanda.locator('[data-devolvido-da-venda]')).toContainText(/−R\$\s300,00/)
+      await expect(comanda.locator('[data-total-da-comanda]')).toContainText(/R\$\s300,00/)
+    })
+  })
+
   test('recusas: quem só vê não vende nem cancela; a sessão não escreve pelo PostgREST', async ({ browser }) => {
     const c = await rede!.criarCliente('Recusas')
     const v = await vender(c, 1, [{ amount: 300, payment_method: 'PIX', is_paid: true }])

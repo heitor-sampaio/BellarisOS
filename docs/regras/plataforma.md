@@ -2029,6 +2029,11 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
     geração do documento juntada à gravação que o criou não lhe dá a hora; A20).
     Prova: `tests/auditoria-a-sessao-do-pacote-na-unidade-do-agendamento.test.ts`,
     `tests/auditoria-o-fato-do-cancelamento-e-do-anexo-apagado.test.ts`.
+    A sessão do pré-pago se reconhece pela situação que o banco grava,
+    `CANCELADA` (A4 da 61ª, decisão do Claude, 02/12, pela AD-13; a frase
+    esperava `CANCELLED`, e o cancelamento saía "Estornou um pagamento" e
+    "Editou a sessão pré-paga (…)"). Prova:
+    `tests/auditoria-cancelamento-da-sessao-pre-paga.test.ts`.
   - **A 36ª simulação** (decisão do Claude, 27/11; AD-13, AD-15, AD-16):
     o crediário SEM entrada é o fato — "Lançou 3 parcelas no crediário
     (R$ 300,00) — Cliente" (também a parcela única sozinha na gravação) e, com

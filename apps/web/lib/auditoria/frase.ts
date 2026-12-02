@@ -2069,8 +2069,15 @@ function vendaCancelada(linhas: readonly RegistroDaAuditoria[]): RegistroDaAudit
   return linhas.find(l => l.tabela === 'treatment_plans' && l.operacao === 'editou' && l.colunas.includes('cancelado_em'))
     ?? linhas.find(l => l.tabela === 'client_packages' && l.operacao === 'editou' && l.colunas.includes('cancelado_em') && l.colunas.includes('cancelamento'))
     ?? linhas.find(l => l.tabela === 'procedure_sale_units' && l.operacao === 'editou' && l.colunas.includes('cancelled_at')
-      && texto(l.depois.status) === 'CANCELLED')
+      && SESSAO_PRE_PAGA_CANCELADA.has(texto(l.depois.status) ?? ''))
 }
+
+/**
+ * A4 da 61ª (AD-13, AD-04): a sessão do pré-pago grava `CANCELADA` (`procedimento_cancelar_unidade_devolvendo`); a
+ * frase esperava `CANCELLED`, e o cancelamento saía "Estornou um pagamento" e "Editou a sessão pré-paga (…)".
+ * O `CANCELLED` fica pelo teste da A10 da 35ª, que o usa.
+ */
+const SESSAO_PRE_PAGA_CANCELADA = new Set(['CANCELADA', 'CANCELLED'])
 
 /**
  * A5 e A10 da 35ª simulação (AD-08; princípio 3; decisão do Claude, 27/11): o

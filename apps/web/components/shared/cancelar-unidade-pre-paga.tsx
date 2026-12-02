@@ -137,6 +137,7 @@ export function CancelarUnidadePrePaga({ unidadeId, onFechar, onCancelada }: {
             </div>
 
             <EscolhaDaDevolucao prefixo="cancelar-unidade" devolver={previa.devolver} parcial={previa.parcial}
+              pontosDaDevolucao={previa.pontosDaDevolucao ?? undefined}
               fidelidade={previa.fidelidade} estado={escolha} aoMudar={setEscolha} desligado={cancelando} opcoesDeVezes={opcoesDeVezes} />
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>

@@ -291,6 +291,8 @@ export function TelaDeAssinatura({ doc, podeColher, voltar, rotaDoCliente, podeC
           <BadgeCheck size={26} color="var(--success)" />
         </div>
         <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 'var(--weight-extrabold)', color: 'var(--text)' }}>Documento assinado</h2>
+        {/* A2 da 61ª (DA-05): diz qual, como o AssinarJuntos diz os títulos. */}
+        <p data-titulo-assinado style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text)', fontWeight: 'var(--weight-bold)', overflowWrap: 'anywhere' }}>{doc.titulo}</p>
         {codigo && <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>Código de verificação <strong style={{ color: 'var(--text)' }}>{codigo}</strong></p>}
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
           {noPortal ? 'Tudo certo! A equipe já recebeu o documento assinado.' : noPapel ? null : 'Devolva o aparelho à equipe.'}

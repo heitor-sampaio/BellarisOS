@@ -37,6 +37,7 @@ import { notifyNewAppointment } from '@/lib/appointments/avisos'
 import { FORMAS_DE_PAGAMENTO } from '@/lib/financeiro/lancamento'
 import { BANDEIRAS } from '@/lib/financeiro/bandeiras'
 import { lerPreviaDaUnidade, type PreviaDoCancelamentoDaUnidade } from '@/lib/pre-pago/cancelamento'
+import { pontosDaDevolucaoDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
 import { precoDoProcedimentoNaUnidade } from '@/lib/procedimentos/preco-na-unidade'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -179,16 +180,16 @@ async function venderProcedimentoUmaVez(
 /** A unidade pré-paga da rede, com a unidade da clínica ao alcance (§11). Nula quando não é. */
 async function unidadeAoAlcance(
   admin: ReturnType<typeof createAdminClient>, ctx: Awaited<ReturnType<typeof getTenantContext>>, unidadeId: unknown,
-): Promise<{ clientId: string; desconto: number } | null> {
+): Promise<{ clientId: string; desconto: number; vendaId: string } | null> {
   if (typeof unidadeId !== 'string' || !UUID.test(unidadeId)) return null
   const unidade = await ler(admin.from('procedure_sale_units')
-    .select('id, procedure_sales!inner(tenant_id, branch_id, client_id, desconto)')
+    .select('id, sale_id, procedure_sales!inner(tenant_id, branch_id, client_id, desconto)')
     .eq('id', unidadeId).maybeSingle(), 'buscar a unidade')
   const venda = unidade?.procedure_sales as unknown as { tenant_id: string; branch_id: string; client_id: string; desconto: number | string | null } | undefined
   // Cancelar mexe no dinheiro: é do caixa da unidade da venda (F73).
   if (!unidade || !alcancaOCaixaDoTratamento(ctx, venda?.tenant_id, venda?.branch_id)) return null
   // D9 da 49ª: o desconto da venda, para a janela dizer "com o desconto" só quando houve.
-  return { clientId: venda!.client_id, desconto: Number(venda!.desconto ?? 0) }
+  return { clientId: venda!.client_id, desconto: Number(venda!.desconto ?? 0), vendaId: unidade.sale_id as string }
 }
 
 /**
@@ -212,7 +213,11 @@ export async function previaDoCancelamentoDaUnidade(
       p_tenant: ctx.tenantId!, p_unidade: unidadeId, p_ator: ctx.internalUserId ?? null, p_ator_nome: ctx.userName ?? null,
       p_motivo: null, p_destino: null, p_esperado: null, p_simular: true, p_estorno: null, p_novo: null,
     }), 'calcular o cancelamento da unidade') as Record<string, unknown>
-    return { previa: lerPreviaDaUnidade({ ...j, desconto: daVenda.desconto }) }
+    const previa = lerPreviaDaUnidade({ ...j, desconto: daVenda.desconto })
+    // ES-02 (D1 da 61ª): os pontos que o estorno tira, pela conta do banco, como no "Cancelar pacote".
+    previa.pontosDaDevolucao = previa.fidelidade
+      ? await pontosDaDevolucaoDoConjunto(ctx.tenantId!, { venda: daVenda.vendaId }, previa.devolver) : null
+    return { previa }
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }

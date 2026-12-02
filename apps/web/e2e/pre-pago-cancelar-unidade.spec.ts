@@ -161,6 +161,30 @@ test.describe('D1: cancelar a unidade do pré-pago, como o pacote', () => {
     expect(await pontos(c)).toBe(250)
   })
 
+  // ES-02 (D1 da 61ª): a janela de cancelar a sessão não dizia os pontos que saíam nem o saldo (o "Cancelar pacote"
+  // e o "Devolver parte da venda" já diziam). Diz o número antes, e é o que sai.
+  test('ES-02: no estorno parcial, a janela diz quantos pontos saem e o saldo depois — e é o que sai', async ({ browser }) => {
+    const c = await rede!.criarCliente('Pré-pago pontos')
+    await vender(c, 2, [{ amount: 500, payment_method: 'PIX', is_paid: true }])
+    await expect.poll(() => pontos(c)).toBe(500)
+    await comSessao(browser, gestor!, async p => {
+      await p.goto(`/admin/clients/${c}`)
+      const card = p.locator('[data-procedimentos-pagos]')
+      await card.getByRole('button', { name: 'Cancelar', exact: true }).nth(1).click()
+      const dlg = p.getByRole('dialog', { name: 'Cancelar sessão' })
+      await expect(dlg.locator('[data-a-devolver]')).toContainText('R$ 250,00')
+      await dlg.getByRole('radio', { name: /^Estorno/ }).first().check()
+      await dlg.locator('[data-como-estornar]').getByRole('radio', { name: /Estorno parcial/ }).check()
+      const texto = dlg.locator('[data-pontos-da-devolucao]')
+      await expect(texto).toContainText('Saem 250 pontos de')
+      await expect(texto).toContainText('o saldo dela vai de 500 a 250 pontos')
+      await dlg.getByLabel('Motivo do cancelamento').fill('Desistiu da segunda')
+      await dlg.getByRole('button', { name: 'Cancelar sessão' }).click()
+      await expect(dlg).toBeHidden()
+    })
+    expect(await pontos(c), 'saem os 250 que a janela disse').toBe(250)
+  })
+
   test('no cartão Visa 2x, pela ficha: só o estorno do pagamento inteiro; o recebível da operadora cai e o que fica entra de novo na forma escolhida', async ({ browser }) => {
     const c = await rede!.criarCliente('Pré-pago cartão')
     const { venda } = await vender(c, 3, [{ amount: 750, payment_method: 'CREDIT_CARD', cartao_vezes: 2, is_paid: true }])

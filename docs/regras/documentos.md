@@ -564,6 +564,14 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   registrada." (`[data-assinado-no-papel]`), sem a tela cheia da cliente; o
   "Devolva o aparelho" é só de quem assinou no aparelho entregue. Prova:
   `e2e/financeiro-atritos-da-7.spec.ts` ("A46").
+  **O "Documento assinado" diz qual** (A2 da 61ª, DA-05; decisão do Claude,
+  02/12): o título do documento logo abaixo (`[data-titulo-assinado]`), como
+  o `AssinarJuntos` lista os títulos. Prova:
+  `tests/documento-assinado-diz-o-titulo.test.ts`.
+  **A aba Documentos da ficha diz o relógio** (A1 da 61ª, FU-04; decisão do
+  Claude, 02/12): o "atendimento de … às …", o "Pedido no portal em … às …"
+  e o "vale até" do link levam a `NotaDoFuso` ("· Horário de Manaus"), que
+  cala em Brasília. Prova: `tests/ficha-diz-o-relogio.test.ts`.
 - ⚠️ **Releitura na mesma renderização: `abortSignal`.** O React memoriza
   `fetch` GET idênticos numa renderização — a releitura do documento depois de
   montá-lo devolvia a resposta velha. `lerDocumento` passa um sinal novo.

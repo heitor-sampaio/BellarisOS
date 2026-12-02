@@ -319,7 +319,13 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
   **A unidade cancelada do pré-pago** segue a
   mesma regra (D1 da 6ª simulação, 2026-11-04): o estorno tira os pontos do
   que voltou, o crédito interno os deixa. Prova:
-  `e2e/pre-pago-cancelar-unidade.spec.ts`.
+  `e2e/pre-pago-cancelar-unidade.spec.ts`. **E o "Cancelar sessão" diz o
+  número** (ES-02; D1 da 61ª: a janela não dizia os 150 que saíam nem o saldo
+  de 600 a 450): o mesmo texto do pacote, pelos pagamentos da venda na ordem e
+  na proporção de `procedimento_cancelar_unidade_devolvendo`
+  (`pontosDaDevolucaoDoConjunto` com a venda). Prova:
+  `tests/pre-pago-cancelar-sessao-pontos.test.ts`,
+  `e2e/pre-pago-cancelar-unidade.spec.ts` ("ES-02").
 - **Catálogo de recompensas e vouchers** (fase 3): a rede cadastra recompensas
   (`loyalty_rewards`: procedimento grátis, desconto R$ ou %, produto) em
   Configurações → Fidelidade. A EQUIPE troca os pontos na ficha
