@@ -336,18 +336,48 @@ export function separarUnidadeDoProduto(texto: string, unidades: Unidade[]): { p
   return null
 }
 
-export const oportunidades: FerramentaDeLeitura<{ funil?: string; etapa?: string; busca?: string; incluirFechadas?: boolean }> = {
+/** "Sem responsável" (o filtro do quadro), também "sem dono" e "ninguém". */
+const SEM_RESPONSAVEL = /^\s*(sem\s+(respons[aá]vel|dono)|ningu[eé]m|nenhum)\s*$/i
+
+/**
+ * D2 da 58ª (CJ-01, CW-02; decisão do Claude 4 do relatório, 01/12): o
+ * responsável pelo nome, como o filtro "Responsável" do quadro — qualquer membro
+ * da rede, também quem teve o acesso desativado ("(inativo)" no quadro). O
+ * filtro só escolhe o que listar: não recorta o acesso (não existe "só os meus").
+ */
+async function responsavelPeloNome(c: ContextoDaFerramenta, pedido: string): Promise<{ id: string; name: string } | { erro: string }> {
+  const todos = (await ler(c.admin.from('users').select('id, name, is_active')
+    .eq('tenant_id', c.ctx.tenantId!).limit(500), 'ler a equipe') as { id: string; name: string; is_active: boolean | null }[] | null) ?? []
+  const p = semAcento(pedido.trim())
+  const exatos = todos.filter(u => u.id === pedido || semAcento(u.name) === p)
+  const parecidos = exatos.length ? exatos : todos.filter(u => semAcento(u.name).includes(p))
+  if (parecidos.length === 1) return parecidos[0]!
+  if (!parecidos.length) return { erro: `Ninguém da equipe com "${pedido}". O responsável é um membro da equipe; para o nome do contato, use a busca.` }
+  return { erro: `Mais de uma pessoa da equipe com "${pedido}": ${parecidos.slice(0, 10).map(u => u.name).join(', ')}. Qual?` }
+}
+
+export const oportunidades: FerramentaDeLeitura<{ funil?: string; etapa?: string; busca?: string; responsavel?: string; minhas?: boolean; incluirFechadas?: boolean }> = {
   nome: 'oportunidades',
   tipo: 'leitura',
   modulo: 'crm', nivel: 'VIEW',
   recurso: 'oportunidades',
-  descricao: 'As oportunidades do funil comercial: nome, telefone, etapa, funil, valor, responsável e se já é cliente. Filtros: funil (nome), etapa (nome), busca (nome/telefone). Por padrão só as em aberto. Até 50.',
+  descricao: 'As oportunidades do funil comercial: nome, telefone, etapa, funil, valor, responsável e se já é cliente. Filtros: funil (nome), etapa (nome), busca (nome ou telefone do CONTATO), responsável (o filtro "Responsável" do quadro: nome de quem da equipe, ou "sem responsável") e minhas (true: as que têm como responsável quem pede). "As oportunidades da Rejane" é responsavel "Rejane", nunca a busca; "as minhas" é minhas. Por padrão só as em aberto. Até 50.',
   parametros: z.object({
     funil: z.string().max(80).optional(), etapa: z.string().max(80).optional(),
-    busca: z.string().max(80).optional(), incluirFechadas: z.boolean().optional(),
+    busca: z.string().max(80).optional(), responsavel: z.string().max(120).optional(),
+    minhas: z.boolean().optional(), incluirFechadas: z.boolean().optional(),
   }),
   async executar(c, args) {
     const tenant = c.ctx.tenantId!
+    // O responsável pedido (D2 da 58ª): "as minhas" é quem pede; "sem responsável", o vazio.
+    let dono: { id: string | null; nome: string } | null = null
+    if (args.minhas && c.ctx.internalUserId) dono = { id: c.ctx.internalUserId, nome: c.ctx.userName.replace(/ \(via Copilot\)$/, '') }
+    else if (args.responsavel && SEM_RESPONSAVEL.test(args.responsavel)) dono = { id: null, nome: 'sem responsável' }
+    else if (args.responsavel) {
+      const r = await responsavelPeloNome(c, args.responsavel)
+      if ('erro' in r) return { dados: { erro: r.erro } }
+      dono = { id: r.id, nome: r.name }
+    }
     const [funis, etapas] = await Promise.all([
       ler(c.admin.from('crm_funnels').select('id, name, is_default').eq('tenant_id', tenant).is('archived_at', null), 'ler os funis') as Promise<{ id: string; name: string; is_default: boolean }[] | null>,
       ler(c.admin.from('crm_stages').select('id, name, funnel_id, outcome, position').eq('tenant_id', tenant).order('position'), 'ler as etapas') as Promise<{ id: string; name: string; funnel_id: string; outcome: string | null; position: number }[] | null>,
@@ -369,6 +399,7 @@ export const oportunidades: FerramentaDeLeitura<{ funil?: string; etapa?: string
     let q = c.admin.from('leads').select('id, name, phone, value, owner_id, crm_stage_id, client_id, updated_at')
       .eq('tenant_id', tenant).in('crm_stage_id', alvoEtapas.map(e => e.id))
       .order('updated_at', { ascending: false }).limit(50)
+    if (dono) q = dono.id ? q.eq('owner_id', dono.id) : q.is('owner_id', null)
     if (args.busca) {
       // Sem os caracteres que mexem no filtro do PostgREST (vírgula, parênteses, aspas).
       const t = args.busca.replace(/[%_\\,()"'.:]/g, '').trim()
@@ -394,7 +425,7 @@ export const oportunidades: FerramentaDeLeitura<{ funil?: string; etapa?: string
       }
     })
     return {
-      dados: { quantidade: itens.length, oportunidades: itens },
+      dados: { ...(dono ? { responsavel: dono.nome } : {}), quantidade: itens.length, oportunidades: itens },
       cartao: itens.length ? { tipo: 'links', itens: itens.slice(0, 12).map(i => ({ texto: i.nome, detalhe: [i.etapa, i.valor].filter(Boolean).join(' · ') || undefined, href: i.href })) } : undefined,
     }
   },

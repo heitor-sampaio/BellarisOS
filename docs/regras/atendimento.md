@@ -5332,6 +5332,17 @@ O resto do fluxo:
   56ª). Prova: `tests/equipe-e-agenda-dizem-o-relogio-da-unidade.test.ts`,
   `e2e/fuso-da-unidade-sobras.spec.ts` ("A1 (56ª)…").
 
+## Correções de 01/12 na agenda (58ª; decisões do Claude, 01/12)
+
+- **O bloco da menor na grade diz o responsável à vista** (A5 da 58ª; CL-06:
+  "a grade … mostra 'Menor' e o responsável, ou a falta dele"): o responsável
+  ficava só na dica do selo "Menor". Na semana (da unidade e da rede), a linha
+  dele vai sempre no bloco; no dia, no bloco de 60 min ou mais (o mais curto
+  não tem altura) e na dica do bloco inteiro (`LinhaDoResponsavel`,
+  `textoDoResponsavel`, `components/shared/selo-do-menor.tsx`). Prova:
+  `tests/agenda-grade-diz-o-responsavel-da-menor.test.ts`,
+  `e2e/ficha-menor-de-idade.spec.ts` ("a grade da agenda diz no bloco…").
+
 ## O que nunca fazer aqui
 
 ❌ Oferecer numa lista (horário, sala, pessoa) o que o servidor recusaria no horário — o ocupado, o bloqueado, a sala ocupada — ou quem está fora do horário dela na unidade: sai da lista, e só a JÁ escolhida fica, marcada (o Heitor, 26/11, R13/R14: "Só mostra os horarios, salas e pessoas que estão livres"; R15: "Não: quem está fora do horário também some das listas (o encaixe só pelo campo de horário)") — e o fora do horário é a conta do aviso do encaixe (foraDoHorarioDeQuemAtende), não outra

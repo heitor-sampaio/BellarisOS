@@ -481,6 +481,13 @@ comanda (PDV-P1).
     `comanda_tirar_item`; o "+" é o `comanda_acrescentar_item` (estoque).
   - Quem alcança mais de uma unidade vê, nas Abertas, "N comandas abertas em
     <unidade>" com o link (A15, `abertasNasOutrasEmTexto`).
+    **Sem `?unidade=`, o PDV da rede abre na primeira unidade com comanda
+    aberta**; sem nenhuma, na primeira (A10 da 58ª; princípio 7; decisão do
+    Claude, 01/12: abria na primeira da lista, e a comanda da outra ficava atrás
+    da troca). É a regra do Fechamento da rede (A45 da 8ª):
+    `unidadeQueOPdvAbre` (`lib/pdv/situacoes.ts`). A venda que chega sem
+    unidade (`?nova=1`, da busca e do inbox) segue perguntando qual. Prova: `tests/pdv-da-rede-abre-na-unidade-com-comanda.test.ts`,
+    `e2e/pdv-comanda-do-atendimento.spec.ts`.
   - A comanda da venda estornada INTEIRA mantém o "Pago com" (A11: o `vp` de
     `pdv_comandas` lê os lançamentos 'Estornada' quando `v_estornada`).
   - A linha do pagamento quebra em vez de cortar com "…" (A14).

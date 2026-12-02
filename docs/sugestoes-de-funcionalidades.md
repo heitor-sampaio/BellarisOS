@@ -307,3 +307,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 294 | Uma tela que diga o que a cliente recebe sem a rede ligar nada (os avisos do próprio fato, NC-01: marcado, cancelado, concluído, pago) | 57ª simulação, Time B (a Antônia) |
 | 295 | A busca de insumo do atendimento achar o produto digitado sem acento ("mascara" acha "Máscara"; a regra de acento da busca vale hoje para a busca de cliente) | Montagem da rede de demonstração (01/12) |
 | 296 | A visão técnica do fato em Automações → O que já aconteceu (o JSON aberto na linha) falar a língua da tela, como o resumo da linha já fala | 57ª simulação, correção do A4/A5 |
+| 297 | A fila do inbox mostrar o nome da ficha ligada ao contato ao lado do nome do contato (hoje a IN-06 mostra o do contato: "Josi") | 58ª simulação, Time B (a B10) |
+| 298 | O cartão da oportunidade criada pelo Copilot dizer sempre o funil e a etapa, mesmo sem a pessoa pedir | 58ª simulação, Time B |
+| 299 | O Copilot dizer o consumo e a cota do mês, como a Assinatura mostra (hoje ele indica a aba) | 58ª simulação, correção do A8 |

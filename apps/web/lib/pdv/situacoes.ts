@@ -566,6 +566,21 @@ export function rotuloDoDiaNoPdv(unidade: string | null | undefined): string {
   return unidade?.trim() ? `Hoje em ${unidade.trim()}` : 'Hoje'
 }
 
+/**
+ * A10 da 58ª (princípio 7, o caso comum aparece; decisão do Claude, 01/12): o
+ * PDV da rede abria na primeira unidade da lista, sem comanda, e a de outra
+ * unidade ficava atrás da troca. A unidade pedida (id ou endereço) vence; sem
+ * ela, a primeira com comanda aberta; sem nenhuma, a primeira — como o
+ * Fechamento da rede abre na que teve movimento (A45 da 8ª).
+ */
+export function unidadeQueOPdvAbre<U extends { id: string; slug?: string | null }>(
+  unidades: readonly U[], pedida: string | null | undefined, abertas: Readonly<Record<string, number>>,
+): U {
+  return unidades.find(u => !!pedida && (u.id === pedida || u.slug === pedida))
+    ?? unidades.find(u => (abertas[u.id] ?? 0) > 0)
+    ?? unidades[0]!
+}
+
 /** As comandas abertas de uma OUTRA unidade, no PDV da rede (A15 da 22ª). */
 export interface AbertasNaOutraUnidade { id: string; nome: string; abertas: number }
 

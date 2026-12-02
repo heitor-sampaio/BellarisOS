@@ -579,7 +579,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1273`, `docs/revisao.md:866`, `:881`
 - Antes: KD-30, KF-27
 
-**IN-16.** Se der erro ao conferir o que a pessoa pode ver, o inbox não mostra nada (nunca tudo). A conversa fora do alcance (sem o CRM em Ver ou de caixa que o cargo não vê) também não abre pelo endereço ou pelo id: o sistema responde como se ela não existisse.
+**IN-16.** Se der erro ao conferir o que a pessoa pode ver, o inbox não mostra nada (nunca tudo). A conversa fora do alcance (sem o CRM em Ver ou de caixa que o cargo não vê) também não abre pelo endereço ou pelo id; o `?c=` de uma conversa de caixa que o cargo não vê avisa que ela está fora das caixas da pessoa, sem mostrar nada dela (A8 da 38ª, decisão do Claude, 27/11; `docs/regras/crm-inbox.md`; conferido na 58ª).
 - Fonte: decisão do Claude
 - Onde: `docs/regras/crm-inbox.md:1280-1281`
 - Antes: KD-31, KD-32

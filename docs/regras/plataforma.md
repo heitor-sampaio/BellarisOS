@@ -60,6 +60,14 @@ um muro que não depende de cada trava do código.
   (`useSyncExternalStore`), e todo redirecionamento do proxy
   (`lib/supabase/middleware.ts`, `redirecionar`) de um pedido que não é
   GET/HEAD é 303. Prova: `e2e/autenticacao-login-antes-da-hidratacao.spec.ts`.
+- **Com a senha provisória, nenhuma tela de `/auth/` abre** (D5 e D6 da 58ª,
+  01/12): o proxy deixava passar todo `/auth/…`, e o seletor de rede
+  (`/auth/clinicas`) abria antes da troca. A escolha redirecionava pela
+  action; o pedido interno caía na troca, que aparecia no endereço do portal,
+  sem o `?primeiro=1` ("Nova senha"), e o envio da senha dali levava o 303 do
+  proxy ("Algo deu errado"). Passam só as telas de entrada (`/login`,
+  `/update-password`, `/auth/confirm`, `/auth/suporte-*`) e as `/api/*`. Prova:
+  `tests/proxy-senha-provisoria.test.ts`, `e2e/autenticacao-senha-inicial.spec.ts`.
 - **O app da rede recusa a marca da plataforma**: o proxy dele desfaz a sessão e
   manda a `/login?acesso=plataforma` ("a equipe da plataforma entra por…"); o
   `buildContext` (ANTES do padrão CLIENT — sem `role`, o atendente viraria

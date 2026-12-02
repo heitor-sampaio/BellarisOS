@@ -78,12 +78,20 @@ export interface ResultadoDaChamada {
  * a lista já está na tela.
  */
 function comAvisoDoCartao(dados: unknown, cartao: Cartao | undefined): unknown {
-  if (cartao?.tipo !== 'links' || cartao.itens.length < 2) return dados
+  const recado = recadoDoCartao(cartao)
+  if (!recado) return dados
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return dados
-  return {
-    ...dados,
-    cartaoNaTela: `A tela já mostra um cartão${cartao.titulo ? ` "${cartao.titulo}"` : ''} com ${cartao.itens.length} itens e os links: não repita a lista no texto — diga o total, o período e o que pede atenção.`,
-  }
+  return { ...dados, cartaoNaTela: recado }
+}
+
+/**
+ * O recado do cartão ao modelo. A9 da 58ª (CZ-02, princípio 7): a resposta
+ * começou com "Aviso: a tela já mostra um cartão…" — o modelo copiou o recado.
+ * Ele diz que é só para o modelo e o que fazer, não uma frase que caiba no texto.
+ */
+export function recadoDoCartao(cartao: Cartao | undefined): string | null {
+  if (cartao?.tipo !== 'links' || cartao.itens.length < 2) return null
+  return `Só para você, não o copie nem o cite na resposta: os ${cartao.itens.length} itens${cartao.titulo ? ` de "${cartao.titulo}"` : ''} já aparecem, com os links, num cartão abaixo da sua resposta. Não repita a lista no texto nem fale do cartão: diga o total, o período e o que pede atenção.`
 }
 
 /**

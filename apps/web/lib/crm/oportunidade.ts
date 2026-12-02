@@ -12,6 +12,7 @@ import { TELEFONE_INCOMPLETO } from '@/lib/contatos/propagar'
 import { pessoaDaOportunidadeNoBanco, somarTagsNaPessoa } from '@/lib/tags/da-pessoa'
 import { normalizarTelefone } from '@/lib/importacao/normalizar'
 import { recusaDoValorEstimado } from '@/lib/crm/valor-do-card'
+import { JA_EXISTE_ABERTA_NO_FUNIL, oportunidadeAbertaNoFunil, pessoaDaNovaOportunidade } from '@/lib/crm/duplicata-no-funil'
 
 /**
  * CRIAR uma oportunidade e MOVER de etapa — os núcleos que o quadro (actions/
@@ -115,9 +116,20 @@ export interface OpcoesDaCriacao {
   pessoaNova?:    boolean
 }
 
+/**
+ * O que se confere antes de criar, a pedido de quem chama. `duplicataNoFunil`
+ * (crm-inbox:OP-05; D1 da 58ª): com uma oportunidade aberta da pessoa no funil
+ * da etapa, não cria e devolve `jaExisteAberta` (a tela oferece "Ver a que
+ * existe" e "Criar mesmo assim", que volta sem a conferência).
+ */
+export interface ConferenciaDaCriacao {
+  duplicataNoFunil?: boolean
+}
+
 export async function criarOportunidadeCore(
   admin: Admin, ctx: TenantContext, o: NovaOportunidade, opcoes: OpcoesDaCriacao = {},
-): Promise<{ leadId: string; createdAt: string } | { error: string }> {
+  conferir: ConferenciaDaCriacao = {},
+): Promise<{ leadId: string; createdAt: string } | { error: string; jaExisteAberta?: string }> {
   const nome = o.nome?.trim()
   if (!nome) return { error: 'Nome é obrigatório.' }
   if (!o.telefone && !o.email && !o.social) return { error: 'Informe pelo menos um contato: telefone, e-mail ou rede social.' }
@@ -137,6 +149,16 @@ export async function criarOportunidadeCore(
   // Origem canônica: se há atribuição, deriva; senão respeita a escolhida; sem nada, sem origem ("Não informado", D14).
   const derived = resolveLeadSource({ fbclid: o.fbclid ?? null, gclid: o.gclid ?? null, utm_source: o.utmSource ?? null, utm_medium: o.utmMedium ?? null }, o.origem ?? null)
   const etapaInicial = await resolverEtapa(ctx.tenantId!, o.crmStageId ?? null, o.funnelId ?? null)
+
+  // A pessoa nova do "Não, é outra pessoa" não tem oportunidade nenhuma.
+  const pessoaNova = opcoes.pessoaNova && !opcoes.contatoId && !opcoes.clientId
+  if (conferir.duplicataNoFunil && etapaInicial && !pessoaNova) {
+    const pessoa = await pessoaDaNovaOportunidade(admin, ctx.tenantId!, {
+      contatoId: opcoes.contatoId, clientId: opcoes.clientId, telefone,
+    })
+    const aberta = pessoa ? await oportunidadeAbertaNoFunil(admin, ctx.tenantId!, pessoa, etapaInicial) : null
+    if (aberta) return { error: JA_EXISTE_ABERTA_NO_FUNIL, jaExisteAberta: aberta }
+  }
 
   // A pessoa nova do "Não, é outra pessoa": a mesma que o gatilho criaria
   // (o nome, o telefone no formato do WhatsApp), sem procurar pelo número.

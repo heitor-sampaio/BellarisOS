@@ -1774,6 +1774,56 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-01 — A 58ª simulação e as correções dela
+
+A 58ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova:
+- **Rede Cumbaru, em Cuiabá:** documentos e prontuário;
+- **Rede Pitangatuba, em Recife:** o Copilot, duas caixas de WhatsApp e o comercial pela conversa;
+- **Redes Murumuru (Boa Vista e Manaus) e Abricó (Belém):** a cliente de duas redes.
+
+O dinheiro e as comissões bateram em todas as telas, o isolamento ficou inteiro (nada clínico a quem não tem o Prontuário,
+nenhuma rede viu a outra) e nada da 57ª voltou. Foram 6 defeitos e 11 atritos. As decisões são do Claude (01/12).
+
+**O que mudou no sistema.**
+- **A oportunidade duplicada no mesmo funil avisa em todo lugar (D1, OP-05).** O quadro criava a segunda sem aviso; agora diz
+  "Já existe uma oportunidade aberta neste funil.", com "Ver a que existe" e "Criar mesmo assim", como o inbox. O Copilot faz o
+  mesmo no cartão. Uma conferência só: `lib/crm/duplicata-no-funil.ts`, pedida ao `criarOportunidadeCore`.
+- **O Copilot:**
+  - responde "as oportunidades da Rejane" e "as minhas" pelo filtro de responsável do quadro, sem recortar o acesso (D2);
+  - cria a oportunidade só com o nome, procurando a ficha da rede; com mais de uma ficha com o nome, pergunta qual (D4);
+  - sem a Agenda em Gerenciar, diz quem agenda (A7);
+  - manda a pergunta sobre o uso à Assinatura, não à Auditoria (A8);
+  - não copia mais o recado interno do cartão para a resposta (A9).
+- **O relógio fora de Brasília (FU-04):**
+  - o pacote da LGPD traz cada atendimento no fuso da unidade dele, com o relógio dito ("21:00 (horário de Manaus)"); o "gerado
+    em" fica no da rede (D3);
+  - Documentos, "Acessos ao prontuário", "O que já aconteceu" das Automações e o Histórico do app dizem o relógio (A1 a A4).
+- **A senha provisória (D5, D6).** O proxy deixava passar todo `/auth/…`, e a cliente de duas redes com a senha dada pela rede
+  abria o seletor de rede antes da troca; a escolha caía na troca sem o `?primeiro=1`, e enviar a senha dali dava "Algo deu
+  errado". Agora só as telas de entrada passam.
+- **A grade da agenda diz o responsável da menor (A5, CL-06):** a linha dele, ou a falta dele, à vista no bloco que tem altura; no
+  bloco curto do dia, na dica.
+- **A fila do inbox diz a caixa sempre que a rede tem mais de uma (A6, IN-09).** Antes contava só as conversas carregadas.
+- **O PDV da rede abre na unidade que tem comanda aberta (A10, princípio 7).** A unidade pedida no endereço vence.
+- **Um nome só para o documento por assinar (A11):** "Falta assinar" na ficha, no atendimento, na janela e na linha da tela
+  Documentos ("Falta assinar · a enviar", "· enviado"). O filtro da tela continua "A enviar" e "Enviados", e o Copilot fala pelo
+  filtro.
+- **Conferidos sem mudança:** os enganos do relatório e o "Admin" na rede Abricó, que é o nome do cargo de sistema na rede de uma
+  unidade (CG-25). O catálogo IN-16 foi alinhado à A8 da 38ª.
+
+**Testes alterados** (o nome "Para assinar" virou "Falta assinar", pela A11; princípios 3 e 7, o Heitor em 04/11 e 11/11):
+- `e2e/documentos-atendimento.spec.ts`, `e2e/permissoes-quem-so-ve.spec.ts`: "Para assinar · bloqueia" virou "Falta assinar ·
+  bloqueia o início";
+- `e2e/documentos-passaporte.spec.ts`: "Para assinar" virou "Falta assinar".
+
+**Sugestões novas:**
+- nº 297, o nome da ficha na fila do inbox;
+- nº 298, o cartão do Copilot com o funil e a etapa;
+- nº 299, o Copilot dizer o consumo e a cota.
+
+**A completa:** 1877 + 936 + 1 aprovados. As 2 falhas são as de relógio de `financeiro-a-receber-todos-os-vencimentos` no dia
+1º (o vencimento gravado à meia-noite UTC cai na véspera em Brasília); o teste não mudou e roda de novo a partir de 02/12.
+
 ### 2026-12-01 — A 57ª simulação, a R74 e os achados da rede de demonstração
 
 A 57ª teve três times (o Heitor, 01/12: "na simulaçoes vamos reduzir o numero de times para 3"), com um dia cheio em cada uma de três

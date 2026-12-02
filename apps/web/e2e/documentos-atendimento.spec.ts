@@ -150,7 +150,7 @@ test.describe.serial('documentos: emissão pelo atendimento e assinatura na unid
 
       await db().from('clients').update({ document: '52998224725' }).eq('id', cliente)
       await linha.getByRole('button', { name: 'Gerar de novo' }).click()
-      await expect(linha.getByText('Para assinar · bloqueia')).toBeVisible()
+      await expect(linha.getByText('Falta assinar · bloqueia o início')).toBeVisible()
     })
     const [depois] = await documentos({ id: doc!.id })
     expect(depois).toMatchObject({ status: 'PENDENTE', missing_fields: [] })

@@ -5,6 +5,7 @@ import { dataDeClienteDesde } from '@/lib/clientes/cliente-desde'
 import { CATEGORIAS_DE_ANEXO } from '@/lib/clientes/anexos'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { isoNoFuso } from '@/lib/datetime'
+import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 import { geradoEmDoPacote } from '@/lib/lgpd/gerado-em'
 import { textoDoProntuarioForaDoPacote, prontuarioNaSolicitacao, type SituacaoDoProntuario } from '@/lib/lgpd/situacao-do-prontuario'
 import { generoNoPacote, linhaDaContaNoApp } from '@/lib/lgpd/cadastro-legivel'
@@ -82,6 +83,28 @@ export function paraOTitular(v: unknown, fuso?: string): unknown {
     saida[k.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())] = paraOTitular(x, fuso)
   }
   return saida
+}
+
+/**
+ * O atendimento no fuso da unidade DELE (FU-02; Decisão do Claude 7, 01/12, 58ª
+ * simulação): o das 21:00 em Manaus saía às 22:00 (-03:00), no fuso da rede. Fora
+ * de Brasília, o relógio vai junto (FU-04); o "gerado em" segue no fuso da rede (FU-05).
+ */
+const relogioDoAtendimento = (fusoDaUnidade: string | null | undefined): string | null =>
+  fusoValido(fusoDaUnidade) === FUSO_PADRAO ? null : nomeDoFuso(fusoDaUnidade)
+
+/** "01/12/2026 21:00 (horário de Manaus)" no PDF; em Brasília, só a hora. */
+export function horaDoAtendimentoNoPdf(instante: string | null | undefined, fusoDaUnidade: string | null | undefined): string {
+  if (!instante) return '—'
+  const relogio = relogioDoAtendimento(fusoDaUnidade)
+  return `${formatDateTime(instante, fusoValido(fusoDaUnidade))}${relogio ? ` (${relogio})` : ''}`
+}
+
+/** O agendamento no JSON: os instantes no fuso da unidade e, fora de Brasília, o `relogio` logo depois da data. */
+export function agendamentoParaOTitular(campos: Json, fusoDaUnidade: string | null | undefined): Json {
+  const { data, ...resto } = paraOTitular(campos, fusoValido(fusoDaUnidade)) as Json
+  const relogio = relogioDoAtendimento(fusoDaUnidade)
+  return relogio ? { data, relogio, ...resto } : { data, ...resto }
 }
 
 /**
@@ -244,7 +267,7 @@ export async function buildClientExport(
     admin.from('treatment_plans')
       .select('created_at, status, branch_id, cancelado_em, valor_cancelado, treatment_plan_sessions(sort_order, treatment_plan_session_procedures(price, procedures(name)))')
       .eq('client_id', clientId).order('created_at', { ascending: false }),
-    admin.from('branches').select('id, name').eq('tenant_id', client.tenant_id),
+    admin.from('branches').select('id, name, fuso').eq('tenant_id', client.tenant_id),
     // Termos e contratos (§9.4.1): na parte GERAL, porque não carregam dado
     // clínico (o catálogo de variáveis não tem nenhum). Com as evidências do
     // próprio titular — ele tem direito de saber de que aparelho assinou.
@@ -284,6 +307,9 @@ export async function buildClientExport(
 
   const branchName = new Map((branches ?? []).map(b => [b.id as string, b.name as string]))
   const unit = (id: string | null | undefined) => (id ? branchName.get(id) ?? '—' : '—')
+  // O fuso de cada unidade (FU-02): a hora do atendimento sai no da unidade dele.
+  const fusoDaUnidadeNoPacote = new Map((branches ?? []).map(b => [b.id as string, b.fuso as string | null]))
+  const fusoDe = (id: string | null | undefined) => (id ? fusoDaUnidadeNoPacote.get(id) ?? fuso : fuso)
   const planos = ((plans ?? []) as unknown as PlanoLido[])
     .map(p => planoParaOTitular(p, SITUACAO_DO_PLANO[p.status] ?? String(p.status), unit(p.branch_id)))
 
@@ -352,6 +378,19 @@ export async function buildClientExport(
   // Legível para o titular (J-65): nomes em português, situações por extenso
   // e a unidade pelo nome — sem ids nem códigos internos. `paraOTitular` no
   // fim é a rede de segurança: tira o que for id e renomeia o que for coluna.
+  const agendamentosDoTitular = (appointments ?? []).map(a => agendamentoParaOTitular({
+    data:                 a.scheduled_at,
+    procedimento:         (a.procedures as { name?: string } | null)?.name ?? 'Procedimento',
+    profissional:         (a.users as { name?: string } | null)?.name ?? null,
+    unidade:              unit(a.branch_id),
+    situacao:             STATUS_LABEL[a.status as string] ?? String(a.status),
+    valor:                Number(a.price ?? 0),
+    duracaoEmMinutos:     a.duration_min,
+    agendadoPor:          ORIGEM_DO_AGENDAMENTO[a.source as string] ?? null,
+    suasObservacoes:      a.client_notes ?? null,
+    motivoDoCancelamento: a.cancellation_reason ?? null,
+    concluidoEm:          a.completed_at ?? null,
+  }, fusoDe(a.branch_id)))
   const payload = paraOTitular({
     geradoEm: new Date().toISOString(),
     aviso: 'Documento gerado a pedido do titular, nos termos da Lei 13.709/2018 (LGPD).',
@@ -381,19 +420,8 @@ export async function buildClientExport(
         ultimoAcesso: client.last_app_login_at,
       },
     },
-    agendamentos: (appointments ?? []).map(a => ({
-      data:                 a.scheduled_at,
-      procedimento:         (a.procedures as { name?: string } | null)?.name ?? 'Procedimento',
-      profissional:         (a.users as { name?: string } | null)?.name ?? null,
-      unidade:              unit(a.branch_id),
-      situacao:             STATUS_LABEL[a.status as string] ?? String(a.status),
-      valor:                Number(a.price ?? 0),
-      duracaoEmMinutos:     a.duration_min,
-      agendadoPor:          ORIGEM_DO_AGENDAMENTO[a.source as string] ?? null,
-      suasObservacoes:      a.client_notes ?? null,
-      motivoDoCancelamento: a.cancellation_reason ?? null,
-      concluidoEm:          a.completed_at ?? null,
-    })),
+    // Trocados logo abaixo pelos do fuso da unidade de cada um (FU-02).
+    agendamentos: null,
     financeiro: {
       transacoes: (transactions ?? []).map(t => ({
         data:             t.created_at,
@@ -469,6 +497,8 @@ export async function buildClientExport(
     comunicacoes: (notifications ?? []).map(n => ({ data: n.created_at, titulo: n.title, mensagem: n.body, lida: Boolean(n.is_read) })),
     prontuario:   includeMedical ? prontuarioLegivel(medical) : foraDoPacote.json,
   }, fuso) as Json
+  // Depois do `paraOTitular` da rede, que levaria a hora de cada um ao fuso da rede (D3 da 58ª).
+  payload.agendamentos = agendamentosDoTitular
 
   // ─── PDF (leitura) ─────────────────────────────────────────────────────────
   const sections: PdfSection[] = [
@@ -502,7 +532,7 @@ export async function buildClientExport(
         const proc = (a.procedures as { name?: string } | null)?.name ?? 'Procedimento'
         const prof = (a.users as { name?: string } | null)?.name ?? '—'
         const st   = STATUS_LABEL[a.status as string] ?? String(a.status)
-        return `${fmtDateTime(a.scheduled_at)} — ${proc} — ${st} — ${fmtMoney(a.price)} — profissional: ${prof} — unidade: ${unit(a.branch_id)}`
+        return `${horaDoAtendimentoNoPdf(a.scheduled_at, fusoDe(a.branch_id))} — ${proc} — ${st} — ${fmtMoney(a.price)} — profissional: ${prof} — unidade: ${unit(a.branch_id)}`
       }),
     },
     {

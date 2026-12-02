@@ -48,6 +48,7 @@ import { textoDoNumeroDeSaida } from '@/lib/inbox/numero-da-bolha'
 import { trocarOtimista } from '@/lib/inbox/bolha-otimista'
 import { comPreviaDaMensagem } from '@/lib/inbox/previa'
 import { janelaFechadaNaCaixaDeSaida } from '@/lib/inbox/janela-da-caixa-de-saida'
+import { mostraACaixaNaFila } from '@/lib/inbox/caixa-na-fila'
 import type { AguardandoDoInbox } from '@/lib/inbox/pagina'
 import { useFuso } from '@/components/shared/fuso'
 
@@ -1018,7 +1019,7 @@ export function CRMInbox({
   initialConversations, initialTemMais = false, initialCursor = null, initialAguardando = null, opcoesDosFiltros = null,
   leads, canEdit, branches, unidadesDeAgendar,
   slug = '', initialSelectedId = null, canaisConectados = [], podeConfigurarIntegracoes = false,
-  numeroDoUsuario = null, telaCheia = false, semNumeroLigado = false,
+  numeroDoUsuario = null, telaCheia = false, semNumeroLigado = false, numerosDaRede,
 }: CRMInboxProps) {
   // O dia das mensagens no relógio da unidade (F62b).
   const fuso = useFuso()
@@ -1656,10 +1657,9 @@ export function CRMInbox({
   const hasAwaitingAlert = !!aguardando?.desde && nowMs != null
     && agingLevel(secondsSince(aguardando?.desde ?? null, nowMs), AWAITING_THRESHOLDS) === 'alert'
 
-  // O rótulo da caixa só entra na linha quando a rede fala por mais de uma —
-  // é ele que distingue as duas conversas da mesma pessoa no WhatsApp. Com uma
-  // caixa só, repetir o mesmo nome em toda linha seria ruído.
-  const variasCaixas = new Set(conversations.map(c => c.numero_label).filter(Boolean)).size > 1
+  // O rótulo da caixa só entra na linha quando a REDE fala por mais de uma
+  // (IN-09) — contadas as caixas da rede, não as conversas carregadas (A6 da 58ª).
+  const variasCaixas = mostraACaixaNaFila(numerosDaRede, conversations.map(c => c.numero_label))
 
   return (
     <>

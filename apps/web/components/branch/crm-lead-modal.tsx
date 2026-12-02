@@ -13,6 +13,7 @@ import { createLead, updateLead, responsaveisParaOportunidade, fichaDoTelefoneDo
 import { usePerguntaDasAutomacoes } from './pergunta-das-automacoes'
 import { openLeadConversation } from '@/actions/inbox'
 import { rotaInbox } from '@/lib/rotas'
+import { rotaComParams } from '@/lib/query-params'
 import type { CRMFunnel, CRMStage } from '@/lib/crm'
 import { StageOptions } from './stage-options'
 import { MotivoDaPerdaCampos, type OpcaoDeMotivo } from './pergunta-da-perda'
@@ -208,6 +209,10 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
     const fichaDoFone = conferirFicha && fichasDoFone?.telefone === digitosDoFone ? fichasDoFone.fichas[0] ?? null : null
     const resposta = fichaDoFone && respostaDoFone?.telefone === digitosDoFone ? respostaDoFone.valor : ''
     const [faltaResponder, setFaltaResponder] = useState(false)
+    // OP-05 (D1 da 58ª): o "Criar mesmo assim" reenvia sem a conferência da duplicata no funil.
+    const criarMesmoAssim = useRef(false)
+    // O aviso vale para o envio que o trouxe: outra abertura ou outro telefone não o herdam.
+    const [envio, setEnvio] = useState<{ abertura: number; telefone: string } | null>(null)
 
     // Levar o lead (já existente) a uma etapa de desfecho perdido pede o motivo
     // ali mesmo, como o quadro (2026-10-21). A lista só é buscada quando precisa.
@@ -410,6 +415,11 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
     /** A9 da 38ª: quem só vê lê "—" no vazio, não o exemplo de como preencher. */
     const exemplo = (t: string) => (somenteLeitura ? '—' : t)
 
+    // OP-05 (D1 da 58ª): a oportunidade aberta da pessoa no mesmo funil, do envio desta abertura e deste telefone.
+    const jaExisteAberta = !isEdit && state && 'jaExisteAberta' in state && typeof state.jaExisteAberta === 'string'
+      && envio?.abertura === aberturas && envio.telefone === phone
+      ? state.jaExisteAberta : null
+
     return (
       <>
         {trigger && (
@@ -528,6 +538,9 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
                   return
                 }
                 const dados = new FormData(e.currentTarget)
+                if (criarMesmoAssim.current) dados.set('_criarMesmoAssim', '1')
+                criarMesmoAssim.current = false
+                setEnvio({ abertura: aberturas, telefone: phone })
                 startTransition(() => formAction(dados))
               }}>
               {mudouEtapa && (
@@ -806,10 +819,33 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
                   Responda antes de criar: este telefone é {fichaDoFone.nome ? `da ficha de ${fichaDoFone.nome}` : 'de uma cliente da rede'}. É a mesma pessoa? (logo abaixo do telefone)
                 </p>
               )}
-              {state?.error && (
+              {state?.error && !('jaExisteAberta' in state) && (
                 <p style={{ color: 'var(--warning)', background: 'var(--warning-soft)', borderRadius: 8, padding: '8px 12px', fontSize: 'var(--text-xs-sz)', fontWeight: 700 }}>
                   {state.error}
                 </p>
+              )}
+              {/* OP-05 (D1 da 58ª): a duplicata no mesmo funil, como no painel do inbox. */}
+              {jaExisteAberta && !pending && (
+                <div data-ja-existe-aberta role="alert" style={{
+                  fontSize: 'var(--text-xs-sz)', lineHeight: 1.5, color: 'var(--warning)',
+                  background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: 8, padding: '8px 12px',
+                }}>
+                  {state?.error}{' '}
+                  <button type="button"
+                    onClick={() => {
+                      close()
+                      router.push(rotaComParams(pathname, new URLSearchParams(window.location.search), { lead: jaExisteAberta, contato: null }))
+                    }}
+                    style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontWeight: 800, color: 'var(--warning)', textDecoration: 'underline', fontFamily: 'inherit', fontSize: 'inherit' }}>
+                    Ver a que existe
+                  </button>
+                  {' · '}
+                  <button type="button"
+                    onClick={() => { criarMesmoAssim.current = true; formRef.current?.requestSubmit() }}
+                    style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontWeight: 800, color: 'var(--warning)', textDecoration: 'underline', fontFamily: 'inherit', fontSize: 'inherit' }}>
+                    Criar mesmo assim
+                  </button>
+                </div>
               )}
               {state?.success && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--success)', fontSize: 'var(--text-xs-sz)', fontWeight: 700 }}>

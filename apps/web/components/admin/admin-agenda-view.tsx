@@ -11,7 +11,7 @@ import { useNovoAgendamentoDaUrl, type PedidoDeAgendamento } from '@/components/
 import { useAgendamentoDaUrl } from '@/components/shared/agendamento-da-url'
 import { AppointmentSheet } from '@/components/branch/appointment-sheet'
 import { SeloDaFicha } from '@/components/shared/selo-da-ficha'
-import { SeloDoMenor, type MenorDoAgendamento } from '@/components/shared/selo-do-menor'
+import { SeloDoMenor, LinhaDoResponsavel, textoDoResponsavel, type MenorDoAgendamento } from '@/components/shared/selo-do-menor'
 import { estenderJanela, rolagemDaGrade } from '@/lib/agenda/grade'
 import { agendamentosNoDia, janelaComOsTrechos, textoDoQueContinua, trechoDoAgendamentoNoDia, type TrechoDoAgendamento } from '@/lib/agenda/trecho-do-agendamento'
 import { intervalosDoDia, diaDaSemana, forasDoHorario, foraDoHorarioDaUnidade, janelaDaGrade, type Horario } from '@/lib/agenda/horario'
@@ -469,7 +469,7 @@ function DayGrid({ branches, appointments, dia, janela, onSelecionar, onHorarioV
                       data-continua-de-antes={continua ? '' : undefined}
                       data-continua-depois={trecho?.continuaDepois ? '' : undefined}
                       onClick={() => onSelecionar(a)}
-                      title={`${continua ? `${continua} · ` : ''}${a.procedures?.name ?? '—'} · ${a.clients?.name ?? '—'} · ${a.users?.name ?? '—'} · ${apptDuration(a)} min${trecho?.continuaDepois ? ' · continua no dia seguinte' : ''}${encaixe ? ' · Encaixe: fora do horário da unidade' : ''}${a.cancellation_reason ? ` · ${a.cancellation_reason}` : ''}${passou ? ` · ${TEXTO_DO_PASSOU}` : ''}`}
+                      title={`${continua ? `${continua} · ` : ''}${a.procedures?.name ?? '—'} · ${a.clients?.name ?? '—'}${a.menor ? ` · ${textoDoResponsavel(a.menor)}` : ''} · ${a.users?.name ?? '—'} · ${apptDuration(a)} min${trecho?.continuaDepois ? ' · continua no dia seguinte' : ''}${encaixe ? ' · Encaixe: fora do horário da unidade' : ''}${a.cancellation_reason ? ` · ${a.cancellation_reason}` : ''}${passou ? ` · ${TEXTO_DO_PASSOU}` : ''}`}
                       style={{
                         opacity:      desmarcado(a) ? 0.6 : 1,
                         position: 'absolute',
@@ -506,6 +506,8 @@ function DayGrid({ branches, appointments, dia, janela, onSelecionar, onHorarioV
                         <div style={{ fontSize: 'var(--text-overline)', lineHeight: 1.25, color: st.text, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
                           {quemDoCartao}
                         </div>
+                        {/* CL-06 (A5 da 58ª): a menor diz o responsável, ou a falta dele, no bloco que tem altura (60 min ou mais). */}
+                        {h >= 72 && <LinhaDoResponsavel menor={a.menor} />}
                       </>)}
                     </button>
                   )
@@ -622,7 +624,7 @@ function WeekGrid({
                     key={a.id}
                     data-agendamento={a.id}
                     data-continua-de-antes={trecho.continuaDeAntes ? '' : undefined}
-                    title={`${t} · ${a.procedures?.name ?? '—'} · ${a.clients?.name ?? '—'} · ${a.users?.name ?? '—'}${a.cancellation_reason ? ` · ${a.cancellation_reason}` : ''}${passouSemFechar({ status: a.status, start: a.scheduled_at, durationMin: apptDuration(a) }, agoraNa(a.branch_id)) ? ` · ${TEXTO_DO_PASSOU}` : ''}`}
+                    title={`${t} · ${a.procedures?.name ?? '—'} · ${a.clients?.name ?? '—'}${a.menor ? ` · ${textoDoResponsavel(a.menor)}` : ''} · ${a.users?.name ?? '—'}${a.cancellation_reason ? ` · ${a.cancellation_reason}` : ''}${passouSemFechar({ status: a.status, start: a.scheduled_at, durationMin: apptDuration(a) }, agoraNa(a.branch_id)) ? ` · ${TEXTO_DO_PASSOU}` : ''}`}
                     style={{
                       opacity:      desmarcado(a) ? 0.6 : 1,
                       background:   st.bg,
@@ -645,6 +647,8 @@ function WeekGrid({
                     <div style={{ fontSize: 'var(--text-overline)', fontWeight: 600, color: st.text, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
                       {a.clients?.name ?? '—'}
                     </div>
+                    {/* CL-06 (A5 da 58ª): a menor diz o responsável, ou a falta dele, à vista. */}
+                    <LinhaDoResponsavel menor={a.menor} />
                     <div style={{ fontSize: 'var(--text-overline)', color: st.text, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
                       {a.status === 'ARRIVED' && <strong>{chegouEm(a.arrived_at)} · </strong>}{a.users?.name ?? '—'}
                       {passouSemFechar({ status: a.status, start: a.scheduled_at, durationMin: apptDuration(a) }, agoraNa(a.branch_id)) && (

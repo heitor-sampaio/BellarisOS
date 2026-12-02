@@ -19,6 +19,23 @@ export const ROTULO_DA_SITUACAO: Record<SituacaoDoDocumento, string> = {
   SUBSTITUIDO:  'Substituído',
 }
 
+/**
+ * O documento por assinar tem UM nome em toda tela da equipe: "Falta assinar"
+ * (o da janela da agenda — DQ-07, DE-15), com "· bloqueia o início" no que
+ * bloqueia. A11 da 58ª (princípios 3 e 7; decisão do Claude, 01/12): eram "A
+ * enviar" na tela Documentos, "Para assinar" na ficha e "Falta assinar" na janela.
+ */
+export const FALTA_ASSINAR = 'Falta assinar'
+export const textoDoQueFaltaAssinar = (bloqueia: boolean): string =>
+  bloqueia ? `${FALTA_ASSINAR} · bloqueia o início` : FALTA_ASSINAR
+
+/** A situação na LINHA da tela Documentos: o que falta assinar diz depois se já foi mandado. */
+export function rotuloDaSituacaoNaLinha(s: SituacaoDoDocumento): string {
+  if (s === 'A_ENVIAR') return `${FALTA_ASSINAR} · a enviar`
+  if (s === 'ENVIADO') return `${FALTA_ASSINAR} · enviado`
+  return ROTULO_DA_SITUACAO[s]
+}
+
 export const ehSituacao = (v: unknown): v is SituacaoDoDocumento =>
   typeof v === 'string' && (SITUACOES as readonly string[]).includes(v)
 

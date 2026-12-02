@@ -158,6 +158,17 @@ test('a rede vê cada documento com a sua situação — e os números vêm do b
   })
 })
 
+// A11 da 58ª (princípios 3 e 7; decisão do Claude, 01/12): o documento por assinar tinha três nomes
+// ("A enviar" aqui, "Para assinar" na ficha, "Falta assinar" na janela). A linha diz "Falta assinar",
+// o nome da janela, e depois se já foi mandado.
+test('a linha do documento por assinar diz "Falta assinar", e se já foi mandado', async ({ browser }) => {
+  await como(browser, daRede, async p => {
+    await p.goto('/admin/documentos')
+    await expect(linha(p, 'Bia')).toContainText('Falta assinar · a enviar')
+    await expect(linha(p, 'Caio')).toContainText('Falta assinar · enviado')
+  })
+})
+
 test('abrir um documento mostra a trilha: emitido, link, identidade e assinatura', async ({ browser }) => {
   await como(browser, daRede, async p => {
     await p.goto('/admin/documentos')

@@ -152,8 +152,11 @@ export async function updateSession(request: NextRequest) {
     // pela troca (`updatePasswordAction`). As /api/*, as telas de entrada e a
     // própria troca passam. A sessão de SUPORTE também: o atendente entra no
     // login do membro e não troca a senha dele (o banco e a action recusam).
+    // As telas de `/auth/` (o seletor de rede, a unidade desativada) esperam
+    // a troca como as outras (D5 da 58ª: o seletor abria, e a escolha chegava
+    // à troca sem o `?primeiro=1`).
     const provisoria = (user?.app_metadata as { senha_provisoria?: boolean } | undefined)?.senha_provisoria === true
-    if (user && provisoria && !isAuthRoute && !pathname.startsWith('/api/') && !pathname.startsWith('/auth/')) {
+    if (user && provisoria && !isAuthRoute && !pathname.startsWith('/api/')) {
       const sid = (user as { session_id?: string }).session_id
       const { data: suporte } = sid
         ? await createAdminClient().from('support_sessions').select('id').eq('auth_session_id', sid).maybeSingle()

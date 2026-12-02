@@ -82,7 +82,13 @@
     agendamento; no CSV das comissões, o cabeçalho da "Hora" e do "Pago em"
     leva o relógio ("Hora (horário de Fernando de Noronha)"; com relógios
     diferentes, "Hora (no relógio da unidade)"). Prova:
-    `tests/fuso-a-tela-diz-o-relogio.test.ts`.
+    `tests/fuso-a-tela-diz-o-relogio.test.ts`. A1 a A4 da 58ª (FU-04;
+    decisão do Claude, 01/12): a mesma nota em Documentos (o subtítulo da tela
+    e a linha do atendimento na janela do documento), nos "Acessos ao
+    prontuário", no cabeçalho dos eventos de "O que já aconteceu" e, no
+    Histórico do app, em cada atendimento no relógio da unidade dele
+    ("marcado para 21:00 · Horário de Manaus"). Prova:
+    `tests/documentos-acessos-eventos-e-historico-dizem-o-relogio.test.ts`.
   - A campanha (a agendada e a de todo ano) é da REDE (não tem unidade): roda no fuso comum.
   - Helper novo com dia ou hora recebe o fuso como parâmetro opcional (padrão
     o de Brasília) — nunca lê `America/Sao_Paulo` fixo. Componente com data
@@ -97,6 +103,12 @@
     início adiantado, as automações (silêncio, gatilho de horário,
     aniversário) e a rotina da fidelidade (a rede). O que é da REDE sem
     unidade (fidelidade, LGPD, aniversariantes, a campanha) usa `fusoDaRede`.
+    No pacote da LGPD, cada agendamento sai no fuso da unidade dele, com o
+    relógio fora de Brasília (no PDF "01/12/2026 21:00 (horário de Manaus)";
+    no JSON a data com o offset dela e `relogio`); o "gerado em" fica no da
+    rede (D3 da 58ª, Decisão do Claude 7, 01/12, pela FU-02;
+    `horaDoAtendimentoNoPdf`, `agendamentoParaOTitular`; prova
+    `tests/lgpd-atendimento-no-fuso-da-unidade.test.ts`).
     A Auditoria também: cada linha no fuso da unidade dela, a sem unidade no
     da rede, com o relógio na linha e a coluna "Relógio" no CSV (D6 da 26ª;
     era o fuso do recorte, D2 da 23ª), e a hora do agendamento citado no da

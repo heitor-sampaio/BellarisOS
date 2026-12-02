@@ -34,6 +34,7 @@ import { caixasDoAlcance, conversaAoAlcance, mensagemAoAlcance } from '@/lib/inb
 import { numeroRemovidoDaConversa, recusaDoNumeroRemovido, SUFIXO_DO_REMOVIDO } from '@/lib/inbox/numero-removido'
 import { comNumeroDeSaida, type NumeroDaRede } from '@/lib/inbox/numero-da-bolha'
 import { leadAoAlcance } from '@/lib/crm/alcance'
+import { oportunidadeAbertaNoFunil } from '@/lib/crm/duplicata-no-funil'
 import { semConversaParaQuemSoVe, semWhatsappParaConversar } from '@/lib/crm/conversa-da-oportunidade'
 import {
   automacoesQueOMovimentoDispara, COLUNAS_DO_CARD_PARA_PREVER, type CardParaPrever,
@@ -1103,20 +1104,10 @@ export async function criarOportunidade(
   if (!primeira) return { ok: false, error: 'Este funil não tem etapas.' }
 
   if (!confirmarDuplicata) {
-    const abertasNoFunil = doFunil.filter(s => s.outcome === 'OPEN').map(s => s.id)
-    if (abertasNoFunil.length > 0) {
-      const existente = await ler(admin
-        .from('leads')
-        .select('id')
-        .eq('tenant_id', ctx.tenantId!)
-        // Da PESSOA: a oportunidade aberta pode ter nascido em outra thread dela.
-        .eq('contato_id', c.contato_id)
-        .in('crm_stage_id', abertasNoFunil)
-        .limit(1), 'carregar as oportunidades')
-      if (existente && existente.length > 0) {
-        return { ok: false, jaExisteAberta: existente[0]!.id as string }
-      }
-    }
+    // Da PESSOA: a oportunidade aberta pode ter nascido em outra thread dela.
+    // A mesma conferência do quadro (OP-05; D1 da 58ª).
+    const existente = await oportunidadeAbertaNoFunil(admin, ctx.tenantId!, c.contato_id, primeira.id)
+    if (existente) return { ok: false, jaExisteAberta: existente }
   }
 
   const atribuicao = (c.attribution ?? {}) as Record<string, string | undefined>

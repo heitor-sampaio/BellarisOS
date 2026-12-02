@@ -1238,3 +1238,34 @@ O que você precisa saber:
   - a busca de insumo sem acento;
   - a visão técnica do fato nas automações.
 - **Nenhum teste alterado.**
+
+## 40. A 58ª simulação (01/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- documentos e prontuário, em Cuiabá;
+- o Copilot, duas caixas de WhatsApp e o comercial pela conversa, em Recife;
+- a cliente que é de duas redes, em Boa Vista, Manaus e Belém.
+
+O dinheiro e as comissões bateram, nada clínico chegou a quem não tem o Prontuário e nenhuma rede viu a outra. Foram 6 defeitos e
+11 atritos, todos corrigidos. O resumo está no DEVLOG (01/12).
+
+O que você precisa saber:
+- **A oportunidade repetida no mesmo funil** agora avisa também no quadro e no Copilot, com "Ver a que existe" e "Criar mesmo
+  assim". Antes só o inbox avisava.
+- **O Copilot** responde "as oportunidades da Rejane" e "as minhas", acha a ficha pelo nome ao criar a oportunidade, diz quem pode
+  agendar quando a pessoa não pode, e manda a pergunta sobre o uso para a Assinatura.
+- **A cliente com a senha dada pela rede** que é de duas redes caía na troca de senha sem o aviso de primeiro acesso, e às vezes
+  em "Algo deu errado". Agora troca a senha antes de escolher a rede.
+- **Fora de Brasília**, o pacote da LGPD e mais quatro telas dizem o relógio da hora (Documentos, acessos ao prontuário, histórico
+  das automações e o Histórico do app).
+- **Telas:**
+  - a agenda mostra o responsável da menor no bloco;
+  - a fila do inbox diz a caixa sempre que a rede tem mais de uma;
+  - o PDV da rede abre na unidade que tem comanda aberta;
+  - o documento por assinar tem um nome só, "Falta assinar".
+- **Três testes alterados**, pelo nome "Falta assinar" (princípios 3 e 7, suas falas de 04/11 e 11/11): a frase "Para assinar"
+  em `documentos-atendimento`, `permissoes-quem-so-ve` e `documentos-passaporte`.
+- **Três sugestões novas** para você decidir se estão no escopo (nº 297 a 299):
+  - o nome da ficha na fila do inbox;
+  - o funil e a etapa no cartão do Copilot;
+  - o Copilot dizer o consumo e a cota.

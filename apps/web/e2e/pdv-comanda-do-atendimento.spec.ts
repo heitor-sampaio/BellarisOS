@@ -191,3 +191,31 @@ test('o PDV é de quem recebe: sem o PDV em Gerenciar, a tela é fechada; a rede
     await daRede.limpar()
   }
 })
+
+// A10 da 58ª (princípio 7, o caso comum aparece; decisão do Claude, 01/12): o PDV da rede abria na
+// primeira unidade da lista (sem comanda) e a comanda da outra ficava atrás da troca. Sem unidade no
+// endereço, ele abre na primeira com comanda aberta.
+test('o PDV da rede abre na unidade que tem comanda aberta', async ({ browser }) => {
+  // "Alecrim" vem antes da unidade da rede de teste na lista (por nome), e não tem comanda.
+  const { data: b, error } = await db().from('branches')
+    .insert({ tenant_id: rede!.tenantId, name: `[e2e] Alecrim ${marca}`, slug: `e2e-pdva-${marca}` }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  const daRede = await criarMembro(`pdvu${marca}`, {
+    tenant: rede!.tenantId, rotulo: 'PDV da rede',
+    permissoes: [{ modulo: 'cashier', nivel: 'MANAGE' }],
+  })
+  try {
+    const id = await agendamento(await rede!.criarCliente('Comanda na rede'), 120, 'COMPLETED')
+    const comanda = (await comandaDo(id))!
+    await como(daRede, browser, async p => {
+      await p.goto('/admin/pdv')
+      await expect(p.locator(`[data-lista-de-comandas] [data-comanda="${comanda.id}"]`)).toContainText('120,00')
+      // A unidade pedida vence: na Alecrim, o vazio dela.
+      await p.goto(`/admin/pdv?unidade=${b!.id}`)
+      await expect(p.locator(`[data-lista-de-comandas] [data-comanda="${comanda.id}"]`)).toHaveCount(0)
+    })
+  } finally {
+    await daRede.limpar()
+    await db().from('branches').delete().eq('id', b!.id)
+  }
+})

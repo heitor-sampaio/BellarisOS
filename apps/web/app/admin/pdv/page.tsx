@@ -9,6 +9,8 @@ import { getMovimentoDasUnidades } from '@/lib/metrics/fechamento-extra'
 import { diaDoFechamento, janelaDoDia } from '@/lib/financeiro/fechamento'
 import { fusoComum, fusoValido } from '@/lib/unidades/fuso'
 import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
+import { comandasDoPdv } from '@/lib/pdv/comandas'
+import { unidadeQueOPdvAbre } from '@/lib/pdv/situacoes'
 
 /**
  * O PDV, no portal da rede: uma unidade de cada vez (`?unidade=`). Com
@@ -27,11 +29,19 @@ export default async function PdvDaRedePage({ searchParams }: {
   // As unidades de LEITURA (a desativada com comanda aberta ainda recebe), e a
   // abrangência vence: quem tem unidade fixa, só a dela. Vender, só nas ativas
   // (UN-14; D4 da 30ª): o `ativa` vai junto, e o PDV da desativada não vende.
-  const unidades = (await unidadesParaLer(ctx.tenantId!)).filter(u => alcancaUnidade(ctx, u.id))
+  const unidades = (await unidadesParaLer<{ fuso: string | null }>(ctx.tenantId!, { colunas: 'fuso' })).filter(u => alcancaUnidade(ctx, u.id))
   if (unidades.length === 0) {
     return <p style={{ padding: 40, color: 'var(--text-muted)' }}>Nenhuma unidade ativa.</p>
   }
-  const atual = unidades.find(u => u.id === sp.unidade || u.slug === sp.unidade) ?? unidades[0]!
+  // A10 da 58ª (princípio 7; decisão do Claude, 01/12): sem unidade no endereço,
+  // abre na primeira com comanda aberta (as abertas de cada uma, no dia dela).
+  const pedida = unidades.some(u => u.id === sp.unidade || u.slug === sp.unidade)
+  const abertas = pedida || unidades.length < 2 ? {} : Object.fromEntries(await Promise.all(unidades.map(async u => {
+    const fuso = fusoValido(u.fuso)
+    const janela = janelaDoDia(diaDoFechamento(undefined, new Date(), fuso), new Date(), fuso)!
+    return [u.id, (await comandasDoPdv({ tenantId: ctx.tenantId!, branchId: u.id, situacao: 'ABERTAS', de: janela.from, ate: janela.to })).length] as const
+  })))
+  const atual = unidadeQueOPdvAbre(unidades, sp.unidade, abertas)
 
   return (
     <>
@@ -39,7 +49,7 @@ export default async function PdvDaRedePage({ searchParams }: {
       <Pdv ctx={ctx} unidades={unidades.map(u => ({ id: u.id, name: nomeNaTela(u), ativa: u.ativa }))}
         unidadeId={atual.id} slugDaUnidade={atual.slug} basePath="/admin/pdv"
         ver={sp.ver} comandaId={sp.comanda} nova={sp.nova} clienteId={sp.cliente} recebidaId={sp.recebida}
-        unidadeEscolhida={unidades.length === 1 || unidades.some(u => u.id === sp.unidade || u.slug === sp.unidade)}
+        unidadeEscolhida={unidades.length === 1 || pedida}
         tags={tagsDaUrl(sp.tags)} />
     </>
   )

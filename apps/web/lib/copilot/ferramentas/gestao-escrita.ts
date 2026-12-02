@@ -11,6 +11,7 @@ import { loteVencido, validadeNaTela } from '@/lib/estoque/validade'
 import { medidaNoPlural, recusaDaEmbalagem } from '@/lib/estoque/medidas'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { criarOportunidadeCore, moverEtapaCore } from '@/lib/crm/oportunidade'
+import { JA_EXISTE_ABERTA_NO_FUNIL, oportunidadeAbertaNoFunil, pessoaDaNovaOportunidade } from '@/lib/crm/duplicata-no-funil'
 import { automacoesQueOMovimentoDispara, COLUNAS_DO_CARD_PARA_PREVER, type CardParaPrever } from '@/lib/crm/automacoes-do-movimento'
 import { perguntaDasAutomacoes } from '@/lib/crm/mover-da-etapa'
 import { leadAoAlcance } from '@/lib/crm/alcance'
@@ -561,7 +562,7 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
   tipo: 'escrita',
   modulo: 'crm', nivel: 'MANAGE',
   recurso: 'oportunidades',
-  descricao: 'Cria uma oportunidade no funil. De quem já é cliente: passe cliente (o id achado pela busca, o nome ou o telefone) — o nome, o telefone e o e-mail vêm da ficha, e a oportunidade nasce ligada a ela. De quem não é: nome (o da PESSOA, nunca o assunto: "Pacote de drenagem" vai em interesse ou observacao) e ao menos um contato (telefone ou e-mail). Origem, procedimentos de interesse, observação, funil (nome), valor estimado em reais e responsável (nome de um membro da equipe) opcionais. Nasce na primeira etapa; sem responsável, você é o responsável.',
+  descricao: 'Cria uma oportunidade no funil. De quem já é cliente: passe cliente (o id achado pela busca, o nome ou o telefone) — o nome, o telefone e o e-mail vêm da ficha, e a oportunidade nasce ligada a ela. Com só o nome, sem telefone nem e-mail, a ferramenta procura a ficha da rede com esse nome (mais de uma, pergunte qual). De quem não é: nome (o da PESSOA, nunca o assunto: "Pacote de drenagem" vai em interesse ou observacao) e ao menos um contato (telefone ou e-mail). Origem, procedimentos de interesse, observação, funil (nome), valor estimado em reais e responsável (nome de um membro da equipe) opcionais. Nasce na primeira etapa; sem responsável, você é o responsável.',
   parametros: z.object({
     // O nome e o e-mail, como a janela: o nome só que exista, o e-mail sem teto (`leads.name` e
     // `leads.email` são text, como na ficha — 20261208000001). A origem tem o do registro
@@ -586,10 +587,20 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
     // D3 da 34ª (CX-10): a oportunidade de quem já é cliente é a da ficha — o nome, o telefone e o
     // e-mail dela, ligada a ela (o "Sim, é a mesma pessoa" da janela). Achar a ficha pede Clientes em Ver.
     let ficha: { id: string; name: string; phone: string | null; email: string | null } | null = null
+    let cl: { id: string; name: string; phone: string | null } | null = null
     if (a.cliente) {
       if (!can(c.ctx, 'clients', 'VIEW')) return { erro: 'Sua permissão não abre as fichas de clientes: diga o nome e o telefone ou o e-mail da pessoa.' }
-      const cl = await resolverCliente(c, a.cliente, { apenasAtivos: true })
-      if ('erro' in cl) return { erro: cl.erro }
+      const achada = await resolverCliente(c, a.cliente, { apenasAtivos: true })
+      if ('erro' in achada) return { erro: achada.erro }
+      cl = achada
+    } else if (a.nome?.trim() && !a.telefone && !a.email && can(c.ctx, 'clients', 'VIEW')) {
+      // D4 da 58ª (CX-10): só o nome, sem contato — a ficha da rede com esse nome
+      // (uma: é ela; mais de uma: pergunta qual). Nenhuma: pede o contato, como a janela.
+      const achada = await resolverCliente(c, a.nome.trim(), { apenasAtivos: true })
+      if (!('erro' in achada)) cl = achada
+      else if (achada.erro.startsWith('Mais de um')) return { erro: achada.erro }
+    }
+    if (cl) {
       const contato = await ler(c.admin.from('clients').select('email').eq('id', cl.id).eq('tenant_id', c.ctx.tenantId!).maybeSingle(),
         'ler o contato da cliente') as { email: string | null } | null
       ficha = { id: cl.id, name: cl.name, phone: cl.phone, email: contato?.email ?? null }
@@ -641,6 +652,10 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
       funil = funis.find(f => f.name.toLowerCase().includes(a.funil!.toLowerCase())) ?? null
       if (!funil) return { erro: `Funil "${a.funil}" não encontrado. Funis: ${funis.map(f => f.name).join(', ')}.` }
     }
+    // OP-05: a duplicata no MESMO funil, como a tela (o quadro e o inbox). O
+    // Copilot criava a segunda calado pelo núcleo (decisão do Claude, 01/12, 58ª):
+    // o cartão diz que já existe uma, e o botão é "Criar mesmo assim".
+    const jaExiste = fichas.length ? null : await abertaNoFunilDoCopilot(c, funil?.id ?? null, ficha?.id ?? null, digitos || null)
     return {
       resumo: {
         titulo: 'Criar oportunidade',
@@ -654,6 +669,10 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
           ...(a.valor !== undefined ? [{ rotulo: 'Valor', valor: dinheiro(a.valor) }] : []),
           ...(responsavel ? [{ rotulo: 'Responsável', valor: responsavel.name }] : []),
         ],
+        ...(jaExiste ? {
+          aviso: JA_EXISTE_ABERTA_NO_FUNIL,
+          escolhas: [{ chave: 'criar', rotulo: 'Criar mesmo assim' }],
+        } : {}),
         ...(fichas.length ? {
           aviso: veNomes
             ? `Este telefone é da ficha de ${fichas.map(f => f.nome).join(', ')}. É a mesma pessoa? Com o “Sim”, a oportunidade nasce ligada à ficha.`
@@ -694,6 +713,30 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
     }
     return { mensagem: 'Oportunidade criada.', href: rotaOportunidade(c.pagina, c.slugDoPortal, r.leadId, p.funnelId), rotuloDoLink: 'Abrir no quadro' }
   },
+}
+
+/**
+ * A oportunidade aberta da pessoa no funil em que a nova nasceria (o pedido, ou
+ * o padrão), lida pelo cliente da ferramenta. Sem funil ou sem pessoa
+ * conhecida (a pessoa nova não tem duplicata), nada.
+ */
+async function abertaNoFunilDoCopilot(
+  c: { admin: Parameters<typeof oportunidadeAbertaNoFunil>[0]; ctx: { tenantId: string | null } },
+  funnelId: string | null, clientId: string | null, telefone: string | null,
+): Promise<string | null> {
+  const tenant = c.ctx.tenantId!
+  const lidos = await ler(c.admin.from('crm_funnels').select('id, is_default').eq('tenant_id', tenant).is('archived_at', null),
+    'ler os funis')
+  const funis = (Array.isArray(lidos) ? lidos : []) as { id: string; is_default: boolean }[]
+  const alvo = funis.find(f => f.id === funnelId) ?? funis.find(f => f.is_default) ?? funis[0]
+  if (!alvo) return null
+  const lidas = await ler(c.admin.from('crm_stages').select('id, position').eq('tenant_id', tenant).eq('funnel_id', alvo.id),
+    'ler as etapas do funil')
+  const etapas = (Array.isArray(lidas) ? lidas : []) as { id: string; position: number }[]
+  const primeira = [...etapas].sort((x, y) => x.position - y.position)[0]
+  if (!primeira) return null
+  const pessoa = await pessoaDaNovaOportunidade(c.admin, tenant, { clientId, telefone })
+  return pessoa ? oportunidadeAbertaNoFunil(c.admin, tenant, pessoa, primeira.id) : null
 }
 
 /**

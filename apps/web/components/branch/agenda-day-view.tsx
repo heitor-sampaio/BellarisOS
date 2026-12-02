@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { isSameDay, format } from 'date-fns'
 import { eventoDesmarcado, type CalendarEvent } from './agenda-month-view'
 import { SeloDaFicha } from '@/components/shared/selo-da-ficha'
-import { SeloDoMenor } from '@/components/shared/selo-do-menor'
+import { SeloDoMenor, LinhaDoResponsavel, textoDoResponsavel } from '@/components/shared/selo-do-menor'
 import { textoDoConcluido } from '@/lib/agenda/hora-real'
 import { rolagemDaGrade, estenderJanela } from '@/lib/agenda/grade'
 import { minutosDesenhados, liberouOHorario, ladoALado } from '@/lib/agenda/desenho'
@@ -314,7 +314,7 @@ function ProfColumn({
             data-continua-de-antes={continua ? '' : undefined}
             data-continua-depois={trecho?.continuaDepois ? '' : undefined}
             // O cartão curto corta o texto (A23): a dica diz tudo.
-            title={[timeStr, ev.clientName, ev.procedureName, ev.roomName, `${ev.durationMin} min`, isArrived ? textoDoCheckin : null, trecho?.continuaDepois ? 'continua no dia seguinte' : null, passou ? TEXTO_DO_PASSOU : null].filter(Boolean).join(' · ')}
+            title={[timeStr, ev.clientName, ev.menor ? textoDoResponsavel(ev.menor) : null, ev.procedureName, ev.roomName, `${ev.durationMin} min`, isArrived ? textoDoCheckin : null, trecho?.continuaDepois ? 'continua no dia seguinte' : null, passou ? TEXTO_DO_PASSOU : null].filter(Boolean).join(' · ')}
             draggable={isDraggable}
             onDragStart={isDraggable ? e => { e.stopPropagation(); onDragStart(e, ev.id) } : undefined}
             onDragEnd={isDraggable ? onDragEnd : undefined}
@@ -386,6 +386,8 @@ function ProfColumn({
                 {ev.procedureName}
               </div>
             )}
+            {/* CL-06 (A5 da 58ª): a menor diz o responsável, ou a falta dele, no bloco que tem altura (60 min ou mais). */}
+            {!compacto && height >= 72 && <LinhaDoResponsavel menor={ev.menor} />}
           </div>
         )
         })

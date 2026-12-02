@@ -1562,6 +1562,10 @@ linhas, cada uma com o nome da caixa quando a rede tem mais de uma. Foi por
 pessoa por um dia (2026-09-25/26) e voltou por decisão do Heitor, vendo um caso
 real: a linha única escondia em qual conversa o clique cairia, e alternar entre
 as threads ficou confuso. **A pessoa une as conversas no PAINEL, não na fila.**
+"A rede tem mais de uma" conta as caixas ATIVAS da rede, não as conversas
+carregadas (`mostraACaixaNaFila`, `lib/inbox/caixa-na-fila.ts`; A6 da 58ª,
+01/12: com as conversas à vista de uma caixa só, o nome sumia). Prova:
+`tests/inbox-caixa-na-fila.test.ts`.
 
 **O cruzamento é o que conserta o handoff.** `getConversationCard` devolve
 `outrasThreads` — as outras conversas da mesma pessoa —, e o painel do inbox as
@@ -1576,6 +1580,14 @@ Ninguém pergunta mais "as oportunidades desta conversa" — lista do inbox, car
 do contato, histórico, checagem de duplicata e propagação de nome leem por
 `contato_id`, e o card do quadro mostra a atividade de todas as threads da
 pessoa (`lib/crm/atividade-da-pessoa.ts`).
+- **A duplicata no MESMO funil avisa pelo inbox, pelo quadro e pelo Copilot** (OP-05; D1
+  da 58ª, decisão do Claude, 01/12: a "Nova oportunidade" do quadro criava a
+  segunda sem aviso): "Já existe uma oportunidade aberta neste funil.", com
+  "Ver a que existe" (o card, `?lead=`) e "Criar mesmo assim". Uma conferência
+  só, `oportunidadeAbertaNoFunil` (`lib/crm/duplicata-no-funil.ts`): o inbox a
+  chama, e o quadro a pede ao núcleo (`criarOportunidadeCore`, `duplicataNoFunil`),
+  que acha a pessoa antes de gravar na ordem do gatilho (`pessoaDaNovaOportunidade`).
+  Prova: `tests/crm-duplicata-no-funil.test.ts`, `e2e/oportunidade-da-pessoa.spec.ts`.
 - ⚠️ **O dono é posto por GATILHO** (`trg_oportunidade_ganha_contato`): a
   pessoa da conversa de origem, senão a do telefone (só dígitos, o formato do
   webhook), senão uma nova. O cadastro manual (`createLead`) nunca gravou
@@ -2533,6 +2545,8 @@ o contato junto.
 ❌ Barrar o cadastro ou o atendimento da menor sem responsável (é aviso — princípio 2), ou decidir "menor" fora de ehMenorDeIdade
 ❌ Oferecer cadastrar ou editar cliente a quem tem Clientes em Ver, ou recusar isso lançando semAcesso dentro do useActionState (é { error: SO_CONSULTA_CLIENTES })
 ❌ Mostrar o campo de resposta do inbox a quem tem o CRM só em Ver, ou recusar o envio lançando (é { error: SO_VE_AS_CONVERSAS } — D1 da 38ª)
+❌ Criar oportunidade pela TELA (quadro, inbox) sem a conferência da duplicata no funil — é oportunidadeAbertaNoFunil, uma só (D1 da 58ª)
+❌ Decidir o nome da caixa na fila pelas conversas carregadas — são as caixas da rede (mostraACaixaNaFila; A6 da 58ª)
 ❌ Contar a fila do inbox ("aguardando") pelas conversas carregadas — é inbox_aguardando, do mesmo filtro da página (private.inbox_filtradas; D6 da 38ª)
 ❌ Pôr na prévia da conversa (ou na "Última interação") a mensagem que ainda não saiu — só a aceita ou a que chegou (comPreviaDaMensagem; A6/A7 da 38ª)
 ```

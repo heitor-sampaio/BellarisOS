@@ -1,5 +1,5 @@
 'use client'
-import { useFuso } from '@/components/shared/fuso'
+import { NotaDoFuso, useFuso } from '@/components/shared/fuso'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -16,7 +16,7 @@ import { trilhaDoDocumento, type TrilhaDoDocumento } from '@/actions/documentos'
 import type { DocumentoNoPainel, ResumoDosDocumentos } from '@/lib/metrics/documentos'
 import {
   SITUACOES, ROTULO_DA_SITUACAO, TIPOS_DE_DOCUMENTO, ROTULO_DO_TIPO_DE_DOCUMENTO,
-  ROTULO_DO_ENVIO, ROTULO_DO_CANAL, type SituacaoDoDocumento,
+  ROTULO_DO_ENVIO, ROTULO_DO_CANAL, rotuloDaSituacaoNaLinha, type SituacaoDoDocumento,
 } from '@/lib/documentos/situacao'
 
 export type LinhaDoPainel = DocumentoNoPainel & {
@@ -46,7 +46,8 @@ function Situacao({ l }: { l: LinhaDoPainel }) {
     : ''
   return (
     <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
-      <span className={CHIP[l.situacao]}>{ROTULO_DA_SITUACAO[l.situacao]}{extra ? ` · ${extra}` : ''}</span>
+      {/* A11 da 58ª: o por assinar é "Falta assinar", como na ficha e na janela; depois, se já foi mandado. */}
+      <span className={CHIP[l.situacao]}>{rotuloDaSituacaoNaLinha(l.situacao)}{extra ? ` · ${extra}` : ''}</span>
       {l.situacao === 'FALTAM_DADOS' && l.faltando.length > 0 && (
         <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>Falta: {l.faltando.join(', ')}</span>
       )}
@@ -142,7 +143,7 @@ function JanelaDoDocumento({ l, onFechar }: { l: LinhaDoPainel; onFechar: () => 
           <p className="overline" style={{ margin: '0 0 4px' }}>{ROTULO_DO_TIPO_DE_DOCUMENTO[l.tipo]}</p>
           <h2 style={{ fontSize: 'var(--text-lg-sz)', fontWeight: 800, margin: 0, color: 'var(--text)' }}>{l.titulo}</h2>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-            {l.cliente ?? '—'}{l.procedimento ? ` · ${l.procedimento}` : ''}{l.agendamentoEm ? ` · atendimento em ${diaEHora(l.agendamentoEm)}` : ''}
+            {l.cliente ?? '—'}{l.procedimento ? ` · ${l.procedimento}` : ''}{l.agendamentoEm ? ` · atendimento em ${diaEHora(l.agendamentoEm)}` : ''}<NotaDoFuso prefixo=" · " />
           </p>
           <div style={{ marginTop: 8 }}><Situacao l={l} /></div>
         </div>
@@ -239,7 +240,7 @@ export function PainelDeDocumentos(p: {
         </p>
         <h1 style={{ fontSize: 'var(--text-name)', fontWeight: 800, color: 'var(--text)', margin: 0, letterSpacing: '-0.02em' }}>Documentos</h1>
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', margin: '4px 0 0' }}>
-          Documentos emitidos · {p.periodo.rotulo}
+          Documentos emitidos · {p.periodo.rotulo}<NotaDoFuso prefixo=" · " />
         </p>
       </div>
         <PeriodSelector

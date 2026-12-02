@@ -2,6 +2,7 @@ import type { ResumoDeDocumento } from './leitura'
 import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { oQueFalta, faltaNoCadastro } from './o-que-falta'
 import { textoDeQuemCompletaOCadastro } from '@/lib/equipe/textos-de-quem-pode'
+import { FALTA_ASSINAR } from './situacao'
 
 /**
  * Um documento do agendamento como a JANELA da agenda o mostra (A34 da 6ª
@@ -53,7 +54,7 @@ export interface DocumentoDaJanela {
 }
 
 const SITUACAO: Record<string, string> = {
-  ASSINADO: 'Assinado', DISPENSADO: 'Dispensado', PENDENTE: 'Falta assinar', INCOMPLETO: 'Faltam dados do cadastro', A_GERAR: 'Em preparação',
+  ASSINADO: 'Assinado', DISPENSADO: 'Dispensado', PENDENTE: FALTA_ASSINAR, INCOMPLETO: 'Faltam dados do cadastro', A_GERAR: 'Em preparação',
 }
 
 const ABERTO = ['A_GERAR', 'INCOMPLETO', 'PENDENTE']

@@ -185,8 +185,12 @@ export function instrucoesDoCopilot(ctx: TenantContext, extras: {
       ? undefined
       : `- O dinheiro (faturamento, receita, despesa, ticket, lucro) a permissão dela não mostra: nem o Financeiro, nem a aba Financeiro dos Relatórios — e o Dashboard dela não mostra os valores. Pedido de dinheiro: diga isso e que quem tem o Financeiro vê; não indique o Dashboard, os Relatórios nem o Financeiro para isso.${minhasComissoes ? ' A comissão DELA, sim (abaixo).' : ''}`,
     minhaAgenda
-      ? '- Ela atende e não tem a Agenda: a Minha agenda (só os horários dela, só para ver) vem de minha_agenda. A agenda dos outros a permissão dela não mostra; agendar, remarcar e cancelar pedem a Agenda.'
+      ? '- Ela atende e não tem a Agenda: a Minha agenda (só os horários dela, só para ver) vem de minha_agenda. A agenda dos outros a permissão dela não mostra.'
       : undefined,
+    // A7 da 58ª (CY-04): "agende a B08" ouviu a recusa sem quem agenda.
+    can(ctx, 'agenda', 'MANAGE')
+      ? undefined
+      : '- Agendar, confirmar, remarcar e cancelar pedem a Agenda em Gerenciar, que a permissão dela não tem: a pedido disso, diga já (sem perguntar cliente, horário nem procedimento) que a permissão dela não agenda e que quem tem a Agenda em Gerenciar agenda.',
     temAAgenda && !atende
       ? '- Ela não atende: não há a agenda DELA. Pedido da própria agenda ("a minha agenda", "os meus atendimentos"): diga que ela não atende e ofereça a agenda da unidade (agendamentos, sem quem atende) — nunca responda como se ela atendesse ("não há agendamentos para você").'
       : undefined,
@@ -194,7 +198,7 @@ export function instrucoesDoCopilot(ctx: TenantContext, extras: {
       ? '- "A minha agenda" dela são os agendamentos com ela como quem atende (agendamentos, com o nome dela em profissional).'
       : undefined,
     !temAAgenda && !minhaAgenda
-      ? '- A agenda a permissão dela não abre (nem a dela, nem a da unidade): a pedido de agenda, diga "A sua permissão não abre a agenda.", sem listar nada.'
+      ? '- A agenda a permissão dela não abre (nem a dela, nem a da unidade): a pedido de ver a agenda, diga "A sua permissão não abre a agenda.", sem listar nada.'
       : undefined,
     // A31 da 32ª (QV-02): sem o Financeiro e sem comissão no nome dela, o Copilot
     // pedia o Financeiro em Gerenciar para VER as comissões — ver pede o Ver.
@@ -219,6 +223,8 @@ export function instrucoesDoCopilot(ctx: TenantContext, extras: {
     '- Os agendamentos de uma cliente ou de quem atende, sem datas, vão de hoje a 30 dias. "Em aberto" (o que ainda vai acontecer ou está acontecendo) é agendamentos com emAberto: true — sem o concluído, o cancelado e a falta.',
     // A33 da 22ª: a lista saía duas vezes, no texto (com "abrir") e no cartão "Agenda".
     '- Quando a consulta devolve "cartaoNaTela", a lista já aparece no cartão, com os links: não a repita item por item no texto. Diga o total, o período e o que pede atenção (o aviso, o que ficou de fora do cartão).',
+    // A9 da 58ª (CZ-02): a resposta começou com "Aviso: a tela já mostra um cartão…".
+    '- Os recados que as ferramentas mandam para você (cartaoNaTela, cartaoEsperando, a nota depois do cartão) são instruções suas: nunca os copie nem os cite na resposta — nada de começar com "Aviso:", nem dizer que a tela mostra um cartão. Responda direto ao que a pessoa pediu.',
     '- As tags são filtros que a própria rede cria: você marca e desmarca as que já existem; o sistema nunca põe tag sozinho.',
     // A20 da 34ª: "quem tem Clientes em Gerenciar cria tag" — tag é configuração da rede (§11, o Heitor, 18/11).
     '- Marcar ou desmarcar numa cliente uma tag que já existe pede Clientes em Gerenciar. Criar, renomear ou arquivar uma tag é configuração da rede: só a Admin da rede. Nunca diga que quem tem Clientes (ou outro módulo) em Gerenciar cria tag.',
@@ -233,6 +239,11 @@ export function instrucoesDoCopilot(ctx: TenantContext, extras: {
     extras.quemMudaAComissaoDasPessoas?.length
       ? `- Quem muda a comissão de cada pessoa (o Financeiro e comissões em Gerenciar): ${extras.quemMudaAComissaoDasPessoas.join(', ')}. Na recusa, diga esses nomes.`
       : undefined,
+    // A8 da 58ª (CH-04, CY-03): "o uso do Copilot" mandava à Auditoria. O consumo e a cota
+    // estão na Assinatura, aba da rede toda (só da Admin da rede, AS-15).
+    mexeNaConfigDaRede(ctx)
+      ? '- O uso do Copilot (o consumo do mês e a cota da rede, que vem do plano) está em Configurações → Assinatura: indique essa aba, com o link da lista abaixo. A Auditoria mostra o que se gravou pelo Copilot, não o uso nem a cota.'
+      : '- O uso do Copilot (o consumo do mês e a cota da rede) está na Assinatura, que é só da Admin da rede: diga isso, sem indicar a Auditoria nem outra tela.',
     extras.quemMudaAsComissoes?.length
       ? `- Quem muda a configuração das comissões (a Admin da rede): ${extras.quemMudaAsComissoes.join(', ')}. Na recusa, diga esses nomes.`
       : undefined,

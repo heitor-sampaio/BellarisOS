@@ -168,3 +168,55 @@ test('lead do cadastro manual ganha pessoa, e quem escreve depois cai nela', asy
     if (caixaId) await db.from('whatsapp_numbers').delete().eq('id', caixaId)
   }
 })
+
+/**
+ * A duplicata no MESMO funil avisa pelo quadro como avisa pelo inbox (OP-05;
+ * D1 da 58ª): a "Nova oportunidade" da pessoa que já tem uma aberta no funil
+ * diz "Já existe uma oportunidade aberta neste funil.", com "Ver a que existe"
+ * e "Criar mesmo assim" — e só o segundo cria.
+ */
+test('a Nova oportunidade do quadro avisa a duplicata no mesmo funil, e "Criar mesmo assim" cria', async ({ page }) => {
+  const db       = banco()
+  const tenant   = await tenantId()
+  const telefone = '5548' + String(Date.now() + 37).slice(-9)
+  const etapa    = await etapaAberta(tenant)
+  const { data: daEtapa } = await db.from('crm_stages').select('funnel_id').eq('id', etapa).single<{ funnel_id: string }>()
+  const nome     = `${PREFIXO} Duplicata ${marca}`
+
+  let contatoId: string | null = null
+  try {
+    const { data: primeira, error } = await db.from('leads')
+      .insert({ tenant_id: tenant, name: nome, phone: telefone, crm_stage_id: etapa })
+      .select('id, contato_id').single<{ id: string; contato_id: string }>()
+    expect(error, 'a oportunidade aberta que já existe').toBeNull()
+    contatoId = primeira!.contato_id
+
+    await page.goto(`/admin/oportunidades?funil=${daEtapa!.funnel_id}`)
+    await page.getByRole('button', { name: 'Nova oportunidade' }).click()
+    const janela = page.locator('dialog[open]')
+    await janela.getByLabel('Nome *').fill(nome)
+    // O número nacional, como a pessoa digita: é a mesma pessoa pelo telefone.
+    await janela.getByLabel('Telefone').fill(telefone.slice(2))
+    await janela.getByRole('button', { name: 'Criar oportunidade' }).click()
+
+    const aviso = janela.locator('[data-ja-existe-aberta]')
+    await expect(aviso, 'o quadro criava a segunda sem aviso').toContainText('Já existe uma oportunidade aberta neste funil.')
+    await expect(aviso.getByRole('button', { name: 'Ver a que existe' })).toBeVisible()
+    const contar = async () => (await db.from('leads').select('id', { count: 'exact', head: true }).eq('contato_id', contatoId!)).count
+    expect(await contar(), 'o aviso não cria').toBe(1)
+
+    await aviso.getByRole('button', { name: 'Criar mesmo assim' }).click()
+    await expect(page.locator('dialog[open]')).toHaveCount(0, { timeout: 30_000 })
+    await expect.poll(contar, { message: '"Criar mesmo assim" cria a segunda' }).toBe(2)
+  } finally {
+    if (contatoId) {
+      const { data: leads } = await db.from('leads').select('id').eq('contato_id', contatoId)
+      const ids = (leads ?? []).map(l => l.id as string)
+      if (ids.length) {
+        await db.from('lead_events').delete().in('lead_id', ids)
+        await db.from('leads').delete().in('id', ids)
+      }
+      await db.from('contacts').delete().eq('id', contatoId)
+    }
+  }
+})

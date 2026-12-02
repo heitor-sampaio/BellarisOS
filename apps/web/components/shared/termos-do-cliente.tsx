@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Copy, FileCheck, FileSignature, FileText, Link2, MessageCircle, ScrollText } from 'lucide-react'
-import type { TipoDeDocumento } from '@/lib/documentos/situacao'
+import { textoDoQueFaltaAssinar, type TipoDeDocumento } from '@/lib/documentos/situacao'
 import { formatDate, formatTime } from '@estetica-os/utils'
 import { rotaNoPortal } from '@/lib/rotas'
 import { oQueFalta } from '@/lib/documentos/o-que-falta'
@@ -67,7 +67,8 @@ function Situacao({ item }: { item: ItemDeTermo }) {
       return <span className="chip chip-muted">Cancelado</span>
     default:
       return <span className={item.exigencia === 'BLOQUEIA' ? 'chip chip-brand' : 'chip chip-warning'}>
-        {item.exigencia === 'BLOQUEIA' ? 'Para assinar · bloqueia' : 'Para assinar'}
+        {/* A11 da 58ª: o nome da janela da agenda (textoDoQueFaltaAssinar), não "Para assinar". */}
+        {textoDoQueFaltaAssinar(item.exigencia === 'BLOQUEIA')}
       </span>
   }
 }

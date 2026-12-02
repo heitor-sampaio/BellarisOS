@@ -862,7 +862,15 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   em `app/_shared/documentos-emitidos.tsx`, menu Atendimento; pedido do
   Heitor, 2026-10-14): todo termo e contrato emitido no período, com a
   SITUAÇÃO — faltam dados, a enviar, enviado, assinado, dispensado,
-  cancelado (o substituído só pelo filtro). A situação e os números são do
+  cancelado (o substituído só pelo filtro). **O documento por assinar tem UM nome
+  nas telas da equipe** (A11 da 58ª; princípios 3 e 7; decisão do Claude,
+  01/12 — eram "A enviar" aqui, "Para assinar" na ficha e na tela do
+  atendimento, "Falta assinar" na janela): "Falta assinar", com "· bloqueia o
+  início" no que bloqueia (`textoDoQueFaltaAssinar`, `FALTA_ASSINAR`,
+  `lib/documentos/situacao.ts`). Na linha desta tela ele diz depois se já foi
+  mandado: "Falta assinar · a enviar", "Falta assinar · enviado"
+  (`rotuloDaSituacaoNaLinha`); o filtro e os números seguem "A enviar" e
+  "Enviados". Prova: `tests/documentos-um-nome-para-o-que-falta-assinar.test.ts`. A situação e os números são do
   banco (`documentos_emitidos*`, migration `20261014000002`): o status mais a
   trilha. "Enviado" = há `LINK_GERADO`, `NOTIFICADO_PORTAL` ou
   `LINK_ENVIADO_CONVERSA`; a coluna mostra o envio mais recente, o link

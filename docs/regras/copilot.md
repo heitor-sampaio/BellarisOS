@@ -737,6 +737,37 @@ Teste: `tests/copilot-depois-do-cartao.test.ts`, `tests/copilot-o-alcance-e-o-ja
   da rede** (§11); marcar a que existe pede Clientes em Gerenciar. Teste:
   `tests/copilot-a-agenda-de-quem-pede-e-as-unidades.test.ts`.
 
+## O responsável das oportunidades, a ficha pelo nome e os recados (58ª simulação, 01/12)
+
+- **"As oportunidades da Rejane" e "as minhas"** (D2; decisão do Claude 4 do
+  relatório, pela CJ-01 e a CW-02): `oportunidades` tem o filtro do quadro,
+  `responsavel` (o nome de quem da equipe, também quem teve o acesso
+  desativado, ou "sem responsável") e `minhas` (quem pede). Só escolhe o que
+  listar: o acesso não se recorta (não existe "só os meus", CLAUDE.md §11).
+- **A oportunidade só com o nome** (D4; CX-10): sem telefone nem e-mail, e com
+  Clientes em Ver, `criar_oportunidade` procura a ficha da rede pelo nome
+  (`resolverCliente`): uma, nasce ligada a ela, com o contato dela; mais de
+  uma, pergunta qual; nenhuma, pede o contato, como a janela.
+- **A duplicata no mesmo funil avisa também no Copilot** (OP-05; decisão do
+  Claude, 01/12, 58ª, princípio 3: o quadro e o inbox avisam, e o Copilot
+  criava a segunda calado pelo mesmo núcleo): com uma oportunidade aberta da
+  pessoa no funil em que a nova nasceria (o pedido, ou o padrão), o cartão diz
+  "Já existe uma oportunidade aberta neste funil." e o botão é "Criar mesmo
+  assim". A conferência é a da tela (`lib/crm/duplicata-no-funil.ts`). Teste:
+  `tests/copilot-oportunidade-duplicata-no-funil.test.ts`.
+- **Sem a Agenda em Gerenciar, agendar recusa dizendo quem agenda** (A7;
+  CY-04): quem tem a Agenda em Gerenciar. Sem cliente, horário nem
+  procedimento perguntados antes.
+- **O uso do Copilot está na Assinatura** (A8; CH-04): à Admin da rede, o
+  prompt manda à aba Assinatura (o consumo e a cota), não à Auditoria; a quem
+  não é, diz que a Assinatura é só da Admin da rede.
+- **O recado ao modelo não vai ao texto** (A9; CZ-02): o `cartaoNaTela`
+  (`recadoDoCartao`, `executor.ts`) diz que é só para o modelo, e o prompt
+  proíbe copiar os recados das ferramentas ("Aviso: a tela já mostra um
+  cartão…").
+
+Teste: `tests/copilot-o-responsavel-a-ficha-pelo-nome-e-os-recados.test.ts`.
+
 ## O que nunca fazer aqui
 
 ```
@@ -776,4 +807,5 @@ Teste: `tests/copilot-depois-do-cartao.test.ts`, `tests/copilot-o-alcance-e-o-ja
 ❌ Regra própria do horário que já passou no Copilot (é recusaDoHorarioPassado, a dos núcleos — 25/11)
 ❌ Cortar a chave da escolha do cartão abaixo do tamanho dela ("mesma:<uuid>" tem 42; o corte em 40 fazia o "Sim, é X" nunca valer — CP1)
 ❌ Leitura de estoque por unidade que devolve só as linhas de branch_product_stock que existem (a unidade em que o produto nunca entrou some da resposta — D24 da 31ª)
+❌ Recado ao modelo escrito como frase que cabe na resposta ("A tela já mostra um cartão…" virou "Aviso: …" no texto — A9 da 58ª)
 ```

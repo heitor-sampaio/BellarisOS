@@ -159,8 +159,11 @@ export async function createLead(
       retornarEm: diaDoRetorno(str(formData, 'retornar_em')), retornarObs: str(formData, 'retornar_obs'),
     }, contatoId || clientId || pessoaNova
       ? { ...(contatoId ? { contatoId } : {}), ...(clientId ? { clientId } : {}), ...(pessoaNova ? { pessoaNova } : {}) }
-      : undefined)
-    if ('error' in r) return { error: r.error }
+      : undefined,
+    // A duplicata no MESMO funil avisa, como no inbox (OP-05; D1 da 58ª); o
+    // "Criar mesmo assim" da janela volta sem a conferência.
+    { duplicataNoFunil: str(formData, '_criarMesmoAssim') !== '1' })
+    if ('error' in r) return r.jaExisteAberta ? { error: r.error, jaExisteAberta: r.jaExisteAberta } : { error: r.error }
     const lead = { id: r.leadId, created_at: r.createdAt }
 
     // O lead nasce de quem o criou; outro responsável escolhido no form troca

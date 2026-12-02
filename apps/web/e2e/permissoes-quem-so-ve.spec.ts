@@ -201,7 +201,7 @@ test('D8: o médico sem permissão de documento colhe o termo que bloqueia', asy
   const id = await agendamento({ procedure_id: procComTermo })
   await como(browser, medico!, async p => {
     await p.goto(`/${slug}/agenda/${id}`)
-    await expect(p.getByText('Para assinar · bloqueia').first()).toBeVisible()
+    await expect(p.getByText('Falta assinar · bloqueia o início').first()).toBeVisible()
     await expect(p.getByRole('link', { name: 'Colher assinatura' }).first()).toBeVisible()
     await expect(p.locator('[data-quem-colhe]')).toHaveCount(0)
   })

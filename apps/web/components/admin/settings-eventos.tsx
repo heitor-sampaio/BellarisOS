@@ -8,7 +8,7 @@ import {
   listarEventosDeDominio, resumoDoCatalogo,
   type EventoNaLista, type LinhaDoCatalogo,
 } from '@/actions/eventos'
-import { useFuso } from '@/components/shared/fuso'
+import { NotaDoFuso, useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { rotuloDoEvento } from '@estetica-os/types'
 import { situacaoDoFato } from '@/lib/automacoes/situacao-do-fato'
@@ -146,6 +146,8 @@ export function SettingsEventos({
           vão puxar os gatilhos. A corrente guarda <strong>30 dias</strong>
           {desdeQuando ? ` — o registro mais antigo é de ${dia(desdeQuando, fuso)}.` : '.'}
         </Dica>
+        {/* FU-04: o relógio das horas da corrente, fora de Brasília (A3 da 58ª). */}
+        <NotaDoFuso />
       </div>
 
       {falha && (

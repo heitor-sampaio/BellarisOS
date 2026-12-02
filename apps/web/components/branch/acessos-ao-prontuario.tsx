@@ -1,6 +1,6 @@
 'use client'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
-import { useFuso } from '@/components/shared/fuso'
+import { NotaDoFuso, useFuso } from '@/components/shared/fuso'
 import { ShieldCheck } from 'lucide-react'
 import { iniciaisDoNome } from '@estetica-os/utils'
 import { Dica } from '@/components/shared/dica'
@@ -28,6 +28,8 @@ export function AcessosAoProntuario({ itens, total }: { itens: AcessoNaFicha[]; 
             Quem viu os dados de saúde desta cliente, e por onde. Esta lista aparece para quem tem o Prontuário em Gerenciar, sem unidade fixa.
           </Dica>
         </h3>
+        {/* FU-04: o relógio das horas da lista, fora de Brasília (A2 da 58ª). */}
+        <NotaDoFuso />
         <span className="chip chip-brand" style={{ marginLeft: 'auto' }}>{total}</span>
       </div>
       {total > itens.length && (

@@ -1,6 +1,7 @@
 ﻿import { situacaoDoVencimento, emAbertoSemVencimento } from '@/lib/financeiro/vencimentos'
 import { unidadesParaLer } from '@/lib/unidades/da-tela'
 import { fusoValido } from '@/lib/unidades/fuso'
+import { relogioForaDeBrasilia } from '@/lib/unidades/hora-da-unidade'
 import { getTenantContext, assertClient } from '@/lib/auth'
 import { getAtendimentosAReceber } from '@/lib/metrics/a-receber'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -198,7 +199,9 @@ export default async function HistoricoPage({ params, searchParams }: {
     scheduled_at:        r.scheduled_at,
     procedure_name:      r.procedures?.name ?? 'Procedimento',
     professional_name:   r.professionals?.name ?? null,
-    horario:             textoDoHorarioNoHistorico(horaMarcada, textoDoConcluido(r.scheduled_at, r.completed_at, fusoDoAtendimento)),
+    // FU-04 (A4 da 58ª): fora de Brasília, o relógio da unidade dele ("· Horário de Manaus").
+    horario:             [textoDoHorarioNoHistorico(horaMarcada, textoDoConcluido(r.scheduled_at, r.completed_at, fusoDoAtendimento)),
+      relogioForaDeBrasilia(fusoDoAtendimento)].filter(Boolean).join(' · '),
     confirmed:           r.client_confirmed_at != null,
     notas:               notasDaAvaliacao({ client_rating: r.client_rating, procedure_rating: r.procedure_rating, procedureName: r.procedures?.name ?? 'Procedimento' },
       notasDasAvaliacoes.get(r.id) ?? []),

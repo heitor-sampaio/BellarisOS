@@ -132,4 +132,25 @@ test.describe.serial('a senha inicial', () => {
       await ctx.close()
     }
   })
+
+  // D5 da 58ª: as telas de /auth/ (o seletor de rede, a unidade desativada)
+  // passavam antes da troca, e a escolha no seletor chegava à troca sem o
+  // `?primeiro=1`. O proxy leva direto, sem passar pela tela.
+  test('as telas de /auth/ também esperam a troca', async ({ browser }) => {
+    const { data: u } = await db().from('users').select('auth_id, email').eq('id', membro!.userId).single<{ auth_id: string; email: string }>()
+    expect(await marcaDe(u!.auth_id), 'o membro do caso anterior segue com a senha provisória').toBe(true)
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+    try {
+      const p = await ctx.newPage()
+      await entrar(p, u!.email, `Inicial-${marca}`)
+      for (const tela of ['/auth/clinicas', '/auth/unidade-desativada']) {
+        const r = await p.request.get(tela, { maxRedirects: 0 })
+        expect(r.status(), tela).toBe(307)
+        expect(new URL(r.headers()['location']!, 'http://x').pathname + new URL(r.headers()['location']!, 'http://x').search, tela)
+          .toBe('/update-password?primeiro=1')
+      }
+    } finally {
+      await ctx.close()
+    }
+  })
 })
