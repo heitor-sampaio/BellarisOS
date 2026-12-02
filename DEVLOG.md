@@ -1789,8 +1789,9 @@ conta o contato para hoje, as redes em teste, as que terminam em 7 dias e as que
 GERENTE lê. Regra em `docs/regras/plataforma.md` ("O acompanhamento das redes em teste grátis").
 
 - Migration `20270111900001_acompanhamento_do_teste_gratis.sql`: a tabela `platform_trial_notes` (RLS ligada, zero
-  políticas, as restritivas do suporte) e a função `plataforma_redes_em_teste()` (só service role). **Falta aplicar na
-  produção.**
+  políticas, as restritivas do suporte) e a função `plataforma_redes_em_teste()` (só service role). **Aplicada na
+  produção em 02/12** (a versão final, com `updated_at` e as redes que saíram), conferida: RLS ligada, só as três
+  restritivas, a sessão sem leitura nem execução, a função rodando.
 - `diasDoTeste` passou para o núcleo (`packages/nucleo/src/lib/redes/dias-do-teste.ts`; o app da rede reexporta): o
   sistema conta os dias do teste com a mesma conta da aba Assinatura.
 - **Testes novos:** `apps/sistema/tests/redes-em-teste.test.ts` (15 casos; antes, "Failed to resolve import
