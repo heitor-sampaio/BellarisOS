@@ -152,7 +152,8 @@ Três superfícies: **portal da rede** (`/admin`), **portal da unidade**
   equipe da plataforma e auditoria. Rede bloqueada (desligada, suspensa ou
   cancelada) só vê a tela de regularizar. Desde 2026-12-02, a aba **Em teste**:
   o acompanhamento das redes no teste grátis (uso, último acesso, contato de
-  quem criou) com as anotações do follow-up.
+  quem criou) com as anotações do follow-up, e a aba **Relatórios**: MRR, ARR,
+  ticket médio, churn, LTV, conversão do teste, o mês a mês e o MRR por plano.
 
 ---
 
@@ -1837,6 +1838,29 @@ Depois, as respostas do Heitor (02/12) às perguntas da entrega: "1 - Anotaçõe
   `situacao: 'trial', ativa: true, pagou_em: null`, os três campos novos da função (a regra mudou: o "4 - sim"). No E2E
   entraram 4 casos (editar e apagar, a recusa ao GERENTE e ao SUPORTE, a aba "Saíram do teste", a rede que não vê o
   acompanhamento em Configurações → Suporte).
+
+### 2026-12-02 (continuação) — Os relatórios comerciais do sistema
+
+O Heitor (02/12): "quero saber MMR, LTV e todas as informações de controle comercial do sistema em relação a assinantes
+e tudo mais". O sistema ganhou a aba **Relatórios** (`/relatorios`, ADMIN e GERENTE): no topo, MRR (com o ARR), redes
+pagantes, ticket médio, churn mensal, LTV, conversão do teste, MRR em atraso (com o vencido) e as redes sem cobrança
+(cortesia e "sem cobrança"), o gasto com tokens do Copilot no mês e o custo médio de tokens por rede que usou (o
+Heitor, 02/12: "inclui nos relatorios, gasto e custo médio de tokens por rede"); embaixo, o **mês a mês** dos 12 últimos meses (MRR no fim, novo, expansão, contração,
+perdido, saldo, pagantes, entraram no teste, converteram, recebido, gasto com tokens e o médio por rede) e o MRR **por plano**. As definições são do Claude
+(as de mercado para assinatura) e estão em `docs/regras/plataforma.md` ("Os relatórios comerciais").
+
+- Até aqui nada guardava a história da assinatura (só a situação de agora), e sem ela não há MRR de um mês passado,
+  churn nem LTV. Migration `20270112100001_relatorio_comercial.sql`: a tabela `platform_mrr_historico` (uma linha a cada
+  vez que o MRR de uma rede muda, gravada por gatilhos em `tenants` e `tenant_subscriptions`; RLS sem política), a regra
+  `private.mrr_da_rede` (a mesma do MRR do Painel) e a função `plataforma_relatorio_comercial` (só service role). A
+  história começa agora: quem já paga entra com o MRR de hoje, datado do primeiro pagamento. Por isso o churn e o LTV
+  mostram "—" até haver meses fechados com redes pagantes. **Ainda não aplicada na produção.**
+- Na produção hoje há duas redes reais, as duas com plano e sem cobrança ligada (cortesia ou "sem cobrança"), e nenhuma
+  fatura paga: a tela abre com MRR zero.
+- **Testes novos:** `apps/sistema/tests/relatorio-comercial.test.ts` (17 casos; antes do código, todos falhavam:
+  `montarRelatorio` sem os números e a migration que não existia; os 3 do gasto com tokens entraram depois, também
+  vistos falhando) e `apps/web/e2e/sistema-relatorios.spec.ts`
+  (3 casos, contra o build). Nenhum teste alterado.
 
 ### 2026-12-02 — A 61ª simulação e as correções dela
 
