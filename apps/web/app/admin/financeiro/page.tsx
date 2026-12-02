@@ -35,7 +35,7 @@ import { descontosDosLancamentos, type LancamentoComDesconto } from '@/lib/finan
 import { pagosSemDinheiro, pagosComFidelidade, type LancamentoSemDinheiro } from '@/lib/financeiro/pago-sem-dinheiro'
 import { configDaRede } from '@/lib/fidelidade/leitura'
 import { getTaxaDosLancamentos } from '@/lib/metrics/contadora'
-import { fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
+import { fusoDoRecorte, fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
 import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
 import { selectComAsTags, comAsTags } from '@/lib/financeiro/filtro-de-tags'
@@ -88,9 +88,11 @@ export default async function AdminFinanceiroPage({
   // ficou (o a receber dela, a comissão, o estoque) ou com movimento no período
   // entra na lista, no filtro e no `?unidade=`, com o selo. O "Ver o a receber"
   // da janela de desativar chega aqui.
+  // D2 da 59ª (FU-02, FN-15): o fuso de cada unidade vai ao "Novo lançamento" (o "hoje" da Data do pagamento).
+  const fusosDasUnidadesDaRede = await fusosDasUnidades(ctx.tenantId)
   const branches = (await unidadesParaLer(ctx.tenantId!, {
     periodo: await periodoDaTela(ctx.tenantId!, period, sp.from, sp.to),
-  })).map(b => ({ id: b.id, name: nomeNaTela(b), slug: b.slug, ativa: b.ativa }))
+  })).map(b => ({ id: b.id, name: nomeNaTela(b), slug: b.slug, ativa: b.ativa, fuso: fusosDasUnidadesDaRede[b.id] ?? null }))
   const branchIds  = branches.map(b => b.id)
   // F62: no fuso do recorte — o comum das unidades; com fusos diferentes, o de Brasília.
   const fuso = await fusoDoRecorte(ctx.tenantId, branchIds)

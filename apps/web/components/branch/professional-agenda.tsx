@@ -23,7 +23,7 @@ import { ocupacaoDoDia, minutosAgendadosNoPeriodo } from '@/lib/metrics/ocupacao
 import { blocosDosBloqueios, livresEntre, livresDaGrade } from '@/lib/agenda/horario-livre'
 import { intervalosDoDia, diaDaSemana, forasDoHorario, janelaDoDia, janelaDaGrade, type Horario, type BlocoOcupado } from '@/lib/agenda/horario'
 import type { CalendarEvent } from './agenda-month-view'
-import { SeloDoMenor } from '@/components/shared/selo-do-menor'
+import { SeloDoMenor, LinhaDoResponsavel, textoDoResponsavel } from '@/components/shared/selo-do-menor'
 import { BlocoDoBloqueio } from '@/components/shared/bloqueio-da-agenda'
 import { bloqueioNoDia, type BloqueioDaAgenda } from '@/lib/agenda/bloqueio'
 import { useAgora } from '@/lib/use-agora'
@@ -592,11 +592,16 @@ export function ProfessionalAgendaView({
                 // unidade no mesmo lugar. Eram dois desenhos, e o curto era lido
                 // como "o de outra unidade".
                 const compacto = height - 4 < 76
+                // CL-06 (D3 da 59ª; o critério da grade do dia, A5 da 58ª): o bloco
+                // de 60 min ou mais (o que não é compacto) diz o responsável da menor.
+                // No de 60 min não cabem três linhas: a cliente e o procedimento
+                // dividem uma, e o responsável fica na de baixo.
+                const umaLinha = compacto || (!!ev.menor && height < 96)
                 return (
                   <Link key={ev.id} href={`/${slug}/agenda/${ev.id}`} style={{ textDecoration: 'none', display: 'block' }}>
                     <div data-cartao-minha-agenda={ev.id} data-compacto={compacto ? '' : undefined} data-continua-de-antes={continua ? '' : undefined}
                       data-liberou={ev.status === 'COMPLETED' && liberouOHorario(ev) ? '' : undefined} {...(ev.unidade ? { 'data-outra-unidade': ev.unidade } : {})}
-                      title={[time, ev.clientName, ev.procedureName, `${ev.durationMin} min`, ev.unidade ? `Na unidade ${ev.unidade}` : null].filter(Boolean).join(' · ')}
+                      title={[time, ev.clientName, ev.menor ? textoDoResponsavel(ev.menor) : null, ev.procedureName, `${ev.durationMin} min`, ev.unidade ? `Na unidade ${ev.unidade}` : null].filter(Boolean).join(' · ')}
                       style={{
                         position: 'absolute', top: top + 2, ...evLados(ev), height: height - 4,
                         borderRadius: 10, background: st.bg,
@@ -644,30 +649,28 @@ export function ProfessionalAgendaView({
                             {initials(ev.clientName)}
                           </div>
                         )}
-                        <div style={{
-                          minWidth: 0, flex: '1 1 auto', display: 'flex',
-                          flexDirection: compacto ? 'row' : 'column', alignItems: compacto ? 'center' : 'stretch', gap: compacto ? 6 : 1,
-                          whiteSpace: 'nowrap', overflow: 'hidden', lineHeight: compacto ? 1.25 : 1.3,
-                        }}>
-                          {/* O nome da cliente nunca some (A8 da 13ª): cede por último. */}
-                          <p data-cliente-do-cartao style={{
-                            fontSize: compacto ? 'var(--text-sm-sz)' : 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)',
-                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: compacto ? '1 1 auto' : undefined, minWidth: compacto ? '5em' : 0,
+                        <div style={{ minWidth: 0, flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}>
+                          <div style={{
+                            minWidth: 0, display: 'flex',
+                            flexDirection: umaLinha ? 'row' : 'column', alignItems: umaLinha ? 'center' : 'stretch', gap: umaLinha ? 6 : 1,
+                            whiteSpace: 'nowrap', overflow: 'hidden', lineHeight: compacto ? 1.25 : 1.3,
                           }}>
-                            {ev.clientName}
-                          </p>
-                          <p data-procedimento-do-cartao style={{
-                            fontSize: compacto ? 'var(--text-overline)' : 'var(--text-2xs)', color: 'var(--text-muted)',
-                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: compacto ? '0 1 auto' : undefined,
-                          }}>
-                            {compacto ? `· ${ev.procedureName}` : ev.procedureName}
-                          </p>
-                          {/* A linha do responsável, quando o bloco tem altura para ela. */}
-                          {!compacto && ev.menor && height >= 96 && (
-                            <p data-responsavel-do-agendamento style={{ fontSize: 'var(--text-2xs)', color: ev.menor.responsavel ? 'var(--text-muted)' : 'var(--warning)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
-                              {ev.menor.responsavel ?? 'Menor de idade, sem responsável legal no cadastro'}
+                            {/* O nome da cliente nunca some (A8 da 13ª): cede por último. */}
+                            <p data-cliente-do-cartao style={{
+                              fontSize: compacto ? 'var(--text-sm-sz)' : 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)',
+                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: umaLinha ? '1 1 auto' : undefined, minWidth: umaLinha ? '5em' : 0,
+                            }}>
+                              {ev.clientName}
                             </p>
-                          )}
+                            <p data-procedimento-do-cartao style={{
+                              fontSize: compacto ? 'var(--text-overline)' : 'var(--text-2xs)', color: 'var(--text-muted)',
+                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: umaLinha ? '0 1 auto' : undefined,
+                            }}>
+                              {umaLinha ? `· ${ev.procedureName}` : ev.procedureName}
+                            </p>
+                          </div>
+                          {/* CL-06: o responsável da menor, ou a falta dele, no bloco de 60 min ou mais. */}
+                          {!compacto && <LinhaDoResponsavel menor={ev.menor} />}
                         </div>
                       </div>
                     </div>

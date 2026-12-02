@@ -310,3 +310,5 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 297 | A fila do inbox mostrar o nome da ficha ligada ao contato ao lado do nome do contato (hoje a IN-06 mostra o do contato: "Josi") | 58ª simulação, Time B (a B10) |
 | 298 | O cartão da oportunidade criada pelo Copilot dizer sempre o funil e a etapa, mesmo sem a pessoa pedir | 58ª simulação, Time B |
 | 299 | O Copilot dizer o consumo e a cota do mês, como a Assinatura mostra (hoje ele indica a aba) | 58ª simulação, correção do A8 |
+| 300 | A linha do tempo da ficha mostrar a alteração de dados (o telefone mudado por outra unidade aparece em "O que já aconteceu" e na Auditoria, e a ficha só diz "Cliente cadastrado") | 59ª simulação, Time C (a C09) |
+| 301 | O número "12 ativos" no cabeçalho da lista de Clientes contar o que o filtro de tag deixou | 59ª simulação, Time C |

@@ -56,6 +56,8 @@ interface LinhaPronta {
   dados: { phone?: unknown }
   /** Clientes: o telefone desta linha já veio numa anterior, com outro nome. */
   mesmoTelefone?: { numero: number; nome: string }
+  /** Clientes: a linha com CPF que completa a ficha sem CPF de uma linha anterior (o mesmo telefone e nome). */
+  completaAFichaDaLinha?: { numero: number; nome: string }
 }
 
 /**
@@ -69,7 +71,8 @@ export function linhasQueJuntamNaPlanilha(
   destino: Destino, prontas: readonly LinhaPronta[], cruzadas: ReadonlySet<number>, separadas: ReadonlySet<number>,
 ): number[] {
   if (destino === 'clientes') {
-    return prontas.filter(l => l.mesmoTelefone && !cruzadas.has(l.numero) && !separadas.has(l.numero)).map(l => l.numero)
+    return prontas.filter(l => !cruzadas.has(l.numero)
+      && ((l.mesmoTelefone && !separadas.has(l.numero)) || l.completaAFichaDaLinha)).map(l => l.numero)
   }
   const primeira = new Set<string>()
   const juntam: number[] = []
@@ -281,7 +284,7 @@ export function rotuloDaEtapaDaImportacao(funis: number): string {
  */
 export function destinoDeCadaLinha(p: {
   destino: Destino
-  prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string } }[]
+  prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string }; mesmoTelefoneComCpf?: { numero: number; nome: string }; completaAFichaDaLinha?: { numero: number; nome: string } }[]
   cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email' }[]
   naoCompletar: ReadonlySet<number>
   /** A linha que não cria card diz por quê (`linhasSemCardNovo`); sem ele, nada muda. */
@@ -294,14 +297,14 @@ export function destinoDeCadaLinha(p: {
     if (texto === undefined) continue
     if ('aberta' in s) saida.set(n, `${texto} · já tem oportunidade aberta neste funil`)
     // "junta com a linha N" já diz que a pessoa (e o card) é a daquela linha.
-    else if (!texto.startsWith('junta com a linha')) saida.set(n, `${texto} · a oportunidade é a da linha ${s.linha}`)
+    else if (!texto.startsWith('junta com a linha') && !texto.startsWith('completa a ficha da linha')) saida.set(n, `${texto} · a oportunidade é a da linha ${s.linha}`)
   }
   return saida
 }
 
 function destinoDaPessoa(p: {
   destino: Destino
-  prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string } }[]
+  prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string }; mesmoTelefoneComCpf?: { numero: number; nome: string }; completaAFichaDaLinha?: { numero: number; nome: string } }[]
   cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email' }[]
   naoCompletar: ReadonlySet<number>
 }): Map<number, string> {
@@ -319,6 +322,12 @@ function destinoDaPessoa(p: {
         saida.set(l.numero, p.naoCompletar.has(l.numero)
           ? `ficha nova (o mesmo telefone da linha ${l.mesmoTelefone.numero})`
           : `junta com a linha ${l.mesmoTelefone.numero} · ${l.mesmoTelefone.nome} (o mesmo telefone)`)
+      } else if (l.completaAFichaDaLinha) {
+        // Achado da 59ª (IM-12): a mesma conta de `gravarCliente` (decisão do Claude, 02/12).
+        saida.set(l.numero, `completa a ficha da linha ${l.completaAFichaDaLinha.numero} · ${l.completaAFichaDaLinha.nome} (o mesmo telefone)`)
+      } else if (l.mesmoTelefoneComCpf) {
+        // D5 da 59ª (IM-12): outro CPF no mesmo telefone é outra pessoa (Decisão do Claude 10, 02/12).
+        saida.set(l.numero, `ficha nova (o mesmo telefone da linha ${l.mesmoTelefoneComCpf.numero} · ${l.mesmoTelefoneComCpf.nome})`)
       } else {
         saida.set(l.numero, 'ficha nova')
       }

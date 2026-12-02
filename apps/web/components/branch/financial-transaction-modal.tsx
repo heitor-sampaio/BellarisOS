@@ -5,6 +5,7 @@ import { X, TrendingUp, TrendingDown, Tag, CalendarClock } from 'lucide-react'
 import { createTransactionAdvanced } from '@/actions/financial'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
 import { dayKeyTZ } from '@/lib/datetime'
+import { useFuso } from '@/components/shared/fuso'
 import { CATEGORIAS_DE_RECEITA, CATEGORIAS_DE_DESPESA } from '@/lib/financeiro/categorias'
 import { CampoDaBandeira, useFaltaAMaquininha } from '@/components/shared/campo-da-bandeira'
 import { AvisoDaTaxa } from '@/components/shared/aviso-da-taxa'
@@ -17,8 +18,8 @@ import type { FrequenciaRecorrente } from '@/lib/financeiro/vencimentos'
 interface Props {
   branchId?:  string
   slug?:      string
-  /** Modo admin: lista de unidades para o seletor */
-  branches?:  { id: string; name: string; slug: string }[]
+  /** Modo admin: lista de unidades para o seletor (com o fuso de cada uma, FU-02). */
+  branches?:  { id: string; name: string; slug: string; fuso?: string | null }[]
   trigger?:   React.ReactNode
 }
 
@@ -90,8 +91,14 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
   const [state, formAction, pending] = useActionState(createTransactionAdvanced, undefined)
   // A chave do envio (D10): o duplo clique lança uma vez só.
   const envio = useEnvioUnico()
-  // Hoje no fuso da clínica, lido ao abrir (o "agora" muda entre aberturas).
-  const [hojeBR, setHojeBR] = useState(() => dayKeyTZ(new Date()))
+  // O "hoje" da UNIDADE do lançamento (FU-02, FN-15; D2 da 59ª: era o de
+  // Brasília, e às 22:30 de Rio Branco o padrão era amanhã, que o servidor
+  // recusa). O "agora" é lido ao abrir (muda entre aberturas); o fuso é o da
+  // unidade escolhida na rede, e no portal da unidade o da tela.
+  const fusoDaTela = useFuso()
+  const fusoDoLancamento = branches?.find(b => b.id === selectedBranchId)?.fuso ?? fusoDaTela
+  const [abertoEm, setAbertoEm] = useState(() => Date.now())
+  const hojeNaUnidade = dayKeyTZ(new Date(abertoEm), fusoDoLancamento)
 
   const grossAmount    = parsePtBR(rawAmount)
   const discountNumber = parsePtBR(discountVal)
@@ -111,7 +118,7 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
 
   const open = useCallback(() => {
     formRef.current?.reset()
-    setHojeBR(dayKeyTZ(new Date()))
+    setAbertoEm(Date.now())
     setType('INCOME')
     setIsPaid(true)
     setRawAmount('')
@@ -420,7 +427,7 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                   <Label htmlFor="lanc-pago-em">Data do pagamento</Label>
                   <input id="lanc-pago-em" name="paid_on" type="date" className="field"
-                    key={hojeBR} defaultValue={hojeBR} max={hojeBR} required />
+                    key={hojeNaUnidade} defaultValue={hojeNaUnidade} max={hojeNaUnidade} required />
                 </div>
               )}
               {/* A14 da 9ª: a despesa parcelada (ou recorrente) tem o vencimento da 1ª abaixo — um campo só. */}

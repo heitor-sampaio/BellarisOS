@@ -35,10 +35,10 @@ function toSnapshot(blob: FormBlob | undefined | null): ProfileFormSnapshot | nu
   }
 }
 
-/** dd/mm/aaaa no fuso do negócio, ou vazio. */
-function diaNoFuso(iso: string | null): string {
+/** dd/mm/aaaa no fuso dado (sem ele, o de Brasília), ou vazio. */
+function diaNoFuso(iso: string | null, fuso?: string | null): string {
   if (!iso) return ''
-  const [ano, mes, dia] = dayKeyTZ(iso).split('-')
+  const [ano, mes, dia] = dayKeyTZ(iso, fuso ?? undefined).split('-')
   return `${dia}/${mes}/${ano}`
 }
 
@@ -64,6 +64,8 @@ export function buildRecordForms(
   horaMarcadaPorId: Map<string, string> = new Map(),
   /** Os atendimentos CONCLUÍDOS: entram mesmo sem registro (A19). */
   concluidos: Set<string> = new Set(),
+  /** O fuso da unidade de cada atendimento (FU-02; D1 da 59ª): o dia sai no relógio dela. */
+  fusoPorId: Map<string, string> = new Map(),
 ): ProfileRecordEntry[] {
   return entries
     .flatMap<ProfileRecordEntry>(e => {
@@ -76,10 +78,11 @@ export function buildRecordForms(
       return [{
         appointmentId,
         createdAt:     e.created_at ?? '',
-        // O dia do ATENDIMENTO, no fuso do negócio (J-56) — o mesmo da aba
-        // Documentos (atendimentoDoAnexo). Era o da gravação: o das 23:30
-        // concluído à meia-noite e pouco aparecia no dia seguinte.
-        diaDoAtendimento: diaNoFuso(horaMarcadaPorId.get(appointmentId) ?? e.created_at ?? null),
+        // O dia do ATENDIMENTO (J-56), no fuso da unidade dele (FU-02; D1 da
+        // 59ª: era sempre o de Brasília) — o mesmo da aba Documentos
+        // (atendimentoDoAnexo). Era o da gravação: o das 23:30 concluído à
+        // meia-noite e pouco aparecia no dia seguinte.
+        diaDoAtendimento: diaNoFuso(horaMarcadaPorId.get(appointmentId) ?? e.created_at ?? null, fusoPorId.get(appointmentId)),
         procedureName: procedureNameById.get(appointmentId) ?? null,
         ficha,
         evolucao,

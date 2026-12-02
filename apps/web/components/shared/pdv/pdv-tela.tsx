@@ -16,7 +16,7 @@ import { rotaCliente, rotaNoPortal } from '@/lib/rotas'
 import { ReceberOPlano } from '@/components/shared/pdv/receber-o-plano'
 import {
   SITUACOES_DO_PDV, seloDaComanda, emAbertoDaComanda, detalheDaComanda, formasDaComandaEmTexto, partesDoRecebidoDaComanda, descontosDaComanda, pagoSoComFidelidadeEmTexto,
-  estornoAnteriorEmTexto, valorNaLista, produtosEstornadosEmTexto, pagoJuntoEmTexto, rotuloDoPagamentoDaComanda,
+  estornoAnteriorEmTexto, escolhaDeNovoDoEstornoEmTexto, tituloDoEmAbertoDaComanda, valorNaLista, produtosEstornadosEmTexto, pagoJuntoEmTexto, rotuloDoPagamentoDaComanda,
   estornoDaVendaEmTexto, recebidaAgoraEmTexto, voucherDoProdutoEstornadoEmTexto, vendaEstornadaEmTexto, rotuloDoDiaNoPdv, textoDasComValorEmAberto,
   abertasNasOutrasEmTexto, vazioDasAbertas, vazioComTags, hrefDasComValorEmAberto, comandasDoFiltro, FILTRO_COM_VALOR_EM_ABERTO,
   rotuloDoTotalDaComanda, separarAsQueNaoValem, tituloDoPdv, verboDaComandaPaga, type AbertasNaOutraUnidade, type SaiDaComanda, type ComandaDoPdv, type SituacaoDoPdv,
@@ -548,7 +548,7 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
                 </div>
               ))}
               {e.parcelasDaComanda && e.parcelasDaComanda.length > 0 && (
-                <ParcelasEmAberto parcelas={e.parcelasDaComanda} slug={slugDaUnidade} titulo="Parcelas desta venda" compacta />
+                <ParcelasEmAberto parcelas={e.parcelasDaComanda} slug={slugDaUnidade} titulo={tituloDoEmAbertoDaComanda(e.parcelasDaComanda)} compacta />
               )}
               {/* A2 da 17ª (princípio 7): quem estorna estorna aqui, com a janela e o motivo de sempre.
                   A1 da 18ª: cada linha diz o que é, e o recebido junto se diz. */}
@@ -590,7 +590,8 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
               color: 'var(--text-muted)', background: 'var(--bg-app)', border: '1px solid var(--border)',
               borderRadius: 'var(--radius-field-token)', padding: '8px 12px', fontSize: 'var(--text-xs-sz)',
             }}>
-              {estornoAnterior}. Ao receber de novo, o desconto se escolhe de novo.
+              {/* A2 da 59ª (EX-10): a frase do desconto só com o desconto que houve. */}
+              {[`${estornoAnterior}.`, escolhaDeNovoDoEstornoEmTexto(c)].filter(Boolean).join(' ')}
             </p>
           )}
           {estornoDaVenda && (

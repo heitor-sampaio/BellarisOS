@@ -1269,3 +1269,32 @@ O que você precisa saber:
   - o nome da ficha na fila do inbox;
   - o funil e a etapa no cartão do Copilot;
   - o Copilot dizer o consumo e a cota.
+
+## 41. A 59ª simulação (02/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- vendas e financeiro em Eirunepé, duas horas atrás de Brasília;
+- a agenda cheia, com duas salas, em Garanhuns;
+- cadastro e importação em Ponta Porã e Dourados.
+
+O dinheiro, as comissões e o lucro fecharam, as permissões seguraram, nenhum agendamento ficou em choque e nenhuma tag nasceu
+sozinha. Nada da 58ª voltou. Foram 5 defeitos e 5 atritos. O resumo está no DEVLOG (02/12).
+
+O que você precisa saber:
+- **Fora de Brasília, duas datas caíam no dia seguinte** depois das 22:00: o registro do atendimento no Prontuário e a data do
+  pagamento da despesa nova, que o próprio formulário recusava. Agora as duas são do dia da unidade, e o mesmo vale para os anexos
+  da ficha, o período personalizado do Financeiro e o pacote antigo na importação.
+- **O estorno em parte** (de uma venda de crédito, de um pacote cancelado) agora conta como fato nas Automações, com o valor que
+  voltou.
+- **A Minha agenda** mostra o responsável da menor no bloco, como a agenda.
+- **A prévia da importação** diz o telefone repetido entre fichas de CPF diferente, mostra o "+" do telefone de outro país e conta
+  certo a linha que completa a ficha de outra linha.
+- **O PDV** só fala de desconto na comanda estornada quando houve desconto, e o valor único a receber se chama "A receber desta
+  venda".
+- **Duas perguntas para você na página** (R75 e R76): o aviso do crediário sem parênteses dentro de parênteses, e o "Pagar
+  despesa" com as formas em blocos, como o "Receber". As duas mudanças são minhas e testes antigos seguram o texto de hoje.
+- **O fuso de Eirunepé** não está na lista do sistema: a unidade usa o de Rio Branco, que é a mesma hora. Pôr a região na lista já
+  é a sugestão nº 96.
+- **Nenhum teste alterado.**
+- **Duas sugestões novas** para você decidir se estão no escopo (nº 300 e 301): a ficha mostrar a alteração de dados, e o número de
+  clientes ativos contar o que o filtro de tag deixou.

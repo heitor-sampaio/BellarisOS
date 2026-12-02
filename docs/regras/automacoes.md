@@ -137,6 +137,15 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   produto toda a receber cancelada) não emite — uma automação nesse evento
   avisaria a cliente de um estorno que não houve. Prova:
   `e2e/financeiro-estorno-evento.spec.ts`.
+- **O estorno EM PARTE também é o fato `pagamento.estornado`** (D4 da 59ª;
+  decisão do Claude, 02/12, Decisão 13 da 59ª, pela GT-01): ele devolve
+  dinheiro de um pagamento pago, e o pagamento não vira `Estornada`. O fato
+  sai do contra-lançamento (`estorno_de`), no fim da transação
+  (`private.fato_do_estorno_parcial`, gatilho adiado, migration
+  `20270108300001`): com o pagamento marcado `Estornada` foi o inteiro (o
+  fato dele já saiu); sem a marca, sai um fato por estorno parcial, com o
+  valor que voltou (`dados.valor`, `dados.parcial`). Prova:
+  `e2e/financeiro-estorno-evento.spec.ts`, `tests/estorno-parcial-vira-fato.test.ts`.
 - **A campanha é AVISO NO CELULAR (push), e a tela diz isso** (D-3, decisão do
   Heitor, 2026-10-29: "O WhatsApp fica para o futuro."). Ela chega a quem tem
   um aparelho registrado (`push_tokens`, o app; `web_push_subscriptions`, o

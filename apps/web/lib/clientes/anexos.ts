@@ -43,14 +43,17 @@ export function rotuloDaCategoria(categoria: string | null | undefined): string 
 export interface AtendimentoDoAnexo { id: string; rotulo: string }
 
 /**
- * "Atendimento de 27/10/2026 · Toxina" — o dia no fuso do negócio (o servidor
- * roda em UTC). Nulo quando o anexo foi posto pela ficha.
+ * "Atendimento de 27/10/2026 · Toxina" — o dia no fuso da unidade do
+ * atendimento (FU-02; D1 da 59ª: era sempre o de Brasília; o servidor roda em
+ * UTC). Sem a unidade, o de Brasília. Nulo quando o anexo foi posto pela ficha.
  */
 export function atendimentoDoAnexo(
-  ag: { id: string; scheduled_at: string; procedures: { name: string } | null } | null | undefined,
+  ag: { id: string; scheduled_at: string; branch_id?: string | null; procedures: { name: string } | null } | null | undefined,
+  /** O fuso de cada unidade da rede (`fusosDasUnidades`). */
+  fusos: Record<string, string> = {},
 ): AtendimentoDoAnexo | null {
   if (!ag) return null
-  const [ano, mes, dia] = dayKeyTZ(ag.scheduled_at).split('-')
+  const [ano, mes, dia] = dayKeyTZ(ag.scheduled_at, ag.branch_id ? fusos[ag.branch_id] : undefined).split('-')
   const proc = ag.procedures?.name
   return { id: ag.id, rotulo: `Atendimento de ${dia}/${mes}/${ano}${proc ? ` · ${proc}` : ''}` }
 }

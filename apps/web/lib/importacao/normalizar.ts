@@ -51,6 +51,16 @@ export function telefoneDaFichaImportada(fone: string): string {
 }
 
 /**
+ * O telefone da linha na prévia, como ele vai ficar (A5 da 59ª; CL-04,
+ * princípio 3): na ficha, o que `telefoneDaFichaImportada` grava (o de fora
+ * com o "+"; a prévia mostrava só os dígitos); no contato, o formato do
+ * WhatsApp que a pessoa do CRM guarda.
+ */
+export function telefoneNaPrevia(destino: Destino, fone: string): string {
+  return destino === 'clientes' ? telefoneDaFichaImportada(fone) : maskPhone(fone)
+}
+
+/**
  * As formas em que o mesmo celular brasileiro aparece: com e sem o nono
  * dígito. O WhatsApp entrega muitos números SEM ele (12 dígitos), e a planilha
  * os traz COM (13) — procurar só um deixaria a pessoa em dobro. Só celular
@@ -333,6 +343,20 @@ export interface LinhaValidada {
    * contato a linha junta (D-10), e a prévia diz qual nome fica.
    */
   mesmoTelefone?: { numero: number; nome: string }
+  /**
+   * D5 da 59ª (IM-12): o telefone desta linha já veio numa linha anterior, e
+   * as duas têm CPF, diferentes (Carmelita × Dirce). São duas pessoas (CL-07):
+   * cada uma vira a sua ficha, sem a escolha de juntar (Decisão do Claude 10,
+   * 02/12); a prévia só diz o fato.
+   */
+  mesmoTelefoneComCpf?: { numero: number; nome: string }
+  /**
+   * Achado da 59ª (IM-12, princípio 3): a linha COM CPF cujo telefone veio numa
+   * linha anterior SEM CPF, com o mesmo nome. O servidor (`gravarCliente`) não
+   * acha o CPF, acha pelo telefone a ficha sem CPF que a linha anterior criou e,
+   * com o nome casando, a completa. A prévia diz isso (decisão do Claude, 02/12).
+   */
+  completaAFichaDaLinha?: { numero: number; nome: string }
 }
 
 /** Dois nomes que são outros (sem caixa, acento e espaço a mais); sem nome não é "outro". */
@@ -556,6 +580,12 @@ export function chaveDaPessoa(destino: Destino, dados: DadosDaLinha): string {
 export function marcarRepetidas(destino: Destino, linhas: LinhaValidada[]): LinhaValidada[] {
   const vistas = new Map<string, number>()
   const nomes = new Map<number, string | undefined>()
+  // D5 da 59ª: a primeira linha COM CPF de cada telefone (na ficha, com CPF a
+  // pessoa é o CPF, e o mesmo telefone de outro CPF não passava por `vistas`).
+  const comCpfNoTelefone = new Map<string, { numero: number; nome: string }>()
+  // E a primeira linha SEM CPF de cada telefone: a ficha dela é a que o
+  // servidor acha pelo telefone (`cliente_por_telefone`, `p_sem_cpf`).
+  const semCpfNoTelefone = new Map<string, { numero: number; nome: string }>()
   return linhas.map(l => {
     if (l.erros.length) return l
     const nome = l.dados.name as string | undefined
@@ -563,7 +593,26 @@ export function marcarRepetidas(destino: Destino, linhas: LinhaValidada[]): Linh
     // O contato só com e-mail não tem telefone para repetir.
     if (destino === 'contatos' && !l.dados.phone) return l
     const primeira = vistas.get(chave)
-    if (primeira === undefined) { vistas.set(chave, l.numero); nomes.set(l.numero, nome); return l }
+    if (primeira === undefined) {
+      vistas.set(chave, l.numero); nomes.set(l.numero, nome)
+      const fone = l.dados.phone as string | undefined
+      if (destino !== 'clientes' || !fone) return l
+      if (!chave.startsWith('cpf:')) {
+        if (!semCpfNoTelefone.has(fone)) semCpfNoTelefone.set(fone, { numero: l.numero, nome: nome || 'sem nome' })
+        return l
+      }
+      // O nome casa: o servidor completa a ficha sem CPF da linha anterior.
+      const semCpf = semCpfNoTelefone.get(fone)
+      if (semCpf && nome?.trim() && !nomeDiferente(nome, semCpf.nome)) {
+        // Completada, a ficha ganha este CPF: deixa de ser a sem CPF do telefone.
+        semCpfNoTelefone.delete(fone)
+        if (!comCpfNoTelefone.has(fone)) comCpfNoTelefone.set(fone, { numero: l.numero, nome })
+        return { ...l, completaAFichaDaLinha: semCpf }
+      }
+      const outra = comCpfNoTelefone.get(fone)
+      if (!outra) { comCpfNoTelefone.set(fone, { numero: l.numero, nome: nome || 'sem nome' }); return l }
+      return { ...l, mesmoTelefoneComCpf: outra }
+    }
     // A14: o mesmo TELEFONE com outro nome não é a linha repetida — é a
     // escolha da clínica (ficha) ou a pessoa que junta (contato, D-10).
     const nomeDaPrimeira = nomes.get(primeira)

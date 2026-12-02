@@ -12,9 +12,9 @@ export const FORMATO_DO_PACOTE_DE_ANTES = 'procedimento; total; usadas; valor de
 
 const dia = (aaaaMmDd: string) => aaaaMmDd.slice(0, 10).split('-').reverse().join('/')
 
-export function pacoteDeAntesLegivel(p: PacoteDaPlanilha, procedimento: string, hoje: Date = new Date()): string {
+export function pacoteDeAntesLegivel(p: PacoteDaPlanilha, procedimento: string, hoje: Date = new Date(), fuso?: string): string {
   const validade = p.validade
-    ? (p.validade.slice(0, 10) < dayKeyTZ(hoje) ? `vencido em ${dia(p.validade)}` : `validade ${dia(p.validade)}`)
+    ? (p.validade.slice(0, 10) < dayKeyTZ(hoje, fuso) ? `vencido em ${dia(p.validade)}` : `validade ${dia(p.validade)}`)
     : 'sem validade'
   return [
     `${procedimento}: ${p.usadas} de ${p.total} ${p.total === 1 ? 'sessão usada' : 'sessões usadas'}`,

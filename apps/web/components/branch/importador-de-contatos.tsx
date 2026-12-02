@@ -9,8 +9,7 @@ import { SegSelect } from '@/components/shared/seg-select'
 import { StageOptions } from './stage-options'
 import { decodificar, lerCsv } from '@/lib/importacao/csv'
 import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
-import { validarLinha, marcarRepetidas, nomeDiferente, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
-import { maskPhone } from '@estetica-os/utils'
+import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
 import { avisoSemClienteDesde, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
@@ -98,6 +97,7 @@ export function ImportadorDeContatos(p: Props) {
   const [erroEnvio, setErroEnvio] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
+  const fuso = useFuso()
   // A19 da 21ª: o fim da importação leva aonde os importados estão, no portal em que a pessoa está.
   const pathname = usePathname()
   const slugDoPortal = ehPortalDaRede(pathname) ? null : pathname.split('/')[1] || null
@@ -504,7 +504,7 @@ export function ImportadorDeContatos(p: Props) {
                       <li key={l.numero}>
                         <strong>{nomeDe(l)}</strong>
                         {[
-                          typeof d.phone === 'string' && d.phone ? maskPhone(d.phone) : null,
+                          typeof d.phone === 'string' && d.phone ? telefoneNaPrevia(destino, d.phone) : null,
                           typeof d.email === 'string' && d.email ? d.email : null,
                           pacotes.length ? plural(pacotes.length, 'pacote de antes', 'pacotes de antes') : null,
                         ].filter(Boolean).map(t => ` · ${t}`).join('')}
@@ -516,7 +516,7 @@ export function ImportadorDeContatos(p: Props) {
                         {pacotes.length > 0 && (
                           <ul data-pacotes-da-amostra style={{ margin: '2px 0 0', paddingLeft: 16, color: 'var(--text-muted)' }}>
                             {pacotes.map((pc, i) => (
-                              <li key={i}>{pacoteDeAntesLegivel(pc, nomeDoProcedimento(pc.procedimentoId))}</li>
+                              <li key={i}>{pacoteDeAntesLegivel(pc, nomeDoProcedimento(pc.procedimentoId), undefined, fuso)}</li>
                             ))}
                           </ul>
                         )}
@@ -745,7 +745,10 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
     // casa — o Heitor, 25/11) ou junta. A que cruza com uma ficha da rede já está acima.
     const cruzadas = new Set(itens.map(i => i.numero))
     const mesmoTelefone = prontas.filter(l => l.mesmoTelefone && !cruzadas.has(l.numero))
-    if (!itens.length && !mesmoTelefone.length) return null
+    // D5 da 59ª (IM-12): o mesmo telefone com outro CPF são duas pessoas — sem caixa
+    // de juntar (Decisão do Claude 10, 02/12), a prévia diz o fato da linha.
+    const comOutroCpf = prontas.filter(l => l.mesmoTelefoneComCpf && !cruzadas.has(l.numero))
+    if (!itens.length && !mesmoTelefone.length && !comOutroCpf.length) return null
     const completam = itens.filter(i => i.como === 'cpf' || !naoCompletar.has(i.numero)).length
     return (
       <>
@@ -778,6 +781,20 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
           <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>
             Com outro nome, vem desmarcada: cada uma ganha a sua ficha (mãe e filha dividem o número). É a mesma pessoa? Marque, e a linha junta.
           </span>
+        </div>
+      )}
+      {comOutroCpf.length > 0 && (
+        <div style={caixaDaPrevia} data-mesmo-telefone-com-cpf>
+          <span style={forte}>
+            {plural(comOutroCpf.length, 'linha tem', 'linhas têm')} o telefone de outra linha, com outro CPF.
+          </span>
+          <ul style={listaDaPrevia}>
+            {comOutroCpf.map(l => (
+              <li key={l.numero}>
+                Linha {l.numero} · {nomeDaLinha(l.numero)} tem o mesmo telefone da linha {l.mesmoTelefoneComCpf!.numero} · {l.mesmoTelefoneComCpf!.nome}: cada uma vira a sua ficha
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {itens.length > 0 && (

@@ -42,11 +42,11 @@ const fichaDe = async (n: string) => (await db().from('clients')
   .select('id, responsavel_nome, responsavel_cpf, responsavel_parentesco, responsavel_telefone').eq('tenant_id', rede.tenantId).eq('name', n)
   .maybeSingle<{ id: string; responsavel_nome: string | null; responsavel_cpf: string | null; responsavel_parentesco: string | null; responsavel_telefone: string | null }>()).data
 
-async function menorAgendada(rotulo: string, responsavel: Record<string, string | null>, hora: string, min = 30) {
+async function menorAgendada(rotulo: string, responsavel: Record<string, string | null>, hora: string, min = 30, profissional = rede.professionalId) {
   const cliente = await rede.criarCliente(rotulo)
   expect((await db().from('clients').update({ birth_date: NASCIMENTO_DA_MENOR, ...responsavel }).eq('id', cliente)).error).toBeNull()
   const { data, error } = await db().from('appointments').insert({
-    branch_id: rede.branchId, client_id: cliente, procedure_id: rede.procedureId, professional_id: rede.professionalId,
+    branch_id: rede.branchId, client_id: cliente, procedure_id: rede.procedureId, professional_id: profissional,
     status: 'SCHEDULED', source: 'INTERNAL', duration_min: min, price: 0, scheduled_at: new Date(`${DIA}T${hora}:00-03:00`).toISOString(),
   }).select('id').single<{ id: string }>()
   expect(error).toBeNull()
@@ -163,6 +163,35 @@ test('a grade da agenda diz no bloco o responsável da menor, ou a falta dele', 
     await expect(p.locator(`[data-agendamento="${com.agendamento}"] [data-responsavel-do-bloco]`).first()).toHaveText('Responsável: Marta Lima (Mãe)')
     await expect(p.locator(`[data-agendamento="${sem.agendamento}"] [data-responsavel-do-bloco]`).first()).toHaveText('Menor de idade, sem responsável legal no cadastro')
   })
+})
+
+// D3 da 59ª (CL-06: "a 'Minha agenda' de quem atende … mostra 'Menor' e o responsável"): a Minha
+// agenda só dizia a linha no bloco de 72 min ou mais; o de 60 min segue o critério da grade do dia.
+test('a Minha agenda diz no bloco de 60 min o responsável da menor, ou a falta dele', async ({ browser }) => {
+  const quemAtende = await criarMembro(`mna${marca}`, {
+    tenant: rede.tenantId, branchId: rede.branchId, rotulo: 'Atende, sem a Agenda', atendeEm: [rede.branchId],
+    permissoes: [{ modulo: 'agenda', nivel: 'NONE' }, { modulo: 'atendimento', nivel: 'NONE' }],
+  })
+  try {
+    const com = await menorAgendada(`Minha com ${marca}`, { responsavel_nome: 'Marta Lima', responsavel_parentesco: 'Mãe' }, '09:00', 60, quemAtende.userId)
+    const sem = await menorAgendada(`Minha sem ${marca}`, {}, '10:30', 60, quemAtende.userId)
+    const ctx = await browser.newContext({ storageState: quemAtende.estado })
+    try {
+      const p = await ctx.newPage()
+      await p.goto(`/${slug}/agenda?date=${DIA}`)
+      await expect(p.getByRole('heading', { name: 'Minha agenda' })).toBeVisible()
+      const linha = (id: string) => p.locator(`[data-cartao-minha-agenda="${id}"] [data-responsavel-do-bloco]`)
+      await expect(linha(com.agendamento)).toHaveText('Responsável: Marta Lima (Mãe)')
+      await expect(linha(sem.agendamento)).toHaveText('Menor de idade, sem responsável legal no cadastro')
+      // A linha cabe no bloco (não fica cortada embaixo).
+      for (const id of [com.agendamento, sem.agendamento]) {
+        await expect.poll(() => linha(id).evaluate(el => el.getBoundingClientRect().bottom - el.closest('[data-cartao-minha-agenda]')!.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0.5)
+      }
+    } finally { await ctx.close() }
+  } finally {
+    await db().from('appointments').delete().eq('professional_id', quemAtende.userId)
+    await quemAtende.limpar()
+  }
 })
 
 test('o termo cita o responsável e é assinado por ele; sem responsável, avisa e não trava', async ({ browser }) => {

@@ -4,6 +4,7 @@ import { NotaDoDebito } from '@/components/shared/nota-do-debito'
 import { useTransition, createContext, useContext } from 'react'
 import type { PontoDaSerie } from '@/lib/financeiro/barras'
 import { useFuso } from '@/components/shared/fuso'
+import { dayKeyTZ } from '@/lib/datetime'
 import { DetalhesDoPeriodo } from '@/components/shared/detalhes-do-periodo'
 import type { ComposicaoFinanceira } from '@/lib/metrics'
 import { anteriorComORelogio } from '@/lib/metrics/period'
@@ -535,7 +536,7 @@ export function FinancialHub({
                 key={`de-${customFrom ?? ''}`}
                 defaultValue={customFrom}
                 max={customTo}
-                onChange={e => navigatePeriod('custom', e.target.value, customTo ?? new Date().toISOString().slice(0, 10))}
+                onChange={e => navigatePeriod('custom', e.target.value, customTo ?? dayKeyTZ(new Date(), fusoDaTela))}
                 className="field"
                 style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }}
               />
@@ -545,7 +546,7 @@ export function FinancialHub({
                 key={`ate-${customTo ?? ''}`}
                 defaultValue={customTo}
                 min={customFrom}
-                onChange={e => navigatePeriod('custom', customFrom ?? new Date().toISOString().slice(0, 10), e.target.value)}
+                onChange={e => navigatePeriod('custom', customFrom ?? dayKeyTZ(new Date(), fusoDaTela), e.target.value)}
                 className="field"
                 style={{ width: 140, fontSize: 'var(--text-sm-sz)', padding: '5px 10px' }}
               />

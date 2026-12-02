@@ -224,7 +224,7 @@ interface Props {
   nomeDoCsv?:       string
   branchSlugMap:    Record<string, string>
   /** As unidades de leitura (F72): `ativa: false` é a desativada com o que ficou — aparece, mas não recebe lançamento novo. */
-  branches:         { id: string; name: string; slug: string; ativa?: boolean }[]
+  branches:         { id: string; name: string; slug: string; ativa?: boolean; fuso?: string | null }[]
   /**
    * Unidade já recortada ao abrir (`?unidade=` na URL).
    *

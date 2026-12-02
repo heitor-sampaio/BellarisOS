@@ -1774,6 +1774,51 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-02 — A 59ª simulação e as correções dela
+
+A 59ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova do teste grátis:
+- **Rede Pajurá, em Eirunepé (relógio de Rio Branco, duas horas atrás de Brasília):** vendas e financeiro;
+- **Rede Araçá, em Garanhuns:** a agenda cheia, com duas salas;
+- **Rede Guavira, em Ponta Porã e Dourados (relógio de Campo Grande):** cadastro e importação.
+
+O dinheiro, as comissões e o lucro fecharam nas três redes. Nenhuma gravação fora da permissão, nenhum agendamento em choque,
+em sala ocupada ou no passado, e nenhuma tag nascida sozinha. Nada da 58ª voltou. Foram 5 defeitos e 5 atritos. As decisões são
+do Claude (02/12).
+
+**O que mudou no sistema.**
+- **O dia no relógio da unidade (FU-02):**
+  - o registro do atendimento no Prontuário, o atendimento em andamento na ficha e o "Atendimento de dd/mm" dos anexos e da aba
+    Documentos saem no dia da unidade do atendimento (D1). Antes, o atendimento das 22:00 de Rio Branco aparecia no dia seguinte;
+  - a "Data do pagamento" do "Novo lançamento" nasce com o hoje da unidade do lançamento, o mesmo que o servidor confere (D2).
+    Antes, depois das 22:00 de Rio Branco, o padrão era amanhã, e o próprio formulário recusava;
+  - pelo mesmo motivo, o período personalizado do Financeiro e o "vencido em" do pacote de antes, na prévia da importação,
+    passaram a usar o dia do relógio da tela.
+- **A Minha agenda diz o responsável da menor no bloco de 60 min (D3, CL-06)**, como a grade (A5 da 58ª).
+- **O estorno em parte é fato (D4).** O estorno parcial de um pagamento pago (venda de crédito interno, cancelamento do pacote, do
+  plano e do pré-pago, devolução de produto) emite `pagamento.estornado` com o valor que voltou. O gatilho é adiado para o fim
+  da transação, e o estorno inteiro continua com um fato só. Migration `20270108300001`.
+- **A prévia da importação diz o que vai acontecer (IM-12, princípio 3):**
+  - a linha com outro CPF e o mesmo telefone de outra diz "ficha nova (o mesmo telefone da linha 5 · Carmelita)" (D5);
+  - a linha com CPF depois da linha sem CPF, no mesmo telefone e com o mesmo nome, diz que completa a ficha da linha anterior, e
+    o botão conta assim. Antes a prévia contava duas fichas novas e o servidor gravava uma (achado na correção);
+  - o telefone de outro país aparece com o "+", como a ficha o grava (A5).
+- **O PDV:** a comanda estornada só fala do desconto quando houve desconto, voucher ou pontos (A2). O valor único a receber se
+  chama "A receber desta venda", e "Parcelas desta venda" fica para o crediário (A3).
+- **O catálogo da agenda diz "Check-in"** (R28, o Heitor, 27/11), em AG-25, AG-31, AG-36, AG-55, AG-70 e AT-08.
+- **Para o Heitor (testes com decisão do Claude):** os parênteses aninhados do aviso do crediário, "Crediário (Pix)" (A1), e o
+  "Pagar despesa" com a forma numa lista em vez dos blocos (A4). Detalhe em `docs/para-o-heitor.md` §41.
+- **Conferidos sem mudança:** os 17 enganos do relatório, entre eles o fuso de Eirunepé (a sugestão é pelo estado, FU-01, e
+  "Horário de Rio Branco" é a mesma hora; nº 96 e nº 158), o "Check-in" (R28) e o "Horário livre" do concluído adiantado (AG-08).
+
+**Testes alterados:** nenhum.
+
+**Sugestões novas:**
+- nº 300, a linha do tempo da ficha mostrar a alteração de dados;
+- nº 301, o número de clientes ativos contar o que o filtro de tag deixou.
+
+**O teste do a receber no dia 1º.** `financeiro-a-receber-todos-os-vencimentos` passou em 02/12 contra o build (6 de 6): as
+falhas das completas da 54ª à 58ª eram só do dia 1º, quando o vencimento gravado à meia-noite UTC cai na véspera em Brasília.
+
 ### 2026-12-01 — A 58ª simulação e as correções dela
 
 A 58ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova:

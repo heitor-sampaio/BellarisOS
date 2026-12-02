@@ -356,6 +356,26 @@ export function estornoAnteriorEmTexto(c: ComandaDoPdv, hora: (iso: string | nul
 }
 
 /**
+ * A2 da 59ª (EX-10; princípio 7, o que não se aplica não aparece): "o desconto
+ * se escolhe de novo" é do pagamento estornado que teve desconto — o comercial,
+ * o voucher ou os pontos, que o "Receber" põe entre os descontos. Sem nenhum, nada.
+ */
+export function escolhaDeNovoDoEstornoEmTexto(c: ComandaDoPdv): string | null {
+  const e = c.estornoAnterior
+  if (!e || c.paga || !(e.desconto > 0 || e.fidelidade > 0)) return null
+  return 'Ao receber de novo, o desconto se escolhe de novo.'
+}
+
+/**
+ * A3 da 59ª (CR-06; princípio 7, o nome certo): a comanda com as parcelas do
+ * crediário diz "Parcelas desta venda"; a fechada em "A receber", um valor
+ * único sem parcela, "A receber desta venda".
+ */
+export function tituloDoEmAbertoDaComanda(parcelas: readonly { numero: number | null; total: number | null }[]): string {
+  return parcelas.some(p => p.numero && p.total) ? 'Parcelas desta venda' : 'A receber desta venda'
+}
+
+/**
  * O estorno anterior na comanda da VENDA (D1 da 19ª simulação, 2026-11-16;
  * princípio 3). A venda estornada de dentro da comanda volta a ter o valor a
  * receber (`estornar_e_reabrir`), e a comanda segue entre as pagas — dizia

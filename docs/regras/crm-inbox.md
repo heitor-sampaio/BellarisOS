@@ -82,7 +82,8 @@
   de idade" (`[data-menor]`) e a linha "Responsável: Marta Lima (Mãe) · …"; a
   agenda (o bloco da grade, a janela, nos dois portais — `menoresDaAgenda` — e
   o bloco da "Minha agenda" da profissional, com o responsável na dica e, no
-  bloco alto, a linha dele — sobra da F29 feita na F30) e
+  bloco de 60 min ou mais, a linha dele — sobra da F29 feita na F30; D3 da
+  59ª) e
   a tela do atendimento mostram "Menor" e o responsável, ou a falta dele. O
   termo cita o responsável e é assinado por ele (`documentos.md`). O que a
   equipe escreveu nas Anotações antes disso não foi migrado. Prova:
@@ -133,7 +134,10 @@
     lê o número só-dígitos do WhatsApp com 12 a 15 dígitos sem o 55 como de
     fora), o Copilot (`telefoneDoCopilot`) e a importação (`normalizarTelefone`
     com 8 a 15 dígitos; a ficha importada guarda o de fora com o "+",
-    `telefoneDaFichaImportada`). **E o Perfil do app o mostra como foi
+    `telefoneDaFichaImportada`, e a prévia o mostra assim, `telefoneNaPrevia`:
+    A5 da 59ª, decisão do Claude, 02/12, pelo princípio 3; mostrava só os
+    dígitos; prova `tests/importacao-telefone-de-fora-na-previa.test.ts`).
+    **E o Perfil do app o mostra como foi
     escrito** (D5 da 36ª: a máscara própria do Perfil punha o "+33 6 12 34 56
     78" como celular brasileiro): é `maskPhone` (`@estetica-os/utils`), a da
     equipe. Prova: `e2e/clientes-telefone-de-outro-pais.spec.ts`,
@@ -1192,7 +1196,23 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   que já existe, e manda importar como clientes quem são duas pessoas.
   `marcarRepetidas` (a prévia) e `processarImportacao` (o servidor) dividem a
   regra. Prova: `e2e/importacao-previa-cruzamento.spec.ts` ("A14"),
-  `tests/importacao.test.ts`.
+  `tests/importacao.test.ts`. **O mesmo telefone com OUTRO CPF** (D5 da 59ª;
+  decisão do Claude, 02/12, pela IM-12 e pela CL-07): são duas pessoas, sem a
+  caixa de juntar; a prévia diz "Linha 6 · Dirce tem o mesmo telefone da linha
+  5 · Carmelita: cada uma vira a sua ficha" (`mesmoTelefoneComCpf`,
+  `[data-mesmo-telefone-com-cpf]`) e o destino "ficha nova (o mesmo telefone
+  da linha 5 · Carmelita)". Prova:
+  `tests/importacao-mesmo-telefone-com-cpf-na-previa.test.ts`,
+  `e2e/importacao-previa-cruzamento.spec.ts` ("D5"). **A linha com CPF depois
+  da linha SEM CPF, o mesmo telefone e o mesmo nome** (achado da 59ª; decisão
+  do Claude, 02/12, pela IM-12, "pela mesma conta do botão", e pelo princípio
+  3): o servidor não acha o CPF, acha pelo telefone a ficha sem CPF que a
+  linha anterior criou e, com o nome casando, a completa (`gravarCliente`). A
+  prévia diz "completa a ficha da linha 5 · Ana (o mesmo telefone)"
+  (`completaAFichaDaLinha`), e o botão a conta em "linha junta com outra"
+  (antes, diziam "ficha nova" nas duas e contavam 2). Prova:
+  `tests/importacao-linha-com-cpf-completa-a-da-linha-sem-cpf.test.ts`,
+  `e2e/importacao-previa-cruzamento.spec.ts` ("59ª").
 - **Cliente novo**: só as tags da planilha (a tag de unidade saiu no Bloco
   Tags, 2026-11-14) e conta de
   fidelidade (`fidelidade_conta`); **SEM acesso ao portal** (cria-se na ficha).

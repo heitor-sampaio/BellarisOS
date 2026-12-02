@@ -150,9 +150,15 @@ comanda (PDV-P1).
     `lancamentosDaComanda`) — A2;
   - reaberta pelo estorno, o estorno de antes: "Estornada às 21:20 —
     R$ 250,00, Pix, com R$ 30,00 de desconto. Ao receber de novo, o desconto
-    se escolhe de novo." (`estorno_anterior`, `estornoAnteriorEmTexto`, A2);
+    se escolhe de novo." (`estorno_anterior`, `estornoAnteriorEmTexto`, A2).
+    A frase do desconto é do pagamento que teve desconto (o comercial, o
+    voucher ou os pontos); sem nenhum, ela não aparece (A2 da 59ª, decisão
+    do Claude, 02/12, pela EX-10 e pelo princípio 7; `escolhaDeNovoDoEstornoEmTexto`);
   - "Parcelas desta venda" uma por linha, com o "Receber" ao lado
-    (`ParcelasEmAberto compacta`, A4).
+    (`ParcelasEmAberto compacta`, A4); a fechada em "A receber", sem
+    parcelas, diz "A receber desta venda" (A3 da 59ª, decisão do Claude,
+    02/12, pela CR-06 e pelo princípio 7; `tituloDoEmAbertoDaComanda`).
+    Prova: `tests/pdv-comanda-diz-so-o-que-se-aplica.test.ts`.
   A Entrada do crediário ganha a máscara de dinheiro ao sair do campo
   ("100" → "100,00", A5). "Quem vendeu" e a trava da venda
   (`recusaDoMembroDaVenda`) leem as unidades do membro — a principal E as
@@ -2636,7 +2642,10 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   futuro — a tela limita e `pagoNoDia`, em `lib/financeiro/lancamento.ts`,
   recusa). Hoje é o instante de agora; antes de hoje, o meio-dia daquele dia
   em Brasília. Era sempre "agora": a conta paga na semana passada caía no caixa
-  de hoje. Prova: `e2e/financeiro-data-do-lancamento.spec.ts`.
+  de hoje. Prova: `e2e/financeiro-data-do-lancamento.spec.ts`. O "hoje" é o da
+  UNIDADE do lançamento, na tela e no servidor (FU-02; D2 da 59ª: a tela
+  sugeria o de Brasília, e às 22:30 de Rio Branco o próprio Lançar recusava o
+  padrão como futuro). Prova: `tests/dia-no-fuso-da-unidade-na-ficha-e-no-lancamento.test.ts`.
 - **A despesa não tem desconto, e tem "Contas"** (J-50, 2026-10-30): no Novo
   lançamento, o "Desconto" só aparece na RECEITA (desconto é de venda; a
   despesa é o que se pagou — o campo diz "Valor", não "Valor bruto"), e o

@@ -2610,10 +2610,12 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   intercorrência ou a ficha de atendimento — basta um dos três
   (`buildRecordForms`, `lib/record-forms.ts`). Só entrava o que tinha FICHA, e
   a avaliação (sem ficha ligada) sumia com a evolução gravada; o texto da
-  evolução nunca ia à tela. Cada entrada diz o dia do ATENDIMENTO (a hora marcada, em
-  Brasília — `diaDoAtendimento`), o mesmo da aba Documentos; era o da gravação, e
-  o das 23:30 concluído à meia-noite aparecia no dia seguinte (J-56). Prova: `e2e/prontuario-evolucao.spec.ts`,
-  `tests/prontuario-registros.test.ts`.
+  evolução nunca ia à tela. Cada entrada diz o dia do ATENDIMENTO (a hora marcada, no
+  fuso da unidade dele — `diaDoAtendimento`; FU-02, D1 da 59ª: era sempre o de
+  Brasília), o mesmo da aba Documentos ("Atendimento de …", `atendimentoDoAnexo`);
+  era o da gravação, e o das 23:30 concluído à meia-noite aparecia no dia seguinte
+  (J-56). Prova: `e2e/prontuario-evolucao.spec.ts`,
+  `tests/prontuario-registros.test.ts`, `tests/dia-no-fuso-da-unidade-na-ficha-e-no-lancamento.test.ts`.
   **O atendimento CONCLUÍDO entra mesmo sem registro** (A19 da 6ª simulação,
   2026-11-04): concluído sem evolução, a aba dizia "Nenhum atendimento
   registrado ainda" e a cliente parecia nunca ter sido atendida. Ele entra
@@ -5342,6 +5344,12 @@ O resto do fluxo:
   `textoDoResponsavel`, `components/shared/selo-do-menor.tsx`). Prova:
   `tests/agenda-grade-diz-o-responsavel-da-menor.test.ts`,
   `e2e/ficha-menor-de-idade.spec.ts` ("a grade da agenda diz no bloco…").
+  **A "Minha agenda" segue o mesmo critério** (D3 da 59ª; decisão do Claude,
+  02/12): a linha só entrava no bloco de 72 min ou mais. Agora vai no de 60
+  min ou mais (o que não é `[data-compacto]`) e na dica do bloco inteiro; no
+  de 60 min, a cliente e o procedimento dividem uma linha, e o responsável
+  fica na de baixo. Prova: `tests/minha-agenda-diz-o-responsavel-da-menor.test.ts`,
+  `e2e/ficha-menor-de-idade.spec.ts` ("a Minha agenda diz no bloco de 60 min…").
 
 ## O que nunca fazer aqui
 

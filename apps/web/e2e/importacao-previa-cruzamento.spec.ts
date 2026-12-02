@@ -206,3 +206,69 @@ test('A14: no contato, o mesmo telefone com outro nome diz os dois nomes e qual 
     await expect(previa).toContainText('Duas pessoas no mesmo telefone? Importe como clientes')
   })
 })
+
+// D5 da 59ª simulação (IM-12; Decisão do Claude 10, 02/12): o mesmo telefone
+// com CPFs diferentes são duas pessoas — sem a caixa de juntar, a prévia diz o
+// fato da linha, e cada uma vira a sua ficha.
+test('D5: na ficha, o mesmo telefone com outro CPF diz a linha do telefone, sem caixa, e vira duas fichas', async ({ browser }) => {
+  const fone = `(67) 9${fim}-0005`
+  const carmelita = `${PREFIXO} Carmelita ${marca}`
+  const dirce = `${PREFIXO} Dirce ${marca}`
+  const conteudo = [
+    'Nome,Celular,CPF',
+    `${carmelita},${fone},16899535009`,
+    `${dirce},${fone},39053344705`,
+  ].join('\n')
+  await como(browser, admin, async p => {
+    const previa = await ateAPrevia(p, `mesmo-telefone-outro-cpf-${marca}.csv`, conteudo, 'Como clientes')
+    await expect(previa).toContainText('2 linhas prontas')
+    const caixa = previa.locator('[data-mesmo-telefone-com-cpf]')
+    await expect(caixa).toContainText('1 linha tem o telefone de outra linha, com outro CPF.')
+    await expect(caixa).toContainText(`Linha 3 · ${dirce} tem o mesmo telefone da linha 2 · ${carmelita}: cada uma vira a sua ficha`)
+    await expect(caixa.getByRole('checkbox')).toHaveCount(0)
+    await expect(previa.locator('[data-destino-da-linha]').nth(1)).toContainText(`ficha nova (o mesmo telefone da linha 2 · ${carmelita})`)
+    await p.getByRole('button', { name: 'Importar 2 linhas', exact: true }).click()
+    await expect(p.locator('[data-importacao]')).toContainText('Concluída', { timeout: 60_000 })
+  })
+  const { data: fichas } = await db().from('clients').select('name, document').eq('tenant_id', rede.tenantId)
+    .in('name', [carmelita, dirce]).order('name')
+  expect(fichas).toEqual([{ name: carmelita, document: '16899535009' }, { name: dirce, document: '39053344705' }])
+})
+
+// A5 da 59ª simulação (CL-04; Decisão do Claude 8, 02/12): o telefone de outro
+// país aparece na prévia com o "+", como a ficha o grava.
+test('A5: na prévia, o telefone de outro país aparece com o "+", como a ficha o grava', async ({ browser }) => {
+  const gilda = `${PREFIXO} Gilda ${marca}`
+  const conteudo = ['Nome,Celular', `${gilda},+595 981 1${fim}`].join('\n')
+  await como(browser, admin, async p => {
+    const previa = await ateAPrevia(p, `telefone-de-fora-${marca}.csv`, conteudo, 'Como clientes')
+    await expect(previa.locator('[data-amostra-da-importacao]')).toContainText(`${gilda} · +5959811${fim}`)
+    await p.getByRole('button', { name: 'Importar 1 linha', exact: true }).click()
+    await expect(p.locator('[data-importacao]')).toContainText('Concluída', { timeout: 60_000 })
+  })
+  const { data: ficha } = await db().from('clients').select('phone').eq('tenant_id', rede.tenantId).eq('name', gilda).single()
+  expect(ficha?.phone).toBe(`+5959811${fim}`)
+})
+
+// Achado da 59ª (IM-12, "pela mesma conta do botão"; princípio 3; decisão do
+// Claude, 02/12): a linha sem CPF e, depois, a do mesmo nome com CPF no mesmo
+// telefone. O servidor completa a ficha da primeira; a prévia e o botão dizem isso.
+test('59ª: a linha com CPF depois da sem CPF, o mesmo telefone e o mesmo nome, completa a ficha da linha anterior', async ({ browser }) => {
+  const fone = `(67) 9${fim}-0006`
+  const ines = `${PREFIXO} Inês ${marca}`
+  const conteudo = [
+    'Nome,Celular,CPF',
+    `${ines},${fone},`,
+    `${ines},${fone},86288366757`,
+  ].join('\n')
+  await como(browser, admin, async p => {
+    const previa = await ateAPrevia(p, `sem-cpf-depois-com-cpf-${marca}.csv`, conteudo, 'Como clientes')
+    await expect(previa).toContainText('2 linhas prontas')
+    await expect(previa.locator('[data-destino-da-linha]').nth(1)).toContainText(`completa a ficha da linha 2 · ${ines} (o mesmo telefone)`)
+    const botao = p.getByRole('button', { name: 'Importar 2 linhas: 1 ficha nova, 1 linha junta com outra', exact: true })
+    await botao.click()
+    await expect(p.locator('[data-importacao]')).toContainText('Concluída', { timeout: 60_000 })
+  })
+  const { data: fichas } = await db().from('clients').select('name, document').eq('tenant_id', rede.tenantId).eq('name', ines)
+  expect(fichas).toEqual([{ name: ines, document: '86288366757' }])
+})

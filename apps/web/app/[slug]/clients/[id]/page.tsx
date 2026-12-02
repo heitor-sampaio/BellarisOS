@@ -262,10 +262,12 @@ export default async function ClientProfilePage({
   const noProntuario = canViewRecords && aba === 'fichas'
   // D5 da 54ª (Decisão B4; AT-03, UM4): o atendimento EM ANDAMENTO, no topo, para escrever o clínico
   // sem a tela do atendimento (que pede o Atendimento, UM1) — lido agora, fora do cache da ficha.
-  const emAndamento = noProntuario ? await lerOsEmAndamento(admin, ctx, id, apptNameById) : []
+  const emAndamento = noProntuario ? await lerOsEmAndamento(admin, ctx, id, apptNameById, fusos) : []
   const idsEmAndamento = new Set(emAndamento.map(r => r.appointmentId))
+  // D1 da 59ª (FU-02): o dia de cada registro no relógio da unidade do atendimento (era o de Brasília).
+  const fusoDoAtendimento = new Map(allAppointments.flatMap(a => a.fuso ? [[a.id, a.fuso] as const] : []))
   const recordForms = noProntuario ? [...emAndamento, ...buildRecordForms(mreEntries.filter(e => !idsEmAndamento.has(e.appointment_id ?? '')), apptNameById, new Map(allAppointments.map(a => [a.id, a.scheduledAt])),
-    new Set(allAppointments.filter(a => a.status === 'COMPLETED').map(a => a.id)))] : []
+    new Set(allAppointments.filter(a => a.status === 'COMPLETED').map(a => a.id)), fusoDoAtendimento)] : []
   // A33 da 11ª: o lote que cada atendimento usou (a baixa), no prontuário — e o
   // caminho ao "Aplicado em" do lote, a quem abre o Estoque e as Clientes.
   const lotesDosAtendimentosDaFicha = canViewRecords && aba === 'fichas' ? await lotesDosAtendimentos(admin, ctx.tenantId!, recordForms.map(r => r.appointmentId)) : {}
@@ -289,7 +291,7 @@ export default async function ClientProfilePage({
   const { veFinanceiro, transactions, internalCredits, aReceber, comandaParaReceber, planosNaoRecebidos } = financeiro
 
   // Documents — bucket privado: assinamos os paths (signed URLs, 1h) para download
-  type RawDoc = { id: string; name: string; category: string; file_path: string; file_name: string; file_size: number | null; mime_type: string | null; uploaded_by: { name: string } | null; created_at: string; enviado_em: string | null; enviado_por_nome: string | null; momento: string | null; atendimento: { id: string; scheduled_at: string; procedures: { name: string } | null } | null }
+  type RawDoc = { id: string; name: string; category: string; file_path: string; file_name: string; file_size: number | null; mime_type: string | null; uploaded_by: { name: string } | null; created_at: string; enviado_em: string | null; enviado_por_nome: string | null; momento: string | null; atendimento: { id: string; scheduled_at: string; branch_id: string | null; procedures: { name: string } | null } | null }
   // Anexo clínico (exame, laudo…) é prontuário: sem o módulo, nem sai daqui.
   const rawDocs = ((docsRaw as RawDoc[] | null) ?? []).filter(d => canViewRecords || !ehAnexoClinico(d.category))
   // A35 da 11ª: quantos anexos clínicos ficaram de fora (o recorte), para a aba
@@ -313,7 +315,7 @@ export default async function ClientProfilePage({
     mimeType:    d.mime_type,
     uploadedBy:  d.uploaded_by?.name ?? null,
     createdAt:   d.created_at,
-    atendimento: atendimentoDoAnexo(d.atendimento),
+    atendimento: atendimentoDoAnexo(d.atendimento, fusos),
     enviadoEm:   d.enviado_em,
     enviadoPor:  d.enviado_por_nome,
     momento:     d.momento,

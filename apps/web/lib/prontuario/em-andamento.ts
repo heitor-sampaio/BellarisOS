@@ -28,6 +28,8 @@ export interface AtendimentoEmAndamentoLido {
   procedureName: string | null
   fichaAtual:    { name: string; schema: unknown } | null
   registro:      { notes: string | null; intercurrences: string | null; queixas: string | null; form_data: unknown } | null
+  /** O fuso da unidade do atendimento (FU-02; D1 da 59ª): sem ele, o de Brasília. */
+  fuso?:         string | null
 }
 
 function texto(v: string | null | undefined): string | null {
@@ -35,8 +37,8 @@ function texto(v: string | null | undefined): string | null {
   return t ? t : null
 }
 
-function diaNoFuso(iso: string): string {
-  const [ano, mes, dia] = dayKeyTZ(iso).split('-')
+function diaNoFuso(iso: string, fuso?: string | null): string {
+  const [ano, mes, dia] = dayKeyTZ(iso, fuso ?? undefined).split('-')
   return `${dia}/${mes}/${ano}`
 }
 
@@ -51,7 +53,7 @@ export function registrosEmAndamento(
       return {
         appointmentId:    a.id,
         createdAt:        a.scheduledAt,
-        diaDoAtendimento: diaNoFuso(a.scheduledAt),
+        diaDoAtendimento: diaNoFuso(a.scheduledAt, a.fuso),
         procedureName:    a.procedureName,
         ficha:            daTela.ficha && daTela.ficha.rows.length > 0
           ? { name: daTela.ficha.name, rows: daTela.ficha.rows, answers: daTela.respostas } : null,
@@ -74,6 +76,8 @@ export async function lerOsEmAndamento(
   clientId: string,
   /** O nome que a ficha já dá a cada agendamento (a sessão de plano com dois procedimentos diz os dois). */
   nomes: Map<string, string> = new Map(),
+  /** O fuso de cada unidade da rede (`fusosDasUnidades`): o dia de cada um no relógio da unidade dele. */
+  fusos: Record<string, string> = {},
 ): Promise<ProfileRecordEntry[]> {
   type Linha = { id: string; branch_id: string | null; scheduled_at: string; procedures: { name: string | null; form_id: string | null } | null }
   const linhas = ((await ler(admin.from('appointments')
@@ -104,6 +108,7 @@ export async function lerOsEmAndamento(
       procedureName: nomes.get(l.id) ?? l.procedures?.name ?? null,
       fichaAtual:    f ? { name: f.name, schema: f.schema } : null,
       registro:      registroDe.get(l.id) ?? null,
+      fuso:          l.branch_id ? fusos[l.branch_id] ?? null : null,
     }
   }), ctx)
 }
