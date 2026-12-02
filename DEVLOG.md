@@ -1862,6 +1862,15 @@ perdido, saldo, pagantes, entraram no teste, converteram, recebido, gasto com to
   `montarRelatorio` sem os números e a migration que não existia; os 3 do gasto com tokens entraram depois, também
   vistos falhando) e `apps/web/e2e/sistema-relatorios.spec.ts`
   (3 casos, contra o build). Nenhum teste alterado.
+- **Sem as redes `[sim]`, com os números provados** (o Heitor, 02/12: "sim, tira as [sim] do relatório e do painel, mas
+  pra isso preciso ter certeza que os calculos dos números batem pq hj não temos nenhuma rede real pra calcular isso").
+  Migration `20270112100002_relatorio_sem_simulacao.sql`: `private.rede_do_relatorio` decide quais redes contam, a
+  mesma no Relatórios e no Painel (indicadores e "Precisam de atenção"), fora `[e2e]` e `[sim]`; as duas funções
+  ganham `p_grupo`, que no modo de teste deixa só as `[e2e]` de um grupo. Como não há rede real pagando, a prova é
+  `e2e/sistema-relatorios-numeros.spec.ts`: dez redes num cenário fechado (pagando, cancelada, em atraso com fatura
+  vencida, cortesia, sem cobrança, em teste, teste vencido, suspensa, desligada, cancelada no mês), com o Copilot e o
+  histórico de quatro meses, e cada número das duas telas calculado à mão no spec (MRR R$ 450, churn 33,3%, LTV R$ 675,
+  conversão 60%, o mês a mês, o por plano). Um caso liga uma rede `[sim]` pagando e confere que nada muda.
 
 ### 2026-12-02 — A 61ª simulação e as correções dela
 

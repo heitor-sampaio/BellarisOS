@@ -9,16 +9,23 @@ import { montarRelatorio, porcentagem, type RelatorioDoBanco } from '@/lib/relat
  * Os relatórios comerciais: as assinaturas do BellarisOS (o Heitor, 02/12:
  * "quero saber MMR, LTV e todas as informações de controle comercial do
  * sistema em relação a assinantes"). O banco agrega
- * (`plataforma_relatorio_comercial`), sem as redes de teste ([e2e]); as contas
- * saem de `lib/relatorios/comercial.ts`. O E2E vê as dele com `?teste=1`.
+ * (`plataforma_relatorio_comercial`), sem as redes de teste ([e2e]) nem as de
+ * simulação ([sim]); as contas saem de `lib/relatorios/comercial.ts`. O E2E vê
+ * as dele com `?teste=1`, e só as de um grupo com `&grupo=…`.
  * O gasto com tokens do Copilot é o custo estimado em dólar, em reais pela
  * `COTACAO_DOLAR` (a mesma conta da aba Copilot).
  */
-export default async function RelatoriosPage({ searchParams }: { searchParams: Promise<{ teste?: string }> }) {
+export default async function RelatoriosPage({ searchParams }: {
+  searchParams: Promise<{ teste?: string; grupo?: string }>
+}) {
   await getPlatformContext({ verSistema: true })
   const params = await searchParams
+  const comTeste = params.teste === '1'
   const dados = await ler(
-    createAdminClient().rpc('plataforma_relatorio_comercial', { p_somente_teste: params.teste === '1' }),
+    createAdminClient().rpc('plataforma_relatorio_comercial', {
+      p_somente_teste: comTeste,
+      p_grupo: comTeste && params.grupo ? params.grupo : null,
+    }),
     'calcular o relatório comercial',
   ) as RelatorioDoBanco | null
   const r = montarRelatorio(dados ?? {
@@ -83,12 +90,12 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
         </div>
         <div className="card sistema-kpi" data-kpi="tokens">
           <p className="overline">Gasto com tokens no mês</p>
-          <p className="sistema-kpi-valor">{emReais(r.copilot.usd)}</p>
+          <p className="sistema-kpi-valor" data-usd={r.copilot.usd ?? undefined}>{emReais(r.copilot.usd)}</p>
           <p className="sistema-kpi-nota">{r.copilot.usd == null ? 'sem custo registrado' : dolares(r.copilot.usd)} · {r.copilot.redes} {r.copilot.redes === 1 ? 'rede usou' : 'redes usaram'}</p>
         </div>
         <div className="card sistema-kpi" data-kpi="tokens-medio">
           <p className="overline">Custo médio de tokens por rede</p>
-          <p className="sistema-kpi-valor">{emReais(r.copilot.medioUsd)}</p>
+          <p className="sistema-kpi-valor" data-usd={r.copilot.medioUsd ?? undefined}>{emReais(r.copilot.medioUsd)}</p>
           <p className="sistema-kpi-nota">{r.copilot.medioUsd == null ? 'nenhuma rede usou' : dolares(r.copilot.medioUsd)}</p>
         </div>
       </div>

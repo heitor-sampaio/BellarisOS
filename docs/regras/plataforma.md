@@ -690,9 +690,18 @@ veem; ninguém grava nada ali.
     `COTACAO_DOLAR`; **custo médio por rede** = o gasto ÷ as redes que usaram
     no mês. Sem custo registrado, "—" (nunca zero). O topo mostra o mês
     corrente; o mês a mês, cada mês.
-- As redes `[e2e]` só com `?teste=1`.
-- Prova: `apps/sistema/tests/relatorio-comercial.test.ts` e
-  `e2e/sistema-relatorios.spec.ts` (contra o build).
+- **Quais redes contam** (o Heitor, 02/12: "tira as [sim] do relatório e do
+  painel") é `private.rede_do_relatorio`, a mesma no Relatórios e no Painel
+  (indicadores e lista "Precisam de atenção"): as reais, nem `[e2e]` nem
+  `[sim]`. Com `?teste=1`, só as `[e2e]`; com `&grupo=…`, só as `[e2e]` que têm
+  esse texto no nome.
+- **Os números batem** com um cenário fechado de dez redes, cada número
+  calculado à mão no spec: `e2e/sistema-relatorios-numeros.spec.ts` (o grupo
+  isola o cenário das redes dos outros specs, e uma rede `[sim]` ligada e
+  pagando não mexe em nada).
+- Prova: `apps/sistema/tests/relatorio-comercial.test.ts`,
+  `e2e/sistema-relatorios.spec.ts` e `e2e/sistema-relatorios-numeros.spec.ts`
+  (contra o build).
 
 **Entrar como (impersonificação autorizada):**
 - **Só com AUTORIZAÇÃO vigente da rede** (`support_grants`: 24 h, 72 h

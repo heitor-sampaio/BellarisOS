@@ -186,3 +186,30 @@ describe('a migration do relatório comercial', () => {
     expect(sql).toMatch(/notify pgrst, 'reload schema'/)
   })
 })
+
+describe('a migration que tira as redes [sim] do relatório e do Painel', () => {
+  // O Heitor, 02/12: "sim, tira as [sim] do relatório e do painel".
+  const dir = path.resolve(__dirname, '../../../supabase/migrations')
+  const arquivo = readdirSync(dir).find(f => f.endsWith('_relatorio_sem_simulacao.sql'))
+  const sql = arquivo ? readFileSync(path.join(dir, arquivo), 'utf8') : ''
+
+  it('existe', () => expect(arquivo).toBeTruthy())
+
+  it('o relatório e o Painel deixam de fora as [e2e] e as [sim]; o modo de teste conta só as [e2e] do grupo', () => {
+    for (const f of ['plataforma_relatorio_comercial', 'plataforma_indicadores']) {
+      const corpo = sql.slice(sql.indexOf(`create or replace function public.${f}(`))
+      expect(corpo, f).toMatch(/private\.rede_do_relatorio\(t\.name, p_somente_teste, p_grupo\)/)
+    }
+    expect(sql).toMatch(/not p_somente_teste and p_nome not like '\[e2e\]%' and p_nome not like '\[sim\]%'/)
+    expect(sql).toMatch(/p_somente_teste and p_nome like '\[e2e\]%'/)
+  })
+
+  it('as funções velhas saem e as novas ficam fechadas à sessão', () => {
+    for (const f of ['plataforma_relatorio_comercial', 'plataforma_indicadores']) {
+      expect(sql).toContain(`drop function if exists public.${f}(boolean);`)
+      expect(sql).toContain(`revoke execute on function public.${f}(boolean, text) from public, anon, authenticated`)
+      expect(sql).toContain(`grant execute on function public.${f}(boolean, text) to service_role`)
+    }
+    expect(sql).toMatch(/notify pgrst, 'reload schema'/)
+  })
+})
