@@ -102,8 +102,10 @@ comanda (PDV-P1).
   comanda. A venda nasce paga (vendida com a forma escolhida): aparece em
   "Fechadas hoje" pela hora da venda; a estornada inteira diz "Estornada".
   **O que ficou em aberto se diz** (A1/A17 da 15ª simulação, princípio 3):
-  a venda no crediário ou no a receber nasce paga, mas a linha e a comanda
-  dizem "Crediário · R$ 1.800,00 em aberto (3 parcelas, a 1ª em 15/12)", e o
+  a venda no crediário ou no a receber nasce paga, mas a linha diz
+  "Crediário · R$ 1.800,00 em aberto" e a comanda aberta diz também as
+  parcelas ("(3 parcelas, a 1ª em 15/12)"; o Heitor, 02/12, R79: "Fica como
+  está: as parcelas só na comanda aberta"), e o
   selo é "A receber", nunca "Paga" — nem o cabeçalho da comanda, que diz
   "Fechada às 09:29 · A receber · R$ 0,00 recebidos" enquanto houver dinheiro
   em aberto (A9 da 30ª; `verboDaComandaPaga`, `lib/pdv/situacoes.ts`; a venda
@@ -428,7 +430,12 @@ comanda (PDV-P1).
     R$ 2.060,00 (Crédito Mastercard 10x). A comanda saiu das abertas e está
     em “Fechadas hoje”." com "Ver a comanda" (`?recebida=`,
     `recebidaAgoraEmTexto`, `[data-recebida-agora]`; a comanda da URL que já
-    saiu das Abertas também, porque o tempo real a tira antes).
+    saiu das Abertas também, porque o tempo real a tira antes). **No
+    crediário, o que entrou é a entrada** (o Heitor, 02/12, R75: "“Recebido
+    R$ 50,00 de entrada (Pix)” (a proposta)"): "Recebido R$ 50,00 de entrada
+    (Pix). Ficou R$ 200,00 em aberto (2 parcelas, a 1ª em 31/12)." — era
+    "Recebido R$ 50,00 (Crediário (Pix))", parêntese dentro de parêntese.
+    Prova: `tests/receber-diz-os-pontos-as-vezes-e-o-em-aberto.test.ts`.
   - O PDV sem comanda escolhida diz "Escolha uma comanda na lista" (A4: no
     celular a lista fica em cima); o telefone da cliente na Nova venda vai
     com a máscara (A5).
@@ -2765,8 +2772,13 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   janela** (A13 da 26ª; decisão do Claude, princípio 3 — revê a da 9ª, que
   baixava direto): a forma lançada vem escolhida, e quem paga confirma ou
   troca, como na baixa da receita; a janela diz quanto e, quando a despesa
-  diz, a quem. Prova: `e2e/financeiro-atritos-da-9.spec.ts` ("A14", "A15"),
-  `e2e/financeiro-a-pagar-vencimento.spec.ts`, `tests/financeiro-baixa-cx2.test.ts`.
+  diz, a quem. **A forma se escolhe em blocos, como no "Receber"** (o Heitor,
+  02/12, R76: "Em blocos, como o Receber (a proposta)"; era uma lista com
+  "Selecione…"): os blocos de `FormasDePagamento` com as formas da despesa
+  (`FORMAS_DA_DESPESA`), o Boleto num bloco próprio. O que se grava não muda.
+  Prova: `e2e/financeiro-atritos-da-9.spec.ts` ("A14", "A15"),
+  `e2e/financeiro-a-pagar-vencimento.spec.ts`, `tests/financeiro-baixa-cx2.test.ts`,
+  `tests/pagar-despesa-forma-escolhida-nao-parece-vazia.test.ts`.
 - **A forma nasce VAZIA em toda tela de cobrança** (A37 da 6ª simulação,
   2026-11-04; princípio 3): o recebimento do atendimento (a comanda dele no
   PDV, desde o PDV7; era o "Confirmar pagamento" que o `?receber=1` abria), o checkout do plano

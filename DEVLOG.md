@@ -1774,6 +1774,29 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-02 — As respostas R75 a R79 do Heitor
+
+- **R75: o crediário diz a entrada.** O texto do recebido no crediário é "Recebido R$ 50,00 de entrada (Pix)", com a forma da
+  entrada (`recebidaAgoraEmTexto`, `formasPagasDaComandaEmTexto` em `lib/pdv/situacoes.ts`).
+- **R76: pagar a despesa escolhe a forma em blocos, como o Receber.** É o mesmo `FormasDePagamento`, com o Boleto
+  (`FORMAS_DA_DESPESA`).
+- **R77: o A30 de `financeiro-atritos-da-9` deixou de falhar pelo calendário.** A venda é de hoje, ou de ontem quando a 1ª
+  parcela cairia no dia 1; o teste confere também que as parcelas caem em meses diferentes.
+- **R78: o plano de tratamento grava sozinho a cada mudança**, na ficha, no Planejamento, na página do plano e no cartão da
+  avaliação (o Heitor, 02/12: "sim, o cartão da avaliação também grava sozinho"). Saíram o "Salvar plano" e o "Salvar
+  rascunho"; o editor diz "Salvando…", "Salvo" ou a recusa (`lib/plano-de-tratamento/gravacao-automatica.ts`: uma gravação por
+  vez, a última vence, 700 ms de pausa). Decisões do Claude, da revisão:
+  - a sessão ainda sem procedimento fica só na tela; o resto do plano grava;
+  - os documentos do plano saem no fim da edição (sair do editor, "Cliente vai pensar", gerar da avaliação, aceite), não a cada
+    pausa: `encerrarEdicaoDoPlano`;
+  - o plano novo leva o id gerado no navegador, e a resposta perdida não cria um segundo;
+  - reabrir o plano espera a gravação em curso; a gravação que termina depois de a pessoa sair não a leva de volta;
+  - a recusa da gravação aparece uma vez só, no aviso do editor.
+  - Em aberto: cada pausa ainda regrava todas as sessões (`plano_gravar_sessoes`), com as linhas de auditoria delas; gravar só
+    as que mudaram pede migration.
+- **R79: a linha do crediário na lista do PDV fica sem as parcelas** (o Heitor: "Fica como está: as parcelas só na comanda
+  aberta"); a PV-14 e as regras dizem o mesmo.
+
 ### 2026-12-02 — A 61ª simulação e as correções dela
 
 A 61ª teve três times, cada um com um dia cheio e 12 clientes numa rede nova do teste grátis:

@@ -305,10 +305,28 @@ async function agendamentoDoTenant(
  * novo, só que mais caro de achar.
  */
 export async function saveTreatmentPlan(
-  ...args: Parameters<typeof saveTreatmentPlanInterno>
+  appointmentId: string, sessions: PlanSessionInput[], notes: string, slug: string, desconto?: unknown,
 ): ReturnType<typeof saveTreatmentPlanInterno> {
   try {
-    return await saveTreatmentPlanInterno(...args)
+    return await saveTreatmentPlanInterno(appointmentId, sessions, notes, slug, desconto, { emitir: true })
+  } catch (e) {
+    return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
+ * A gravação automática do cartão "Tratamento" da avaliação (o Heitor, 02/12:
+ * "sim, o cartão da avaliação também grava sozinho"): a mesma trava e a mesma
+ * gravação do rascunho da avaliação, sem emitir documentos nem revalidar a tela
+ * a cada pausa (achado 3 da revisão da R78, decisão do Claude, 02/12). Os
+ * documentos saem no ponto final: sair do editor (`encerrarEdicaoDoPlano`) ou
+ * gerar o plano (`generateEvaluationPlan`).
+ */
+export async function gravarPlanoDaAvaliacao(
+  appointmentId: string, sessions: PlanSessionInput[], notes: string, desconto?: unknown,
+): ReturnType<typeof saveTreatmentPlanInterno> {
+  try {
+    return await saveTreatmentPlanInterno(appointmentId, sessions, notes, '', desconto, { emitir: false })
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }
@@ -320,7 +338,9 @@ async function saveTreatmentPlanInterno(
   notes: string,
   slug: string,
   /** 22ª A20: o desconto do plano do editor (sem ele, não mexe). */
-  desconto?: unknown,
+  desconto: unknown,
+  /** A gravação automática não emite nem revalida (achado 3 da revisão da R78). */
+  opcoes: { emitir: boolean },
 ): Promise<{ planId?: string; error?: string }> {
   const ctx   = await getTenantContext()
   assertRecurso(ctx, 'planos_de_tratamento')
@@ -360,10 +380,11 @@ async function saveTreatmentPlanInterno(
   }
   const res = await gravarSessoes(admin, null, sessions, { tenantId: ctx.tenantId!, unidadeId: appt.branch_id as string }, cabecalho)
   if (res.error || !res.planId) return { error: res.error ?? 'Não foi possível salvar o plano.' }
-  // DC4: os documentos do plano nascem na criação (e acompanham o que se salva).
-  await emitirDocumentosDoPlano(ctx.tenantId!, res.planId)
-
-  revalidatePath(`/${slug}/agenda/${appointmentId}`)
+  if (opcoes.emitir) {
+    // DC4: os documentos do plano nascem na criação (e acompanham o que se salva).
+    await emitirDocumentosDoPlano(ctx.tenantId!, res.planId)
+    revalidatePath(`/${slug}/agenda/${appointmentId}`)
+  }
   return { planId: res.planId }
 }
 
@@ -444,6 +465,22 @@ export async function criarPlanoDoCliente(
   appointmentId?: string | null,
   nome?: string,
 ): Promise<{ planId?: string; error?: string }> {
+  return criarPlano(clientId, branchId, appointmentId, nome, undefined)
+}
+
+/**
+ * O corpo do `criarPlanoDoCliente`, com o id do plano escolhido no navegador
+ * (o plano novo do editor, achado 5a da revisão da R78).
+ *
+ * ⚠️ Não é export: todo export de arquivo `'use server'` vira endpoint público.
+ */
+async function criarPlano(
+  clientId: string | null,
+  branchId: string,
+  appointmentId: string | null | undefined,
+  nome: string | undefined,
+  id: string | undefined,
+): Promise<{ planId?: string; error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'planos_de_tratamento')
   // Ver planos é do Atendimento; montar, do Atendimento em Gerenciar (UM3), conferido na unidade abaixo.
@@ -484,6 +521,7 @@ export async function criarPlanoDoCliente(
   const { data, error } = await admin
     .from('treatment_plans')
     .insert({
+      ...(id ? { id } : {}),
       client_id:                 clientId,
       branch_id:                 unidadePedida,
       professional_id:           ctx.internalUserId!,
@@ -508,6 +546,18 @@ export async function criarPlanoDoCliente(
  *
  * Se as sessões não gravarem, o plano recém-criado (vazio, sem nada que
  * dependa dele) é desfeito: não sobra o rascunho que esta mudança veio tirar.
+ *
+ * É a primeira gravação automática do plano novo (R78), e por isso não emite
+ * documentos: eles saem ao sair do editor (`encerrarEdicaoDoPlano`) ou no
+ * aceite (achado 3 da revisão da R78, decisão do Claude, 02/12). E dois
+ * cuidados da mesma revisão (achado 5):
+ * - o id do plano vem do navegador (`id`): se a resposta da primeira se perde
+ *   depois de o plano nascer, a próxima gravação acha o plano com esse id e
+ *   grava nele, em vez de criar um segundo. O id que já existe só serve se for
+ *   desta rede e da mesma cliente; senão, "Plano não encontrado.";
+ * - a sessão vazia, o desconto e os procedimentos da unidade se conferem ANTES
+ *   de criar: a primeira gravação recusada não cria o plano (nem o `plano.criado`)
+ *   para apagá-lo em seguida.
  */
 export async function salvarPlanoNovo(
   clientId: string | null,
@@ -517,10 +567,47 @@ export async function salvarPlanoNovo(
   notes: string,
   /** 22ª A20: o desconto do plano do editor. */
   desconto?: unknown,
+  /** O id do plano novo, gerado no navegador (achado 5a). */
+  id?: string,
 ): Promise<{ planId?: string; error?: string }> {
-  const criado = await criarPlanoDoCliente(clientId, branchId, appointmentId)
+  if (id !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return { error: 'Plano não encontrado.' }
+  }
+  const ctx = await getTenantContext()
+  assertRecurso(ctx, 'planos_de_tratamento')
+  assertPermission(ctx, 'atendimento', 'VIEW')
+  const admin = createAdminClient()
+  // A1(b) da 25ª: a sessão sem procedimento não entra no plano.
+  const vazia = recusaDaSessaoVazia(sessions)
+  if (vazia) return { error: vazia }
+
+  if (id) {
+    const existente = await ler(admin.from('treatment_plans')
+      .select('id, client_id, branches!branch_id(tenant_id)').eq('id', id).maybeSingle(), 'buscar o plano novo')
+    if (existente) {
+      const rede = (existente.branches as unknown as { tenant_id: string } | null)?.tenant_id
+      if (rede !== ctx.tenantId || (existente.client_id ?? null) !== (clientId || null)) return { error: 'Plano não encontrado.' }
+      // Já nasceu (a resposta da primeira se perdeu): segue como a gravação do plano que existe.
+      const salvo = await salvarPlanoDoClienteInterno(id, sessions, notes, desconto, { emitir: false })
+        .catch((e: unknown) => ({ error: mensagemDoErro(e) }))
+      return salvo.error ? { error: salvo.error } : { planId: id }
+    }
+  }
+
+  // O que a gravação das sessões recusaria se confere antes de o plano nascer (achado 5b).
+  const combinado = colunasDoCombinado(desconto, sessions, ctx.internalUserId ?? null)
+  if (combinado && 'error' in combinado) return combinado
+  const unidade = branchId || ctx.branchId || ''
+  if (unidade) {
+    const naoFeito = await recusaDosProcedimentosDoPlano(admin, ctx.tenantId!, unidade,
+      sessions.flatMap(s => s.procedures.map(p => p.procedureId)), { planoId: null, avaliacaoId: null })
+    if (naoFeito) return { error: naoFeito }
+  }
+
+  const criado = await criarPlano(clientId, branchId, appointmentId, undefined, id)
   if (criado.error || !criado.planId) return { error: criado.error ?? 'Não foi possível criar o plano.' }
-  const salvo = await salvarPlanoDoCliente(criado.planId, sessions, notes, desconto)
+  const salvo = await salvarPlanoDoClienteInterno(criado.planId, sessions, notes, desconto, { emitir: false })
+    .catch((e: unknown) => ({ error: mensagemDoErro(e) }))
   if (salvo.error) {
     const admin = createAdminClient()
     await tentar(admin.from('treatment_plan_sessions').delete().eq('plan_id', criado.planId), 'desfazer as sessões do plano novo')
@@ -960,10 +1047,63 @@ export async function getPlanoParaEditar(planId: string): Promise<{
  * novo, só que mais caro de achar.
  */
 export async function salvarPlanoDoCliente(
-  ...args: Parameters<typeof salvarPlanoDoClienteInterno>
+  planId: string, sessions: PlanSessionInput[], notes: string, desconto?: unknown,
 ): ReturnType<typeof salvarPlanoDoClienteInterno> {
   try {
-    return await salvarPlanoDoClienteInterno(...args)
+    return await salvarPlanoDoClienteInterno(planId, sessions, notes, desconto, { emitir: true })
+  } catch (e) {
+    return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
+ * A gravação automática do editor do plano (R78): a mesma trava e a mesma
+ * gravação do `salvarPlanoDoCliente`, sem emitir os documentos nem revalidar a
+ * ficha a cada pausa (achado 3 da revisão da R78, decisão do Claude, 02/12:
+ * cada emissão manda o `termo.emitido`, que dispara automação, e a seguinte
+ * cancelava o termo e revogava o link). Os documentos saem no ponto final:
+ * sair do editor (`encerrarEdicaoDoPlano`), "Cliente vai pensar"
+ * (`proposeTreatmentPlan`) e o aceite (o banco, `documentos_bloqueiam_plano`).
+ */
+export async function gravarPlanoDoEditor(
+  planId: string, sessions: PlanSessionInput[], notes: string, desconto?: unknown,
+): ReturnType<typeof salvarPlanoDoClienteInterno> {
+  try {
+    return await salvarPlanoDoClienteInterno(planId, sessions, notes, desconto, { emitir: false })
+  } catch (e) {
+    return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
+ * O ponto final da edição do plano (achado 3 da revisão da R78): o editor saiu
+ * da tela (voltar à lista, fechar a janela, ir a outra aba ou página). Os
+ * documentos do plano acompanham o que ficou gravado (DC4: o que saiu do plano
+ * é cancelado, o que entrou nasce) e as telas que mostram o plano se refazem.
+ * Quem pode é quem monta o plano (UM3, `montaPlano`).
+ */
+export async function encerrarEdicaoDoPlano(planId: string): Promise<{ error?: string }> {
+  try {
+    const ctx = await getTenantContext()
+    assertRecurso(ctx, 'planos_de_tratamento')
+    assertPermission(ctx, 'atendimento', 'VIEW')
+    if (!/^[0-9a-f-]{36}$/i.test(planId)) return { error: 'Plano não encontrado.' }
+    const admin = createAdminClient()
+    const plan = await planoDoTenant(admin, planId, ctx)
+    if (!plan) return { error: 'Plano não encontrado.' }
+    if (!montaPlano(ctx, plan.branch_id as string)) return { error: RECUSA_QUEM_MONTA }
+    await emitirDocumentosDoPlano(ctx.tenantId!, planId)
+    if (plan.client_id) {
+      revalidatePath(`/${plan.slug}/clients/${plan.client_id}`)
+      revalidatePath(`/admin/clients/${plan.client_id}`)
+    }
+    revalidatePath(`/${plan.slug}/planejamentos/${planId}`)
+    revalidatePath(`/admin/planejamentos/${planId}`)
+    if (plan.evaluation_appointment_id) {
+      revalidatePath(`/${plan.slug}/agenda/${plan.evaluation_appointment_id}`)
+      revalidatePath(`/admin/agenda/${plan.evaluation_appointment_id}`)
+    }
+    return {}
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }
@@ -975,7 +1115,9 @@ async function salvarPlanoDoClienteInterno(
   sessions: PlanSessionInput[],
   notes: string,
   /** 22ª A20: o desconto do plano do editor (sem ele, não mexe). */
-  desconto?: unknown,
+  desconto: unknown,
+  /** A gravação automática não emite nem revalida (achado 3 da revisão da R78). */
+  opcoes: { emitir: boolean },
 ): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'planos_de_tratamento')
@@ -1003,15 +1145,18 @@ async function salvarPlanoDoClienteInterno(
   }
   const res = await gravarSessoes(admin, planId, sessions, { tenantId: ctx.tenantId!, unidadeId: plan.branch_id as string }, cabecalho)
   if (res.error) return { error: res.error }
-  // DC4: os documentos do plano nascem na criação (o primeiro "Salvar plano") e
-  // acompanham as sessões: o que saiu é cancelado, o que entrou nasce.
-  await emitirDocumentosDoPlano(ctx.tenantId!, planId)
+  if (opcoes.emitir) {
+    // DC4: os documentos do plano nascem na criação e acompanham as sessões: o
+    // que saiu é cancelado, o que entrou nasce. Na gravação automática, ao sair
+    // do editor (`encerrarEdicaoDoPlano`).
+    await emitirDocumentosDoPlano(ctx.tenantId!, planId)
 
-  revalidatePath(`/${plan.slug}/clients/${plan.client_id}`)
-  revalidatePath(`/admin/clients/${plan.client_id}`)
-  if (plan.evaluation_appointment_id) {
-    revalidatePath(`/${plan.slug}/agenda/${plan.evaluation_appointment_id}`)
-    revalidatePath(`/admin/agenda/${plan.evaluation_appointment_id}`)
+    revalidatePath(`/${plan.slug}/clients/${plan.client_id}`)
+    revalidatePath(`/admin/clients/${plan.client_id}`)
+    if (plan.evaluation_appointment_id) {
+      revalidatePath(`/${plan.slug}/agenda/${plan.evaluation_appointment_id}`)
+      revalidatePath(`/admin/agenda/${plan.evaluation_appointment_id}`)
+    }
   }
   return {}
 }
@@ -1077,6 +1222,9 @@ export async function proposeTreatmentPlan(planId: string, slug: string) {
     .eq('id', planId)
 
   if (error) return { error: error.message }
+  // Achado 3 da revisão da R78: a gravação automática não emite; o plano que vai
+  // à cliente leva os documentos do que ficou gravado (DC4).
+  await emitirDocumentosDoPlano(ctx.tenantId!, planId)
 
   await planoProposto(planId, ctx)
   // A12 da 20ª: a cliente é avisada no sino e no celular (uma vez por plano).

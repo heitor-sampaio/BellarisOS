@@ -213,12 +213,17 @@ export function emAbertoDaComanda(c: ComandaDoPdv, fuso: string): string | null 
  * rede tem mais de uma (A18 da 14ª: o nome já vem nulo com uma só).
  */
 export function formasDaComandaEmTexto(c: ComandaDoPdv): string {
-  // A1 da 19ª: com a bandeira ("Crédito Mastercard 10x") — a taxa depende dela.
-  const rotulo = (f: ComandaDoPdv['formas'][number]) => rotuloDaForma(f.forma, f.vezes, { bandeira: f.bandeira, maquininha: f.maquininha })
-  const formas = c.formas.length > 1 ? c.formas.map(f => `${rotulo(f)} ${brl(f.valor)}`).join(' + ')
-    : c.formas.length === 1 ? rotulo(c.formas[0]!) : null
+  const formas = formasPagasDaComandaEmTexto(c)
   if (c.forma === 'CREDIARIO') return formas ? `${rotuloDaForma('CREDIARIO')} (${formas})` : rotuloDaForma('CREDIARIO')
   return formas ?? rotuloDaForma(c.forma)
+}
+
+/** As formas do que entrou, sem o nome da forma da venda ("Pix", "Crédito 3x R$ 100,00 + Pix R$ 50,00"); nenhuma, nulo. */
+function formasPagasDaComandaEmTexto(c: ComandaDoPdv): string | null {
+  // A1 da 19ª: com a bandeira ("Crédito Mastercard 10x") — a taxa depende dela.
+  const rotulo = (f: ComandaDoPdv['formas'][number]) => rotuloDaForma(f.forma, f.vezes, { bandeira: f.bandeira, maquininha: f.maquininha })
+  return c.formas.length > 1 ? c.formas.map(f => `${rotulo(f)} ${brl(f.valor)}`).join(' + ')
+    : c.formas.length === 1 ? rotulo(c.formas[0]!) : null
 }
 
 /**
@@ -432,6 +437,12 @@ export function recebidaAgoraEmTexto(c: ComandaDoPdv, fuso = 'America/Sao_Paulo'
   // A23 da 32ª (PV-14, princípio 3): no "A receber" e no crediário, diz o que ficou em aberto e quando vence.
   const emAberto = emAbertoDaComanda(c, fuso)
   if (emAberto && !(c.recebido > 0)) return `Nada recebido agora (${formasDaComandaEmTexto(c)}): ${emAberto}. ${ondeEsta}`
+  // R75 (o Heitor, 02/12: "\"Recebido R$ 50,00 de entrada (Pix)\" (a proposta)"): no crediário, o que entrou é a
+  // entrada, com a forma dela — era "Recebido R$ 50,00 (Crediário (Pix))", parêntese dentro de parêntese.
+  if (c.forma === 'CREDIARIO') {
+    const formas = formasPagasDaComandaEmTexto(c)
+    return `Recebido ${brl(c.recebido)} de entrada${formas ? ` (${formas})` : ''}.${emAberto ? ` Ficou ${emAberto}.` : ''} ${ondeEsta}`
+  }
   return `Recebido ${brl(c.recebido)} (${formasDaComandaEmTexto(c)}).${emAberto ? ` Ficou ${emAberto}.` : ''} ${ondeEsta}`
 }
 

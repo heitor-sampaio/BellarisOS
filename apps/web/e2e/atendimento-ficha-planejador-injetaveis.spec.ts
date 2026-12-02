@@ -308,7 +308,10 @@ test('atend-12: gerar o plano com o planejamento sem ponto também pergunta, e s
     await p.locator('select').filter({ hasText: 'Selecionar procedimento…' }).selectOption({ label: `[e2e] Toxina ${marca}` })
     await p.getByRole('button', { name: 'Gerar plano · a cliente vai pensar' }).click()
     await expect(p.getByRole('alertdialog').locator('[data-planejamento-vazio]')).toContainText(`O planejamento "[e2e] ${NOME}" não tem nenhum ponto. Continuar?`)
-    expect((await db().from('treatment_plans').select('id').eq('evaluation_appointment_id', id)).data, 'sem a resposta, nada').toEqual([])
+    // O rascunho já existe: o editor da avaliação grava sozinho (o Heitor, 02/12, R78: "sim, o cartão da
+    // avaliação também grava sozinho"). Sem a resposta, o plano não é gerado: continua rascunho.
+    await expect.poll(async () => (await db().from('treatment_plans').select('status').eq('evaluation_appointment_id', id)).data, 'sem a resposta, nada')
+      .toEqual([{ status: 'DRAFT' }])
     await p.getByRole('button', { name: 'Continuar sem pontos' }).click()
     await expect.poll(async () => (await db().from('treatment_plans').select('status').eq('evaluation_appointment_id', id)).data)
       .toEqual([{ status: 'PROPOSED' }])

@@ -7,9 +7,10 @@ import Link from 'next/link'
 import { rotaNoPortal, rotaDaClienteNoPdv } from '@/lib/rotas'
 import { ClipboardList, Plus, ChevronLeft, Loader2, Send, CheckCircle2, UserPlus, UserCheck, XCircle } from 'lucide-react'
 import {
-  getPlanosDoCliente, salvarPlanoNovo, salvarPlanoDoCliente, getPlanoParaEditar, salvarDocumentosExcluidosDoPlano,
+  getPlanosDoCliente, salvarPlanoNovo, gravarPlanoDoEditor, encerrarEdicaoDoPlano, getPlanoParaEditar, salvarDocumentosExcluidosDoPlano,
   proposeTreatmentPlan, aceitarPlano, vincularClienteAoPlano, buscarClientesParaPlano, getResumoDoPlano,
 } from '@/actions/treatment-plans'
+import { esperarGravacaoDoPlano, registrarGravacaoDoPlano, type EstadoDaGravacao } from '@/lib/plano-de-tratamento/gravacao-automatica'
 import type { FinanceiroDoPlano, LancamentoDoPlano } from '@/lib/metrics/plano'
 import { linhasDoResumoDoPlano } from '@/lib/plano-de-tratamento/lancamentos-do-resumo'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
@@ -25,7 +26,9 @@ import { useFuso } from '@/components/shared/fuso'
 import { PassosDoPlano } from '@/components/branch/passos-do-plano'
 import { DocumentosDoPlano } from '@/components/branch/documentos-do-plano'
 import { Dica } from '@/components/shared/dica'
-import { chaveDoPlanoNaoSalvo, lerPlanoNaoSalvo, gravarPlanoNaoSalvo, limparPlanoNaoSalvo } from '@/lib/atendimento/rascunho'
+import { planoFechado } from '@/lib/plano-de-tratamento/fechado'
+import type { PlanSessionInput } from '@/actions/treatment-plans'
+import type { Desconto } from '@/lib/vendas/desconto'
 
 /**
  * Planejamento de tratamento do CLIENTE.
@@ -153,10 +156,12 @@ export function PlanejamentoTratamento({
   // ele ter id — gravado logo depois de criado.
   const [procsNaTela, setProcsNaTela] = useState<string[][]>([])
   const excluidosDoNovo = useRef<string[]>([])
+  // R78 (o Heitor, 02/12): o editor grava sozinho; aqui só se espera a fila
+  // gravar o que está na tela (a sessão sem procedimento e a recusa param o gesto).
   async function salvarOQueEstaNaTela(): Promise<boolean> {
-    if (!aberto || !editorRef.current) return true
-    const res = await salvarPlanoDoCliente(aberto.id, editorRef.current.getSessions(), editorRef.current.getNotes(), editorRef.current.getDesconto())
-    if (res.error) { setErroDoBotao(res.error); return false }
+    if (!aberto || !editorRef.current || !podeEditar || planoFechado(aberto.status)) return true
+    const fim = await editorRef.current.gravarAgora()
+    if (fim.tipo === 'erro' || fim.tipo === 'espera') { setErroDoBotao(fim.mensagem); return false }
     return true
   }
 
@@ -196,14 +201,70 @@ export function PlanejamentoTratamento({
     }
   }
 
+  // O editor aberto: a chave dele (o id do plano, ou `novo-N` para o plano
+  // novo) não muda quando o plano novo nasce — o editor segue montado, com o
+  // que a pessoa está digitando. `criados` guarda o id que cada plano novo ganhou.
+  const [chaveDoEditor, setChaveDoEditor] = useState('')
+  const chaveAtual = useRef('')
+  // O id de cada plano novo nasce aqui (achado 5a da revisão da R78): a resposta perdida
+  // da primeira gravação não cria um segundo plano: a próxima grava no mesmo id.
+  const criados = useRef(new Map<string, string>())
+  // Os planos novos que o servidor já confirmou.
+  const nascidos = useRef(new Set<string>())
+  // Os planos gravados desde a última emissão dos documentos (achado 3: eles saem ao sair do editor).
+  const aEmitir = useRef(new Set<string>())
+  const novos = useRef(0)
+  const montado = useRef(false)
+  function trocarEditor(chave: string) { chaveAtual.current = chave; setChaveDoEditor(chave) }
+  // Fechado o plano (voltar à lista, o voltar do aparelho), o plano novo que nascer
+  // depois, pela gravação que esperava, não reabre a tela: só entra na lista.
+  useEffect(() => { if (!aberto) chaveAtual.current = '' }, [aberto])
+  // E o Planejamento que saiu da tela (outra aba da ficha, os Injetáveis, outra página)
+  // também não (achado 1): a gravação que termina depois não chama o `onAbrir` de ninguém.
+  useEffect(() => {
+    montado.current = true
+    return () => { montado.current = false; chaveAtual.current = '' }
+  }, [])
+  const idDaChave = (chave: string) => (chave.startsWith('novo-') ? (criados.current.get(chave) ?? '') : chave)
+
+  /**
+   * O editor saiu da tela: depois da gravação do que esperava, os documentos do
+   * plano acompanham o que ficou gravado (`encerrarEdicaoDoPlano`, achado 3). A
+   * gravação e o encerrar ficam registrados: reabrir o plano espera por eles (achado 4).
+   */
+  function aoSairDoEditor(chave: string, fim: Promise<EstadoDaGravacao>) {
+    const id = idDaChave(chave)
+    const pronto = fim.then(async () => {
+      if (id && aEmitir.current.delete(id)) await encerrarEdicaoDoPlano(id)
+    })
+    registrarGravacaoDoPlano(id, pronto)
+  }
+
+  function aplicarPlano(res: Awaited<ReturnType<typeof getPlanoParaEditar>>) {
+    setCarregando(false)
+    if (res.error || !res.plano) { setErro(res.error ?? 'Não foi possível abrir o plano.'); return }
+    setCatalogoDoPlano(res.plano.catalogo)
+    trocarEditor(res.plano.id)
+    setAberto(res.plano as ExistingPlan)
+  }
+
+  async function abrirPlano(planId: string) {
+    setErro(null); setErroDoBotao(null); setCarregando(true)
+    // A gravação que ainda está em voo (o editor acabou de sair): lê depois dela (achado 4).
+    await esperarGravacaoDoPlano(planId)
+    aplicarPlano(await getPlanoParaEditar(planId))
+  }
+
   // Lido no efeito sem ser dependência dele: o plano aberto muda a cada
   // salvamento, e isso não é motivo para buscar de novo.
   const jaEstaAberto = useEffectEvent((id: string) => aberto?.id === id)
+  // O plano lido chega pelo evento (a função muda a cada render, e o pedido é que manda buscar).
+  const aoLerOPlano = useEffectEvent((res: Awaited<ReturnType<typeof getPlanoParaEditar>>) => aplicarPlano(res))
 
   useEffect(() => {
     if (!idPedido || jaEstaAberto(idPedido)) return
     let vivo = true
-    getPlanoParaEditar(idPedido).then(res => { if (vivo) aplicarPlano(res) })
+    esperarGravacaoDoPlano(idPedido).then(() => getPlanoParaEditar(idPedido)).then(res => { if (vivo) aoLerOPlano(res) })
     return () => { vivo = false }
   }, [idPedido])
 
@@ -214,87 +275,90 @@ export function PlanejamentoTratamento({
     else setAberto(null)
   }
 
-  function aplicarPlano(res: Awaited<ReturnType<typeof getPlanoParaEditar>>) {
-    setCarregando(false)
-    if (res.error || !res.plano) { setErro(res.error ?? 'Não foi possível abrir o plano.'); return }
-    setCatalogoDoPlano(res.plano.catalogo)
-    setAberto(res.plano as ExistingPlan)
-  }
-
-  async function abrirPlano(planId: string) {
-    setErro(null); setErroDoBotao(null); setCarregando(true)
-    aplicarPlano(await getPlanoParaEditar(planId))
-  }
-
-  // "Novo plano" abre o editor SEM gravar (2026-10-21, decisão do Heitor): o
-  // plano nasce no primeiro "Salvar plano". O rascunho da tela não tem id.
-  //
-  // 23ª A21: o plano novo fica no rascunho da aba (sessionStorage, por cliente
-  // e atendimento) até o "Salvar plano": fechar a janela perdia tudo. Abrir o
-  // "Novo plano" de novo o traz de volta; "Descartar" o apaga.
-  const chaveDoNovo = chaveDoPlanoNaoSalvo(clientId, appointmentId)
-  const [versaoDoNovo, setVersaoDoNovo] = useState(0)
-  const [recuperado, setRecuperado] = useState(false)
-  // Lido só no navegador (o servidor não tem a aba): o botão da lista diz que há um.
-  const [temNaoSalvo, setTemNaoSalvo] = useState(false)
-  useEffect(() => {
-    if (aberto) return
-    setTemNaoSalvo(!!lerPlanoNaoSalvo(chaveDoNovo)) // eslint-disable-line react-hooks/set-state-in-effect -- o sessionStorage só existe no navegador
-  }, [aberto, chaveDoNovo])
+  // R78 (o Heitor, 02/12: "O ideal é que sempre salve automaticamente a qualquer
+  // mudança, em ambos os casos"): o "Novo plano" abre o editor sem gravar nada,
+  // e o plano nasce na PRIMEIRA mudança — abrir e voltar não deixa plano vazio
+  // (decisão do Claude, 02/12). Saiu o rascunho da aba ("Continuar o plano não
+  // salvo", 23ª A21): não há mais plano por salvar.
   function novoPlano() {
-    setErro(null)
-    const guardado = lerPlanoNaoSalvo(chaveDoNovo)
-    setRecuperado(!!guardado)
-    setAberto({ id: '', status: 'DRAFT', notes: guardado?.notes || null, sessions: guardado?.sessions ?? [] })
-  }
-  function descartarONaoSalvo() {
-    limparPlanoNaoSalvo(chaveDoNovo)
-    setRecuperado(false)
-    setVersaoDoNovo(v => v + 1)
+    setErro(null); setErroDoBotao(null)
+    novos.current += 1
+    const chave = `novo-${novos.current}`
+    // O id nasce aqui e vai à primeira gravação (achado 5a): sem plano duplicado.
+    criados.current.set(chave, crypto.randomUUID())
+    trocarEditor(chave)
+    setCatalogoDoPlano(null)
+    excluidosDoNovo.current = []
     setAberto({ id: '', status: 'DRAFT', notes: null, sessions: [] })
   }
   const ehNovo = aberto?.id === ''
 
-  /** Voltar à lista: o rascunho da tela só some; o plano salvo passa pelo pai. */
-  function voltarALista() {
+  /**
+   * Voltar à lista: espera o editor gravar o que esperava, e só então fecha
+   * (achado 2 da revisão da R78; fechava antes de saber o resultado). Com a
+   * recusa, o plano fica aberto com a mensagem; o segundo "Planos" com a mesma
+   * recusa sai assim mesmo (o plano que outra pessoa fechou não prende a tela;
+   * decisão do Claude, 02/12). A sessão sem procedimento não segura: o resto já
+   * gravou. A lista relê depois.
+   */
+  const recusaAoVoltar = useRef<string | null>(null)
+  async function voltarALista() {
     setErro(null)
-    if (ehNovo) { setAberto(null); return }
-    pedirAbrir(null)
+    const fim = await editorRef.current?.gravarAgora()
+    if (fim?.tipo === 'erro' && recusaAoVoltar.current !== fim.mensagem) {
+      recusaAoVoltar.current = fim.mensagem
+      setErro(fim.mensagem)
+      return
+    }
+    recusaAoVoltar.current = null
+    if (ehNovo) setAberto(null)
+    else pedirAbrir(null)
+    await carregarLista()
   }
 
-  async function salvar(sessions: Parameters<typeof salvarPlanoDoCliente>[1], notes: string): Promise<boolean> {
-    if (!aberto) return false
-    setErro(null); setSalvando(true)
-    if (ehNovo) {
-      const novo = await salvarPlanoNovo(clientId, branchId, appointmentId ?? null, sessions, notes, editorRef.current?.getDesconto())
-      if (novo.error || !novo.planId) { setSalvando(false); setErro(novo.error ?? 'Não foi possível criar o plano.'); return false }
-      limparPlanoNaoSalvo(chaveDoNovo)
-      setRecuperado(false)
-      if (excluidosDoNovo.current.length) {
-        const r = await salvarDocumentosExcluidosDoPlano(novo.planId, excluidosDoNovo.current)
-        if (r.error) setErro(r.error)
-        excluidosDoNovo.current = []
-      }
-      setSalvando(false)
-      await carregarLista()
-      if (controlado) onAbrir!(novo.planId)
-      else await abrirPlano(novo.planId)
-      return true
+  /**
+   * A gravação automática do editor (R78). A primeira do plano novo o cria com
+   * as sessões e o id que nasceu aqui (`salvarPlanoNovo`, que desfaz o plano se
+   * as sessões falham, e grava no mesmo id se ele já nasceu); as outras gravam
+   * por id (`gravarPlanoDoEditor`, sem emitir os documentos: achado 3). A fila
+   * do editor é uma por vez: a segunda só sai depois de o plano ter nascido.
+   * Devolve o erro, ou nulo quando gravou.
+   */
+  async function gravarDoEditor(chave: string, sessions: PlanSessionInput[], notes: string, desconto: Desconto | null): Promise<string | null> {
+    const id = idDaChave(chave)
+    if (!chave.startsWith('novo-') || nascidos.current.has(chave)) {
+      const res = await gravarPlanoDoEditor(id, sessions, notes, desconto)
+      if (!res.error) aEmitir.current.add(id)
+      return res.error ?? null
     }
-    const res = await salvarPlanoDoCliente(aberto.id, sessions, notes, editorRef.current?.getDesconto())
-    setSalvando(false)
-    if (res.error) { setErro(res.error); return false }
-    await carregarLista()
-    return true
+    const novo = await salvarPlanoNovo(clientId, branchId, appointmentId ?? null, sessions, notes, desconto, id)
+    if (novo.error || !novo.planId) return novo.error ?? 'Não foi possível criar o plano.'
+    const planId = novo.planId
+    nascidos.current.add(chave)
+    aEmitir.current.add(planId)
+    if (excluidosDoNovo.current.length) {
+      const r = await salvarDocumentosExcluidosDoPlano(planId, excluidosDoNovo.current)
+      if (r.error) setErro(r.error)
+      excluidosDoNovo.current = []
+    }
+    void carregarLista()
+    // Ainda na tela: ele vira o plano de verdade (o aceite aparece), sem remontar o editor.
+    if (montado.current && chaveAtual.current === chave) {
+      setAberto(a => (a && a.id === '' ? { ...a, id: planId } : a))
+      if (controlado) onAbrir!(planId)
+    }
+    return null
   }
 
   async function enviarParaRecepcao() {
     if (!aberto) return
     setErro(null); setErroDoBotao(null); setSalvando(true)
-    if (aberto.status === 'DRAFT' && !(await salvarOQueEstaNaTela())) { setSalvando(false); return }
+    if (!(await salvarOQueEstaNaTela())) { setSalvando(false); return }
     const res = await proposeTreatmentPlan(aberto.id, slug)
     setSalvando(false)
     if (res.error) { setErroDoBotao(res.error); return }
+    // O "Cliente vai pensar" já emitiu os documentos do que está gravado (achado 3).
+    aEmitir.current.delete(aberto.id)
     await carregarLista()
     await abrirPlano(aberto.id)
   }
@@ -337,10 +401,12 @@ export function PlanejamentoTratamento({
     // quem agendar. Em vez de recusar, pede o vínculo.
     if (!clienteLigado && !clientId) { setLigando(true); return }
     setErro(null); setErroDoBotao(null); setSalvando(true)
-    if (aberto.status === 'DRAFT' && !(await salvarOQueEstaNaTela())) { setSalvando(false); return }
+    if (!(await salvarOQueEstaNaTela())) { setSalvando(false); return }
     const res = await aceitarPlano(aberto.id)
     setSalvando(false)
     if (res.error) { setErroDoBotao(res.error); return }
+    // O aceite emite os documentos pelo banco (`documentos_bloqueiam_plano`).
+    aEmitir.current.delete(aberto.id)
     await carregarLista()
     await abrirPlano(aberto.id)
     router.refresh()
@@ -441,7 +507,7 @@ export function PlanejamentoTratamento({
           <button type="button" onClick={novoPlano} disabled={carregando || (perguntaAUnidadeDoPlano && !branchId)} className="btn-primary"
             style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--text-base-sz)' }}>
             {carregando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-            {temNaoSalvo ? 'Continuar o plano não salvo' : 'Novo plano'}
+            Novo plano
           </button>
         </div>
       )}
@@ -512,29 +578,10 @@ export function PlanejamentoTratamento({
         <span style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, padding: '3px 10px', borderRadius: 'var(--radius-chip-token)', color: st.cor, background: st.fundo }}>
           {st.label}
         </span>
-        {/* Quando o plano nasce mora na dica (2026-11-16 — era um parágrafo embaixo do editor). */}
-        {editavel && ehNovo && (
-          <Dica rotulo="Quando o plano é criado">
-            O plano é criado ao salvar. Depois de salvo, ele pode ser aceito ou ficar para a cliente pensar.
-          </Dica>
-        )}
       </div>
 
       {erro && (
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--danger)', fontWeight: 600, padding: '8px 12px', background: 'var(--danger-soft)', borderRadius: 8 }}>{erro}</p>
-      )}
-
-      {/* 23ª A21: o plano novo voltou do rascunho da aba. */}
-      {ehNovo && recuperado && (
-        <div data-plano-nao-salvo role="note" style={{
-          display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', borderRadius: 'var(--radius-field-token)',
-          background: 'var(--info-soft)', border: '1px solid var(--info-border)', fontSize: 'var(--text-sm-sz)', color: 'var(--text)',
-        }}>
-          <span style={{ flex: '1 1 200px' }}>Este plano ainda não foi salvo.</span>
-          <button type="button" className="btn-ghost" onClick={descartarONaoSalvo} style={{ fontSize: 'var(--text-sm-sz)', padding: '4px 10px' }}>
-            Descartar
-          </button>
-        </div>
       )}
 
       {paginaDoPlano && (
@@ -594,7 +641,7 @@ export function PlanejamentoTratamento({
           atendimento — daí `hideActions` e os botões abaixo. */}
       <TreatmentPlanEditor
         ref={editorRef}
-        key={aberto.id || `novo-${versaoDoNovo}`}
+        key={chaveDoEditor || aberto.id}
         appointmentId=""
         slug={slug}
         procedures={!ehNovo && catalogoDoPlano ? catalogoDoPlano : procedures}
@@ -602,12 +649,14 @@ export function PlanejamentoTratamento({
         existingPlan={aberto}
         hideActions
         branchId={branchId}
-        onSalvarPorPlano={editavel ? salvar : undefined}
+        // R78: grava sozinho a cada mudança (a chave diz qual plano, mesmo depois de a pessoa sair dele).
+        onSalvarPorPlano={editavel ? (sessoes, notas, desconto) => gravarDoEditor(chaveDoEditor || aberto.id, sessoes, notas, desconto) : undefined}
+        // Achados 3 e 4: ao sair, os documentos do que ficou gravado; reabrir espera por isso.
+        aoSair={fim => aoSairDoEditor(chaveDoEditor || aberto.id, fim)}
         // UM3: sem montar o plano, o editor só mostra (era "Nova sessão" sem salvar).
         podeEditar={podeEditar}
         podeAnotar={podeAnotar}
         onMudarProcedimentos={setProcsNaTela}
-        onMudou={ehNovo && editavel ? (p => gravarPlanoNaoSalvo(chaveDoNovo, p)) : undefined}
       />
 
       {/* DC1c/PC9b e DC4: os documentos que o plano puxa dos procedimentos. */}

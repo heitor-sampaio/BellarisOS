@@ -1,7 +1,7 @@
 ﻿'use client'
 
-import { useState, useEffect, useEffectEvent, useTransition, forwardRef, useImperativeHandle } from 'react'
-import { Plus, Trash2, Send, Save, Copy, ChevronDown, ChevronUp, FlaskConical, Package } from 'lucide-react'
+import { useState, useEffect, useEffectEvent, useRef, useTransition, forwardRef, useImperativeHandle } from 'react'
+import { Plus, Trash2, Send, Copy, ChevronDown, ChevronUp, FlaskConical, Package, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { saveTreatmentPlan, proposeTreatmentPlan, pacotesParaODicaDoPlano } from '@/actions/treatment-plans'
 import { pacoteEquivalente, type PacoteParaComparar } from '@/lib/checkout/pacote-equivalente'
 import type { PlanSessionInput } from '@/actions/treatment-plans'
@@ -13,12 +13,18 @@ import type { RetratoDoCancelamento } from '@/lib/plano-de-tratamento/retrato-do
 import { CampoDoDesconto, contaDoDesconto, descontoDoEstado, type EstadoDoDesconto } from '@/components/shared/campo-do-desconto'
 import { estadoDoCombinado, totalComOCombinado, type DescontoCombinado } from '@/lib/plano-de-tratamento/desconto-combinado'
 import type { Desconto } from '@/lib/vendas/desconto'
+import { criarGravacaoAutomatica, sessoesParaGravar, type EstadoDaGravacao, type GravacaoAutomatica, type ResultadoDaGravacao } from '@/lib/plano-de-tratamento/gravacao-automatica'
 
 export interface TreatmentPlanEditorRef {
   getSessions: () => PlanSessionInput[]
   getNotes:    () => string
   /** 22ª A20: o desconto do plano combinado no editor (nulo: sem desconto). */
   getDesconto: () => Desconto | null
+  /**
+   * R78 (o Heitor, 02/12): grava JÁ o que está na tela, pela mesma fila da
+   * gravação automática — o aceite e o "Cliente vai pensar" usam o que está ali.
+   */
+  gravarAgora: () => Promise<EstadoDaGravacao>
 }
 
 // -- Tipos exportados ----------------------------------------------------------
@@ -115,11 +121,18 @@ interface Props {
   procedureProductsMap?: Record<string, unknown[]>
   onPlanChange?:        (items: SerializedPlanItem[], notes: string) => void
   /**
-   * Modo planejamento do cliente: o plano já existe e não depende de
-   * atendimento, então salvar é por planId — quem hospeda decide como.
-   * Devolve se gravou: o "Plano salvo." só vem com o que gravou (item 8 da Aurora, 01/12).
+   * Modo planejamento do cliente: salvar é por planId — quem hospeda decide
+   * como. Grava SOZINHO a cada mudança (R78, o Heitor, 02/12: "O ideal é que
+   * sempre salve automaticamente a qualquer mudança"). Devolve o erro, ou nulo
+   * quando gravou: o "Salvo" só vem com o que gravou (item 8 da Aurora, 01/12).
    */
-  onSalvarPorPlano?:    (sessions: PlanSessionInput[], notes: string) => Promise<boolean>
+  onSalvarPorPlano?:    (sessions: PlanSessionInput[], notes: string, desconto: Desconto | null) => Promise<string | null>
+  /**
+   * O editor saiu da tela (achado 3 da revisão da R78): recebe a gravação do
+   * que esperava. Quem hospeda espera por ela e então encerra a edição (os
+   * documentos do plano saem aí, não a cada gravação).
+   */
+  aoSair?:              (fim: Promise<EstadoDaGravacao>) => void
   /**
    * Escreve a anotação clínica (as "Observações de quem atende")? É do
    * Prontuário em Gerenciar (PT2, 2026-11-14): quem monta o plano sem ele vê a
@@ -156,11 +169,6 @@ interface Props {
    * (o botão que ela não tem). Nulo: finaliza.
    */
   quemFinaliza?:        string[] | null
-  /**
-   * 23ª A21: a cada mudança, as sessões e as observações da tela — o plano
-   * novo do Planejamento fica no rascunho da aba até o "Salvar plano".
-   */
-  onMudou?:             (plano: { sessions: ExistingPlanSession[]; notes: string }) => void
 }
 
 // -- Helpers -------------------------------------------------------------------
@@ -471,8 +479,8 @@ function SessionCard({
 // -- Componente principal ------------------------------------------------------
 
 export const TreatmentPlanEditor = forwardRef<TreatmentPlanEditorRef, Props>(function TreatmentPlanEditor({
-  appointmentId, slug, procedures, existingPlan, hideActions, availableProducts = [], onSalvarPorPlano, branchId, opcional = false, quemFinaliza = null,
-  podeAnotar = true, podeEditar = true, onMudarProcedimentos, onMudou,
+  appointmentId, slug, procedures, existingPlan, hideActions, availableProducts = [], onSalvarPorPlano, aoSair, branchId, opcional = false, quemFinaliza = null,
+  podeAnotar = true, podeEditar = true, onMudarProcedimentos,
 }, ref) {
   const [sessions,  setSessions]  = useState<EditorSession[]>(() => fromExisting(existingPlan))
   const avisarProcedimentos = useEffectEvent((lista: EditorSession[]) =>
@@ -492,15 +500,6 @@ export const TreatmentPlanEditor = forwardRef<TreatmentPlanEditorRef, Props>(fun
   const [notes,     setNotes]     = useState(existingPlan?.notes ?? '')
   // 22ª A20: o desconto do plano ("as três por 420"), em R$ ou %, sobre o total das sessões.
   const [desconto,  setDesconto]  = useState<EstadoDoDesconto>(() => estadoDoCombinado(existingPlan?.descontoCombinado))
-  const avisarMudanca = useEffectEvent((lista: EditorSession[], texto: string) =>
-    onMudou?.({
-      sessions: lista.map(s => ({ procedures: s.procs.filter(p => p.procedureId).map(p => ({
-        procedureId: p.procedureId, name: p.name, price: p.price,
-        products: p.products.map(pr => ({ productId: pr.productId, name: pr.name, unit: pr.unit, quantity: pr.quantity })),
-      })) })),
-      notes: texto,
-    }))
-  useEffect(() => { avisarMudanca(sessions, notes) }, [sessions, notes])
   const [msg,       setMsg]       = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -651,23 +650,88 @@ export const TreatmentPlanEditor = forwardRef<TreatmentPlanEditorRef, Props>(fun
     }))
   }
 
+  // -- Gravação automática (R78, o Heitor, 02/12) ----------------------
+  // "O ideal é que sempre salve automaticamente a qualquer mudança": onde o
+  // editor salva pelo plano, cada mudança grava sozinha, pela fila (espera
+  // curta entre teclas, uma por vez, a última vence). O plano novo nasce na
+  // primeira mudança — abrir o editor não é mudança (decisão do Claude, 02/12).
+  const gravaSozinho = !!onSalvarPorPlano && !isPlanLocked
+  const [gravacao, setGravacao] = useState<EstadoDaGravacao>({ tipo: 'parado' })
+  // O que está na tela, lido pela fila na hora de gravar (a fila vive mais que um render).
+  const naTela = useRef<{ sessions: PlanSessionInput[]; notes: string; desconto: Desconto | null; salvar: Props['onSalvarPorPlano']; existe: boolean }>({
+    sessions: [], notes: '', desconto: null, salvar: undefined, existe: false,
+  })
+  // O plano já nasceu por uma gravação deste editor (o plano novo, ou o rascunho da avaliação).
+  const nasceu = useRef(false)
+  async function gravarNoServidor(s: PlanSessionInput[], n: string, d: Desconto | null, salvar: Props['onSalvarPorPlano']): Promise<ResultadoDaGravacao> {
+    if (!salvar) return { ok: true }
+    const erro = await salvar(s, n, d)
+    return erro ? { erro } : { ok: true }
+  }
+  // A fila nasce na primeira vez que se precisa dela (num efeito ou num gesto), e vive com o editor.
+  const fila = useRef<GravacaoAutomatica | null>(null)
+  function aFila(): GravacaoAutomatica {
+    fila.current ??= criarGravacaoAutomatica({
+      aoMudar: setGravacao,
+      gravar: async () => {
+        const { sessions, notes: n, desconto: d, salvar, existe } = naTela.current
+        // A sessão ainda sem procedimento não se grava (o servidor a recusa, A1(b) da 25ª), mas
+        // não segura o resto (achado 2 da revisão da R78): o plano que existe grava sem ela, e a
+        // tela diz o que falta; o plano novo espera o primeiro procedimento.
+        const partes = sessoesParaGravar(sessions, existe || nasceu.current)
+        if ('espera' in partes) return { espera: partes.espera }
+        const r = await gravarNoServidor(partes.sessoes, n, d, salvar)
+        if ('ok' in r) {
+          nasceu.current = true
+          if (partes.aviso) return { ok: true, aviso: partes.aviso }
+        }
+        return r
+      },
+    })
+    return fila.current
+  }
+  const assinatura = JSON.stringify([toActionSessions(), notes, descontoDoEstado(desconto)])
+  const gravado = useRef(assinatura)
+  const aoSairRef = useRef(aoSair)
+  useEffect(() => {
+    naTela.current = { sessions: toActionSessions(), notes, desconto: descontoDoEstado(desconto), salvar: onSalvarPorPlano, existe: !!existingPlan?.id }
+    aoSairRef.current = aoSair
+  })
+  useEffect(() => {
+    // Só a mudança de verdade: abrir, remontar ou o StrictMode não gravam.
+    if (!gravaSozinho || gravado.current === assinatura) return
+    gravado.current = assinatura
+    aFila().mudou()
+  }, [assinatura, gravaSozinho])
+  // Sair da tela (voltar à lista, fechar a janela, outra aba ou página) grava o que estava
+  // esperando, e quem hospeda encerra a edição depois dessa gravação (os documentos, achado 3).
+  useEffect(() => {
+    const f = aFila()
+    return () => {
+      const fim = f.agora()
+      aoSairRef.current?.(fim)
+    }
+  }, [])
+  // Recarregar ou fechar a aba com mudança por gravar: o navegador pergunta.
+  useEffect(() => {
+    if (!gravaSozinho) return
+    const f = aFila()
+    const antesDeSair = (e: BeforeUnloadEvent) => { if (f.pendente()) e.preventDefault() }
+    window.addEventListener('beforeunload', antesDeSair)
+    return () => window.removeEventListener('beforeunload', antesDeSair)
+  }, [gravaSozinho])
+
   useImperativeHandle(ref, () => ({
     getSessions: toActionSessions,
     getNotes:    () => notes,
     getDesconto: () => descontoDoEstado(desconto),
+    gravarAgora: () => aFila().agora(),
   }))
 
-  // -- Salvar rascunho -----------------------------------------------
-
-  function handleSave() {
-    startTransition(async () => {
-      setMsg(null)
-      const result = await saveTreatmentPlan(appointmentId, toActionSessions(), notes, slug, descontoDoEstado(desconto))
-      setMsg(result.error ? `Erro: ${result.error}` : 'Rascunho salvo.')
-    })
-  }
-
   // -- Propor o plano (DRAFT → PROPOSED) ----------------------
+  // O botão de salvar o rascunho saiu (o Heitor, 02/12: "sim, o cartão da avaliação
+  // também grava sozinho"): o editor que grava sozinho mostra o estado da gravação; o
+  // "Propor o plano" é a ação que muda a situação, e grava antes o que está na tela.
   // D5 da 15ª: o plano proposto NÃO vai ao PDV — a comanda nasce no aceite
   // (PDV4, PT1a–PT1c). O texto dizia "enviado ao PDV".
 
@@ -678,6 +742,8 @@ export const TreatmentPlanEditor = forwardRef<TreatmentPlanEditorRef, Props>(fun
     }
     startTransition(async () => {
       setMsg(null)
+      const fim = await aFila().agora()
+      if (fim.tipo === 'erro' || fim.tipo === 'espera') { setMsg(`Erro: ${fim.mensagem}`); return }
       const saveResult = await saveTreatmentPlan(appointmentId, toActionSessions(), notes, slug, descontoDoEstado(desconto))
       if (saveResult.error) { setMsg(`Erro: ${saveResult.error}`); return }
       const propResult = await proposeTreatmentPlan(saveResult.planId!, slug)
@@ -889,28 +955,13 @@ export const TreatmentPlanEditor = forwardRef<TreatmentPlanEditorRef, Props>(fun
         )}
 
         {/* Ações.
-            `onSalvarPorPlano` é o modo "planejamento do cliente": o plano já
-            existe e não depende de atendimento nenhum, então salvar é por
-            planId. As demais ações ficam com quem hospeda o editor. */}
+            `onSalvarPorPlano` é o modo "planejamento do cliente": o plano grava
+            sozinho a cada mudança (R78), e no lugar do botão de salvar fica
+            o estado da gravação. As demais ações ficam com quem hospeda o editor. */}
         {onSalvarPorPlano ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'flex-end' }}>
-            <button type="button" disabled={isPending}
-              onClick={() => startTransition(async () => {
-                setMsg(null)
-                // Item 8 da Aurora: a recusa (o erro aparece no topo) não é "Plano salvo.".
-                const salvou = await onSalvarPorPlano(toActionSessions(), notes)
-                if (salvou) setMsg('Plano salvo.')
-              })}
-              className="btn-primary" style={{ justifyContent: 'center' }}>
-              <Save size={13} /> {isPending ? 'Salvando…' : 'Salvar plano'}
-            </button>
-          </div>
+          <EstadoDaGravacaoDoPlano estado={gravacao} />
         ) : !hideActions && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={handleSave} disabled={isPending}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)', cursor: 'pointer' }}>
-              <Save size={13} /> Salvar rascunho
-            </button>
             <button type="button" onClick={handlePropose} disabled={isPending || sessions.length === 0}
               className="btn-primary" style={{ justifyContent: 'center' }}>
               <Send size={13} /> Propor o plano
@@ -927,3 +978,24 @@ export const TreatmentPlanEditor = forwardRef<TreatmentPlanEditorRef, Props>(fun
     </div>
   )
 })
+
+/**
+ * O retorno da gravação automática (R78), no lugar do botão de salvar.
+ * "Salvo" só depois do que gravou (item 8 da Aurora); a recusa diz o motivo; a
+ * sessão ainda sem procedimento diz o que falta (não se grava até ter um).
+ */
+function EstadoDaGravacaoDoPlano({ estado }: { estado: EstadoDaGravacao }) {
+  if (estado.tipo === 'parado') return null
+  const cor = estado.tipo === 'erro' ? 'var(--danger)' : estado.tipo === 'espera' ? 'var(--warning)' : 'var(--text-faint)'
+  return (
+    <p data-gravacao-do-plano={estado.tipo} role={estado.tipo === 'erro' ? 'alert' : 'status'}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end',
+        fontSize: 'var(--text-sm-sz)', fontWeight: 600, color: cor,
+      }}>
+      {estado.tipo === 'salvando' && <><Loader2 size={13} className="animate-spin" /> {'Salvando…'}</>}
+      {estado.tipo === 'salvo' && <><CheckCircle2 size={13} /> {'Salvo'}</>}
+      {(estado.tipo === 'espera' || estado.tipo === 'erro') && <><AlertTriangle size={13} style={{ flexShrink: 0 }} /> {estado.mensagem}</>}
+    </p>
+  )
+}

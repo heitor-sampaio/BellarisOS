@@ -85,7 +85,8 @@ test('A15: o "Pagar" da despesa pergunta a forma (com o Boleto) e grava', async 
     await p.locator(`[data-lancamento="${despesa}"]`).getByRole('button', { name: 'Pagar' }).click()
     const dlg = p.getByRole('dialog', { name: 'Pagar despesa' })
     await expect(dlg.getByRole('button', { name: 'Confirmar pagamento' })).toBeDisabled()
-    await dlg.getByLabel('Forma de pagamento').selectOption('BOLETO')
+    // R76 (o Heitor, 02/12: "Em blocos, como o Receber (a proposta)"): a forma é um bloco, não uma lista.
+    await dlg.getByRole('radio', { name: 'Boleto' }).click()
     await dlg.getByRole('button', { name: 'Confirmar pagamento' }).click()
     await expect(dlg).toBeHidden({ timeout: 15_000 })
   })
@@ -97,11 +98,20 @@ test('A30: o "A receber da operadora" e o fluxo de caixa dizem o LÍQUIDO, com o
   const b = db()
   // Crédito 2x a 5%: a operadora deposita 2 × R$ 475,00 (R$ 500,00 bruto cada).
   expect((await b.from('payment_fees').insert({ tenant_id: rede!.tenantId, metodo: 'CREDIT_CARD', parcelas: 2, taxa_pct: 5 })).error).toBeNull()
+  // R77 (o Heitor, 02/12: "Pode corrigir, conferindo o mesmo (a proposta)"): as parcelas da operadora vencem a
+  // cada 30 dias corridos do `paid_at` (`private.recebiveis_do_cartao_acompanham`), e a venda de HOJE punha as
+  // duas no mesmo mês quando a 1ª caía num dia 1 (a 2ª, no dia 31). Nesse dia a venda é de ontem: cada parcela
+  // num mês, as duas ainda a receber. O dia fixo do mês passado não serve: a 1ª vencia por volta do dia 10
+  // deste mês, e depois dele já contava como recebida (`vencimento <= now()`), saindo do em aberto.
+  const DIA = 86_400_000
+  const diaEmSp = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+  const venda = Date.now() - (diaEmSp(Date.now() + 30 * DIA).endsWith('-01') ? DIA : 0)
   expect((await b.from('financial_transactions').insert({
     branch_id: rede!.branchId, type: 'INCOME', category: 'Procedimento', description: `Cartão fa9${marca}`,
-    amount: 1000, is_paid: true, paid_at: new Date().toISOString(), payment_method: 'CREDIT_CARD', cartao_vezes: 2, created_by: 'e2e',
+    amount: 1000, is_paid: true, paid_at: new Date(venda).toISOString(), payment_method: 'CREDIT_CARD', cartao_vezes: 2, created_by: 'e2e',
   })).error).toBeNull()
-  const primeira = new Date(Date.now() + 30 * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7)
+  const primeira = diaEmSp(venda + 30 * DIA).slice(0, 7)
+  expect(diaEmSp(venda + 60 * DIA).slice(0, 7), 'cada parcela num mês').not.toBe(primeira)
   for (const rota of [`/${slug}/financeiro`, '/admin/financeiro']) {
     await como(browser, dona!, async p => {
       await p.goto(rota)

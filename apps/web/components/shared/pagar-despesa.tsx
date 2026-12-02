@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { formatBRL } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
-import { rotuloDaForma, FORMAS_DA_DESPESA } from '@/lib/financeiro/formas'
+import { FormasDePagamento } from '@/components/shared/formas-de-pagamento'
+import { FORMAS_DA_DESPESA } from '@/lib/financeiro/formas'
 
 /**
  * "Pagar despesa" (A15 da 9ª simulação; decidido pelo princípio 3): o "Pagar"
@@ -16,6 +17,10 @@ import { rotuloDaForma, FORMAS_DA_DESPESA } from '@/lib/financeiro/formas'
  * também abre a janela — o "Pagar" baixava num clique na forma lançada, sem
  * dizer qual. A forma lançada vem escolhida (`formaInicial`); quem paga
  * confirma ou troca, como na baixa da receita (CX2).
+ *
+ * R76 (o Heitor, 02/12: "Em blocos, como o Receber (a proposta)"): a forma
+ * se escolhe nos blocos do Receber (`FormasDePagamento`), com um bloco para o
+ * Boleto. O que se grava não muda.
  */
 export function PagarDespesa({ descricao, valor, fornecedor, formaInicial, pendente, aoConfirmar, aoFechar }: {
   descricao: string; valor: number; pendente: boolean
@@ -33,14 +38,8 @@ export function PagarDespesa({ descricao, valor, fornecedor, formaInicial, pende
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
           <strong style={{ color: 'var(--text)' }}>{descricao}</strong> · {formatBRL(valor)}{fornecedor?.trim() ? ` — ${fornecedor.trim()}` : ''}
         </p>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="field-label">Forma de pagamento</span>
-          <select className="field" value={forma} onChange={e => setForma(e.target.value)} disabled={pendente}>
-            {/* A2 da 43ª (princípio 3): o "Selecione…" é da forma ainda não escolhida — com a forma, ele sai. */}
-            {!forma && <option value="">Selecione…</option>}
-            {FORMAS_DA_DESPESA.map(f => <option key={f} value={f}>{rotuloDaForma(f, undefined, { longo: true })}</option>)}
-          </select>
-        </label>
+        {/* R76 (o Heitor, 02/12: "Em blocos, como o Receber (a proposta)"): as formas em blocos, com o Boleto. */}
+        <FormasDePagamento valor={forma} aoMudar={setForma} formas={FORMAS_DA_DESPESA} desligado={pendente} />
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="btn-secondary" disabled={pendente} onClick={aoFechar}>Voltar</button>
           <button type="button" className="btn-primary" disabled={pendente || !forma} onClick={() => aoConfirmar(forma)}>

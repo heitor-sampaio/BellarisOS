@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { QrCode, Banknote, CreditCard, Wallet, CalendarRange, Clock, CalendarCheck, type LucideIcon } from 'lucide-react'
+import { QrCode, Banknote, CreditCard, Wallet, CalendarRange, Clock, CalendarCheck, Barcode, type LucideIcon } from 'lucide-react'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
 
 /** As formas com que a cliente paga no balcão, na ordem do PDV. */
@@ -17,6 +17,8 @@ export const FORMAS_DA_BAIXA = ['PIX', 'CASH', 'DEBIT_CARD', 'CREDIT_CARD'] as c
 const ICONE: Record<string, LucideIcon> = {
   PIX: QrCode, CASH: Banknote, DEBIT_CARD: CreditCard, CREDIT_CARD: CreditCard, INTERNAL_CREDIT: Wallet,
   CREDIARIO: CalendarRange, A_RECEBER: Clock, NADA_AGORA: CalendarCheck,
+  // R76: o Pagar da despesa (`PagarDespesa`) tem o bloco do Boleto.
+  BOLETO: Barcode,
 }
 
 /**

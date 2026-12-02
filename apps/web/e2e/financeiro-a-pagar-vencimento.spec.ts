@@ -128,8 +128,9 @@ test.describe('o Pagar da despesa que já tem forma abre a janela, com a forma l
       await p.locator(`[data-lancamento="${d!.id}"]`).getByRole('button', { name: 'Pagar' }).click()
       const dlg = p.getByRole('dialog', { name: 'Pagar despesa' })
       await expect(dlg, 'a janela abre, não baixa num clique').toBeVisible()
-      await expect(dlg.getByLabel('Forma de pagamento')).toHaveValue('BOLETO')
-      await dlg.getByLabel('Forma de pagamento').selectOption('PIX')
+      // R76 (o Heitor, 02/12: "Em blocos, como o Receber (a proposta)"): a forma é um bloco, não uma lista.
+      await expect(dlg.getByRole('radio', { name: 'Boleto' })).toHaveAttribute('aria-checked', 'true')
+      await dlg.getByRole('radio', { name: 'Pix' }).click()
       await dlg.getByRole('button', { name: 'Confirmar pagamento' }).click()
       await expect(dlg).toBeHidden({ timeout: 15_000 })
     })

@@ -104,9 +104,13 @@ export async function redeTemContratoDePlano(tenantId: string): Promise<boolean>
 /**
  * Os documentos do plano nascem na CRIAÇÃO (DC4, o Heitor, 2026-11-13:
  * "concordo" — "o do pacote e o do plano, na venda/na criação"; "os documentos
- * nascem na criação e se assinam de uma vez"): a cada "Salvar plano", os
- * termos e os outros documentos puxados dos procedimentos (o contrato de plano
- * não: ele nasce no PDV, com a forma — PT1c). O banco cancela o aberto que
+ * nascem na criação e se assinam de uma vez"): os termos e os outros documentos
+ * puxados dos procedimentos (o contrato de plano não: ele nasce no PDV, com a
+ * forma — PT1c). O plano grava sozinho a cada mudança (R78), e a emissão sai no
+ * ponto final da edição, não a cada gravação automática (decisão do Claude,
+ * 02/12, revisão da R78): ao sair do editor (`encerrarEdicaoDoPlano`), no
+ * "Cliente vai pensar", no gerar da avaliação, no ligar a cliente, no
+ * Excluir/Incluir de novo e no aceite (o banco). O banco cancela o aberto que
  * saiu do plano e emite o que entrou (`documentos_emitir_do_plano`); plano sem
  * cliente, ou fechado, não emite. O plano já está salvo: falhar aqui não o
  * desfaz — o aceite emite de novo (`documentos_bloqueiam_plano`).
