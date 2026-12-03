@@ -1921,10 +1921,12 @@ rodava ao lado e passou sozinho (10/10).
 **Sem testar:** o voucher usado no PDV pelo app (o da A03); os links vencidos; a parcela 1/2 do crediário paga; a virada do dia
 de Brasiléia; o banner "Em andamento" antes da falta.
 
-### 2026-12-03 — O app Android: o push da equipe, o host e o backup
+### 2026-12-03 — Os apps: o iOS, e no Android o push da equipe, o host e o backup
 
 Sessão lateral "dos apps" (branch `claude/apps-7699fd`, sem push enquanto a
-67ª roda). O que a casca e o push da equipe no app faziam fora da regra:
+67ª roda). O Heitor: "Os apps android e ios acessam apenas o
+app.bellaris.com", e escolheu criar o iOS (até aqui o CLAUDE.md dizia "nem
+iOS"). O que a casca e o push da equipe no app faziam fora da regra:
 
 - **O push da equipe no app** (`lib/app-nativo/push-da-equipe.ts`, usado pela
   topbar): o `register()` rodava antes do listener do token, e o token que
@@ -1944,12 +1946,27 @@ Sessão lateral "dos apps" (branch `claude/apps-7699fd`, sem push enquanto a
   no backup e na troca de aparelho): a sessão é o cookie httpOnly do WebView,
   e o backup do Google o levava para outro aparelho. Decisão do Claude, pela
   regra de que a sessão mora só no servidor (CLAUDE.md §4).
-- Limpeza: saiu o `@capacitor/ios` (só Android), a `MainActivity` foi para a
-  pasta do pacote dela (`com/archlabs/bellarisos`) e saíram os testes de
-  exemplo do modelo do Capacitor. O `@capacitor/preferences` fica: é ele que
-  apaga o espelho antigo da sessão nos aparelhos que vêm do APK velho.
-- Prova da casca: `tests/app-android-casca.test.ts`. O APK de depuração
-  compila (`gradlew assembleDebug`). Falta o teste no aparelho (§5).
+- Limpeza no Android: a `MainActivity` foi para a pasta do pacote dela
+  (`com/archlabs/bellarisos`) e saíram os testes de exemplo do modelo do
+  Capacitor. O `@capacitor/preferences` fica: é ele que apaga o espelho antigo
+  da sessão nos aparelhos que vêm do APK velho.
+- **O app iOS** (`apps/native/ios`, gerado no Windows): a mesma casca, mesmo
+  id (`com.archlabs.bellarisos`), abrindo `app.bellarisos.com`. Os plugins vão
+  pelo Swift Package Manager (sem CocoaPods, que não roda no Windows). O
+  `AppDelegate` liga o Firebase e troca o token do APNs pelo do FCM, porque o
+  servidor só manda pelo FCM v1 e o plugin, sozinho, entregaria o do APNs;
+  o Firebase Messaging entra pelo SPM no projeto. Push com o app fechado
+  (`UIBackgroundModes`), `aps-environment` nos entitlements, a sessão fora do
+  backup do iCloud (as pastas do WebKit com `isExcludedFromBackup`), o ícone
+  da marca (o mesmo `icon-only.png` do Android). A topbar grava o aparelho
+  com o sistema dele (gravava todo aparelho como Android).
+- Prova: `tests/app-nativo-casca.test.ts` (as duas cascas) e
+  `tests/push-da-equipe-no-app.test.ts`. O APK de depuração compila
+  (`gradlew assembleDebug`). O iOS não compila nesta máquina (precisa de Mac
+  com Xcode): falta o primeiro build lá (§5).
+- **Teste alterado:** o caso "só Android: sem o plugin de iOS", escrito na
+  mesma sessão, saiu quando o Heitor escolheu criar o iOS; o arquivo virou
+  `app-nativo-casca.test.ts`.
 
 ### 2026-12-03 — A 65ª simulação e as correções dela
 
@@ -14611,6 +14628,19 @@ verdade. O que vale:
   equipe e o backup desligado): no aparelho, testar fechar o app, matar o
   processo e reabrir logado; tocar num aviso da equipe e ver a tela dele abrir.
   O build de loja precisa subir o `versionCode` (está em 1).
+- **Primeiro build do app iOS** (2026-12-03; só num Mac com Xcode):
+  - no Firebase do projeto (o mesmo do Android), registrar o app iOS
+    `com.archlabs.bellarisos`, baixar o `GoogleService-Info.plist` para
+    `apps/native/ios/App/App/` (fora do repositório) e subir a chave do APNs
+    (.p8, da conta Apple Developer) em Cloud Messaging;
+  - `pnpm install`, `npx cap sync ios` (reescreve o `Package.swift` com os
+    caminhos do Mac), `npx cap open ios`, escolher o time na assinatura;
+  - testar no aparelho: entrar, fechar, reabrir logado, receber e tocar num
+    aviso da equipe e num da cliente;
+  - a loja da Apple recusa app que é só um site (regra 4.2): o push e o
+    login próprio ajudam, mas a recusa é possível;
+  - a tela de abertura dos dois apps ainda é a padrão do Capacitor (o logo
+    dele): trocar pela da marca é decisão de tela, com o /lumiere-design.
 - **Cloudflare Access** (fora do escopo por decisão dele, 2026-10-06): DNS do
   `bellarisos.com` no Cloudflare (copiar TODOS os registros antes, MX e TXT
   inclusive; `app` em "DNS only"), Zero Trust grátis com os e-mails da

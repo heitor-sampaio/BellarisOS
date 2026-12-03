@@ -102,7 +102,7 @@ export function Topbar({ userName, userRole, roleLabel, internalUserId, initialU
       const { PushNotifications } = await import('@capacitor/push-notifications')
       const desligar = await ligarPushDaEquipe({
         push:        PushNotifications,
-        salvarToken: (token) => savePushToken({ token, platform: 'android' }),
+        salvarToken: (token) => savePushToken({ token, platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android' }),
         abrir:       (caminho) => router.push(caminho),
       })
       if (cancelado) void desligar()

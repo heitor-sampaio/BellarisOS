@@ -63,8 +63,10 @@ unidade impossível.
 - **Portal da rede** (`/admin`) — visão consolidada da rede inteira
 - **Portal da unidade** (`/[slug]`) — operação isolada de cada unidade
 - **Portal do cliente final** (`/[slug]/cliente`) — agendamento self-service, histórico, financeiro, LGPD
-- **App Android** (`apps/native`) — o MESMO portal web dentro de um Capacitor, com push nativo. Não há
-  app com código próprio, nem iOS: tela nova é tela web.
+- **Apps Android e iOS** (`apps/native`) — o MESMO portal web dentro de um Capacitor, com push nativo,
+  abrindo só `app.bellarisos.com` (o Heitor, 2026-12-03: "Os apps android e ios acessam apenas o
+  app.bellaris.com", e escolheu criar o iOS na mesma conversa). Não há app com código próprio: tela
+  nova é tela web.
 
 E a PLATAFORMA — a equipe do BellarisOS — em dois apps próprios, cada um no seu
 host, fora do app da rede (2026-10-06): o **sistema** (`apps/sistema`,
@@ -131,7 +133,7 @@ que a fala dele diz, relida antes de citar.
 | Camada | Tecnologia |
 |---|---|
 | Web Framework | Next.js 16.3.4 (App Router) — ver a nota abaixo da tabela |
-| App | Capacitor (Android), casca do portal web |
+| App | Capacitor (Android e iOS), casca do portal web |
 | Linguagem | TypeScript (strict) em todos os packages |
 | Estilo Web | Tailwind CSS + shadcn/ui |
 | Banco | PostgreSQL via Supabase |
@@ -141,9 +143,9 @@ que a fala dele diz, relida antes de citar.
 | Filas | Postgres (`automation_runs`) + `after()` + cron — sem broker |
 | Pagamentos | Asaas (assinaturas das redes — §6, "Administração do sistema") |
 | WhatsApp | uazapi (não oficial) + Cloud API da Meta (oficial) |
-| Push Notifications | Web Push (VAPID) no navegador + FCM no app Android |
+| Push Notifications | Web Push (VAPID) no navegador + FCM nos apps (no iOS, o APNs passa pelo FCM) |
 | Deploy Web | Railway (Docker) |
-| Deploy do app | `npx cap sync` + build do Android |
+| Deploy do app | `npx cap sync` + build do Android (Android Studio) e do iOS (Xcode, num Mac) |
 | Monorepo | Turborepo |
 
 ---
@@ -169,7 +171,7 @@ estetica-os/                          (raiz do monorepo)
 │   ├── sistema/                      a ADMINISTRAÇÃO da plataforma (admin.*, ADMIN; GERENTE vê)
 │   ├── suporte/                      o ATENDIMENTO da plataforma (suporte.*)
 │   ├── site/                         o SITE (bellarisos.com): a página de apresentação
-│   └── native/                       Capacitor — casca Android do app da rede
+│   └── native/                       Capacitor — casca Android e iOS do app da rede
 ├── packages/
 │   ├── nucleo/                       o que os três apps dividem (§7)
 │   ├── types/  validators/  utils/
@@ -305,7 +307,7 @@ action e das consultas com filtro está em `docs/regras/convencoes.md`.
 | `tenant_id` no JWT | Preenchido | `null` |
 | `client_id` no JWT | `null` | Preenchido — só a MARCA "é cliente" (ver abaixo) |
 | Login | E-mail + senha | E-mail + senha (a inicial é o CPF; a rede cria o acesso no cadastro) |
-| Plataformas | Web + app Android | Portal do cliente (web + app Android) |
+| Plataformas | Web + apps Android e iOS | Portal do cliente (web + apps Android e iOS) |
 | Acesso ao banco | Filtra por `tenantId` / `branchId` | Filtra por `ctx.clientId` (a ficha da rede do endereço) |
 
 A claim `role` da equipe (`NETWORK_ADMIN`, `BRANCH_ADMIN`…) é legada: são
@@ -495,14 +497,23 @@ cache entre processos e os chamados. ⚠️ O app da rede RECUSA a marca da
 plataforma. Mexeu em `buildContext`, `jwt_claim`, no proxy ou nos destinos de
 login, leia antes: o portão da rede bloqueada e a sessão de suporte moram ali.
 
-### App (Android)
+### Apps (Android e iOS)
 
 O app é o portal web num Capacitor: as rotas são as mesmas, e o login decide o
-portal pelo contexto (rede, unidade ou cliente final). O que é nativo é pouco —
-push (FCM), barra de status e o `CookieManager.flush()` ao pausar
-(`MainActivity`): a sessão é o cookie httpOnly do WebView, não um espelho nas
-Preferences (saiu em 2026-10-06, com o refresh token legível pelo JS). Só HTTPS (`cleartext: false`); para desenvolver contra `http`
-local, liberar só na cópia local.
+portal pelo contexto (rede, unidade ou cliente final). A casca abre só
+`app.bellarisos.com` (`capacitor.config.ts`); o sistema e o suporte não têm app.
+O que é nativo é pouco: push (FCM), barra de status, o `CookieManager.flush()`
+ao pausar (`MainActivity`, Android) e, no iOS, o `AppDelegate` que troca o
+token do APNs pelo do FCM (o servidor só fala FCM v1). A sessão é o cookie
+httpOnly do WebView, não um espelho nas Preferences (saiu em 2026-10-06, com o
+refresh token legível pelo JS), e fica fora do backup nos dois sistemas
+(`allowBackup="false"` e `data_extraction_rules.xml`; no iOS, as pastas do
+WebKit com `isExcludedFromBackup`). As chaves do Firebase
+(`google-services.json`, `GoogleService-Info.plist`) não entram no
+repositório. Os plugins do iOS vão pelo Swift Package Manager (sem CocoaPods):
+no Mac, `npx cap sync ios` antes de abrir o Xcode reescreve o `Package.swift`.
+Só HTTPS (`cleartext: false`); para desenvolver contra `http` local, liberar
+só na cópia local. Prova: `tests/app-nativo-casca.test.ts`.
 
 ---
 
@@ -946,9 +957,11 @@ supabase start                      # inicia Supabase local
 supabase db push                    # aplica migrations SQL
 supabase gen types typescript       # gera tipos do schema
 
-# App Android (apps/native)
+# Apps (apps/native)
 npx cap sync android                # copia a config e os plugins para o projeto Android
 npx cap open android                # abre no Android Studio para gerar o build
+npx cap sync ios                    # no Mac: config e plugins (SPM) do projeto iOS
+npx cap open ios                    # no Mac: abre no Xcode para gerar o build
 
 # Qualidade
 pnpm lint                           # ESLint em todos os packages
