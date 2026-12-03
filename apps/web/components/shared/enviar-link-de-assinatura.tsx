@@ -19,7 +19,7 @@ type Link = NonNullable<Awaited<ReturnType<typeof gerarLinkDeAssinatura>>['link'
  */
 export function EnviarLinkDeAssinatura({ documentoId, jaEnviadoAte, compacto = false, aoGerar }: {
   documentoId: string
-  /** Há um link valendo (até quando): o botão diz "Novo link". */
+  /** Há um link valendo (até quando): o botão diz "Gerar outro link" (A9 da 67ª; DL-02, FI-13). */
   jaEnviadoAte?: string | null
   compacto?: boolean
   /**
@@ -53,7 +53,7 @@ export function EnviarLinkDeAssinatura({ documentoId, jaEnviadoAte, compacto = f
     <div data-enviar-link-de-assinatura style={{ display: 'flex', flexDirection: 'column', gap: 6, flexBasis: '100%' }}>
       {!link && (
         <button type="button" className="btn-secondary" disabled={ocupado} onClick={gerar} style={{ ...botao, alignSelf: 'flex-start' }}>
-          <Link2 size={13} aria-hidden="true" /> {ocupado ? 'Gerando…' : jaEnviadoAte ? 'Novo link de assinatura' : 'Enviar link de assinatura'}
+          <Link2 size={13} aria-hidden="true" /> {ocupado ? 'Gerando…' : jaEnviadoAte ? 'Gerar outro link' : 'Enviar link de assinatura'}
         </button>
       )}
       {!link && jaEnviadoAte && (

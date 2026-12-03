@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { getTenantContext, assertClient, assertPermission, can } from '@/lib/auth'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { LGPD_BUCKET } from '@/lib/lgpd/export'
+import { COLUNAS_DO_PEDIDO, enderecoDoBaixar, recusaDoBaixar, textoDaRecusaDoBaixar, type PedidoDoPacote } from '@/lib/lgpd/baixar-o-pacote'
 import { processExportRequest } from '@/lib/lgpd/processar'
 import { avisarPedidoDaCliente } from '@/lib/lgpd/aviso-do-pedido'
 import { ler, lerTodas, mensagemDoErro } from '@/lib/db'
@@ -121,41 +121,32 @@ export async function getMyDataRequests(): Promise<LgpdRequestRow[]> {
   }))
 }
 
-/** Links de download temporários. Só o próprio titular obtém os dele. */
+/**
+ * Os endereços do download. Só o próprio titular obtém os dele. A11 da 67ª
+ * (o Heitor, 03/12, à R89: "Endereço do sistema, que gera o link na hora"):
+ * o endereço é do sistema (`/api/lgpd/exportacoes/<id>/<arquivo>`), que
+ * confere de novo quem baixa e gera o link assinado na hora.
+ */
 export async function getExportDownloadUrls(
   requestId: string,
 ): Promise<{ pdf?: string; json?: string; error?: string }> {
   const ctx = await getTenantContext()
   assertClient(ctx)
   if (!ctx.clientId) return { error: 'Cliente não identificado.' }
+  if (typeof requestId !== 'string' || !/^[0-9a-f-]{36}$/i.test(requestId)) return { error: 'Solicitação não encontrada.' }
 
   const row = await ler(createAdminClient()
     .from('lgpd_requests')
-    .select('client_id, status, expires_at, export_json_path, export_pdf_path')
+    .select(COLUNAS_DO_PEDIDO)
     .eq('id', requestId)
-    .maybeSingle(), 'buscar o pedido de LGPD')
+    .maybeSingle(), 'buscar o pedido de LGPD') as PedidoDoPacote | null
 
-  if (!row || row.client_id !== ctx.clientId) return { error: 'Solicitação não encontrada.' }
-  if (row.status !== 'completed')            return { error: 'A solicitação ainda está sendo processada.' }
-  if (row.expires_at && new Date(row.expires_at) < new Date()) {
-    return { error: 'O prazo de download expirou. Faça uma nova solicitação.' }
+  const recusa = recusaDoBaixar(row, { cliente: { fichas: [ctx.clientId] } })
+  if (recusa) return { error: textoDaRecusaDoBaixar(recusa, true) }
+  return {
+    pdf:  row!.export_pdf_path ? enderecoDoBaixar(requestId, 'pdf') : undefined,
+    json: row!.export_json_path ? enderecoDoBaixar(requestId, 'json') : undefined,
   }
-
-  // O link já diz "baixar", com o nome do arquivo (2026-10-21): a tela abria
-  // num popup, que falha no app Android (WebView). Assim a tela navega para ele
-  // e o arquivo baixa, sem janela nova.
-  const assinar = async (caminho: string | null, nome: string) => {
-    if (!caminho) return undefined
-    const { data, error } = await createAdminClient().storage.from(LGPD_BUCKET).createSignedUrl(caminho, 600, { download: nome })
-    if (error) console.error('[lgpd] assinar o download:', error.message)
-    return data?.signedUrl ?? undefined
-  }
-  const [pdf, json] = await Promise.all([
-    assinar(row.export_pdf_path as string | null, 'meus-dados.pdf'),
-    assinar(row.export_json_path as string | null, 'meus-dados.json'),
-  ])
-
-  return { pdf, json }
 }
 
 // ─── Equipe ──────────────────────────────────────────────────────────────────
@@ -353,30 +344,25 @@ export async function exportarDadosPelaEquipe(
   }
 }
 
-/** Os links do pacote gerado pela ficha (10 min). Com o prontuário dentro, pede o Prontuário em Gerenciar. */
+/**
+ * Os endereços do download do pacote gerado pela ficha. Com o prontuário
+ * dentro, pede o Prontuário em Gerenciar. A11 da 67ª (o Heitor, 03/12, à
+ * R89: "Endereço do sistema, que gera o link na hora"): o endereço é do
+ * sistema e não vence; a rota confere de novo e gera o link assinado no clique.
+ */
 export async function baixarExportacaoPelaEquipe(requestId: string): Promise<{ pdf?: string; json?: string; error?: string }> {
   const ctx = await getTenantContext()
   assertPermission(ctx, 'clients', 'MANAGE')
   if (typeof requestId !== 'string' || !/^[0-9a-f-]{36}$/i.test(requestId)) return { error: 'Pacote não encontrado.' }
-  const admin = createAdminClient()
-  const row = await ler(admin.from('lgpd_requests')
-    .select('tenant_id, requested_via, status, expires_at, include_medical, medical_status, export_json_path, export_pdf_path')
-    .eq('id', requestId).maybeSingle(), 'buscar o pacote')
-  if (!row || row.tenant_id !== ctx.tenantId || row.requested_via !== 'equipe') return { error: 'Pacote não encontrado.' }
-  if (row.include_medical && row.medical_status === 'approved' && !can(ctx, 'medical_records', 'MANAGE')) {
-    return { error: 'Este pacote tem o prontuário: baixar pede o Prontuário em Gerenciar.' }
+  const row = await ler(createAdminClient().from('lgpd_requests')
+    .select(COLUNAS_DO_PEDIDO)
+    .eq('id', requestId).maybeSingle(), 'buscar o pacote') as PedidoDoPacote | null
+  const recusa = recusaDoBaixar(row, {
+    equipe: { tenantId: ctx.tenantId!, podeClientes: true, podeProntuario: can(ctx, 'medical_records', 'MANAGE') },
+  })
+  if (recusa) return { error: textoDaRecusaDoBaixar(recusa, false) }
+  return {
+    pdf:  row!.export_pdf_path ? enderecoDoBaixar(requestId, 'pdf') : undefined,
+    json: row!.export_json_path ? enderecoDoBaixar(requestId, 'json') : undefined,
   }
-  if (row.status !== 'completed') return { error: 'O pacote ainda está sendo gerado.' }
-  if (row.expires_at && new Date(row.expires_at as string) < new Date()) return { error: 'O prazo de download expirou. Gere de novo.' }
-  const assinar = async (caminho: string | null, nome: string) => {
-    if (!caminho) return undefined
-    const { data, error } = await admin.storage.from(LGPD_BUCKET).createSignedUrl(caminho, 600, { download: nome })
-    if (error) console.error('[lgpd] assinar o download da equipe:', error.message)
-    return data?.signedUrl ?? undefined
-  }
-  const [pdf, json] = await Promise.all([
-    assinar(row.export_pdf_path as string | null, 'dados-da-cliente.pdf'),
-    assinar(row.export_json_path as string | null, 'dados-da-cliente.json'),
-  ])
-  return { pdf, json }
 }

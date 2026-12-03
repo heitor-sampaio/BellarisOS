@@ -1777,6 +1777,82 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-03 — A 67ª simulação, o app nas lojas e as respostas R85 a R90
+
+A 67ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Jatobá, em Diamantino/MT (horário de Cuiabá):** o prontuário, os injetáveis, os planos de tratamento e os pacotes;
+- **Rede Cambuí, em Propriá/SE:** a importação, o CRM, a fidelidade com o prêmio por indicação, a LGPD, Cargos e Fichas em Ver;
+- **Rede Açaí, em Tarauacá/AC (horário de Rio Branco) e Sousa/PB:** as comissões, o financeiro e os fechamentos.
+
+Dinheiro, pontos, estoque, comissões e fechamentos bateram nas três redes. Nenhuma ação direta de quem não podia gravou, e
+nenhuma resposta crua levou dado a quem não alcança. Nenhuma correção da 63ª à 66ª regrediu; duas ficaram curtas (a taxa do
+Pix na janela do crédito interno, o desconto que a ficha calculava e não desenhava) e foram completadas. Foram 10 defeitos e
+12 atritos. A D10 e a A6 não eram defeito; a A3 virou a sugestão nº 320. As decisões são do Claude (03/12), salvo onde diz.
+
+**O app nas lojas (o Heitor, 03/12: "pelo app, não dá pra contrar adicional e nem mudar plano, apenas pela versão desktop e
+precisamos adicionar a exclusão de conta").**
+- O pedido que vem do app leva a marca `BellarisOSApp` no user agent (`appendUserAgent` no `capacitor.config.ts`, da branch
+  dos apps). O servidor lê com `pedidoVemDoApp()`, a tela com `useNoApp`, e `<ForaDoApp>` esconde o que não vale no app
+  (`lib/app-nativo/`).
+- No app, Planos e adicionais mostram só o que a rede já tem, sem contratar nem mudar de plano; `contratarAdicional` devolve
+  "Só pela versão para computador.". Decisão do Claude: o adicional que a rede não tem não aparece no app.
+- **R88** (a proposta): no app também somem os links de pagar o BellarisOS ("Pagar", "Ver fatura", o "Pagar agora" da conta
+  suspensa e o link do aviso de atraso, que o servidor nem manda ao app).
+
+**R85 e R86 (a proposta): excluir a própria conta.**
+- A cliente exclui no fim do Perfil; a equipe, em Trocar senha (`/update-password`). Pede a senha de novo, com 5 tentativas em
+  15 minutos (J-68), e apaga o login (o e-mail e a senha) numa transação só (`conta_excluir`, só service_role).
+- Nada clínico nem financeiro se apaga. As fichas ficam com cada rede, sem o login, e cada rede é avisada do pedido de
+  eliminação (`lgpd.pedido`).
+- O membro fica desativado, com o nome no que fez. O e-mail vira `conta-excluida-<id>@excluida.invalid`, que a Equipe não
+  mostra, e a rede pode cadastrar a pessoa de novo como membro novo. A linha dela oferece "Repassar" no lugar de "Reativar", e
+  o reativar recusa. O aviso vai às Admins ativas e a quem tem a Equipe em Gerenciar e alcança a pessoa.
+- A última Admin ativa não exclui. A trava é uma só, no banco: o gatilho `trg_users_ultima_admin`, com advisory lock por rede,
+  vale também para rebaixar e desativar.
+- A sessão de suporte é recusada na action e no banco. As FKs para `auth.users` passam a `on delete set null`.
+- A página pública `/excluir-conta` (as lojas exigem) diz como excluir, o que se apaga e o que fica; a `/privacidade` aponta
+  para ela.
+
+**R87 ("Cria pra mim", e os dados que o Heitor mandou em 03/12):** a política de privacidade diz o controlador (ARCH
+DESENVOLVIMENTO DE SOFTWARE LTDA, o CNPJ, o endereço em Florianópolis) e o encarregado.
+
+**R89 (a proposta):** o "Baixar" do pacote LGPD vai pelo endereço do sistema (`/api/lgpd/exportacoes/[id]/[arquivo]`), que
+confere sessão, permissão e alcance a cada clique e só então leva ao link assinado. Quem é recusado volta à tela com o motivo.
+
+**R90 ("O menu e a busca oferecem Configurações com essas abas (a proposta)"):** quem tem Cargos ou Fichas em Ver acha
+Configurações no menu e na busca. Decisão do Claude: a aba fora do plano da rede não conta, no menu, na busca e no resumo do
+cargo.
+
+**O que mudou no sistema (a 67ª).**
+- **Importação (D1, A1, IM-12, IM-13):** a caixa "é a mesma pessoa", o bloco e o botão saem da mesma conta em série
+  (`oQueAMarcaFaz`); o que a caixa faz fica à vista; a prévia passa a conhecer as outras fichas sem CPF do mesmo telefone (o
+  limite que a 66ª deixou).
+- **Cargos e Fichas (D8):** a recusa "Esta configuração é só da Admin da rede." vem antes da trava e volta como `{ error }`.
+- **Auditoria (A4):** salvar o plano conta as sessões que ele tem depois da gravação.
+- **Ficha e atendimento:** o contrato rateia o preço vendido do plano (D2, DP-07); a aba Financeiro desenha o desconto (D3); a
+  ficha arquivada é só leitura, na tela e nas actions (D4, LG-15); o relógio aparece no mapa, no cancelamento, na anotação e no
+  app (D7); o nome do plano aparece no app e no PDV (A5); o nome do planejamento vem selecionado (A7); a conclusão pergunta do
+  planejamento vazio (A8); o link de assinatura diz "Gerar outro link" (A9).
+- **Dinheiro:** o estorno do crédito interno diz a taxa que sai da conta (D5); o Pix devolvido aparece na linha (D6); o "A
+  pagar" do topo não soma o negativo de outra unidade (D9); o valor da despesa não quebra (A12); as janelas de cancelar e
+  devolver dizem a taxa dos pagamentos tocados.
+
+**Testes alterados (as falas acima):** `tests/configuracoes-assinatura-so-da-admin.test.ts:19` (R88: no app, a dica não fala
+em pagamento); `e2e/lgpd-exportacao-pela-equipe.spec.ts:70-71` e `:108-109` (R89: o Baixar é o endereço do sistema);
+`tests/config-da-rede-sobras-da-25.test.ts:37` (R90: Cargos e Fichas contam; ganhou a linha de que Documentos segue fora).
+
+**Sugestões novas:** nº 319 a 321. Confirmadas de novo: 106, 200 e 203.
+
+**Migration:** `20270116500001_exclusao_de_conta.sql`, aplicada na produção em 03/12 (as funções só para o service_role, o
+gatilho ligado, o dono das funções com delete em `auth.users`).
+
+**Testes:** Vitest 1140 arquivos, 8262 testes; typecheck limpo. E2E contra o build: os specs da 67ª e os vizinhos, 145 + 51.
+As quatro falhas da primeira passada eram dos casos novos e se corrigiram neles: um CPF repetido de outro caso do mesmo spec, a
+simulação do app antigo sem a ponte nativa (`window.androidBridge`), o telefone vazio na ficha reativada (NOT NULL) e uma
+asserção que procurava "arquivada" na página inteira. A completa: 1939 + 960 + 1 + 1, 1 pulado.
+
+**Sem testar:** a virada; o vencimento dos links; a taxa do Pix no estorno com taxa maior que zero no Time B.
+
 ### 2026-12-03 — A 66ª simulação e as correções dela
 
 A 66ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

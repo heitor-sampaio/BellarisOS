@@ -121,7 +121,7 @@ export default async function PlanoDaClientePage({ params, searchParams }: {
         <Sparkles size={18} color="var(--brand)" aria-hidden="true" style={{ marginTop: 6, flexShrink: 0 }} />
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.025em', overflowWrap: 'anywhere' }}>
-            {nomeDoPlanoNoApp(plano.name)}
+            {nomeDoPlanoNoApp(plano.name, sessoes.flatMap(s => procsDa(s).map(p => p.procedures?.name)))}
           </h1>
           <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', marginTop: 2 }}>
             {proposto ? 'Proposto' : plano.status === 'COMPLETED' ? 'Concluído' : 'Aceito'} · {sessoes.length} {sessoes.length === 1 ? 'sessão' : 'sessões'} · {formatBRL(combinado.total)}

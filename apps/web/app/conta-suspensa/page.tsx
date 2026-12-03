@@ -7,6 +7,8 @@ import { reaisDe } from '@/lib/redes/valor'
 import { logoutAction } from '@/actions/auth'
 import { sessaoDeSuporteAtual } from '@/lib/suporte/requisicao'
 import { temFuncionalidade } from '@estetica-os/nucleo/lib/planos/recursos'
+import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
+import { ForaDoApp } from '@/components/shared/fora-do-app'
 
 /**
  * A tela de quem é de uma rede BLOQUEADA (desligada, assinatura suspensa ou
@@ -16,7 +18,8 @@ import { temFuncionalidade } from '@estetica-os/nucleo/lib/planos/recursos'
  *
  * A Admin da rede vê a fatura em aberto e o "Pagar"; os outros, o
  * aviso. O paciente vê que a clínica está indisponível. Rede que voltou a
- * ficar em dia sai daqui sozinha.
+ * ficar em dia sai daqui sozinha. No app, a fatura fica à vista, sem o
+ * "Pagar" (o Heitor, 2026-12-03: "No app, os links de pagar somem").
  */
 export const dynamic = 'force-dynamic'
 
@@ -47,6 +50,7 @@ export default async function ContaSuspensaPage() {
   // O atendente do suporte entrando na conta não paga pela clínica.
   const doSuporte = !!(await sessaoDeSuporteAtual())
   const fatura = administra && !doSuporte && motivo === 'suspensa' ? faturaEmAberto(await lerAssinatura(rede.id)) : null
+  const noApp = await pedidoVemDoApp()
 
   const titulo = ehCliente ? 'Portal indisponível'
     : motivo === 'suspensa' ? 'Acesso suspenso por falta de pagamento'
@@ -73,7 +77,9 @@ export default async function ContaSuspensaPage() {
         {fatura && (
           <div className="suporte-pilha">
             <p className="suporte-texto">Fatura em aberto: <strong>{reaisDe(fatura.valorCentavos)}</strong>, vencida em {dia(fatura.vencimento)}.</p>
-            {fatura.url && <a href={fatura.url} target="_blank" rel="noreferrer" className="btn-primary" style={{ justifyContent: 'center' }}>Pagar agora (Pix, boleto ou cartão)</a>}
+            <ForaDoApp noApp={noApp}>
+              {fatura.url && <a href={fatura.url} target="_blank" rel="noreferrer" className="btn-primary" style={{ justifyContent: 'center' }}>Pagar agora (Pix, boleto ou cartão)</a>}
+            </ForaDoApp>
           </div>
         )}
         <form action={logoutAction}>

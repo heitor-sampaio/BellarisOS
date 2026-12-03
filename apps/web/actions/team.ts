@@ -377,7 +377,7 @@ export async function updateTeamMember(
   if (await cargoEhAdminDaRede(admin, ctx.tenantId!, member.role_id as string | null) && roleId !== member.role_id) {
     if (member.id === ctx.internalUserId) return { error: await falaDaRede(ctx.tenantId, 'Você não muda o próprio cargo de Admin da rede: peça a outra Admin.') }
     if (await ehAUltimaAdminAtiva(admin, ctx.tenantId!, member as { id: string; is_active: boolean; role_id: string | null })) {
-      return { error: await falaDaRede(ctx.tenantId, 'Essa é a única Admin da rede ativa: a rede ficaria sem ninguém com acesso total.') }
+      return { error: await falaDaRede(ctx.tenantId, ULTIMA_ADMIN) }
     }
     // A10 da 6ª simulação: rebaixar a dona não perguntava nada. A Admin
     // decide (princípio 2: no máximo, avisar) — mas confirmando.
@@ -486,7 +486,9 @@ export async function updateTeamMember(
   // (`atende_em_sincronizar`) estendia a lista igual à de antes para a unidade
   // acrescentada às "Unidades" (migration 20261210500001).
   const { error } = await (atendeEm ? atualizar.setHeader('x-bellaris-atende-escolhido', '1') : atualizar)
-  if (error) return { error: 'Erro ao atualizar membro.' }
+  // A trava do banco (`users_ultima_admin`, migration 20270116500001): a outra
+  // Admin saiu ao mesmo tempo (excluiu a conta, foi desativada em outra aba).
+  if (error) return { error: error.message?.includes('ultima_admin') ? await falaDaRede(ctx.tenantId, ULTIMA_ADMIN) : 'Erro ao atualizar membro.' }
 
   // Reemite os claims do JWT. O app já lê cargo e abrangência do banco (com a
   // invalidação de `user:` logo abaixo), então a mudança vale na hora; os claims
@@ -558,7 +560,7 @@ async function membroDaRede(
   userId: string,
 ) {
   const membro = await ler(admin
-    .from('users').select('id, name, auth_id, branch_id, outras_unidades, is_active, role_id')
+    .from('users').select('id, name, auth_id, branch_id, outras_unidades, is_active, role_id, conta_excluida_em')
     .eq('id', userId).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'buscar o membro')
   // E ao alcance (§11): a gerente da unidade A desativava — e bania do login —
   // gente da B e admins da rede.
@@ -569,14 +571,19 @@ async function membroDaRede(
   // estava na lista da Equipe dela — PLAT-03 da varredura de 18/11).
   if (!membro || !alcancaOMembro(unidadesDoContexto(ctx), membro as { branch_id: string | null; outras_unidades: string[] | null })) return null
   if (!alcancaOMembro(unidadesDoContexto(ctx), membro as { branch_id: string | null; outras_unidades: string[] | null }, true)) return FORA_DO_ALCANCE_PARA_DESATIVAR
-  return membro as { id: string; name: string; auth_id: string | null; is_active: boolean; role_id: string | null }
+  return membro as { id: string; name: string; auth_id: string | null; is_active: boolean; role_id: string | null; conta_excluida_em: string | null }
 }
+
+/** Quem excluiu a própria conta (R86, o Heitor, 2026-12-03) não volta pelo "Reativar": o login não existe mais. */
+const RECUSA_DA_CONTA_EXCLUIDA = 'Essa pessoa excluiu a própria conta: o login dela não existe mais. O que ficou com ela se repassa pelo "Repassar".'
 
 /**
  * Desativar (ou rebaixar) a ÚLTIMA Admin da rede ativa deixa a rede sem
  * ninguém de cargo de sistema — e só uma Admin dá esse cargo (revisão do
  * Heitor, 2026-10-29). Quem desativa é outra pessoa (ninguém se desativa).
  */
+const ULTIMA_ADMIN = 'Essa é a única Admin da rede ativa: a rede ficaria sem ninguém com acesso total.'
+
 async function ehAUltimaAdminAtiva(
   admin: ReturnType<typeof createAdminClient>,
   tenantId: string,
@@ -628,7 +635,7 @@ export async function deactivateTeamMember(
   if (!membro) return { error: MEMBRO_NAO_ENCONTRADO }
   if (typeof membro === 'string') return { error: membro }
   if (await ehAUltimaAdminAtiva(admin, ctx.tenantId!, membro)) {
-    return { error: await falaDaRede(ctx.tenantId, 'Essa é a única Admin da rede ativa: a rede ficaria sem ninguém com acesso total.') }
+    return { error: await falaDaRede(ctx.tenantId, ULTIMA_ADMIN) }
   }
   // Só outra Admin da rede desativa uma Admin (revisão do Heitor, 2026-10-29).
   const recusa = await recusaDeMexerNaAdmin(admin, ctx, membro)
@@ -645,7 +652,12 @@ export async function deactivateTeamMember(
     }
   }
 
-  await gravar(admin.from('users').update({ is_active: false }).eq('id', userId).eq('tenant_id', ctx.tenantId!), 'desativar o membro')
+  {
+    const { error } = await admin.from('users').update({ is_active: false }).eq('id', userId).eq('tenant_id', ctx.tenantId!)
+    // A trava do banco, para a corrida que a conferência acima não vê.
+    if (error?.message?.includes('ultima_admin')) return { error: await falaDaRede(ctx.tenantId, ULTIMA_ADMIN) }
+    if (error) await gravar(Promise.resolve({ data: null, error }), 'desativar o membro')
+  }
   let aviso: string | null = null
 
   // Desativar TIRA o acesso — até 2026-09-27 era só uma coluna que nada lia.
@@ -681,6 +693,35 @@ export async function deactivateTeamMember(
   if (aviso) return { error: aviso }
 }
 
+/**
+ * O repasse do que ficou com quem excluiu a própria conta (R86, o Heitor,
+ * 2026-12-03: "os agendamentos futuros e as oportunidades abertas dela ficam
+ * para repassar, como no desativar"). A mesma janela e o mesmo núcleo
+ * (`aplicarRepasse`) do Desativar; a pessoa já está desativada.
+ */
+export async function repassarDoMembroExcluido(
+  userId: string, redirectPath: string = '/admin/team', repasseBruto?: unknown,
+): Promise<{ error: string } | undefined> {
+  const ctx = await getTenantContext()
+  assertPermission(ctx, 'team', 'MANAGE')
+  const travado = bloqueioDoSuporte(ctx, 'repassar o que ficou com um membro')
+  if (travado) return { error: travado }
+  const repasse = EntradaDoRepasse.safeParse(repasseBruto ?? {})
+  if (!repasse.success) return { error: 'O repasse veio inválido. Recarregue a página e tente de novo.' }
+
+  const admin = createAdminClient()
+  const membro = await membroDaRede(admin, ctx, userId)
+  if (!membro) return { error: MEMBRO_NAO_ENCONTRADO }
+  if (typeof membro === 'string') return { error: membro }
+  if (!membro.conta_excluida_em) return { error: 'Só se repassa assim o que ficou com quem excluiu a própria conta. Para os outros, é o "Desativar".' }
+  const recusa = await recusaDeMexerNaAdmin(admin, ctx, membro)
+  if (recusa) return { error: recusa }
+
+  const falhas = await aplicarRepasse(admin, ctx, { id: membro.id, nome: membro.name }, repasse.data)
+  revalidatePath(redirectPath)
+  if (falhas.length) return { error: `${falhas.join(' ')} O resto do repasse já foi feito.` }
+}
+
 export async function reactivateTeamMember(userId: string, redirectPath: string = '/admin/team'): Promise<{ error: string } | undefined> {
   const ctx = await getTenantContext()
   assertPermission(ctx, 'team', 'MANAGE')
@@ -692,6 +733,7 @@ export async function reactivateTeamMember(userId: string, redirectPath: string 
   const membro = await membroDaRede(admin, ctx, userId)
   if (!membro) return { error: MEMBRO_NAO_ENCONTRADO }
   if (typeof membro === 'string') return { error: membro }
+  if (membro.conta_excluida_em) return { error: RECUSA_DA_CONTA_EXCLUIDA }
   // Só outra Admin da rede reativa uma Admin (revisão do Heitor, 2026-10-29).
   const recusa = await recusaDeMexerNaAdmin(admin, ctx, membro)
   if (recusa) return { error: recusa }

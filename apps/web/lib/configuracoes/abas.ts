@@ -186,6 +186,18 @@ export const ABAS_DA_REDE_TODA: readonly ChaveDeAba[] =
 export const ABAS_DA_REDE_TODA_QUE_SE_LEEM: readonly ChaveDeAba[] = ['general', 'permissions', 'fichas']
 
 /**
+ * As abas da rede toda que contam como abas que a pessoa USA, para o menu, a
+ * busca e o resumo do cargo oferecerem Configurações: os Cargos e as Fichas,
+ * que abrem em Ver para ler (A2 da 67ª; CG-17; R90, o Heitor, 03/12: "O menu e
+ * a busca oferecem Configurações com essas abas (a proposta)"). A Geral fica
+ * de fora: abre com Configurações em Gerenciar, que já conta pela aba Unidade.
+ */
+export const ABAS_DA_REDE_TODA_QUE_CONTAM: readonly ChaveDeAba[] = ['permissions', 'fichas']
+
+/** A aba conta como uma que a pessoa usa (menu, busca, resumo do cargo)? */
+export const abaQueConta = (k: ChaveDeAba) => !ABAS_DA_REDE_TODA.includes(k) || ABAS_DA_REDE_TODA_QUE_CONTAM.includes(k)
+
+/**
  * O que a aba aberta mostra (D1 da 66ª). `daRedeToda`: a aba é da rede toda e
  * a pessoa não é a Admin da rede — a tela diz "Esta configuração é só da Admin
  * da rede." e quem muda. `conteudo`: o que a tela desenha (nulo: só o aviso).
@@ -231,7 +243,7 @@ export function rotuloDasAbasAlcancadas(
 ): string | null {
   const nomes = ABAS_DE_CONFIGURACAO
     .filter(a => abas.includes(a.key) && abaLiberada(a, gerencia))
-    .filter(a => !ABAS_DA_REDE_TODA.includes(a.key))
+    .filter(a => abaQueConta(a.key))
     .map(a => a.label)
   if (!nomes.length) return null
   const lista = nomes.length === 1 ? nomes[0] : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`

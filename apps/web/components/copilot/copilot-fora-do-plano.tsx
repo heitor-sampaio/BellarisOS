@@ -7,13 +7,16 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Sparkles, X } from 'lucide-react'
 import { Dica } from '@/components/shared/dica'
+import { useNoApp } from '@/lib/app-nativo/no-app'
 
 /**
  * O Copilot que o PLANO não inclui, explicado (A51 da 6ª simulação): no teste
  * grátis ("tudo, menos o Copilot", J-7) ele sumia calado. Quem administra a
  * clínica vê o mesmo botão flutuante, e ele abre só o aviso — por que não há
  * Copilot e onde se contrata (Configurações → Assinatura). Nenhuma conversa
- * nasce daqui: a rota segue recusando.
+ * nasce daqui: a rota segue recusando. Pelo app, só o estado, sem o caminho
+ * para contratar (o Heitor, 2026-12-03: "pelo app, não dá pra contrar
+ * adicional e nem mudar plano, apenas pela versão desktop").
  */
 interface Caixa { top: number; bottom: number; left: number; right: number }
 
@@ -92,8 +95,13 @@ function useSaiDaFrente(ligado: boolean) {
   return { ref, desvio }
 }
 
-export function CopilotForaDoPlano({ emTeste, assinaturaHref }: { emTeste: boolean; assinaturaHref: string }) {
+export function CopilotForaDoPlano({ emTeste, assinaturaHref, noApp = false }: {
+  emTeste: boolean; assinaturaHref: string
+  /** O servidor viu a marca do app no pedido (`pedidoVemDoApp`). */
+  noApp?: boolean
+}) {
   const [aberto, setAberto] = useState(false)
+  const naCasca = useNoApp(noApp)
   const pathname = usePathname()
   // O botão sobe onde o Copilot sobe (o "Enviar" do inbox, a barra do atendimento no celular).
   const subir = subidaDoBotaoDoCopilot(pathname)
@@ -136,14 +144,18 @@ export function CopilotForaDoPlano({ emTeste, assinaturaHref }: { emTeste: boole
             <strong>{emTeste ? 'O Copilot não está no seu plano de teste.' : 'O Copilot não faz parte do plano da rede.'}</strong>
             {emTeste && <Dica rotulo="Por que fica fora do teste">O teste grátis libera tudo, menos o Copilot: ele custa por uso.</Dica>}
           </p>
-          <p>
-            {emTeste
-              ? 'Ele entra com um plano que o inclua, ou como adicional.'
-              : 'Ele entra com um plano que o inclua, ou como adicional, se o plano oferecer.'}
-          </p>
-          <p>
-            Veja em <Link href={assinaturaHref} onClick={() => setAberto(false)}>Configurações → Assinatura</Link>.
-          </p>
+          {!naCasca && (
+            <>
+              <p>
+                {emTeste
+                  ? 'Ele entra com um plano que o inclua, ou como adicional.'
+                  : 'Ele entra com um plano que o inclua, ou como adicional, se o plano oferecer.'}
+              </p>
+              <p>
+                Veja em <Link href={assinaturaHref} onClick={() => setAberto(false)}>Configurações → Assinatura</Link>.
+              </p>
+            </>
+          )}
         </div>
       </div>
     </section>

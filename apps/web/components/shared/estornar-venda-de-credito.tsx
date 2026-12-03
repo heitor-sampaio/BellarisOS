@@ -7,6 +7,8 @@ import { toast } from 'sonner'
 import { formatBRL } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { previaDoEstornoDoCredito, estornarVendaDeCredito, pontosDoEstornoDoCredito } from '@/actions/credito-interno'
+import { comissaoETaxaDoEstorno } from '@/actions/financial'
+import { textoDaTaxaDoEstorno, type TaxaDoEstorno } from '@/lib/financeiro/reabertura-do-estorno'
 import { textoDosPontosDoEstornoDoCredito, type PontosDaVendaDeCredito } from '@/lib/fidelidade/pontos-do-estorno-do-credito'
 import { contaDaEscolha, type PreviaDoEstornoDoCredito } from '@/lib/creditos/venda-de-credito'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
@@ -45,9 +47,14 @@ export function EstornarVendaDeCredito({ transacaoId, descricao, onFechar }: {
   // ES-02 (D1 da 60ª): os pontos do pagamento e o saldo dela; a proporção sai do que volta.
   const [pontos, setPontos] = useState<PontosDaVendaDeCredito | null>(null)
 
+  // D5 da 67ª (EX-05, MQ-08): a taxa do pagamento (a da maquininha, ou a do Pix com taxa) sai da
+  // conta, e a janela diz, como a do estorno de sempre. A venda de crédito não tem comissão (CI-03).
+  const [taxa, setTaxa] = useState<TaxaDoEstorno>(null)
+
   useEffect(() => {
     let vivo = true
     pontosDoEstornoDoCredito(transacaoId).then(r => { if (vivo) setPontos(r.pontos) }).catch(() => {})
+    comissaoETaxaDoEstorno(transacaoId).then(r => { if (vivo) setTaxa(r.taxa ?? null) }).catch(() => {})
     return () => { vivo = false }
   }, [transacaoId])
 
@@ -70,6 +77,8 @@ export function EstornarVendaDeCredito({ transacaoId, descricao, onFechar }: {
   const conta = contaDaEscolha(previa, bonusComo)
   const calculando = temBonus && !!bonusComo && !conta
   const textoDosPontos = conta ? textoDosPontosDoEstornoDoCredito(pontos, conta, conta.parcial ? escolha.comoEstornar : null) : null
+  // No estorno parcial sai só a taxa da parte que volta (a conta da taxa é proporcional ao valor).
+  const textoDaTaxa = conta && conta.volta > 0 ? textoDaTaxaDoEstorno(taxa, !!conta.parcial && escolha.comoEstornar === 'PARCIAL') : null
   const pronto = !!conta && conta.volta > 0 && motivo.trim().length > 0 && escolhaCompleta(conta.volta, conta.parcial, escolha) && !faltaMaquininha
 
   function confirmar() {
@@ -159,6 +168,9 @@ export function EstornarVendaDeCredito({ transacaoId, descricao, onFechar }: {
               <EscolhaDaDevolucao prefixo="estorno-credito" devolver={conta.volta} parcial={conta.parcial} fidelidade={false}
                 estado={escolha} aoMudar={setEscolha} desligado={estornando} opcoesDeVezes={opcoesDeVezes} soEstorno />
             ) : null}
+            {textoDaTaxa && (
+              <p data-comissao-e-taxa-do-estorno style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', fontWeight: 600 }}>{textoDaTaxa}</p>
+            )}
             {textoDosPontos && (
               <p data-pontos-do-estorno-do-credito style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>{textoDosPontos}</p>
             )}

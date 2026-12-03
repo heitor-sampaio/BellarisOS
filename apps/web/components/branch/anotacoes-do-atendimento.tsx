@@ -7,7 +7,7 @@ import type { AnotacaoDoAtendimento, VersaoDoRegistro } from '@/lib/prontuario/a
 import { acrescentarAnotacao } from '@/actions/prontuario'
 import { AnamnesisFormRenderer, type AnamnesisAnswers } from '@/components/branch/anamnesis-form-renderer'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 
 const overline: React.CSSProperties = {
@@ -75,7 +75,7 @@ export function AnotacoesDoAtendimento({ appointmentId, anotacoes, podeAnotar }:
             <li key={a.id} data-anotacao={a.id} style={{ padding: '10px 14px', borderRadius: 'var(--radius-field-token)', border: '1px solid var(--hairline)', background: 'var(--bg-app)' }}>
               <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{a.texto}</p>
               <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', marginTop: 4 }}>
-                {a.autorNome} · {formatarNoFuso(a.criadaEm, "dd/MM/yyyy 'às' HH:mm", fuso)}
+                {a.autorNome} · {formatarNoFuso(a.criadaEm, "dd/MM/yyyy 'às' HH:mm", fuso)}<NotaDoFuso fuso={fuso} prefixo=" · " />
               </p>
             </li>
           ))}
@@ -134,7 +134,7 @@ export function RegistroEditado({ versoes, appointmentId, slug }: {
       {aberto && [...versoes].reverse().map((v, i) => (
         <div key={v.id} data-versao-anterior style={{ padding: '12px 14px', borderRadius: 'var(--radius-field-token)', border: '1px dashed var(--border)', background: 'var(--bg-app)', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
-            {i === 0 ? 'Como estava' : 'Antes disso'} até {formatarNoFuso(v.substituidaEm, "dd/MM/yyyy 'às' HH:mm", fuso)}, quando {v.editadaPorNome} corrigiu
+            {i === 0 ? 'Como estava' : 'Antes disso'} até {formatarNoFuso(v.substituidaEm, "dd/MM/yyyy 'às' HH:mm", fuso)}<NotaDoFuso fuso={fuso} prefixo=" · " />, quando {v.editadaPorNome} corrigiu
           </p>
           <TextoDaVersao rotulo="Evolução" texto={v.evolucao} />
           <TextoDaVersao rotulo="Intercorrências" texto={v.intercorrencias} />

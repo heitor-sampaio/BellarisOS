@@ -67,8 +67,15 @@ test('quem tem Clientes em Gerenciar exporta pela ficha: o pedido é da equipe, 
     await expect(dlg.getByText(/Em preparo|Pronto/)).toBeVisible()
     await expect.poll(async () => (await pedidos())[0]?.status, { timeout: 60_000 }).toBe('completed')
     await dlg.getByRole('button', { name: 'Atualizar' }).click()
-    await expect(dlg.getByRole('link', { name: 'Baixar PDF' })).toHaveAttribute('href', /lgpd-exports.*token=/)
-    await expect(dlg.getByRole('link', { name: 'Baixar JSON' })).toHaveAttribute('href', /lgpd-exports.*token=/)
+    // A11 da 67ª (o Heitor, 03/12, à R89: "Endereço do sistema, que gera o link na hora (a proposta)"):
+    // o Baixar é um endereço do sistema, não o link assinado de 10 minutos.
+    const [primeiro] = await pedidos()
+    await expect(dlg.getByRole('link', { name: 'Baixar PDF' })).toHaveAttribute('href', `/api/lgpd/exportacoes/${primeiro!.id}/pdf`)
+    await expect(dlg.getByRole('link', { name: 'Baixar JSON' })).toHaveAttribute('href', `/api/lgpd/exportacoes/${primeiro!.id}/json`)
+    // Aberto, o endereço gera o link assinado na hora e redireciona para ele.
+    const r = await p.request.get(`/api/lgpd/exportacoes/${primeiro!.id}/json`, { maxRedirects: 0 })
+    expect(r.status()).toBe(307)
+    expect(r.headers().location ?? '').toMatch(/lgpd-exports.*token=/)
   })
   const [pedido] = await pedidos()
   expect(pedido).toMatchObject({ requested_via: 'equipe', requested_by: recepcao!.userId, include_medical: false, medical_status: 'not_requested' })
@@ -104,9 +111,24 @@ test('a janela reaberta com o pacote pronto já diz "Pronto" com o "Baixar", sem
 
     dlg = await abrir()
     await expect(dlg.getByText('Pronto', { exact: true })).toBeVisible()
-    // No instante em que diz "Pronto", o download já está na janela.
-    expect(await dlg.getByRole('link', { name: 'Baixar PDF' }).count()).toBe(1)
-    expect(await dlg.getByRole('link', { name: 'Baixar JSON' }).count()).toBe(1)
+    // No instante em que diz "Pronto", o download já está na janela: o endereço do sistema
+    // (A11 da 67ª; o Heitor, 03/12, à R89: "Endereço do sistema, que gera o link na hora (a proposta)").
+    const ultimo = (await pedidos()).at(-1)!
+    expect(await dlg.getByRole('link', { name: 'Baixar PDF' }).getAttribute('href')).toBe(`/api/lgpd/exportacoes/${ultimo.id}/pdf`)
+    expect(await dlg.getByRole('link', { name: 'Baixar JSON' }).getAttribute('href')).toBe(`/api/lgpd/exportacoes/${ultimo.id}/json`)
+  })
+})
+
+// A11 da 67ª (o Heitor, 03/12, à R89): o endereço do Baixar se defende sozinho. Quem só vê os
+// clientes não baixa pelo endereço: volta à tela com o aviso, sem o link assinado. Escrito, não rodado.
+test('o endereço do Baixar confere a permissão: quem só vê volta com o aviso, sem o link', async ({ browser }) => {
+  const pronto = (await pedidos()).find(x => x.status === 'completed')
+  test.skip(!pronto, 'depende do pacote gerado no primeiro teste')
+  await comSessao(browser, soVe!, async p => {
+    const r = await p.request.get(`/api/lgpd/exportacoes/${pronto!.id}/pdf`, { maxRedirects: 0 })
+    expect(r.status()).toBe(303)
+    expect(r.headers().location ?? '').toContain('aviso=lgpd-sem-acesso')
+    expect(r.headers().location ?? '').not.toContain('token=')
   })
 })
 

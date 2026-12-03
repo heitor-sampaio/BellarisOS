@@ -13,7 +13,7 @@ import { ehMenorDeIdade, avisoDoMenor, responsavelDaFicha } from '@/lib/clients/
 import { trazerPacoteCore } from '@/lib/pacotes/trazer'
 import { mensagemDoErro } from '@/lib/db'
 import { referenciasDaRede } from './referencias'
-import { avisoDaLinhaJuntada } from './o-que-entra'
+import { avisoDaLinhaJuntada, linhasQuePedemAsFichasDoTelefone } from './o-que-entra'
 import { ehUuid } from '@/lib/id-da-rota'
 import { contatosComOportunidadeAberta } from './oportunidade-aberta'
 
@@ -429,10 +429,59 @@ const PREVIA_EM_PARALELO = 8
  * planilha. Tudo em lote: as fichas e os pacotes num pedido por lote, e cada
  * nome uma vez. Só lê.
  */
+/**
+ * As fichas SEM CPF da rede em cada telefone (o limite anotado na 66ª, 67ª;
+ * IM-12): a gravação acha qualquer uma delas pelo telefone
+ * (`cliente_por_telefone`), e a prévia precisa delas quando uma linha de cima
+ * dá o CPF à ficha que o cruzamento trouxe. Só o id e o nome, da mais antiga à
+ * mais nova (a ordem da gravação), pela mesma regra do telefone
+ * (`fichas_do_telefone`). Só lê.
+ */
+export async function fichasSemCpfDoTelefone(
+  admin: Admin, tenantId: string, fones: readonly string[],
+): Promise<Map<string, { id: string; nome: string }[]>> {
+  const saida = new Map<string, { id: string; nome: string }[]>()
+  const fila = [...new Set(fones.filter(Boolean))]
+  const procurar = async () => {
+    for (let fone = fila.shift(); fone !== undefined; fone = fila.shift()) {
+      const achadas = await ler(admin.rpc('fichas_do_telefone', { p_tenant: tenantId, p_digitos: fone }),
+        'buscar as fichas do telefone') as { id: string; nome: string | null; sem_cpf: boolean }[] | null
+      saida.set(fone, (achadas ?? []).filter(f => f.sem_cpf).map(f => ({ id: f.id, nome: f.nome ?? '' })))
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PREVIA_EM_PARALELO, fila.length) }, procurar))
+  return saida
+}
+
+/**
+ * As outras fichas sem CPF do telefone para a prévia (`contaDaPrevia`): nas
+ * linhas que pedem (`linhasQuePedemAsFichasDoTelefone`), a lista quando há
+ * mais de uma, e os pares (linha, ficha) para ler os fatos delas.
+ */
+export async function outrasFichasDoTelefone(
+  admin: Admin, tenantId: string,
+  achados: readonly { numero: number; id: string; como: string }[], linhas: readonly { numero: number; fone: string }[],
+): Promise<{ porLinha: Record<string, { id: string; nome: string }[]>; pares: { numero: number; id: string }[] }> {
+  const pedem = linhasQuePedemAsFichasDoTelefone(achados, linhas)
+  const foneDa = new Map(linhas.map(l => [l.numero, l.fone]))
+  const doFone = await fichasSemCpfDoTelefone(admin, tenantId, pedem.map(n => foneDa.get(n) ?? ''))
+  const porLinha: Record<string, { id: string; nome: string }[]> = {}
+  const pares: { numero: number; id: string }[] = []
+  for (const n of pedem) {
+    const lista = doFone.get(foneDa.get(n) ?? '') ?? []
+    if (lista.length < 2) continue
+    porLinha[String(n)] = lista
+    for (const f of lista) pares.push({ numero: n, id: f.id })
+  }
+  return { porLinha, pares }
+}
+
 export async function fatosDaPrevia(
   admin: Admin, tenantId: string,
   achados: readonly { numero: number; id: string }[], linhas: ReadonlyMap<number, DadosDaLinha>,
-): Promise<{ fichas: Record<string, FichaDaPrevia>; indicacoes: Record<string, string[]> }> {
+  /** As fichas sem CPF do telefone de cada linha que pediu (`outrasFichasDoTelefone`); vão junto, como vieram. */
+  semCpfNoTelefoneDaRede?: Record<string, { id: string; nome: string }[]>,
+): Promise<{ fichas: Record<string, FichaDaPrevia>; indicacoes: Record<string, string[]>; semCpfNoTelefoneDaRede?: Record<string, { id: string; nome: string }[]> }> {
   const comDados = achados.filter(a => linhas.has(a.numero))
   const ids = [...new Set(comDados.map(a => a.id))]
   const registros: Record<string, unknown>[] = []
@@ -458,7 +507,7 @@ export async function fatosDaPrevia(
     }
   }
   await Promise.all(Array.from({ length: Math.min(PREVIA_EM_PARALELO, fila.length) }, procurar))
-  return { fichas, indicacoes }
+  return { fichas, indicacoes, ...(semCpfNoTelefoneDaRede && Object.keys(semCpfNoTelefoneDaRede).length ? { semCpfNoTelefoneDaRede } : {}) }
 }
 
 async function gravarCliente(

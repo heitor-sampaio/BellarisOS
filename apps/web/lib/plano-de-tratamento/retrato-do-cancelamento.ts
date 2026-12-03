@@ -12,6 +12,8 @@ export interface RetratoDoCancelamento {
   quando:  string
   motivo:  string | null
   linhas:  string[]
+  /** D7 da 67ª (FU-04): o relógio da hora do `quando`, para a tela dizer qual é fora de Brasília. */
+  fuso:    string
 }
 
 // No relógio da unidade do plano (F62b); sem ela, Brasília.
@@ -42,7 +44,7 @@ export function retratoDoCancelamento(p: {
         ? '1 documento que esperava assinatura foi cancelado.'
         : `${docs} documentos que esperavam assinatura foram cancelados.`)
     }
-    return { quando, motivo, linhas }
+    return { quando, motivo, linhas, fuso }
   }
 
   const sessoes = Number(c.sessoes ?? 0)
@@ -73,5 +75,5 @@ export function retratoDoCancelamento(p: {
       : `${agendamentos} ${um ? 'agendamento cancelado' : 'agendamentos cancelados'} com o plano.`)
   }
 
-  return { quando, motivo, linhas }
+  return { quando, motivo, linhas, fuso }
 }

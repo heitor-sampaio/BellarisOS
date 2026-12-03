@@ -456,6 +456,39 @@ um muro que não depende de cada trava do código.
     é `recusaDaConfigDaRede`); a sessão de suporte não contrata
     (`bloqueioDoSuporte`). Rede cancelada não contrata. Cada mudança vai à
     auditoria da plataforma (`assinatura.adicional`, com a origem).
+  - **Pelo app (Android), não se contrata nem se muda de plano** (o Heitor,
+    2026-12-03: "pelo app, não dá pra contrar adicional e nem mudar plano,
+    apenas pela versão desktop"). A loja exige o faturamento dela para
+    serviço digital comprado dentro do app, e a cobrança é pelo Asaas. O
+    pedido do app se reconhece pela marca `BellarisOSApp` que a casca põe no
+    FIM do user-agent (`ehUserAgentDoApp`, `lib/app-nativo/marca-do-app.ts`,
+    com `includes`; no servidor, `pedidoVemDoApp`); a versão que já está na
+    Play não manda a marca, e a tela confere também o
+    `Capacitor.isNativePlatform()` (`useNoApp`, `lib/app-nativo/no-app.ts`;
+    `ForaDoApp` para a tela do servidor). No app, a aba Assinatura mostra o
+    que a rede tem, só para ler: o adicional contratado sem os botões (o que
+    o plano oferece e ela não tem não aparece, `adicionaisNaTela`; decisão
+    do Claude), sem a dica de contratar nem a de ampliar o plano, sem "A
+    cobrança é feita pelo Asaas…" nem "Para mudar de plano…"; o Copilot fora
+    do plano diz só que está fora. Nenhuma frase explica que "no app não dá"
+    (princípio 7). `contratarAdicional` recusa o pedido com a marca ("Só pela
+    versão para computador."). Prova: `tests/app-nativo-sem-contratar.test.ts`
+    e `e2e/planos-adicionais-pelo-app.spec.ts`.
+  - **No app, os links de pagar somem** (o Heitor, 2026-12-03, a R88: "No
+    app, os links de pagar somem (a proposta)"). Somem o "Pagar" e o "Ver
+    fatura" de cada fatura na aba Assinatura, o "Pagar agora" da
+    `/conta-suspensa` e o link do aviso "Pagamento em atraso" que abre a
+    fatura (`avisoDaAssinatura` não manda a URL ao pedido com a marca, e
+    `aviso-da-assinatura.tsx` confere o Capacitor; no app o aviso leva à aba
+    Assinatura). As faturas continuam à vista, com valor, vencimento e
+    situação, e o aviso de atraso continua. Nenhuma frase manda pagar no
+    computador: a Play recusa texto que mande pagar fora da loja. No app, a
+    dica do Plano em Configurações → Geral diz "Veja as faturas na aba
+    Assinatura." (sem "e pagamento"), e a rede sem plano lê só "Teste grátis:
+    tudo, menos o Copilot." (`oQueSemPlanoLibera(planStatus, true)`, sem o
+    "ele entra com um plano que o inclua"). Prova:
+    `tests/app-nativo-sem-pagar.test.ts` e o bloco "os links de pagar pelo
+    app" de `e2e/planos-adicionais-pelo-app.spec.ts`.
   - **O que a rede usa é o EFETIVO** (`recursosEfetivos`): o limite de
     WhatsApp do retrato + as conexões extras, e o Copilot contratado entra nas
     funcionalidades. `getCachedRede` já devolve o efetivo (é o que o
@@ -894,7 +927,12 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   membro em cache com `tenant_roles.key = 'NETWORK_ADMIN'` e `is_system`),
   nunca a claim `role` nem o rótulo (C58, F70): `mexeNaConfigDaRede` /
   `recusaDaConfigDaRede` (`lib/configuracao-da-rede.ts`), na action E na
-  tela. A aba diz "Esta configuração é só da Admin da rede." Prova:
+  tela. A aba diz "Esta configuração é só da Admin da rede." Nas actions de
+  Cargos, das Fichas e da ficha de saúde, a recusa vem ANTES do
+  `assertPermission(…, 'MANAGE')` (D8 da 67ª; CLAUDE.md §14: a action devolve
+  `{ error }` dentro do useActionState): os dois módulos só vão até Ver, e
+  quem lê a aba e chama a action recebia a tela de erro. Prova:
+  `tests/cargos-e-fichas-recusa-sem-lancar-da-67.test.ts`,
   `tests/config-da-rede-so-da-admin.test.ts`,
   `e2e/permissoes-config-de-quem-tem-uma-unidade.spec.ts` (a gerente de uma
   unidade e a sócia com “A rede inteira”, as duas com tudo em Gerenciar).
@@ -1074,6 +1112,16 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   oferecem Configurações a quem só leria abas da rede toda
   (`soLeriaAsConfiguracoes`, `lib/menu.ts`); a aba da rede toda aberta pela
   URL diz "Esta configuração é só da Admin da rede." e quem muda (A-CONF2).
+  **Os Cargos e as Fichas em Ver contam** (A2 da 67ª; R90, o Heitor, 03/12:
+  "O menu e a busca oferecem Configurações com essas abas (a proposta)"):
+  as duas abrem em Ver para ler, e contam como abas que a pessoa usa
+  (`ABAS_DA_REDE_TODA_QUE_CONTAM`, `abaQueConta`). O menu das duas barras, a
+  busca e o resumo do cargo oferecem Configurações com elas ("Configurações
+  (só Cargos e Fichas)"), e a tela abre nelas, só para ler. A aba fora do
+  plano da rede (as Fichas) não conta. As outras da rede toda (Documentos,
+  Tags, Importações, Comissões e taxas…) seguem fora. Prova:
+  `tests/configuracoes-cargos-e-fichas-em-ver-no-menu-da-67.test.ts`,
+  `e2e/configuracoes-cargos-e-fichas-em-ver-da-66.spec.ts`.
   **Cada portal conta as abas DELE** (D3 da 51ª, decisão do Claude, 30/11;
   CG-13): a aba Unidade só existe no portal da unidade, e quem não é a Admin
   da rede e tem só Configurações em Gerenciar não vê Configurações no menu da
@@ -1842,7 +1890,10 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
     transação, e a mesma pessoa) viram UMA linha, com as outras guardadas nela
     ("Ver as N mudanças desta gravação", `[data-detalhe-da-auditoria]`; a frase
     da linha é `[data-frase-da-auditoria]`). A tabela-filha se lê sob a do pai
-    ("Criou o cargo X (19 permissões)"); sem o pai, cada parte com o seu plural
+    ("Criou o cargo X (19 permissões)"; as filhas contam o que o pai tem
+    depois da gravação, cada registro uma vez: salvar o plano apaga e regrava
+    as sessões, e o plano de 3 é "3 sessões", não 6; só apagadas, "apagou N".
+    A4 da 67ª, decisão do Claude, 03/12); sem o pai, cada parte com o seu plural
     ("Criou 3 insumos e apagou 3 insumos do procedimento"; R40, o Heitor,
     27/11: "Cada parte com o seu plural (a proposta)"); a semente da rede nova é "Montou a rede
     nova X (N registros: …)".
@@ -2388,11 +2439,70 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   `?branch=` (os Relatórios aceitam os dois). Prova:
   `tests/equipe-da-rede-filtra-pela-unidade-da-url.test.ts`, `e2e/equipe-varias-unidades.spec.ts` ("D3 da 53ª").
 
+### Excluir a própria conta, a equipe (R86, 2026-12-03)
+
+- O Heitor, 2026-12-03: "precisamos adicionar a exclusão de conta" (a Google
+  Play exige excluir de dentro do app e por uma página pública); R86: "Exclui
+  pelo app, com essas travas (a proposta)". A cliente está em
+  `docs/regras/crm-inbox.md` (R85).
+- Em "Trocar senha" (`/update-password`), o membro ativo vê "Excluir minha
+  conta" (fora da troca inicial `primeiro=1` e da sessão de suporte;
+  `exclusaoDaEquipe`, `lib/conta/quem-exclui.ts`). Pede a senha de novo e
+  apaga o login (`excluirMinhaConta`, `actions/conta.ts`: a action não recebe
+  id, apaga o login da SESSÃO).
+- Depois disso a pessoa fica desativada na rede (`is_active` falso e
+  `users.conta_excluida_em`), e o nome dela continua no que ela fez (agenda,
+  atendimentos, comissões, Auditoria). A autorização de suporte que ela deu cai
+  junto; os aparelhos dela saem (`push_tokens`).
+- O aviso `equipe.conta_excluida`, que abre a Equipe, vai às Admins ativas
+  e a quem tem a Equipe em Gerenciar e ALCANÇA a pessoa, pela mesma regra da
+  Equipe (`alcancaOMembro`): de quem é de uma unidade, a quem tem essa
+  unidade (ou a rede inteira); de quem é da rede inteira, só a quem também é
+  (`quemRecebeOAvisoDaExclusao`, `lib/conta/quem-recebe-o-aviso.ts`; decisão
+  do Claude na revisão de 03/12, a mesma regra que a Equipe já aplica). Ali a linha dela diz "Conta
+  excluída" e, no lugar do "Reativar", tem o "Repassar": a mesma janela do
+  Desativar, que repassa os agendamentos futuros e as oportunidades abertas
+  (`repassarDoMembroExcluido`, `aplicarRepasse`). O "Reativar" recusa quem
+  excluiu a conta (o login não existe mais).
+- **A última Admin ativa da rede não exclui** (a rede ficaria sem ninguém com
+  acesso total): a tela troca o botão pela linha "fale com o BellarisOS pela
+  Ajuda", e o banco recusa (`ultima_admin`). Para encerrar a rede, é pela
+  Ajuda. A trava da última Admin é UMA para excluir, trocar o cargo e
+  desativar: o gatilho `users_ultima_admin` (antes de mudar `is_active`,
+  `role_id` ou `tenant_id` de uma Admin ativa) pega o advisory lock
+  `admins_da_rede:<rede>` e confere, na mesma transação da gravação. Sem ele,
+  com duas Admins, uma excluía a própria conta enquanto rebaixava a outra em
+  outra aba, e a rede ficava sem Admin. `updateTeamMember` e
+  `deactivateTeamMember` seguem conferindo antes (a frase e a pergunta do
+  rebaixar) e traduzem o `ultima_admin` do banco na mesma frase.
+- As travas: a senha com limite por conta (5 em 15 minutos,
+  `conta_exclusao_tentar`, tabela `private.exclusao_de_conta_tentativas`;
+  J-68), a sessão de suporte não exclui conta de ninguém (a action e o banco,
+  `suporte_ativo`), e tudo é UMA transação no banco (`conta_excluir`, só o
+  service_role executa; migration `20270116500001`). Nada clínico nem
+  financeiro se apaga, nem por cascata. As chaves para `auth.users` nas
+  migrations são `notification_campaigns.created_by` (`on delete set null`) e
+  `procedure_price_history.changed_by` (de 20260620000003, sem `on delete`; no
+  banco de produção a coluna é `text` sem a chave). A migration passa toda
+  chave de `public` para `auth.users` a `on delete set null` quando a coluna
+  aceita nulo, e avisa na aplicação quando não aceita.
+- **O e-mail sai junto** (a R86 aprovada: excluir "apaga o login (o e-mail e a
+  senha)"; o nome fica no que a pessoa fez, o e-mail é dado do login). Como
+  `users.email` é NOT NULL, `conta_excluir` grava no lugar o marcador
+  `conta-excluida-<id do membro>@excluida.invalid`, sem dado pessoal e único
+  (`emailDeContaExcluida`, `lib/conta/email-do-membro.ts`). A Equipe não o
+  mostra nem o busca (`emailParaMostrar`). Com isso o
+  `users_tenant_id_email_key` fica livre, e a rede pode cadastrar a pessoa de
+  novo com o mesmo e-mail, como membro novo (outra linha, outro login).
+- Prova: `tests/exclusao-de-conta.test.ts`, `e2e/conta-exclusao.spec.ts`
+  (escrito, não rodado).
+
 ---
 
 ## O que nunca fazer aqui
 
 ```
+❌ Excluir conta por um id que chega do navegador, ou fora da transação conta_excluir (o login apagado é o da sessão, depois da senha e do limite)
 ❌ Route handler com efeito (encerrar, deslogar, gravar) que roda no pedido RSC/prefetch do Next — responda 200 sem RSC e deixe a navegação inteira agir (pedidoInternoDoNext)
 ❌ Redirecionar no proxy um pedido que não é GET com 307 (repete o POST da action numa tela que não a tem: "Failed to find Server Action", D17) — é `redirecionar`, 303
 ❌ Tela ou action de funcionalidade que é PARTE de um módulo (pacotes, inbox, campanhas…) sem assertRecurso, ou rotina sem tela sem redeTemRecurso
@@ -2403,6 +2513,8 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
 ❌ Gravar retrato (tenant_subscriptions.recursos) fora de definirAssinatura/criarRede/aplicarPlanoAtual
 ❌ Gravar tenant_subscriptions.adicionais fora de assinatura_adicional_definir — nem na troca de plano (quem tira o que não cabe é o gatilho trg_retrato_sem_plano)
 ❌ Deixar a rede (p_valor_centavos null) aumentar adicional com preço especial
+❌ Tela ou action que contrata adicional ou muda o plano sem conferir o app (useNoApp/ForaDoApp na tela, pedidoVemDoApp na action — o Heitor, 03/12)
+❌ Link que abre a fatura do Asaas (pagar, ver fatura) à vista no app, ou frase que mande pagar no computador (o Heitor, 03/12, R88)
 ❌ Ler valor_centavos como a mensalidade — é a base; o que se cobra é valor_total_centavos (plano + adicionais, com cortesia e desconto)
 ❌ Calcular desconto ou cortesia fora de lib/planos/condicoes.ts / private.valor_com_condicao (as duas contas têm de bater)
 ❌ Gravar tenant_subscriptions.condicoes fora de assinatura_condicao_definir (o vencimento é assinaturas_encerrar_condicoes_vencidas)

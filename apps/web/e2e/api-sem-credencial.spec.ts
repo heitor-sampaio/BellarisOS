@@ -206,6 +206,29 @@ test('a assinatura do menu exige sessão', async ({ request, browser }) => {
   }
 })
 
+// A11 da 67ª (o Heitor, 03/12, à R89: "Endereço do sistema, que gera o link na hora"). Escrito, não rodado.
+test('o Baixar do pacote da LGPD exige sessão, e a recusa volta à tela com o aviso, nunca JSON nem link assinado', async ({ request, browser }) => {
+  const rota = '/api/lgpd/exportacoes/00000000-0000-4000-8000-000000000000/pdf'
+  const anonimo = await request.get(rota, { maxRedirects: 0 })
+  expect([303, 307], 'sem sessão vai ao login').toContain(anonimo.status())
+  expect(anonimo.headers().location ?? '').toContain('/login')
+  expect(anonimo.headers().location ?? '').not.toContain('token=')
+
+  // Com sessão, o pacote que não existe: o aviso do sistema na tela de onde veio.
+  const ctx = await browser.newContext({ storageState: ARQUIVO_DE_SESSAO })
+  try {
+    const r = await ctx.request.get(rota, { maxRedirects: 0, headers: { referer: `${BASE}/admin/clients` } })
+    expect(r.status()).toBe(303)
+    expect(r.headers().location ?? '').toContain('/admin/clients?aviso=lgpd-nao-encontrado')
+    expect(r.headers()['content-type'] ?? '').not.toContain('json')
+    const torto = await ctx.request.get('/api/lgpd/exportacoes/nao-e-uuid/exe', { maxRedirects: 0 })
+    expect(torto.status()).toBe(303)
+    expect(torto.headers().location ?? '').toContain('aviso=lgpd-nao-encontrado')
+  } finally {
+    await ctx.close()
+  }
+})
+
 test('OAuth da Meta: sem sessão e sem permissão de configurações não começa nem grava', async ({ request, browser }) => {
   const inicio = await request.get('/api/oauth/meta?produto=mensagens', { maxRedirects: 0 })
   expect([401, 500], 'sem sessão (500 só se o META_APP_ID faltar no ambiente)').toContain(inicio.status())

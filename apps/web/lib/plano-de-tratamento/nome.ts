@@ -28,7 +28,10 @@ export function nomeDaSessao(procs: ProcDaSessao[] | null | undefined): string |
  * tratamento", e a Marina não reconhecia o "Manchas — laser" que a clínica
  * combinou com ela. O nome que a clínica deu; sem ele, o de sempre.
  */
-export function nomeDoPlanoNoApp(nome: string | null | undefined): string {
+export function nomeDoPlanoNoApp(nome: string | null | undefined, procedimentos?: (string | null | undefined)[]): string {
+  // A5 da 67ª (PL-19, princípio 3): com os procedimentos, a régua da equipe e do
+  // PDV (`nomeDoPlano`): o plano sem nome dado pela rede se chama por eles.
+  if (procedimentos) return nomeDoPlano(nome, procedimentos)
   return (nome ?? '').trim() || 'Plano de tratamento'
 }
 
@@ -52,4 +55,17 @@ export function descontoDoPlanoNoApp(desconto: number | string | null | undefine
   const v = Number(desconto ?? 0)
   if (!(v > 0)) return null
   return `Com desconto de ${formatBRL(v)}`
+}
+
+/**
+ * Os nomes dos procedimentos do plano na ordem dele (a sessão, depois o
+ * procedimento): o que `nomeDoPlano` e `nomeDoPlanoNoApp` recebem (A5 da 67ª).
+ */
+export function procedimentosDoPlanoEmOrdem(sessoes: readonly {
+  sort_order?: number | null
+  treatment_plan_session_procedures?: readonly ProcDaSessao[] | null
+}[] | null | undefined): (string | null)[] {
+  return [...(sessoes ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .flatMap(s => [...(s.treatment_plan_session_procedures ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      .map(p => p.procedures?.name ?? null))
 }

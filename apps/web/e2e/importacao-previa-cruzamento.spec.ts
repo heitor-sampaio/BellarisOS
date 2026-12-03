@@ -311,3 +311,48 @@ test('62ª: a mesma planilha de novo diz que cada linha vai para a ficha que já
   const { data: fichas } = await db().from('clients').select('name').eq('tenant_id', rede.tenantId).in('name', [zelia, otilia])
   expect(fichas, 'nada se duplicou').toHaveLength(2)
 })
+
+// D1, A1 e o limite da 66ª (67ª; IM-12, IM-13, IM-15; DC4, decisão do Claude, 03/12). A rede tem duas
+// fichas sem CPF no telefone (a Gilvanete, a mais antiga, e a Rosilda). A linha 2 dá o CPF à Gilvanete:
+// pelo telefone, a gravação não a acha mais. A linha 3 (outro nome) marcada vai à Rosilda, a outra ficha
+// sem CPF do telefone; a linha 4 (o nome da Gilvanete, sem CPF) vira ficha nova marcada ou não, e não tem
+// caixa. A caixa diz à vista o que faz, e o "Vai completar N" é o número do botão. Escrito, não rodado.
+test('67ª: a caixa, o bloco e o botão pela conta em série, e a outra ficha sem CPF do telefone', async ({ browser }) => {
+  const fone = `(48) 9${fim}-6767`
+  const gilvanete = `${PREFIXO} Gilvanete ${marca}`
+  const rosilda = `${PREFIXO} Rosilda ${marca}`
+  const maria = `${PREFIXO} Maria ${marca}`
+  const g = await db().from('clients').insert({ tenant_id: rede.tenantId, branch_id: rede.branchId, name: gilvanete, phone: fone, is_active: true, tags: [] })
+    .select('id').single<{ id: string }>()
+  expect(g.error).toBeNull()
+  const r = await db().from('clients').insert({ tenant_id: rede.tenantId, branch_id: rede.branchId, name: rosilda, phone: fone, is_active: true, tags: [] })
+    .select('id').single<{ id: string }>()
+  expect(r.error).toBeNull()
+  const conteudo = [
+    'Nome,Celular,CPF,E-mail',
+    // Um CPF que nenhum outro caso deste spec grava (a rede é a mesma, em série).
+    `${gilvanete},${fone},47102638507,`,
+    `${maria},${fone},,maria-${marca}@exemplo.com`,
+    `${gilvanete},${fone},,gil-${marca}@exemplo.com`,
+  ].join('\n')
+  await como(browser, admin, async p => {
+    const previa = await ateAPrevia(p, `serie-${marca}.csv`, conteudo, 'Como clientes')
+    await expect(previa).toContainText('3 linhas prontas')
+    // A linha 4 vira ficha nova de todo jeito: sem caixa, com o destino.
+    await expect(previa.locator('[data-sem-caixa]')).toContainText(`ficha nova (a ficha de ${gilvanete} ganha o CPF da linha 2)`, { timeout: 15_000 })
+    // A linha 3, marcada, vai à Rosilda: a caixa diz isso à vista.
+    const caixa = previa.getByRole('checkbox', { name: `Completar a ficha de ${rosilda}` })
+    await expect(caixa).not.toBeChecked()
+    await expect(previa.locator('[data-o-que-a-caixa-faz]').filter({ hasText: `Completar a ficha de ${rosilda}` })).toBeVisible()
+    await caixa.check()
+    await expect(previa).toContainText(`completa a ficha de ${rosilda} (o mesmo telefone; a ficha de ${gilvanete} ganha o CPF da linha 2)`)
+    // O bloco e o botão: a linha 2 e a 3 completam; a 4 é ficha nova.
+    await expect(previa).toContainText('Vai completar 2 fichas que já existem')
+    await p.getByRole('button', { name: 'Importar 3 linhas: 1 ficha nova, 2 completam quem já existe', exact: true }).click()
+    await expect(p.locator('[data-importacao]')).toContainText('Concluída', { timeout: 60_000 })
+  })
+  const { data: dela } = await db().from('clients').select('email').eq('id', r.data!.id).single<{ email: string | null }>()
+  expect(dela?.email, 'a Rosilda recebeu a linha 3').toBe(`maria-${marca}@exemplo.com`)
+  const { data: novas } = await db().from('clients').select('email').eq('tenant_id', rede.tenantId).eq('name', gilvanete).is('document', null)
+  expect(novas, 'a linha 4 virou ficha nova').toEqual([{ email: `gil-${marca}@exemplo.com` }])
+})

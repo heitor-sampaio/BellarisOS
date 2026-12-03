@@ -12,25 +12,25 @@
  */
 export const CONTROLADOR = {
   /** Razão social completa, como no CNPJ. */
-  razaoSocial: '',
+  razaoSocial: 'ARCH DESENVOLVIMENTO DE SOFTWARE LTDA',
   /** Só os dígitos ou formatado — como preferir exibir. */
-  cnpj: '',
+  cnpj: '68.913.969/0001-97',
   /** Endereço da sede. */
-  endereco: '',
+  endereco: 'Rua Luiz Pasteur, 509, Trindade, Florianópolis/SC, CEP 88036-100',
   /**
    * Encarregado pelo tratamento de dados (DPO), art. 41 da LGPD.
    * É o canal que o titular usa para exercer os direitos dele.
    */
   encarregado: {
-    nome:  '',
-    email: '',
+    nome:  'Heitor de Oliveira Sampaio',
+    email: 'hello@archlabs.com.br',
   },
   /** Canal geral de contato, se for diferente do encarregado. */
   emailContato: '',
 } as const
 
 /** Data da última revisão do texto. Mudou o texto, muda aqui. */
-export const ATUALIZADA_EM = '2026-10-08'
+export const ATUALIZADA_EM = '2026-12-03'
 
 export function faltaPreencher(): string[] {
   const faltando: string[] = []

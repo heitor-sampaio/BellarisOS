@@ -1,3 +1,6 @@
+import { comORelogio, relogioSeOutro } from '@/lib/unidades/hora-da-unidade'
+import { FUSO_PADRAO } from '@/lib/unidades/fuso'
+
 /**
  * A situação de cada sessão do plano no app da cliente (A45 da 6ª; PT3 da
  * revisão de 2026-11-13): feita, agendada ou a agendar. Puro, no relógio da
@@ -20,7 +23,8 @@ export function situacaoDaSessaoNoApp(a: AgendamentoDaSessao | null | undefined,
   // solta o cancelado antes de iniciar).
   if (a?.status === 'CANCELLED') return { texto: `Usada em ${dia(a.scheduled_at)} (atendimento interrompido)`, cor: 'var(--text-muted)', aAgendar: false }
   if (a && AGENDADA.includes(a.status)) {
-    return { texto: `Agendada para ${dia(a.scheduled_at)} às ${hora(a.scheduled_at)}`, cor: 'var(--info)', aAgendar: false }
+    // D7 da 67ª (FU-04): fora de Brasília, a hora diz o relógio ("às 19:00 (horário de Cuiabá)").
+    return { texto: `Agendada para ${dia(a.scheduled_at)} às ${comORelogio({ hora: hora(a.scheduled_at), relogio: relogioSeOutro(fuso, FUSO_PADRAO) })}`, cor: 'var(--info)', aAgendar: false }
   }
   return { texto: 'A agendar', cor: 'var(--text-muted)', aAgendar: true }
 }

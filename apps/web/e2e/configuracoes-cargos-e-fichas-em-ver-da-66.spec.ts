@@ -136,3 +136,30 @@ test('controle: a Admin da rede tem os comandos nas duas abas', async ({ browser
     await expect(lista.locator('[data-ver-ficha]')).toHaveCount(0)
   })
 })
+
+// A2 da 67ª (CG-17; R90, o Heitor, 03/12: "O menu e a busca oferecem Configurações com essas abas (a
+// proposta)"): quem tem só os Cargos e as Fichas em Ver não achava Configurações no menu nem na busca
+// ("Nada encontrado para Cargos"). As duas abas contam: o menu e a busca levam a elas, só para ler.
+// Escrito, não rodado.
+test('A2 da 67ª: o menu e a busca oferecem Configurações a quem tem Cargos e Fichas em Ver', async ({ browser }) => {
+  await como(browser, leitora, async p => {
+    await p.goto('/admin/dashboard')
+    const configuracoes = p.locator('aside nav').getByRole('link', { name: /^Configurações$/ })
+    await expect(configuracoes).toBeVisible()
+    await configuracoes.click()
+    // Abre nos Cargos (a primeira das duas na tela), só para ler.
+    await expect(p.locator('[data-matriz-so-leitura]')).toHaveCount(1, { timeout: 20_000 })
+    const campo = p.getByRole('combobox', { name: 'Busca universal' })
+    await p.keyboard.press('Control+k')
+    await campo.fill('cargos')
+    await p.getByRole('option', { name: /Configurações → Cargos/ }).click()
+    await expect(p).toHaveURL(/\/admin\/settings\?tab=permissions/, { timeout: 20_000 })
+    await campo.fill('fichas')
+    await expect(p.getByRole('option', { name: /Configurações → Fichas/ })).toBeVisible()
+  })
+  // Na unidade, só com as Fichas em Ver: o menu da unidade também oferece.
+  await como(browser, daUnidade, async p => {
+    await p.goto(`/e2e-un-${marca}/dashboard`)
+    await expect(p.locator('aside nav').getByRole('link', { name: /^Configurações$/ })).toBeVisible()
+  })
+})

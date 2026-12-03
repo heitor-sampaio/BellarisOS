@@ -12,8 +12,13 @@ export function nomeDoPlanoNaTela(planName: string | null, planStatus: string | 
   return planStatus === 'trial' ? 'Teste grátis' : 'Sem plano definido'
 }
 
-/** O que a rede SEM plano tem (Configurações → Assinatura). */
-export function oQueSemPlanoLibera(planStatus: string | null): string {
+/**
+ * O que a rede SEM plano tem (Configurações → Assinatura). No app, sem o "ele
+ * entra com um plano que o inclua" (o Heitor, 2026-12-03: "pelo app, não dá
+ * pra contrar adicional e nem mudar plano, apenas pela versão desktop").
+ */
+export function oQueSemPlanoLibera(planStatus: string | null, noApp = false): string {
+  if (noApp) return planStatus === 'trial' ? 'Teste grátis: tudo, menos o Copilot.' : 'Todas as funcionalidades, sem limite, menos o Copilot.'
   return planStatus === 'trial'
     ? 'Teste grátis: tudo, menos o Copilot. Ele entra com um plano que o inclua.'
     : 'Todas as funcionalidades, sem limite, menos o Copilot: ele entra com um plano que o inclua.'

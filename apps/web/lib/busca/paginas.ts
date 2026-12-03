@@ -139,7 +139,8 @@ export function paginasDaBusca(
   // Configurações, em nenhum dos portais (o menu também não a mostra). Cada portal conta as abas DELE —
   // a busca segue o menu (R63, o Heitor, 30/11: "A busca segue o menu (a proposta)"): na rede, a aba
   // Unidade não conta (D3 da 51ª, `menuDaRedeFor`).
-  const semConfiguracoes = soLeriaAsConfiguracoes(permissions, !!opcoes.adminDaRede, naRede ? ABAS_DA_REDE : ABAS_DA_UNIDADE)
+  // A2 da 67ª (R90, o Heitor, 03/12): os Cargos e as Fichas em Ver contam, como no menu, dentro do plano.
+  const semConfiguracoes = soLeriaAsConfiguracoes(permissions, !!opcoes.adminDaRede, naRede ? ABAS_DA_REDE : ABAS_DA_UNIDADE, plano)
   const menu = menuEntriesFor(naRede ? ADMIN_MENU : BRANCH_MENU, permissions, plano, opcoes.pessoa)
     .filter(e => !semConfiguracoes || e.key !== 'settings')
   const paginas: PaginaDaBusca[] = menu.map(e => ({

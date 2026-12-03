@@ -1487,3 +1487,33 @@ O que você precisa saber:
   é responsável; nº 315, a comanda do crédito estornado em parte dizer o estorno; nº 316, a bandeira da maquininha à vista
   antes de salvar; nº 317, a janela do agendamento com falta mostrar o documento cancelado; nº 318, o botão de WhatsApp do app
   numa rede sem WhatsApp dizer que é o telefone da unidade.
+
+## 49. A 67ª simulação e as regras do app (03/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- o prontuário, os injetáveis, os planos e os pacotes em Diamantino/MT (horário de Cuiabá);
+- a importação, o CRM, a fidelidade, a LGPD e Cargos e Fichas em Ver em Propriá/SE;
+- as comissões, o financeiro e os fechamentos numa rede com uma unidade em Tarauacá/AC (horário de Rio Branco) e outra em
+  Sousa/PB.
+
+Dinheiro, comissões, pontos e fechamentos bateram, e ninguém leu nem gravou o que não podia. Foram 10 defeitos e 12 atritos,
+todos corrigidos, e nenhum foi a você.
+
+O que você precisa saber:
+- **O app não vende nem cobra o BellarisOS**, como você pediu: no app não se contrata adicional nem se muda de plano, e os
+  links de pagar somem (R88). Tudo isso fica na versão para computador.
+- **Excluir a conta (R85 e R86):** a cliente exclui no Perfil, a equipe em Trocar senha. Apaga o login; as fichas, o clínico e
+  o financeiro ficam com a rede, e a rede é avisada. A última Admin ativa não exclui. A página pública que as lojas pedem é
+  `/excluir-conta`.
+- **A política de privacidade (R87)** diz a ARCH, o CNPJ, o endereço e você como encarregado.
+- **O "Baixar" da LGPD (R89)** confere quem pede a cada clique e só então gera o link.
+- **Cargos e Fichas em Ver (R90)** levam a Configurações pelo menu e pela busca.
+- **Da simulação:** a ficha arquivada passou a ser só leitura; o contrato do plano mostra o preço vendido, não o de tabela; a
+  prévia da importação diz o que a caixa "é a mesma pessoa" faz; o estorno do crédito interno diz a taxa; a hora diz o relógio
+  em mais telas.
+- **Testes alterados:** um por resposta. R88, a dica do Plano em Configurações (no app não fala em pagamento); R89, o teste da
+  exportação pela equipe (o Baixar é o endereço do sistema); R90, o teste das sobras da 25ª (Cargos e Fichas contam). As
+  linhas estão no DEVLOG.
+- **Testes:** tudo passou, inclusive a completa (1939 + 960 + 1 + 1).
+- **Três sugestões novas:** nº 319, avisar quem atende quando o agendamento sai da agenda dela; nº 320, o histórico do
+  atendimento registrar o aceite do plano; nº 321, avisar quem atende quando a cliente falta.

@@ -36,7 +36,10 @@ export function PagarDespesa({ descricao, valor, fornecedor, formaInicial, pende
       <div style={{ padding: 'var(--card-pad)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)' }}>Pagar despesa</h2>
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-          <strong style={{ color: 'var(--text)' }}>{descricao}</strong> · {formatBRL(valor)}{fornecedor?.trim() ? ` — ${fornecedor.trim()}` : ''}
+          {/* A12 da 67ª (princípio 7): a linha partia o fornecedor ("R$ 120,00 — [sim]" e o resto
+              embaixo). O valor não quebra, e o fornecedor desce inteiro (só quebra se não couber numa linha). */}
+          <strong style={{ color: 'var(--text)' }}>{descricao}</strong> · <span data-valor-da-despesa style={{ whiteSpace: 'nowrap' }}>{formatBRL(valor)}</span>
+          {fornecedor?.trim() ? <> — <span data-fornecedor-da-despesa style={{ display: 'inline-block', maxWidth: '100%', overflowWrap: 'break-word' }}>{fornecedor.trim()}</span></> : null}
         </p>
         {/* R76 (o Heitor, 02/12: "Em blocos, como o Receber (a proposta)"): as formas em blocos, com o Boleto. */}
         <FormasDePagamento valor={forma} aoMudar={setForma} formas={FORMAS_DA_DESPESA} desligado={pendente} />

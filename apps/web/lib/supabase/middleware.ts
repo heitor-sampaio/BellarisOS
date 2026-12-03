@@ -89,7 +89,9 @@ export async function updateSession(request: NextRequest) {
     // quem nunca vai entrar (o cliente da clínica) e por quem avalia o app na
     // loja — loja de aplicativo exige uma URL pública para publicar.
     // `/` é a landing, que já decide sozinha se redireciona.
-    const PUBLICAS = ['/privacidade']
+    // `/excluir-conta` (2026-12-03): a loja também exige uma URL pública que
+    // explique como excluir a conta; é para lá que vai quem acabou de excluir.
+    const PUBLICAS = ['/privacidade', '/excluir-conta']
     const isPublicRoute = pathname === '/'
       || PUBLICAS.includes(pathname)
       // O caminho exato, nunca o prefixo: `/schedule-studio/…` é o endereço de

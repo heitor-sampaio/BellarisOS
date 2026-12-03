@@ -11,6 +11,7 @@ import { emitirEventoClinico } from '@/lib/events/clinico'
 import { EVENTOS } from '@estetica-os/types'
 import { injectableTotals, emptyInjectableMap, type InjectableMapValue } from '@/lib/anamnesis'
 import { ler, lerTodas, mensagemDoErro } from '@/lib/db'
+import { textoDoPlanejamentoVazio } from '@/lib/atendimento/retrato-dos-injetaveis'
 import { pontosDeOutroAtendimento, pontosDaAplicacao, aplicadoAoRegistrar } from '@/lib/injetaveis/aplicacao-do-atendimento'
 
 /**
@@ -672,5 +673,37 @@ export async function dosesDoMapaDoAtendimento(appointmentId: string, planejamen
   } catch (e) {
     console.error('[injetaveis] doses do mapa do atendimento:', mensagemDoErro(e))
     return { totais: [] }
+  }
+}
+
+/**
+ * A8 da 67ª (PT-17, o Heitor, 2026-11-02: "se o planejamento escolhido não
+ * tiver nenhum ponto, avisar e confirmar se deseja continuar"; a regra:
+ * "pergunta no Finalizar"). A janela do Finalizar pergunta AO ABRIR, com o
+ * planejamento GRAVADO (os pontos do servidor, não os do navegador), da
+ * cliente do atendimento e ao alcance. O `finishSession` segue recusando sem a
+ * resposta. Só leitura, e é prontuário: pede o módulo. Nulo: nada a perguntar.
+ */
+export async function perguntaDoPlanejamentoVazioDaTela(appointmentId: string, planejamentoIds: string[] = []): Promise<string | null> {
+  try {
+    const ctx = await getTenantContext()
+    assertPermission(ctx, 'medical_records', 'VIEW')
+    const admin = createAdminClient()
+    const appt = await agendamentoAoAlcance(admin, ctx, appointmentId)
+    if (!appt) return null
+    const cliente = (await ler(admin.from('appointments').select('client_id').eq('id', appointmentId).single(),
+      'buscar a cliente do atendimento') as { client_id: string | null } | null)?.client_id ?? null
+    if (!cliente) return null
+    for (const id of [...new Set(planejamentoIds)].slice(0, 5)) {
+      if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) continue
+      const mapa = await mapaDoTenant(admin, id, ctx)
+      if (!mapa || mapa.client_id !== cliente) continue
+      const pontos = (mapa as { points: unknown }).points
+      if (!Array.isArray(pontos) || pontos.length === 0) return textoDoPlanejamentoVazio((mapa as { name: string | null }).name)
+    }
+    return null
+  } catch (e) {
+    console.error('[injetaveis] pergunta do planejamento vazio:', mensagemDoErro(e))
+    return null
   }
 }

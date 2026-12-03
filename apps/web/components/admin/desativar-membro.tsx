@@ -2,9 +2,9 @@
 
 import { useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { UserMinus } from 'lucide-react'
+import { ArrowRightLeft, UserMinus } from 'lucide-react'
 import { JanelaModal } from '@/components/shared/janela-modal'
-import { deactivateTeamMember, pendenciasParaDesativar, marcarUnidadeNoAtende } from '@/actions/team'
+import { deactivateTeamMember, pendenciasParaDesativar, marcarUnidadeNoAtende, repassarDoMembroExcluido } from '@/actions/team'
 import type { PendenciasDoMembro, AgendamentoParaRepassar } from '@/lib/equipe/repasse'
 import { Dica } from '@/components/shared/dica'
 import { rotuloDoDesativar, linhasDoRodapeDoDesativar, quemNaoEstaLivre, quandoDoRepasse } from '@/lib/equipe/textos-do-cadastro'
@@ -23,10 +23,15 @@ const SEM_RESPONSAVEL = '__sem__'
 /** "Cancelar este agendamento" (A10 da 8ª simulação): o que não se repassa também se cancela aqui. */
 export const CANCELAR = '__cancelar__'
 
-export function DesativarMembro({ membroId, nome, redirectPath, atende = true }: {
+export function DesativarMembro({ membroId, nome, redirectPath, atende = true, contaExcluida = false }: {
   membroId: string; nome: string; redirectPath: string
   /** A21 da 17ª: quem não atende nunca esteve na agenda — o texto não diz que sai dela. */
   atende?: boolean
+  /**
+   * A pessoa excluiu a própria conta (R86, o Heitor, 2026-12-03): já está
+   * desativada, e a mesma janela só repassa o que ficou com ela.
+   */
+  contaExcluida?: boolean
 }) {
   const router = useRouter()
   const [aberta, setAberta] = useState(false)
@@ -110,7 +115,9 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true }:
     }
     iniciar(async () => {
       try {
-        const r = await deactivateTeamMember(membroId, redirectPath, repasse)
+        const r = contaExcluida
+          ? await repassarDoMembroExcluido(membroId, redirectPath, repasse)
+          : await deactivateTeamMember(membroId, redirectPath, repasse)
         if (r?.error) { setErro(r.error); await carregar(); return }
         setAberta(false)
         router.refresh()
@@ -137,19 +144,23 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true }:
     ficamOp ? `${ficamOp} ${ficamOp === 1 ? 'oportunidade' : 'oportunidades'}` : '',
   ].filter(Boolean).join(' e ')
 
+  const rotuloDaJanela = contaExcluida ? 'Repassar o que ficou' : 'Desativar membro?'
+
   return (
     <>
       {/* A3 da 8ª simulação: o ícone sozinho, o último da linha, se confundia com os outros. */}
-      <button type="button" className="btn-ghost" title="Desativar membro" aria-label="Desativar membro"
+      <button type="button" className="btn-ghost" title={contaExcluida ? 'Repassar o que ficou' : 'Desativar membro'} aria-label={contaExcluida ? 'Repassar o que ficou' : 'Desativar membro'}
         style={{ padding: '5px 8px', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-xs-sz)' }} onClick={abrir}>
-        <UserMinus size={14} /> Desativar
+        {contaExcluida ? <><ArrowRightLeft size={14} /> Repassar</> : <><UserMinus size={14} /> Desativar</>}
       </button>
       {aberta && (
-        <JanelaModal rotulo="Desativar membro?" largura={560} travado={fazendo} fechaNoFundo={false} onFechar={() => setAberta(false)}>
+        <JanelaModal rotulo={rotuloDaJanela} largura={560} travado={fazendo} fechaNoFundo={false} onFechar={() => setAberta(false)}>
           <div style={{ padding: 'var(--card-pad)', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 'var(--weight-extrabold)', color: 'var(--text)' }}>Desativar membro?</h2>
+            <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 'var(--weight-extrabold)', color: 'var(--text)' }}>{rotuloDaJanela}</h2>
             <p style={texto}>
-              <strong style={{ color: 'var(--text)' }}>{nome}</strong> não entra mais no sistema{atende ? ', e sai da agenda' : ''}. Dá para reativar depois.
+              {contaExcluida
+                ? <><strong style={{ color: 'var(--text)' }}>{nome}</strong> excluiu a própria conta e não entra mais no sistema.</>
+                : <><strong style={{ color: 'var(--text)' }}>{nome}</strong> não entra mais no sistema{atende ? ', e sai da agenda' : ''}. Dá para reativar depois.</>}
             </p>
             {/* A11 (princípio 3): a comissão não se repassa — fica no nome da pessoa, a pagar, e a linha diz onde se vê. */}
             <p data-comissao-em-aberto style={texto}>
@@ -262,7 +273,7 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true }:
               <button type="button" className="btn-secondary" disabled={fazendo} onClick={() => setAberta(false)}>Voltar</button>
               <button type="button" className="btn-primary" disabled={fazendo || (!dados && !erroCarga)} onClick={confirmar}>
                 {/* A3 da 23ª: com o "todos para", quantos vão. */}
-                {fazendo ? 'Um momento…' : rotuloDoDesativar({
+                {fazendo ? 'Um momento…' : contaExcluida ? 'Repassar' : rotuloDoDesativar({
                   todosParaAlguem: !!todosAg && todosAg !== CANCELAR,
                   repassados: Object.values(paraAg).filter(p => p && p !== CANCELAR).length,
                   total: dados?.agendamentos.length ?? 0,

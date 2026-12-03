@@ -14,6 +14,7 @@ import { SidebarProvider } from '@/components/shared/sidebar-context'
 import { Suspense } from 'react'
 import { Copilot } from '@/components/copilot/copilot'
 import { CopilotForaDoPlano } from '@/components/copilot/copilot-fora-do-plano'
+import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 import { copilotNaTela, copilotForaDoPlanoNaTela, redeEmTeste } from '@/lib/copilot/disponivel'
 import { getCachedRede } from '@/lib/cached-queries'
 import { AvisoDaUrl, UnidadesDesativadasProvider } from '@/components/shared/aviso-da-url'
@@ -124,7 +125,7 @@ export default async function BranchLayout({
       {copilotNaTela(ctx) && <Suspense fallback={null}><Copilot /></Suspense>}
       {/* Fora do plano, explicado a quem administra a rede (A51). */}
       {!copilotNaTela(ctx) && copilotForaDoPlanoNaTela(ctx) && (
-        <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" />
+        <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" noApp={await pedidoVemDoApp()} />
       )}
     </SidebarProvider>
     </UnidadesAoAlcanceProvider>

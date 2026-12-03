@@ -1,5 +1,6 @@
 'use server'
 
+import { recusaDaFichaArquivada } from '@/lib/clientes/ficha-arquivada'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { getTenantContext, alcancaUnidade, alcancaOAgendamento, can, temRecurso } from '@/lib/auth'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
@@ -88,6 +89,9 @@ export async function uploadClientDocument(
     .from('clients').select('id').eq('id', clientId).eq('tenant_id', ctx.tenantId!).maybeSingle(),
     'conferir o cliente do documento')
   if (!cliente) return { error: 'Cliente não encontrado.' }
+  // D4 da 67ª (LG-15): pela ficha, a arquivada abre só para leitura. Pela tela do
+  // atendimento (com `appointment_id`), o agendamento já marcado segue (CL-26).
+  if (!appointmentId) { const arquivada = await recusaDaFichaArquivada(admin, ctx.tenantId!, clientId); if (arquivada) return { error: arquivada } }
 
   // Exame, laudo, foto clínica, receita e termo são prontuário (2026-10-03).
   const recusa = await recusaDoAnexo(ctx, category)

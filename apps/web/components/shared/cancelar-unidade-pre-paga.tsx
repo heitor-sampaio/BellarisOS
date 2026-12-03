@@ -11,7 +11,7 @@ import { vendaPassaAValerEmTexto, type PreviaDoCancelamentoDaUnidade } from '@/l
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { Dica } from '@/components/shared/dica'
 import {
-  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, type EscolhaDaDevolucaoEstado,
+  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, usePagosDaDevolucao, type EscolhaDaDevolucaoEstado,
 } from '@/components/shared/escolha-da-devolucao'
 
 /**
@@ -35,6 +35,8 @@ export function CancelarUnidadePrePaga({ unidadeId, onFechar, onCancelada }: {
   const [escolha, setEscolha] = useState<EscolhaDaDevolucaoEstado>(ESCOLHA_INICIAL)
   // C75 (VF-01 da varredura de 18/11): o cartão do usado pede a maquininha com mais de uma ativa.
   const faltaMaquininha = useFaltaAMaquininhaDoUsado(escolha)
+  // Extensão da D5 da 67ª (EX-05): os pagamentos que o estorno pega, para dizer a taxa que sai da conta.
+  const pagos = usePagosDaDevolucao({ tipo: 'PRE_PAGO', id: unidadeId })
   const [motivo, setMotivo] = useState('')
   const opcoesDeVezes = useOpcoesDeVezes()
   const [cancelando, iniciar] = useTransition()
@@ -136,7 +138,7 @@ export function CancelarUnidadePrePaga({ unidadeId, onFechar, onCancelada }: {
               </div>
             </div>
 
-            <EscolhaDaDevolucao prefixo="cancelar-unidade" devolver={previa.devolver} parcial={previa.parcial}
+            <EscolhaDaDevolucao prefixo="cancelar-unidade" pagos={pagos} devolver={previa.devolver} parcial={previa.parcial}
               pontosDaDevolucao={previa.pontosDaDevolucao ?? undefined}
               fidelidade={previa.fidelidade} estado={escolha} aoMudar={setEscolha} desligado={cancelando} opcoesDeVezes={opcoesDeVezes} />
 

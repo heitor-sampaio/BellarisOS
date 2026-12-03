@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { getTenantContext, assertPermission, alcancaUnidade, can } from '@/lib/auth'
-import { podeDarBaixa } from '@/lib/financeiro/so-os-meus'
+import { podeDarBaixa, podeEstornar } from '@/lib/financeiro/so-os-meus'
+import { taxaDoPagamento, type PagamentoDaDevolucao } from '@/lib/financeiro/taxa-da-devolucao'
 import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, lerTodas, mensagemDoErro } from '@/lib/db'
@@ -15,7 +16,7 @@ import { lerQuantidadeDaDespesa, recusaDasParcelasDaDespesa, recusaDasRepeticoes
 import { recusaDoDinheiroAcimaDoRegistro } from '@/lib/financeiro/limites-do-registro'
 import { logHistory } from '@/lib/appointments/avisos'
 import { textoDosPontosDoEstorno } from '@/lib/fidelidade/pontos-do-estorno'
-import { textoDaReaberturaDoPacote, textoDaReaberturaDoPlano, textoDaReaberturaDoPrePago, textoDaComissaoETaxaDoEstorno, vendaDoEstornoEmTexto, type CancelarPeloEstorno } from '@/lib/financeiro/reabertura-do-estorno'
+import { textoDaReaberturaDoPacote, textoDaReaberturaDoPlano, textoDaReaberturaDoPrePago, textoDaComissaoETaxaDoEstorno, vendaDoEstornoEmTexto, type CancelarPeloEstorno, type TaxaDoEstorno } from '@/lib/financeiro/reabertura-do-estorno'
 import { veComissaoDeTodos } from '@/lib/comissoes/quem-ve'
 import { ehUuid } from '@/lib/id-da-rota'
 import { ehBandeira } from '@/lib/financeiro/bandeiras'
@@ -463,6 +464,64 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
   }
 }
 
+/** De onde vem o dinheiro que as janelas de cancelar e de devolver parte devolvem. */
+export type OrigemDaDevolucao = { tipo: 'PACOTE' | 'PLANO' | 'PRE_PAGO' | 'PRODUTO'; id: string }
+
+/**
+ * Os pagamentos da venda que a janela de cancelar (pacote, plano, sessão do
+ * pré-pago) ou de "Devolver parte da venda" pode estornar, na ordem do estorno
+ * (o mais novo primeiro, como `private.cancelamento_dinheiro` e
+ * `produto_devolver_itens`), com a taxa de cada um e sem o valor dela
+ * (extensão da D5 da 67ª; EX-05, MQ-08). A janela faz a conta do que o estorno
+ * pega (`pagamentosTocados`). De quem estorna (EX-01), com a unidade ao alcance.
+ * Nada a dizer: vazio.
+ */
+export async function pagosDaDevolucao(origem: OrigemDaDevolucao): Promise<{ pagos: PagamentoDaDevolucao[] }> {
+  try {
+    const ctx = await getTenantContext()
+    if (!podeEstornar(ctx) || !origem || !ehUuid(origem.id)) return { pagos: [] }
+    const admin = createAdminClient()
+    let chave: 'client_package_id' | 'treatment_plan_id' | 'procedure_sale_id' | 'product_sale_id'
+    let id = origem.id
+    if (origem.tipo === 'PACOTE') chave = 'client_package_id'
+    else if (origem.tipo === 'PLANO') chave = 'treatment_plan_id'
+    else if (origem.tipo === 'PRODUTO') chave = 'product_sale_id'
+    else if (origem.tipo === 'PRE_PAGO') {
+      // A janela do pré-pago é da SESSÃO; o dinheiro é da venda dela.
+      const sessao = await ler(admin.from('procedure_sale_units').select('sale_id').eq('id', origem.id).maybeSingle(),
+        'ler a sessão do pré-pago') as { sale_id: string } | null
+      if (!sessao) return { pagos: [] }
+      chave = 'procedure_sale_id'
+      id = sessao.sale_id
+    } else return { pagos: [] }
+    const linhas = await ler(admin.from('financial_transactions')
+      .select('id, branch_id, amount, payment_method, taxa_pct_retrato, notes, category, paid_at, created_at, branches!inner(tenant_id)')
+      .eq(chave, id).eq('branches.tenant_id', ctx.tenantId!).eq('type', 'INCOME').eq('is_paid', true).gt('amount', 0)
+      .order('paid_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).order('id', { ascending: false }),
+    'ler os pagamentos da venda') as {
+      id: string; branch_id: string; amount: number | string; payment_method: string | null; taxa_pct_retrato: number | string | null
+      notes: string | null; category: string | null; paid_at: string | null; created_at: string
+    }[] | null
+    // A ordem do banco: coalesce(paid_at, created_at) desc, created_at desc, id desc.
+    const desc = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0)
+    const vivos = (linhas ?? []).filter(l => (l.notes ?? '') !== 'Estornada' && (l.category ?? '') !== 'Estorno')
+      .sort((a, b) => desc(new Date(a.paid_at ?? a.created_at).toISOString(), new Date(b.paid_at ?? b.created_at).toISOString())
+        || desc(new Date(a.created_at).toISOString(), new Date(b.created_at).toISOString()) || desc(a.id, b.id))
+    if (!vivos.length || vivos.some(l => !alcancaUnidade(ctx, l.branch_id))) return { pagos: [] }
+    const rede = await ler(admin.from('tenants').select('pix_taxa_pct').eq('id', ctx.tenantId!).maybeSingle(),
+      'ler a taxa do Pix da rede') as { pix_taxa_pct: number | string | null } | null
+    const pixDaRede = Number(rede?.pix_taxa_pct ?? 0)
+    return {
+      pagos: vivos.map(l => ({
+        valor: Number(l.amount),
+        taxa: taxaDoPagamento({ metodo: l.payment_method, retrato: l.taxa_pct_retrato == null ? null : Number(l.taxa_pct_retrato) }, pixDaRede),
+      })),
+    }
+  } catch {
+    return { pagos: [] }
+  }
+}
+
 /**
  * A7 da 20ª simulação (princípio 3): o que o estorno deste pagamento faz com a
  * comissão e com a taxa, dito na janela antes de estornar — a comissão que ele
@@ -472,7 +531,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
  * Lê as linhas de comissão da venda do lançamento e o extrato delas
  * (`commissions`, a soma é o liberado agora). Nulo quando nada muda.
  */
-export async function comissaoETaxaDoEstorno(transactionId: string): Promise<{ texto: string | null }> {
+export async function comissaoETaxaDoEstorno(transactionId: string): Promise<{ texto: string | null; taxa?: TaxaDoEstorno }> {
   try {
     const ctx = await getTenantContext()
     if (!can(ctx, 'financial', 'MANAGE') || !ehUuid(transactionId)) return { texto: null }
@@ -540,7 +599,8 @@ export async function comissaoETaxaDoEstorno(transactionId: string): Promise<{ t
       comissoes = liberadas.filter(l => !l.paga).map(comNome)
       pagas = liberadas.filter(l => l.paga).map(comNome)
     }
-    return { texto: textoDaComissaoETaxaDoEstorno({ cartao, comissoes, pagas, produto: chave === 'product_sale_id', pix }) }
+    // D5 da 67ª: a janela do crédito interno diz a taxa pela escolha (a parte que volta, no parcial).
+    return { texto: textoDaComissaoETaxaDoEstorno({ cartao, comissoes, pagas, produto: chave === 'product_sale_id', pix }), taxa: cartao ? 'CARTAO' : pix ? 'PIX' : null }
   } catch {
     return { texto: null }
   }

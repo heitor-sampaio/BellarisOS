@@ -4,6 +4,7 @@ import { formatDia } from '@estetica-os/utils'
 import { BotaoSairDoPortal } from '@/components/client-portal/botao-sair'
 import { EditProfileForm } from '@/components/client-portal/edit-profile-form'
 import { DataRequestCard } from '@/components/client-portal/data-request-card'
+import { ExcluirMinhaConta } from '@/components/shared/excluir-minha-conta'
 import { Dica } from '@/components/shared/dica'
 import { getMyDataRequests } from '@/actions/lgpd'
 import { ler } from '@/lib/db'
@@ -157,6 +158,11 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
       <section style={{ paddingTop: 8 }}>
         {/* Sair também para as notificações deste navegador. */}
         <BotaoSairDoPortal />
+      </section>
+
+      {/* -- Excluir a conta (R85, o Heitor, 2026-12-03): o login some; as fichas ficam com cada rede -- */}
+      <section>
+        <ExcluirMinhaConta quem="cliente" />
       </section>
 
     </div>

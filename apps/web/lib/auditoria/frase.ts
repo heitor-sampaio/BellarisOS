@@ -2504,10 +2504,24 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   // O pai e as filhas: "Criou o cargo X (19 permissões)".
   const pai = paiDaGravacao(linhas)
   if (pai) {
-    const filhas = new Map<string, number>()
-    for (const f of linhas) if (PAI[f.tabela] === pai.tabela) filhas.set(f.tabela, (filhas.get(f.tabela) ?? 0) + 1)
-    const doPai = [...filhas.entries()]
-      .map(([t, n]) => `${n} ${n === 1 ? FILHA[t] ?? FILHAS[t] ?? 'registro' : FILHAS[t] ?? PLURAL_DA_AUDITORIA[t] ?? 'registros'}`).join(', ')
+    // A4 da 67ª: o que o pai tem depois da gravação, cada registro uma vez. Salvar o plano
+    // apaga e regrava as sessões; contar as linhas dava "6 sessões" para o plano de 3.
+    const ficam = new Map<string, Set<string>>()
+    const saem = new Map<string, Set<string>>()
+    for (const f of linhas) {
+      if (PAI[f.tabela] !== pai.tabela) continue
+      const conta = f.operacao === 'apagou' ? saem : ficam
+      if (!conta.has(f.tabela)) conta.set(f.tabela, new Set())
+      conta.get(f.tabela)!.add(f.registro_id ?? `linha:${f.id}`)
+    }
+    const nomeDaFilha = (t: string, n: number) => (n === 1 ? FILHA[t] ?? FILHAS[t] ?? 'registro' : FILHAS[t] ?? PLURAL_DA_AUDITORIA[t] ?? 'registros')
+    const tabelasFilhas = [...new Set(linhas.filter(f => PAI[f.tabela] === pai.tabela).map(f => f.tabela))]
+    const doPai = tabelasFilhas.map(t => {
+      const n = ficam.get(t)?.size ?? 0
+      if (n > 0) return `${n} ${nomeDaFilha(t, n)}`
+      const m = saem.get(t)?.size ?? 0
+      return `apagou ${m} ${nomeDaFilha(t, m)}`
+    }).join(', ')
     const base = fraseDaAuditoria(pai, nomes)
     return base.endsWith(')') ? `${base.slice(0, -1)}; ${doPai})` : `${base} (${doPai})`
   }

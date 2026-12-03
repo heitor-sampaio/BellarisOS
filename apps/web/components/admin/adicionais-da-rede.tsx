@@ -8,6 +8,8 @@ import { contratarAdicional } from '@/actions/assinatura'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { Dica } from '@/components/shared/dica'
 import { reaisDe } from '@/lib/redes/valor'
+import { useNoApp } from '@/lib/app-nativo/no-app'
+import { adicionaisNaTela } from '@/lib/assinatura/adicionais-na-tela'
 import type { ChaveDeAdicional } from '@estetica-os/nucleo/lib/planos/recursos'
 
 /**
@@ -15,7 +17,8 @@ import type { ChaveDeAdicional } from '@estetica-os/nucleo/lib/planos/recursos'
  * 2026-10-07): a conexão de WhatsApp além do limite e o Copilot avulso, com o
  * preço do plano. Contratar e cancelar pedem confirmação, mostrando a
  * mensalidade de antes e a de depois. Quem não pode contratar (unidade fixa,
- * sem configurações, suporte) vê o que existe, sem os botões.
+ * sem configurações, suporte) vê o que existe, sem os botões. No app, só o
+ * que a rede tem, para ler (o Heitor, 2026-12-03).
  */
 export interface AdicionalNaTela {
   chave: ChaveDeAdicional
@@ -44,17 +47,22 @@ const FEITO: Record<ChaveDeAdicional, [string, string]> = {
   copilot:  ['Copilot contratado.', 'Copilot cancelado.'],
 }
 
-export function AdicionaisDaRede({ adicionais, totalCentavos, cobranca, semContratar }: {
+export function AdicionaisDaRede({ adicionais, totalCentavos, cobranca, semContratar, noApp: doServidor = false }: {
   adicionais: AdicionalNaTela[]
   totalCentavos: number
   /** O estado da cobrança: ligada (há fatura a mudar), pausada pela cortesia (volta ao haver valor), ou nenhuma. */
   cobranca: 'sem_cobranca' | 'ativa' | 'cancelada' | 'cortesia'
   /** Por que esta pessoa não contrata (null = contrata): o recado certo para cada caso. */
   semContratar: string | null
+  /** O servidor viu a marca do app no pedido (`pedidoVemDoApp`). */
+  noApp?: boolean
 }) {
-  const podeContratar = semContratar === null
+  // Pelo app, só se lê o que a rede tem (o Heitor, 2026-12-03: "pelo app, não dá pra
+  // contrar adicional e nem mudar plano, apenas pela versão desktop").
+  const noApp = useNoApp(doServidor)
+  const podeContratar = semContratar === null && !noApp
   const [pedido, setPedido] = useState<Pedido | null>(null)
-  const visiveis = adicionais.filter(a => a.precoCentavos != null || a.quantidade > 0)
+  const visiveis = adicionaisNaTela(adicionais, noApp)
   if (!visiveis.length) return null
 
   return (
@@ -62,7 +70,7 @@ export function AdicionaisDaRede({ adicionais, totalCentavos, cobranca, semContr
       {/* O "como funciona" mora na dica do título (2026-11-16 — era uma linha fixa). */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <p className="overline">Adicionais</p>
-        <Dica rotulo="Sobre os adicionais">Contrate além do plano. O valor entra na mensalidade.</Dica>
+        {!noApp && <Dica rotulo="Sobre os adicionais">Contrate além do plano. O valor entra na mensalidade.</Dica>}
       </div>
       <ul className="adicionais-da-rede-lista">
         {visiveis.map(a => (
@@ -84,7 +92,7 @@ export function AdicionaisDaRede({ adicionais, totalCentavos, cobranca, semContr
                 {a.chave === 'whatsapp'
                   ? (a.quantidade === 0 ? 'Nenhuma contratada.' : a.quantidade === 1 ? '1 contratada.' : `${a.quantidade} contratadas.`)
                   : (a.quantidade > 0 ? (a.emBreve ? 'Contratado · em breve' : 'Contratado') : 'Não contratado.')}
-                {a.especial && ' Condição especial: para aumentar, fale com o BellarisOS.'}
+                {a.especial && (noApp ? ' Condição especial.' : ' Condição especial: para aumentar, fale com o BellarisOS.')}
               </p>
             </div>
             {podeContratar && (
@@ -106,7 +114,7 @@ export function AdicionaisDaRede({ adicionais, totalCentavos, cobranca, semContr
           </li>
         ))}
       </ul>
-      {semContratar && <p className="adicionais-da-rede-ajuda">{semContratar}</p>}
+      {semContratar && !noApp && <p className="adicionais-da-rede-ajuda">{semContratar}</p>}
       {pedido && (
         <Confirmacao pedido={pedido} adicional={adicionais.find(a => a.chave === pedido.chave)!}
           totalCentavos={totalCentavos} cobranca={cobranca} onFechar={() => setPedido(null)} />

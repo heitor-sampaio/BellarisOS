@@ -1,5 +1,6 @@
 ﻿'use server'
 
+import { recusaDaFichaArquivada } from '@/lib/clientes/ficha-arquivada'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { getTenantContext, assertClient, assertPermission, can } from '@/lib/auth'
 import { recusaDoCadastroDeClientes } from '@/lib/clients/so-consulta'
@@ -531,6 +532,8 @@ export async function darAcessoAoApp(clientId: string): Promise<{ ok: true; cont
         id: string; email: string | null; document: string | null; documento_tipo: string | null; documento_numero: string | null
       } | null
     if (!ficha) return { error: 'Cliente não encontrado.' }
+    // D4 da 67ª (LG-15): a ficha arquivada abre só para leitura.
+    { const arquivada = await recusaDaFichaArquivada(admin, ctx.tenantId!, ficha.id); if (arquivada) return { error: arquivada } }
     // O CPF, ou sem ele o passaporte/RNE (decisão 1 do Heitor, 2026-11-05).
     const doc = documentoDoAcesso(ficha)
     if (!ficha.email || !doc) return { error: 'Para o acesso ao app, salve antes o e-mail e um documento da cliente (CPF, passaporte ou RNE).' }
@@ -582,6 +585,8 @@ async function concederCredito(ctx: TenantContext, formData: FormData): Promise<
     .from('clients').select('id').eq('id', clientId).eq('tenant_id', ctx.tenantId!).maybeSingle(),
     'conferir o cliente do crédito')
   if (!cliente) return { error: 'Cliente não encontrado.' }
+  // D4 da 67ª (LG-15): a ficha arquivada abre só para leitura.
+  { const arquivada = await recusaDaFichaArquivada(admin, ctx.tenantId!, clientId); if (arquivada) return { error: arquivada } }
 
   const { error: dbErr } = await admin.from('internal_credits').insert({
     client_id:   clientId,
@@ -648,6 +653,8 @@ export async function updateClientContactData(
   if (!can(ctx, 'clients', 'MANAGE')) return { error: recusaDoCadastroDeClientes(can(ctx, 'clients', 'VIEW')) }
 
   const admin = createAdminClient()
+  // D4 da 67ª (LG-15): a ficha arquivada abre só para leitura (reativar é o `toggleClientStatus`).
+  { const arquivada = await recusaDaFichaArquivada(admin, ctx.tenantId!, clientId); if (arquivada) return { error: arquivada } }
 
   if (data.name !== undefined && data.name.trim().length < 2) {
     return { error: 'Informe o nome do cliente.' }

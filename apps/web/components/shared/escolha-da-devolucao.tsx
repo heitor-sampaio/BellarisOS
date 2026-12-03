@@ -1,6 +1,9 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { formatBRL } from '@estetica-os/utils'
+import { pagosDaDevolucao, type OrigemDaDevolucao } from '@/actions/financial'
+import { pagamentosTocados, textoDaTaxaDaDevolucao, type PagamentoDaDevolucao } from '@/lib/financeiro/taxa-da-devolucao'
 import type { ComoEstornar, DestinoDaDevolucao, PagamentoEmParte } from '@/lib/pacotes/cancelamento'
 import { rotuloDaForma, ondeVoltaOEstorno } from '@/lib/financeiro/formas'
 import { DicaDasVezes } from '@/components/shared/resumo-das-vezes'
@@ -75,13 +78,35 @@ export function useFaltaAMaquininhaDoUsado(e: EscolhaDaDevolucaoEstado): string 
 }
 
 /**
+ * Os pagamentos da venda, com a taxa de cada um (extensão da D5 da 67ª; EX-05):
+ * a escolha diz que a taxa sai da conta no estorno. Sem origem, nada.
+ */
+export function usePagosDaDevolucao(origem: OrigemDaDevolucao | null): PagamentoDaDevolucao[] | null {
+  const [pagos, setPagos] = useState<PagamentoDaDevolucao[] | null>(null)
+  const tipo = origem?.tipo ?? null
+  const id = origem?.id ?? null
+  useEffect(() => {
+    if (!tipo || !id) return
+    let vivo = true
+    pagosDaDevolucao({ tipo, id }).then(r => { if (vivo) setPagos(r.pagos) }).catch(() => {})
+    return () => { vivo = false }
+  }, [tipo, id])
+  return pagos
+}
+
+/**
  * "Como devolver?" (estorno ou crédito na clínica) e, quando o estorno pega um
  * pagamento EM PARTE, "Como estornar?" — o mesmo nos cancelamentos do pacote
  * (F2b/F13) e da unidade do pré-pago (D1 da 6ª simulação). No cartão, o
  * estorno parcial fica desligado, com o motivo (r2-fin-03), e o inteiro já
  * vem escolhido (quem abre a janela o marca ao ler a prévia).
  */
-export function EscolhaDaDevolucao({ prefixo, devolver, parcial, fidelidade, estado, aoMudar, desligado, opcoesDeVezes, soEstorno = false, formas, pontosDaDevolucao }: {
+export function EscolhaDaDevolucao({ prefixo, devolver, parcial, fidelidade, estado, aoMudar, desligado, opcoesDeVezes, soEstorno = false, formas, pontosDaDevolucao, pagos }: {
+  /**
+   * Os pagamentos da venda na ordem do estorno, com a taxa (`usePagosDaDevolucao`): no estorno, a janela
+   * diz que a taxa sai da conta — a do pagamento inteiro, ou a da parte que volta no estorno parcial (EX-05).
+   */
+  pagos?:        readonly PagamentoDaDevolucao[] | null
   /**
    * ES-02 (D7 da 42ª): os pontos que saem no estorno, com o saldo de antes e de depois, por jeito de
    * estornar. Dado, a janela diz o número no lugar do "e os pontos dele saem do saldo".
@@ -113,6 +138,8 @@ export function EscolhaDaDevolucao({ prefixo, devolver, parcial, fidelidade, est
   const textoDosPontos = !pontosDaDevolucao || estado.destino !== 'ESTORNO' ? null
     : emParte ? (estado.comoEstornar ? pontosDaDevolucao[estado.comoEstornar] : null)
     : pontosDaDevolucao.PARCIAL
+  // O crédito interno não devolve dinheiro: a taxa fica (nada a dizer).
+  const textoDaTaxa = pagos ? textoDaTaxaDaDevolucao(pagamentosTocados(pagos, devolver), estado.destino, estado.comoEstornar) : null
   return (
     <>
       {!soEstorno && <div role="radiogroup" aria-labelledby={`${prefixo}-destino`} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -191,6 +218,10 @@ export function EscolhaDaDevolucao({ prefixo, devolver, parcial, fidelidade, est
             </div>
           )}
         </div>
+      )}
+
+      {textoDaTaxa && (
+        <p data-taxa-da-devolucao style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', fontWeight: 600 }}>{textoDaTaxa}</p>
       )}
 
       {textoDosPontos && (

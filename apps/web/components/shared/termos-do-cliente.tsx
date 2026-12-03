@@ -272,7 +272,7 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
                 {item.status === 'PENDENTE' && (
                   <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => enviarLink(item.id)}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <Link2 size={13} /> {item.linkAte || link?.id === item.id ? 'Novo link' : 'Enviar link'}
+                    <Link2 size={13} /> {item.linkAte || link?.id === item.id ? 'Gerar outro link' : 'Enviar link'}
                   </button>
                 )}
                 {item.status === 'PENDENTE' && pelaConversa && (

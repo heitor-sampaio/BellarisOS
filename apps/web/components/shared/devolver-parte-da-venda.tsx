@@ -13,7 +13,7 @@ import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { Dica } from '@/components/shared/dica'
 import { QUANTIDADE_COMUM_DE_UM_PRODUTO } from '@/lib/vendas/quantidades'
 import {
-  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, type EscolhaDaDevolucaoEstado,
+  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, usePagosDaDevolucao, type EscolhaDaDevolucaoEstado,
 } from '@/components/shared/escolha-da-devolucao'
 
 /**
@@ -37,6 +37,8 @@ export function DevolverParteDaVenda({ transacaoId, onFechar }: { transacaoId: s
   const [escolha, setEscolha] = useState<EscolhaDaDevolucaoEstado>(ESCOLHA_INICIAL)
   // C75 (VF-01 da varredura de 18/11): o cartão do usado pede a maquininha com mais de uma ativa.
   const faltaMaquininha = useFaltaAMaquininhaDoUsado(escolha)
+  // Extensão da D5 da 67ª (EX-05): os pagamentos que o estorno pega, para dizer a taxa que sai da conta.
+  const pagos = usePagosDaDevolucao(venda ? { tipo: 'PRODUTO', id: venda.id } : null)
   const [motivo, setMotivo] = useState('')
   const opcoesDeVezes = useOpcoesDeVezes()
   const [devolvendo, iniciar] = useTransition()
@@ -208,7 +210,7 @@ export function DevolverParteDaVenda({ transacaoId, onFechar }: { transacaoId: s
                   </div>
                 </div>
 
-                <EscolhaDaDevolucao prefixo="devolver-parte" devolver={previa.devolver} parcial={previa.parcial}
+                <EscolhaDaDevolucao prefixo="devolver-parte" pagos={pagos} devolver={previa.devolver} parcial={previa.parcial}
                   fidelidade={previa.fidelidade} estado={escolha} aoMudar={setEscolha} desligado={devolvendo} opcoesDeVezes={opcoesDeVezes} formas={previa.formas} pontosDaDevolucao={previa.pontos ?? null} />
               </>
             )}

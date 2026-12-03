@@ -1,3 +1,4 @@
+import { emailParaMostrar } from '@/lib/conta/email-do-membro'
 import { cargosAcimaDoMeu } from '@/lib/equipe/cargo-acima'
 import { unidadesParaCriar, unidadesParaLer } from '@/lib/unidades/da-tela'
 import { getCachedTodasAsUnidades } from '@/lib/cached-queries'
@@ -78,7 +79,7 @@ export default async function AdminTeamPage({
     ler((() => {
       let query = admin
         .from('users')
-        .select('id, name, email, role_id, is_active, branch_id, outras_unidades, provides_services, atende_em, atende_em_todas, horario, comissao_venda_pct, registro_conselho, branches(name)')
+        .select('id, name, email, role_id, is_active, branch_id, outras_unidades, provides_services, atende_em, atende_em_todas, horario, comissao_venda_pct, registro_conselho, conta_excluida_em, branches(name)')
         .eq('tenant_id', ctx.tenantId!)
       if (minhas) query = query.or(`branch_id.in.(${minhas.join(',')}),outras_unidades.ov.{${minhas.join(',')}}`)
 
@@ -97,7 +98,7 @@ export default async function AdminTeamPage({
   // Ia crua para dentro do `.or()` do PostgREST — uma vírgula ou um parêntese
   // digitados quebravam a consulta. A equipe de uma rede é lista curta.
   const termo   = termoDaUrl(q)
-  const members = (membersResult ?? []).filter(m => contemSemAcento([m.name, m.email], termo))
+  const members = (membersResult ?? []).filter(m => contemSemAcento([m.name, emailParaMostrar(m) ?? ''], termo))
 
   // A comissão de cada um é do financeiro, não da equipe: quem gere a equipe
   // sem `financial: MANAGE` não vê nem muda quanto cada um ganha.
@@ -295,7 +296,7 @@ export default async function AdminTeamPage({
                             {m.name}
                           </p>
                           <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 1 }}>
-                            {m.email}
+                            {emailParaMostrar(m)}
                           </p>
                           {/* Item 21 de 18/11: o cargo dela não abre módulo nenhum — avisa, à vista. */}
                           {m.is_active && !!m.role_id && semAcesso.has(m.role_id) && (
@@ -355,7 +356,7 @@ export default async function AdminTeamPage({
 
                     <td data-label="Situação" data-par style={{ padding: '14px 20px' }}>
                       <span className={m.is_active ? 'chip chip-success' : 'chip chip-muted'}>
-                        {m.is_active ? 'Ativo' : 'Inativo'}
+                        {m.is_active ? 'Ativo' : (m as { conta_excluida_em?: string | null }).conta_excluida_em ? 'Conta excluída' : 'Inativo'}
                       </span>
                     </td>
 
@@ -377,7 +378,7 @@ export default async function AdminTeamPage({
                         member={{
                           id:               m.id,
                           name:             m.name,
-                          email:            m.email ?? '',
+                          email:            emailParaMostrar(m) ?? '',
                           roleId:           m.role_id ?? null,
                           branchId:         m.branch_id ?? null,
                           outrasUnidades:   ((m as { outras_unidades?: string[] | null }).outras_unidades ?? []) as string[],
@@ -405,7 +406,10 @@ export default async function AdminTeamPage({
                       {canManage && m.id !== ctx.internalUserId && podeMexerEm(m) && (m.is_active ? (
                         <DesativarMembro membroId={m.id} nome={m.name} redirectPath="/admin/team" atende={!!m.provides_services} />
                       ) : (
-                        <ReativarMembro membroId={m.id} nome={m.name} atende={!!m.provides_services} redirectPath="/admin/team" />
+                        (m as { conta_excluida_em?: string | null }).conta_excluida_em
+                        // R86 (o Heitor, 2026-12-03): quem excluiu a conta não volta; o que ficou se repassa.
+                        ? <DesativarMembro membroId={m.id} nome={m.name} redirectPath="/admin/team" atende={!!m.provides_services} contaExcluida />
+                        : <ReativarMembro membroId={m.id} nome={m.name} atende={!!m.provides_services} redirectPath="/admin/team" />
                       ))}
                       </div>
                     </td>

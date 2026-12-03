@@ -1,5 +1,6 @@
 'use server'
 
+import { recusaDaFichaArquivada } from '@/lib/clientes/ficha-arquivada'
 import { revalidatePath } from 'next/cache'
 import { getTenantContext, assertPermission, alcancaUnidade, assertRecurso, podeReceber } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -125,6 +126,9 @@ async function ajustarPontosUmaVez(ctx: Awaited<ReturnType<typeof getTenantConte
   // A rede do cliente e da unidade a função do banco confere; a abrangência
   // do MEMBRO é daqui (§11): quem é de uma unidade só lança nela.
   if (!alcancaUnidade(ctx, entrada.branchId)) return { error: 'Unidade não encontrada.' }
+  // D4 da 67ª (LG-15): a ficha arquivada abre só para leitura. O ajuste é só da ficha
+  // (a troca de pontos fica: a comanda do agendamento já marcado a usa, CL-26).
+  { const arquivada = await recusaDaFichaArquivada(createAdminClient(), ctx.tenantId!, entrada.clientId); if (arquivada) return { error: arquivada } }
 
   try {
     await gravar(createAdminClient().rpc('ajustar_pontos', {

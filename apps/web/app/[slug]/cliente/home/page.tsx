@@ -29,7 +29,7 @@ import { quemMarcaAsSessoes } from '@/lib/plano-de-tratamento/textos'
 import { agendavelPeloApp } from '@/lib/clientes/agendavel-no-app'
 import { validoAteDaProposta, avisoDaPropostaVencida, diasDaValidadeDoPlano } from '@/lib/plano-de-tratamento/validade'
 import { textoDoIndiqueUmaAmiga } from '@/lib/fidelidade/indicacao'
-import { nomeDoPlanoNoApp, descontoDoPlanoNoApp } from '@/lib/plano-de-tratamento/nome'
+import { nomeDoPlanoNoApp, descontoDoPlanoNoApp, procedimentosDoPlanoEmOrdem } from '@/lib/plano-de-tratamento/nome'
 import { combinadoDoPlano, totalComOCombinado } from '@/lib/plano-de-tratamento/desconto-combinado'
 import { textoDoParaAvaliar, textoDoPrePagoNoApp, textoDaSessaoAAgendarNoApp, TEXTO_DO_EM_ANDAMENTO_NO_APP } from '@/lib/clientes/textos-do-app'
 import { Dica } from '@/components/shared/dica'
@@ -681,7 +681,7 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
                     <Sparkles size={15} color="var(--brand)" />
                     <div>
                       <p style={{ fontWeight: 700, color: 'var(--text)', fontSize: 'var(--text-base-sz)' }}>
-                        {nomeDoPlanoNoApp(plan.name)}
+                        {nomeDoPlanoNoApp(plan.name, procedimentosDoPlanoEmOrdem(plan.treatment_plan_sessions))}
                       </p>
                       {procs && (
                         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', marginTop: 2 }}>
@@ -751,7 +751,7 @@ function PlanoProposto({ plano, slug, fala, validadeDias, fuso, whatsapp, telefo
     <div data-plano-proposto className="card" style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <Sparkles size={15} color="var(--brand)" />
-        <p style={{ fontWeight: 800, color: 'var(--text)', fontSize: 'var(--text-base-sz)' }}>{plano.name?.trim() ? `${plano.name.trim()} (proposto)` : 'Plano de tratamento proposto'}</p>
+        <p style={{ fontWeight: 800, color: 'var(--text)', fontSize: 'var(--text-base-sz)' }}>{`${nomeDoPlanoNoApp(plano.name, procedimentosDoPlanoEmOrdem(plano.treatment_plan_sessions))} (proposto)`}</p>
         <span style={{
           marginLeft: 'auto', fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--info)', background: 'var(--info-soft)',
           padding: '3px 10px', borderRadius: 'var(--radius-chip-token)', flexShrink: 0,
@@ -843,7 +843,7 @@ function PlanoFechado({ plano, financeiro, slug, fuso }: { plano: ActivePlan; fi
       <summary style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', listStyle: 'none' }}>
         <Sparkles size={15} color="var(--brand)" aria-hidden="true" />
         <div style={{ minWidth: 0 }}>
-          <p style={{ fontWeight: 700, color: 'var(--text)', fontSize: 'var(--text-base-sz)', overflowWrap: 'anywhere' }}>{nomeDoPlanoNoApp(plano.name)}</p>
+          <p style={{ fontWeight: 700, color: 'var(--text)', fontSize: 'var(--text-base-sz)', overflowWrap: 'anywhere' }}>{nomeDoPlanoNoApp(plano.name, procedimentosDoPlanoEmOrdem(plano.treatment_plan_sessions))}</p>
           {descontoDoPlanoNoApp(plano.desconto) && (
             <p data-desconto-do-plano style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 2 }}>{descontoDoPlanoNoApp(plano.desconto)}</p>
           )}

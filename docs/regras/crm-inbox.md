@@ -632,6 +632,17 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   mês). Até 18/11 as três contas (`metrics_core`, `metrics_by_branch`, `metrics_new_clients_series`)
   filtravam `is_active` (A24), e o número do mês passado mudava ao arquivar; o filtro saiu (migration
   `20261124200005`). Prova: `e2e/clientes-arquivar.spec.ts`, `tests/novos-clientes-arquivar-nao-muda.test.ts`.
+  **A ficha arquivada abre só para leitura** (LG-15; D4 da 67ª): a tela não oferece gesto de gravar
+  (`fichaArquivadaSoParaLer`, `lib/clientes/ficha-arquivada.ts`: Dados, Anotações, pontos, crédito,
+  anexos, ficha de saúde, injetáveis, plano, receber, estornar, dispensar termo); fica o "Mais ações"
+  com o Reativar e o Exportar da LGPD, e o "+ Agendar" desligado com o motivo. O servidor recusa
+  ("Esta ficha está arquivada e abre só para leitura…", `recusaDaFichaArquivada`) as gravações que só
+  a ficha faz: `updateClientContactData`, `darAcessoAoApp`, `grantInternalCredit`, `ajustarPontos` e o
+  anexo pela ficha (`uploadClientDocument` sem atendimento). Decisão do Claude, 03/12: o que serve ao
+  agendamento já marcado da arquivada (CL-26) não se tranca no servidor, só some da ficha: a tela do
+  atendimento, o receber e o estorno dele, a troca de pontos na comanda (`resgatarRecompensa`) e o
+  colher dos termos pendentes. Prova: `e2e/clientes-arquivada-so-leitura.spec.ts`,
+  `tests/ficha-plano-e-prontuario-da-67.test.ts`.
 - **A ficha da cliente não se recorta por quem atende** (o Heitor, 2026-11-07, 9ª simulação: "ve tudo,
   só os meus não se aplica para visualização de clientes pq os clientes são da clinica, isso já foi
   decidido antes"; e o "só os meus" saiu de todo módulo, SM1, 2026-11-23): quem abre a ficha vê a
@@ -813,7 +824,25 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   deixa de prometer uma eliminação que o sistema não faz — a eliminação é
   feita sob pedido, pelo contato da rede, respeitando as guardas legais
   (prontuário 20 anos, fiscal 5 anos). (C30, feita na F70: a /privacidade diz
-  como pedir e os prazos; prova em `e2e/privacidade-publica.spec.ts`.) O aviso
+  como pedir e os prazos; prova em `e2e/privacidade-publica.spec.ts`.)
+  **A cliente exclui a CONTA pelo app** (o Heitor, 2026-12-03: "precisamos
+  adicionar a exclusão de conta"; R85: "Apaga o login e avisa cada rede do
+  pedido de eliminação (a proposta)"). Perfil → "Excluir minha conta" pede a
+  senha de novo e apaga o login (e-mail e senha) na hora: o acesso ao app
+  acaba em todas as redes e os aparelhos dela param de receber avisos
+  (`push_tokens` e `web_push_subscriptions` das fichas saem). As fichas FICAM
+  com cada rede, sem o login (`clients.auth_id` nulo; prontuário e financeiro
+  têm guarda). Cada rede recebe no sino "<nome> excluiu a conta do app e
+  pediu a eliminação dos dados" (`lgpd.pedido`, para quem responde à LGPD,
+  `quemResponde`; o aviso abre a ficha), e trata o pedido como hoje, à mão:
+  o sistema continua sem registrar nem executar eliminação (H15). Se a rede
+  der o acesso de novo, nasce um login novo. A senha se confere com limite
+  por conta (5 em 15 minutos, `conta_exclusao_tentar`; J-68), a sessão de
+  suporte não exclui, e a gravação é a transação `conta_excluir` (só o
+  service_role executa; migration `20270116500001`). A página pública
+  `/excluir-conta` explica o que se apaga e o que fica (a loja exige a URL), e
+  a /privacidade leva a ela. Prova: `tests/exclusao-de-conta.test.ts`,
+  `e2e/conta-exclusao.spec.ts` (escrito, não rodado). O aviso
   do pedido de exportação com prontuário chega também a quem tem o Prontuário
   em Gerenciar, e a aba LGPD abre para ela — é quem libera o prontuário
   (`quemResponde`, `lib/lgpd/aviso-do-pedido.ts`). A aba LGPD está nos DOIS
@@ -845,7 +874,7 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   caminho): "Mais ações" → "Exportar dados (LGPD)" (`ExportarLgpdDaFicha`,
   `exportarDadosPelaEquipe`) para quem tem Clientes em Gerenciar — o MESMO
   pacote, em segundo plano, com o download na janela
-  (`baixarExportacaoPelaEquipe`, link de 10 min). O pedido fica registrado:
+  (`baixarExportacaoPelaEquipe`, o endereço do sistema; ver abaixo). O pedido fica registrado:
   `requested_via = 'equipe'`, `requested_by` (users.id, sem chave
   estrangeira) e `requested_by_name` (o do ctx; migration
   `20261104002202`). **O prontuário só com o Prontuário em Gerenciar** (a
@@ -853,6 +882,23 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   `prontuario_acessos`; baixar o pacote com prontuário pede o mesmo. O
   suporte não exporta (`bloqueioDoSuporte`). O pacote da equipe não aparece
   nos pedidos da cliente no app. Prova: `e2e/lgpd-exportacao-pela-equipe.spec.ts`.
+  **O "Baixar" é um endereço do sistema, que gera o link na hora** (A11 da
+  67ª, LG-10; o Heitor, 03/12, à R89: "Endereço do sistema, que gera o link
+  na hora (a proposta)"). O link assinado de 10 minutos, feito ao abrir a
+  janela e clicado depois, abria um JSON cru do armazenamento ("InvalidJWT").
+  Agora o "Baixar" (PDF e JSON), na ficha da equipe e no app da cliente,
+  aponta para `/api/lgpd/exportacoes/<id>/<pdf|json>` (`enderecoDoBaixar`,
+  `lib/lgpd/baixar-o-pacote.ts`), que as actions devolvem
+  (`baixarExportacaoPelaEquipe`, `getExportDownloadUrls`) e que não vence.
+  A rota se defende sozinha: sem sessão, o login; com ela, as mesmas travas
+  das actions (`recusaDoBaixar`: a equipe com Clientes em Gerenciar, o pacote
+  da rede gerado pela ficha e, com o prontuário, o Prontuário em Gerenciar; a
+  cliente, o pacote de uma ficha do login; os dois, pronto e no prazo). Passou,
+  ela assina o arquivo naquele instante (10 minutos, já com o nome do arquivo)
+  e redireciona; a recusa nunca é JSON: volta à tela de onde a pessoa veio (o
+  Referer deste endereço; sem ele, o início dela) com o aviso do sistema
+  (`?aviso=lgpd-…`, J-29). Prova: `tests/lgpd-baixar-pelo-endereco-do-sistema.test.ts`,
+  `e2e/lgpd-exportacao-pela-equipe.spec.ts`, `e2e/api-sem-credencial.spec.ts`.
   **"Pronto" vem com o "Baixar"** (D13 da 48ª; decisão do Claude, 29/11, princípio 3): a janela
   punha o pacote na tela antes de pedir os links, e reaberta dizia "Pronto" sem o download. O pacote,
   os links e a recusa chegam juntos (`lerAJanelaDaExportacao`, `lib/lgpd/janela-da-exportacao.ts`), e
@@ -1199,9 +1245,22 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   ficha sem CPF desse telefone que uma linha de cima criou (a de mesmo nome;
   sem ela, a mais antiga; o nome que não casa só com a marca de juntar) ou
   vira ficha nova: "ficha nova (a ficha de Ana ganha o CPF da linha 3)", e o
-  botão conta igual. A prévia só conhece as fichas da rede que o cruzamento
-  achou: outra ficha sem CPF do mesmo telefone que ele não devolveu fica fora
-  da conta. O servidor só dá os fatos do banco, em lote e sem os valores
+  botão conta igual. A ficha sem CPF desse telefone pode ser também outra da
+  REDE (o limite anotado na 66ª, corrigido na 67ª; decisão do Claude, 03/12):
+  a gravação acha qualquer uma pelo telefone, a da rede antes das que a
+  planilha cria (é mais antiga). Nas linhas cruzadas pelo telefone que dividem
+  a ficha ou o telefone com outra linha (`linhasQuePedemAsFichasDoTelefone`),
+  o servidor devolve as fichas sem CPF da rede no telefone, só o id e o nome
+  (`outrasFichasDoTelefone`, pela `fichas_do_telefone`), com os fatos de
+  sempre; a linha diz "completa a ficha de Rosilda (o mesmo telefone; a ficha
+  de Gilvanete ganha o CPF da linha 2)". **A caixa de juntar sai da mesma
+  conta** (D1 e A1 da 67ª; DC4, decisão do Claude, 03/12; IM-13, IM-15):
+  `oQueAMarcaFaz` faz a conta em série com a linha marcada. Se marcada ela
+  vira ficha nova do mesmo jeito, a caixa não aparece e a linha diz o destino;
+  se marcada ela vai a outra ficha, a caixa diz qual ("Juntar Bia com Ana",
+  "Completar a ficha de Rosilda"). O que a caixa faz fica à vista, não só no
+  aria-label. O "Vai completar N fichas que já existem" é o número do botão
+  (só as linhas que completam). O servidor só dá os fatos do banco, em lote e sem os valores
   (`fatosDaPrevia`: o que cada ficha tem preenchido, as tags, a indicação, a
   idade, os pacotes de fora e as fichas com cada nome de quem indicou); as
   escolhas da prévia decidem quem junta com quem. A leitura com os dados tem as travas de `importarContatos`:
@@ -1212,6 +1271,7 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   `tests/importacao-previa-sem-mudanca-r82.test.ts`,
   `tests/importacao-previa-sem-mudanca-revisao-r82.test.ts`,
   `tests/importacao-previa-em-serie-r82.test.ts`,
+  `tests/importacao-caixa-pela-conta-da-67.test.ts`,
   `tests/importacao-previa-cpf-em-serie-r82.test.ts`,
   `e2e/importacao-previa-cruzamento.spec.ts` ("62ª"),
   `e2e/importacao-contatos.spec.ts` ("a prévia diz o destino de CADA linha").

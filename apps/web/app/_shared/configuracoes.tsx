@@ -46,6 +46,7 @@ import { dadosDaAbaSuporte } from '@/lib/suporte/painel-da-rede'
 import { podeIncluirClinico } from '@/lib/suporte/regras'
 import { SettingsSuporte } from '@/components/admin/settings-suporte'
 import { SettingsAssinatura } from '@/components/admin/settings-assinatura'
+import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 import { lerAssinatura } from '@/lib/redes/assinatura'
 import { falaDaTela, redeTemUmaUnidade } from '@/lib/unidades/uma-so'
 import { FidelidadeConfig } from '@/components/admin/fidelidade-config'
@@ -516,6 +517,7 @@ export async function Configuracoes({
             // a matriz não o oferece à rede que não o tem (2026-10-21). Uma vez só (D12 da 33ª).
             foraDoPlano={modulosForaDoPlanoNosCargos(lerRecursos(ctx.plano ?? null), copilotNoPlano(ctx))}
             abasForaDoPlano={abasForaDoPlano(lerRecursos(ctx.plano ?? null))}
+            plano={ctx.plano ?? null}
             // D1 da 66ª (CG-17): quem tem os Cargos em Ver lê a lista e a matriz, sem mudar.
             soLeitura={soLeitura}
           />
@@ -571,6 +573,8 @@ export async function Configuracoes({
           podePagar={!ctx.suporte}
           uso={usoDosLimites ?? { unidades: 0, membros: 0, whatsapp: 0 }}
           copilot={usoDoCopilotNaAba}
+          // Pelo app, só se lê (o Heitor, 2026-12-03: "pelo app, não dá pra contrar adicional e nem mudar plano").
+          noApp={await pedidoVemDoApp()}
           // A mensalidade é da REDE: contrata quem é dela, com configurações; o suporte não.
           semContratar={ctx.suporte ? 'No modo suporte não dá para contratar: isto é feito pela própria rede.'
             : ctx.branchId === null && can(ctx, 'settings', 'MANAGE') ? null
@@ -624,7 +628,7 @@ export async function Configuracoes({
 
       {conteudo === 'general' && (
         dadosDaRede
-          ? <SettingsGeral rede={dadosDaRede} podeEditar={can(ctx, 'settings', 'MANAGE') && mexeNaConfigDaRede(ctx)} naRede={ctx.branchId === null} daAdmin={ctx.isNetworkAdmin}
+          ? <SettingsGeral rede={dadosDaRede} podeEditar={can(ctx, 'settings', 'MANAGE') && mexeNaConfigDaRede(ctx)} naRede={ctx.branchId === null} daAdmin={ctx.isNetworkAdmin} noApp={await pedidoVemDoApp()}
               appDaCliente={await enderecosDoAppDaRede(ctx.tenantId!)} />
           : (
             <div className="card">

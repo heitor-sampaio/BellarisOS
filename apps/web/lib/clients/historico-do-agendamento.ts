@@ -230,6 +230,9 @@ export function rotuloDaAcao(action: string, descricao: string | null): string {
   // A remarcação pelo app (actions/portal-agendamentos.ts) já diz o novo
   // horário: "Remarcado pela cliente no app para 25/11, 14:00" (princípio 3).
   if (action === 'RESCHEDULED' && descricao?.startsWith('Remarcado ')) return descricao
+  // O estorno diz o motivo (D6 da 67ª; EX-09: "Pagamento estornado — <motivo>"), gravado
+  // desde a A51 da 5ª; o rótulo fixo vencia a descrição. Sem ela, o rótulo.
+  if (action === 'PAYMENT_REVERSED' && descricao?.startsWith('Pagamento estornado — ')) return descricao
   return ROTULO_DA_ACAO[action] ?? descricao ?? action
 }
 

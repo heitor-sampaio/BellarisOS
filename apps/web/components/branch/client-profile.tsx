@@ -43,6 +43,7 @@ import { alternarTag, opcoesDeTag, temTag } from '@/lib/tags/escolha'
 import { formatarNoFuso, diaRelativo } from '@/lib/formatar-no-fuso'
 import { quandoNaFicha, diaNaFicha, relogioDaLinhaDoTempo } from '@/lib/clientes/hora-na-ficha'
 import { FidelidadeDoCliente } from '@/components/branch/fidelidade-do-cliente'
+import { fichaArquivadaSoParaLer } from '@/lib/clientes/ficha-arquivada'
 import type { FidelidadeDoPerfil } from '@/lib/fidelidade/leitura'
 import { ProcedimentosPagos } from '@/components/shared/procedimentos-pagos'
 import type { PrePagoDoCliente } from '@/lib/pre-pago/leitura'
@@ -976,7 +977,10 @@ function DadosTab({ client, slug, podeEditar }: {
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 'var(--leading-snug)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span>Só leitura</span>
           <Dica rotulo="Por que o cadastro não se edita">
-            <span data-cadastro-so-leitura>Seu cargo só consulta o cadastro: editar pede Clientes em Gerenciar.</span>
+            <span data-cadastro-so-leitura>{client.isActive
+              ? 'Seu cargo só consulta o cadastro: editar pede Clientes em Gerenciar.'
+              // D4 da 67ª (LG-15): a arquivada abre só para leitura.
+              : 'A ficha está arquivada: reative em "Mais ações" para editar.'}</span>
           </Dica>
         </p>
       )}
@@ -1513,6 +1517,12 @@ function FinanceiroTab({
                           {t.estornoParcial}
                         </span>
                       )}
+                      {/* D3 da 67ª (VD-10): o desconto e o motivo embaixo do valor, como no Financeiro. */}
+                      {t.desconto && (
+                        <span data-desconto-do-lancamento style={{ display: 'block', marginTop: 2, fontSize: 'var(--text-overline)', fontWeight: 'var(--weight-semibold)', color: 'var(--text-muted)', whiteSpace: 'normal' }}>
+                          {t.desconto}
+                        </span>
+                      )}
                     </td>
                     <td data-label="Status" style={{ padding: '12px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1637,7 +1647,15 @@ function FinanceiroTab({
 
 // -- Main component ------------------------------------------------------------
 
-export function ClientProfile({
+/**
+ * D4 da 67ª (crm-inbox LG-15): a ficha arquivada abre só para leitura. O que a
+ * ficha pode gravar passa por `fichaArquivadaSoParaLer` antes de chegar à tela.
+ */
+export function ClientProfile(props: ClientProfileProps) {
+  return <FichaDaCliente {...fichaArquivadaSoParaLer(props)} />
+}
+
+function FichaDaCliente({
   soProntuario = false, client, branchId, stats, upcomingAppointments, recentAppointments, allAppointments = [],
   fidelidade, activePackage, outrosPacotes = [],
   transactions, internalCredits, documents, recordForms = [], lotesDosAtendimentos = {}, podeAbrirLote = false, anexosClinicosFora = 0, anexosClinicos = [], anotacoesEVersoes = { anotacoes: {}, versoes: {} }, anotacoesDosPlanos = [], podeAnotar = false, pedidoLgpd = null, podeVerProntuario = false, planejamentosQueAbrem = [], acessosAoProntuario = null, generalAnamnesis = null, podeEditarFichaDeSaude = false, fichaDeSaudeAtual = null, alergias = null, canGrantCredit, branches, currentBranchId, slug, canManageProcedures, podeAnexarClinico = false, podeAnexarComum = false, portalNoPlano = false, veFinanceiro = false, isNetworkWide, unidadeDoPlano, unidadesDoPlano = [], perguntaAUnidade = false, clientHistory, opportunities = [], veOportunidades = true,
@@ -2123,7 +2141,7 @@ export function ClientProfile({
           pedidoLgpd={pedidoLgpd}
           quemCompleta={podeEditarCadastro ? null : quemCompleta ?? []}
         />
-        <NotasDoCliente client={client} slug={slug} podeEditar={podeEditarCadastro} />
+        <NotasDoCliente client={client} slug={slug} podeEditar={podeEditarCadastro && !arquivada} />
         {client.indicacao && (
           <IndicacaoNaVisaoGeral indicacao={client.indicacao} linkDaFicha={id => rotaCliente(pathname, slug, id)} linkDosDados={linkDaAba('dados')} />
         )}
@@ -2646,7 +2664,7 @@ export function ClientProfile({
 
       {/* -- Tab: Dados ------------------------------------------------ */}
       {tab === 'dados' && (
-        <DadosTab client={client} slug={slug} podeEditar={podeEditarCadastro} />
+        <DadosTab client={client} slug={slug} podeEditar={podeEditarCadastro && !arquivada} />
       )}
 
       {/* -- Tab: Financeiro ------------------------------------------- */}

@@ -226,6 +226,44 @@ test('A5 da 66ª: na ficha, a venda de crédito estornada em parte mostra o valo
   })
 })
 
+/**
+ * D5 da 67ª (vendas-financeiro EX-05, MQ-08; a D3 da 66ª não chegou aqui): a janela do
+ * estorno da venda de crédito paga no Pix com taxa não dizia que a taxa sai da conta.
+ * No estorno parcial sai só a taxa da parte que volta (decisão do Claude, 03/12). Só
+ * abre a janela: não confirma.
+ */
+test('D5 da 67ª: o estorno da venda de crédito no Pix com taxa diz a taxa, e a da parte que volta no parcial', async ({ browser }) => {
+  const b = db()
+  const cliente = await rede!.criarCliente('Taxa')
+  try {
+    // O retrato da taxa nasce com o pagamento (1% do Pix da rede).
+    expect((await b.from('tenants').update({ pix_taxa_pct: 1 }).eq('id', rede!.tenantId)).error).toBeNull()
+    const venda = await b.rpc('credito_vender', {
+      p_tenant: rede!.tenantId, p_cliente: cliente, p_unidade: rede!.branchId, p_valor: 150,
+      p_metodo: 'PIX', p_vezes: 1, p_bandeira: null, p_ator: null, p_ator_nome: 'e2e',
+    })
+    expect(venda.error).toBeNull()
+    const [tx] = await lancamentoDoCredito(cliente)
+    const { data: retrato } = await b.from('financial_transactions').select('taxa_pct_retrato').eq('id', tx!.id).single<{ taxa_pct_retrato: number | string | null }>()
+    expect(n(retrato!.taxa_pct_retrato)).toBe(1)
+    expect((await b.from('internal_credits').insert({ client_id: cliente, branch_id: rede!.branchId, amount: -50, description: 'uso e2e' })).error).toBeNull()
+    await como(browser, dona!, async p => {
+      await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
+      await p.locator(`[data-lancamento="${tx!.id}"]`).getByRole('button', { name: 'Estornar' }).click()
+      const dlg = p.getByRole('dialog', { name: 'Estornar a venda de crédito interno?' })
+      await expect(dlg.locator('[data-conta-do-estorno-do-credito]')).toContainText(/Volta à cliente\s*R\$\s100,00/)
+      const frase = dlg.locator('[data-comissao-e-taxa-do-estorno]')
+      await dlg.getByRole('radio', { name: /Estorno parcial/ }).check()
+      await expect(frase).toHaveText('A taxa do Pix da parte que volta sai da conta.')
+      await dlg.getByRole('radio', { name: /Estornar o pagamento inteiro/ }).check()
+      await expect(frase).toHaveText('A taxa do Pix deste pagamento sai da conta.')
+      await expect(dlg, 'sem o valor da taxa').not.toContainText('1,50')
+    })
+  } finally {
+    await b.from('tenants').update({ pix_taxa_pct: 0 }).eq('id', rede!.tenantId)
+  }
+})
+
 test('decisão 1: no cartão, o estorno é do pagamento inteiro, e o usado é lançado de novo', async () => {
   const b = db()
   const { data: venda, error } = await b.rpc('credito_vender', {

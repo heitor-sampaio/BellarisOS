@@ -1,3 +1,4 @@
+import { emailParaMostrar } from '@/lib/conta/email-do-membro'
 import { assertPermission, can, temRecurso, unidadesDoContexto, alcancaUnidade } from '@/lib/auth'
 import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { contagemDeMembros } from '@/lib/equipe/contagem'
@@ -76,7 +77,7 @@ export default async function TeamPage({
   const [todosOsMembros, tenantRoles, daRedeQueAtendem, unidadesDaRede] = await Promise.all([
     ler(admin
       .from('users')
-      .select('id, name, email, role_id, branch_id, outras_unidades, is_active, provides_services, atende_em, atende_em_todas, horario, comissao_venda_pct, registro_conselho')
+      .select('id, name, email, role_id, branch_id, outras_unidades, is_active, provides_services, atende_em, atende_em_todas, horario, comissao_venda_pct, registro_conselho, conta_excluida_em')
       .eq('tenant_id', ctx.tenantId!)
       // Quem tem esta unidade: a principal ou uma das outras (EQ1a).
       .or(`branch_id.eq.${branchId},outras_unidades.cs.{${branchId}}`)
@@ -120,7 +121,7 @@ export default async function TeamPage({
   const ninguemAtendeAqui = ![...(todosOsMembros ?? []), ...(daRedeQueAtendem ?? [])]
     .some(m => (m as { is_active?: boolean }).is_active !== false && ((m as { atende_em?: string[] | null }).atende_em ?? []).includes(branchId))
 
-  const members  = (todosOsMembros ?? []).filter(m => contemSemAcento([m.name, m.email], termo))
+  const members  = (todosOsMembros ?? []).filter(m => contemSemAcento([m.name, emailParaMostrar(m) ?? ''], termo))
   const daRede   = (daRedeQueAtendem ?? []).filter(m => contemSemAcento([m.name], termo))
   const total    = members.length + daRede.length
   // Na rede de uma unidade (PO2), o cargo "Admin da rede" é "Admin".
@@ -263,7 +264,7 @@ export default async function TeamPage({
                           {m.name}
                         </p>
                         <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 1 }}>
-                          {m.email}
+                          {emailParaMostrar(m)}
                         </p>
                         {/* D2 da 46ª (EQ-06): com mais de uma unidade, a principal marcada — a conta da Equipe da rede. */}
                         {(() => {
@@ -302,7 +303,7 @@ export default async function TeamPage({
                   {/* Situação */}
                   <td style={{ padding: '14px 20px' }}>
                     <span className={m.is_active ? 'chip chip-success' : 'chip chip-muted'}>
-                      {m.is_active ? 'Ativo' : 'Inativo'}
+                      {m.is_active ? 'Ativo' : (m as { conta_excluida_em?: string | null }).conta_excluida_em ? 'Conta excluída' : 'Inativo'}
                     </span>
                   </td>
 
@@ -326,7 +327,7 @@ export default async function TeamPage({
                         member={{
                           id:               m.id,
                           name:             m.name,
-                          email:            m.email ?? '',
+                          email:            emailParaMostrar(m) ?? '',
                           roleId:           m.role_id ?? null,
                           branchId:         (m as { branch_id?: string | null }).branch_id ?? branchId,
                           outrasUnidades:   ((m as { outras_unidades?: string[] | null }).outras_unidades ?? []) as string[],
@@ -356,7 +357,10 @@ export default async function TeamPage({
                       {canManage && m.id !== ctx.internalUserId && alcancaTodas(m as { branch_id?: string | null; outras_unidades?: string[] | null }) && (m.is_active ? (
                       <DesativarMembro membroId={m.id} nome={m.name} redirectPath={`/${slug}/team`} atende={!!m.provides_services} />
                     ) : (
-                      <ReativarMembro membroId={m.id} nome={m.name} atende={!!m.provides_services} redirectPath={`/${slug}/team`} />
+                      (m as { conta_excluida_em?: string | null }).conta_excluida_em
+                        // R86 (o Heitor, 2026-12-03): quem excluiu a conta não volta; o que ficou se repassa.
+                        ? <DesativarMembro membroId={m.id} nome={m.name} redirectPath={`/${slug}/team`} atende={!!m.provides_services} contaExcluida />
+                        : <ReativarMembro membroId={m.id} nome={m.name} atende={!!m.provides_services} redirectPath={`/${slug}/team`} />
                     ))}
                     </div>
                   </td>
@@ -405,7 +409,7 @@ export default async function TeamPage({
                         member={{
                           id:               m.id,
                           name:             m.name,
-                          email:            (m as { email?: string | null }).email ?? '',
+                          email:            emailParaMostrar(m as { email?: string | null }) ?? '',
                           roleId:           m.role_id ?? null,
                           branchId:         null,
                           outrasUnidades:   [],

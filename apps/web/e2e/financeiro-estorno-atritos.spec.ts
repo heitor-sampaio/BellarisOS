@@ -4,6 +4,7 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { responderAnamneseDoAgendamento } from './apoio/anamnese'
 import { receberAtendimentoNoPdv, escolherFormaPorValor, botaoDeReceber } from './apoio/vender'
+import { chamarAcao } from './apoio/acao-direta'
 
 /**
  * Os atritos do estorno (5ª simulação):
@@ -85,6 +86,19 @@ test('A51: a janela diz que a cobrança reabre, e o estorno entra no histórico 
   })
   const { data: hist } = await db().from('appointment_history').select('action, description').eq('appointment_id', ap).eq('action', 'PAYMENT_REVERSED')
   expect(hist).toEqual([{ action: 'PAYMENT_REVERSED', description: `Pagamento estornado — Pix devolvido ${marca}` }])
+})
+
+/**
+ * D6 da 67ª (vendas-financeiro EX-09: "o histórico do agendamento ganha Pagamento
+ * estornado — <motivo>"): o motivo estava gravado, e a janela do agendamento (a
+ * da agenda, que lê `historicoDoAgendamento`) dizia só "Pagamento estornado".
+ */
+test('D6 da 67ª: o histórico da janela do agendamento diz o motivo do estorno', async ({ browser }) => {
+  await como(browser, async p => {
+    const r = await chamarAcao(p, 'actions/historico-do-agendamento.ts', 'historicoDoAgendamento', `/${slug}/agenda`, [ap])
+    expect(r.status).toBe(200)
+    expect(r.texto).toContain(`Pagamento estornado — Pix devolvido ${marca}`)
+  })
 })
 
 test('A52: na lista do Financeiro (unidade e rede), o estorno se chama "Estorno" e diz que anula a receita', async ({ browser }) => {

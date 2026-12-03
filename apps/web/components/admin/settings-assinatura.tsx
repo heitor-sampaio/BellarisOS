@@ -5,6 +5,7 @@ import { PlanoDaRede } from '@/components/admin/plano-da-rede'
 import { nomeDoPlanoNaTela } from '@/lib/redes/texto-do-plano'
 import { diasDoTeste, textoDoFimDoTeste } from '@/lib/redes/dias-do-teste'
 import { AdicionaisDaRede } from '@/components/admin/adicionais-da-rede'
+import { ForaDoApp } from '@/components/shared/fora-do-app'
 import { ADICIONAIS, textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos'
 import { recursosEfetivos } from '@estetica-os/nucleo/lib/planos/adicionais'
 import { brutoDosItens, descreverCondicao, totalComCondicoes, valorComCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
@@ -14,7 +15,9 @@ import { brutoDosItens, descreverCondicao, totalComCondicoes, valorComCondicao, 
  * o plano, o valor, a situação, o próximo vencimento e as faturas, cada uma
  * com o link do Asaas (Pix, boleto ou cartão — a clínica escolhe). Mudar de
  * plano é com o BellarisOS; os ADICIONAIS (WhatsApp extra, Copilot avulso) a
- * própria rede contrata aqui (2026-10-07).
+ * própria rede contrata aqui (2026-10-07). Pelo app, só se lê: nem contratar,
+ * nem mudar de plano, nem onde se paga (o Heitor, 2026-12-03: "pelo app, não
+ * dá pra contrar adicional e nem mudar plano, apenas pela versão desktop").
  */
 const ROTULO_DA_FATURA: Record<string, string> = {
   PENDING: 'Em aberto', OVERDUE: 'Vencida', CONFIRMED: 'Paga', RECEIVED: 'Paga', RECEIVED_IN_CASH: 'Paga',
@@ -45,7 +48,7 @@ function mensalidadeComMaisOuMenos(
   }
 }
 
-export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso, semContratar, copilot = null }: {
+export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso, semContratar, copilot = null, noApp = false }: {
   dados: AssinaturaLida; planoNome: string | null; carencia: number; podePagar: boolean
   /** Por que esta pessoa não contrata adicional (null = contrata): unidade fixa, sem configurações, suporte. */
   semContratar: string | null
@@ -53,6 +56,8 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
   uso: Record<'unidades' | 'membros' | 'whatsapp', number>
   /** O consumo do Copilot no mês (null: a rede não tem o Copilot). */
   copilot?: { tokens: number; cota: number | null; percentual: number | null } | null
+  /** O servidor viu a marca do app no pedido (`pedidoVemDoApp`); a tela confere também o Capacitor. */
+  noApp?: boolean
 }) {
   const { rede, assinatura, faturas } = dados
   const suspendeEm = rede.emAtrasoDesde
@@ -77,11 +82,19 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
           {rede.planStatus === 'active' && assinatura?.proximoVencimento && <>Próximo vencimento: {dia(assinatura.proximoVencimento)}.</>}
           {rede.planStatus === 'past_due' && <>Pagamento em atraso desde {dia(rede.emAtrasoDesde)}. Regularize até {dia(suspendeEm)} para o acesso não ser suspenso.</>}
         </p>
-        <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-          {assinatura?.planoId && assinatura.totalCentavos === 0
-            ? 'Cortesia do BellarisOS: sem mensalidade. Para mudar de plano, fale com o BellarisOS pela Ajuda.'
-            : 'A cobrança é feita pelo Asaas, por Pix, boleto ou cartão. Para mudar de plano, fale com o BellarisOS pela Ajuda.'}
-        </p>
+        {/* Pelo app, nem onde se paga nem como se muda de plano (o Heitor, 2026-12-03). */}
+        {assinatura?.planoId && assinatura.totalCentavos === 0 ? (
+          <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
+            Cortesia do BellarisOS: sem mensalidade.
+            <ForaDoApp noApp={noApp}> Para mudar de plano, fale com o BellarisOS pela Ajuda.</ForaDoApp>
+          </p>
+        ) : (
+          <ForaDoApp noApp={noApp}>
+            <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
+              A cobrança é feita pelo Asaas, por Pix, boleto ou cartão. Para mudar de plano, fale com o BellarisOS pela Ajuda.
+            </p>
+          </ForaDoApp>
+        )}
       </div>
 
       {assinatura && ITENS_DA_ASSINATURA.some(i => assinatura.condicoes[i]) && (
@@ -109,6 +122,7 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
         extras={{ whatsapp: assinatura?.adicionais.whatsapp?.quantidade ?? 0, copilot: !!assinatura?.adicionais.copilot }}
         uso={uso}
         planStatus={rede.planStatus}
+        noApp={noApp}
       />
 
       {copilot && (
@@ -129,6 +143,7 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
 
       {assinatura?.recursos && (
         <AdicionaisDaRede
+          noApp={noApp}
           semContratar={rede.planStatus === 'canceled' ? 'A assinatura está cancelada. Para voltar a contratar, fale com o BellarisOS pela Ajuda.' : semContratar}
           totalCentavos={assinatura.totalCentavos}
           cobranca={assinatura.cobranca}
@@ -160,9 +175,12 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
                     <td data-label="Valor" data-par>{reaisDe(f.valorCentavos)}</td>
                     <td data-label="Situação" data-par>{ROTULO_DA_FATURA[f.situacao] ?? f.situacao}{f.pagoEm ? ` em ${dia(f.pagoEm)}` : ''}</td>
                     <td data-label="">
-                      {f.url && (aberta && podePagar
-                        ? <a href={f.url} target="_blank" rel="noreferrer" className="btn-primary">Pagar</a>
-                        : <a href={f.url} target="_blank" rel="noreferrer" className="btn-ghost">Ver fatura</a>)}
+                      {/* No app, os links de pagar somem (o Heitor, 2026-12-03); a fatura segue à vista. */}
+                      <ForaDoApp noApp={noApp}>
+                        {f.url && (aberta && podePagar
+                          ? <a href={f.url} target="_blank" rel="noreferrer" className="btn-primary">Pagar</a>
+                          : <a href={f.url} target="_blank" rel="noreferrer" className="btn-ghost">Ver fatura</a>)}
+                      </ForaDoApp>
                     </td>
                   </tr>
                 )

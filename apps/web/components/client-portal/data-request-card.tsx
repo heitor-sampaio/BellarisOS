@@ -60,8 +60,10 @@ function DownloadRow({ request }: { request: LgpdRequestRow }) {
       const res = await getExportDownloadUrls(request.id)
       if (res.error) { setError(res.error); return }
       const url = kind === 'pdf' ? res.pdf : res.json
-      // O link baixa (Content-Disposition): navegar não sai da tela. No app
-      // Android, o link de fora abre no navegador do aparelho, que baixa.
+      // A11 da 67ª (o Heitor, 03/12, à R89): o endereço é do sistema, que confere
+      // de novo e redireciona para o link assinado gerado na hora. O link baixa
+      // (Content-Disposition): navegar não sai da tela. No app Android, o link
+      // de fora abre no navegador do aparelho, que baixa.
       if (url) window.location.href = url
       else setError('Arquivo indisponível.')
     })

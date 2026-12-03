@@ -49,7 +49,7 @@ import { TermosDoCliente, type ItemDeTermo } from '@/components/shared/termos-do
 import { TreatmentPlanEditor } from '@/components/branch/treatment-plan-editor'
 import type { TreatmentProcedure, TreatmentPackage, ExistingPlan, TreatmentPlanEditorRef } from '@/components/branch/treatment-plan-editor'
 import { JanelaModal } from '@/components/shared/janela-modal'
-import { dosesDoMapaDoAtendimento } from '@/actions/injectable-map'
+import { dosesDoMapaDoAtendimento, perguntaDoPlanejamentoVazioDaTela } from '@/actions/injectable-map'
 import { divergenciasDaBaixa, totaisQueSeComparam, textoDaDivergencia, formatarDose, type TotalDoMapa, type DivergenciaDaBaixa, type OrigemDoTotal } from '@/lib/injetaveis/dose'
 import { assinarEdicoesNaoSalvas, edicoesNaoSalvas, semEdicoesNaoSalvas } from '@/lib/injetaveis/edicao-nao-salva'
 import { planejamentosDaFicha } from '@/lib/atendimento/retrato-dos-injetaveis'
@@ -557,6 +557,17 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
       .then(r => { if (vivo) setTotaisDoMapa(r.totais) }).catch(() => {})
     return () => { vivo = false }
   }, [appointmentId, chaveDosPlanejamentos, mapasSalvos])
+  // A8 da 67ª (PT-17: "pergunta no Finalizar"): o planejamento sem ponto
+  // pergunta ao abrir a janela, e não só depois do "Confirmar conclusão". O
+  // servidor lê o planejamento gravado; a recusa do `finishSession` fica.
+  const [perguntaAntes, setPerguntaAntes] = useState<string | null>(null)
+  useEffect(() => {
+    let vivo = true
+    perguntaDoPlanejamentoVazioDaTela(appointmentId, chaveDosPlanejamentos ? chaveDosPlanejamentos.split(',') : [])
+      .then(p => { if (vivo) setPerguntaAntes(p) }).catch(() => {})
+    return () => { vivo = false }
+  }, [appointmentId, chaveDosPlanejamentos, mapasSalvos])
+  const perguntaVazio = state?.confirmarPlanejamentoVazio ? state.error : perguntaAntes
   // A1 da 33ª (Decisão A, princípio 5): o planejamento para outro dia não é consumo.
   const divergencias = onAjustarInsumo ? divergenciasDaBaixa(totaisQueSeComparam(totaisDoMapa, insumosDoCartao), insumos, estoque) : []
   // Concluiu, mas faltou insumo (o saldo ficou negativo): o modal não some
@@ -694,11 +705,11 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
           ))}
           {state?.error && !state.confirmarPlanejamentoVazio && <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--warning)', fontWeight: 600 }}>{state.error}</p>}
           {/* O planejamento sem ponto (atend-12): o servidor pergunta, e só a resposta conclui. */}
-          {state?.confirmarPlanejamentoVazio && !pending && (
+          {perguntaVazio && !pending && (
             <div data-planejamento-vazio role="alert" style={{ padding: '12px 14px', borderRadius: 'var(--radius-field-token)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', fontWeight: 700, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <AlertTriangle size={15} aria-hidden="true" style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 1 }} />
-                {state.error}
+                {perguntaVazio}
               </p>
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>Sem pontos, a ficha não registra onde nem quanto foi aplicado.</p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

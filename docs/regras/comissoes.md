@@ -892,7 +892,14 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
     `comissao_acertar_linha` grava, migration `20270101200004`). Prova:
     `tests/pacote-nome-sem-repetir-a-palavra.test.ts`.
   - Fechamento não se reabre: estorno depois dele vira lançamento negativo
-    no próximo. Saldo negativo não fecha.
+    no próximo. Saldo negativo não fecha. **E não desconta o a pagar de
+    outra linha** (D9 da 67ª; CF-16, princípio 3): o topo "A pagar" da tela
+    (e o "Minhas comissões" do dashboard, o Copilot, o aviso de desativar a
+    unidade) soma só o a pagar de cada linha do resumo (pessoa e unidade);
+    o negativo de uma ("A descontar") fica no card dela e entra no próximo
+    fechamento DELA. Era R$ 0,00 com R$ 75,00 a pagar em Tarauacá e
+    −R$ 75,00 em Sousa (`totaisDoResumoDasComissoes`, `lib/metrics/comissoes.ts`;
+    prova `tests/dinheiro-e-lgpd-da-67.test.ts`).
   - **Estornar um fechamento** (`estornarFechamento` →
     `comissao_estornar_fechamento`, com motivo — numa janela, "Estornar o
     fechamento?", com quem e quanto: A29 da 24ª; era um grupo aberto na

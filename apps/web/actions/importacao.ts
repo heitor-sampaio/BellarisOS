@@ -6,7 +6,8 @@ import { getTenantContext, assertPermission, assertRecurso, can, alcancaUnidade 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { camposDoDestino, colunasQueFaltam, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
-import { processarImportacao, manterImportacoes, fatosDaPrevia, contatosSemMudanca } from '@/lib/importacao/processar'
+import { processarImportacao, manterImportacoes, fatosDaPrevia, contatosSemMudanca, outrasFichasDoTelefone } from '@/lib/importacao/processar'
+
 import type { FichaDaPrevia } from '@/lib/importacao/mudanca-na-ficha'
 import { variantesDoTelefone, pacotesDaLinha, type DadosDaLinha } from '@/lib/importacao/normalizar'
 import { podeTrocarResponsavel } from '@/lib/crm/responsavel'
@@ -187,6 +188,8 @@ export interface CruzamentoDaLinha {
 export interface FatosDaPreviaDasFichas {
   fichas: Record<string, FichaDaPrevia>
   indicacoes: Record<string, string[]>
+  /** Por linha: as fichas sem CPF da rede no telefone dela, da mais antiga à mais nova (só id e nome; `contaDaPrevia`). */
+  semCpfNoTelefoneDaRede?: Record<string, { id: string; nome: string }[]>
 }
 
 /**
@@ -294,7 +297,10 @@ export async function cruzamentoDaImportacao(entrada: {
   let semMudanca = new Set<number>()
   if (dadosDa.size) {
     try {
-      if (destino === 'clientes') fatos = await fatosDaPrevia(admin, ctx.tenantId!, achados, dadosDa)
+      // O limite da 66ª (67ª, IM-12): a gravação acha QUALQUER ficha sem CPF do telefone. Nas linhas
+      // em que uma de cima pode dar o CPF à ficha cruzada, a prévia precisa das outras.
+      const doTelefone = destino === 'clientes' ? await outrasFichasDoTelefone(admin, ctx.tenantId!, achados, corpo) : null
+      if (destino === 'clientes') fatos = await fatosDaPrevia(admin, ctx.tenantId!, [...achados, ...(doTelefone?.pares ?? [])], dadosDa, doTelefone?.porLinha)
       else semMudanca = await contatosSemMudanca(admin, ctx.tenantId!, achados, dadosDa)
     } catch (e) {
       return { error: mensagemDoErro(e) }

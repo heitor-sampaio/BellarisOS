@@ -4,12 +4,15 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { faturaEmAberto, lerAssinatura } from '@/lib/redes/assinatura'
 import { diasDoTeste } from '@/lib/redes/dias-do-teste'
+import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 
 /**
  * O aviso da assinatura no topo — só para a Admin da rede (a equipe não
  * precisa saber da cobrança do sistema). Dois casos:
  *  - teste acabando (7 dias ou menos);
- *  - em atraso: até quando regulariza antes da suspensão, e o link da fatura.
+ *  - em atraso: até quando regulariza antes da suspensão, e o link da fatura
+ *    (no app, sem o link: o Heitor, 2026-12-03, "No app, os links de pagar
+ *    somem"; a tela confere também o Capacitor, `aviso-da-assinatura.tsx`).
  * Suspensa não chega aqui: o portão manda para `/conta-suspensa`.
  */
 export type AvisoDaAssinatura =
@@ -46,7 +49,7 @@ export async function avisoDaAssinatura(ctx: Pick<TenantContext, 'tenantId' | 'i
         ? new Date(Date.parse(`${t.em_atraso_desde}T12:00:00-03:00`) + (cfg?.dias_de_carencia ?? 7) * 86_400_000).toISOString()
         : null
       const fatura = faturaEmAberto(await lerAssinatura(ctx.tenantId!))
-      return { tipo: 'atraso', suspendeEm, url: fatura?.url ?? null }
+      return { tipo: 'atraso', suspendeEm, url: await pedidoVemDoApp() ? null : fatura?.url ?? null }
     }
     return null
   } catch (e) {

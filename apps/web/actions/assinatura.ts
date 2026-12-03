@@ -10,6 +10,7 @@ import { ADICIONAIS } from '@estetica-os/nucleo/lib/planos/recursos'
 import { getCachedRede, tagDaRede } from '@estetica-os/nucleo/lib/redes/cache'
 import { registrarAutomatico } from '@estetica-os/nucleo/lib/redes/assinatura'
 import { pedirAoSistemaLevarValor } from '@/lib/assinatura/levar-valor'
+import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 
 /**
  * A CLÍNICA contrata, muda ou tira um adicional do plano (2026-10-07, decisão
@@ -19,6 +20,8 @@ import { pedirAoSistemaLevarValor } from '@/lib/assinatura/levar-valor'
  *   pela conta admin" — antes, quem tinha "A rede inteira" com Configurações
  *   em Gerenciar): é a mensalidade da rede inteira. A sessão de suporte não
  *   contrata.
+ * - Pelo app (a marca `BellarisOSApp` no user-agent), não: só pela versão para
+ *   computador (o Heitor, 2026-12-03).
  * - O preço é sempre o do plano (ou o já contratado): a clínica não dá preço.
  * - A regra inteira (cabe no plano, a quantidade, tirar com números em uso)
  *   mora em `assinatura_adicional_definir`, a mesma do sistema.
@@ -33,6 +36,9 @@ export async function contratarAdicional(chave: string, quantidade: number): Pro
   if (daRede) return { error: daRede }
   const bloqueio = bloqueioDoSuporte(ctx, 'mudar a assinatura')
   if (bloqueio) return { error: bloqueio }
+  // Pelo app, não (o Heitor, 2026-12-03: "pelo app, não dá pra contrar adicional e nem
+  // mudar plano, apenas pela versão desktop"): a loja exigiria o faturamento dela.
+  if (await pedidoVemDoApp()) return { error: 'Só pela versão para computador.' }
   if (!ADICIONAIS.some(a => a.chave === chave) || !Number.isInteger(quantidade)) return { error: 'Pedido inválido.' }
 
   const tenantId = ctx.tenantId!

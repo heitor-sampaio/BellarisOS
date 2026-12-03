@@ -34,7 +34,10 @@ describe('A-CONF1: quem não é a Admin da rede e só chegaria às abas da rede 
     expect(naUnidade(soClientesECrm, false)).toBe(false)
     expect(naRede(soClientesECrm, false)).toBe(false)
     expect(naRede(com({ financial: 'MANAGE' }), false), 'Comissões e taxas é da rede toda').toBe(false)
-    expect(naRede(com({ roles: 'MANAGE', forms: 'MANAGE', documents: 'MANAGE' }), false)).toBe(false)
+    // R90 (o Heitor, 03/12: "O menu e a busca oferecem Configurações com essas abas (a proposta)"):
+    // os Cargos e as Fichas, que abrem em Ver para ler, contam; os Documentos seguem fora.
+    expect(naRede(com({ roles: 'MANAGE', forms: 'MANAGE', documents: 'MANAGE' }), false)).toBe(true)
+    expect(naRede(com({ documents: 'MANAGE' }), false), 'Documentos é da rede toda').toBe(false)
   })
   it('a Admin da rede segue vendo; quem tem Configurações em Gerenciar também (a aba Unidade, a LGPD)', () => {
     expect(naUnidade(ALL_PERMISSIONS, true)).toBe(true)

@@ -490,6 +490,32 @@ comanda (PDV-P1).
     (`taxa_pct_retrato`; sem ela, a do Pix da rede, como a conta). O Pix sem
     taxa (0%) não fala em taxa. Prova: `tests/estorno-diz-a-taxa-do-pix.test.ts`,
     `e2e/financeiro-estorno-atritos.spec.ts` ("D3 da 66ª").
+    **A venda de crédito interno também** (D5 da 67ª; EX-05, MQ-08): a janela
+    dela ("Estornar a venda de crédito interno?") não dizia a taxa; agora pede
+    a mesma leitura (`comissaoETaxaDoEstorno`, que devolve também qual taxa o
+    pagamento teve) e diz a frase (`textoDaTaxaDoEstorno`,
+    `[data-comissao-e-taxa-do-estorno]`). No estorno parcial (CI-06, PA-18)
+    sai só a taxa da parte que volta, porque a conta da taxa é proporcional ao
+    valor (`private.taxa_gravada_do_cartao`): "A taxa do Pix da parte que volta
+    sai da conta." (decisão do Claude, 03/12, pelo princípio 3). As janelas do
+    estorno do pacote, do pré-pago e do plano já diziam (são a mesma
+    `ConfirmarEstorno`). Prova: `tests/dinheiro-e-lgpd-da-67.test.ts`,
+    `e2e/vendas-credito-interno.spec.ts` ("D5 da 67ª").
+    **E as janelas de cancelar (pacote, plano, sessão do pré-pago) e de
+    "Devolver parte da venda"** (extensão da D5 da 67ª; EX-05 cita o
+    cancelamento e a devolução): no estorno, elas dizem a taxa dos pagamentos
+    que o estorno pega. O servidor lê os pagamentos da venda na ordem do
+    estorno (`pagosDaDevolucao`, com a trava de quem estorna e a unidade ao
+    alcance), e a tela conta quais o valor a devolver pega, os inteiros e o
+    pego em parte, como o banco faz (`pagamentosTocados`,
+    `lib/financeiro/taxa-da-devolucao.ts`). A frase é a de
+    `textoDaTaxaDoEstorno` (`[data-taxa-da-devolucao]`): "deste pagamento"
+    no que volta inteiro, "da parte que volta" no estorno parcial; com mais de
+    um pagamento da mesma forma, "A taxa do Pix destes pagamentos sai da
+    conta." ou, com o pego em parte junto, "A taxa do Pix do que volta sai da
+    conta." (as duas do plural são decisão do Claude, 03/12). No crédito
+    interno nenhum dinheiro volta, e a janela não fala de taxa. Prova:
+    `tests/taxa-nas-janelas-de-devolucao-da-67.test.ts`.
   - Prova: `tests/atritos-da-20-vendas.test.ts`.
 - **O PDV e o caixa da 21ª simulação** (2026-11-17; princípios 3 e 4):
   - A linha da comanda diz a quantidade e o preço de cada um (D3,
@@ -2824,7 +2850,10 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   maquininha e as vezes. `marcarPagoCore` recusa receita sem forma ("Escolha
   a forma de pagamento."), e o Copilot (`marcar_pago`) pergunta como foi
   pago. A despesa abre "Pagar despesa" com a forma lançada já escolhida
-  (A13 da 26ª, acima). O Pix era o padrão calado: um clique gravou o peeling do Jorge
+  (A13 da 26ª, acima). A linha da janela diz a despesa, o valor e a quem se
+  paga, e o valor e o fornecedor não se partem no meio (A12 da 67ª,
+  princípio 7: "R$ 120,00 — [sim]" numa linha e o resto do nome embaixo;
+  `[data-valor-da-despesa]`, `[data-fornecedor-da-despesa]`). O Pix era o padrão calado: um clique gravou o peeling do Jorge
   no Pix, que ele pagou no cartão. Nos specs, `pagoNoPix`
   (`e2e/apoio/vender.ts`) escolhe o Pix onde a forma não é o assunto. Prova:
   `e2e/vendas-forma-nasce-vazia.spec.ts`.
@@ -3678,6 +3707,13 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     (`treatment_plans.desconto`/`desconto_por`). Contrato, sessões, comissão e
     fidelidade leem o preço vendido e não precisam saber de desconto. Parte
     sempre do preço de antes: repetir é seguro, e desconto 0 desfaz.
+    **No contrato do plano, cada linha de procedimento é o vendido** (D2 da
+    67ª, pela DP-07 e pela VD-10: "o contrato diz o valor com desconto e o
+    desconto"): o líquido rateado pela tabela, na ordem do plano, a mesma
+    conta do `plano_aplicar_desconto` (`itensDoPlanoNoDocumento`,
+    `lib/documentos/itens-do-plano.ts`). As linhas somam o total; o subtotal
+    e o desconto do pagamento seguem sobre a tabela. Até 03/12 as linhas
+    saíam na tabela com o total já com o desconto.
     **O desconto COMBINADO no editor do plano** (22ª A20, 2026-11-17;
     `treatment_plans.desconto_combinado_tipo`/`_valor`/`_por`) vira o
     `desconto` aplicado NO ACEITE (decisão do CLAUDE pelo princípio 3,
@@ -3978,7 +4014,11 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     volta a receber: a cobrança dele reabre…" (`ConfirmarEstorno
     doAtendimento`); o histórico do agendamento ganha `PAYMENT_REVERSED`,
     "Pagamento estornado — <motivo>" (`reverseTransaction`; dizia
-    "Pagamento recebido" duas vezes e nenhum estorno); recebido de novo (na
+    "Pagamento recebido" duas vezes e nenhum estorno). A janela do
+    agendamento (a da agenda) mostra a linha com o motivo: o rótulo fixo de
+    `PAYMENT_REVERSED` vencia a descrição gravada (D6 da 67ª, EX-09;
+    `rotuloDaAcao`; prova `tests/dinheiro-e-lgpd-da-67.test.ts`,
+    `e2e/financeiro-estorno-atritos.spec.ts` "D6 da 67ª"); recebido de novo (na
     comanda do PDV), a tela do atendimento não mostra mais o "Fechar agora" (o
     checkout do plano aqui mesmo — ao lado do "Pagamento confirmado" ele se lia
     como receber de novo; o "Enviar ao PDV" fica). Na lista

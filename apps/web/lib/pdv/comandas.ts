@@ -5,6 +5,8 @@ import { nomesDasMaquininhas } from '@/lib/financeiro/vezes-da-rede'
 import { maquininhaDoRotulo } from '@/lib/financeiro/formas'
 import { valorDoResgateNaDescricao } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
 import { CHAVES_DA_VENDA } from '@/lib/pdv/parcelas-da-cliente'
+import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
+import { nomeDoPlano } from '@/lib/plano-de-tratamento/nome'
 
 /**
  * As comandas do PDV (PDV1/PDV2, a revisão do Heitor de 2026-11-13). A
@@ -107,12 +109,16 @@ export async function comandasDoPdv(args: {
       pontosDe.set(r.appointment_id, Math.round(((pontosDe.get(r.appointment_id) ?? 0) + valor) * 100) / 100)
     }
   }
+  // A5 da 67ª (PL-19, princípio 3): a comanda do plano sem nome dado pela rede se chama pelos
+  // procedimentos dele, como na equipe e no app (`nomeDoPlano`; o banco diz "Plano de tratamento").
+  const procsDosPlanos = await procedimentosDosPlanos(linhas.filter(l => l.origem === 'PLANO').map(l => l.treatment_plan_id))
   const emParcelas = await comandasEmParcelas(admin, args.tenantId, args.branchId, linhas
     .filter(l => l.paga && !l.estornada && !l.cancelada_em && Number(l.em_aberto ?? 0) > 0).map(l => l.id))
   return linhas.map(l => ({
     id: l.id, numero: l.numero, origem: l.origem, abertaEm: l.aberta_em, canceladaEm: l.cancelada_em, canceladaMotivo: l.cancelada_motivo,
     clienteId: l.client_id, cliente: l.cliente ?? '—', agendamentoId: l.appointment_id,
-    procedimento: l.procedimento, profissional: l.profissional, agendadoPara: l.agendado_para,
+    procedimento: l.origem === 'PLANO' && l.treatment_plan_id ? nomeDoPlano(l.procedimento, procsDosPlanos.get(l.treatment_plan_id) ?? []) : l.procedimento,
+    profissional: l.profissional, agendadoPara: l.agendado_para,
     atendimento: l.atendimento_status, valor: Number(l.valor), paga: l.paga,
     pagaEm: pagaEmDaComanda({ paga: l.paga, origem: l.origem, emAberto: Number(l.em_aberto ?? 0), pagaEm: l.paga_em },
       ultimo.get((l.origem === 'PLANO' ? l.treatment_plan_id : l.appointment_id) ?? '')),

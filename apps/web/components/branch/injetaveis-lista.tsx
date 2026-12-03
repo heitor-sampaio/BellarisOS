@@ -216,6 +216,8 @@ function NovoPlanejamento({
             <input
               id="novo-planejamento-nome"
               type="text" autoFocus className="field" value={nome}
+              // A7 da 67ª: o nome digitado entra no lugar do sugerido (colava no fim dele).
+              onFocus={e => e.currentTarget.select()}
               onChange={e => setNome(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') void criar() }}
               placeholder="Ex.: Toxina — terço superior"

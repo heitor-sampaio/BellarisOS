@@ -147,7 +147,7 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
     pacoteCancelado: r.client_packages?.cancelado_em ?? null,
     planoCancelado:  r.treatment_plans?.cancelado_em ?? null,
     plano: r.treatment_plans
-      ? `Plano “${nomeDoPlanoNoApp(r.treatment_plans.name)}”${descontoDoPlanoNoApp(r.treatment_plans.desconto) ? ` · ${descontoDoPlanoNoApp(r.treatment_plans.desconto)!.replace(/^Com /, 'com ')} no total` : ''}`
+      ? `Plano “${nomeDoPlanoNoApp(r.treatment_plans.name, r.treatment_plan_id ? dosPlanos.get(r.treatment_plan_id) ?? [] : [])}”${descontoDoPlanoNoApp(r.treatment_plans.desconto) ? ` · ${descontoDoPlanoNoApp(r.treatment_plans.desconto)!.replace(/^Com /, 'com ')} no total` : ''}`
       : null,
     // O do plano já diz o desconto na linha do plano ("com desconto de R$ 70,00 no total").
     desconto: r.treatment_plans || r.notes === 'Estornada' || r.category === 'Estorno' ? null : descontos[r.id] ?? null,

@@ -329,3 +329,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 316 | A bandeira da maquininha à vista antes de salvar a maquininha | 66ª simulação, Time C |
 | 317 | A janela do agendamento com falta ou cancelado mostrar o documento cancelado | 66ª simulação, Time A (a A09) |
 | 318 | O botão de WhatsApp do app, numa rede sem WhatsApp conectado, dizer que é o telefone da unidade | 66ª simulação, Time B |
+| 319 | Avisar quem atende quando o agendamento dela sai da agenda dela por troca de unidade ou de profissional | 67ª simulação, Time C (a C09) |
+| 320 | O histórico do atendimento registrar o aceite do plano, além do "proposto" | 67ª simulação, Time A (a A01; A3) |
+| 321 | Avisar quem atende quando a cliente falta (NE-06 não lista a falta) | 67ª simulação, Time A (a A09) |

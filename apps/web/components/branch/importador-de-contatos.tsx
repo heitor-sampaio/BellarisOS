@@ -12,7 +12,7 @@ import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo
 import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha, type FatosDaPreviaDasFichas } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
-import { avisoSemClienteDesde, quantasNovas, contagemDeQuemJaExiste, contaDaPrevia, contagemDaPrevia, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
+import { avisoSemClienteDesde, quantasNovas, contagemDeQuemJaExiste, contaDaPrevia, contagemDaPrevia, oQueAMarcaFaz, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao, type Redirecionada } from '@/lib/importacao/o-que-entra'
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
 import { ehPortalDaRede, rotaClientes, rotaOportunidades } from '@/lib/rotas'
@@ -239,12 +239,24 @@ export function ImportadorDeContatos(p: Props) {
   // linha de cima que dá CPF à ficha a tira do alcance do telefone, e a
   // seguinte vai aonde a gravação a põe.
   const fatosDasFichas = cruzamentoAtual?.fatos ?? null
-  const contaDasFichas = useMemo(() => destino === 'clientes' && cruzadosDoServidor && fatosDasFichas
-    ? contaDaPrevia({
+  const argsDaConta = useMemo(() => destino === 'clientes' && cruzadosDoServidor && fatosDasFichas
+    ? {
         prontas: validadas.filter(l => !l.erros.length), cruzados: cruzadosDoServidor, naoCompletar,
         fichas: fatosDasFichas.fichas, indicacoes: fatosDasFichas.indicacoes, branchId: unidadeDosPacotes,
-      })
+        // O limite da 66ª (67ª): as outras fichas sem CPF do telefone, que a gravação acha.
+        semCpfNoTelefoneDaRede: fatosDasFichas.semCpfNoTelefoneDaRede,
+      }
     : null, [destino, validadas, cruzadosDoServidor, fatosDasFichas, naoCompletar, unidadeDosPacotes])
+  const contaDasFichas = useMemo(() => argsDaConta ? contaDaPrevia(argsDaConta) : null, [argsDaConta])
+  // D1 da 67ª (DC4; IM-12, IM-13): o que cada caixa de juntar faz MARCADA, pela mesma conta.
+  const marcas = useMemo(() => {
+    if (!argsDaConta) return null
+    const m = new Map<number, Redirecionada | null>()
+    const cruzadas = new Set(argsDaConta.cruzados.map(c => c.numero))
+    for (const l of argsDaConta.prontas) if (l.mesmoTelefone && !cruzadas.has(l.numero)) m.set(l.numero, oQueAMarcaFaz(argsDaConta, l.numero))
+    for (const c of argsDaConta.cruzados) if (c.como === 'telefone') m.set(c.numero, oQueAMarcaFaz(argsDaConta, c.numero))
+    return m
+  }, [argsDaConta])
   const semMudancaDasFichas = useMemo(() => contaDasFichas?.semMudanca ?? new Set<number>(), [contaDasFichas])
   const cruzados = useMemo(() => cruzadosDoServidor && destino === 'clientes'
     ? cruzadosDoServidor.map(c => ({ ...c, semMudanca: semMudancaDasFichas.has(c.numero) }))
@@ -613,7 +625,8 @@ export function ImportadorDeContatos(p: Props) {
               brutas={mapa.indexOf('op_origem') >= 0 ? arquivo.linhas.map(l => (l[mapa.indexOf('op_origem')] ?? '').trim()) : null} />
             {cruzados !== null && (
               <OQueJunta destino={destino} validadas={validadas} cruzados={cruzados} naoCompletar={naoCompletar}
-                alternar={alternarJuntar} />
+                alternar={alternarJuntar} marcas={marcas} destinos={destinos}
+                completamPelaConta={pelaConta ? pelaConta.completam - pelaConta.semMudanca : null} />
             )}
             {falhaDoCruzamento && (
               <div data-cruzamento-falhou>
@@ -805,9 +818,15 @@ const forte: React.CSSProperties = { color: 'var(--text)', fontWeight: 'var(--we
  * - contatos: a pessoa do mesmo telefone (ou, sem ele, do mesmo e-mail), a
  *   linha que repete o telefone de outra linha, e quem entra sem telefone.
  */
-function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
+function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar, marcas = null, destinos = new Map(), completamPelaConta = null }: {
   destino: Destino; validadas: LinhaValidada[]; cruzados: CruzamentoDaLinha[] | null
   naoCompletar: Set<number>; alternar: (numero: number) => void
+  /** D1 da 67ª: o que a caixa faz marcada (`oQueAMarcaFaz`): null = vai aonde a caixa diz. */
+  marcas?: ReadonlyMap<number, Redirecionada | null> | null
+  /** O destino de cada linha (`destinoDeCadaLinha`), o mesmo da lista da prévia. */
+  destinos?: ReadonlyMap<number, string>
+  /** As linhas que completam quem já existe, pela conta do botão (`contagemDaPrevia`). */
+  completamPelaConta?: number | null
 }) {
   const prontas = validadas.filter(l => !l.erros.length)
   const nomeDaLinha = (n: number) => (prontas.find(l => l.numero === n)?.dados.name as string | undefined) || 'sem nome'
@@ -824,8 +843,19 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
     const comOutroCpf = prontas.filter(l => l.mesmoTelefoneComCpf && !cruzadas.has(l.numero))
     if (!itens.length && !mesmoTelefone.length && !comOutroCpf.length) return null
     // R82: a linha sem mudança não completa nada (diz "sem mudança na ficha de X", como o placar).
-    const quem = contagemDeQuemJaExiste({ destino, cruzados: itens, naoCompletar })
-    const completam = quem.completam - quem.semMudanca
+    // D1 da 67ª: com a conta em série, o número é o do botão (a linha que vira ficha nova não completa).
+    const peloCruzamento = contagemDeQuemJaExiste({ destino, cruzados: itens, naoCompletar })
+    const completam = completamPelaConta ?? peloCruzamento.completam - peloCruzamento.semMudanca
+    // Marcada, a linha vira ficha nova do mesmo jeito: a caixa não muda nada e não aparece (DC4).
+    const semCaixa = (n: number) => { const m = marcas?.get(n); return m && 'nova' in m ? m : null }
+    const fichaNovaSemCaixa = (r: { deQuem: string; linhaDoCpf: number }) => `ficha nova (a ficha de ${r.deQuem} ganha o CPF da linha ${r.linhaDoCpf})`
+    // O que a caixa faz, à vista (A1 da 67ª, IM-15): "Juntar X com Y" ou "Completar a ficha de Y".
+    const rotuloDaCaixa = (nome: string, padrao: { nome: string; linha: number | null }, m: Redirecionada | null | undefined) => {
+      const alvo = m && 'linha' in m ? { nome: m.nome, linha: m.linha } : m && 'rede' in m ? { nome: m.nome, linha: null } : padrao
+      const texto = alvo.linha === null ? `Completar a ficha de ${alvo.nome}` : `Juntar ${nome} com ${alvo.nome}`
+      return { texto, aria: alvo.linha === null ? texto : `${texto} (linha ${alvo.linha})` }
+    }
+    const caixaVisivel = (rotulo: string) => <span data-o-que-a-caixa-faz style={{ ...forte, display: 'block' }}>{rotulo}</span>
     return (
       <>
       {mesmoTelefone.length > 0 && (
@@ -838,15 +868,23 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
               const nome = nomeDaLinha(l.numero)
               const de = l.mesmoTelefone!
               const separada = naoCompletar.has(l.numero)
+              const nova = semCaixa(l.numero)
+              if (nova) {
+                return <li key={l.numero} data-sem-caixa>Linha {l.numero} · {nome} tem o mesmo telefone da linha {de.numero} · {de.nome}: {fichaNovaSemCaixa(nova)}</li>
+              }
+              const marca = marcas?.get(l.numero)
+              const rotulo = rotuloDaCaixa(nome, { nome: de.nome, linha: de.numero }, marca)
               return (
                 <li key={l.numero}>
                   <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
                     <input type="checkbox" checked={!separada} onChange={() => alternar(l.numero)}
-                      aria-label={`Juntar ${nome} com ${de.nome} (linha ${de.numero})`} style={{ marginTop: 3, accentColor: 'var(--brand)' }} />
+                      aria-label={rotulo.aria} style={{ marginTop: 3, accentColor: 'var(--brand)' }} />
                     <span>
+                      {caixaVisivel(rotulo.texto)}
                       Linha {l.numero} · {nome} tem o mesmo telefone da linha {de.numero} · {de.nome}:{' '}
                       {separada
                         ? <>{nome} vira uma ficha separada, com o mesmo telefone</>
+                        : marca ? <>{destinos.get(l.numero)}</>
                         : <>junta com a ficha de <b style={forte}>{de.nome}</b> (completa só o que está em branco; o nome que fica é {de.nome})</>}
                     </span>
                   </label>
@@ -854,9 +892,9 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
               )
             })}
           </ul>
-          <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>
+          {mesmoTelefone.some(l => !semCaixa(l.numero)) && <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>
             Com outro nome, vem desmarcada: cada uma ganha a sua ficha (mãe e filha dividem o número). É a mesma pessoa? Marque, e a linha junta.
-          </span>
+          </span>}
         </div>
       )}
       {comOutroCpf.length > 0 && (
@@ -881,24 +919,33 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
             : 'Nenhuma ficha que já existe vai ser completada.'}
         </span>
         <ul style={listaDaPrevia}>
-          {itens.map(i => i.como === 'cpf' ? (
-            <li key={i.numero}>Linha {i.numero} · {nomeDaLinha(i.numero)} {i.semMudanca ? 'sem mudança na ficha de' : 'completa a ficha de'} <b style={forte}>{i.nome}</b> (o mesmo CPF)</li>
-          ) : (
-            <li key={i.numero}>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
-                <input type="checkbox" checked={!naoCompletar.has(i.numero)} onChange={() => alternar(i.numero)}
-                  aria-label={`Completar a ficha de ${i.nome}`} style={{ marginTop: 3, accentColor: 'var(--brand)' }} />
-                <span>
-                  Linha {i.numero} · {nomeDaLinha(i.numero)}{' '}
-                  {naoCompletar.has(i.numero)
-                    ? <>vira uma ficha nova (com o mesmo telefone de <b style={forte}>{i.nome}</b>)</>
-                    : <>{i.semMudanca ? 'sem mudança na ficha de' : 'completa a ficha de'} <b style={forte}>{i.nome}</b> (o mesmo telefone, ficha sem CPF)</>}
-                </span>
-              </label>
-            </li>
-          ))}
+          {itens.map(i => {
+            if (i.como === 'cpf') {
+              return <li key={i.numero}>Linha {i.numero} · {nomeDaLinha(i.numero)} {i.semMudanca ? 'sem mudança na ficha de' : 'completa a ficha de'} <b style={forte}>{i.nome}</b> (o mesmo CPF)</li>
+            }
+            const nova = semCaixa(i.numero)
+            if (nova) return <li key={i.numero} data-sem-caixa>Linha {i.numero} · {nomeDaLinha(i.numero)}: {fichaNovaSemCaixa(nova)}</li>
+            const marca = marcas?.get(i.numero)
+            const rotulo = rotuloDaCaixa(nomeDaLinha(i.numero), { nome: i.nome, linha: null }, marca)
+            return (
+              <li key={i.numero}>
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={!naoCompletar.has(i.numero)} onChange={() => alternar(i.numero)}
+                    aria-label={rotulo.aria} style={{ marginTop: 3, accentColor: 'var(--brand)' }} />
+                  <span>
+                    {caixaVisivel(rotulo.texto)}
+                    Linha {i.numero} · {nomeDaLinha(i.numero)}{' '}
+                    {naoCompletar.has(i.numero)
+                      ? <>vira uma ficha nova (com o mesmo telefone de <b style={forte}>{i.nome}</b>)</>
+                      : marca ? <>{destinos.get(i.numero)}</>
+                      : <>{i.semMudanca ? 'sem mudança na ficha de' : 'completa a ficha de'} <b style={forte}>{i.nome}</b> (o mesmo telefone, ficha sem CPF)</>}
+                  </span>
+                </label>
+              </li>
+            )
+          })}
         </ul>
-        {itens.some(i => i.como === 'telefone') && (
+        {itens.some(i => i.como === 'telefone' && !semCaixa(i.numero)) && (
           <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>
             Só vem marcada quando o nome também casa; com outro nome, a linha vira uma ficha nova (mãe e filha dividem o número). É a mesma pessoa? Marque.
           </span>

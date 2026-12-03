@@ -41,12 +41,14 @@ const ROTULO_FORA: Record<string, string> = { photo: 'foto', injectable_map: 'pl
 
 export async function salvarFichaDePreAtendimento(input: { id?: string; name: string; schema: unknown }): Promise<Resultado> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'forms', 'MANAGE')
-  assertRecurso(ctx, 'fichas')
   // A ficha de saúde é configuração da rede toda: só a Admin da rede (o
   // Heitor, 18/11: "só pela conta admin"; era quem tinha "A rede inteira").
+  // D8 da 67ª: a recusa antes da trava. Cargos e Fichas só vão até Ver na matriz; quem lê a aba
+  // e chama a action recebe { error } (useActionState), não a tela de erro.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'forms', 'MANAGE')
+  assertRecurso(ctx, 'fichas')
 
   const nome = String(input?.name ?? '').trim().slice(0, 120) || 'Ficha de saúde'
   const schema = normalizeFormSchema(input?.schema)
@@ -66,9 +68,11 @@ export async function salvarFichaDePreAtendimento(input: { id?: string; name: st
 
 export async function definirEnvioDoPreAtendimento(input: unknown): Promise<Resultado> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'forms', 'MANAGE')
+  // D8 da 67ª: a recusa antes da trava. Cargos e Fichas só vão até Ver na matriz; quem lê a aba
+  // e chama a action recebe { error } (useActionState), não a tela de erro.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'forms', 'MANAGE')
   // O Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser
   // feito." Acima de 36 meses a tela avisa e aqui se grava; só o impossível
   // se recusa (lib/configuracoes/prazos-da-rede.ts).

@@ -26,6 +26,14 @@ export const AVISOS_DA_URL = {
   // A8 da 38ª (decisão do Claude, 27/11, pelo CLAUDE.md §6): o `?c=` de uma conversa da rede fora
   // das caixas do cargo abria calado em "Selecione uma conversa". Nada da conversa é dito.
   'conversa-fora-do-alcance': 'Essa conversa é de um número de WhatsApp que o seu cargo não vê no Inbox.',
+  // A11 da 67ª (o Heitor, 03/12, à R89): o "Baixar" do pacote da LGPD é um endereço do sistema
+  // (lib/lgpd/baixar-o-pacote); a recusa volta à tela de onde veio, com o motivo.
+  'lgpd-nao-encontrado': 'Esse pacote de dados não foi encontrado.',
+  'lgpd-sem-acesso':     'Baixar o pacote de dados pede o Clientes em Gerenciar.',
+  'lgpd-com-prontuario': 'Este pacote tem o prontuário: baixar pede o Prontuário em Gerenciar.',
+  'lgpd-em-preparo':     'O pacote de dados ainda está sendo gerado.',
+  'lgpd-expirado':       'O prazo para baixar esse pacote expirou.',
+  'lgpd-sem-arquivo':    'Não foi possível preparar o download. Tente de novo.',
 } as const
 
 export type ChaveDoAviso = keyof typeof AVISOS_DA_URL

@@ -1,6 +1,7 @@
 import 'server-only'
 import { concordarComOGenero, type SexoDaFicha } from '@/lib/documentos/concordancia'
 import { createHash } from 'node:crypto'
+import { itensDoPlanoNoDocumento } from '@/lib/documentos/itens-do-plano'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { interpolar, formaCanonica, textoDoDocumento, type DocumentoDoModelo } from './arvore'
@@ -84,29 +85,25 @@ export function sha256(texto: string | Buffer): string {
  * O que um documento do FECHAMENTO do plano acrescenta: os procedimentos, as
  * sessões, o total — e, no termo, quais procedimentos do plano usam este termo.
  */
-async function dadosDoPlano(doc: DocumentoEmitido) {
+async function dadosDoPlano(doc: DocumentoEmitido, desconto: number) {
   const admin = createAdminClient()
   const sessoes = await ler(admin.from('treatment_plan_sessions')
-    .select('id, treatment_plan_session_procedures(price, preco_tabela, procedure_id, procedures(name, consent_template_id))')
-    .eq('plan_id', doc.treatment_plan_id!), 'buscar as sessões do plano')
-  type Linha = { price: number | string; preco_tabela: number | string | null; procedure_id: string; procedures: { name: string; consent_template_id: string | null } | null }
-  const porProcedimento = new Map<string, { nome: string; sessoes: number; valor: number; termo: string | null }>()
-  let total = 0
-  for (const s of (sessoes ?? []) as unknown as { treatment_plan_session_procedures: Linha[] }[]) {
-    for (const sp of s.treatment_plan_session_procedures ?? []) {
-      // O preço de ANTES do desconto do checkout (depois do checkout, `price` já
-      // é o vendido): o desconto entra uma vez só, pelo combinado do pagamento.
-      const valor = Number(sp.preco_tabela ?? sp.price) || 0
-      total += valor
-      const atual = porProcedimento.get(sp.procedure_id) ?? { nome: sp.procedures?.name ?? 'Procedimento', sessoes: 0, valor: 0, termo: sp.procedures?.consent_template_id ?? null }
-      atual.sessoes += 1
-      atual.valor += valor
-      porProcedimento.set(sp.procedure_id, atual)
-    }
-  }
-  const itens = [...porProcedimento.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+    .select('id, sort_order, treatment_plan_session_procedures(price, preco_tabela, procedure_id, sort_order, procedures(name, consent_template_id))')
+    .eq('plan_id', doc.treatment_plan_id!).order('sort_order'), 'buscar as sessões do plano')
+  type Linha = { price: number | string; preco_tabela: number | string | null; procedure_id: string; sort_order: number | null; procedures: { name: string; consent_template_id: string | null } | null }
+  // D2 da 67ª (DP-07, VD-10): cada linha pelo preço VENDIDO, o líquido rateado
+  // pela tabela (`preco_tabela`, o de antes do desconto; antes do checkout é o
+  // próprio `price`), na ordem do plano. As linhas somam o total do contrato.
+  const linhas = ((sessoes ?? []) as unknown as { treatment_plan_session_procedures: Linha[] }[])
+    .flatMap(s => [...(s.treatment_plan_session_procedures ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)))
+    .map(sp => ({
+      procedimentoId: sp.procedure_id, nome: sp.procedures?.name ?? 'Procedimento',
+      termo: sp.procedures?.consent_template_id ?? null, tabela: Number(sp.preco_tabela ?? sp.price) || 0,
+    }))
+  const { itens, subtotal, total } = itensDoPlanoNoDocumento(linhas, desconto)
   return {
-    plano: { itens: itens.map(i => ({ nome: i.nome, sessoes: i.sessoes, valor: Math.round(i.valor * 100) / 100 })), total: Math.round(total * 100) / 100, sessoes: (sessoes ?? []).length },
+    plano: { itens: itens.map(i => ({ nome: i.nome, sessoes: i.sessoes, valor: i.valor })), total, sessoes: (sessoes ?? []).length },
+    subtotal,
     procedimentosDoTermo: doc.kind === 'TERMO' ? itens.filter(i => i.termo === doc.template_id).map(i => i.nome) : null,
   }
 }
@@ -229,10 +226,10 @@ async function dadosDoDocumento(doc: DocumentoEmitido, pagamento: PagamentoDoPla
     profissional = (u?.name as string) ?? null
     profissionalRegistro = (u?.registro_conselho as string | null) ?? null
   }
-  const doPlano = doc.treatment_plan_id && !doc.appointment_id ? await dadosDoPlano(doc) : null
-  // O total do plano é o que o cliente paga: o subtotal menos o desconto.
-  const subtotal = doPlano?.plano.total ?? 0
-  if (doPlano) doPlano.plano.total = Math.round((subtotal - Math.min(desconto, subtotal)) * 100) / 100
+  // O total do plano é o que o cliente paga: o subtotal menos o desconto (as linhas já vendidas).
+  const doPlanoComSubtotal = doc.treatment_plan_id && !doc.appointment_id ? await dadosDoPlano(doc, desconto) : null
+  const subtotal = doPlanoComSubtotal?.subtotal ?? 0
+  const doPlano = doPlanoComSubtotal ? { plano: doPlanoComSubtotal.plano, procedimentosDoTermo: doPlanoComSubtotal.procedimentosDoTermo } : null
   // O total do pacote é o que o cliente paga: o preço de tabela menos o desconto.
   if (doPacote) doPacote.pacote.total = Math.round((doPacote.subtotal - Math.min(desconto, doPacote.subtotal)) * 100) / 100
   return {

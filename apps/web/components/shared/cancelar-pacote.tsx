@@ -15,7 +15,7 @@ import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { Dica } from '@/components/shared/dica'
 import { formatarPontos } from '@/lib/fidelidade/formato'
 import {
-  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, type EscolhaDaDevolucaoEstado,
+  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, usePagosDaDevolucao, type EscolhaDaDevolucaoEstado,
 } from '@/components/shared/escolha-da-devolucao'
 
 /**
@@ -67,6 +67,8 @@ function CancelarConjunto({ tipo, id, onFechar, onCancelado }: { tipo: 'PACOTE' 
   const [escolha, setEscolha] = useState<EscolhaDaDevolucaoEstado>(ESCOLHA_INICIAL)
   // C75 (VF-01 da varredura de 18/11): o cartão do usado pede a maquininha com mais de uma ativa.
   const faltaMaquininha = useFaltaAMaquininhaDoUsado(escolha)
+  // Extensão da D5 da 67ª (EX-05): os pagamentos que o estorno pega, para dizer a taxa que sai da conta.
+  const pagos = usePagosDaDevolucao(doPlano ? { tipo: 'PLANO', id } : { tipo: 'PACOTE', id })
   const [agendamentos, setAgendamentos] = useState<EscolhaDosAgendamentos | null>(null)
   const [motivo, setMotivo] = useState('')
   const opcoesDeVezes = useOpcoesDeVezes()
@@ -181,7 +183,7 @@ function CancelarConjunto({ tipo, id, onFechar, onCancelado }: { tipo: 'PACOTE' 
               </div>
             </div>
 
-            <EscolhaDaDevolucao prefixo="cancelar-pacote" devolver={previa.devolver} parcial={previa.parcial}
+            <EscolhaDaDevolucao prefixo="cancelar-pacote" pagos={pagos} devolver={previa.devolver} parcial={previa.parcial}
               pontosDaDevolucao={previa.pontosDaDevolucao ?? undefined}
               fidelidade={previa.fidelidade} estado={escolha} aoMudar={setEscolha} desligado={cancelando} opcoesDeVezes={opcoesDeVezes} />
 

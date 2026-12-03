@@ -24,7 +24,7 @@ import {
   fidelidadeNoResumo, configDaRedeNoResumo, dispensaNoResumo, injetaveisNoResumo,
 } from '@/lib/permissions-copy'
 import { ADMIN_MENU, BRANCH_MENU, menuLabelsFor, soLeriaAsConfiguracoes } from '@/lib/menu'
-import { rotuloDasAbasAlcancadas, ABAS_DA_REDE, ABAS_DA_UNIDADE } from '@/lib/configuracoes/abas'
+import { rotuloDasAbasAlcancadas, ABAS_DA_REDE, ABAS_DA_UNIDADE, nivelQueAbreAAba } from '@/lib/configuracoes/abas'
 import { OPCOES_DE_CAIXAS, lerCaixas, type CaixasDoCargo } from '@/lib/inbox/visibilidade'
 import { SegSelect } from '@/components/shared/seg-select'
 import { Fala } from '@/components/shared/uma-unidade'
@@ -61,6 +61,8 @@ interface RolesEditorProps {
   foraDoPlano?: AppModule[]
   /** As abas de Relatórios fora do plano: sem outra, Relatórios não abre nada (item 21 de 18/11). */
   abasForaDoPlano?: string[]
+  /** O plano da rede, para o resumo não prometer Configurações que o menu esconde (princípio 3, como a R90 no menu). */
+  plano?: PlanoDoResumo
   /**
    * Quem tem os Cargos em Ver e não é a Admin da rede (D1 da 66ª; CG-17, o
    * Heitor, 25/11: "a pessoa abre a aba e lê"): a lista e a matriz, sem criar,
@@ -92,7 +94,7 @@ function escreverCargoNoEndereco(id: string | null) {
   window.history.replaceState(null, '', url)
 }
 
-export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, canSeeTeam, foraDoPlano = [], abasForaDoPlano = [], soLeitura = false }: RolesEditorProps) {
+export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, canSeeTeam, foraDoPlano = [], abasForaDoPlano = [], plano = null, soLeitura = false }: RolesEditorProps) {
   // D5 da 27ª (princípio 3): o cargo que a action acabou de criar vale na lista
   // (e abre no editor) sem esperar a lista do servidor.
   // D2 da 48ª: a tela que remonta (a resposta da action descartada pelo
@@ -216,6 +218,7 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
             }))}
             foraDoPlano={foraDoPlano}
             abasForaDoPlano={abasForaDoPlano}
+            plano={plano}
             soLeitura={soLeitura}
           />
         )}
@@ -563,10 +566,12 @@ function SystemRoleCard({ role }: { role: EditorRole }) {
   )
 }
 
+type PlanoDoResumo = { funcionalidades: readonly string[] } | null
+
 // ─── Matriz de um cargo ──────────────────────────────────────────────────────
 
 function PermissionMatrix({
-  role, perms, tabs, onDirtyChange, foraDoPlano, abasForaDoPlano, onSalvo, soLeitura = false,
+  role, perms, tabs, onDirtyChange, foraDoPlano, abasForaDoPlano, plano = null, onSalvo, soLeitura = false,
 }: {
   role: EditorRole
   perms: Partial<Record<AppModule, RoleModulePermission>>
@@ -574,6 +579,7 @@ function PermissionMatrix({
   onDirtyChange: (dirty: boolean) => void
   foraDoPlano: AppModule[]
   abasForaDoPlano: string[]
+  plano?: PlanoDoResumo
   /** A17 da 21ª: o que acabou de ser salvo, para a lista dizer sem recarregar. */
   onSalvo?: (levels: Levels, tabs: ReportTab[]) => void
   /** D1 da 66ª (CG-17): a matriz só para ler — os níveis travados, sem o Salvar. */
@@ -764,7 +770,7 @@ function PermissionMatrix({
         </p>
       )}
 
-      <MenuPreview levels={levels} reportTabs={abasValendo} foraDoPlano={foraDoPlano} />
+      <MenuPreview levels={levels} reportTabs={abasValendo} foraDoPlano={foraDoPlano} plano={plano} />
 
       {state?.error && (
         <p style={{
@@ -1035,7 +1041,7 @@ function AbasDeRelatorio({
 
 // ─── Pré-visualização ────────────────────────────────────────────────────────
 
-function MenuPreview({ levels, reportTabs, foraDoPlano }: { levels: Levels; reportTabs: ReportTab[]; foraDoPlano: AppModule[] }) {
+function MenuPreview({ levels, reportTabs, foraDoPlano, plano }: { levels: Levels; reportTabs: ReportTab[]; foraDoPlano: AppModule[]; plano: PlanoDoResumo }) {
   // A pré-visualização usa o estado NÃO salvo: é para conferir antes de gravar.
   // Relatórios sem nenhuma aba marcada não abre nada — o contexto de
   // autorização faz a mesma conta (`buildContext`), e aqui ela precisa
@@ -1052,13 +1058,15 @@ function MenuPreview({ levels, reportTabs, foraDoPlano }: { levels: Levels; repo
   // A9 da 35ª: e "Relatórios" diz quais abas abrem (princípio 3).
   const relatorios = rotuloDosRelatorios(reportTabs)
   const comAbas = (abas: Parameters<typeof rotuloDasAbasAlcancadas>[0]) => (rotulo: string) =>
-    rotulo === 'Configurações' ? (rotuloDasAbasAlcancadas(abas, gerencia) ?? rotulo)
+    // A2 da 67ª: sem nível pedido, o que abre a aba (os Cargos e as Fichas abrem em Ver).
+    rotulo === 'Configurações' ? (rotuloDasAbasAlcancadas(abas, (m, n) => gerencia(m, n ?? nivelQueAbreAAba(m))) ?? rotulo)
       : rotulo === 'Relatórios' ? relatorios : rotulo
   // A-CONF1 da 25ª: o cargo editável nunca é o de Admin da rede — sem aba que a pessoa use, Configurações
   // não aparece (a configuração da rede toda é só da Admin da rede, CLAUDE.md §11).
   // D3 da 51ª: cada coluna com as abas do portal dela — na rede não há a aba Unidade.
-  const semConfiguracoes = soLeriaAsConfiguracoes(permissions, false)
-  const semConfiguracoesNaRede = soLeriaAsConfiguracoes(permissions, false, ABAS_DA_REDE)
+  // E o plano da rede, como no menu (R90): só a aba fora do plano não abre Configurações.
+  const semConfiguracoes = soLeriaAsConfiguracoes(permissions, false) || soLeriaAsConfiguracoes(permissions, false, ABAS_DA_UNIDADE, plano)
+  const semConfiguracoesNaRede = soLeriaAsConfiguracoes(permissions, false, ABAS_DA_REDE) || soLeriaAsConfiguracoes(permissions, false, ABAS_DA_REDE, plano)
   const doMenu = (menu: typeof ADMIN_MENU, sem: boolean) => sem ? menu.filter(e => e.key !== 'settings') : menu
   const network = menuLabelsFor(doMenu(ADMIN_MENU, semConfiguracoesNaRede), permissions).map(comAbas(ABAS_DA_REDE))
   const branch  = menuLabelsFor(doMenu(BRANCH_MENU, semConfiguracoes), permissions).map(comAbas(ABAS_DA_UNIDADE))

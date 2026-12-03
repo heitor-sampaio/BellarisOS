@@ -28,10 +28,11 @@ function revalidate() {
 export async function criarFicha(input: { name: string; schema: unknown }): Promise<Result> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'forms', 'MANAGE')
     // A ficha é da clínica toda (H7): quem tem unidade fixa não muda.
+    // D8 da 67ª: a recusa antes da trava (quem lê a aba recebe a frase, não "sem acesso").
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'forms', 'MANAGE')
     // Personalizar fichas é do PLANO da rede; as que existem seguem no atendimento.
     assertRecurso(ctx, 'fichas')
 
@@ -62,10 +63,11 @@ export async function atualizarFicha(input: {
 }): Promise<Result> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'forms', 'MANAGE')
     // A ficha é da clínica toda (H7): quem tem unidade fixa não muda.
+    // D8 da 67ª: a recusa antes da trava (quem lê a aba recebe a frase, não "sem acesso").
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'forms', 'MANAGE')
     // Personalizar fichas é do PLANO da rede; as que existem seguem no atendimento.
     assertRecurso(ctx, 'fichas')
 
@@ -99,10 +101,11 @@ export async function atualizarFicha(input: {
 export async function definirFichaAtiva(id: string, isActive: boolean): Promise<Result> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'forms', 'MANAGE')
     // A ficha é da clínica toda (H7): quem tem unidade fixa não muda.
+    // D8 da 67ª: a recusa antes da trava (quem lê a aba recebe a frase, não "sem acesso").
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'forms', 'MANAGE')
     // Personalizar fichas é do PLANO da rede; as que existem seguem no atendimento.
     assertRecurso(ctx, 'fichas')
     const admin = createAdminClient()
@@ -124,10 +127,11 @@ export async function definirFichaAtiva(id: string, isActive: boolean): Promise<
 export async function apagarFicha(id: string): Promise<Result> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'forms', 'MANAGE')
     // A ficha é da clínica toda (H7): quem tem unidade fixa não muda.
+    // D8 da 67ª: a recusa antes da trava (quem lê a aba recebe a frase, não "sem acesso").
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'forms', 'MANAGE')
     // Personalizar fichas é do PLANO da rede; as que existem seguem no atendimento.
     assertRecurso(ctx, 'fichas')
     const admin = createAdminClient()

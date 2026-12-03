@@ -22,7 +22,7 @@ import { situacaoDoPlano, TEXTO_QUEM_MONTA } from '@/lib/plano-de-tratamento/sit
 import { rodapeDoPlanoFechado, textoDoPlanoNaTela } from '@/lib/plano-de-tratamento/textos'
 import { CancelarPlano } from '@/components/shared/cancelar-pacote'
 import { CancelarPlanoProposto } from '@/components/branch/cancelar-plano-proposto'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { PassosDoPlano } from '@/components/branch/passos-do-plano'
 import { DocumentosDoPlano } from '@/components/branch/documentos-do-plano'
 import { Dica } from '@/components/shared/dica'
@@ -681,6 +681,8 @@ export function PlanejamentoTratamento({
         <div data-retrato-do-cancelamento className="card" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>
             {aberto.cancelamento?.quando ?? 'Plano cancelado.'}
+            {/* D7 da 67ª (FU-04): a hora do cancelamento diz o relógio fora de Brasília. */}
+            {aberto.cancelamento && <NotaDoFuso fuso={aberto.cancelamento.fuso} prefixo=" " />}
           </p>
           {aberto.cancelamento?.motivo && (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>Motivo: {aberto.cancelamento.motivo}</p>

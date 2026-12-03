@@ -98,10 +98,14 @@ export function perguntaDoPlanejamentoVazio(rows: AnamnesisRow[], answers: Recor
     const v = answers?.[campo] as { planejamento?: { nome?: unknown } | null; points?: unknown } | undefined
     if (!v || typeof v !== 'object' || !v.planejamento) continue
     if (Array.isArray(v.points) && v.points.length > 0) continue
-    const nome = typeof v.planejamento.nome === 'string' && v.planejamento.nome.trim() ? v.planejamento.nome.trim() : SEM_NOME
-    return `O planejamento "${nome}" não tem nenhum ponto. Continuar?`
+    return textoDoPlanejamentoVazio(typeof v.planejamento.nome === 'string' ? v.planejamento.nome : null)
   }
   return null
+}
+
+/** A pergunta do planejamento sem ponto (PT-17), a mesma no servidor e na janela do Finalizar (A8 da 67ª). */
+export function textoDoPlanejamentoVazio(nome: string | null | undefined): string {
+  return `O planejamento "${nome?.trim() || SEM_NOME}" não tem nenhum ponto. Continuar?`
 }
 
 /**

@@ -22,6 +22,9 @@ import {
 import { buscarClientesParaPlano } from '@/actions/treatment-plans'
 import { rotaCliente } from '@/lib/rotas'
 import { useFuso } from '@/components/shared/fuso'
+// D7 da 67ª (FU-04; DC1): "às 11:57 (horário de Cuiabá)".
+import { comORelogio, relogioSeOutro } from '@/lib/unidades/hora-da-unidade'
+import { FUSO_PADRAO } from '@/lib/unidades/fuso'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -198,6 +201,8 @@ export function MapaInjetavel({
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <input
               className="field" autoFocus value={nomeNovo}
+              // A7 da 67ª: o nome novo se escreve por cima do atual (colava no fim dele).
+              onFocus={e => e.currentTarget.select()}
               onChange={e => setNomeNovo(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') void renomear(); if (e.key === 'Escape') setRenomeando(false) }}
               style={{ width: 240, padding: '5px 9px', fontSize: 'var(--text-base-sz)' }}
@@ -311,7 +316,7 @@ export function MapaInjetavel({
               que explicava a diferença dos botões (A28 da 11ª). */}
           {registrada && !msg && (
             <span data-aplicacao-registrada style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-              Aplicação registrada neste atendimento às {new Date(registrada.appliedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso })}: atualizar troca a registrada.
+              Aplicação registrada neste atendimento às {comORelogio({ hora: new Date(registrada.appliedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso }), relogio: relogioSeOutro(fuso, FUSO_PADRAO) })}: atualizar troca a registrada.
             </span>
           )}
 

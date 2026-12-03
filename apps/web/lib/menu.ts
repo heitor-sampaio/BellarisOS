@@ -1,7 +1,7 @@
 import type { ResolvedPermissions } from '@estetica-os/types'
 import { hasLevel } from '@/lib/permissions'
 import {
-  ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, ABAS_DA_REDE_TODA, abaLiberada, nivelQueAbreAAba, type ChaveDeAba,
+  ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, abaLiberada, abaQueConta, abaNoPlano, nivelQueAbreAAba, type ChaveDeAba,
 } from '@/lib/configuracoes/abas'
 
 /**
@@ -243,15 +243,18 @@ export const SO_NO_MENU_DA_REDE: readonly MenuEntry[] =
  * a Unidade (Configurações em Gerenciar, só no portal da unidade — CG-13; D3
  * da 51ª: na rede, ela abria uma tela em que nenhuma aba lhe servia) e a LGPD
  * (Clientes em Ver, LG-08; o Prontuário em Gerenciar, D8 da 25ª). A tela
- * continua de pé pela URL, com a frase.
+ * continua de pé pela URL, com a frase. Os Cargos e as Fichas contam (A2 da
+ * 67ª; R90, o Heitor, 03/12: "O menu e a busca oferecem Configurações com
+ * essas abas (a proposta)"): abrem em Ver, para ler (`ABAS_DA_REDE_TODA_QUE_CONTAM`).
  * `souAdmin`: o cargo de sistema (`mexeNaConfigDaRede(ctx)`). `abas`: as do portal.
+ * `plano`: a aba fora do plano da rede (as Fichas) não conta.
  */
 export function soLeriaAsConfiguracoes(
-  p: ResolvedPermissions, souAdmin: boolean, abas: readonly ChaveDeAba[] = ABAS_DA_UNIDADE,
+  p: ResolvedPermissions, souAdmin: boolean, abas: readonly ChaveDeAba[] = ABAS_DA_UNIDADE, plano?: PlanoDoMenu,
 ): boolean {
   if (souAdmin) return false
   const pode = (m: keyof ResolvedPermissions, n: 'VIEW' | 'MANAGE' = nivelQueAbreAAba(m)) => hasLevel(p[m], n)
-  return !ABAS_DE_CONFIGURACAO.some(a => abas.includes(a.key) && !ABAS_DA_REDE_TODA.includes(a.key) && abaLiberada(a, pode))
+  return !ABAS_DE_CONFIGURACAO.some(a => abas.includes(a.key) && abaQueConta(a.key) && abaLiberada(a, pode) && abaNoPlano(a, plano))
 }
 
 /**
@@ -268,7 +271,7 @@ export function menuDaUnidadeFor(
   o: { base: string; daRede: boolean; adminDaRede?: boolean },
 ): MenuSection[] {
   const daUnidade = BRANCH_MENU
-    .filter(e => e.key !== 'settings' || !soLeriaAsConfiguracoes(permissions, !!o.adminDaRede))
+    .filter(e => e.key !== 'settings' || !soLeriaAsConfiguracoes(permissions, !!o.adminDaRede, ABAS_DA_UNIDADE, plano))
     .map(e => ({ ...e, href: `${o.base}${e.href}` }))
   return menuSectionsFor([...daUnidade, ...(o.daRede ? SO_NO_MENU_DA_REDE : [])], permissions, plano, pessoa)
 }
@@ -280,7 +283,7 @@ export function menuDaRedeFor(
   pessoa: DaPessoa | undefined,
   o: { adminDaRede: boolean },
 ): MenuSection[] {
-  const menu = ADMIN_MENU.filter(e => e.key !== 'settings' || !soLeriaAsConfiguracoes(permissions, !!o.adminDaRede, ABAS_DA_REDE))
+  const menu = ADMIN_MENU.filter(e => e.key !== 'settings' || !soLeriaAsConfiguracoes(permissions, !!o.adminDaRede, ABAS_DA_REDE, plano))
   return menuSectionsFor(menu, permissions, plano, pessoa)
 }
 

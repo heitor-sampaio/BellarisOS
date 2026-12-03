@@ -27,6 +27,8 @@ export const NOTIFICATION_TYPE_CFG: Record<string, { Icon: React.ElementType; co
   'crm.lembrete':          { Icon: BellRing,     color: 'var(--brand)' },
   // LGPD: o pedido de dados feito pelo app (A49 da 9ª).
   'lgpd.pedido':           { Icon: ShieldCheck,  color: 'var(--info)' },
+  // A pessoa da equipe excluiu a própria conta (R86, 2026-12-03): o repasse na Equipe.
+  'equipe.conta_excluida': { Icon: UserCog,      color: 'var(--warning)' },
   // Estoque: o mínimo cruzado e o lote que vence em 30 dias (A39 da 10ª).
   stock_below_minimum:     { Icon: Package,      color: 'var(--danger)' },
   batch_expiring:          { Icon: CalendarClock, color: 'var(--warning)' },

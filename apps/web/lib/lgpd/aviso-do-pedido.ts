@@ -19,7 +19,7 @@ export const CAMINHO_DA_ABA_LGPD = '/admin/settings?tab=lgpd'
  * aba também no portal da unidade (D8 da 25ª), quem tem só unidades entra:
  * o aviso a leva à aba da unidade principal dela.
  */
-async function quemResponde(admin: Admin, tenantId: string, comProntuario: boolean): Promise<{ id: string; caminho: string }[]> {
+export async function quemResponde(admin: Admin, tenantId: string, comProntuario: boolean): Promise<{ id: string; caminho: string }[]> {
   // Com o prontuário no pacote, também quem o LIBERA (Prontuário em Gerenciar,
   // que abre a aba LGPD — C31, F70): a parte clínica espera por essa pessoa.
   const modulos = comProntuario ? ['clients', 'medical_records'] : ['clients']

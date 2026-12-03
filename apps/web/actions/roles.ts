@@ -21,10 +21,12 @@ export async function createRole(
   formData: FormData,
 ) {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'roles', 'MANAGE')
   // O cargo é da clínica toda (H7): quem tem unidade fixa não muda.
+  // D8 da 67ª: a recusa antes da trava. Cargos e Fichas só vão até Ver na matriz; quem lê a aba
+  // e chama a action recebe { error } (useActionState), não a tela de erro.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'roles', 'MANAGE')
   const travado = bloqueioDoSuporte(ctx, 'criar cargo')
   if (travado) return { error: travado }
 
@@ -72,10 +74,12 @@ export async function updateRole(
   formData: FormData,
 ) {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'roles', 'MANAGE')
   // O cargo é da clínica toda (H7): quem tem unidade fixa não muda.
+  // D8 da 67ª: a recusa antes da trava. Cargos e Fichas só vão até Ver na matriz; quem lê a aba
+  // e chama a action recebe { error } (useActionState), não a tela de erro.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'roles', 'MANAGE')
   const travado = bloqueioDoSuporte(ctx, 'mudar as permissões de um cargo')
   if (travado) return { error: travado }
 
@@ -123,10 +127,12 @@ export async function updateRole(
 
 export async function deleteRole(roleId: string): Promise<{ error: string } | { success: true }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'roles', 'MANAGE')
   // O cargo é da clínica toda (H7): quem tem unidade fixa não muda.
+  // D8 da 67ª: a recusa antes da trava. Cargos e Fichas só vão até Ver na matriz; quem lê a aba
+  // e chama a action recebe { error } (useActionState), não a tela de erro.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'roles', 'MANAGE')
   const travado = bloqueioDoSuporte(ctx, 'excluir cargo')
   if (travado) return { error: travado }
 
@@ -172,9 +178,11 @@ export async function deleteRole(roleId: string): Promise<{ error: string } | { 
  */
 export async function duplicarCargo(roleId: string, novoId?: string): Promise<{ error: string } | { success: true; role: { id: string; key: string; label: string } }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'roles', 'MANAGE')
+  // D8 da 67ª: a recusa antes da trava. Cargos e Fichas só vão até Ver na matriz; quem lê a aba
+  // e chama a action recebe { error } (useActionState), não a tela de erro.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'roles', 'MANAGE')
   const travado = bloqueioDoSuporte(ctx, 'criar cargo')
   if (travado) return { error: travado }
   if (!UUID.test(roleId)) return { error: 'Cargo não encontrado.' }

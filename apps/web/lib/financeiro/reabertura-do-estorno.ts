@@ -110,7 +110,23 @@ export function textoDaComissaoETaxaDoEstorno(e: {
     const total = e.pagas.reduce((s, c) => s + Math.round(c.valor * 100), 0) / 100
     partes.push(`A comissão de ${emLista(e.pagas.map(c => `${c.nome} (${formatBRL(c.valor)})`))} já foi paga: o estorno a desconta no próximo fechamento (−${formatBRL(total)})${depois}.`)
   }
-  if (e.cartao) partes.push('A taxa da maquininha deste pagamento sai da conta.')
-  else if (e.pix) partes.push('A taxa do Pix deste pagamento sai da conta.')
+  const taxa = textoDaTaxaDoEstorno(e.cartao ? 'CARTAO' : e.pix ? 'PIX' : null)
+  if (taxa) partes.push(taxa)
   return partes.length ? partes.join(' ') : null
+}
+
+/** A taxa que o pagamento teve: a da maquininha (o cartão) ou a do Pix com taxa (MQ-08). Sem taxa, nulo. */
+export type TaxaDoEstorno = 'CARTAO' | 'PIX' | null
+
+/**
+ * A frase da taxa no estorno (EX-05), sem o valor. `parte`: o estorno PARCIAL
+ * (o pagamento fica com o usado, e um "Estorno parcial" leva o resto — CI-06,
+ * PA-18): a conta da taxa é proporcional ao valor (`private.taxa_gravada_do_cartao`),
+ * então sai só a da parte que volta (D5 da 67ª; decisão do Claude, 03/12, pelo
+ * princípio 3). O cartão não tem estorno parcial (EX-06).
+ */
+export function textoDaTaxaDoEstorno(taxa: TaxaDoEstorno, parte = false): string | null {
+  if (taxa === 'CARTAO') return 'A taxa da maquininha deste pagamento sai da conta.'
+  if (taxa === 'PIX') return parte ? 'A taxa do Pix da parte que volta sai da conta.' : 'A taxa do Pix deste pagamento sai da conta.'
+  return null
 }

@@ -171,6 +171,8 @@ export const ISOLADOS = [
   'documentos-verificacao.spec.ts',
   'equipe-comissao-ao-criar.spec.ts',
   'equipe-desativar-repassa.spec.ts',
+  // A exclusão de conta pelo app (R85 e R86, 2026-12-03).
+  'conta-exclusao.spec.ts',
   'equipe-dona-que-atende.spec.ts',
   'equipe-formulario-limpo.spec.ts',
   'equipe-horario-parte-da-unidade.spec.ts',

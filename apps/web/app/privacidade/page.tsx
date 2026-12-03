@@ -228,9 +228,15 @@ export default function PoliticaDePrivacidade() {
               o pacote é gerado de novo com a parte clínica junto.
             </>,
             <>
+              <B>Para excluir a sua conta:</B> no app, em <Codigo>Perfil → Excluir minha
+              conta</Codigo> (a equipe da rede, em <Codigo>Trocar senha</Codigo>). O login
+              se apaga na hora. O que se apaga e o que fica está em{' '}
+              <Link href="/excluir-conta" style={{ color: 'var(--brand)', fontWeight: 'var(--weight-semibold)' }}>Excluir sua conta</Link>.
+            </>,
+            <>
               <B>Para pedir a eliminação dos seus dados:</B> fale com a rede que atende
-              você, pelo contato dela. O sistema não tem um botão de eliminação: a rede
-              recebe o pedido, confere o que pode ser apagado e responde a você.
+              você, pelo contato dela, ou exclua a conta pelo app, que manda o pedido a
+              cada rede. A rede confere o que pode ser apagado e responde a você.
             </>,
             <>
               <B>Se você usa o sistema para trabalhar:</B> fale com o encarregado, no contato

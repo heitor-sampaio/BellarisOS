@@ -1460,8 +1460,11 @@
   Prova: `e2e/portal-cliente-plano-fechado.spec.ts`. **O cartão diz o nome que
   a rede deu ao plano e o desconto** (A55 da 12ª simulação, 2026-11-11;
   princípio 3: a Marina via só "Plano de tratamento", sem o "Manchas — laser"
-  combinado): o título é `treatment_plans.name` (sem nome, "Plano de
-  tratamento"; o proposto, "X (proposto)"), com "Com desconto de R$ 70,00"
+  combinado): o título é `treatment_plans.name` (sem um nome dado pela rede,
+  os procedimentos dele, a régua da equipe, `nomeDoPlano`: A5 da 67ª, pela
+  PL-19 e pelo princípio 3, decisão do Claude de 03/12, porque o portal dizia
+  "Peeling químico + Microagulhamento" e o app e o PDV "Plano de tratamento";
+  o proposto, "X (proposto)"), com "Com desconto de R$ 70,00"
   quando houve (`nomeDoPlanoNoApp`, `descontoDoPlanoNoApp`,
   `lib/plano-de-tratamento/nome.ts`); e o Financeiro do app diz, embaixo de
   cada lançamento do plano, "Plano “Manchas — laser” · com desconto de R$ 70,00
@@ -2988,7 +2991,12 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     formulário da conclusão; `{ confirmarPlanejamentoVazio: true }` no
     `generateEvaluationPlan`). A tela mostra a pergunta e "Continuar sem
     pontos". Prova: `e2e/atendimento-ficha-planejador-injetaveis.spec.ts`
-    ("atend-12").
+    ("atend-12"). **A janela do "Finalizar" pergunta ao abrir** (A8 da 67ª,
+    pela própria regra, "pergunta no Finalizar"; decisão do Claude, 03/12):
+    `perguntaDoPlanejamentoVazioDaTela` lê o planejamento GRAVADO da cliente
+    do atendimento e a pergunta aparece já com o "Continuar sem pontos"; o
+    "Confirmar conclusão" segue na janela e, sem a resposta, o servidor
+    devolve a mesma pergunta. Prova: `tests/ficha-plano-e-prontuario-da-67.test.ts`.
   - **Na leitura** (aba Prontuário da ficha, o atendimento bloqueado), o
     retrato aparece com o nome e a data ("como estava em…") e, se o
     planejamento existe e quem vê pode abri-lo (`planejamentosAbriveisDasFichas`,

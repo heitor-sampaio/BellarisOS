@@ -16,7 +16,9 @@ const fonte = (f: string) => readFileSync(path.join(raiz, f), 'utf8')
 describe('a dica do Plano em Configurações → Geral', () => {
   it('só a Admin da rede é mandada à aba Assinatura', () => {
     const geral = fonte('components/admin/settings-geral.tsx')
-    expect(geral).toMatch(/porque=\{naRede && daAdmin \? 'Veja faturas e pagamento na aba Assinatura\.'/)
+    // No app, a dica não fala em pagamento (o Heitor, 2026-12-03, R88: "No app, os links de pagar somem
+    // (a proposta)"); fora dele, a mesma frase de antes.
+    expect(geral).toMatch(/porque=\{naRede && daAdmin \? \(naCasca \? 'Veja as faturas na aba Assinatura\.' : 'Veja faturas e pagamento na aba Assinatura\.'\)/)
   })
 
   it('a tela passa quem é a Admin da rede pelo cargo gravado (ctx.isNetworkAdmin), nunca pela abrangência', () => {

@@ -91,6 +91,8 @@ export function ExportarLgpdDaFicha({ clientId, podeIncluirProntuario, onFechar 
               {pacote.erro && <p role="alert" style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--danger)', fontWeight: 600 }}>{pacote.erro}</p>}
               {links && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                  {/* A11 da 67ª (o Heitor, 03/12, à R89): o endereço é do sistema e gera o link assinado no
+                      clique; o arquivo baixa (Content-Disposition), e navegar não sai da tela. */}
                   {links.pdf && <a className="btn-primary" href={links.pdf}><Download size={13} aria-hidden="true" /> Baixar PDF</a>}
                   {links.json && <a className="btn-secondary" href={links.json}><Download size={13} aria-hidden="true" /> Baixar JSON</a>}
                 </div>

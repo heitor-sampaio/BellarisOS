@@ -187,6 +187,8 @@ export function semMudancaNaPrevia(p: Parameters<typeof contaDaPrevia>[0]): Set<
  * (`naoCompletar`) decidem quem junta com quem. Puro.
  */
 export type Redirecionada = { nova: true; deQuem: string; linhaDoCpf: number } | { linha: number; nome: string }
+  /** O limite da 66ª (67ª): a outra ficha sem CPF da rede no telefone, que a gravação acha (`cliente_por_telefone`). */
+  | { rede: string; nome: string; deQuem: string; linhaDoCpf: number }
 export interface ContaDaPrevia {
   semMudanca: Set<number>
   para: Map<number, 'nova' | 'rede' | 'planilha'>
@@ -201,6 +203,13 @@ export function contaDaPrevia(p: {
   indicacoes: Readonly<Record<string, readonly string[]>>
   /** A unidade dos pacotes de antes escolhida na tela. */
   branchId: string | null
+  /**
+   * As fichas SEM CPF da rede no telefone da linha, da mais antiga à mais nova
+   * (o servidor as lê para as linhas que dividem a ficha ou o telefone:
+   * `linhasQuePedemAsFichasDoTelefone`). A gravação acha qualquer uma delas
+   * pelo telefone; sem elas, a prévia só conhecia a que o cruzamento trouxe.
+   */
+  semCpfNoTelefoneDaRede?: Readonly<Record<string, readonly { id: string; nome: string }[]>>
 }): ContaDaPrevia {
   // Quem vai para uma ficha que já existe (a desmarcada pelo telefone vira ficha nova).
   const daRede = new Map<number, string>()
@@ -249,14 +258,21 @@ export function contaDaPrevia(p: {
       const deQuem = nomeDaFicha.get(chave) ?? c?.nome ?? l.mesmoTelefone?.nome ?? l.completaAFichaDaLinha?.nome ?? ''
       const nome = nomeDaLinha(l)
       const vistas = new Set<string>()
-      const candidatas = variantesDoTelefone(foneDaLinha(l)).flatMap(v => semCpfNoTelefone.get(v) ?? [])
+      // A ordem de `cliente_por_telefone`: a do mesmo nome; sem ela, a mais antiga. As
+      // da rede são mais antigas que as que a planilha cria.
+      const daRede = (p.semCpfNoTelefoneDaRede?.[String(l.numero)] ?? [])
+        .filter(f => !cpfDaLinha.has(f.id)).map(f => ({ chave: f.id, nome: f.nome }))
+      const candidatas = [...daRede, ...variantesDoTelefone(foneDaLinha(l)).flatMap(v => semCpfNoTelefone.get(v) ?? [])]
         .filter(f => f.chave !== chave && !vistas.has(f.chave) && vistas.add(f.chave))
       const achada = candidatas.find(f => !nomeDiferente(f.nome, nome) && f.nome && nome) ?? candidatas[0]
       // O nome que não casa só junta com a marca da prévia (a linha marcada para juntar com a ficha de antes).
       const marcada = nomeDiferente(nome, deQuem)
       if (achada && (marcada || !nomeDiferente(nome, achada.nome))) {
         chave = achada.chave
-        conta.redirecionadas.set(l.numero, { linha: Number(achada.chave.slice('linha:'.length)), nome: achada.nome })
+        if (!nomeDaFicha.has(chave)) nomeDaFicha.set(chave, achada.nome)
+        conta.redirecionadas.set(l.numero, achada.chave.startsWith('linha:')
+          ? { linha: Number(achada.chave.slice('linha:'.length)), nome: achada.nome }
+          : { rede: achada.chave, nome: achada.nome, deQuem, linhaDoCpf })
       } else {
         chave = propria
         conta.redirecionadas.set(l.numero, { nova: true, deQuem, linhaDoCpf })
@@ -288,6 +304,52 @@ export function contaDaPrevia(p: {
     fichas.set(chave, fichaDepoisDaLinha(atual, m))
   }
   return conta
+}
+
+type ArgsDaConta = Parameters<typeof contaDaPrevia>[0]
+
+/**
+ * O que a caixa de juntar da linha faz MARCADA (D1 da 67ª; DC4, decisão do
+ * Claude, 03/12; IM-12, IM-13, IM-15): a mesma conta em série da prévia, com a
+ * linha marcada. Desmarcada, a linha vira ficha nova. Devolve:
+ * - `null`: marcada, ela vai aonde a caixa diz (a ficha cruzada, ou a da linha
+ *   do mesmo telefone);
+ * - `{ nova }`: marcada, vira ficha nova do mesmo jeito (a ficha ganha o CPF de
+ *   uma linha de cima): a caixa não muda nada e não aparece;
+ * - `{ linha }` ou `{ rede }`: marcada, vai a OUTRA ficha, e a caixa diz qual.
+ * Só as linhas até ela contam (as de baixo não mudam o destino dela).
+ */
+export function oQueAMarcaFaz(p: ArgsDaConta, numero: number): Redirecionada | null {
+  const naoCompletar = new Set(p.naoCompletar)
+  naoCompletar.delete(numero)
+  const conta = contaDaPrevia({ ...p, prontas: p.prontas.filter(l => l.numero <= numero), naoCompletar })
+  return conta.redirecionadas.get(numero) ?? null
+}
+
+/**
+ * As linhas cujas fichas sem CPF do telefone o servidor lê para a prévia (o
+ * limite da 66ª, 67ª): as cruzadas pelo telefone que dividem a ficha com outra
+ * linha ou o telefone com outra linha. Só nelas uma linha de cima pode dar o
+ * CPF à ficha e mandar a de baixo a outra ficha do telefone. Pura.
+ */
+export function linhasQuePedemAsFichasDoTelefone(
+  achados: readonly { numero: number; id: string; como: string }[],
+  linhas: readonly { numero: number; fone: string }[],
+): number[] {
+  const porFicha = new Map<string, number>()
+  for (const a of achados) porFicha.set(a.id, (porFicha.get(a.id) ?? 0) + 1)
+  const porVariante = new Map<string, Set<number>>()
+  for (const l of linhas) {
+    if (!l.fone) continue
+    for (const v of variantesDoTelefone(l.fone)) porVariante.set(v, (porVariante.get(v) ?? new Set()).add(l.numero))
+  }
+  const foneDa = new Map(linhas.map(l => [l.numero, l.fone]))
+  return achados.filter(a => {
+    if (a.como !== 'telefone') return false
+    if ((porFicha.get(a.id) ?? 0) > 1) return true
+    const fone = foneDa.get(a.numero)
+    return !!fone && variantesDoTelefone(fone).some(v => (porVariante.get(v)?.size ?? 0) > 1)
+  }).map(a => a.numero).sort((a, b) => a - b)
 }
 
 /**
@@ -504,6 +566,7 @@ function destinoDaPessoa(p: {
       const r = p.redirecionadas?.get(l.numero)
       if (r) {
         saida.set(l.numero, 'nova' in r ? `ficha nova (a ficha de ${r.deQuem} ganha o CPF da linha ${r.linhaDoCpf})`
+          : 'rede' in r ? `${c?.semMudanca ? 'sem mudança na ficha de' : 'completa a ficha de'} ${r.nome} (o mesmo telefone; a ficha de ${r.deQuem} ganha o CPF da linha ${r.linhaDoCpf})`
           : p.juntasSemMudanca?.has(l.numero) ? `sem mudança na ficha da linha ${r.linha} · ${r.nome} (o mesmo telefone)`
           : `junta com a linha ${r.linha} · ${r.nome} (o mesmo telefone)`)
       } else if (c) {
