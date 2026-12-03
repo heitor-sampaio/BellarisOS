@@ -1,3 +1,4 @@
+import { formatBRL } from '@estetica-os/utils'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { textoDoPagoSemDinheiro } from '@/lib/financeiro/texto-do-pago-sem-dinheiro'
 import { diaSemHora } from '@/lib/financeiro/vencimentos'
@@ -276,6 +277,18 @@ export function valorDaParcelaEmTexto(p: { valor: number; pago?: number; numero:
   const pago = p.pago ?? 0
   if (!(pago > 0)) return `${qual} · ${brl(p.valor)}`
   return `${qual} · ${brl(Math.round((p.valor + pago) * 100) / 100)} · pago ${brl(pago)}, falta ${brl(p.valor)}`
+}
+
+/**
+ * O nome do receber no PDV (R81, o Heitor, 03/12: "\"Receber R$ 150,00\" no
+ * valor único (a proposta)"): a parcela do crediário é "Receber esta parcela",
+ * na janela "Receber a parcela"; o a receber de uma vez só (o saldo do plano,
+ * sem parcelas) diz o valor que falta receber, no botão e na janela.
+ */
+export function rotulosDoReceberDaParcela(p: { valor: number; pago?: number; numero: number | null; total: number | null }): { botao: string; janela: string } {
+  if (p.numero && p.total) return { botao: 'Receber esta parcela', janela: 'Receber a parcela' }
+  const rotulo = `Receber ${formatBRL(p.valor)}`
+  return { botao: rotulo, janela: rotulo }
 }
 
 /** Uma linha do que sai do valor da comanda (o desconto, o voucher, os pontos). */

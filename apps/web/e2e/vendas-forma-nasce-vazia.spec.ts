@@ -121,8 +121,9 @@ test('o saldo do plano, no PDV da cliente: a forma nasce vazia', async ({ browse
   await como(browser, async p => {
     await p.goto(`/${slug}/pdv?nova=1&cliente=${c}`)
     const emAberto = p.getByRole('region', { name: 'Vender' }).locator('[data-parcela-em-aberto]', { hasText: 'R$ 280,00' })
-    await emAberto.getByRole('button', { name: 'Receber esta parcela' }).click()
-    const dlg = p.getByRole('dialog', { name: 'Receber a parcela' })
+    // R81 (o Heitor, 03/12: "\"Receber R$ 150,00\" no valor único (a proposta)"): o saldo do plano diz o valor.
+    await emAberto.getByRole('button', { name: /^Receber R\$\s280,00$/ }).click()
+    const dlg = p.getByRole('dialog', { name: /^Receber R\$\s280,00$/ })
     await expect(dlg.getByRole('radio', { checked: true })).toHaveCount(0)
     await expect(dlg.getByRole('button', { name: /^Receber R\$/ })).toBeDisabled()
   })

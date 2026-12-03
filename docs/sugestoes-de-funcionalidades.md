@@ -319,7 +319,13 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 306 | A Auditoria dizer qual automação fez a gravação ("O sistema (automação Agendou: o card muda de etapa)"); hoje diz "O sistema" | 63ª simulação, Time B (a correção da D3) |
 | 307 | A Auditoria dizer que a evolução gravada na conclusão veio da conclusão ("Concluiu o atendimento de X, com a evolução"); hoje diz "Criou a evolução" na conta de quem concluiu | 64ª simulação, Time A |
 | 308 | Os nomes do "Inserir variável…" e da lista do "Se" deixarem óbvio que as listas são diferentes (o id da cliente está só no "Se"); três papéis leram como regressão | 64ª simulação, Time B |
-| 309 | O "Arquivar" da lista de campanhas (e os outros dez `confirm()` nativos) usar o modal do sistema | 64ª simulação, Time B |
+| 309 | O "Arquivar" da lista de campanhas (e os outros dez `confirm()` nativos) usar o modal do sistema | 64ª simulação, Time B; também na 66ª simulação, Time B (o Arquivar da campanha) |
 | 310 | A linha do tempo da ficha dizer o motivo do cancelamento, como a janela do agendamento já diz | 65ª simulação, Time A (a A09) |
-| 311 | A hora no CSV de Movimentações e no de Vendas (hoje só a data, CS-01) | 65ª simulação, Times B e C |
+| 311 | A hora no CSV de Movimentações e no de Vendas (hoje só a data, CS-01) | 65ª simulação, Times B e C; também na 66ª simulação, Time C |
 | 312 | A janela da exportação da LGPD passar de "Em preparo" a "Pronto" sozinha, sem o clique em "Atualizar" | 65ª simulação, Time C (a C09) |
+| 313 | O "Ativar" da campanha perguntar antes, como o "Arquivar" já pergunta | 66ª simulação, Time B |
+| 314 | O card da oportunidade mostrar o nome de quem é responsável, não só as iniciais | 66ª simulação, Time B |
+| 315 | A comanda da venda de crédito estornada em parte dizer "Estorno parcial", quem e quando | 66ª simulação, Time C (a C04) |
+| 316 | A bandeira da maquininha à vista antes de salvar a maquininha | 66ª simulação, Time C |
+| 317 | A janela do agendamento com falta ou cancelado mostrar o documento cancelado | 66ª simulação, Time A (a A09) |
+| 318 | O botão de WhatsApp do app, numa rede sem WhatsApp conectado, dizer que é o telefone da unidade | 66ª simulação, Time B |

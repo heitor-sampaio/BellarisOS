@@ -467,7 +467,8 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
  * A7 da 20ª simulação (princípio 3): o que o estorno deste pagamento faz com a
  * comissão e com a taxa, dito na janela antes de estornar — a comissão que ele
  * deixou liberada (por pessoa, a quem vê quanto cada um ganha) volta a
- * aguardar, ou sai junto na venda de produto; a taxa do cartão sai da conta.
+ * aguardar, ou sai junto na venda de produto; a taxa do cartão (e a do Pix,
+ * quando o Pix teve taxa — D3 da 66ª) sai da conta.
  * Lê as linhas de comissão da venda do lançamento e o extrato delas
  * (`commissions`, a soma é o liberado agora). Nulo quando nada muda.
  */
@@ -477,12 +478,24 @@ export async function comissaoETaxaDoEstorno(transactionId: string): Promise<{ t
     if (!can(ctx, 'financial', 'MANAGE') || !ehUuid(transactionId)) return { texto: null }
     const admin = createAdminClient()
     const tx = await ler(admin.from('financial_transactions')
-      .select('branch_id, type, is_paid, payment_method, appointment_id, product_sale_id, client_package_id, treatment_plan_id, procedure_sale_id, branches!inner(tenant_id)')
+      .select('branch_id, type, is_paid, payment_method, taxa_pct_retrato, appointment_id, product_sale_id, client_package_id, treatment_plan_id, procedure_sale_id, branches!inner(tenant_id)')
       .eq('id', transactionId).maybeSingle(), 'buscar o lançamento') as Record<string, unknown> | null
     const txTenant = (tx?.branches as { tenant_id: string } | null | undefined)?.tenant_id
     if (!tx || txTenant !== ctx.tenantId || !alcancaUnidade(ctx, tx.branch_id as string)) return { texto: null }
     if (tx.type !== 'INCOME' || !tx.is_paid) return { texto: null }
     const cartao = tx.payment_method === 'CREDIT_CARD' || tx.payment_method === 'DEBIT_CARD'
+    // D3 da 66ª (EX-05, MQ-08; DC10, decisão do Claude): o Pix com taxa também diz que ela sai da conta.
+    // A taxa é a gravada no pagamento (o retrato); sem retrato, a do Pix da rede — a mesma régua da conta
+    // (`private.taxa_gravada_do_cartao`, e sem ela a taxa da maquininha). Só se há taxa, nunca o valor.
+    let pix = false
+    if (tx.payment_method === 'PIX') {
+      if (tx.taxa_pct_retrato != null) pix = Number(tx.taxa_pct_retrato) > 0
+      else {
+        const rede = await ler(admin.from('tenants').select('pix_taxa_pct').eq('id', ctx.tenantId!).maybeSingle(),
+          'ler a taxa do Pix da rede') as { pix_taxa_pct: number | string | null } | null
+        pix = Number(rede?.pix_taxa_pct ?? 0) > 0
+      }
+    }
     const chave = (['product_sale_id', 'appointment_id', 'client_package_id', 'treatment_plan_id', 'procedure_sale_id'] as const)
       .find(k => typeof tx[k] === 'string')
     // D5 da 31ª (CF-16): o que já foi pago num fechamento (status PAID) não
@@ -527,7 +540,7 @@ export async function comissaoETaxaDoEstorno(transactionId: string): Promise<{ t
       comissoes = liberadas.filter(l => !l.paga).map(comNome)
       pagas = liberadas.filter(l => l.paga).map(comNome)
     }
-    return { texto: textoDaComissaoETaxaDoEstorno({ cartao, comissoes, pagas, produto: chave === 'product_sale_id' }) }
+    return { texto: textoDaComissaoETaxaDoEstorno({ cartao, comissoes, pagas, produto: chave === 'product_sale_id', pix }) }
   } catch {
     return { texto: null }
   }

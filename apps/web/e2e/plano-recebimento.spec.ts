@@ -81,8 +81,9 @@ test.describe.serial('o saldo do plano: a tela do atendimento diz, o PDV recebe'
     await ir.click()
 
     const emAberto = page.getByRole('region', { name: 'Vender' }).locator('[data-parcela-em-aberto]', { hasText: 'R$ 300,00' })
-    await emAberto.getByRole('button', { name: 'Receber esta parcela' }).click()
-    const janela = page.getByRole('dialog', { name: 'Receber a parcela' })
+    // R81 (o Heitor, 03/12: "\"Receber R$ 150,00\" no valor único (a proposta)"): o saldo do plano diz o valor.
+    await emAberto.getByRole('button', { name: /^Receber R\$\s300,00$/ }).click()
+    const janela = page.getByRole('dialog', { name: /^Receber R\$\s300,00$/ })
     await janela.getByRole('radio', { name: 'Pix', exact: true }).click()
     await janela.getByRole('button', { name: /^Receber R\$\s300,00$/ }).click()
     await expect.poll(async () => {

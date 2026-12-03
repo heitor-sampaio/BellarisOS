@@ -59,6 +59,7 @@ import { maximoDeParcelasDaRede } from '@/lib/financeiro/crediario-da-rede'
 import {
   ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, ABAS_DA_REDE_TODA, abaNoPlano, abaLiberada, type ChaveDeAba,
   chaveDaAbaPedida, motivoDaAbaFechada, linkDaAbaNaRede, linksDaAbaNaUnidade, abasSoDaRede, abasEmGrupos, nivelQueAbreAAba, abaInicial, avisoDaRedeNaAba,
+  oQueAAbaMostra,
 } from '@/lib/configuracoes/abas'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import Link from 'next/link'
@@ -194,9 +195,11 @@ export async function Configuracoes({
 
   // Quem não é a Admin da rede (18/11; era a unidade fixa, H7) abre a aba da
   // configuração da rede toda e lê de quem ela é — sem o editor, e sem ler o
-  // que só o editor usa. A Geral mostra os dados, só para ler.
-  const daRedeToda = !mexeNaConfigDaRede(ctx) && ABAS_DA_REDE_TODA.includes(activeTab)
-  const conteudo: ChaveDeAba | null = daRedeToda && activeTab !== 'general' ? null : activeTab
+  // que só o editor usa. A Geral mostra os dados, só para ler; os Cargos e as
+  // Fichas, a lista e a matriz, só para ler (D1 da 66ª; CG-17, o Heitor, 25/11:
+  // "a pessoa abre a aba e lê"). Chegar aqui já pediu o módulo da aba no Ver
+  // (`abaLiberada`, acima): a leitura é do servidor, depois da trava.
+  const { conteudo, soLeitura, daRedeToda } = oQueAAbaMostra(activeTab, mexeNaConfigDaRede(ctx))
   // A5 da 14ª (princípios 3 e 7): a aba da rede toda diz QUEM muda, pelo
   // nome — como o estorno diz quem estorna (A33 da 8ª).
   // Desde 18/11 quem muda é só a Admin da rede ("só pela conta admin").
@@ -255,8 +258,12 @@ export async function Configuracoes({
       : [],
   ])
 
-  // A ficha de pré-atendimento é da REDE (uma por rede): só quem é da rede a vê aqui.
-  const preAtendimento = wantsForms && ctx.branchId === null
+  // A ficha de saúde é da REDE (uma por rede), como as fichas de atendimento: quem
+  // abre a aba Fichas a lê, de qualquer abrangência (CG-17, o Heitor, 25/11: "a
+  // pessoa abre a aba e lê"; era só quem era da rede, a H7 que o "só pela conta
+  // admin" de 18/11 trocou). Mudar segue só da Admin da rede (`soLeitura`, e a
+  // action recusa).
+  const preAtendimento = wantsForms
     ? await Promise.all([
         ler(admin.from('forms').select('id, name, schema')
           .eq('tenant_id', ctx.tenantId!).eq('tipo', 'PRE_ATENDIMENTO').maybeSingle(), 'carregar a ficha de saúde'),
@@ -493,7 +500,9 @@ export async function Configuracoes({
               Cargos e acessos
             </h2>
             <Dica rotulo="Sobre os cargos">
-              Crie um cargo com qualquer nome e defina, por módulo, o nível de acesso. O cargo <strong>{fala('Admin da rede')}</strong> tem acesso total e não pode ser editado.
+              {/* Revisão da 66ª (CG-17): a quem só lê, a dica não diz o que ela não pode fazer. */}
+              {!soLeitura && <>Crie um cargo com qualquer nome e defina, por módulo, o nível de acesso. </>}
+              O cargo <strong>{fala('Admin da rede')}</strong> tem acesso total e não pode ser editado.
             </Dica>
           </div>
           {/* O atalho do editor aponta para `/admin/team`: quem decide se ele
@@ -507,6 +516,8 @@ export async function Configuracoes({
             // a matriz não o oferece à rede que não o tem (2026-10-21). Uma vez só (D12 da 33ª).
             foraDoPlano={modulosForaDoPlanoNosCargos(lerRecursos(ctx.plano ?? null), copilotNoPlano(ctx))}
             abasForaDoPlano={abasForaDoPlano(lerRecursos(ctx.plano ?? null))}
+            // D1 da 66ª (CG-17): quem tem os Cargos em Ver lê a lista e a matriz, sem mudar.
+            soLeitura={soLeitura}
           />
         </div>
       )}
@@ -524,6 +535,8 @@ export async function Configuracoes({
             }
           })() : null}
           fichas={{ forms: fichas, semInjetaveis: !temRecurso(ctx, 'injetaveis') }}
+          // D1 da 66ª (CG-17): quem tem as Fichas em Ver lê as fichas, sem mudar.
+          soLeitura={soLeitura}
         />
       )}
 

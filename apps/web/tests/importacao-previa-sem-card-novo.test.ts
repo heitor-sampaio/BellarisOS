@@ -81,7 +81,8 @@ describe('as linhas que não criam card, na prévia', () => {
   it('a tela separa os avisos do card, pede ao servidor quem já tem card aberto e usa as duas contas', () => {
     const tela = fonte('components/branch/importador-de-contatos.tsx')
     expect(tela).toMatch(/validarLinha\(destino, mapa, l, refs, \{ avisosDoCard \}\)/)
-    expect(tela).toMatch(/cruzamentoDaImportacao\(\{ destino, linhas, etapaId: comOportunidade \? etapaId : null \}\)/)
+    // R82 (o Heitor, 03/12: "A prévia diz \"sem mudança\", como o placar (a proposta)"): vai junto a unidade dos pacotes de antes.
+    expect(tela).toMatch(/cruzamentoDaImportacao\(\{ destino, linhas, etapaId: comOportunidade \? etapaId : null, branchId: unidadeDosPacotes \}\)/)
     expect(tela).toMatch(/linhasSemCardNovo\(/)
     expect(tela).toMatch(/etapasAbertas/)
     expect(tela).toMatch(/avisosDaLinhaNaPrevia\(/)

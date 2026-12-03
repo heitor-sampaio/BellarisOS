@@ -10,7 +10,7 @@ import {
   situacaoDoPreAtendimento, gerarLinkDoPreAtendimento, enviarFichaPelaConversa, linkDaFichaDeNovo, completarNascimentoDaCliente,
   type SituacaoDoPreAtendimento, type LinkDoPreAtendimento,
 } from '@/actions/pre-atendimento'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { textoDaFichaValida } from '@/lib/pre-atendimento/validade'
 
@@ -210,7 +210,7 @@ export function PreAtendimentoDoAgendamento({ appointmentId, slug, podeMandar }:
       {situacao.linkValidoAte && !link && !enviado && (
         <div className="pre-atendimento-agendamento-link">
           <p className="pre-atendimento-agendamento-texto">
-            Já há um link valendo até {formatDate(situacao.linkValidoAte, fuso)} às {formatTime(situacao.linkValidoAte, fuso)}.
+            Já há um link valendo até {formatDate(situacao.linkValidoAte, fuso)} às {formatTime(situacao.linkValidoAte, fuso)}<NotaDoFuso prefixo=" · " />.
             {situacao.linkDeNovo ? ' Mostre-o de novo para copiar ou mandar.' : ''} Gerar outro cancela esse.
           </p>
           {podeMandar && situacao.linkDeNovo && (
@@ -225,7 +225,7 @@ export function PreAtendimentoDoAgendamento({ appointmentId, slug, podeMandar }:
       {link && (
         <div className="pre-atendimento-agendamento-link">
           <p className="pre-atendimento-agendamento-texto" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span>Vale até {formatDate(link.expiraEm, fuso)} às {formatTime(link.expiraEm, fuso)}.</span>
+            <span>Vale até {formatDate(link.expiraEm, fuso)} às {formatTime(link.expiraEm, fuso)}<NotaDoFuso prefixo=" · " />.</span>
             <Dica rotulo="Sobre a validade do link">Enquanto valer, ele se mostra de novo nesta janela (“Mostrar o link de novo”).</Dica>
           </p>
           <input className="field" readOnly value={link.url} aria-label="Link da ficha" onFocus={e => e.currentTarget.select()} />

@@ -286,7 +286,7 @@ const pacoteParaTexto = (p: PacoteDaPlanilha) => [p.procedimentoId, p.total, p.u
 export function pacotesDaLinha(dados: DadosDaLinha): PacoteDaPlanilha[] {
   const lista = dados.pacote
   if (!Array.isArray(lista)) return []
-  return lista.map(t => {
+  return lista.filter((t): t is string => typeof t === 'string').map(t => {
     const [procedimentoId, total, usadas, valor, validade] = t.split('|')
     return {
       procedimentoId: procedimentoId!, total: Number(total), usadas: Number(usadas),

@@ -220,6 +220,13 @@ export interface ProfileTransaction {
   pagoComFidelidade?: string | null
   /** VD-10 (D2 da 64ª): "Desconto R$ 20,00 · cliente fiel" — o texto de `descontosDosLancamentos`, uma vez por venda. */
   desconto?:     string | null
+  /**
+   * A5 da 66ª (EX-11, princípio 3): o valor que a linha mostra — o de ANTES do
+   * estorno parcial (a linha do estorno é a que tira). Ausente: `amount`.
+   */
+  valorNaLista?:   number | null
+  /** "R$ 120,00 estornados em 03/12" (e a parte em crédito interno), embaixo do valor. */
+  estornoParcial?: string | null
   /** O recebimento estornado (`notes = 'Estornada'`) — não é "Pago" (D6, 2026-10-28). */
   estornada?:    boolean
   /** A contra-transação do estorno (`category = 'Estorno'`). */
@@ -1499,7 +1506,13 @@ function FinanceiroTab({
                       textDecoration: t.estornada ? 'line-through' : undefined,
                     }}>
                       {/* O estorno é dinheiro que saiu: com o sinal (D6, 2026-10-28). */}
-                      {t.saida ? `− ${fmtBRL(t.amount)}` : fmtBRL(t.amount)}
+                      {/* A5 da 66ª: o estornado em parte, pelo valor de antes; a linha do estorno é a que tira. */}
+                      {t.saida ? `− ${fmtBRL(t.amount)}` : fmtBRL(t.valorNaLista ?? t.amount)}
+                      {t.estornoParcial && (
+                        <span data-estorno-parcial-do-lancamento style={{ display: 'block', marginTop: 2, fontSize: 'var(--text-overline)', fontWeight: 'var(--weight-semibold)', color: 'var(--text-muted)', whiteSpace: 'normal' }}>
+                          {t.estornoParcial}
+                        </span>
+                      )}
                     </td>
                     <td data-label="Status" style={{ padding: '12px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

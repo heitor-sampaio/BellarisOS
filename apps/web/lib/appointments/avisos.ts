@@ -50,9 +50,9 @@ export async function logHistory(
 /**
  * "11/11 às 18:50" no relógio da UNIDADE do agendamento (D2 da 13ª
  * simulação: o sininho e o push diziam a hora do servidor — Brasília —, e a
- * cliente do Acre lia 20:50 para as 18:50, às vezes com o dia errado). O aviso
- * À CLIENTE leva também o nome do relógio fora de Brasília (`quandoNoAviso`, A2
- * da 65ª).
+ * cliente do Acre lia 20:50 para as 18:50, às vezes com o dia errado). Os
+ * avisos levam também o nome do relógio fora de Brasília (`quandoNoAviso`): os
+ * da cliente desde a A2 da 65ª, os da equipe desde a A2 da 66ª.
  */
 export function fmtDateTime(iso: string, fuso?: string): string {
   try { return formatarNoFuso(iso, "dd/MM 'às' HH:mm", fuso) } catch { return '' }
@@ -103,7 +103,7 @@ export function notifyNewAppointment(appointmentId: string, ator?: string | null
     const admin = createAdminClient()
     const c = await loadApptCtx(admin, appointmentId)
     if (!c) return
-    const when = fmtDateTime(c.scheduledAt, c.fuso)
+    const when = quandoNoAviso(c.scheduledAt, c.fuso)
     const data = { appointment_id: appointmentId }
     await avisarCliente(admin, c.clientId, {
       // "Marcado", não "confirmado": a clínica ainda não confirmou (simulação de 2026-10-20).
@@ -128,7 +128,7 @@ export function notifyCancelledAppointment(appointmentId: string, reason?: strin
     const admin = createAdminClient()
     const c = await loadApptCtx(admin, appointmentId)
     if (!c) return
-    const when = fmtDateTime(c.scheduledAt, c.fuso)
+    const when = quandoNoAviso(c.scheduledAt, c.fuso)
     const data = { appointment_id: appointmentId }
     await avisarCliente(admin, c.clientId, {
       type: 'appointment_cancelled', title: 'Agendamento cancelado',
@@ -151,7 +151,7 @@ export function notifyRescheduledAppointment(appointmentId: string, ator?: strin
     const admin = createAdminClient()
     const c = await loadApptCtx(admin, appointmentId)
     if (!c) return
-    const when = fmtDateTime(c.scheduledAt, c.fuso)
+    const when = quandoNoAviso(c.scheduledAt, c.fuso)
     const data = { appointment_id: appointmentId }
     await avisarCliente(admin, c.clientId, {
       type: 'appointment_rescheduled', title: 'Agendamento remarcado',

@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Trash2, ClipboardList, FileText } from 'lucide-react'
-import { ConstrutorDeFicha, type ExistingForm } from '@/components/admin/construtor-de-ficha'
+import { Plus, Pencil, Trash2, ClipboardList, FileText, Eye } from 'lucide-react'
+import { ConstrutorDeFicha, FormPreviewModal, type ExistingForm } from '@/components/admin/construtor-de-ficha'
 import { criarFicha, atualizarFicha, apagarFicha, definirFichaAtiva } from '@/actions/fichas'
 import type { AnamnesisRow } from '@/lib/anamnesis'
 import { Dica } from '@/components/shared/dica'
@@ -36,6 +36,8 @@ interface Props {
   semInjetaveis?: boolean
   /** O editor abriu (true) ou fechou (false) — a aba tira a ficha de saúde da tela (A2 da 34ª). */
   aoEditar?: (aberto: boolean) => void
+  /** D1 da 66ª (CG-17): quem tem as Fichas em Ver lê cada ficha ("Ver"), sem criar, editar, ativar nem excluir. */
+  soLeitura?: boolean
 }
 
 type View =
@@ -43,11 +45,12 @@ type View =
   | { mode: 'new' }
   | { mode: 'edit'; form: ExistingForm }
 
-export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props) {
+export function SettingsFichas({ forms, semInjetaveis = false, aoEditar, soLeitura = false }: Props) {
   const router = useRouter()
   const [view, setViewDaTela] = useState<View>({ mode: 'list' })
   const [busy, setBusy] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [vendo, setVendo] = useState<ItemDeFicha | null>(null)
   const setView = (v: View) => { setViewDaTela(v); aoEditar?.(v.mode !== 'list') }
 
   function done() {
@@ -72,7 +75,7 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
     router.refresh()
   }
 
-  if (view.mode !== 'list') {
+  if (view.mode !== 'list' && !soLeitura) {
     return (
       <div className="card" style={{ padding: '20px 11px' }}>
         <ConstrutorDeFicha
@@ -100,9 +103,11 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
             atende a preenche durante o atendimento — se o procedimento for uma avaliação, os campos são os da avaliação.
           </Dica>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setView({ mode: 'new' })}>
-          <Plus size={15} /> Nova ficha de atendimento
-        </button>
+        {!soLeitura && (
+          <button type="button" className="btn-primary" onClick={() => setView({ mode: 'new' })}>
+            <Plus size={15} /> Nova ficha de atendimento
+          </button>
+        )}
       </div>
 
       {erro && <p role="alert" style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--danger)', fontWeight: 600 }}>{erro}</p>}
@@ -113,7 +118,7 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
             <ClipboardList size={22} color="var(--brand)" />
           </div>
           <p style={{ fontSize: 'var(--text-card-title)', fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>Nenhuma ficha de atendimento ainda</p>
-          <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)' }}>Crie a primeira e escolha-a no procedimento.</p>
+          {!soLeitura && <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)' }}>Crie a primeira e escolha-a no procedimento.</p>}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -134,6 +139,11 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
               <span data-selo-da-ficha className={f.isActive ? 'chip chip-success' : 'chip chip-muted'}>
                 {f.isActive ? 'Ativa' : 'Inativa'}
               </span>
+              {soLeitura ? (
+                <button type="button" data-ver-ficha className="btn-secondary" onClick={() => setVendo(f)}>
+                  <Eye size={14} /> Ver
+                </button>
+              ) : (<>
               <button type="button" data-ativar-ficha={f.isActive ? undefined : ''} data-desativar-ficha={f.isActive ? '' : undefined}
                 className={f.isActive ? 'btn-ghost' : 'btn-secondary'} onClick={() => toggleActive(f)} disabled={busy === f.id}>
                 {f.isActive ? 'Desativar' : 'Ativar'}
@@ -148,10 +158,12 @@ export function SettingsFichas({ forms, semInjetaveis = false, aoEditar }: Props
               <button type="button" title="Excluir a ficha de atendimento" onClick={() => handleDelete(f.id, f.name)} disabled={busy === f.id} style={{ ...iconBtn, color: 'var(--danger)' }}>
                 <Trash2 size={14} />
               </button>
+              </>)}
             </div>
           ))}
         </div>
       )}
+      {vendo && <FormPreviewModal name={vendo.name} rows={vendo.rows} onClose={() => setVendo(null)} />}
     </section>
   )
 }

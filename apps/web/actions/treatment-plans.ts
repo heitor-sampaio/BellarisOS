@@ -11,6 +11,7 @@ import { recusaDasVezesDoPagamento } from '@/lib/financeiro/vezes-da-rede'
 import { bandeiraDoPagamento } from '@/lib/financeiro/bandeiras'
 import { conferirPecasDoAgendamento, horarioOcupado, recusaDoBloqueioNoHorario } from '@/lib/appointments/core'
 import { salaUnicaDoHorario } from '@/lib/appointments/salas'
+import { quandoNoAviso } from '@/lib/appointments/texto-do-aviso'
 import type { TenantContext } from '@estetica-os/types'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, tentar, contar, mensagemDoErro, lerTodas } from '@/lib/db'
@@ -2203,7 +2204,8 @@ async function checkoutTreatmentPlanInterno(
       inicio: new Date(sched.scheduledAt), duracaoMin: sess.mainDurationMin || 60,
     })
     if (sala.ocupada) {
-      const quando = new Date(sched.scheduledAt).toLocaleString('pt-BR', { timeZone: await fusoDaUnidade(ctx.tenantId, sched.branchId), day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(', ', ' às ')
+      // Revisão da 66ª (FU-04): a hora no relógio da unidade da sessão e, fora de Brasília, qual é.
+      const quando = quandoNoAviso(sched.scheduledAt, await fusoDaUnidade(ctx.tenantId, sched.branchId))
       avisosDaSala.push(`A ${sala.ocupada} está ${sala.bloqueada ? 'bloqueada' : 'ocupada'} em ${quando}: essa sessão vai sem sala.`)
     }
     agendamentos.push({

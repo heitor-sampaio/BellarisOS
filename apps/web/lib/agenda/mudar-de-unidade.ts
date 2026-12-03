@@ -2,7 +2,9 @@
  * Os textos do "Mudar de unidade" da janela do agendamento (A6 da 57ª; AG-40,
  * FU-02, princípio 3). O instante fica; quando o relógio da unidade nova é
  * outro, a tela diz a hora nele, junto do nome dela ("16:00 em Mutamba
- * Morrinhos"), sem nota que explique fusos. Com o mesmo relógio, como era.
+ * Morrinhos"), sem nota que explique fusos; fora de Brasília, a hora chega
+ * do servidor com o nome do relógio ("07:00 (horário de Rio Branco)", A3 da
+ * 66ª, FU-04). Com o mesmo relógio, como era.
  * Puro: roda no navegador.
  */
 

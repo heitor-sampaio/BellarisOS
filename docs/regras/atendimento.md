@@ -972,7 +972,12 @@
   `opcoesParaMudarDeUnidade`). Sem ninguém livre: "Ninguém está livre nesse
   horário. Para mudar para X em outro horário, remarque antes."; sem sala
   livre: "Nenhuma sala de X está livre nesse horário: o agendamento vai sem
-  sala." O horário fica. Confirma antes. O
+  sala." O horário fica. Quando a hora da parede muda, a janela, a pergunta e
+  o toast dizem a hora na unidade nova ("Fica às 16:00 em …", A6 da 57ª) e,
+  quando o relógio dela não é o da unidade de onde sai, qual é ("Fica às 07:00
+  (horário de Rio Branco) em …", A3 da 66ª, FU-04; também o de Brasília,
+  "Fica às 12:00 (horário de Brasília) em …", revisão da 66ª; prova `tests/mudar-de-unidade-diz-o-relogio.test.ts`,
+  `e2e/agenda-unidade-da-9.spec.ts` "A3 da 66ª"). Confirma antes. O
   servidor confere tudo de novo (`mudarUnidadeCore`, `lib/appointments/alteracoes.ts`:
   as duas unidades ao alcance, `conferirPecasDoAgendamento`,
   `recusaDeQuemNaoAtende`, conflito da profissional e da sala); o avulso sem

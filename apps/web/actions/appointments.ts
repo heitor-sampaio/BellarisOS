@@ -87,8 +87,9 @@ import { sessaoDoPlanoInterrompida } from '@/lib/plano-de-tratamento/sessoes-fei
 import { textoDaConfirmacaoDoAtendimento } from '@/lib/notifications/confirmacao-do-atendimento'
 
 import {
-  getUserName, logHistory, fmtDateTime, loadApptCtx, notifyNewAppointment, notifyCancelledAppointment, notifyRescheduledAppointment, notifyCheckin, notifyCompleted, notifyPayment,
+  getUserName, logHistory, loadApptCtx, notifyNewAppointment, notifyCancelledAppointment, notifyRescheduledAppointment, notifyCheckin, notifyCompleted, notifyPayment,
 } from '@/lib/appointments/avisos'
+import { quandoNoAviso } from '@/lib/appointments/texto-do-aviso'
 
 // --- Criar agendamento --------------------------------------------
 
@@ -615,7 +616,8 @@ export interface UnidadeParaMudar {
   salasQueServem: number
   /**
    * A hora do agendamento no relógio desta unidade ("16:00"), quando é outro
-   * relógio que o da unidade de agora (A6 da 57ª); com o mesmo, nulo.
+   * relógio que o da unidade de agora (A6 da 57ª); com o mesmo, nulo. Fora de
+   * Brasília, com o nome do relógio ("07:00 (horário de Rio Branco)", A3 da 66ª).
    */
   horaNova: string | null
 }
@@ -664,7 +666,8 @@ export async function opcoesParaMudarDeUnidade(appointmentId: string): Promise<U
       salas: salas.salas.filter(s => s.livre).map(s => ({ id: s.id, name: s.name })),
       quemAtende: equipe.length,
       salasQueServem: salas.salas.length,
-      horaNova: horaNaUnidadeNova(a.scheduled_at, fusoAtual, await fusoDaUnidade(ctx.tenantId, u.id)),
+      // A3 da 66ª (FU-04): a hora já com o relógio da unidade nova, fora de Brasília.
+      horaNova: horaNaUnidadeNova(a.scheduled_at, fusoAtual, await fusoDaUnidade(ctx.tenantId, u.id), { dizORelogio: true }),
     }
   }))
 }
@@ -782,7 +785,8 @@ async function reassignProfessionalInterno(
       const a = createAdminClient()
       const c = await loadApptCtx(a, appointmentId)
       if (!c) return
-      const when = fmtDateTime(c.scheduledAt, c.fuso)
+      // A2 da 66ª (FU-04): a hora no relógio da unidade e, fora de Brasília, o nome dele.
+      const when = quandoNoAviso(c.scheduledAt, c.fuso)
       const data = { appointment_id: appointmentId }
       if (oldProfId && oldProfId !== professionalId) {
         await notifyUser(a, oldProfId, {

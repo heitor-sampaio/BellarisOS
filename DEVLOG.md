@@ -1777,6 +1777,74 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-03 — A 66ª simulação e as correções dela
+
+A 66ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Cagaita, em Mucajaí/RR (horário de Boa Vista):** os documentos (as quatro formas de assinar, a dispensa, a menor com
+  a responsável, o "faltam dados"), a ficha de saúde pelo link e o app da cliente;
+- **Rede Biribá, em Pirapora/MG:** a automação montada e ligada pela Admin da rede, as campanhas sem WhatsApp, os cargos,
+  desativar com repasse e reativar;
+- **Rede Cambucá, em Brasiléia/AC (horário de Rio Branco) e Crateús/CE:** o PDV com duas maquininhas, o crediário, o crédito
+  interno estornado em parte, o voucher no PDV e o fechamento de cada unidade no relógio dela.
+
+Dinheiro, comissões, pontos e fechamentos bateram nas três redes. Nenhuma ação direta de quem não podia gravou, e nenhuma
+resposta crua levou dado a quem não alcança. As correções da 63ª, da 64ª e da 65ª que os times cruzaram continuaram certas.
+Foram 3 defeitos e 5 atritos; um atrito foi ao Heitor (R83), que decidiu deixar como está. As decisões são do Claude (03/12), salvo onde diz.
+
+**O que mudou no sistema.**
+- **Cargos e Fichas em Ver abrem a aba e leem (D1, CG-17, o Heitor, 25/11, "8 - a": "a pessoa abre a aba e lê"):** quem tinha
+  os Cargos em Ver via só "Esta configuração é só da Admin da rede.". `daRedeToda` zerava o conteúdo de toda aba da rede toda.
+  Agora `oQueAAbaMostra` deixa Cargos e Fichas abertas para ler: a lista e a matriz travada, as fichas com "Ver" (a prévia), a
+  ficha de saúde só para ler, em qualquer abrangência (a condição "só quem é da rede" vinha da H7, trocada em 18/11). Nenhum
+  comando de mudar aparece, e as actions seguem recusando quem não é a Admin da rede.
+- **O "faltam dados" diz onde completar fora da janela (D2, DD-02):** na ficha (aba Documentos), "Completar o cadastro" a quem
+  tem os Clientes em Gerenciar; a quem não tem, na ficha e na tela Documentos, quem completa.
+- **O estorno do Pix avisa a taxa (D3, EX-05, MQ-08):** "A taxa do Pix deste pagamento sai da conta.", como o cartão.
+- **A hora diz o relógio em mais lugares (A1 a A3, FU-04):** o "Vale até" dos links de assinatura e da ficha de saúde; os avisos
+  à equipe (novo, remarcado, cancelado, troca de quem atende, o repasse da desativação, a ficha de saúde respondida); o "Mudar
+  de unidade", que diz o relógio da unidade nova quando não é o da unidade de origem (também para Brasília, pela regra da 26ª);
+  a sala ocupada do plano.
+- **A ficha não faz descontar o estorno duas vezes (A5, EX-11):** a aba Financeiro mostra a venda estornada em parte como as
+  Movimentações (o valor de antes, com "R$ X estornados em DD/MM"), também na parcela recebida em várias formas.
+
+**R83, respondida pelo Heitor em 03/12:** dizer na Auditoria qual tag entrou ou saiu de uma pessoa (A4, AD-13) obrigaria
+a guardar para sempre as tags dela, e a regra da Auditoria é não guardar dado pessoal nem texto livre. O Heitor: "Fica como
+está: “Editou a ficha de X (tags)”". A correção foi escrita e desfeita.
+
+**R81, R82 e R84, respondidas pelo Heitor em 03/12:**
+- **R81** ("\"Receber R$ 150,00\" no valor único (a proposta)"): no PDV, o A receber de valor único diz "Receber R$ 150,00" no
+  botão e na janela; a parcela do crediário segue "Receber esta parcela" (`rotulosDoReceberDaParcela`, CR-06).
+- **R82** ("A prévia diz \"sem mudança\", como o placar (a proposta)"): na importação de clientes, a linha que não muda nada
+  diz "sem mudança na ficha de Ana (o mesmo CPF)", e o botão conta como o placar. A regra do "sem mudança" mora numa função
+  só (`lib/importacao/mudanca-na-ficha.ts`), usada pela gravação e pela prévia. A prévia faz a conta em série, como a
+  gravação: o que uma linha completa vale para a seguinte da mesma ficha, a ficha que nasce numa linha recebe quem junta com
+  ela, a ficha nova conta no "Indicado por" de uma linha seguinte, e a linha que daria o CPF a uma ficha achada pelo telefone
+  tira essa ficha das linhas sem CPF seguintes (que viram ficha nova, como na gravação). O servidor manda só os fatos, sem
+  valores, em pedidos por lote. A prévia que manda dados passa pelas travas da importação (só a Admin da rede, a unidade da
+  rede e ao alcance, o pacote de antes com o Financeiro em Gerenciar), e trocar a unidade não desfaz as escolhas.
+- **R84** ("Igual à ficha: \"sem mudança\" na prévia dos contatos (a proposta)"): na importação de contatos do CRM, a linha que
+  cai num contato que já existe e não muda nada diz "sem mudança em Luana (o mesmo telefone)", pela mesma função do placar
+  (`mudancaNoContato`).
+- Fica de fora: a prévia só conhece as fichas que o cruzamento devolve. Outra ficha sem CPF no mesmo telefone, que o
+  cruzamento não trouxe, não entra na conta do destino.
+
+**Testes alterados (R81, R82 e R84, as falas acima):** `e2e/maquininhas-f67.spec.ts:210-212`, `e2e/plano-recebimento.spec.ts:84-86`
+e `e2e/vendas-forma-nasce-vazia.spec.ts:124-126` (o nome do botão, R81); `e2e/importacao-previa-cruzamento.spec.ts:94-96`, `:281`
+e `:302-307`, `e2e/importacao-contatos.spec.ts:338-341` e `tests/importacao-previa-sem-card-novo.test.ts:84-85` (o "sem mudança"
+e a unidade dos pacotes na chamada, R82); `e2e/importacao-previa-cruzamento.spec.ts:151-153` (o A15, R84). Só o texto mudou.
+
+**Sugestões novas:** nº 313 a 318. Confirmadas de novo: 309 e 311.
+
+**Migration:** nenhuma.
+
+**Testes:** Vitest 1128 arquivos, 8154 testes; typecheck limpo. E2E contra o build: os specs novos e os vizinhos da 66ª, 96 + 23
+(os dois que falharam pela asserção do teste novo foram corrigidos e passaram); os da R81, R82 e R84 com os vizinhos do PDV e
+da importação, 43 + 16. A completa: 1925 + 949 + 1, 2 pulados; o A19 do `crm-atritos-da-7` estourou o tempo enquanto o Vitest
+rodava ao lado e passou sozinho (10/10).
+
+**Sem testar:** o voucher usado no PDV pelo app (o da A03); os links vencidos; a parcela 1/2 do crediário paga; a virada do dia
+de Brasiléia; o banner "Em andamento" antes da falta.
+
 ### 2026-12-03 — A 65ª simulação e as correções dela
 
 A 65ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

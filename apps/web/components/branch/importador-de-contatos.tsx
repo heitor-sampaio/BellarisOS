@@ -10,9 +10,9 @@ import { StageOptions } from './stage-options'
 import { decodificar, lerCsv } from '@/lib/importacao/csv'
 import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
 import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
-import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha } from '@/actions/importacao'
+import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha, type FatosDaPreviaDasFichas } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
-import { avisoSemClienteDesde, quantasNovas, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
+import { avisoSemClienteDesde, quantasNovas, contagemDeQuemJaExiste, contaDaPrevia, contagemDaPrevia, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao } from '@/lib/importacao/o-que-entra'
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
 import { ehPortalDaRede, rotaClientes, rotaOportunidades } from '@/lib/rotas'
@@ -174,9 +174,15 @@ export function ImportadorDeContatos(p: Props) {
   // dizia "1 completado". E a ficha completada pelo TELEFONE (sem CPF) se
   // desmarca (cli-07: a filha com o telefone da mãe completava a ficha dela).
   const etapaDoCard = comOportunidade ? etapaId || null : null
-  const chaveDoCruzamento = passo === 3 ? `${destino}|${etapaDoCard ?? ''}|${validadas.length}|${mapa.join(',')}|${arquivo?.nome ?? ''}` : ''
+  // O que a pessoa marca na prévia vale para o arquivo (`chaveDasEscolhas`); a
+  // unidade dos pacotes de antes só refaz o cruzamento, porque sem ela o pacote
+  // não entra e a linha pode ser "sem mudança" (R82).
+  const unidadeDosPacotes = comPacote ? branchId || null : null
+  const chaveDasEscolhas = passo === 3 ? `${destino}|${etapaDoCard ?? ''}|${validadas.length}|${mapa.join(',')}|${arquivo?.nome ?? ''}` : ''
+  const chaveDoCruzamento = chaveDasEscolhas ? `${chaveDasEscolhas}|${unidadeDosPacotes ?? ''}` : ''
   const [cruzamento, setCruzamento] = useState<{
     chave: string; itens: CruzamentoDaLinha[]; comOportunidadeAberta: number[]; etapasAbertas: string[] | null
+    fatos?: FatosDaPreviaDasFichas
   } | null>(null)
   // O que a pessoa marcou ou desmarcou na prévia (true = juntar), por arquivo.
   const [escolhas, setEscolhas] = useState<{ chave: string; m: Map<number, boolean> }>(() => ({ chave: '', m: new Map() }))
@@ -196,12 +202,14 @@ export function ImportadorDeContatos(p: Props) {
       document: (l.dados.document as string | undefined) ?? undefined,
       email: (l.dados.email as string | undefined) ?? undefined,
       name: (l.dados.name as string | undefined) ?? undefined,
+      // R82 e R84: o que a linha traz, para o servidor dizer se ela muda quem já existe (a conta da importação).
+      dados: l.dados,
     }))
-    cruzamentoDaImportacao({ destino, linhas, etapaId: comOportunidade ? etapaId : null })
+    cruzamentoDaImportacao({ destino, linhas, etapaId: comOportunidade ? etapaId : null, branchId: unidadeDosPacotes })
       .then(r => {
         if (!vivo) return
         if ('error' in r) { setErroDoCruzamento({ chave: desta, mensagem: r.error }); return }
-        setCruzamento({ chave: chaveDoCruzamento, itens: r.itens, comOportunidadeAberta: r.comOportunidadeAberta, etapasAbertas: r.etapasAbertas })
+        setCruzamento({ chave: chaveDoCruzamento, itens: r.itens, comOportunidadeAberta: r.comOportunidadeAberta, etapasAbertas: r.etapasAbertas, fatos: r.fatos })
       })
       .catch(() => {
         if (vivo) setErroDoCruzamento({ chave: desta, mensagem: 'Não consegui cruzar a planilha com o cadastro.' })
@@ -211,25 +219,48 @@ export function ImportadorDeContatos(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a chave resume as linhas (e a tentativa)
   }, [chaveDaTentativa])
   const cruzamentoAtual = cruzamento?.chave === chaveDoCruzamento ? cruzamento : null
-  const cruzados = cruzamentoAtual?.itens ?? null
-  const falhaDoCruzamento = !cruzados && erroDoCruzamento?.chave === chaveDaTentativa ? erroDoCruzamento.mensagem : null
+  const cruzadosDoServidor = cruzamentoAtual?.itens ?? null
+  const falhaDoCruzamento = !cruzadosDoServidor && erroDoCruzamento?.chave === chaveDaTentativa ? erroDoCruzamento.mensagem : null
   // O mesmo telefone sem CPF vem desmarcado, a não ser que o nome case (o
   // Heitor, 25/11: "Vem desmarcada, a não ser que o nome case").
-  const escolhasDoArquivo = escolhas.chave === chaveDoCruzamento ? escolhas.m : null
+  const escolhasDoArquivo = escolhas.chave === chaveDasEscolhas ? escolhas.m : null
   const naoCompletar = useMemo(() => destino === 'clientes'
-    ? linhasQueNaoJuntam({ prontas: validadas.filter(l => !l.erros.length), cruzados: cruzados ?? [], escolhas: escolhasDoArquivo ?? new Map() })
-    : new Set<number>(), [destino, validadas, cruzados, escolhasDoArquivo])
+    ? linhasQueNaoJuntam({ prontas: validadas.filter(l => !l.erros.length), cruzados: cruzadosDoServidor ?? [], escolhas: escolhasDoArquivo ?? new Map() })
+    : new Set<number>(), [destino, validadas, cruzadosDoServidor, escolhasDoArquivo])
   const alternarJuntar = (n: number) => setEscolhas(e => {
-    const m = new Map(e.chave === chaveDoCruzamento ? e.m : [])
+    const m = new Map(e.chave === chaveDasEscolhas ? e.m : [])
     m.set(n, naoCompletar.has(n))
-    return { chave: chaveDoCruzamento, m }
+    return { chave: chaveDasEscolhas, m }
   })
+  // R82 (o Heitor, 03/12: "A prévia diz \"sem mudança\", como o placar (a proposta)"):
+  // nas fichas, a prévia faz a conta da gravação, linha a linha, com os fatos
+  // do banco que o servidor leu — o que a linha de cima grava vale para a
+  // seguinte da mesma ficha, também a que nasce na planilha. E o destino: a
+  // linha de cima que dá CPF à ficha a tira do alcance do telefone, e a
+  // seguinte vai aonde a gravação a põe.
+  const fatosDasFichas = cruzamentoAtual?.fatos ?? null
+  const contaDasFichas = useMemo(() => destino === 'clientes' && cruzadosDoServidor && fatosDasFichas
+    ? contaDaPrevia({
+        prontas: validadas.filter(l => !l.erros.length), cruzados: cruzadosDoServidor, naoCompletar,
+        fichas: fatosDasFichas.fichas, indicacoes: fatosDasFichas.indicacoes, branchId: unidadeDosPacotes,
+      })
+    : null, [destino, validadas, cruzadosDoServidor, fatosDasFichas, naoCompletar, unidadeDosPacotes])
+  const semMudancaDasFichas = useMemo(() => contaDasFichas?.semMudanca ?? new Set<number>(), [contaDasFichas])
+  const cruzados = useMemo(() => cruzadosDoServidor && destino === 'clientes'
+    ? cruzadosDoServidor.map(c => ({ ...c, semMudanca: semMudancaDasFichas.has(c.numero) }))
+    : cruzadosDoServidor, [destino, cruzadosDoServidor, semMudancaDasFichas])
+  // As linhas que juntam com a ficha de uma linha de cima sem mudar nada nela: contam como "sem mudança", como no placar.
+  const juntasSemMudanca = useMemo(() => contaDasFichas
+    ? new Set([...contaDasFichas.semMudanca].filter(n => contaDasFichas.para.get(n) === 'planilha'))
+    : new Set<number>(), [contaDasFichas])
+  const pelaConta = contaDasFichas ? contagemDaPrevia(contaDasFichas) : null
   // A14 da 17ª: o botão diz quantas pessoas novas entram, não só quantas linhas.
-  const juntamNaPlanilha = linhasQueJuntamNaPlanilha(destino, validadas.filter(l => !l.erros.length),
+  const juntamNaPlanilha = pelaConta?.juntamNaPlanilha ?? linhasQueJuntamNaPlanilha(destino, validadas.filter(l => !l.erros.length),
     new Set((cruzados ?? []).map(i => i.numero)), naoCompletar).length
-  const completamQuemExiste = destino === 'clientes'
-    ? (cruzados ?? []).filter(i => i.como === 'cpf' || !naoCompletar.has(i.numero)).length
-    : (cruzados ?? []).length
+  // Das que vão para quem já existe, as que não mudam nada contam à parte, como no placar.
+  const quemJaExiste = contagemDeQuemJaExiste({ destino, cruzados: cruzados ?? [], naoCompletar })
+  const completamQuemExiste = pelaConta?.completam ?? quemJaExiste.completam
+  const semMudancaDoBotao = pelaConta?.semMudanca ?? quemJaExiste.semMudanca
   // A8 da 63ª (IM-12): a prévia só fala das fichas novas quando sabe que há alguma.
   const haFichaNova = cruzados !== null && quantasNovas({ prontas, juntamNaPlanilha, completam: completamQuemExiste }) > 0
   // A10 da 51ª (IM-06, IM-12): a linha que não cria card — a pessoa já tem
@@ -241,7 +272,7 @@ export function ImportadorDeContatos(p: Props) {
     etapaDaTela: etapaDoCard, etapasAbertas: cruzamentoAtual?.etapasAbertas ? new Set(cruzamentoAtual.etapasAbertas) : null,
   }) : new Map(), [destino, validadas, cruzamentoAtual, etapaDoCard])
   // A13 da 33ª (IM-12): o destino de CADA linha pronta, pela mesma conta do botão.
-  const destinos = cruzados === null ? new Map<number, string>() : destinoDeCadaLinha({ destino, prontas: validadas.filter(l => !l.erros.length), cruzados, naoCompletar, semCardNovo })
+  const destinos = cruzados === null ? new Map<number, string>() : destinoDeCadaLinha({ destino, prontas: validadas.filter(l => !l.erros.length), cruzados, naoCompletar, semCardNovo, juntasSemMudanca, redirecionadas: contaDasFichas?.redirecionadas })
   // D2 (F35): as que entram sem algum campo, a menor sem responsável (A5) e o
   // responsável que não vai para a ficha da adulta — a mesma conta do resultado (D6 da 43ª).
   const comAviso = validadas.filter(l => !l.erros.length).map(l => {
@@ -616,7 +647,7 @@ export function ImportadorDeContatos(p: Props) {
               {isPending || (cruzados === null && !falhaDoCruzamento) ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
               {cruzados === null
                 ? 'Conferindo o cadastro…'
-                : textoDoBotaoDeImportar({ destino, prontas, juntamNaPlanilha, completam: completamQuemExiste })}
+                : textoDoBotaoDeImportar({ destino, prontas, juntamNaPlanilha, completam: completamQuemExiste, semMudanca: semMudancaDoBotao })}
             </button>
           </div>
         </div>
@@ -792,7 +823,9 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
     // de juntar (Decisão do Claude 10, 02/12), a prévia diz o fato da linha.
     const comOutroCpf = prontas.filter(l => l.mesmoTelefoneComCpf && !cruzadas.has(l.numero))
     if (!itens.length && !mesmoTelefone.length && !comOutroCpf.length) return null
-    const completam = itens.filter(i => i.como === 'cpf' || !naoCompletar.has(i.numero)).length
+    // R82: a linha sem mudança não completa nada (diz "sem mudança na ficha de X", como o placar).
+    const quem = contagemDeQuemJaExiste({ destino, cruzados: itens, naoCompletar })
+    const completam = quem.completam - quem.semMudanca
     return (
       <>
       {mesmoTelefone.length > 0 && (
@@ -849,7 +882,7 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
         </span>
         <ul style={listaDaPrevia}>
           {itens.map(i => i.como === 'cpf' ? (
-            <li key={i.numero}>Linha {i.numero} · {nomeDaLinha(i.numero)} completa a ficha de <b style={forte}>{i.nome}</b> (o mesmo CPF)</li>
+            <li key={i.numero}>Linha {i.numero} · {nomeDaLinha(i.numero)} {i.semMudanca ? 'sem mudança na ficha de' : 'completa a ficha de'} <b style={forte}>{i.nome}</b> (o mesmo CPF)</li>
           ) : (
             <li key={i.numero}>
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
@@ -859,7 +892,7 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
                   Linha {i.numero} · {nomeDaLinha(i.numero)}{' '}
                   {naoCompletar.has(i.numero)
                     ? <>vira uma ficha nova (com o mesmo telefone de <b style={forte}>{i.nome}</b>)</>
-                    : <>completa a ficha de <b style={forte}>{i.nome}</b> (o mesmo telefone, ficha sem CPF)</>}
+                    : <>{i.semMudanca ? 'sem mudança na ficha de' : 'completa a ficha de'} <b style={forte}>{i.nome}</b> (o mesmo telefone, ficha sem CPF)</>}
                 </span>
               </label>
             </li>
@@ -889,7 +922,8 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
   }
   const semTelefone = prontas.filter(l => !l.dados.phone)
   if (!itens.length && !naPlanilha.length && !semTelefone.length) return null
-  const juntam = itens.length + naPlanilha.length
+  // R84: a linha que não muda nada em quem já existe diz "sem mudança em X", como o placar.
+  const juntam = itens.filter(i => !i.semMudanca).length + naPlanilha.length
   // A17 da 7ª simulação: a prévia dizia qual NOME fica, e não que o e-mail da
   // outra linha se perde (a regra D-10/A14: só se completa o vazio). O e-mail
   // que fica é o primeiro preenchido entre as linhas do telefone, na ordem.
@@ -913,17 +947,19 @@ function OQueJunta({ destino, validadas, cruzados, naoCompletar, alternar }: {
     || itens.some(i => nomeDiferente(nomeDaLinha(i.numero), i.nome))
   return (
     <div style={caixaDaPrevia}>
-      {juntam > 0 && (
+      {itens.length + naPlanilha.length > 0 && (
         <>
           <span style={forte}>
-            {plural(juntam, 'linha junta', 'linhas juntam')} com quem já existe — completa o que está em branco e junta as tags.
+            {juntam > 0
+              ? `${plural(juntam, 'linha junta', 'linhas juntam')} com quem já existe — completa o que está em branco e junta as tags.`
+              : 'Nenhuma linha muda quem já existe.'}
           </span>
           <ul style={listaDaPrevia}>
             {itens.map(i => (
               <li key={i.numero}>
-                Linha {i.numero} · {nomeDaLinha(i.numero)} junta com <b style={forte}>{i.nome}</b> ({i.como === 'email' ? 'o mesmo e-mail' : 'o mesmo telefone'})
+                Linha {i.numero} · {nomeDaLinha(i.numero)} {i.semMudanca ? 'sem mudança em' : 'junta com'} <b style={forte}>{i.nome}</b> ({i.como === 'email' ? 'o mesmo e-mail' : 'o mesmo telefone'})
                 {nomeDiferente(nomeDaLinha(i.numero), i.nome) && nomeQueFica(i.nome)}
-                {i.como !== 'email' && emailDa(i.numero) && <> — o e-mail desta linha só entra se {i.nome} ainda não tiver um</>}
+                {!i.semMudanca && i.como !== 'email' && emailDa(i.numero) && <> — o e-mail desta linha só entra se {i.nome} ainda não tiver um</>}
               </li>
             ))}
             {naPlanilha.map(r => {

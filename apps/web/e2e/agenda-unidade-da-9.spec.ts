@@ -20,6 +20,9 @@ let moinhos = ''
 let slugMoinhos = ''
 let menino = ''
 let slugMenino = ''
+// A3 da 66ª: uma unidade no horário de Rio Branco, para o "Mudar de unidade" entre relógios.
+let brasileia = ''
+const nomeBrasileia = `${PREFIXO} Brasileia ag9${marca}`
 let carolina: MembroDeTeste | null = null
 let michele: MembroDeTeste | null = null
 let priscila: MembroDeTeste | null = null
@@ -45,10 +48,14 @@ test.beforeAll(async () => {
     .insert({ tenant_id: rede.tenantId, name: `${PREFIXO} Menino Deus ag9${marca}`, slug: slugMenino, horario: null }).select('id').single<{ id: string }>()
   expect(error).toBeNull()
   menino = b!.id
+  const { data: rb, error: eRb } = await db().from('branches')
+    .insert({ tenant_id: rede.tenantId, name: nomeBrasileia, slug: `e2e-rb-ag9${marca}`, horario: null, fuso: 'America/Rio_Branco' }).select('id').single<{ id: string }>()
+  expect(eRb).toBeNull()
+  brasileia = rb!.id
   cliente = await rede.criarCliente('Juliana')
-  // A dona que atende, nas duas unidades.
+  // A dona que atende, nas duas unidades (e na de Rio Branco, para a A3 da 66ª).
   carolina = await criarMembro(`ag9c${marca}`, { tenant: rede.tenantId, donoDaRede: true, rotulo: 'Carolina', permissoes: [] })
-  expect((await db().from('users').update({ atende_em: [moinhos, menino] }).eq('id', carolina.userId)).error).toBeNull()
+  expect((await db().from('users').update({ atende_em: [moinhos, menino, brasileia] }).eq('id', carolina.userId)).error).toBeNull()
   // A Michele atende só na Menino Deus; a Priscila, só na Moinhos.
   michele = await criarMembro(`ag9m${marca}`, { tenant: rede.tenantId, branchId: menino, rotulo: 'Michele', permissoes: [{ modulo: 'agenda', nivel: 'VIEW' }] })
   priscila = await criarMembro(`ag9p${marca}`, { tenant: rede.tenantId, branchId: moinhos, rotulo: 'Priscila', permissoes: [{ modulo: 'agenda', nivel: 'VIEW' }] })
@@ -156,6 +163,42 @@ test('A6 da 65ª: sem outra unidade ao alcance, a janela não oferece "Mudar de 
   } finally {
     await soMoinhos.limpar()
   }
+})
+
+test('A3 da 66ª: mudar para a unidade de Rio Branco diz a hora no relógio dela, na janela, na pergunta e no toast', async ({ browser }) => {
+  // FU-04 ("Quando a unidade não está no horário de Brasília, a tela diz qual
+  // é o relógio"; o "Mudar de unidade" diz a hora na unidade nova) e AG-40: a
+  // C08 da 66ª lia "Fica às 07:00 em …" sem dizer que a hora é a de Rio Branco.
+  const dia = diaEmQueAUnidadeAbre(9)
+  // 12:00 em Brasília = 10:00 em Rio Branco (UTC−5).
+  const instante = new Date(`${dia}T12:00:00-03:00`).toISOString()
+  const { data: ag, error } = await db().from('appointments').insert({
+    branch_id: moinhos, client_id: cliente, procedure_id: rede!.procedureId, professional_id: carolina!.userId,
+    scheduled_at: instante, duration_min: 30, price: 100, status: 'SCHEDULED',
+  }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  const nomeDaCarolina = (await db().from('users').select('name').eq('id', carolina!.userId).single<{ name: string }>()).data!.name
+  const destino = `as 10:00 (horário de Rio Branco) em ${nomeBrasileia}`
+  await como(browser, carolina!.estado, async p => {
+    await p.goto(`/${slugMoinhos}/agenda?date=${dia}`)
+    await p.locator(`[data-agendamento="${ag!.id}"]`).first().click()
+    const janela = p.getByRole('dialog', { name: 'Agendamento' })
+    await janela.getByRole('button', { name: 'Mudar de unidade' }).click()
+    const mudar = janela.locator('[data-mudar-de-unidade]')
+    await mudar.getByLabel('Unidade nova').selectOption({ label: nomeBrasileia })
+    await expect(mudar.locator('[data-horario-na-unidade-nova]'))
+      .toHaveText(`Fica às 10:00 (horário de Rio Branco) em ${nomeBrasileia}. Para mudar o horário, use o Remarcar.`)
+    await mudar.getByLabel('Profissional na unidade nova').selectOption({ label: nomeDaCarolina })
+    await mudar.getByRole('button', { name: 'Mudar', exact: true }).click()
+    await expect(mudar.getByRole('alert')).toContainText(`para ${destino}, com ${nomeDaCarolina}?`)
+    await mudar.getByRole('button', { name: 'Confirmar a mudança' }).click()
+    await expect(p.getByText(`Agendamento mudado para ${destino}, com ${nomeDaCarolina}.`)).toBeVisible()
+  })
+  // O instante fica: só a unidade muda.
+  await expect.poll(async () => (await db().from('appointments').select('branch_id, scheduled_at').eq('id', ag!.id).single<{ branch_id: string; scheduled_at: string }>()).data)
+    .toEqual({ branch_id: brasileia, scheduled_at: expect.stringMatching(/./) })
+  const { data: depois } = await db().from('appointments').select('scheduled_at').eq('id', ag!.id).single<{ scheduled_at: string }>()
+  expect(new Date(depois!.scheduled_at).toISOString()).toBe(instante)
 })
 
 test('A16: o "Agendar" do cabeçalho abre no dia que a pessoa está olhando, não hoje', async ({ browser }) => {

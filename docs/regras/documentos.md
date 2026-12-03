@@ -826,6 +826,13 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   só para quem tem Clientes em Gerenciar, como na janela (`podeCompletar`;
   quem só vê lê o "Falta: …" sem o link — DOC-01 da varredura de 18/11, pelo
   §14 do CLAUDE.md). Prova: `e2e/documentos-completar-a-ficha-f73.spec.ts`.
+  Quem só vê lê "Quem tem os Clientes em Gerenciar completa o cadastro (…)"
+  (`[data-quem-completa]`, os nomes de `quemCompletaOCadastro` da unidade do
+  documento), e na ficha (aba Documentos) o "Falta no cadastro: …" leva o
+  mesmo caminho: o link a quem tem os Clientes em Gerenciar, a frase a quem
+  não tem (`comOCaminhoDoCadastro`, `lib/documentos/caminho-do-cadastro.ts`;
+  D2 da 66ª, DD-02). Prova: `tests/documentos-faltam-dados-o-caminho-da-66.test.ts`,
+  `e2e/documentos-faltam-dados-o-caminho-da-66.spec.ts`.
   Quem agenda pelo portal e tem documento a assinar vai direto para ele.
   O detalhe do agendamento no portal tem "Documentos deste atendimento"
   (J-63, `documentosDoAgendamento`): o título e a situação — "Falta a sua

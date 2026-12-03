@@ -23,6 +23,8 @@ export type LinhaDoPainel = DocumentoNoPainel & {
   unidade: string | null; slug: string | null
   /** Quem vê pode completar a ficha da cliente (Clientes em Gerenciar) — senão o link não aparece (DOC-01, §14). */
   podeCompletar?: boolean
+  /** D2 da 66ª (DD-02): sem os Clientes em Gerenciar, "Quem tem os Clientes em Gerenciar completa o cadastro (…)." */
+  quemCompleta?: string | null
 }
 
 /** As datas no relógio da tela (F62: a unidade, o dela; a rede, o comum) — o `useFuso` de quem chama. */
@@ -60,6 +62,12 @@ function Situacao({ l }: { l: LinhaDoPainel }) {
           style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--brand)', textDecoration: 'none' }}>
           Completar o cadastro
         </Link>
+      )}
+      {/* D2 da 66ª (DD-02): quem não completa lê quem completa, como na janela do agendamento. */}
+      {l.situacao === 'FALTAM_DADOS' && !l.podeCompletar && l.quemCompleta && faltaNoCadastro(l.faltando) && (
+        <span data-quem-completa style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', whiteSpace: 'normal' }}>
+          {l.quemCompleta}
+        </span>
       )}
       {/* D4 da 43ª (DG-01): o pagamento do contrato não se completa no cadastro —
           define-se onde se colhe; daqui, na ficha, em Documentos (as ações ficam lá). */}

@@ -203,6 +203,29 @@ test('decisão 1: estornar a venda do crédito devolve só o saldo não usado (e
   expect(n(venda!.valor_devolvido)).toBe(181)
 })
 
+/**
+ * A5 da 66ª (princípio 3; a razão da EX-11, "quem lê não desconta duas vezes"): na
+ * ficha, a venda de crédito estornada em parte mostrava o Pix já em R$ 119,00 e a
+ * linha do estorno de −R$ 181,00 — quem somava descontava duas vezes (entrou 300).
+ * Como as Movimentações (R69), a linha diz o valor de antes e o estornado com o dia.
+ */
+test('A5 da 66ª: na ficha, a venda de crédito estornada em parte mostra o valor de antes e o estornado com o dia', async ({ browser }) => {
+  const [venda] = await lancamentoDoCredito(rosana)
+  expect(n(venda!.amount)).toBe(119)
+  const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })
+  await como(browser, dona!, async p => {
+    await p.goto(`/${slug}/clients/${rosana}?aba=financeiro`)
+    const linha = p.locator(`[data-transacao-da-ficha][data-lancamento="${venda!.id}"]`)
+    await expect(linha.locator('td[data-label="Valor"]')).toContainText(/R\$\s300,00/)
+    await expect(linha.locator('[data-estorno-parcial-do-lancamento]')).toHaveText(new RegExp(`^R\\$\\s181,00 estornados em ${hoje}$`))
+    await expect(linha, 'o valor da linha é o de antes, não o que ficou').not.toContainText('119,00')
+    // A linha do estorno segue a que tira.
+    const doEstorno = p.locator('[data-transacao-da-ficha]')
+      .filter({ has: p.locator('td[data-label="Valor"]', { hasText: /−\s*R\$\s181,00/ }) })
+    await expect(doEstorno).toHaveCount(1)
+  })
+})
+
 test('decisão 1: no cartão, o estorno é do pagamento inteiro, e o usado é lançado de novo', async () => {
   const b = db()
   const { data: venda, error } = await b.rpc('credito_vender', {

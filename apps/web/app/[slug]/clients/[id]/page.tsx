@@ -5,6 +5,8 @@ import { can, podeReceber, podeVerClinico, temRecurso } from '@/lib/auth'
 import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { montaPlano } from '@/lib/plano-de-tratamento/quem-monta'
 import { quemDesfazNoCaixa, quemCompletaOCadastro } from '@/lib/equipe/quem-desfaz'
+import { textoDeQuemCompletaOCadastro } from '@/lib/equipe/textos-de-quem-pode'
+import { comOCaminhoDoCadastro } from '@/lib/documentos/caminho-do-cadastro'
 import { quemCancelaNosCartoes } from '@/lib/plano-de-tratamento/quem-cancela-na-ficha'
 import { veOsDocumentos, dispensaDocumentos } from '@/lib/documentos/acesso'
 import { getPagoComCreditoDoCliente } from '@/lib/metrics/fechamento-extra'
@@ -590,6 +592,10 @@ export default async function ClientProfilePage({
 
   // Sem o Clientes, a ficha inteira não chega a ser desenhada: vai só o
   // nome e o clínico (`soOProntuarioDaFicha`, a lista do que fica).
+  // A10 da 20ª: sem editar, o aviso do que falta diz quem completa o cadastro;
+  // D2 da 66ª: e o "faltam dados" da aba Documentos também.
+  const quemCompletaACadastro = can(ctx, 'clients', 'MANAGE') ? null : await quemCompletaOCadastro(ctx.tenantId!, branch.id)
+
   const ficha = (
     <ClientProfile
       client={client}
@@ -625,7 +631,8 @@ export default async function ClientProfilePage({
       internalCredits={internalCredits}
       documents={documents}
       termos={veTermos
-          ? { itens: termosItens, podeDispensar: dispensaDocumentos(ctx), pelaConversa, portalNoPlano: temRecurso(ctx, 'portal') }
+          // D2 da 66ª (DD-02): o "faltam dados" com o caminho, como na janela do agendamento.
+          ? { itens: comOCaminhoDoCadastro(termosItens, { clienteId: id, podeCompletar: can(ctx, 'clients', 'MANAGE'), quemCompleta: textoDeQuemCompletaOCadastro(quemCompletaACadastro) }), podeDispensar: dispensaDocumentos(ctx), pelaConversa, portalNoPlano: temRecurso(ctx, 'portal') }
           : null}
       canGrantCredit={canGrantCredit}
       branches={(branchesRaw ?? []) as { id: string; name: string }[]}
@@ -651,7 +658,7 @@ export default async function ClientProfilePage({
       podeAgendar={can(ctx, 'agenda', 'MANAGE')}
       podeEditarCadastro={can(ctx, 'clients', 'MANAGE')}
       // A10 da 20ª: sem editar, o aviso do que falta diz quem completa o cadastro.
-      quemCompletaOCadastro={can(ctx, 'clients', 'MANAGE') ? null : await quemCompletaOCadastro(ctx.tenantId!, branch.id)}
+      quemCompletaOCadastro={quemCompletaACadastro}
       podeExportarProntuario={can(ctx, 'medical_records', 'MANAGE')}
       podeVerPlanos={can(ctx, 'atendimento', 'VIEW')}
       podeIniciarAtendimento={can(ctx, 'atendimento', 'MANAGE')}

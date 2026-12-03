@@ -639,7 +639,8 @@ function PreviewInjectableMap() {
   )
 }
 
-function FormPreviewModal({ name, rows, onClose }: { name: string; rows: AnamnesisRow[]; onClose: () => void }) {
+/** A prévia da ficha, só de leitura; também o "Ver" de quem só lê a aba Fichas (D1 da 66ª). */
+export function FormPreviewModal({ name, rows, onClose }: { name: string; rows: AnamnesisRow[]; onClose: () => void }) {
   // Ficha com planejador precisa de largura: o rosto em 560px fica apertado.
   const wide = rows.some(r => r.fields.some(f => f.type === 'injectable_map'))
   return (

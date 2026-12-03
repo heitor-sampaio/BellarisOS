@@ -2,17 +2,19 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import type { TenantContext } from '@estetica-os/types'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { gravar, ler } from '@/lib/db'
+import { gravar, ler, lerTodas } from '@/lib/db'
 import { criarOportunidadeCore } from '@/lib/crm/oportunidade'
 import { fichasDoTelefoneDoLead, fichaDaOportunidadeImportada } from '@/lib/crm/ficha-do-telefone'
 import { propagarDadosDaPessoa } from '@/lib/contatos/propagar'
 import type { ChaveDeCampo, Destino } from './campos'
-import { validarLinha, chaveDaPessoa, nomeDiferente, variantesDoTelefone, telefoneDaFichaImportada, pacotesDaLinha, avisoDoResponsavelNaoGravado, CAMPOS_DO_RESPONSAVEL, type DadosDaLinha } from './normalizar'
+import { validarLinha, chaveDaPessoa, nomeDiferente, variantesDoTelefone, pacotesDaLinha, avisoDoResponsavelNaoGravado, type DadosDaLinha } from './normalizar'
+import { camposPelaIdade, dadosDaFicha, unidadeDosPacotes, chaveDoPacote, fichaAtualDoRegistro, fichaDaPrevia, mudancaNaFicha, type FichaDaPrevia } from './mudanca-na-ficha'
 import { ehMenorDeIdade, avisoDoMenor, responsavelDaFicha } from '@/lib/clients/menor'
-import { trazerPacoteCore, jaTemOPacoteDeFora } from '@/lib/pacotes/trazer'
+import { trazerPacoteCore } from '@/lib/pacotes/trazer'
 import { mensagemDoErro } from '@/lib/db'
 import { referenciasDaRede } from './referencias'
 import { avisoDaLinhaJuntada } from './o-que-entra'
+import { ehUuid } from '@/lib/id-da-rota'
 import { contatosComOportunidadeAberta } from './oportunidade-aberta'
 
 /**
@@ -35,6 +37,8 @@ import { contatosComOportunidadeAberta } from './oportunidade-aberta'
  */
 
 const PEDACO = 100
+/** As fichas que a prévia lê de cada vez: o `in` cabe na URL do PostgREST. */
+const LOTE_DA_PREVIA = 200
 const MAX_ERROS = 2000
 const SEM_SINAL_MS = 15 * 60_000
 const RETENCAO_MS = 7 * 86_400_000
@@ -328,17 +332,134 @@ function soOVazio(atual: Record<string, unknown>, dados: Record<string, unknown>
   return patch
 }
 
+/** O contato do CRM como a importação o lê. */
+type ContatoDaImportacao = { name: string | null; email: string | null; social_media: string | null; tags: string[] | null }
+
 /**
- * O que vai para a ficha, pelo nome da COLUNA (unidade, situação, responsável
- * e pacote são tratados à parte). A migração (F35): "cliente desde" e a
- * "última visita" do sistema de antes (`ultima_visita_antes` — não é
- * atendimento).
+ * O que a linha muda no contato que já existe: só o vazio, e as tags se juntam
+ * (D-10). O nome que é só o número (o que a conversa põe quando o WhatsApp não
+ * manda nome) conta como vazio. A gravação (`gravarContato`) e a prévia
+ * (`contatosSemMudanca`, R84: o Heitor, 03/12, "Igual à ficha: \"sem
+ * mudança\" na prévia dos contatos (a proposta)") usam esta conta.
  */
-const CAMPOS_DO_CLIENTE = [
-  'name', 'phone', 'document', 'email', 'birth_date', 'gender', 'zip_code', 'address', 'address_number',
-  'address_complement', 'neighborhood', 'city', 'state', 'referred_by', 'notes', 'tags',
-  'cliente_desde', 'ultima_visita_antes',
-] as const
+export function mudancaNoContato(pessoa: ContatoDaImportacao, dados: DadosDaLinha): { patch: Record<string, unknown>; nomeAtual: string | null } {
+  const atual = pessoa.name?.trim() ?? ''
+  const semNome = !atual || /^[\d\s+().-]+$/.test(atual)
+  const nomeAtual = semNome ? null : atual
+  return { patch: soOVazio({ ...pessoa, name: nomeAtual }, dados, ['name', 'email', 'social_media', 'tags']), nomeAtual }
+}
+
+/**
+ * As linhas da prévia de contatos que não mudam nada no contato que já existe
+ * (R84, o Heitor, 03/12: "Igual à ficha: \"sem mudança\" na prévia dos
+ * contatos (a proposta)"). A conta é a da gravação (`mudancaNoContato`), linha
+ * a linha na ordem da planilha: o que uma linha completa vale para a seguinte
+ * do mesmo contato. Os contatos se leem num pedido por lote. Só lê.
+ */
+export async function contatosSemMudanca(
+  admin: Admin, tenantId: string,
+  achados: readonly { numero: number; id: string }[], linhas: ReadonlyMap<number, DadosDaLinha>,
+): Promise<Set<number>> {
+  const comDados = achados.filter(a => linhas.has(a.numero)).sort((a, b) => a.numero - b.numero)
+  const contatos = new Map<string, ContatoDaImportacao>()
+  const ids = [...new Set(comDados.map(a => a.id))]
+  for (let i = 0; i < ids.length; i += LOTE_DA_PREVIA) {
+    const lote = ids.slice(i, i + LOTE_DA_PREVIA)
+    const lidos = await ler(admin.from('contacts').select('id, name, email, social_media, tags').eq('tenant_id', tenantId).in('id', lote),
+      'ler os contatos que a planilha encontra') as (ContatoDaImportacao & { id: string })[] | null
+    for (const c of lidos ?? []) contatos.set(c.id, c)
+  }
+  const sem = new Set<number>()
+  for (const a of comDados) {
+    const atual = contatos.get(a.id)
+    if (!atual) continue
+    const { patch } = mudancaNoContato(atual, linhas.get(a.numero)!)
+    if (!Object.keys(patch).length) { sem.add(a.numero); continue }
+    contatos.set(a.id, { ...atual, ...patch } as ContatoDaImportacao)
+  }
+  return sem
+}
+
+/** Os campos que a ficha recebe: o responsável legal só na da menor (A5), pelo nascimento que ela fica tendo. */
+function camposDaFicha(existente: Record<string, unknown> | null, dados: Record<string, unknown>) {
+  const nascimento = ((existente?.birth_date as string | null | undefined) || (dados.birth_date as string | undefined)) ?? null
+  const menor = ehMenorDeIdade(nascimento)
+  return { nascimento, menor, campos: camposPelaIdade(menor) }
+}
+
+/** Os pacotes de fora (não cancelados) das fichas, por `chaveDoPacote`, num pedido por lote. */
+async function pacotesDeFora(admin: Admin, ids: readonly string[]): Promise<Map<string, Set<string>>> {
+  const saida = new Map<string, Set<string>>()
+  for (let i = 0; i < ids.length; i += LOTE_DA_PREVIA) {
+    const lote = ids.slice(i, i + LOTE_DA_PREVIA)
+    const lidos = await lerTodas<{ client_id: string; total_sessions: number; usadas_antes: number; service_packages: { procedure_id: string } | null }>(
+      (de, ate) => admin.from('client_packages')
+        .select('id, client_id, total_sessions, usadas_antes, service_packages!inner(procedure_id)')
+        .in('client_id', lote).eq('de_fora', true).is('cancelado_em', null)
+        .order('id').range(de, ate) as never,
+      'ler os pacotes de fora das fichas')
+    for (const r of lidos) {
+      if (!r.service_packages) continue
+      const chaves = saida.get(r.client_id) ?? new Set<string>()
+      chaves.add(chaveDoPacote({ procedureId: r.service_packages.procedure_id, total: r.total_sessions, usadas: r.usadas_antes }))
+      saida.set(r.client_id, chaves)
+    }
+  }
+  return saida
+}
+
+/** As fichas ativas da rede com o nome de quem indicou (`fichas_pelo_nome`). */
+async function fichasPeloNome(admin: Admin, tenantId: string, nome: string): Promise<{ id: string }[]> {
+  return ((await ler(admin.rpc('fichas_pelo_nome', { p_tenant: tenantId, p_nome: nome }),
+    'procurar a ficha de quem indicou')) ?? []) as { id: string }[]
+}
+
+/** A linha traz algum pacote de antes de procedimento que é um id (os outros não vão ao banco). */
+const temPacoteComId = (linha: DadosDaLinha) => pacotesDaLinha(linha).some(p => ehUuid(p.procedimentoId))
+
+/** Quantos nomes de quem indicou a prévia procura ao mesmo tempo. */
+const PREVIA_EM_PARALELO = 8
+
+/**
+ * Os fatos do banco que a prévia das fichas precisa para fazer a conta da
+ * gravação (`semMudancaNaPrevia`, R82: o Heitor, 03/12, "A prévia diz \"sem
+ * mudança\", como o placar (a proposta)"): de cada ficha que a planilha
+ * encontra, o que está preenchido (não o valor), as tags, a indicação, a idade
+ * e os pacotes de fora; e as fichas com o nome de cada "Indicado por" da
+ * planilha. Tudo em lote: as fichas e os pacotes num pedido por lote, e cada
+ * nome uma vez. Só lê.
+ */
+export async function fatosDaPrevia(
+  admin: Admin, tenantId: string,
+  achados: readonly { numero: number; id: string }[], linhas: ReadonlyMap<number, DadosDaLinha>,
+): Promise<{ fichas: Record<string, FichaDaPrevia>; indicacoes: Record<string, string[]> }> {
+  const comDados = achados.filter(a => linhas.has(a.numero))
+  const ids = [...new Set(comDados.map(a => a.id))]
+  const registros: Record<string, unknown>[] = []
+  for (let i = 0; i < ids.length; i += LOTE_DA_PREVIA) {
+    const lote = ids.slice(i, i + LOTE_DA_PREVIA)
+    const lidos = await ler(admin.from('clients').select(`id, indicada_por, ${camposPelaIdade(true).join(', ')}`)
+      .eq('tenant_id', tenantId).in('id', lote), 'ler as fichas que a planilha encontra') as Record<string, unknown>[] | null
+    registros.push(...(lidos ?? []))
+  }
+  const comPacote = [...new Set(comDados.filter(a => temPacoteComId(linhas.get(a.numero)!)).map(a => a.id))]
+    .filter(id => registros.some(r => r.id === id))
+  const pacotes = comPacote.length ? await pacotesDeFora(admin, comPacote) : new Map<string, Set<string>>()
+  const fichas: Record<string, FichaDaPrevia> = {}
+  for (const r of registros) fichas[r.id as string] = fichaDaPrevia(fichaAtualDoRegistro(r, pacotes.get(r.id as string)))
+
+  const nomes = [...new Set([...linhas.values()]
+    .map(l => (typeof l.referred_by === 'string' ? l.referred_by.trim() : '')).filter(Boolean))]
+  const indicacoes: Record<string, string[]> = {}
+  const fila = [...nomes]
+  const procurar = async () => {
+    for (let nome = fila.shift(); nome !== undefined; nome = fila.shift()) {
+      indicacoes[nome] = (await fichasPeloNome(admin, tenantId, nome)).map(f => f.id)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PREVIA_EM_PARALELO, fila.length) }, procurar))
+  return { fichas, indicacoes }
+}
 
 async function gravarCliente(
   admin: Admin, p: Pedido, ctx: TenantContext, linhaDaPlanilha: DadosDaLinha,
@@ -351,11 +472,7 @@ async function gravarCliente(
   // busca continua pelos dígitos. A "última visita" da planilha é a coluna
   // `ultima_visita_antes` (a de antes do sistema).
   const digitos = linhaDaPlanilha.phone as string | undefined
-  const dados: Record<string, unknown> = {
-    ...linhaDaPlanilha,
-    ...(digitos ? { phone: telefoneDaFichaImportada(digitos) } : {}),
-    ultima_visita_antes: linhaDaPlanilha.ultima_visita,
-  }
+  const dados = dadosDaFicha(linhaDaPlanilha)
   const avisos: string[] = []
   // Quem já existe: pelo CPF; sem achar, a ficha SEM CPF do mesmo telefone (o
   // cadastro rápido de quem marcou às pressas) — a regra do cadastro manual.
@@ -384,9 +501,7 @@ async function gravarCliente(
 
   // A5: o responsável legal só vai para a ficha da MENOR (pelo nascimento que a
   // ficha fica tendo); na adulta, a planilha não o grava e a linha diz por quê.
-  const nascimento = ((existente?.birth_date as string | null | undefined) || (dados.birth_date as string | undefined)) ?? null
-  const menor = ehMenorDeIdade(nascimento)
-  const campos: readonly string[] = menor ? [...CAMPOS_DO_CLIENTE, ...CAMPOS_DO_RESPONSAVEL] : CAMPOS_DO_CLIENTE
+  const { nascimento, menor, campos } = camposDaFicha(existente, dados)
   // A mesma conta da prévia (D6 da 43ª), com o nascimento que a ficha fica tendo.
   const naoGravado = avisoDoResponsavelNaoGravado(dados as DadosDaLinha, nascimento)
   if (naoGravado) avisos.push(naoGravado)
@@ -402,11 +517,19 @@ async function gravarCliente(
   let posDaJuntada = 0
   // A unidade dos pacotes de antes: a da LINHA ou a escolhida na tela (só com a
   // coluna do pacote — sem ela, nula: a ficha é da REDE, H5/H16).
-  const branchId = (dados.unidade as string | undefined) ?? p.branch_id
+  const branchId = unidadeDosPacotes(linhaDaPlanilha, p.branch_id)
+  // O que a linha muda na ficha: a MESMA conta da prévia (R82, `semMudancaNaPrevia`),
+  // com os fatos do banco de agora (o que as linhas de cima já gravaram).
+  const pacotesDaFicha = existente && branchId && temPacoteComId(linhaDaPlanilha)
+    ? (await pacotesDeFora(admin, [existente.id as string])).get(existente.id as string) : undefined
+  const atual = existente ? fichaAtualDoRegistro(existente, pacotesDaFicha) : null
+  const indicadoPor = typeof linhaDaPlanilha.referred_by === 'string' ? linhaDaPlanilha.referred_by.trim() : ''
+  const comONome = indicadoPor && !atual?.indicada ? await fichasPeloNome(admin, p.tenant_id, indicadoPor) : []
+  const mudanca = mudancaNaFicha(atual, linhaDaPlanilha, branchId, { fichasComONome: () => comONome })
   if (existente) {
     clientId = existente.id as string
     posDaJuntada = avisos.length
-    const patch = soOVazio(existente, dados, campos)
+    const patch = mudanca.patch
     if (!Object.keys(patch).length) resultado = 'sem_mudanca'
     else {
       await gravar(admin.from('clients').update({ ...patch, updated_at: agora() })
@@ -430,32 +553,21 @@ async function gravarCliente(
     resultado = 'nova'
   }
 
-  // "Indicado por" (decisão do Heitor, 2026-11-10): o nome que bate com UMA
-  // ficha da clínica (sem caixa nem acento) LIGA a indicação; senão, o texto
-  // fica como sempre e a linha diz que não ligou. A ficha que já tem quem a
-  // indicou não muda (só o vazio se completa).
-  const indicadoPor = typeof dados.referred_by === 'string' ? dados.referred_by.trim() : ''
-  if (indicadoPor && !existente?.indicada_por) {
-    const fichas = ((await ler(admin.rpc('fichas_pelo_nome', { p_tenant: p.tenant_id, p_nome: indicadoPor }),
-      'procurar a ficha de quem indicou')) ?? []) as { id: string; name: string }[]
-    const outras = fichas.filter(f => f.id !== clientId)
-    if (outras.length === 1) {
-      await gravar(admin.from('clients').update({ indicada_por: outras[0]!.id })
-        .eq('id', clientId).eq('tenant_id', p.tenant_id).is('indicada_por', null), 'ligar a indicação')
-      if (resultado === 'sem_mudanca') resultado = 'completada'
-    } else {
-      avisos.push(outras.length === 0
-        ? `Indicada por “${indicadoPor}”: nenhuma ficha com esse nome — ficou o texto, sem ligar.`
-        : `Indicada por “${indicadoPor}”: ${outras.length} fichas com esse nome — ficou o texto, sem ligar (escolha na ficha, aba Dados).`)
-    }
+  // "Indicado por": a ficha de quem indicou, se for uma só (`mudancaNaFicha`).
+  if (mudanca.indicaQuem) {
+    await gravar(admin.from('clients').update({ indicada_por: mudanca.indicaQuem })
+      .eq('id', clientId).eq('tenant_id', p.tenant_id).is('indicada_por', null), 'ligar a indicação')
+    if (resultado === 'sem_mudanca') resultado = 'completada'
+  } else if (mudanca.avisoDaIndicacao) {
+    avisos.push(mudanca.avisoDaIndicacao)
   }
 
   // A8 / decisão 1 (c): o pacote de antes — o mesmo de "Trazer pacote de fora",
   // na unidade da linha. Importar de novo não o traz duas vezes; o que o banco
   // recusa fica de fora com o motivo (a ficha já entrou).
-  for (const pacote of pacotesDaLinha(linhaDaPlanilha)) {
-    if (!branchId) { avisos.push('Pacote de antes não registrado: escolha a unidade.'); continue }
-    if (await jaTemOPacoteDeFora(admin, clientId, { procedureId: pacote.procedimentoId, total: pacote.total, usadas: pacote.usadas })) continue
+  avisos.push(...mudanca.avisosDosPacotes)
+  for (const pacote of mudanca.pacotes) {
+    if (!branchId) continue
     try {
       await trazerPacoteCore(admin, p.tenant_id, ctx.internalUserId ?? null, {
         clientId, branchId, procedureId: pacote.procedimentoId, total: pacote.total, usadas: pacote.usadas,
@@ -492,15 +604,13 @@ async function gravarContato(admin: Admin, tenantId: string, ctx: TenantContext,
   const dados: DadosDaLinha = linha
   const pessoa = await pessoaDaLinha(admin, tenantId, dados)
   if (pessoa) {
-    const atual = pessoa.name?.trim() ?? ''
-    // Sem nome = vazio, ou só o número (o que a conversa põe quando o WhatsApp não manda nome).
-    const semNome = !atual || /^[\d\s+().-]+$/.test(atual)
-    const patch = soOVazio({ ...pessoa, name: semNome ? null : atual }, dados, ['name', 'email', 'social_media', 'tags'])
+    // A mesma conta da prévia (R84, `contatosSemMudanca`).
+    const { patch, nomeAtual } = mudancaNoContato(pessoa, dados)
     // A30 da 22ª: a linha juntada diz em quem entrou e o que dela ficou de fora
     // (A9 da 55ª: a que não muda nada, "Já estava em").
     const aviso = avisoDaLinhaJuntada({
       mudou: Object.keys(patch).length > 0, como: fone ? 'telefone' : 'email',
-      existente: { nome: semNome ? null : atual, email: pessoa.email },
+      existente: { nome: nomeAtual, email: pessoa.email },
       linha: { nome: (dados.name as string | undefined) ?? null, email: (dados.email as string | undefined) ?? null },
     }) ?? undefined
     if (!Object.keys(patch).length) return { resultado: 'sem_mudanca', aviso }

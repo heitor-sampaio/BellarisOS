@@ -13,7 +13,7 @@ import { AvisoDaTaxa } from '@/components/shared/aviso-da-taxa'
 import { DicaDasVezes } from '@/components/shared/resumo-das-vezes'
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import type { ParcelaEmAberto } from '@/lib/pdv/parcelas-da-cliente'
-import { anterioresEmAbertoEmTexto, valorDaParcelaEmTexto } from '@/lib/pdv/situacoes'
+import { anterioresEmAbertoEmTexto, rotulosDoReceberDaParcela, valorDaParcelaEmTexto } from '@/lib/pdv/situacoes'
 import { OutrasFormas } from '@/components/shared/outras-formas'
 import { recusaDasOutras, valorDaPrincipal, type EstadoDaParte } from '@/lib/checkout/varias-formas'
 import { partesDaBaixa } from '@/lib/financeiro/baixa-em-formas'
@@ -30,7 +30,8 @@ function tituloDaParcela(p: ParcelaEmAberto): string {
 /**
  * O que a cliente tem em aberto no caixa da unidade, na "Nova venda" do PDV
  * (CX1, o desenho aprovado pelo Heitor em 2026-11-13, tela 3): cada parcela
- * com o vencimento e o "Receber esta parcela" — que pede a forma (PDV8).
+ * com o vencimento e o "Receber esta parcela" — que pede a forma (PDV8). O
+ * valor único (sem parcelas) diz o valor: "Receber R$ 150,00" (R81, 03/12).
  */
 export function ParcelasEmAberto({ parcelas, slug, titulo = 'Em aberto com a cliente', compacta = false }: {
   parcelas: ParcelaEmAberto[]; slug: string
@@ -63,7 +64,7 @@ export function ParcelasEmAberto({ parcelas, slug, titulo = 'Em aberto com a cli
               </b>
               {p.vencimento && <span style={{ color: p.vencida ? 'var(--warning)' : undefined }}> · {p.vencimento}</span>}
             </span>
-            <button type="button" className="btn-ghost" aria-label="Receber esta parcela" onClick={() => setAberta(p)}
+            <button type="button" className="btn-ghost" aria-label={rotulosDoReceberDaParcela(p).botao} onClick={() => setAberta(p)}
               style={{ flexShrink: 0, fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-bold)', color: 'var(--brand)', padding: '4px 8px' }}>
               Receber
             </button>
@@ -90,7 +91,7 @@ export function ParcelasEmAberto({ parcelas, slug, titulo = 'Em aberto com a cli
             {[p.vencimento, p.descricao].filter(Boolean).join(' · ')}
           </span>
           <button type="button" className="btn-secondary" onClick={() => setAberta(p)} style={{ flexShrink: 0 }}>
-            Receber esta parcela
+            {rotulosDoReceberDaParcela(p).botao}
           </button>
         </div>
       ))}
@@ -137,10 +138,11 @@ function ReceberAParcela({ parcela, todas, slug, aoFechar }: { parcela: ParcelaE
     router.refresh()
   })
 
+  const { janela } = rotulosDoReceberDaParcela(parcela)
   return (
-    <JanelaModal onFechar={aoFechar} rotulo="Receber a parcela" largura={460} travado={pendente}>
+    <JanelaModal onFechar={aoFechar} rotulo={janela} largura={460} travado={pendente}>
       <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)', flex: 1 }}>Receber a parcela</h2>
+        <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)', flex: 1 }}>{janela}</h2>
         <button type="button" onClick={aoFechar} className="btn-ghost" aria-label="Fechar" disabled={pendente} style={{ padding: '4px 6px' }}><X size={15} aria-hidden /></button>
       </div>
       <div style={{ padding: '18px 24px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>

@@ -6,7 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler, lerTodas } from '@/lib/db'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { formaDoLancamento, rotuloDaForma } from '@/lib/financeiro/formas'
-import { juntarAsFormasDaParcela, formasDaParcelaEmTexto } from '@/lib/financeiro/formas-da-parcela'
+import { juntarAsFormasDaParcela, formasDaParcelaEmTexto, type FormaDaParcela } from '@/lib/financeiro/formas-da-parcela'
 import { nomeDaLinhaDoLancamento, nomeDaLinhaDoPlano } from '@/lib/financeiro/nome-da-parcela'
 import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
 import { configDaRede, vendaDeProdutoNaoPontua } from '@/lib/fidelidade/leitura'
@@ -14,6 +14,9 @@ import { pagosComFidelidade } from '@/lib/financeiro/pago-sem-dinheiro'
 import { descontosDosLancamentos } from '@/lib/financeiro/desconto-do-lancamento'
 import { descontoDaLinhaDaFicha } from '@/lib/clientes/pagamento-na-linha-do-tempo'
 import { ordenarTransacoesDaFicha } from '@/lib/clientes/ordem-das-transacoes'
+import { linhaDaMovimentacao, type EstornoDoLancamento, type LancamentoParaNota } from '@/lib/financeiro/notas-do-lancamento'
+import { estornosDosLancamentos } from '@/lib/financeiro/estornos-dos-lancamentos'
+import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
 import { getAtendimentosAReceber, atendimentosNoEmAbertoDaCliente, type ListaAReceber } from '@/lib/metrics/a-receber'
 import type { ProfileTransaction, ProfileInternalCredit } from '@/components/branch/client-profile'
 import type { RemarcacaoDoVencimento } from '@/components/shared/remarcar-vencimento'
@@ -66,6 +69,7 @@ type Linha = {
   loyalty_discount: number | string | null
   sale_discount: number | string | null; desconto_motivo: string | null
   estorno_de: string | null
+  valor_antes_do_estorno: number | string | null
   vencimentos_anteriores: RemarcacaoDoVencimento[] | null
   appointment: { scheduled_at: string; professional_id: string | null; procedures: { name: string } | null } | null
 }
@@ -79,7 +83,7 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
 
   const [linhas, totaisRaw, aReceber, creditos, planosNaoRecebidos] = await Promise.all([
     lerTodas<unknown>((de, ate) => admin.from('financial_transactions')
-        .select(`id, type, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, created_at, due_date, notes, category, appointment_id, parcela_numero, parcela_total, product_sale_id, credito_vendido_id, client_package_id, procedure_sale_id, treatment_plan_id, branch_id, loyalty_discount, sale_discount, desconto_motivo, estorno_de, vencimentos_anteriores,
+        .select(`id, type, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, created_at, due_date, notes, category, appointment_id, parcela_numero, parcela_total, product_sale_id, credito_vendido_id, client_package_id, procedure_sale_id, treatment_plan_id, branch_id, loyalty_discount, sale_discount, desconto_motivo, estorno_de, valor_antes_do_estorno, vencimentos_anteriores,
           branches!inner(tenant_id),
           appointment:appointments!financial_transactions_appointment_id_fkey(scheduled_at, professional_id, procedures(name))`)
         .eq('client_id', clientId).eq('branches.tenant_id', ctx.tenantId!)
@@ -110,6 +114,19 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
   // O "hoje" do vencimento é o da unidade do lançamento (F64, C4).
   const fusos = new Map<string, string>()
   for (const b of new Set((linhas as Linha[]).map(l => l.branch_id ?? ''))) fusos.set(b, await fusoDaUnidade(ctx.tenantId, b || null))
+  // A5 da 66ª (princípio 3; EX-11, "quem lê não desconta duas vezes"): o pagamento
+  // estornado em parte mostra o valor de antes e o estornado com o dia, como as
+  // Movimentações (R69) — o dia de cada estorno no fuso da unidade do pagamento.
+  const porFuso = new Map<string, Linha[]>()
+  for (const l of linhas as Linha[]) {
+    const f = fusos.get(l.branch_id ?? '')!
+    porFuso.set(f, [...(porFuso.get(f) ?? []), l])
+  }
+  const [emCredito, ...estornosPorFuso] = await Promise.all([
+    creditoDasDevolucoesDosLancamentos(ctx.tenantId!, linhas as Linha[]),
+    ...[...porFuso].map(([f, ls]) => estornosDosLancamentos(ctx.tenantId!, ls, f)),
+  ])
+  const estornos: Record<string, EstornoDoLancamento[]> = Object.assign({}, ...estornosPorFuso)
   // A3 da 21ª (o A5 da 20ª no PDV): a parcela recebida antes das anteriores da
   // mesma venda avisa também no "Receber" da ficha. As parcelas em aberto, como o PDV as lê.
   const vendaDaLinha = (l: Linha) => l.client_package_id ?? l.procedure_sale_id ?? l.product_sale_id ?? l.credito_vendido_id ?? l.treatment_plan_id ?? l.appointment_id ?? null
@@ -127,13 +144,21 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
   // (a vencida primeiro); o resto pela data que a linha mostra (ordenarTransacoesDaFicha).
   // Limite da 21ª: a parcela recebida em várias formas é UMA linha (o total e cada forma).
   const agora = new Date()
+  const porId = new Map((linhas as Linha[]).map(l => [l.id, l]))
+  // A revisão da A5 da 66ª: a parcela em várias formas soma o valor de antes de cada forma.
+  const emFormas = (fs: FormaDaParcela[]) => valorDaParcelaEmFormasNaFicha(fs, Object.fromEntries(fs.map(f => [f.id, porId.get(f.id)!])), emCredito, estornos)
   const vencidaNaFicha = (l: Linha) => l.type === 'INCOME' && !l.is_paid && l.notes !== 'Estornada'
     && situacaoDoVencimento(l.due_date, agora, fusos.get(l.branch_id ?? '')) === 'VENCIDA'
-  const transactions: ProfileTransaction[] = ordenarTransacoesDaFicha<ProfileTransaction>([...juntarAsFormasDaParcela(linhas as Linha[]).map(l => ({
+  const transactions: ProfileTransaction[] = ordenarTransacoesDaFicha<ProfileTransaction>([...juntarAsFormasDaParcela(linhas as Linha[]).map(l => {
+    const daParcela = l.formasDaParcela ? emFormas(l.formasDaParcela) : null
+    return {
     id:            l.id,
     description:   l.description,
     amount:        Number(l.amount),
     paymentMethod: l.payment_method,
+    // A5 da 66ª: o valor de antes do estorno, com a nota; a parcela em várias formas soma o de cada forma.
+    ...(daParcela ? { valorNaLista: daParcela.valorNaLista, estornoParcial: daParcela.estornoParcial }
+      : valorDaLinhaDaFicha(l, emCredito[l.id] ?? 0, estornos[l.id] ?? [])),
     cartaoVezes:   l.cartao_vezes,
     semPontos:     produtoNaoPontua && !!l.product_sale_id && l.is_paid && l.type === 'INCOME' && l.notes !== 'Estornada',
     // A parcela em várias formas é uma linha: os pontos e o voucher moram numa das formas dela.
@@ -169,10 +194,12 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
     vendaDeCredito: !!l.credito_vendido_id,
     doAtendimento:  !!l.appointment_id,
     adiantada:      adiantadaDe(l),
-    formas:         l.formasDaParcela
-      ? { texto: formasDaParcelaEmTexto(l.formasDaParcela), itens: l.formasDaParcela.map(f => ({ id: f.id, rotulo: rotuloDaForma(f.forma, f.vezes), valor: f.valor, metodo: f.forma })) }
+    // O texto fala o valor da linha (o de antes); a ação de cada forma, o que ficou.
+    formas:         l.formasDaParcela && daParcela
+      ? { texto: formasDaParcelaEmTexto(daParcela.formasParaOTexto), itens: l.formasDaParcela.map(f => ({ id: f.id, rotulo: rotuloDaForma(f.forma, f.vezes), valor: f.valor, metodo: f.forma })) }
       : null,
-  })), ...concluidosSemPagamento(aReceber, linhas as Linha[])])
+    }
+  }), ...concluidosSemPagamento(aReceber, linhas as Linha[])])
 
   const primeira = aReceber.itens.find(a => alcancaUnidade(ctx, a.branchId)) ?? null
   return {
@@ -187,6 +214,47 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
       aReceber: Number(t?.a_receber ?? 0),
       credito:  t?.credito == null ? null : Number(t.credito),
     },
+  }
+}
+
+/**
+ * A5 da 66ª (princípio 3; a razão da vendas-financeiro:EX-11, "quem lê não
+ * desconta duas vezes"): a linha da ficha diz o pagamento como as Movimentações
+ * (`linhaDaMovimentacao`, R69 — o Heitor, 30/11: "O valor de antes, com o
+ * estorno ligado (a proposta)"). O estornado em parte mostra o valor de ANTES,
+ * com "R$ 120,00 estornados em 03/12", e a linha do estorno é a que tira; a
+ * parte que virou crédito interno na devolução, também. Só a tela: o `amount`
+ * (o que ficou) segue para as ações da linha, e os totais vêm do banco.
+ */
+export function valorDaLinhaDaFicha(
+  l: LancamentoParaNota, emCredito: number, estornos: readonly EstornoDoLancamento[],
+): { valorNaLista: number; estornoParcial: string | null } {
+  const linha = linhaDaMovimentacao(l, emCredito, estornos)
+  return { valorNaLista: linha.valor, estornoParcial: linha.nota }
+}
+
+/**
+ * A revisão da A5 da 66ª (princípio 3; EX-11): a parcela recebida em várias
+ * formas é uma linha (`juntarAsFormasDaParcela`), que somava o que SOBROU de
+ * cada forma — com a linha do estorno embaixo, quem lia descontava duas vezes.
+ * O valor soma o de antes do estorno de cada forma (`linhaDaMovimentacao`), a
+ * nota diz o estornado de cada uma ("Pix: R$ 120,00 estornados em 03/12") e o
+ * texto das formas fala os mesmos valores. Só a tela: as ações de cada forma
+ * seguem com o valor que ficou.
+ */
+export function valorDaParcelaEmFormasNaFicha(
+  formas: readonly FormaDaParcela[],
+  lancamentos: Record<string, LancamentoParaNota>,
+  emCredito: Record<string, number>,
+  estornos: Record<string, readonly EstornoDoLancamento[]>,
+): { valorNaLista: number; estornoParcial: string | null; formasParaOTexto: FormaDaParcela[] } {
+  const linhas = formas.map(f => ({ f, l: linhaDaMovimentacao(lancamentos[f.id] ?? { type: 'INCOME', amount: f.valor, is_paid: true }, emCredito[f.id] ?? 0, estornos[f.id] ?? []) }))
+  const centavos = linhas.reduce((t, x) => t + Math.round(x.l.valor * 100), 0)
+  const notas = linhas.filter(x => x.l.nota).map(x => `${rotuloDaForma(x.f.forma, x.f.vezes)}: ${x.l.nota}`)
+  return {
+    valorNaLista: centavos / 100,
+    estornoParcial: notas.length ? notas.join(' · ') : null,
+    formasParaOTexto: linhas.map(x => ({ ...x.f, valor: x.l.valor })),
   }
 }
 

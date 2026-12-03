@@ -928,7 +928,8 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   fechada dizia "só da Admin" e o cartão da mesma tela "só da Admin da rede".
   Prova: `tests/config-da-rede-a-recusa-numa-frase-so.test.ts`.
 - **Fica com a Admin da rede** (a action recusa, a aba diz "Esta configuração é
-  só da Admin da rede." sem o editor, `ABAS_DA_REDE_TODA`): tags
+  só da Admin da rede." sem o editor, `ABAS_DA_REDE_TODA`; Cargos e Fichas
+  abrem só para ler, D1 da 66ª): tags
   (`actions/tags.ts`), funis, etapas, motivos e origens (`crm-funnels`,
   `crm-stages`, `crm-motivos`, `crm-origens`; o "Configurar funis" some do
   quadro, nos dois portais, e o quadro diz "Funis e etapas são da rede toda:
@@ -1092,6 +1093,21 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   vale Ver (`nivelAceito`), e a migration `20261208500002` o regrava como Ver.
   O resumo do cargo diz "Fichas e Cargos em Ver: abre as duas abas e lê"
   (`configDaRedeNoResumo`). Prova: `tests/fichas-e-cargos-em-ver.test.ts`.
+  **Quem lê vê o conteúdo** (D1 da 66ª, pela mesma fala): a aba Cargos mostra a
+  lista dos cargos e a matriz do escolhido, e a aba Fichas as fichas de
+  atendimento e a ficha de saúde, sem comando de mudar (sem Novo, Renomear,
+  Duplicar, Excluir nem Salvar; os níveis e o envio travados; cada ficha com
+  "Ver", a prévia). O aviso "Esta configuração é só da Admin da rede." e quem
+  muda continuam em cima. As outras abas da rede toda seguem sem o editor
+  (`oQueAAbaMostra`, `ABAS_DA_REDE_TODA_QUE_SE_LEEM`, `lib/configuracoes/abas.ts`).
+  A leitura é a do servidor, depois da trava da aba. A ficha de saúde se lê a
+  qualquer abrangência, como as de atendimento (a sobra da D1: era só de quem
+  tinha "A rede inteira", `ctx.branchId === null`, a H7 que o "só pela conta
+  admin" de 18/11 trocou; quem tinha as Fichas em Ver de uma unidade abria a
+  aba sem ela). Prova:
+  `tests/cargos-e-fichas-quem-so-le-da-66.test.ts`,
+  `tests/fichas-em-ver-de-uma-unidade-le-a-ficha-de-saude.test.ts`,
+  `e2e/configuracoes-cargos-e-fichas-em-ver-da-66.spec.ts`.
   O menu lateral segue "Configurações" (o rótulo longo
   cortava, J-16). **O cartão do cargo diz quantas áreas ele abre** ("3
   áreas", `resumoDoCargo`, `lib/cargos/acessos-salvos.ts`; o "· 1 só os
@@ -1770,6 +1786,10 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   sem dado pessoal (situação, datas, valores, o nome da sala ou da tag). O nome
   da cliente e do membro se lê na hora de mostrar (`lib/auditoria/frase.ts`):
   anonimizada pela LGPD, sai anonimizada aqui também.
+  A tag posta ou tirada de uma pessoa (ficha ou contato) não guarda QUAL tag: a frase é "Editou a ficha
+  de X (tags)". Guardar as tags da pessoa num registro que não se apaga contraria esta regra (a tag
+  é texto livre e pode dizer algo de saúde). O Heitor, 03/12, R83: "Fica como está: “Editou a ficha de
+  X (tags)”".
 - **Não se altera nem se apaga — nem pelo servidor** (`auditoria_imutavel`,
   e o `truncate` recusado). Sai só com a rede (a cascata de `tenants`) e na
   limpeza da rede de teste (`bellaris.apagando_rede`, que também cala o

@@ -8,6 +8,7 @@ import { textoDoQueFaltaAssinar, type TipoDeDocumento } from '@/lib/documentos/s
 import { formatDate, formatTime } from '@estetica-os/utils'
 import { rotaNoPortal } from '@/lib/rotas'
 import { oQueFalta } from '@/lib/documentos/o-que-falta'
+import type { CaminhoDoCadastro } from '@/lib/documentos/caminho-do-cadastro'
 import { DefinirPagamento } from '@/components/shared/definir-pagamento'
 import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import {
@@ -49,6 +50,8 @@ export interface ItemDeTermo {
   valorDoAtendimento?: number | null
   /** D2 da 49ª: a versão mais nova do modelo, quando o documento aberto ficou na anterior. */
   versaoNova?:   number | null
+  /** D2 da 66ª (DD-02): o caminho do "faltam dados" na ficha (`comOCaminhoDoCadastro`). */
+  cadastro?:     CaminhoDoCadastro | null
 }
 
 const ICONE: Record<TipoDeDocumento, typeof FileText> = { TERMO: FileSignature, CONTRATO: FileText, CONTRATO_PLANO: ScrollText, CONTRATO_PACOTE: ScrollText, DOCUMENTO: FileCheck }
@@ -349,9 +352,23 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
               </p>
             )}
             {item.status === 'INCOMPLETO' && item.faltando.some(f => !f.startsWith('Pagamento ·')) && (
-              <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
+              <p style={{ fontSize: 'var(--text-xs-sz)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 {/* A2 da 26ª: o campo ("CPF"), não "Cliente · CPF". */}
-                Falta no cadastro: {oQueFalta(item.faltando.filter(f => !f.startsWith('Pagamento ·'))).join(', ')}.
+                <span style={{ color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
+                  Falta no cadastro: {oQueFalta(item.faltando.filter(f => !f.startsWith('Pagamento ·'))).join(', ')}.
+                </span>
+                {/* D2 da 66ª (DD-02): o caminho, como a janela do agendamento. */}
+                {item.cadastro?.podeCompletar && (
+                  <Link href={rotaNoPortal(pathname, slug, `/clients/${item.cadastro.clienteId}?aba=dados`)} data-completar-cadastro
+                    style={{ fontWeight: 'var(--weight-bold)', color: 'var(--brand)', textDecoration: 'none' }}>
+                    Completar o cadastro
+                  </Link>
+                )}
+                {item.cadastro && !item.cadastro.podeCompletar && item.cadastro.quemCompleta && (
+                  <span data-quem-completa style={{ flexBasis: '100%', color: 'var(--text-muted)' }}>
+                    {item.cadastro.quemCompleta}
+                  </span>
+                )}
               </p>
             )}
             {/* A5 da 46ª (princípio 3): nada falta num documento fechado — o cancelado, o substituído e o dispensado não pedem pagamento. */}

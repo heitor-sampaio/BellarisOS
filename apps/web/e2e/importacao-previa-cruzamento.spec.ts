@@ -91,8 +91,9 @@ test('cli-07 e A15: a prévia diz quem completa qual ficha, e "completar a ficha
   await como(browser, admin, async p => {
     const previa = await ateAPrevia(p, nome, conteudo, 'Como clientes')
     await expect(previa).toContainText('3 linhas prontas')
-    // O que vai ser fundido, antes de importar.
-    await expect(previa).toContainText(`completa a ficha de ${ANA} (o mesmo CPF)`, { timeout: 15_000 })
+    // O que vai ser fundido, antes de importar. A Ana já tem o telefone e o CPF: a linha não muda nada.
+    // R82 (o Heitor, 03/12: "A prévia diz \"sem mudança\", como o placar (a proposta)").
+    await expect(previa).toContainText(`sem mudança na ficha de ${ANA} (o mesmo CPF)`, { timeout: 15_000 })
     const completar = previa.getByRole('checkbox', { name: `Completar a ficha de ${MARLENE}` })
     // Outro nome no mesmo telefone sem CPF: vem desmarcada (o Heitor, 25/11).
     await expect(completar).not.toBeChecked()
@@ -147,7 +148,9 @@ test('A15: nos contatos, a prévia diz quem junta pelo telefone e quem entra sem
   await como(browser, admin, async p => {
     const previa = await ateAPrevia(p, `contatos-${marca}.csv`, conteudo, 'Como contatos do CRM')
     await expect(previa).toContainText('2 linhas prontas')
-    await expect(previa).toContainText(`junta com ${LUANA} (o mesmo telefone)`, { timeout: 15_000 })
+    // R84 (o Heitor, 03/12: "Igual à ficha: \"sem mudança\" na prévia dos contatos (a proposta)"):
+    // a linha não traz nada que a Luana não tenha, e a prévia diz como o placar.
+    await expect(previa).toContainText(`sem mudança em ${LUANA} (o mesmo telefone)`, { timeout: 15_000 })
     await expect(previa).toContainText('1 sem telefone')
   })
 })
@@ -277,7 +280,7 @@ test('59ª: a linha com CPF depois da sem CPF, o mesmo telefone e o mesmo nome, 
 // mesma planilha de novo, na mesma tela, dizia "ficha nova" nas linhas que já
 // existiam — o cruzamento velho (de antes da importação) valia, e sem ele cada
 // linha caía em "ficha nova" com o botão liberado. A prévia espera o cruzamento.
-test('62ª: a mesma planilha de novo diz que cada linha completa a ficha que já existe, e o botão espera o cruzamento', async ({ browser }) => {
+test('62ª: a mesma planilha de novo diz que cada linha vai para a ficha que já existe, sem mudança, e o botão espera o cruzamento', async ({ browser }) => {
   const nome = `de-novo-${marca}.csv`
   const zelia = `${PREFIXO} Zélia ${marca}`
   const otilia = `${PREFIXO} Otília ${marca}`
@@ -298,11 +301,12 @@ test('62ª: a mesma planilha de novo diz que cada linha completa a ficha que já
     await p.getByRole('button', { name: 'Continuar', exact: true }).click()
     previa = p.locator('[data-previa]')
     const destinos = previa.locator('[data-destino-da-linha]')
-    // Nenhuma linha diz "ficha nova": a de CPF completa pelo CPF, a outra pelo telefone (o nome casa).
-    await expect(destinos.nth(0)).toContainText(`completa a ficha de ${zelia} (o mesmo CPF)`, { timeout: 15_000 })
-    await expect(destinos.nth(1)).toContainText(`completa a ficha de ${otilia} (o mesmo telefone)`)
+    // Nenhuma linha diz "ficha nova": a de CPF vai pelo CPF, a outra pelo telefone (o nome casa).
+    // R82 (o Heitor, 03/12: "A prévia diz \"sem mudança\", como o placar (a proposta)"): a mesma planilha não muda nada.
+    await expect(destinos.nth(0)).toContainText(`sem mudança na ficha de ${zelia} (o mesmo CPF)`, { timeout: 15_000 })
+    await expect(destinos.nth(1)).toContainText(`sem mudança na ficha de ${otilia} (o mesmo telefone)`)
     await expect(destinos.filter({ hasText: 'ficha nova' })).toHaveCount(0)
-    await expect(p.getByRole('button', { name: 'Importar 2 linhas: nenhuma ficha nova, 2 completam quem já existe', exact: true })).toBeEnabled()
+    await expect(p.getByRole('button', { name: 'Importar 2 linhas: nenhuma ficha nova, 2 sem mudança', exact: true })).toBeEnabled()
   })
   const { data: fichas } = await db().from('clients').select('name').eq('tenant_id', rede.tenantId).in('name', [zelia, otilia])
   expect(fichas, 'nada se duplicou').toHaveLength(2)

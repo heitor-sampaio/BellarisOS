@@ -2,8 +2,8 @@
 
 import { useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ClipboardCheck, Pencil } from 'lucide-react'
-import { ConstrutorDeFicha } from '@/components/admin/construtor-de-ficha'
+import { ClipboardCheck, Eye, Pencil } from 'lucide-react'
+import { ConstrutorDeFicha, FormPreviewModal } from '@/components/admin/construtor-de-ficha'
 import { salvarFichaDePreAtendimento, definirEnvioDoPreAtendimento } from '@/actions/pre-atendimento'
 import { TIPOS_FORA_DO_PRE_ATENDIMENTO } from '@/lib/anamnese-geral'
 import { PERGUNTAS_DE_INJETAVEIS } from '@/lib/pre-atendimento/modelo-de-injetaveis'
@@ -17,7 +17,7 @@ import { avisoDoPrazoDaRede } from '@/lib/configuracoes/prazos-da-rede'
  * agendada (pelo app ou pelo link) e a equipe vê na sessão. Aqui a rede edita
  * as perguntas e decide se a ficha é mandada e por quanto tempo a resposta vale.
  */
-export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePersonalizar, aoEditar }: {
+export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePersonalizar, aoEditar, soLeitura = false }: {
   ficha: { id: string; name: string; rows: AnamnesisRow[] } | null
   envio: boolean
   validadeMeses: number
@@ -25,8 +25,11 @@ export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePerson
   podePersonalizar: boolean
   /** O editor das perguntas abriu (true) ou fechou (false) — a aba tira as fichas de atendimento da tela (A2 da 34ª). */
   aoEditar?: (aberto: boolean) => void
+  /** D1 da 66ª (CG-17): só para ler — as perguntas se veem, o envio fica travado e nada se salva. */
+  soLeitura?: boolean
 }) {
   const router = useRouter()
+  const [vendo, setVendo] = useState(false)
   const idEnvio = useId()
   const idValidade = useId()
   const [editando, setEditandoNaTela] = useState(false)
@@ -49,7 +52,7 @@ export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePerson
     })
   }
 
-  if (editando && ficha) {
+  if (editando && ficha && !soLeitura) {
     return (
       <div className="card" style={{ padding: '20px 11px' }} data-pre-atendimento>
         <ConstrutorDeFicha
@@ -84,16 +87,22 @@ export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePerson
             {perguntas === 1 ? '1 pergunta' : `${perguntas} perguntas`}
           </p>
         </div>
-        {podePersonalizar && ficha && (
+        {soLeitura ? ficha && (
+          <button type="button" className="btn-secondary" data-ver-perguntas onClick={() => setVendo(true)}>
+            <Eye size={14} /> Ver perguntas
+          </button>
+        ) : podePersonalizar && ficha && (
           <button type="button" className="btn-secondary" onClick={() => setEditando(true)}>
             <Pencil size={14} /> Editar perguntas
           </button>
         )}
       </div>
+      {vendo && ficha && <FormPreviewModal name={ficha.name} rows={ficha.rows} onClose={() => setVendo(false)} />}
 
-      <div className="pre-atendimento-config-envio">
+      {/* D1 da 66ª: quem só lê vê o envio e a validade como estão, travados. */}
+      <fieldset disabled={soLeitura} className="pre-atendimento-config-envio" style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <label htmlFor={idEnvio} className="pre-atendimento-config-opcao">
-          <input id={idEnvio} type="checkbox" checked={ligado} onChange={e => setLigado(e.target.checked)} />
+          <input id={idEnvio} type="checkbox" disabled={soLeitura} checked={ligado} onChange={e => setLigado(e.target.checked)} />
           <span>Mandar a ficha quando a cliente for agendada</span>
         </label>
         <div className="pre-atendimento-config-validade">
@@ -104,7 +113,7 @@ export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePerson
               Dentro da validade, a cliente só confirma se algo mudou; depois dela, responde a ficha inteira.
             </Dica>
           </span>
-          <input id={idValidade} className="field" type="number" inputMode="numeric" min={1} step={1}
+          <input id={idValidade} className="field" type="number" disabled={soLeitura} inputMode="numeric" min={1} step={1}
             value={meses} onChange={e => setMeses(e.target.value)} />
           {acimaDoComum && (
             <span role="status" data-acima-do-comum="pre_atendimento_validade_meses" style={{ fontSize: 'var(--text-2xs)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
@@ -112,7 +121,7 @@ export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePerson
             </span>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        {!soLeitura && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <button type="button" className="btn-primary" disabled={salvando} onClick={salvarEnvio}>
             {salvando ? 'Salvando…' : 'Salvar o envio'}
           </button>
@@ -121,8 +130,8 @@ export function SettingsPreAtendimento({ ficha, envio, validadeMeses, podePerson
               {aviso.texto}
             </span>
           )}
-        </div>
-      </div>
+        </div>}
+      </fieldset>
     </section>
   )
 }

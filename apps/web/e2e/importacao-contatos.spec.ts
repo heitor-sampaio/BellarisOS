@@ -335,9 +335,10 @@ test('a prévia diz o destino de CADA linha, e as que passam de 10 aparecem com 
     await p.getByRole('button', { name: 'Continuar', exact: true }).click()
     const amostra = p.locator('[data-previa] [data-amostra-da-importacao]')
     await expect(amostra).toContainText('Como cada linha entra')
-    // A linha 2 completa a ficha que já existe pelo CPF; as outras viram fichas novas.
+    // A linha 2 vai para a ficha que já existe pelo CPF (que já tem tudo o que ela traz); as outras viram fichas novas.
+    // R82 (o Heitor, 03/12: "A prévia diz \"sem mudança\", como o placar (a proposta)").
     await expect(amostra.locator('li', { hasText: `${PREFIXO} Valéria ${marca}` }).locator('[data-destino-da-linha]'))
-      .toContainText(`completa a ficha de ${daRede} (o mesmo CPF)`)
+      .toContainText(`sem mudança na ficha de ${daRede} (o mesmo CPF)`)
     await expect(amostra.locator('li', { hasText: novas[0]! }).locator('[data-destino-da-linha]')).toContainText('ficha nova')
     // 13 linhas: 10 à vista, e o resto pelo "Mostrar mais" (sem barra de rolagem na área).
     await expect(amostra).not.toContainText(novas[11]!)

@@ -130,9 +130,29 @@
     (horário marcado, remarcado, cancelado), gravado no servidor e lido no sino
     do app, diz a hora no relógio da unidade e, fora de Brasília, o nome dele
     junto da hora ("Drenagem linfática de 03/12 às 08:00 (horário de
-    Manaus)", `quandoNoAviso`); os avisos da equipe ficam como estão. Prova:
+    Manaus)", `quandoNoAviso`). Prova:
     `tests/telas-de-borda-dizem-o-relogio.test.ts` e
     `tests/relogio-da-unidade-do-agendamento-no-crm-e-na-busca.test.ts`.
+    A1 a A3 da 66ª (FU-04 e FU-02; decisão do Claude, 03/12): a mesma nota no
+    "vale até" do link de assinatura e do link da ficha de saúde gerados pela
+    janela do agendamento (o link novo e o "Já há um link valendo até");
+    os avisos À EQUIPE também dizem a hora com o relógio fora de Brasília,
+    pelo mesmo `quandoNoAviso` (o novo agendamento, o remarcado, o cancelado,
+    a troca de quem atende, o repasse da desativação e a ficha de saúde
+    respondida: "… para 03/12 às 14:00 (horário de Boa Vista)"; era "os avisos
+    da equipe ficam como estão", da 65ª); e o "Mudar de unidade" diz a hora
+    na unidade nova com o relógio DELA quando ele não é o da tela (o da
+    unidade de onde o agendamento sai, a regra da 26ª, `relogioSeOutro`),
+    também o de Brasília (revisão da 66ª: de Brasiléia para Crateús, "Fica às
+    12:00 (horário de Brasília) em …"), na janela, na pergunta e no toast
+    ("Fica às 07:00 (horário de Rio Branco) em …"; `horaNaUnidadeNova(…, {
+    dizORelogio: true })`). Prova:
+    `tests/links-de-assinatura-e-da-ficha-dizem-o-relogio.test.ts`,
+    `tests/avisos-da-equipe-dizem-o-relogio.test.ts` e
+    `tests/mudar-de-unidade-diz-o-relogio.test.ts`. Na revisão da 66ª, o
+    mesmo `quandoNoAviso` no aviso da sala ocupada do checkout do plano ("A
+    Sala 1 está ocupada em 04/12 às 10:00 (horário de Boa Vista): essa sessão
+    vai sem sala."). Prova: `tests/sala-ocupada-do-plano-diz-o-relogio.test.ts`.
   - A campanha (a agendada e a de todo ano) é da REDE (não tem unidade): roda no fuso comum.
   - Helper novo com dia ou hora recebe o fuso como parâmetro opcional (padrão
     o de Brasília) — nunca lê `America/Sao_Paulo` fixo. Componente com data

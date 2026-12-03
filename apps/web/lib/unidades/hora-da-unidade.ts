@@ -38,16 +38,28 @@ export function comORelogio({ hora, relogio }: { hora: string; relogio: string |
  * mesma hora na parede (o mesmo fuso, ou Manaus e Porto Velho, os dois em
  * UTC−4) é nulo: nada muda na tela. Quando o DIA muda, a hora vai com ele, na
  * data curta ("00:30 de qui., 03/12": 23:30 de Manaus em Brasília).
+ *
+ * Com `dizORelogio`, a hora diz o relógio da unidade NOVA quando ele não é o
+ * da tela, que é o da unidade de origem (A3 da 66ª e a revisão dela; FU-04 e a
+ * regra de `relogioSeOutro`): "07:00 (horário de Rio Branco)" de Crateús para
+ * Brasiléia, "12:00 (horário de Brasília)" de Brasiléia para Crateús, como
+ * `comORelogio`. É o que a janela, a pergunta e o toast do "Mudar de unidade"
+ * mostram.
  */
-export function horaNaUnidadeNova(inicio: Date | string, fusoAtual: string | null | undefined, fusoNovo: string | null | undefined): string | null {
+export function horaNaUnidadeNova(
+  inicio: Date | string, fusoAtual: string | null | undefined, fusoNovo: string | null | undefined,
+  opcoes?: { dizORelogio?: boolean },
+): string | null {
   const atual = fusoValido(fusoAtual)
   const novo = fusoValido(fusoNovo)
   const mesmoDia = dayKeyTZ(inicio, atual) === dayKeyTZ(inicio, novo)
   const hora = horaNoFuso(inicio, novo)
   if (mesmoDia && hora === horaNoFuso(inicio, atual)) return null
-  if (mesmoDia) return hora
+  const outro = opcoes?.dizORelogio ? relogioSeOutro(novo, atual) : null
+  const relogio = outro ? ` (${outro})` : ''
+  if (mesmoDia) return `${hora}${relogio}`
   const dia = new Date(inicio).toLocaleDateString('pt-BR', { timeZone: novo, weekday: 'short', day: '2-digit', month: '2-digit' })
-  return `${hora} de ${dia}`
+  return `${hora} de ${dia}${relogio}`
 }
 
 /**

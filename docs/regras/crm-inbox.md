@@ -1178,6 +1178,57 @@ oferece segue o módulo (clientes com `clients`, contatos com `crm`).
   linhas: 9 contatos novos, 1 linha junta com outra" — e "N completam quem já
   existe" (`textoDoBotaoDeImportar`, `lib/importacao/o-que-entra.ts`). Todas
   novas, só "Importar N linhas". Prova: `tests/atritos-da-17-cadastros.test.ts`.
+  **A prévia diz "sem mudança", como o placar** (R82, o Heitor, 03/12: "A
+  prévia diz \"sem mudança\", como o placar (a proposta)"): na importação de
+  clientes, a linha que vai para uma ficha que já existe e não muda nada nela
+  diz "sem mudança na ficha de Ana (o mesmo CPF)", e o botão conta como o
+  placar: "Importar 31 linhas: 28 fichas novas, 1 completa quem já existe, 2
+  sem mudança". O "sem mudança" é a MESMA conta da importação, numa função
+  só (`mudancaNaFicha` / `mudaAFicha`, `lib/importacao/mudanca-na-ficha.ts`):
+  o vazio da ficha, as tags novas, o "Indicado por" que liga (com uma ficha
+  só, `indicacaoLiga`) e o pacote de antes que ela ainda não tem. A importação
+  grava linha a linha, e a prévia faz a conta do mesmo jeito
+  (`contaDaPrevia`): o que a linha de cima grava (o vazio, as tags, a
+  indicação, o pacote) vale para a linha seguinte da mesma ficha, também na
+  ficha que nasce na planilha e recebe outra linha ("sem mudança na ficha da
+  linha 2 · Ana (o mesmo telefone)", que o botão conta como "sem mudança"),
+  e a ficha nova de uma linha de cima conta no "Indicado por" de uma linha
+  seguinte. O destino também: pelo telefone a gravação só acha a ficha sem CPF
+  (`cliente_por_telefone`, acima), e a linha de cima que dá o CPF à ficha a
+  tira do alcance das seguintes. A seguinte sem CPF do mesmo telefone vai à
+  ficha sem CPF desse telefone que uma linha de cima criou (a de mesmo nome;
+  sem ela, a mais antiga; o nome que não casa só com a marca de juntar) ou
+  vira ficha nova: "ficha nova (a ficha de Ana ganha o CPF da linha 3)", e o
+  botão conta igual. A prévia só conhece as fichas da rede que o cruzamento
+  achou: outra ficha sem CPF do mesmo telefone que ele não devolveu fica fora
+  da conta. O servidor só dá os fatos do banco, em lote e sem os valores
+  (`fatosDaPrevia`: o que cada ficha tem preenchido, as tags, a indicação, a
+  idade, os pacotes de fora e as fichas com cada nome de quem indicou); as
+  escolhas da prévia decidem quem junta com quem. A leitura com os dados tem as travas de `importarContatos`:
+  só a Admin da rede, a unidade da tela e a de cada linha da rede e ao
+  alcance, e o pacote de antes só com o Financeiro em Gerenciar; cada uma
+  recusa com o motivo. Trocar a unidade refaz o cruzamento sem desfazer o que
+  a pessoa marcou na prévia. Só o texto muda: o que se grava é o mesmo. Prova:
+  `tests/importacao-previa-sem-mudanca-r82.test.ts`,
+  `tests/importacao-previa-sem-mudanca-revisao-r82.test.ts`,
+  `tests/importacao-previa-em-serie-r82.test.ts`,
+  `tests/importacao-previa-cpf-em-serie-r82.test.ts`,
+  `e2e/importacao-previa-cruzamento.spec.ts` ("62ª"),
+  `e2e/importacao-contatos.spec.ts` ("a prévia diz o destino de CADA linha").
+  **Nos contatos do CRM, igual** (R84, o Heitor, 03/12: "Igual à ficha:
+  \"sem mudança\" na prévia dos contatos (a proposta)"): a linha que cai num
+  contato que já existe e não muda nada diz "sem mudança em Ana (o mesmo
+  telefone)" no lugar de "junta com Ana", e o botão conta como o placar
+  ("Importar 3 linhas: 1 contato novo, 1 completa quem já existe, 1 sem
+  mudança"). A conta é a da gravação, numa função só (`mudancaNoContato`): o
+  vazio do contato (o nome que é só o número conta como vazio) e as tags
+  novas. A prévia confere linha a linha na ordem da planilha, e o que uma
+  linha completa vale para a seguinte do mesmo contato (`contatosSemMudanca`,
+  os contatos lidos num pedido por lote). A leitura tem as travas da
+  gravação: o CRM em Gerenciar e só a Admin da rede. A junção de duas linhas
+  da planilha segue "junta com a linha N". Só o texto muda. Prova:
+  `tests/importacao-previa-contatos-sem-mudanca-r84.test.ts`,
+  `e2e/importacao-previa-cruzamento.spec.ts` ("A15").
   **Os números com o milhar** (A1 e D13 da 40ª; decisão do Claude, 27/11,
   como o resto do sistema): "Importar 1.235 linhas", "1.235 novos · 0
   completados · 15 recusadas", "1.250 de 1.250 linhas". Prova:

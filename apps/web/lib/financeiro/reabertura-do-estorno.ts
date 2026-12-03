@@ -88,6 +88,9 @@ const emLista = (itens: string[]) => itens.length <= 1 ? (itens[0] ?? '') : `${i
  *   fechamento; fora da venda de produto, ela volta a aguardar o pagamento
  *   (D5 da 31ª: a janela dizia só "volta a aguardar", e o banco fazia −90).
  * - `cartao`: o pagamento no cartão — a taxa da maquininha dele sai da conta.
+ * - `pix`: o pagamento no Pix COM taxa (MQ-08: o Pix tem taxa própria, e o
+ *   padrão é 0%) — a taxa dele sai da conta, sem o valor (D3 da 66ª; DC10,
+ *   decisão do Claude: a janela avisa a taxa de qualquer forma que a teve).
  * Nada a dizer: nulo.
  */
 export function textoDaComissaoETaxaDoEstorno(e: {
@@ -95,6 +98,7 @@ export function textoDaComissaoETaxaDoEstorno(e: {
   comissoes: { nome: string; valor: number }[] | 'OCULTA'
   pagas?: { nome: string; valor: number }[] | 'OCULTA'
   produto: boolean
+  pix?: boolean
 }): string | null {
   const partes: string[] = []
   const destino = e.produto ? 'sai junto' : 'volta a aguardar o pagamento'
@@ -107,5 +111,6 @@ export function textoDaComissaoETaxaDoEstorno(e: {
     partes.push(`A comissão de ${emLista(e.pagas.map(c => `${c.nome} (${formatBRL(c.valor)})`))} já foi paga: o estorno a desconta no próximo fechamento (−${formatBRL(total)})${depois}.`)
   }
   if (e.cartao) partes.push('A taxa da maquininha deste pagamento sai da conta.')
+  else if (e.pix) partes.push('A taxa do Pix deste pagamento sai da conta.')
   return partes.length ? partes.join(' ') : null
 }

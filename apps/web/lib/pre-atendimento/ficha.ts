@@ -10,6 +10,7 @@ import { obrigatoriasNovasQueFaltam } from '@/lib/atendimento/obrigatorias'
 import { ofereceAFichaNoApp, STATUS_QUE_ABREM_A_FICHA } from '@/lib/pre-atendimento/oferta-no-app'
 import { notifyUser } from '@/lib/notifications/notify'
 import { lerFusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { quandoNoAviso } from '@/lib/appointments/texto-do-aviso'
 import { fichaDoPendente } from '@/lib/pre-atendimento/ficha-do-pendente'
 import { emitirEventoClinico } from '@/lib/events/clinico'
 import { EVENTOS } from '@estetica-os/types'
@@ -193,8 +194,9 @@ async function avisarAProfissional(admin: Admin, appointmentId: string, anamnese
       .eq('id', appointmentId).maybeSingle(), 'buscar o agendamento da ficha') as
       { professional_id: string | null; scheduled_at: string; branch_id: string | null; clients: { name: string } | null } | null
     if (!ag?.professional_id) return
-    // A hora no relógio da unidade do agendamento (F62b).
-    const quando = new Date(ag.scheduled_at).toLocaleString('pt-BR', { timeZone: await lerFusoDaUnidade(admin, ag.branch_id), day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    // A hora no relógio da unidade do agendamento (F62b) e, fora de Brasília,
+    // o nome dele (A2 da 66ª, FU-04): "03/12 às 14:00 (horário de Boa Vista)".
+    const quando = quandoNoAviso(ag.scheduled_at, await lerFusoDaUnidade(admin, ag.branch_id))
     const alergia = alergiasDaAnamnese(anamnese)
     const veOProntuario = alergia ? await membroVeOProntuario(admin, ag.professional_id) : false
     await notifyUser(admin, ag.professional_id, {

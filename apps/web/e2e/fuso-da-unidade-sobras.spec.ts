@@ -1,9 +1,9 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
-import { banco } from './apoio/banco'
+import { banco, PREFIXO } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { cartaoNaGradeDoDia } from './apoio/agenda'
-import { chamarAcao } from './apoio/acao-direta'
+import { chamarAcao, chamarAcaoComFormulario } from './apoio/acao-direta'
 import { addDaysTZ, dayKeyTZ, horaNoFuso, instanteNoFuso } from '../lib/datetime'
 
 /**
@@ -218,4 +218,79 @@ test('A4 (65ª): a busca do topo diz o relógio do Acre no próximo agendamento'
     expect(r.texto).toContain('às 18:00 (horário de Rio Branco)')
     expect(r.texto).not.toContain('às 20:00')
   })
+})
+
+// A1 da 66ª (FU-04, FU-02 "as datas dos documentos"): o "vale até" do link de
+// assinatura e do link da ficha de saúde, gerados pela janela do agendamento,
+// saía sem o relógio; a ficha (aba Documentos) já o dizia.
+test('A1 (66ª): os links de assinatura e da ficha de saúde dizem o relógio do Acre', async ({ browser }) => {
+  const b = db()
+  const { data: modelo, error: eM } = await b.rpc('documento_modelo_salvar', {
+    p_tenant: rede!.tenantId, p_modelo: null, p_nome: `${PREFIXO} Termo fzs${marca}`, p_tipo: 'TERMO', p_origem: 'EDITOR',
+    p_momento: 'AGENDAMENTO', p_exigencia: 'AVISA', p_texto: '# Termo\n\nEu, **{{cliente.nome}}**, CPF {{cliente.cpf}}, autorizo.\n\n[[assinatura]]',
+    p_arquivo_path: null, p_arquivo_sha256: null, p_arquivo_nome: null, p_arquivo_tamanho: null, p_arquivo_paginas: null,
+    p_variaveis: [], p_usa_pagamento: false, p_ator: null,
+  })
+  expect(eM).toBeNull()
+  const proc = await b.from('procedures').insert({
+    tenant_id: rede!.tenantId, name: `${PREFIXO} Peeling fzs${marca}`, category: 'e2e', duration_min: 60, price: 0,
+    consent_template_id: (modelo as { id: string }).id,
+  }).select('id').single<{ id: string }>()
+  expect(proc.error).toBeNull()
+  const comCpf = await rede!.criarCliente(`Cliente Links fzs${marca}`)
+  expect((await b.from('clients').update({ document: '52998224725' }).eq('id', comCpf)).error).toBeNull()
+  const ag = await b.from('appointments').insert({
+    branch_id: rede!.branchId, client_id: comCpf, procedure_id: proc.data!.id, professional_id: rede!.professionalId,
+    source: 'INTERNAL', duration_min: 60, price: 0, status: 'SCHEDULED', scheduled_at: instanteNoFuso(DIA, '10:00', ACRE).toISOString(),
+  }).select('id').single<{ id: string }>()
+  expect(ag.error).toBeNull()
+  // Quem colhe a assinatura e manda a ficha: Agenda, Clientes e Documentos em Gerenciar.
+  const quemManda = await criarMembro(`fzsl${marca}`, {
+    tenant: rede!.tenantId, branchId: rede!.branchId, rotulo: 'Links',
+    permissoes: [{ modulo: 'agenda', nivel: 'MANAGE' }, { modulo: 'clients', nivel: 'MANAGE' }, { modulo: 'documents', nivel: 'MANAGE' }],
+  })
+  try {
+    await como(browser, quemManda, async p => {
+      await p.goto(`/${slug}/agenda?date=${DIA}`)
+      await (await cartaoNaGradeDoDia(p, ag.data!.id)).click()
+      const janela = p.getByRole('dialog', { name: 'Agendamento' })
+      const docs = janela.locator('[data-documentos-do-agendamento]')
+      await docs.getByRole('button', { name: 'Enviar link de assinatura' }).click()
+      const link = docs.locator('[data-link-de-assinatura]')
+      await expect(link.locator('input')).toHaveValue(/\/assinar\//)
+      await expect(link).toContainText('Link de uso único, vale até')
+      await expect(link.locator('[data-nota-do-fuso]')).toHaveText(' · Horário de Rio Branco')
+      const ficha = janela.locator('[data-pre-atendimento-do-agendamento]')
+      await ficha.getByRole('button', { name: 'Enviar a ficha' }).click()
+      await expect(ficha.getByLabel('Link da ficha')).toHaveValue(/\/pre-atendimento\/[A-Za-z0-9_-]{43}$/)
+      const vale = ficha.locator('p', { hasText: 'Vale até' })
+      await expect(vale.locator('[data-nota-do-fuso]')).toHaveText(' · Horário de Rio Branco')
+    })
+  } finally {
+    await quemManda.limpar()
+  }
+})
+
+// A2 da 66ª (FU-04, NC-01): o sino da EQUIPE dizia a hora sem o relógio ("…
+// novo horário: 04/12 às 10:00"); o da cliente já o dizia (A2 da 65ª).
+test('A2 (66ª): o aviso de remarcado que vai à equipe diz o relógio do Acre', async ({ browser }) => {
+  const b = db()
+  // Uma cliente só deste caso: a busca (A4) e a ficha (D3) leem o próximo agendamento da outra.
+  const avisada = await rede!.criarCliente(`Cliente Aviso fzs${marca}`)
+  const ag = await b.from('appointments').insert({
+    branch_id: rede!.branchId, client_id: avisada, procedure_id: rede!.procedureId, professional_id: rede!.professionalId,
+    source: 'INTERNAL', duration_min: 60, price: 0, status: 'SCHEDULED', scheduled_at: instanteNoFuso(DIA, '12:00', ACRE).toISOString(),
+  }).select('id').single<{ id: string }>()
+  expect(ag.error).toBeNull()
+  await como(browser, recepcao!, async p => {
+    // 13:00 no Acre = 15:00 em Brasília.
+    const r = await chamarAcaoComFormulario(p, 'actions/appointments.ts', 'rescheduleAppointment', `/${slug}/agenda`, [undefined], {
+      _appointmentId: ag.data!.id, _slug: slug, scheduled_at: instanteNoFuso(DIA, '13:00', ACRE).toISOString(),
+    })
+    expect(r.texto).not.toMatch(/^1:.*"error"/m)
+  })
+  await expect.poll(async () => ((await b.from('user_notifications').select('body')
+    .eq('user_id', rede!.professionalId).eq('type', 'appointment_rescheduled')
+    .eq('data->>appointment_id', ag.data!.id)).data ?? []).map(x => x.body as string), { message: 'o aviso à profissional' })
+    .toEqual([expect.stringMatching(new RegExp(`Cliente Aviso fzs${marca}.* — novo horário: ${brasil(DIA).slice(0, 5)} às 13:00 \\(horário de Rio Branco\\)\\.$`))])
 })

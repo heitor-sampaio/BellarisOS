@@ -293,7 +293,11 @@ comanda (PDV-P1).
   (`parcelasEmAbertoDaCliente`, `lib/pdv/parcelas-da-cliente.ts`: "Parcela 2
   de 3 do crediário: R$ …", o vencimento — a vencida em destaque — e o
   "A receber: R$ …" de uma venda a receber). "Receber esta parcela" abre a
-  janela com as formas (sem o Crediário, o A receber e o Crédito interno), a
+  janela "Receber a parcela"; o a receber de uma vez só, sem parcelas (o saldo
+  de um plano), diz o valor que falta receber, no botão e na janela: "Receber
+  R$ 150,00" (R81, o Heitor, 03/12: "\"Receber R$ 150,00\" no valor único (a
+  proposta)"; só o nome muda, `rotulosDoReceberDaParcela`,
+  `lib/pdv/situacoes.ts`). A janela traz as formas (sem o Crediário, o A receber e o Crédito interno), a
   bandeira, a maquininha e as vezes do crédito; sem forma, o botão espera. O
   crédito interno não paga parcela (R62, o Heitor, 30/11: "Fica como está: a
   parcela não aceita o crédito interno"). A action é `receberParcelaNoPdv`
@@ -480,6 +484,12 @@ comanda (PDV-P1).
     valor aos outros) e que a taxa da maquininha daquele pagamento sai da
     conta (A7, `comissaoETaxaDoEstorno`, `textoDaComissaoETaxaDoEstorno`,
     `[data-comissao-e-taxa-do-estorno]`). Sem o valor da taxa: não se chuta.
+    O Pix COM taxa também (D3 da 66ª; EX-05, MQ-08; DC10, decisão do Claude,
+    03/12: a janela avisa a taxa de qualquer forma que a teve): "A taxa do Pix
+    deste pagamento sai da conta." — pela taxa gravada no pagamento
+    (`taxa_pct_retrato`; sem ela, a do Pix da rede, como a conta). O Pix sem
+    taxa (0%) não fala em taxa. Prova: `tests/estorno-diz-a-taxa-do-pix.test.ts`,
+    `e2e/financeiro-estorno-atritos.spec.ts` ("D3 da 66ª").
   - Prova: `tests/atritos-da-20-vendas.test.ts`.
 - **O PDV e o caixa da 21ª simulação** (2026-11-17; princípios 3 e 4):
   - A linha da comanda diz a quantidade e o preço de cada um (D3,
@@ -2587,7 +2597,17 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   `valor_na_lista`). Só a tela: o valor gravado e os totais do período (de
   `lib/metrics`) não mudam. Prova:
   `tests/financeiro-movimentacao-estornada-em-parte.test.ts`,
-  `e2e/financeiro-atritos-da-11.spec.ts` ("A36 e A37"). **E o app da cliente diz o mesmo** (A57 da 12ª): a compra de crédito
+  `e2e/financeiro-atritos-da-11.spec.ts` ("A36 e A37"). **E a aba Financeiro da ficha também**
+  (A5 da 66ª; princípio 3 e a razão da EX-11; decisão do Claude, 03/12): a
+  venda de crédito de R$ 300 no Pix estornada em parte mostrava o Pix em
+  R$ 180,00 e a linha de −R$ 120,00. Agora a mesma linha das Movimentações
+  (`valorDaLinhaDaFicha` → `linhaDaMovimentacao`, `lib/clientes/financeiro-da-ficha.ts`;
+  os dias no fuso da unidade de cada pagamento), com o valor de antes e "R$
+  120,00 estornados em DD/MM" (`[data-estorno-parcial-do-lancamento]`). As
+  ações da linha seguem com o valor que ficou, e a parcela em várias formas
+  segue com o total dela. Prova:
+  `tests/ficha-estorno-parcial-sem-descontar-duas-vezes.test.ts`,
+  `e2e/vendas-credito-interno.spec.ts` ("A5 da 66ª"). **E o app da cliente diz o mesmo** (A57 da 12ª): a compra de crédito
   da Bruna estornada em parte aparecia "Crédito na clínica R$ 163,64 Pago";
   agora, embaixo, "R$ 300,00 pagos · R$ 136,36 devolvidos"
   (`notaDoEstornoParcialParaACliente`, `[data-devolvido-em-parte]`, no

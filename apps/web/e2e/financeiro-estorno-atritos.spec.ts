@@ -117,3 +117,41 @@ test('A51: recebido de novo na comanda do PDV, a tela do atendimento diz pago e 
     await expect(p.getByRole('button', { name: 'Gerar plano · a cliente vai pensar' }), 'o plano continua a um clique').toBeVisible()
   })
 })
+
+/**
+ * D3 da 66ª (vendas-financeiro EX-05 e MQ-08; DC10, decisão do Claude): a janela
+ * do estorno do Pix COM taxa diz que a taxa sai da conta, sem o valor, como a do
+ * cartão. O Pix sem taxa (0%, o padrão) não fala em taxa. Só abre a janela: não
+ * confirma (o A52 lê o único estorno da unidade).
+ */
+test('D3 da 66ª: o estorno do Pix com taxa diz que a taxa do Pix sai da conta; o Pix sem taxa, não', async ({ browser }) => {
+  const pago = async (descricao: string) => {
+    const { data, error } = await db().from('financial_transactions').insert({
+      branch_id: rede.branchId, type: 'INCOME', category: 'Serviços', description: descricao,
+      amount: 180, is_paid: true, paid_at: new Date().toISOString(), payment_method: 'PIX', created_by: gestora.userId,
+    }).select('id, taxa_pct_retrato').single<{ id: string; taxa_pct_retrato: number | string | null }>()
+    expect(error, error?.message).toBeNull()
+    return data!
+  }
+  // O retrato da taxa nasce com o pagamento (trg_taxa_do_lancamento): 1% num, 0% no outro.
+  expect((await db().from('tenants').update({ pix_taxa_pct: 1 }).eq('id', rede.tenantId)).error).toBeNull()
+  const comTaxa = await pago(`Pix com taxa ${marca}`)
+  expect(Number(comTaxa.taxa_pct_retrato)).toBe(1)
+  expect((await db().from('tenants').update({ pix_taxa_pct: 0 }).eq('id', rede.tenantId)).error).toBeNull()
+  const semTaxa = await pago(`Pix sem taxa ${marca}`)
+
+  await como(browser, async p => {
+    await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
+    await p.locator(`[data-lancamento="${comTaxa.id}"]`).getByRole('button', { name: 'Estornar' }).click()
+    let janela = p.getByRole('dialog', { name: 'Estornar este lançamento?' })
+    await expect(janela.locator('[data-comissao-e-taxa-do-estorno]')).toHaveText('A taxa do Pix deste pagamento sai da conta.')
+    await expect(janela, 'sem o valor da taxa').not.toContainText('1,80')
+    await janela.getByRole('button', { name: 'Voltar', exact: true }).click()
+    await expect(janela).toBeHidden()
+
+    await p.locator(`[data-lancamento="${semTaxa.id}"]`).getByRole('button', { name: 'Estornar' }).click()
+    janela = p.getByRole('dialog', { name: 'Estornar este lançamento?' })
+    await expect(janela.getByRole('button', { name: 'Confirmar estorno' })).toBeVisible()
+    await expect(janela).not.toContainText('taxa do Pix')
+  })
+})

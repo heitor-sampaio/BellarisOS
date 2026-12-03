@@ -9,7 +9,9 @@ import { getDocumentosDoPainel, getResumoDosDocumentos, DOCUMENTOS_POR_PAGINA } 
 import { ehSituacao, ehTipoDeDocumento } from '@/lib/documentos/situacao'
 import { renderizarPendentes, COLUNAS_DO_DOCUMENTO, type DocumentoEmitido } from '@/lib/documentos/renderizar'
 import { rotuloDoQueFalta } from '@/lib/documentos/leitura'
-import { oQueFalta } from '@/lib/documentos/o-que-falta'
+import { oQueFalta, faltaNoCadastro } from '@/lib/documentos/o-que-falta'
+import { quemCompletaOCadastro } from '@/lib/equipe/quem-desfaz'
+import { textoDeQuemCompletaOCadastro } from '@/lib/equipe/textos-de-quem-pode'
 import { PainelDeDocumentos } from '@/components/shared/painel-de-documentos'
 import { fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
 import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
@@ -96,6 +98,20 @@ export async function DocumentosEmitidos({
   const slugDe = new Map(unidades.map(u => [u.id, u.slug]))
   const nomeDe = new Map(unidades.map(u => [u.id, u.name]))
   const completaAFicha = can(ctx, 'clients', 'MANAGE')
+  const linhas = lista.linhas.map(l => ({
+    ...l,
+    // A2 da 26ª: o campo que falta ("CPF"), não "Cliente · CPF" — o oQueFalta da janela e da venda.
+    faltando: oQueFalta(l.faltando.map(rotuloDoQueFalta)),
+  }))
+  // D2 da 66ª (DD-02): quem não completa lê quem completa, pela unidade do
+  // documento (como a janela do agendamento, actions/documentos-da-janela.ts).
+  const quemCompletaNa = new Map<string | null, string>()
+  if (!completaAFicha) {
+    const unidadesQuePedem = [...new Set(linhas.filter(l => l.situacao === 'FALTAM_DADOS' && faltaNoCadastro(l.faltando)).map(l => l.branchId))]
+    await Promise.all(unidadesQuePedem.map(async b => {
+      quemCompletaNa.set(b, textoDeQuemCompletaOCadastro(await quemCompletaOCadastro(ctx.tenantId!, b)))
+    }))
+  }
 
   return (
     <PainelDeDocumentos
@@ -108,15 +124,14 @@ export async function DocumentosEmitidos({
       paginas={Math.max(1, Math.ceil(lista.total / DOCUMENTOS_POR_PAGINA))}
       total={lista.total}
       resumo={resumo}
-      linhas={lista.linhas.map(l => ({
+      linhas={linhas.map(l => ({
         ...l,
-        // A2 da 26ª: o campo que falta ("CPF"), não "Cliente · CPF" — o oQueFalta da janela e da venda.
-        faltando: oQueFalta(l.faltando.map(rotuloDoQueFalta)),
         unidade: l.branchId ? nomeDe.get(l.branchId) ?? null : null,
         slug:    l.branchId ? slugDe.get(l.branchId) ?? unidade?.slug ?? null : unidade?.slug ?? null,
         // "Completar o cadastro" é editar a cliente: só com Clientes em Gerenciar
         // (como a janela do agendamento, actions/documentos-da-janela.ts).
         podeCompletar: completaAFicha,
+        quemCompleta: quemCompletaNa.get(l.branchId) ?? null,
       }))}
       comUnidade={!unidade && !ctx.branchId && !escolhida && unidades.length > 1}
       tagsDaRede={tagsDaRede}

@@ -515,6 +515,10 @@ export const ISOLADOS = [
   // A tag é da pessoa (o Heitor, 18/11): a ficha e o contato iguais, e a conversa que liga sozinha à ficha.
   'tags-da-pessoa.spec.ts',
   'vistas-pessoais-e-cada-passo.spec.ts',
+  // D1 da 66ª (CG-17): os Cargos e as Fichas em Ver abrem a aba só para ler.
+  'configuracoes-cargos-e-fichas-em-ver-da-66.spec.ts',
+  // D2 da 66ª (DD-02): o caminho do "faltam dados" na ficha e na tela Documentos.
+  'documentos-faltam-dados-o-caminho-da-66.spec.ts',
 ]
 
 /** As quatro regras sobre o texto de um spec. `null` = isolado; senão, o motivo. */

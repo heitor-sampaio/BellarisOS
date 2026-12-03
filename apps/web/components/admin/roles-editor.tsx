@@ -61,6 +61,12 @@ interface RolesEditorProps {
   foraDoPlano?: AppModule[]
   /** As abas de Relatórios fora do plano: sem outra, Relatórios não abre nada (item 21 de 18/11). */
   abasForaDoPlano?: string[]
+  /**
+   * Quem tem os Cargos em Ver e não é a Admin da rede (D1 da 66ª; CG-17, o
+   * Heitor, 25/11: "a pessoa abre a aba e lê"): a lista e a matriz, sem criar,
+   * renomear, duplicar, excluir nem salvar — mudar é só da Admin da rede.
+   */
+  soLeitura?: boolean
 }
 
 type Levels = Record<AppModule, PermissionLevel>
@@ -86,7 +92,7 @@ function escreverCargoNoEndereco(id: string | null) {
   window.history.replaceState(null, '', url)
 }
 
-export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, canSeeTeam, foraDoPlano = [], abasForaDoPlano = [] }: RolesEditorProps) {
+export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, canSeeTeam, foraDoPlano = [], abasForaDoPlano = [], soLeitura = false }: RolesEditorProps) {
   // D5 da 27ª (princípio 3): o cargo que a action acabou de criar vale na lista
   // (e abre no editor) sem esperar a lista do servidor.
   // D2 da 48ª: a tela que remonta (a resposta da action descartada pelo
@@ -188,6 +194,7 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
         onExcluido={aoExcluirCargo}
         showForm={criando}
         setShowForm={setCriando}
+        soLeitura={soLeitura}
       />
 
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -209,13 +216,14 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
             }))}
             foraDoPlano={foraDoPlano}
             abasForaDoPlano={abasForaDoPlano}
+            soLeitura={soLeitura}
           />
         )}
 
         {!selected && (
           <div className="card" style={{ background: 'var(--bg-app)' }}>
             <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)' }}>
-              Crie um cargo ao lado para definir o que ele acessa.
+              {soLeitura ? 'Nenhum cargo criado.' : 'Crie um cargo ao lado para definir o que ele acessa.'}
             </p>
           </div>
         )}
@@ -238,7 +246,7 @@ export function RolesEditor({ roles: cargosDoServidor, permsByRole, tabsByRole, 
 // ─── Lista de cargos ─────────────────────────────────────────────────────────
 
 function RoleListPanel({
-  roles, selectedId, permsByRole, canSeeTeam, dirtyId, onSelect, onCriado, onExcluido, showForm, setShowForm,
+  roles, selectedId, permsByRole, canSeeTeam, dirtyId, onSelect, onCriado, onExcluido, showForm, setShowForm, soLeitura = false,
 }: {
   roles: EditorRole[]
   selectedId: string | null
@@ -252,6 +260,8 @@ function RoleListPanel({
   /** O formulário do cargo novo aberto (estado do pai: o painel da direita muda junto). */
   showForm: boolean
   setShowForm: (aberto: boolean) => void
+  /** D1 da 66ª: só a lista, sem o Novo e sem os comandos de cada cargo. */
+  soLeitura?: boolean
 }) {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<EditorRole | null>(null)
@@ -311,7 +321,7 @@ function RoleListPanel({
     <aside style={{ width: 268, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span className="overline">Cargos</span>
-        {!showForm && (
+        {!showForm && !soLeitura && (
           <button
             className="btn-ghost"
             onClick={() => { setNovoId(crypto.randomUUID()); setShowForm(true) }}
@@ -368,6 +378,7 @@ function RoleListPanel({
             canSeeTeam={canSeeTeam}
             deleting={pending}
             onSelect={() => onSelect(role.id)}
+            soLeitura={soLeitura}
             onRename={() => setRenaming(role.id)}
             onDuplicate={() => duplicar(role)}
             onDelete={() => setToDelete(role)}
@@ -395,7 +406,7 @@ function RoleListPanel({
 }
 
 function RoleCard({
-  role, perms, selected, unsaved, canSeeTeam, deleting, onSelect, onRename, onDuplicate, onDelete,
+  role, perms, selected, unsaved, canSeeTeam, deleting, onSelect, onRename, onDuplicate, onDelete, soLeitura = false,
 }: {
   role: EditorRole
   perms: Partial<Record<AppModule, RoleModulePermission>>
@@ -407,6 +418,7 @@ function RoleCard({
   onRename: () => void
   onDuplicate: () => void
   onDelete: () => void
+  soLeitura?: boolean
 }) {
   const count = role.memberCount ?? 0
 
@@ -443,7 +455,7 @@ function RoleCard({
         )}
         {role.is_system ? (
           <Lock size={12} style={{ color: 'var(--text-faint)', flexShrink: 0 }} />
-        ) : (
+        ) : !soLeitura && (
           <span style={{ display: 'inline-flex', gap: 2, flexShrink: 0 }}>
             <button type="button" onClick={e => { e.stopPropagation(); onRename() }} title="Renomear" style={iconBtn()}>
               <Pencil size={12} />
@@ -554,7 +566,7 @@ function SystemRoleCard({ role }: { role: EditorRole }) {
 // ─── Matriz de um cargo ──────────────────────────────────────────────────────
 
 function PermissionMatrix({
-  role, perms, tabs, onDirtyChange, foraDoPlano, abasForaDoPlano, onSalvo,
+  role, perms, tabs, onDirtyChange, foraDoPlano, abasForaDoPlano, onSalvo, soLeitura = false,
 }: {
   role: EditorRole
   perms: Partial<Record<AppModule, RoleModulePermission>>
@@ -564,6 +576,8 @@ function PermissionMatrix({
   abasForaDoPlano: string[]
   /** A17 da 21ª: o que acabou de ser salvo, para a lista dizer sem recarregar. */
   onSalvo?: (levels: Levels, tabs: ReportTab[]) => void
+  /** D1 da 66ª (CG-17): a matriz só para ler — os níveis travados, sem o Salvar. */
+  soLeitura?: boolean
 }) {
   const [state, action, pending] = useActionState(saveRolePermissions, undefined)
   const [levels, setLevels] = useState<Levels>(() => buildLevels(perms))
@@ -660,6 +674,7 @@ function PermissionMatrix({
       action={action}
       className="card"
       onSubmit={e => {
+        if (soLeitura) { e.preventDefault(); return }
         if (oQueFalta()) {
           e.preventDefault()
           // A27 da 18ª: a tela rola até o módulo; o aviso vai junto, à vista.
@@ -704,6 +719,9 @@ function PermissionMatrix({
         </div>
       )}
 
+      {/* D1 da 66ª (CG-17): quem só lê vê os níveis, travados (o `<fieldset disabled>`
+          das telas só de leitura; a dica de cada área continua abrindo). */}
+      <fieldset disabled={soLeitura} data-matriz-so-leitura={soLeitura ? '' : undefined} style={{ display: 'contents' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
         {/* O que o plano da rede não inclui não aparece: daria acesso a nada. */}
         {MODULE_GROUPS.map(g => ({ ...g, modules: g.modules.filter(m => !foraDoPlano.includes(m)) })).filter(g => g.modules.length > 0).map(group => (
@@ -730,12 +748,14 @@ function PermissionMatrix({
                   onLevel={v => setLevel(module, v)}
                   onReportTab={toggleReportTab}
                   onCaixas={v => { setCaixas(v); setDismissed(true) }}
+                  soLeitura={soLeitura}
                 />
               ))}
             </div>
           </section>
         ))}
       </div>
+      </fieldset>
 
       {/* A16 da 15ª (princípio 3): o que o plano não inclui some da matriz — e a tela diz o quê. */}
       {foraDoPlano.length > 0 && (
@@ -756,7 +776,7 @@ function PermissionMatrix({
         </p>
       )}
 
-      <div style={{
+      {!soLeitura && <div style={{
         display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap',
       }}>
         {/* A27 da 18ª (princípio 3): o que falta escolher, junto do botão. */}
@@ -793,13 +813,13 @@ function PermissionMatrix({
         <button type="submit" disabled={pending || !dirty} className="btn-primary">
           {pending ? 'Salvando…' : 'Salvar acessos'}
         </button>
-      </div>
+      </div>}
     </form>
   )
 }
 
 function ModuleRow({
-  module, level, last, destacado, aviso, nota, travadoEm = null, reportTabs, levels, caixas, onLevel, onReportTab, onCaixas,
+  module, level, last, destacado, aviso, nota, travadoEm = null, reportTabs, levels, caixas, onLevel, onReportTab, onCaixas, soLeitura = false,
 }: {
   module: AppModule
   level: PermissionLevel
@@ -817,6 +837,8 @@ function ModuleRow({
   onLevel: (v: PermissionLevel) => void
   onReportTab: (t: ReportTab) => void
   onCaixas: (v: CaixasDoCargo) => void
+  /** D1 da 66ª: o nível só se lê (o seletor sem cara de clicável). */
+  soLeitura?: boolean
 }) {
   const enabled     = level !== 'NONE'
   const networkOnly = NETWORK_ONLY.includes(module)
@@ -889,6 +911,7 @@ function ModuleRow({
           travado={!!travadoEm}
           motivo={nota ?? undefined}
           onChange={onLevel}
+          soLeitura={soLeitura}
         />
       </div>
 
@@ -1168,9 +1191,11 @@ function PreviewLine({ title, items, marca }: { title: React.ReactNode; items: s
 
 // ─── Controles ───────────────────────────────────────────────────────────────
 
-function SegmentedLevel({ options, value, travado = false, motivo, onChange }: {
+function SegmentedLevel({ options, value, travado = false, motivo, onChange, soLeitura = false }: {
   options: readonly PermissionLevel[]
   value: PermissionLevel
+  /** D1 da 66ª: só para ler (o `<fieldset disabled>` da matriz trava os botões; aqui, nada parece clicável). */
+  soLeitura?: boolean
   /** A1 da 23ª: o nível vale por outro módulo — mostrado, sem trocar aqui. */
   travado?: boolean
   motivo?: string
@@ -1200,7 +1225,7 @@ function SegmentedLevel({ options, value, travado = false, motivo, onChange }: {
               // isto a coluna direita serrilha entre áreas de 2 e 3 níveis.
               width: 86,
               visibility: escondido ? 'hidden' : 'visible',
-              cursor: travado ? 'not-allowed' : available ? 'pointer' : 'default',
+              cursor: travado ? 'not-allowed' : available && !soLeitura ? 'pointer' : 'default',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
             }}
           >

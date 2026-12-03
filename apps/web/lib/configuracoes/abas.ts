@@ -164,7 +164,8 @@ export const ABAS_DA_UNIDADE: readonly ChaveDeAba[] =
  * só a Unidade (a dela). As Importações entraram (C73 do levantamento das
  * regras, F70; H8, 2ª volta: "Importações é da rede, ela que vai importar os
  * seus clientes ou o que for, e na importação poder escolher se aquilo
- * pertence a uma unidade").
+ * pertence a uma unidade"). Os Cargos, as Fichas e a Geral, além do aviso,
+ * mostram o que têm só para ler (`ABAS_DA_REDE_TODA_QUE_SE_LEEM`, CG-17).
  *
  * A LGPD fica de fora: não é configuração, é o pedido da cliente, e quem
  * libera o prontuário é quem tem o Prontuário em Gerenciar (C31,
@@ -173,6 +174,30 @@ export const ABAS_DA_UNIDADE: readonly ChaveDeAba[] =
  */
 export const ABAS_DA_REDE_TODA: readonly ChaveDeAba[] =
   ABAS_DE_CONFIGURACAO.map(t => t.key).filter(k => k !== 'unidade' && k !== 'lgpd')
+
+/**
+ * As abas da rede toda que quem não é a Admin da rede LÊ, sem mudar: os Cargos
+ * e as Fichas, que vão até o Ver na matriz (plataforma:CG-17; o Heitor, 25/11,
+ * "8 - a": "o nível passa a se chamar 'Ver': a pessoa abre a aba e lê, como já
+ * acontece"), e a Geral, que mostra os dados da rede só para ler (desde 18/11).
+ * As outras dizem só de quem são (D1 da 66ª: a de Cargos também dizia, e quem
+ * tinha os Cargos em Ver não lia cargo nenhum).
+ */
+export const ABAS_DA_REDE_TODA_QUE_SE_LEEM: readonly ChaveDeAba[] = ['general', 'permissions', 'fichas']
+
+/**
+ * O que a aba aberta mostra (D1 da 66ª). `daRedeToda`: a aba é da rede toda e
+ * a pessoa não é a Admin da rede — a tela diz "Esta configuração é só da Admin
+ * da rede." e quem muda. `conteudo`: o que a tela desenha (nulo: só o aviso).
+ * `soLeitura`: desenha sem os comandos de mudar (a action também recusa,
+ * `recusaDaConfigDaRede`).
+ */
+export function oQueAAbaMostra(aba: ChaveDeAba, souAdmin: boolean): { conteudo: ChaveDeAba | null; soLeitura: boolean; daRedeToda: boolean } {
+  const daRedeToda = !souAdmin && ABAS_DA_REDE_TODA.includes(aba)
+  if (!daRedeToda) return { conteudo: aba, soLeitura: false, daRedeToda }
+  const seLe = ABAS_DA_REDE_TODA_QUE_SE_LEEM.includes(aba)
+  return { conteudo: seLe ? aba : null, soLeitura: seLe, daRedeToda }
+}
 
 /**
  * O aviso "Estas configurações valem para a rede inteira. Alterar aqui muda

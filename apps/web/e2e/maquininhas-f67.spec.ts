@@ -207,8 +207,9 @@ test('com mais de uma, todo caminho do cartão pergunta "Qual maquininha?" e esp
   await como(browser, async p => {
     await p.goto(`/${slug}/pdv?nova=1&cliente=${c}`)
     const emAberto = p.getByRole('region', { name: 'Vender' }).locator('[data-parcela-em-aberto]', { hasText: 'R$ 200,00' })
-    await emAberto.first().getByRole('button', { name: 'Receber esta parcela' }).click()
-    const dlg = p.getByRole('dialog', { name: 'Receber a parcela' })
+    // R81 (o Heitor, 03/12: "\"Receber R$ 150,00\" no valor único (a proposta)"): o saldo do plano diz o valor.
+    await emAberto.first().getByRole('button', { name: /^Receber R\$\s200,00$/ }).click()
+    const dlg = p.getByRole('dialog', { name: /^Receber R\$\s200,00$/ })
     await dlg.getByRole('radio', { name: 'Débito', exact: true }).click()
     const receber = dlg.getByRole('button', { name: /^Receber R\$/ })
     await expect(receber, 'sem a maquininha, espera').toBeDisabled()

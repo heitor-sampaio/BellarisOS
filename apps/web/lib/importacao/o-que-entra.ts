@@ -1,5 +1,6 @@
 import { camposDoDestino, sugerirMapeamento, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
-import { nomeDiferente, variantesDoTelefone } from '@/lib/importacao/normalizar'
+import { nomeDiferente, variantesDoTelefone, type DadosDaLinha } from '@/lib/importacao/normalizar'
+import { mudancaNaFicha, mudaAFicha, fichaDepoisDaLinha, fichaQueNasce, fichaAtualDaPrevia, unidadeDosPacotes, type FichaAtual, type FichaDaPrevia, type FatosDaMudanca } from '@/lib/importacao/mudanca-na-ficha'
 
 /**
  * A22 da 25ª simulação (princípio 3: nada de regra escondida): sem uma coluna
@@ -143,16 +144,185 @@ export function quantasNovas(p: { prontas: number; juntamNaPlanilha: number; com
   return Math.max(0, p.prontas - p.juntamNaPlanilha - p.completam)
 }
 
-/** "Importar 10 linhas: 9 contatos novos, 1 linha junta com outra" — só o "Importar N linhas" quando todas viram pessoa nova. */
-export function textoDoBotaoDeImportar(p: { destino: Destino; prontas: number; juntamNaPlanilha: number; completam: number }): string {
+/**
+ * Quem a planilha encontra na rede, como o placar conta (R82, o Heitor, 03/12:
+ * "A prévia diz \"sem mudança\", como o placar (a proposta)"): `completam` são
+ * todas as linhas que vão para quem já existe (a desmarcada nos clientes vira
+ * ficha nova), e `semMudanca` as delas que não mudam nada na ficha (só nos
+ * clientes: o servidor diz quais).
+ */
+export function contagemDeQuemJaExiste(p: {
+  destino: Destino
+  cruzados: readonly { numero: number; como: 'cpf' | 'telefone' | 'email'; semMudanca?: boolean }[]
+  naoCompletar: ReadonlySet<number>
+}): { completam: number; semMudanca: number } {
+  const vao = p.destino === 'clientes' ? p.cruzados.filter(i => i.como === 'cpf' || !p.naoCompletar.has(i.numero)) : p.cruzados
+  return { completam: vao.length, semMudanca: vao.filter(i => i.semMudanca).length }
+}
+
+/** As linhas de clientes que não mudam nada na ficha em que entram (`contaDaPrevia`). */
+export function semMudancaNaPrevia(p: Parameters<typeof contaDaPrevia>[0]): Set<number> {
+  return contaDaPrevia(p).semMudanca
+}
+
+/**
+ * A conta da prévia das fichas, LINHA A LINHA como a importação (R82, o
+ * Heitor, 03/12: "A prévia diz \"sem mudança\", como o placar (a proposta)";
+ * IM-12: o destino de cada linha pela mesma conta do botão). Para cada linha:
+ * - `para`: aonde ela vai (`nova`, `rede` = quem já existe, `planilha` = a
+ *   ficha que uma linha de cima cria);
+ * - `semMudanca`: as que não mudam nada na ficha em que entram, pela conta da
+ *   gravação (`mudancaNaFicha`): o que a linha de cima grava (o vazio que
+ *   completa, as tags, a indicação que liga, o pacote que traz) vale para a
+ *   seguinte da mesma ficha, e a ficha nova de uma linha de cima conta no
+ *   "Indicado por" de uma linha seguinte;
+ * - `redirecionadas`: as que a gravação NÃO põe na ficha com que a prévia as
+ *   cruzou. Pelo telefone, a gravação só acha a ficha SEM CPF
+ *   (`cliente_por_telefone`, `p_sem_cpf`: telefone de ficha com CPF pode ser de
+ *   outra pessoa — crm-inbox.md); quando uma linha de cima preenche o CPF da
+ *   ficha, a seguinte vai à ficha sem CPF desse telefone que a planilha criou
+ *   (a de mesmo nome; sem ela, a mais antiga — se o nome não casa, só com a
+ *   marca de juntar) ou vira ficha nova.
+ * Os fatos do banco vêm do servidor (`fatosDaPrevia`); as escolhas da prévia
+ * (`naoCompletar`) decidem quem junta com quem. Puro.
+ */
+export type Redirecionada = { nova: true; deQuem: string; linhaDoCpf: number } | { linha: number; nome: string }
+export interface ContaDaPrevia {
+  semMudanca: Set<number>
+  para: Map<number, 'nova' | 'rede' | 'planilha'>
+  redirecionadas: Map<number, Redirecionada>
+}
+
+export function contaDaPrevia(p: {
+  prontas: readonly { numero: number; dados: DadosDaLinha; mesmoTelefone?: { numero: number; nome: string }; completaAFichaDaLinha?: { numero: number; nome: string } }[]
+  cruzados: readonly { numero: number; nome?: string; como: 'cpf' | 'telefone' | 'email'; id?: string }[]
+  naoCompletar: ReadonlySet<number>
+  fichas: Readonly<Record<string, FichaDaPrevia>>
+  indicacoes: Readonly<Record<string, readonly string[]>>
+  /** A unidade dos pacotes de antes escolhida na tela. */
+  branchId: string | null
+}): ContaDaPrevia {
+  // Quem vai para uma ficha que já existe (a desmarcada pelo telefone vira ficha nova).
+  const daRede = new Map<number, string>()
+  const cruzado = new Map(p.cruzados.map(c => [c.numero, c]))
+  for (const c of p.cruzados) if (c.id && (c.como === 'cpf' || !p.naoCompletar.has(c.numero))) daRede.set(c.numero, c.id)
+  const juntam = new Set(linhasQueJuntamNaPlanilha('clientes', p.prontas, new Set(daRede.keys()), p.naoCompletar))
+  const comQuem = new Map(p.prontas.map(l => [l.numero, l.mesmoTelefone?.numero ?? l.completaAFichaDaLinha?.numero]))
+  const alvo = (numero: number, passos = 0): string => {
+    const id = daRede.get(numero)
+    if (id) return id
+    const de = comQuem.get(numero)
+    return juntam.has(numero) && de !== undefined && passos < 50 ? alvo(de, passos + 1) : `linha:${numero}`
+  }
+  const nomeDaLinha = (l: { dados: DadosDaLinha }) => typeof l.dados.name === 'string' ? l.dados.name.trim() : ''
+  const foneDaLinha = (l: { dados: DadosDaLinha }) => typeof l.dados.phone === 'string' ? l.dados.phone : ''
+
+  const fichas = new Map<string, FichaAtual>()
+  const novas: { id: string; nome: string }[] = []
+  const fatos: FatosDaMudanca = {
+    fichasComONome: nome => [
+      ...(p.indicacoes[nome] ?? []).map(id => ({ id })),
+      ...novas.filter(n => !nomeDiferente(n.nome, nome)).map(n => ({ id: n.id })),
+    ],
+  }
+  // As fichas sem CPF que a planilha cria, por telefone, na ordem em que nascem
+  // (a gravação as acha pelo telefone, como `cliente_por_telefone`).
+  const semCpfNoTelefone = new Map<string, { chave: string; nome: string }[]>()
+  const registrar = (fone: string, chave: string, nome: string) => {
+    for (const v of variantesDoTelefone(fone)) semCpfNoTelefone.set(v, [...(semCpfNoTelefone.get(v) ?? []), { chave, nome }])
+  }
+  const tirar = (chave: string) => {
+    for (const [v, lista] of semCpfNoTelefone) semCpfNoTelefone.set(v, lista.filter(f => f.chave !== chave))
+  }
+  // A ficha que uma linha da planilha deixou com CPF: a linha.
+  const cpfDaLinha = new Map<string, number>()
+  const nomeDaFicha = new Map<string, string>()
+
+  const conta: ContaDaPrevia = { semMudanca: new Set(), para: new Map(), redirecionadas: new Map() }
+  for (const l of [...p.prontas].sort((a, b) => a.numero - b.numero)) {
+    const propria = `linha:${l.numero}`
+    let chave = alvo(l.numero)
+    const c = cruzado.get(l.numero)
+    // Pelo telefone (não pelo CPF): a ficha de antes tem de seguir sem CPF.
+    const linhaDoCpf = chave !== propria && c?.como !== 'cpf' ? cpfDaLinha.get(chave) : undefined
+    if (linhaDoCpf !== undefined) {
+      const deQuem = nomeDaFicha.get(chave) ?? c?.nome ?? l.mesmoTelefone?.nome ?? l.completaAFichaDaLinha?.nome ?? ''
+      const nome = nomeDaLinha(l)
+      const vistas = new Set<string>()
+      const candidatas = variantesDoTelefone(foneDaLinha(l)).flatMap(v => semCpfNoTelefone.get(v) ?? [])
+        .filter(f => f.chave !== chave && !vistas.has(f.chave) && vistas.add(f.chave))
+      const achada = candidatas.find(f => !nomeDiferente(f.nome, nome) && f.nome && nome) ?? candidatas[0]
+      // O nome que não casa só junta com a marca da prévia (a linha marcada para juntar com a ficha de antes).
+      const marcada = nomeDiferente(nome, deQuem)
+      if (achada && (marcada || !nomeDiferente(nome, achada.nome))) {
+        chave = achada.chave
+        conta.redirecionadas.set(l.numero, { linha: Number(achada.chave.slice('linha:'.length)), nome: achada.nome })
+      } else {
+        chave = propria
+        conta.redirecionadas.set(l.numero, { nova: true, deQuem, linhaDoCpf })
+      }
+    }
+    const branchId = unidadeDosPacotes(l.dados, p.branchId)
+    if (chave === propria) {
+      // A ficha nasce: a linha seguinte que junta com ela a encontra assim.
+      conta.para.set(l.numero, 'nova')
+      const m = mudancaNaFicha(null, l.dados, branchId, fatos)
+      fichas.set(chave, fichaQueNasce(chave, l.dados, m))
+      const nome = nomeDaLinha(l)
+      nomeDaFicha.set(chave, nome)
+      if (nome && l.dados.ativo !== 'false') novas.push({ id: chave, nome })
+      if (!l.dados.document && foneDaLinha(l)) registrar(foneDaLinha(l), chave, nome)
+      continue
+    }
+    conta.para.set(l.numero, chave.startsWith('linha:') ? 'planilha' : 'rede')
+    if (c?.nome && !nomeDaFicha.has(chave)) nomeDaFicha.set(chave, c.nome)
+    const atual = fichas.get(chave) ?? (p.fichas[chave] ? fichaAtualDaPrevia(chave, p.fichas[chave]!) : null)
+    // A ficha que o servidor não leu (sem os dados da linha) fica fora da conta.
+    if (!atual) continue
+    const m = mudancaNaFicha(atual, l.dados, branchId, fatos)
+    if (!mudaAFicha(m)) conta.semMudanca.add(l.numero)
+    if (m.patch.document && !cpfDaLinha.has(chave)) {
+      cpfDaLinha.set(chave, l.numero)
+      tirar(chave)
+    }
+    fichas.set(chave, fichaDepoisDaLinha(atual, m))
+  }
+  return conta
+}
+
+/**
+ * Os números do botão pela conta da prévia: as que vão a uma ficha que a
+ * planilha cria juntam com outra linha (a sem mudança conta como "sem
+ * mudança", como no placar), e as que vão a quem já existe completam.
+ */
+export function contagemDaPrevia(conta: ContaDaPrevia): { juntamNaPlanilha: number; completam: number; semMudanca: number } {
+  let juntamNaPlanilha = 0
+  let completam = 0
+  for (const [n, para] of conta.para) {
+    if (para === 'rede' || (para === 'planilha' && conta.semMudanca.has(n))) completam++
+    else if (para === 'planilha') juntamNaPlanilha++
+  }
+  return { juntamNaPlanilha, completam, semMudanca: conta.semMudanca.size }
+}
+
+/**
+ * "Importar 10 linhas: 9 contatos novos, 1 linha junta com outra" — só o "Importar N linhas" quando todas viram pessoa nova.
+ * `completam` são as linhas que vão para quem já existe, e `semMudanca` as
+ * delas que não mudam nada (R82): o botão conta como o placar, "1 completa
+ * quem já existe, 2 sem mudança".
+ */
+export function textoDoBotaoDeImportar(p: { destino: Destino; prontas: number; juntamNaPlanilha: number; completam: number; semMudanca?: number }): string {
   const base = `Importar ${plural(p.prontas, 'linha', 'linhas')}`
   if (!p.juntamNaPlanilha && !p.completam) return base
   const novos = quantasNovas(p)
+  const semMudanca = Math.min(p.semMudanca ?? 0, p.completam)
+  const completam = p.completam - semMudanca
   const partes = [
     novos === 0
       ? (p.destino === 'clientes' ? 'nenhuma ficha nova' : 'nenhum contato novo')
       : p.destino === 'clientes' ? plural(novos, 'ficha nova', 'fichas novas') : plural(novos, 'contato novo', 'contatos novos'),
-    p.completam ? `${numero(p.completam)} ${p.completam === 1 ? 'completa' : 'completam'} quem já existe` : null,
+    completam ? `${numero(completam)} ${completam === 1 ? 'completa' : 'completam'} quem já existe` : null,
+    semMudanca ? `${numero(semMudanca)} sem mudança` : null,
     p.juntamNaPlanilha ? `${plural(p.juntamNaPlanilha, 'linha junta', 'linhas juntam')} com outra` : null,
   ]
   return `${base}: ${partes.filter(Boolean).join(', ')}`
@@ -295,10 +465,14 @@ export function rotuloDaEtapaDaImportacao(funis: number): string {
 export function destinoDeCadaLinha(p: {
   destino: Destino
   prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string }; mesmoTelefoneComCpf?: { numero: number; nome: string }; completaAFichaDaLinha?: { numero: number; nome: string } }[]
-  cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email' }[]
+  cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email'; semMudanca?: boolean }[]
   naoCompletar: ReadonlySet<number>
   /** A linha que não cria card diz por quê (`linhasSemCardNovo`); sem ele, nada muda. */
   semCardNovo?: ReadonlyMap<number, SemCardNovo>
+  /** As linhas que juntam com a ficha de uma linha de cima sem mudar nada nela (`semMudancaNaPrevia`). */
+  juntasSemMudanca?: ReadonlySet<number>
+  /** As linhas que a gravação não põe na ficha com que foram cruzadas (`contaDaPrevia`). */
+  redirecionadas?: ReadonlyMap<number, Redirecionada>
 }): Map<number, string> {
   const saida = destinoDaPessoa(p)
   if (!p.semCardNovo) return saida
@@ -307,7 +481,7 @@ export function destinoDeCadaLinha(p: {
     if (texto === undefined) continue
     if ('aberta' in s) saida.set(n, `${texto} · já tem oportunidade aberta neste funil`)
     // "junta com a linha N" já diz que a pessoa (e o card) é a daquela linha.
-    else if (!texto.startsWith('junta com a linha') && !texto.startsWith('completa a ficha da linha')) saida.set(n, `${texto} · a oportunidade é a da linha ${s.linha}`)
+    else if (!texto.startsWith('junta com a linha') && !texto.startsWith('completa a ficha da linha') && !texto.startsWith('sem mudança na ficha da linha')) saida.set(n, `${texto} · a oportunidade é a da linha ${s.linha}`)
   }
   return saida
 }
@@ -315,8 +489,10 @@ export function destinoDeCadaLinha(p: {
 function destinoDaPessoa(p: {
   destino: Destino
   prontas: readonly { numero: number; dados: { phone?: unknown; email?: unknown; name?: unknown }; mesmoTelefone?: { numero: number; nome: string }; mesmoTelefoneComCpf?: { numero: number; nome: string }; completaAFichaDaLinha?: { numero: number; nome: string } }[]
-  cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email' }[]
+  cruzados: readonly { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email'; semMudanca?: boolean }[]
   naoCompletar: ReadonlySet<number>
+  juntasSemMudanca?: ReadonlySet<number>
+  redirecionadas?: ReadonlyMap<number, Redirecionada>
 }): Map<number, string> {
   const pelo = (como: 'cpf' | 'telefone' | 'email') => como === 'cpf' ? 'o mesmo CPF' : como === 'email' ? 'o mesmo e-mail' : 'o mesmo telefone'
   const cruzado = new Map(p.cruzados.map(c => [c.numero, c]))
@@ -324,17 +500,28 @@ function destinoDaPessoa(p: {
   if (p.destino === 'clientes') {
     for (const l of p.prontas) {
       const c = cruzado.get(l.numero)
-      if (c) {
+      // A linha de cima deu CPF à ficha: pelo telefone, a gravação não a acha mais (R82, IM-12).
+      const r = p.redirecionadas?.get(l.numero)
+      if (r) {
+        saida.set(l.numero, 'nova' in r ? `ficha nova (a ficha de ${r.deQuem} ganha o CPF da linha ${r.linhaDoCpf})`
+          : p.juntasSemMudanca?.has(l.numero) ? `sem mudança na ficha da linha ${r.linha} · ${r.nome} (o mesmo telefone)`
+          : `junta com a linha ${r.linha} · ${r.nome} (o mesmo telefone)`)
+      } else if (c) {
+        // R82 (o Heitor, 03/12: "A prévia diz \"sem mudança\", como o placar (a proposta)").
         saida.set(l.numero, c.como !== 'cpf' && p.naoCompletar.has(l.numero)
           ? `ficha nova (o mesmo telefone de ${c.nome})`
+          : c.semMudanca ? `sem mudança na ficha de ${c.nome} (${pelo(c.como)})`
           : `completa a ficha de ${c.nome} (${pelo(c.como)})`)
       } else if (l.mesmoTelefone) {
         saida.set(l.numero, p.naoCompletar.has(l.numero)
           ? `ficha nova (o mesmo telefone da linha ${l.mesmoTelefone.numero})`
+          : p.juntasSemMudanca?.has(l.numero) ? `sem mudança na ficha da linha ${l.mesmoTelefone.numero} · ${l.mesmoTelefone.nome} (o mesmo telefone)`
           : `junta com a linha ${l.mesmoTelefone.numero} · ${l.mesmoTelefone.nome} (o mesmo telefone)`)
       } else if (l.completaAFichaDaLinha) {
         // Achado da 59ª (IM-12): a mesma conta de `gravarCliente` (decisão do Claude, 02/12).
-        saida.set(l.numero, `completa a ficha da linha ${l.completaAFichaDaLinha.numero} · ${l.completaAFichaDaLinha.nome} (o mesmo telefone)`)
+        saida.set(l.numero, p.juntasSemMudanca?.has(l.numero)
+          ? `sem mudança na ficha da linha ${l.completaAFichaDaLinha.numero} · ${l.completaAFichaDaLinha.nome} (o mesmo telefone)`
+          : `completa a ficha da linha ${l.completaAFichaDaLinha.numero} · ${l.completaAFichaDaLinha.nome} (o mesmo telefone)`)
       } else if (l.mesmoTelefoneComCpf) {
         // D5 da 59ª (IM-12): outro CPF no mesmo telefone é outra pessoa (Decisão do Claude 10, 02/12).
         saida.set(l.numero, `ficha nova (o mesmo telefone da linha ${l.mesmoTelefoneComCpf.numero} · ${l.mesmoTelefoneComCpf.nome})`)
@@ -350,7 +537,8 @@ function destinoDaPessoa(p: {
     const primeira = fone ? primeiraDoTelefone.get(fone) : undefined
     if (fone && primeira === undefined) primeiraDoTelefone.set(fone, l.numero)
     const c = cruzado.get(l.numero)
-    if (c) saida.set(l.numero, `junta com ${c.nome} (${pelo(c.como)})`)
+    // R84 (o Heitor, 03/12: "Igual à ficha: \"sem mudança\" na prévia dos contatos (a proposta)").
+    if (c) saida.set(l.numero, c.semMudanca ? `sem mudança em ${c.nome} (${pelo(c.como)})` : `junta com ${c.nome} (${pelo(c.como)})`)
     else if (primeira !== undefined) saida.set(l.numero, `junta com a linha ${primeira} (o mesmo telefone)`)
     else if (!fone) saida.set(l.numero, 'contato novo, sem telefone (entra só com o e-mail)')
     else saida.set(l.numero, 'contato novo')

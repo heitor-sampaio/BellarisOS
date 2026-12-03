@@ -1457,3 +1457,33 @@ O que você precisa saber:
 - **A completa passou sem nenhuma falha.**
 - **Três sugestões novas:** nº 310, o motivo do cancelamento na linha do tempo da ficha; nº 311, a hora nos CSV de
   Movimentações e de Vendas; nº 312, a exportação da LGPD ficar pronta sem clicar em "Atualizar".
+
+## 48. A 66ª simulação (03/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- os documentos, a ficha de saúde e o app da cliente em Mucajaí/RR (horário de Boa Vista);
+- as automações, as campanhas, os cargos e o desativar em Pirapora/MG;
+- o PDV, o caixa e o fechamento numa rede com uma unidade em Brasiléia/AC (horário de Rio Branco) e outra em Crateús/CE.
+
+Dinheiro, comissões, pontos e fechamentos bateram, e ninguém leu nem gravou o que não podia. Foram 3 defeitos e 5 atritos; um
+atrito foi a você (R83), e você decidiu deixar como está.
+
+O que você precisa saber:
+- **Quem tem os Cargos ou as Fichas em Ver abre a aba e lê**, como você disse em 25/11. Antes lia só "Esta configuração é só da
+  Admin da rede.". Mudar continua só com a Admin da rede.
+- **O "faltam dados" do documento diz onde completar** também na ficha e na tela Documentos.
+- **O estorno do Pix avisa que a taxa do Pix sai da conta**, como o do cartão.
+- **A hora fora de Brasília diz o relógio em mais lugares:** os links de assinatura e da ficha de saúde, os avisos que vão à
+  equipe, o "Mudar de unidade" e a sala ocupada do plano.
+- **A ficha não faz mais descontar o estorno duas vezes:** a venda estornada em parte aparece como nas Movimentações.
+- **R83, respondida:** a Auditoria segue "Editou a ficha de X (tags)", sem guardar quais tags a pessoa tem.
+- **R81, respondida:** o A receber de valor único no PDV diz "Receber R$ 150,00".
+- **R82 e R84, respondidas:** a prévia da importação diz "sem mudança" na linha que não muda nada, nas fichas e nos contatos
+  do CRM, e o botão conta como o placar. A prévia faz a mesma conta da gravação, linha a linha.
+- **Testes alterados:** só os das suas respostas, e só no texto: três do PDV pela R81 (o nome do botão), três de importação
+  pela R82 e um pela R84 ("junta com" virou "sem mudança"). A lista com as linhas está no DEVLOG.
+- **Testes:** tudo passou, inclusive a completa (1925 + 949 + 1).
+- **Seis sugestões novas:** nº 313, o "Ativar" da campanha perguntar antes; nº 314, o card da oportunidade com o nome de quem
+  é responsável; nº 315, a comanda do crédito estornado em parte dizer o estorno; nº 316, a bandeira da maquininha à vista
+  antes de salvar; nº 317, a janela do agendamento com falta mostrar o documento cancelado; nº 318, o botão de WhatsApp do app
+  numa rede sem WhatsApp dizer que é o telefone da unidade.

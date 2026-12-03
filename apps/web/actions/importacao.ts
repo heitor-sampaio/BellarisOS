@@ -6,8 +6,9 @@ import { getTenantContext, assertPermission, assertRecurso, can, alcancaUnidade 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { camposDoDestino, colunasQueFaltam, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
-import { processarImportacao, manterImportacoes } from '@/lib/importacao/processar'
-import { variantesDoTelefone } from '@/lib/importacao/normalizar'
+import { processarImportacao, manterImportacoes, fatosDaPrevia, contatosSemMudanca } from '@/lib/importacao/processar'
+import type { FichaDaPrevia } from '@/lib/importacao/mudanca-na-ficha'
+import { variantesDoTelefone, pacotesDaLinha, type DadosDaLinha } from '@/lib/importacao/normalizar'
 import { podeTrocarResponsavel } from '@/lib/crm/responsavel'
 import type { LinhaDoRelatorio } from '@/lib/importacao/processar'
 import { podeTrazerPacoteDeFora } from '@/lib/pacotes/de-fora'
@@ -169,8 +170,24 @@ export async function importarContatos(pedido: PedidoDeImportacao): Promise<{ ok
   return { ok: true, importacaoId: imp.id }
 }
 
-/** Quem uma linha da prévia encontra na rede (A15, cli-07). */
-export interface CruzamentoDaLinha { numero: number; nome: string; como: 'cpf' | 'telefone' | 'email' }
+/**
+ * Quem uma linha da prévia encontra na rede (A15, cli-07). `semMudanca`: a
+ * linha não muda nada nela (R82, o Heitor, 03/12: "A prévia diz \"sem
+ * mudança\", como o placar (a proposta)").
+ */
+export interface CruzamentoDaLinha {
+  numero: number; nome: string; como: 'cpf' | 'telefone' | 'email'
+  /** Contatos (R84): a linha não muda nada no contato. Nas fichas, a prévia faz a conta (`semMudancaNaPrevia`). */
+  semMudanca?: boolean
+  /** Clientes: a ficha que a linha encontra (a chave de `fatos.fichas`). */
+  id?: string
+}
+
+/** Clientes (R82): os fatos do banco para a prévia fazer a conta da gravação, linha a linha (`fatosDaPrevia`). */
+export interface FatosDaPreviaDasFichas {
+  fichas: Record<string, FichaDaPrevia>
+  indicacoes: Record<string, string[]>
+}
 
 /**
  * A prévia diz o que vai ser FUNDIDO antes de importar (A15 da 5ª simulação:
@@ -187,11 +204,17 @@ export interface CruzamentoDaLinha { numero: number; nome: string; como: 'cpf' |
  * (`contatosComOportunidadeAberta`). E as etapas abertas do funil: a linha cujo
  * card vai para uma etapa fechada não segura o card da linha seguinte da mesma
  * pessoa. A10 da 51ª, decisão do Claude, 30/11.
+ *
+ * E, nos clientes, se a linha muda alguma coisa na ficha que encontra (R82):
+ * com os `dados` da linha, a conta é a da importação (`linhasSemMudanca`); a
+ * linha que não muda nada é "sem mudança", como no placar. `branchId` é a
+ * unidade dos pacotes de antes escolhida na tela.
  */
 export async function cruzamentoDaImportacao(entrada: {
-  destino: Destino; linhas: { numero: number; phone?: string; document?: string; email?: string; name?: string }[]
+  destino: Destino; linhas: { numero: number; phone?: string; document?: string; email?: string; name?: string; dados?: DadosDaLinha }[]
   etapaId?: string | null
-}): Promise<{ itens: CruzamentoDaLinha[]; comOportunidadeAberta: number[]; etapasAbertas: string[] | null } | { error: string }> {
+  branchId?: string | null
+}): Promise<{ itens: CruzamentoDaLinha[]; comOportunidadeAberta: number[]; etapasAbertas: string[] | null; fatos?: FatosDaPreviaDasFichas } | { error: string }> {
   const ctx = await getTenantContext()
   const destino: Destino = entrada?.destino === 'contatos' ? 'contatos' : 'clientes'
   if (!can(ctx, destino === 'clientes' ? 'clients' : 'crm', 'MANAGE')) return { itens: [], comOportunidadeAberta: [], etapasAbertas: null }
@@ -205,6 +228,45 @@ export async function cruzamentoDaImportacao(entrada: {
     })
   if (!corpo.length) return { itens: [], comOportunidadeAberta: [], etapasAbertas: null }
   const admin = createAdminClient()
+
+  // R82 (fichas) e R84 (contatos): com os dados das linhas, a prévia confere o
+  // que cada uma muda em quem encontra. É a leitura da importação, com as
+  // travas de `importarContatos` (o módulo do destino em Gerenciar, acima).
+  const dadosDa = new Map<number, DadosDaLinha>()
+  for (const l of linhas) {
+    if (Number.isInteger(l?.numero) && l.dados && typeof l.dados === 'object' && !Array.isArray(l.dados)) dadosDa.set(l.numero, l.dados)
+  }
+  if (dadosDa.size) {
+    // As Importações são da Admin da rede (C73, F70; H8).
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
+  }
+  let unidade: string | null = null
+  if (destino === 'clientes' && dadosDa.size) {
+    // O pacote de antes é de quem traz pacote de fora (o Financeiro em Gerenciar).
+    if (!podeTrazerPacoteDeFora(ctx) && [...dadosDa.values()].some(d => pacotesDaLinha(d).length > 0)) {
+      return { error: 'Sem permissão para trazer pacote de fora: é de quem tem o Financeiro em Gerenciar.' }
+    }
+    // A unidade dos pacotes: a da sessão vence a da tela, e as duas e a de cada
+    // linha são da rede e estão ao alcance de quem importa.
+    unidade = ctx.branchId ?? entrada?.branchId ?? null
+    const daLinha = [...dadosDa.values()].map(d => d.unidade).filter(u => u !== undefined && u !== null)
+    if (ctx.branchId && daLinha.length) return { error: 'Unidade não encontrada.' }
+    const conferir = [...new Set([...(unidade ? [unidade] : []), ...daLinha])]
+    if (conferir.some(u => typeof u !== 'string' || !ehUuid(u) || !alcancaUnidade(ctx, u))) return { error: 'Unidade não encontrada.' }
+    if (conferir.length) {
+      let daRedeAs: { id: string }[] | null
+      try {
+        daRedeAs = await ler(admin.from('branches').select('id').eq('tenant_id', ctx.tenantId!).in('id', conferir as string[]),
+          'buscar as unidades') as { id: string }[] | null
+      } catch (e) {
+        return { error: mensagemDoErro(e) }
+      }
+      const achadas = new Set((daRedeAs ?? []).map(b => b.id))
+      if (conferir.some(u => !achadas.has(u as string))) return { error: 'Unidade não encontrada.' }
+    }
+  }
+
   type Achado = { numero: number; id: string; nome: string | null; como: CruzamentoDaLinha['como'] }
   // Em lotes (D2 da 62ª): o PostgREST corta a resposta em 1.000 linhas, e cada
   // pedido fica longe do limite de 8 s numa rede de muitas fichas.
@@ -223,14 +285,33 @@ export async function cruzamentoDaImportacao(entrada: {
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }
-  const itens = achados.map(a => ({ numero: a.numero, nome: a.nome ?? 'sem nome', como: a.como }))
+  // R82: a linha que não muda nada na ficha que já existe, pela conta da importação.
+  // Clientes (R82): os fatos do banco, e a prévia faz a conta da gravação linha a
+  // linha (as escolhas dela decidem quem junta com quem). Contatos (R84, o
+  // Heitor, 03/12: "Igual à ficha: \"sem mudança\" na prévia dos contatos (a
+  // proposta)"): o servidor diz quais não mudam nada.
+  let fatos: FatosDaPreviaDasFichas | undefined
+  let semMudanca = new Set<number>()
+  if (dadosDa.size) {
+    try {
+      if (destino === 'clientes') fatos = await fatosDaPrevia(admin, ctx.tenantId!, achados, dadosDa)
+      else semMudanca = await contatosSemMudanca(admin, ctx.tenantId!, achados, dadosDa)
+    } catch (e) {
+      return { error: mensagemDoErro(e) }
+    }
+  }
+  const itens: CruzamentoDaLinha[] = achados.map(a => ({
+    numero: a.numero, nome: a.nome ?? 'sem nome', como: a.como,
+    ...(fatos ? { id: a.id } : {}), ...(semMudanca.has(a.numero) ? { semMudanca: true } : {}),
+  }))
+  const comFatos = fatos ? { fatos } : {}
   const etapaId = ehUuid(entrada?.etapaId) ? entrada.etapaId : null
-  if (!etapaId || !can(ctx, 'crm', 'MANAGE')) return { itens, comOportunidadeAberta: [], etapasAbertas: null }
+  if (!etapaId || !can(ctx, 'crm', 'MANAGE')) return { itens, comOportunidadeAberta: [], etapasAbertas: null, ...comFatos }
   try {
     const pessoas = destino === 'contatos' ? achados : await cruzar('contatos')
     const com = await contatosComOportunidadeAberta(admin, ctx.tenantId!, pessoas.map(p => p.id), etapaId)
     const linhasCom = pessoas.filter(p => com.has(p.id)).map(p => p.numero).sort((a, b) => a - b)
-    return { itens, comOportunidadeAberta: linhasCom, etapasAbertas: await etapasAbertasDoFunil(admin, ctx.tenantId!, etapaId) }
+    return { itens, comOportunidadeAberta: linhasCom, etapasAbertas: await etapasAbertasDoFunil(admin, ctx.tenantId!, etapaId), ...comFatos }
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }
