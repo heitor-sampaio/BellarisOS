@@ -79,16 +79,15 @@ não ganha destaque ali.
 | Categoria | Empresas |
 | Tags | Gestão de negócios, Agenda, Saúde e beleza (escolher na lista do Console) |
 | Site | https://bellarisos.com |
-| E-mail de contato | **falta: o Heitor define** (aparece em público na ficha) |
+| E-mail de contato | **o Heitor define** (aparece em público na ficha). O da política é hello@archlabs.com.br |
 | Telefone | opcional |
 | Política de privacidade | https://app.bellarisos.com/privacidade |
 
 ## Conteúdo do app (Política → Conteúdo do app)
 
-**Política de privacidade.** A URL acima é pública (abre sem login). A Play exige que a
-política identifique quem é o responsável e um contato. Hoje
-`packages/nucleo/src/lib/privacidade/controlador.ts` está vazio (razão social, CNPJ,
-endereço, encarregado e e-mail), e a página omite esses campos. Preencher antes de enviar.
+**Política de privacidade.** A URL acima é pública (abre sem login) e diz o responsável
+(ARCH, com CNPJ, endereço e o encarregado), como a Play exige. Ela aponta para a página de
+exclusão de conta.
 
 **Acesso ao app.** "Todas ou algumas funcionalidades são restritas". O revisor precisa de
 login. Criar numa rede de demonstração, com dados fictícios:
@@ -108,7 +107,7 @@ Entre com o e-mail e a senha abaixo em "Entrar". A primeira conta abre o sistema
 **Classificação do conteúdo** (questionário IARC). Categoria: "Todos os outros tipos de
 app". Violência, sexo, linguagem, drogas, jogos de azar: não. Os usuários interagem entre
 si: sim (as conversas da clínica com a cliente). Compartilha a localização: não. Compras
-digitais: ver "Pagamento dentro do app" abaixo. Resultado esperado: Livre.
+digitais: não (pelo app não se contrata nada, ver abaixo). Resultado esperado: Livre.
 
 **Público-alvo.** 18 anos ou mais. O app não é para crianças.
 
@@ -124,8 +123,10 @@ Conta o que o app inteiro coleta, inclusive pela tela web que ele abre.
 
 - Coleta ou compartilha dados: **sim**.
 - Criptografados em trânsito: **sim** (só HTTPS).
-- Forma de pedir a exclusão: **sim**, pelo contato da clínica ou do encarregado
-  (a política descreve).
+- Forma de pedir a exclusão: **sim**. No app, a cliente exclui a conta no Perfil e a
+  equipe em Trocar senha.
+- URL de exclusão da conta (o Console pede na seção "Exclusão de dados"):
+  `https://app.bellarisos.com/excluir-conta` (pública, abre sem login).
 - Compartilhamento com terceiros: **não**. Os provedores que processam em nome do
   BellarisOS (banco, hospedagem, WhatsApp, Firebase, o modelo do Copilot) não contam como
   compartilhamento na definição da Play.
@@ -163,15 +164,15 @@ upload. O arquivo sai em `apps/native/android/app/release/app-release.aab`.
 O app pede: internet e notificações (Android 13 em diante). Nenhuma permissão sensível.
 O target está na API 35. Se a Play já exigir a 36 no envio, o Console avisa.
 
-## Pontos que podem barrar a revisão
+## Pontos de revisão já resolvidos (2026-12-03, na main)
 
-1. **Pagamento dentro do app.** A Admin da rede contrata adicionais do plano pela tela
-   (`components/admin/adicionais-da-rede.tsx`, cobrado pelo Asaas). A Play exige o
-   faturamento dela para serviço digital comprado dentro do app. Se o revisor achar essa
-   tela, pode recusar. Saída possível: esconder a contratação dentro do app (decisão do
-   Heitor).
-2. **Exclusão de conta.** A Play exige pedido de exclusão no app e por uma URL quando o
-   app deixa criar conta. A tela de login do app não leva ao cadastro (`/register` só
-   abre pelo site), então a resposta é que a conta não se cria pelo app. Se o revisor
-   achar o `/register`, vai pedir a exclusão.
-3. **Política sem o responsável**, enquanto o `controlador.ts` estiver vazio.
+- **Compra dentro do app.** Pelo app não se contrata adicional nem se muda de plano (o
+  Heitor, 2026-12-03: "apenas pela versão desktop"), e os links de pagar o BellarisOS
+  somem. O sistema reconhece o app pela marca `BellarisOSApp` no user-agent e por
+  `Capacitor.isNativePlatform()`, que cobre também o app antigo da Play.
+- **Exclusão de conta.** No app (Perfil para a cliente, Trocar senha para a equipe) e
+  pela URL pública `/excluir-conta`.
+- **A política diz o responsável.** O `controlador.ts` está preenchido.
+
+Sobra só o que depende do Console: a chave de envio, o versionCode, o e-mail de contato
+e as contas de demonstração.
