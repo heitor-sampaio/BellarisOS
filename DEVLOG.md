@@ -1921,6 +1921,36 @@ rodava ao lado e passou sozinho (10/10).
 **Sem testar:** o voucher usado no PDV pelo app (o da A03); os links vencidos; a parcela 1/2 do crediário paga; a virada do dia
 de Brasiléia; o banner "Em andamento" antes da falta.
 
+### 2026-12-03 — O app Android: o push da equipe, o host e o backup
+
+Sessão lateral "dos apps" (branch `claude/apps-7699fd`, sem push enquanto a
+67ª roda). O que a casca e o push da equipe no app faziam fora da regra:
+
+- **O push da equipe no app** (`lib/app-nativo/push-da-equipe.ts`, usado pela
+  topbar): o `register()` rodava antes do listener do token, e o token que
+  chegasse nesse meio-tempo se perdia (o aparelho não ficava registrado). E
+  ninguém tratava o toque: o aviso com `data.url` (assinatura, acesso do
+  suporte) abria o app onde ele estava, enquanto no navegador o `sw.js` abre o
+  `data.url`. Agora o listener vem antes, e o toque abre a tela (`url` ou
+  `link`, só caminho deste app, por `caminhoInterno`). Prova:
+  `tests/push-da-equipe-no-app.test.ts`.
+- **A casca abre `app.bellarisos.com`**, o host do app da rede
+  (`docs/regras/infra.md`). Era a URL interna do Railway, e o Capacitor manda
+  para o navegador de fora todo endereço de outro host, inclusive os absolutos
+  que o sistema monta (`NEXT_PUBLIC_APP_URL`, `CLINICA_URL`). Quem atualizar o
+  app entra de novo uma vez (o cookie era do outro host).
+- **Sem backup dos dados do app** (`allowBackup="false"`,
+  `fullBackupContent="false"` e `data_extraction_rules.xml` excluindo tudo,
+  no backup e na troca de aparelho): a sessão é o cookie httpOnly do WebView,
+  e o backup do Google o levava para outro aparelho. Decisão do Claude, pela
+  regra de que a sessão mora só no servidor (CLAUDE.md §4).
+- Limpeza: saiu o `@capacitor/ios` (só Android), a `MainActivity` foi para a
+  pasta do pacote dela (`com/archlabs/bellarisos`) e saíram os testes de
+  exemplo do modelo do Capacitor. O `@capacitor/preferences` fica: é ele que
+  apaga o espelho antigo da sessão nos aparelhos que vêm do APK velho.
+- Prova da casca: `tests/app-android-casca.test.ts`. O APK de depuração
+  compila (`gradlew assembleDebug`). Falta o teste no aparelho (§5).
+
 ### 2026-12-03 — A 65ª simulação e as correções dela
 
 A 65ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
@@ -14576,8 +14606,11 @@ verdade. O que vale:
   - quando ligar o Asaas, o webhook em `https://admin.bellarisos.com/api/webhooks/asaas`;
   - `PLATAFORMA_ADMIN_EMAIL` vai no serviço do SISTEMA, e o primeiro login é
     em admin.bellarisos.com.
-- **Build novo do app Android** (sessão em cookie httpOnly, `CookieManager.flush`):
-  testar fechar o app, matar o processo e reabrir logado.
+- **Build novo do app Android** (sessão em cookie httpOnly, `CookieManager.flush`;
+  desde 2026-12-03 também o host `app.bellarisos.com`, o toque no aviso da
+  equipe e o backup desligado): no aparelho, testar fechar o app, matar o
+  processo e reabrir logado; tocar num aviso da equipe e ver a tela dele abrir.
+  O build de loja precisa subir o `versionCode` (está em 1).
 - **Cloudflare Access** (fora do escopo por decisão dele, 2026-10-06): DNS do
   `bellarisos.com` no Cloudflare (copiar TODOS os registros antes, MX e TXT
   inclusive; `app` em "DNS only"), Zero Trust grátis com os e-mails da

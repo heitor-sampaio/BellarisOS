@@ -5,7 +5,9 @@ import { iniciaisDoNome } from '@estetica-os/utils'
 import { saudacao, primeiroNome } from '@/lib/saudacao'
 import { Menu, X } from 'lucide-react'
 import { useSidebar } from '@/components/shared/sidebar-context'
+import { useRouter } from 'next/navigation'
 import { savePushToken } from '@/actions/push-subscriptions'
+import { ligarPushDaEquipe } from '@/lib/app-nativo/push-da-equipe'
 import { StaffNotificationBell } from '@/components/shared/staff-notification-bell'
 import { BuscaUniversal } from '@/components/shared/busca-universal'
 import { BannerDoSuporte } from '@/components/shared/banner-do-suporte'
@@ -88,20 +90,26 @@ export function Topbar({ userName, userRole, roleLabel, internalUserId, initialU
   const ola        = useSyncExternalStore(assinarOMinuto, () => saudacao(new Date(), fuso), () => saudacaoInicial ?? saudacao(new Date(), fuso))
   const { toggle, isOpen } = useSidebar()
   const umaUnidade = useUmaUnidade()
+  const router     = useRouter()
 
+  // No app Android: registra o aparelho e abre a tela do aviso tocado
+  // (lib/app-nativo/push-da-equipe). No navegador, nada.
   useEffect(() => {
-    import('@capacitor/core').then(({ Capacitor }) => {
-      if (!Capacitor.isNativePlatform()) return
-      import('@capacitor/push-notifications').then(async ({ PushNotifications }) => {
-        const { receive } = await PushNotifications.requestPermissions()
-        if (receive !== 'granted') return
-        await PushNotifications.register()
-        await PushNotifications.addListener('registration', async ({ value: token }) => {
-          await savePushToken({ token, platform: Capacitor.getPlatform() as 'android' | 'ios' })
-        })
+    let cancelado = false
+    let limpar: (() => Promise<void>) | undefined
+    import('@capacitor/core').then(async ({ Capacitor }) => {
+      if (cancelado || !Capacitor.isNativePlatform()) return
+      const { PushNotifications } = await import('@capacitor/push-notifications')
+      const desligar = await ligarPushDaEquipe({
+        push:        PushNotifications,
+        salvarToken: (token) => savePushToken({ token, platform: 'android' }),
+        abrir:       (caminho) => router.push(caminho),
       })
-    }).catch(() => { /* not in Capacitor context */ })
-  }, [])
+      if (cancelado) void desligar()
+      else limpar = desligar
+    }).catch(() => { /* fora do Capacitor */ })
+    return () => { cancelado = true; void limpar?.() }
+  }, [router])
 
   return (
     <header style={{
