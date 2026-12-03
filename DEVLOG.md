@@ -1819,6 +1819,10 @@ DESENVOLVIMENTO DE SOFTWARE LTDA, o CNPJ, o endereço em Florianópolis) e o enc
 **R89 (a proposta):** o "Baixar" do pacote LGPD vai pelo endereço do sistema (`/api/lgpd/exportacoes/[id]/[arquivo]`), que
 confere sessão, permissão e alcance a cada clique e só então leva ao link assinado. Quem é recusado volta à tela com o motivo.
 
+**Depois do push, o Heitor testando no app (03/12: "Era bom avisar que vai estar disponivel no mesmo lugar quando pronto."):**
+a janela "Exportar dados (LGPD)" da ficha, em preparo, diz "Em preparo: costuma ficar pronto em poucos minutos, e o download
+aparece aqui." O app da cliente já dizia que os arquivos aparecem ali. Teste: `tests/lgpd-exportacao-onde-fica-pronto.test.ts`.
+
 **R90 ("O menu e a busca oferecem Configurações com essas abas (a proposta)"):** quem tem Cargos ou Fichas em Ver acha
 Configurações no menu e na busca. Decisão do Claude: a aba fora do plano da rede não conta, no menu, na busca e no resumo do
 cargo.

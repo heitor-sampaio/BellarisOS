@@ -30,10 +30,10 @@ export async function lerAJanelaDaExportacao(
   return { pacote, links: { pdf: r.pdf, json: r.json }, erro: null }
 }
 
-/** O título do pacote: "Pronto" só com o download na janela; gerado sem ele, "Gerado" (a recusa diz por quê). */
+/** O título do pacote (em preparo, o prazo e onde ele fica pronto: o Heitor, 03/12, "Era bom avisar que vai estar disponivel no mesmo lugar quando pronto."): "Pronto" só com o download na janela; gerado sem ele, "Gerado" (a recusa diz por quê). */
 export function tituloDoPacote(e: EstadoDaJanelaDaExportacao): string {
   const s = e.pacote?.status
-  if (s === 'pending' || s === 'processing') return 'Em preparo — costuma ficar pronto em poucos minutos.'
+  if (s === 'pending' || s === 'processing') return 'Em preparo: costuma ficar pronto em poucos minutos, e o download aparece aqui.'
   if (s === 'completed') return e.links ? 'Pronto' : 'Gerado'
   return 'Não foi gerado'
 }
