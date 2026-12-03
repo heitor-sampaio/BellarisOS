@@ -1975,6 +1975,14 @@ iOS"). O que a casca e o push da equipe no app faziam fora da regra:
   recortado (sharp). Prova: `tests/app-nativo-tela-de-abertura.test.ts`, que
   lê os pixels e também recusa `--` em comentário de XML (quebrou o build uma
   vez). O APK compila.
+- **A limpeza da sessão antiga nunca rodou** (achado no celular do Heitor, no
+  logcat: "Preferences.then() is not implemented on android"). O plugin do
+  Capacitor responde a qualquer método, inclusive `then`: devolvido de uma
+  função async, a espera nunca terminava. Desde 06/10, o espelho antigo da
+  sessão não saía dos aparelhos e a barra de status do `NativeShell` (que vinha
+  depois) nunca se configurava. `preferenciasDoCapacitor` entrega só o
+  `remove`. Prova: `tests/sessao-antiga-do-aparelho-plugin.test.ts`. Vale no
+  aparelho quando o web subir.
 - **Teste alterado:** o caso "só Android: sem o plugin de iOS", escrito na
   mesma sessão, saiu quando o Heitor escolheu criar o iOS; o arquivo virou
   `app-nativo-casca.test.ts`.

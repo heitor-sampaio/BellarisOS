@@ -20,7 +20,7 @@ function lerPng(arquivo: string) {
   const dados: Buffer[] = []
   while (p < b.length) {
     const tam = b.readUInt32BE(p), nome = b.toString('ascii', p + 4, p + 8), c = b.subarray(p + 8, p + 8 + tam)
-    if (nome === 'IHDR') { w = c.readUInt32BE(0); h = c.readUInt32BE(4); expect(c[8]).toBe(8); tipo = c[9]; expect(c[12]).toBe(0) }
+    if (nome === 'IHDR') { w = c.readUInt32BE(0); h = c.readUInt32BE(4); expect(c[8]).toBe(8); tipo = c.readUInt8(9); expect(c[12]).toBe(0) }
     if (nome === 'IDAT') dados.push(c)
     p += 12 + tam
   }
@@ -28,19 +28,19 @@ function lerPng(arquivo: string) {
   expect(bpp, `PNG tipo ${tipo}`).not.toBeNaN()
   const cru = inflateSync(Buffer.concat(dados)), linha = w * bpp, px = Buffer.alloc(h * linha)
   for (let y = 0; y < h; y++) {
-    const f = cru[y * (linha + 1)], o = y * (linha + 1) + 1
+    const f = cru.readUInt8(y * (linha + 1)), o = y * (linha + 1) + 1
     for (let x = 0; x < linha; x++) {
-      const a = x >= bpp ? px[y * linha + x - bpp] : 0, c = y > 0 ? px[(y - 1) * linha + x] : 0
-      const d = x >= bpp && y > 0 ? px[(y - 1) * linha + x - bpp] : 0, v = cru[o + x]
+      const a = x >= bpp ? px.readUInt8(y * linha + x - bpp) : 0, c = y > 0 ? px.readUInt8((y - 1) * linha + x) : 0
+      const d = x >= bpp && y > 0 ? px.readUInt8((y - 1) * linha + x - bpp) : 0, v = cru.readUInt8(o + x)
       const pa = Math.abs(c - d), pb = Math.abs(a - d), pc = Math.abs(a + c - 2 * d)
       const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? c : d
-      px[y * linha + x] = (v + [0, a, c, (a + c) >> 1, paeth][f]) & 255
+      px[y * linha + x] = (v + ([0, a, c, (a + c) >> 1, paeth][f] ?? 0)) & 255
     }
   }
-  return { w, h, pixel: (x: number, y: number) => [...px.subarray(y * linha + x * bpp, y * linha + x * bpp + 3)], alfa: (x: number, y: number) => bpp === 4 ? px[y * linha + x * bpp + 3] : 255 }
+  return { w, h, pixel: (x: number, y: number) => [...px.subarray(y * linha + x * bpp, y * linha + x * bpp + 3)], alfa: (x: number, y: number) => bpp === 4 ? px.readUInt8(y * linha + x * bpp + 3) : 255 }
 }
 
-const perto = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]) <= 2)
+const perto = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - (b[i] ?? -999)) <= 2)
 const branco = (a: number[]) => a.every(v => v >= 240)
 
 describe('a tela de abertura do iOS', () => {
@@ -50,7 +50,7 @@ describe('a tela de abertura do iOS', () => {
     for (const nome of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) {
       const img = lerPng(path.join(pasta, nome))
       expect([img.w, img.h]).toEqual([2732, 2732])
-      for (const [x, y] of [[0, 0], [2731, 0], [0, 2731], [2731, 2731], [1366, 400], [700, 1366]]) {
+      for (const [x, y] of [[0, 0], [2731, 0], [0, 2731], [2731, 2731], [1366, 400], [700, 1366]] as const) {
         expect(perto(img.pixel(x, y), ROSE), `${nome} (${x},${y}) = ${img.pixel(x, y)}`).toBe(true)
       }
       // O emblema cabe na faixa que o "aspect fill" deixa à vista no celular em pé.

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { limparSessaoAntigaDoAparelho } from '@/lib/sessao-antiga-do-aparelho'
+import { limparSessaoAntigaDoAparelho, preferenciasDoCapacitor } from '@/lib/sessao-antiga-do-aparelho'
 
 /**
  * Configura o shell nativo quando rodando dentro do app (Capacitor):
@@ -20,7 +20,7 @@ export function NativeShell() {
         document.documentElement.classList.add('capacitor')
         await limparSessaoAntigaDoAparelho({
           nativo: true,
-          preferencias: async () => (await import('@capacitor/preferences')).Preferences,
+          preferencias: preferenciasDoCapacitor(() => import('@capacitor/preferences')),
         })
         try {
           const { StatusBar, Style } = await import('@capacitor/status-bar')
