@@ -14651,6 +14651,13 @@ verdade. O que vale:
   equipe e o backup desligado): no aparelho, testar fechar o app, matar o
   processo e reabrir logado; tocar num aviso da equipe e ver a tela dele abrir.
   O build de loja precisa subir o `versionCode` (está em 1).
+  O material da Play Store (texto, segurança dos dados, ícone, gráfico de
+  recursos, capturas de celular e tablet) está em `apps/native/loja/google-play/`
+  (2026-12-03, o Heitor: "me dá todo o material que eu preciso pra subir o app
+  androis na playstore"). Falta dele: a chave de upload do primeiro envio, o
+  `versionCode` atual no Console, o e-mail de contato, as duas contas de
+  demonstração para o revisor e o `controlador.ts` da privacidade preenchido.
+  Risco de revisão: a contratação de adicionais (Asaas) dentro do app.
 - **Primeiro build do app iOS** (2026-12-03; só num Mac com Xcode):
   - no Firebase do projeto (o mesmo do Android), registrar o app iOS
     `com.archlabs.bellarisos`, baixar o `GoogleService-Info.plist` para
