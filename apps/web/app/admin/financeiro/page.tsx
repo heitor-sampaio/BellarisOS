@@ -20,7 +20,7 @@ import { situacaoDoVencimento } from '@/lib/financeiro/vencimentos'
 import { getAReceberVencido } from '@/lib/metrics/vencidas'
 import { getAReceberSemCliente } from '@/lib/metrics/a-receber-sem-cliente'
 import { nomeDoCsvDosLancamentos } from '@/lib/financeiro/csv-dos-lancamentos'
-import { resolvePeriod, rotuloDoAnterior, getCore, getByBranch, getMovimentacoes, getEmAberto, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getComposicaoFinanceira, getTaxasDoPeriodo, getSeries } from '@/lib/metrics'
+import { rotuloDoAnterior, getCore, getByBranch, getMovimentacoes, getEmAberto, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getComposicaoFinanceira, getTaxasDoPeriodo, getSeries } from '@/lib/metrics'
 import { granularidadeDoPeriodo } from '@/lib/financeiro/barras'
 import { extrasDoCsv, type LancamentoParaOCsv } from '@/lib/financeiro/extras-do-csv'
 import { lerTodas } from '@/lib/db'
@@ -36,7 +36,8 @@ import { descontosDosLancamentos, type LancamentoComDesconto } from '@/lib/finan
 import { pagosSemDinheiro, pagosComFidelidade, type LancamentoSemDinheiro } from '@/lib/financeiro/pago-sem-dinheiro'
 import { configDaRede } from '@/lib/fidelidade/leitura'
 import { getTaxaDosLancamentos } from '@/lib/metrics/contadora'
-import { fusoDoRecorte, fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
+import { fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
+import { periodoDoFinanceiroDaRede } from '@/lib/metrics/periodo-do-financeiro-da-rede'
 import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
 import { selectComAsTags, comAsTags } from '@/lib/financeiro/filtro-de-tags'
@@ -95,10 +96,11 @@ export default async function AdminFinanceiroPage({
     periodo: await periodoDaTela(ctx.tenantId!, period, sp.from, sp.to),
   })).map(b => ({ id: b.id, name: nomeNaTela(b), slug: b.slug, ativa: b.ativa, fuso: fusosDasUnidadesDaRede[b.id] ?? null }))
   const branchIds  = branches.map(b => b.id)
-  // F62: no fuso do recorte — o comum das unidades; com fusos diferentes, o de Brasília.
-  const fuso = await fusoDoRecorte(ctx.tenantId, branchIds)
+  // F62 e FU-03: no fuso do recorte, com o anterior de mesma duração (PI-01).
   const agora = new Date()
-  const periodo = resolvePeriod(period, sp.from, sp.to, agora, fuso)
+  const { unidadeDoRecorte, fuso, periodo } = await periodoDoFinanceiroDaRede({
+    tenantId: ctx.tenantId!, unidades: branches, pedida: sp.unidade, period, from: sp.from, to: sp.to, agora,
+  })
   const { from: start, to: end, fullTo: fimDoPeriodo, prevFrom: prevStart, prevTo: prevEnd, label } = periodo
 
   if (branchIds.length === 0) {
@@ -381,7 +383,7 @@ export default async function AdminFinanceiroPage({
         nomeDoCsv={soOEmAberto ? nomeDoCsvDosLancamentos(null, null) : nomeDoCsvDosLancamentos(dayKeyTZ(start, fuso), dayKeyTZ(fimDoPeriodo, fuso))}
         branchSlugMap={branchSlugMap}
         branches={branches}
-        unidadeInicial={branches.find(b => b.id === sp.unidade || b.slug === sp.unidade)?.id ?? ""}
+        unidadeInicial={unidadeDoRecorte ?? ""}
         canWrite={ctx.permissions.financial === 'MANAGE'}
         // CX2 (o Heitor, 13/11): a baixa no Financeiro é do PDV ou do Financeiro
         // em Gerenciar de todos — a mesma régua da action (`markTransactionPaid`).

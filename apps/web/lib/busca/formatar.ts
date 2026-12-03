@@ -1,6 +1,7 @@
 import { formatBRL } from '@estetica-os/utils'
 import { telefoneLegivel } from '@/lib/busca/texto'
 import type { ResultadoDaBusca, TipoDoServidor } from '@/lib/busca/tipos'
+import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 
 /** Uma linha de `busca_universal`, como o banco a devolve. */
 export interface LinhaDaBusca {
@@ -40,6 +41,20 @@ export function quandoLegivel(iso: string, fuso = 'America/Sao_Paulo'): string {
   return `${dia} às ${hora}`
 }
 
+/**
+ * O "quando" da linha do agendamento (A4 da 65ª e a revisão; FU-02, FU-04): no
+ * relógio da unidade DELE e, com o nome dele, quando não é o da tela ou quando
+ * a tela não está em Brasília, como a ficha, a janela e a agenda já dizem:
+ * "sex, 04/12 às 10:00 (horário de Manaus)". Sem a unidade, o relógio da tela.
+ * Decisão do Claude, 03/12 (65ª).
+ */
+function quandoComORelogio(iso: string, fusoDaTela?: string, fusoDele?: string): string {
+  const tela = fusoValido(fusoDaTela)
+  const fuso = fusoDele ? fusoValido(fusoDele) : tela
+  const quando = quandoLegivel(iso, fuso)
+  return fuso !== tela || fuso !== FUSO_PADRAO ? `${quando} (${nomeDoFuso(fuso)})` : quando
+}
+
 const DESFECHO: Record<string, string> = { WON: 'ganha', LOST: 'perdida' }
 
 /**
@@ -56,7 +71,11 @@ export function semOCadastro(r: ResultadoDaBusca): ResultadoDaBusca {
  * Uma linha do banco → um resultado com o texto pronto para a tela. Tipo que o
  * banco devolver e a tela não conhecer fica de fora (não vira um item mudo).
  */
-export function resultadoDaLinha(l: LinhaDaBusca, fuso?: string): ResultadoDaBusca | null {
+export function resultadoDaLinha(
+  l: LinhaDaBusca, fuso?: string,
+  /** O fuso de cada unidade (`unidade_id` → fuso): o agendamento sai no relógio dela. */
+  fusosDasUnidades?: Readonly<Record<string, string>>,
+): ResultadoDaBusca | null {
   if (!TIPOS_DO_BANCO.has(l.tipo)) return null
   const tipo = l.tipo as TipoDoServidor
   const x = l.extra ?? {}
@@ -83,17 +102,18 @@ export function resultadoDaLinha(l: LinhaDaBusca, fuso?: string): ResultadoDaBus
 
     case 'agendamento': {
       const quando = texto(x.quando)
+      const unidadeId = texto(x.unidade_id)
       return {
         tipo, id: l.id, titulo,
         subtitulo: juntar([
-          quando ? quandoLegivel(quando, fuso) : null,
+          quando ? quandoComORelogio(quando, fuso, unidadeId ? fusosDasUnidades?.[unidadeId] : undefined) : null,
           texto(l.subtitulo),
           texto(x.profissional),
           texto(x.unidade),
         ]),
         // D5 da 29ª: para abrir na agenda, no dia (o do banco, no fuso da unidade).
         dia: texto(x.dia),
-        unidadeId: texto(x.unidade_id),
+        unidadeId,
       }
     }
 

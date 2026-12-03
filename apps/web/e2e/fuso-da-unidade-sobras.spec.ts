@@ -120,6 +120,18 @@ test('D6: a tela do atendimento diz a hora do Acre', async ({ browser }) => {
   })
 })
 
+// A5 da 65ª (FU-04): pelo portal da rede, o aviso do topo do atendimento
+// concluído dizia a hora sem o relógio; o Histórico da mesma tela dizia.
+test('A5 (65ª): o aviso de concluído, aberto pelo portal da rede, diz o relógio do Acre', async ({ browser }) => {
+  await como(browser, admin!, async p => {
+    await p.goto(`/admin/agenda/${concluido}`)
+    const aviso = p.locator('p', { hasText: `Atendimento concluído em ${brasil(ONTEM)} às 18:00` })
+    await expect(aviso).toBeVisible()
+    await expect(aviso.locator('[data-nota-do-fuso]')).toHaveText(' · Horário de Rio Branco')
+    await expect(p.locator('[data-historico-do-atendimento] [data-nota-do-fuso]')).toHaveText('Horário de Rio Branco')
+  })
+})
+
 test('D13: a agenda da rede rola até a hora de agora numa unidade 24 h', async ({ browser }) => {
   await como(browser, dona!, async p => {
     await p.goto('/admin/agenda')
@@ -192,4 +204,18 @@ test('D1 (56ª): a janela do Desativar diz a hora do Acre, com o relógio', asyn
     await p.keyboard.press('Escape')
   })
   expect((await db().from('users').select('is_active').eq('id', rede!.professionalId).single<{ is_active: boolean }>()).data!.is_active).toBe(true)
+})
+
+// A4 da 65ª (FU-04): a busca do topo dizia "18:00" sem o relógio no próximo
+// agendamento; a ficha, a janela e a agenda já diziam. Pela tela e pelo que o
+// servidor devolve.
+test('A4 (65ª): a busca do topo diz o relógio do Acre no próximo agendamento', async ({ browser }) => {
+  await como(browser, recepcao!, async p => {
+    await p.goto(`/${slug}/dashboard`)
+    await p.getByRole('combobox', { name: 'Busca universal' }).fill(`Cliente Acre fzs${marca}`)
+    await expect(p.getByText(/às 18:00 \(horário de Rio Branco\)/).first()).toBeVisible()
+    const r = await chamarAcao(p, 'actions/busca.ts', 'buscarTudo', `/${slug}/dashboard`, [`Cliente Acre fzs${marca}`, slug])
+    expect(r.texto).toContain('às 18:00 (horário de Rio Branco)')
+    expect(r.texto).not.toContain('às 20:00')
+  })
 })

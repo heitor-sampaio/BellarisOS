@@ -137,7 +137,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 124 | A unidade da venda na linha da sessão do pacote (extrato da comissão e linha do tempo da ficha) | 35ª, B02 (Neide) |
 | 125 | A Auditoria da desativação de unidade com o que ela listou (equipe, agendamentos, estoque, a receber, comissão) | 35ª, Time B (Hermínia) |
 | 126 | Cancelar o pacote ou o plano aceito sem nenhum pagamento recebido, para quem tem só o Financeiro em Gerenciar (sem pagamento não há "Estornar", e a janela do estorno é o caminho dela) | 35ª, correção do D1 (Times A e D) |
-| 127 | Trocar a sala do agendamento sem remarcar (hoje a sala só muda ao remarcar, ou com a unidade, AG-40) | 36ª, Time A (Decisão A); também na 55ª simulação, Time C (pôr a sala num agendamento que nasceu sem sala: a C03 foi cancelada e refeita) |
+| 127 | Trocar a sala do agendamento sem remarcar (hoje a sala só muda ao remarcar, ou com a unidade, AG-40) | 36ª, Time A (Decisão A); também na 55ª simulação, Time C (pôr a sala num agendamento que nasceu sem sala: a C03 foi cancelada e refeita); também na 65ª simulação |
 | 128 | A ocupação do período nos Relatórios → Agenda | 36ª, Time A; também na 44ª, Time A (uma janela de 7 dias); também na 45ª simulação |
 | 129 | A exceção de comissão oferecer só os procedimentos que a pessoa realiza | 36ª, Time B; 38ª, Time A (também no "Por profissional" do procedimento); também na 53ª simulação, Time B; também na 54ª simulação (continua valendo) |
 | 130 | Receber várias parcelas de uma vez | 36ª, Time C (Decisão C) |
@@ -158,7 +158,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 145 | Uma variável do sexo da cliente nos modelos, além da concordância do "o(a)" (DV-09) | 37ª, Time D |
 | 146 | A linha "Abriu o prontuário" dizer de onde (a lista dos injetáveis, a ficha, o atendimento) | 37ª, Time C (ligada à nº 73) |
 | 147 | O "a quem pedir" da Fidelidade (PG-05) mais à vista para quem tem a Fidelidade só em Ver (hoje na dica) | 37ª, Time B |
-| 148 | A linha da comissão de EXECUÇÃO dizer de onde veio a regra ("— da comissão geral do procedimento", "— exceção de Ítalo"), como a CF-05 faz na de venda | 38ª, Time A (três papéis; A05, A06); também na 47ª simulação, Time B (a nº 227); também na 63ª simulação, Time A |
+| 148 | A linha da comissão de EXECUÇÃO dizer de onde veio a regra ("— da comissão geral do procedimento", "— exceção de Ítalo"), como a CF-05 faz na de venda | 38ª, Time A (três papéis; A05, A06); também na 47ª simulação, Time B (a nº 227); também na 63ª simulação, Time A; também na 65ª simulação |
 | 149 | "Dar entrada no Estoque" voltar à venda em curso, sem perder o que estava escolhido | 38ª, B05 |
 | 150 | O Histórico do produto dizer quem fez cada movimento | 38ª, Time B (Jucineide); também na 42ª, Time E (Marlei; e a cliente na baixa do atendimento) |
 | 151 | A margem de cada produto (preço − custo) e o CSV de Relatórios → Estoque, com as unidades vendidas por produto | 38ª, Time B |
@@ -245,7 +245,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 232 | A ficha de saúde dentro do registro de um atendimento passado mostrar as respostas daquele dia (hoje mostra a ficha de saúde atual da cliente: não há retrato dela por atendimento) | 47ª simulação, as correções (A5) |
 | 233 | Desfazer a falta e reabrir o cancelado (hoje o caminho é "Reagendar", que cria outro agendamento e outro termo, AG-36/AG-38; vizinha da nº 122) | 48ª simulação, Time D (D03, D05; dois papéis) |
 | 234 | Escolher a data no "Pagar" da despesa (pagar hoje a conta que saiu ontem; hoje a baixa vale com a data de hoje, FN-17) | 48ª simulação, Time B |
-| 235 | A ficha de saúde respondida dizer até quando vale | 48ª simulação, Time E (E11, E12) |
+| 235 | A ficha de saúde respondida dizer até quando vale | 48ª simulação, Time E (E11, E12); também na 65ª simulação |
 | 236 | Estender a validade de um pacote ou pré-pago já vendido | 48ª simulação, Time E (E01) |
 | 237 | O saldo do crédito interno à vista no PDV | 48ª simulação, Time E (E07) |
 | 238 | Um endereço direto para cada oportunidade (`/oportunidades/<id>`) | 48ª simulação, Time A |
@@ -284,7 +284,7 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 271 | "Usar o próximo livre" e a grade de horários no remarcar, como no agendar (hoje o remarcar vai para as sugestões de horário) | 53ª simulação, Time A (A07); também na 54ª simulação (continua valendo) |
 | 272 | O "Confirmar" do agendar desligado até escolher quem atende (hoje o campo é obrigatório, e a recusa vem no clique) | 53ª simulação, Time A; também na 54ª simulação (continua valendo) |
 | 273 | As taxas por forma × maquininha à vista na tela das Movimentações (vizinha da nº 113) | 53ª simulação, Time C; também na 54ª simulação (continua valendo) |
-| 274 | O resumo do cargo ("O que essa pessoa vai ver") citar a ficha rápida no cargo com a Agenda, e o que falta no cargo sem Clientes, como item curto da lista e nunca como frase que explica (princípio 7; vizinha da nº 55) | 53ª simulação, Times A (o cargo "Agenda") e D (o cargo "Comercial sem ficha"); também na 54ª simulação (continua valendo) |
+| 274 | O resumo do cargo ("O que essa pessoa vai ver") citar a ficha rápida no cargo com a Agenda, e o que falta no cargo sem Clientes, como item curto da lista e nunca como frase que explica (princípio 7; vizinha da nº 55) | 53ª simulação, Times A (o cargo "Agenda") e D (o cargo "Comercial sem ficha"); também na 54ª simulação (continua valendo); também na 65ª simulação |
 | 275 | O estoque inicial do produto dividido entre as unidades, com um lote em cada | 54ª simulação, Time A |
 | 276 | Aviso quando o custo da entrada fica muito abaixo do último (o R$ 3,50 no lugar de R$ 35), sem recusar o valor | 54ª simulação, Time A (a entrada do protetor, corrigida depois para R$ 35) |
 | 277 | Trocar de rede no app sem sair, com o nome da rede à vista | 54ª simulação, Time C (Decisão C2: hoje o seletor aparece uma vez no próximo login, CLAUDE.md §5) |
@@ -320,3 +320,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 307 | A Auditoria dizer que a evolução gravada na conclusão veio da conclusão ("Concluiu o atendimento de X, com a evolução"); hoje diz "Criou a evolução" na conta de quem concluiu | 64ª simulação, Time A |
 | 308 | Os nomes do "Inserir variável…" e da lista do "Se" deixarem óbvio que as listas são diferentes (o id da cliente está só no "Se"); três papéis leram como regressão | 64ª simulação, Time B |
 | 309 | O "Arquivar" da lista de campanhas (e os outros dez `confirm()` nativos) usar o modal do sistema | 64ª simulação, Time B |
+| 310 | A linha do tempo da ficha dizer o motivo do cancelamento, como a janela do agendamento já diz | 65ª simulação, Time A (a A09) |
+| 311 | A hora no CSV de Movimentações e no de Vendas (hoje só a data, CS-01) | 65ª simulação, Times B e C |
+| 312 | A janela da exportação da LGPD passar de "Em preparo" a "Pronto" sozinha, sem o clique em "Atualizar" | 65ª simulação, Time C (a C09) |

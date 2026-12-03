@@ -7,7 +7,7 @@ import { ler, tentar } from '@/lib/db'
 import { notificadorDoCliente, notifyUser } from '@/lib/notifications/notify'
 import { notificarInteressados } from '@/lib/notifications/interessados'
 import { avisarDoPreAtendimento } from '@/lib/pre-atendimento/ficha'
-import { textoDoHorarioMarcado, textoDoRemarcado, textoDoCancelado, textoDoCanceladoParaAEquipe, textoDoConcluido, textoDoPagamento } from '@/lib/appointments/texto-do-aviso'
+import { quandoNoAviso, textoDoHorarioMarcado, textoDoRemarcado, textoDoCancelado, textoDoCanceladoParaAEquipe, textoDoConcluido, textoDoPagamento } from '@/lib/appointments/texto-do-aviso'
 import { unidadeParaOAviso } from '@/lib/appointments/unidade-do-aviso'
 
 /**
@@ -50,7 +50,9 @@ export async function logHistory(
 /**
  * "11/11 às 18:50" no relógio da UNIDADE do agendamento (D2 da 13ª
  * simulação: o sininho e o push diziam a hora do servidor — Brasília —, e a
- * cliente do Acre lia 20:50 para as 18:50, às vezes com o dia errado).
+ * cliente do Acre lia 20:50 para as 18:50, às vezes com o dia errado). O aviso
+ * À CLIENTE leva também o nome do relógio fora de Brasília (`quandoNoAviso`, A2
+ * da 65ª).
  */
 export function fmtDateTime(iso: string, fuso?: string): string {
   try { return formatarNoFuso(iso, "dd/MM 'às' HH:mm", fuso) } catch { return '' }
@@ -107,7 +109,7 @@ export function notifyNewAppointment(appointmentId: string, ator?: string | null
       // "Marcado", não "confirmado": a clínica ainda não confirmou (simulação de 2026-10-20).
       // Com mais de uma unidade, diz onde (A28).
       type: 'appointment_confirmed', title: 'Horário marcado',
-      body: textoDoHorarioMarcado(c.procedureName, when, await unidadeParaOAviso(admin, c.branchId)), data,
+      body: textoDoHorarioMarcado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), await unidadeParaOAviso(admin, c.branchId)), data,
     })
     await avisarDoPreAtendimento(admin, avisarCliente, appointmentId)
     await notificarInteressados(admin,
@@ -130,7 +132,7 @@ export function notifyCancelledAppointment(appointmentId: string, reason?: strin
     const data = { appointment_id: appointmentId }
     await avisarCliente(admin, c.clientId, {
       type: 'appointment_cancelled', title: 'Agendamento cancelado',
-      body: textoDoCancelado(c.procedureName, when, await unidadeParaOAviso(admin, c.branchId), reason ?? null), data,
+      body: textoDoCancelado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), await unidadeParaOAviso(admin, c.branchId), reason ?? null), data,
     })
     await notificarInteressados(admin,
       { modulo: 'agenda', branchId: c.branchId, envolvidos: [c.professionalId], ator },
@@ -153,7 +155,7 @@ export function notifyRescheduledAppointment(appointmentId: string, ator?: strin
     const data = { appointment_id: appointmentId }
     await avisarCliente(admin, c.clientId, {
       type: 'appointment_rescheduled', title: 'Agendamento remarcado',
-      body: textoDoRemarcado(c.procedureName, when, await unidadeParaOAviso(admin, c.branchId)), data,
+      body: textoDoRemarcado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), await unidadeParaOAviso(admin, c.branchId)), data,
     })
     await notificarInteressados(admin,
       { modulo: 'agenda', branchId: c.branchId, envolvidos: [c.professionalId], ator },

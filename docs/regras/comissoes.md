@@ -929,6 +929,11 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   (`unidadesDasMinhasComissoes`, `lib/comissoes/unidades-das-minhas.ts`; a
   tela e o Copilot). A Pierina foi de Xaxim, desativada, para Xanxerê e via só
   R$ 68: os R$ 184 lançados e os R$ 160 aguardando em Xaxim sumiam. Só mostra.
+  Vale nos dois portais: no da rede, as Minhas comissões também são as
+  unidades do "Atende" e as com comissão no nome dela, não todas as da rede
+  (A8 da 65ª, MC-01 e MC-03, decisão do Claude, 03/12: a Dra. Benedita, de "A
+  rede inteira", atende só em Noronha e via "nas 2 unidades" e Vitória no
+  filtro). Prova: `tests/minhas-comissoes-da-rede-so-as-unidades-dela.test.ts`.
   O `?unidade=` das Comissões, nos dois portais, aceita o id ou o endereço
   (CLAUDE.md §6; D7 da 44ª). Prova: `tests/minhas-comissoes-em-toda-unidade.test.ts`.
   **E dizem "nas 2 unidades"** (D3 da 56ª, MC-03): com mais de uma unidade e

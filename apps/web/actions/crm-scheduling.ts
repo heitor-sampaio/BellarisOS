@@ -26,6 +26,8 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import { gravar, ler } from '@/lib/db'
 import { lerCredito } from '@/lib/creditos/credito'
 import { salasDoAgendar, type SalaParaAgendar } from '@/lib/appointments/salas'
+import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { FUSO_PADRAO } from '@/lib/unidades/fuso'
 
 
 export interface CrmSchedProcedure { id: string; name: string; duration_min: number; price: number; category?: string | null }
@@ -35,6 +37,12 @@ export interface CrmSchedulingData {
   professionals: CrmSchedNamed[]
   procedures:    CrmSchedProcedure[]
   rooms:         CrmSchedNamed[]
+  /**
+   * O fuso da unidade (A3 da 65ª; FU-02 e FU-04): os horários livres são os do
+   * relógio dela (`computeAvailableSlots`), e a janela diz qual é e lê a hora
+   * escolhida nele, também no portal da rede com unidades em fusos diferentes.
+   */
+  fuso:          string
 }
 
 async function assertBranchInTenant(branchId: string, tenantId: string): Promise<boolean> {
@@ -53,13 +61,14 @@ export async function getCrmSchedulingData(branchId: string): Promise<CrmSchedul
   const ctx = await getTenantContext()
   assertPermission(ctx, 'crm', 'VIEW')
   if (!branchId || !(await assertBranchInTenant(branchId, ctx.tenantId!))) {
-    return { professionals: [], procedures: [], rooms: [] }
+    return { professionals: [], procedures: [], rooms: [], fuso: FUSO_PADRAO }
   }
 
-  const [professionals, procedures, rooms] = await Promise.all([
+  const [professionals, procedures, rooms, fuso] = await Promise.all([
     getCachedBranchProfessionals(branchId, ctx.tenantId!),
     getCachedBranchProcedures(branchId, ctx.tenantId!),
     getCachedRoomsByBranch(branchId, ctx.tenantId!),
+    fusoDaUnidade(ctx.tenantId!, branchId),
   ])
 
   return {
@@ -68,6 +77,7 @@ export async function getCrmSchedulingData(branchId: string): Promise<CrmSchedul
       id: p.id, name: p.name, duration_min: p.duration_min, price: p.price, category: p.category ?? null,
     })),
     rooms:         (rooms as CrmSchedNamed[]).map(r => ({ id: r.id, name: r.name })),
+    fuso,
   }
 }
 

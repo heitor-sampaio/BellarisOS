@@ -1,5 +1,6 @@
 import { Clock3, MapPin, MessageCircle, Phone } from 'lucide-react'
 import type { AUnidade } from '@/lib/clientes/a-unidade'
+import { NotaDoFuso } from '@/components/shared/fuso'
 
 /**
  * O cartão "A clínica" do app (J-66): a unidade do endereço — onde fica,
@@ -33,7 +34,8 @@ export function CartaoDaUnidade({ unidade }: { unidade: AUnidade }) {
         {unidade.horario.length > 0 && (
           <div style={linha}>
             <Clock3 size={15} color="var(--brand)" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-            <div>{unidade.horario.map(h => <p key={h}>{h}</p>)}</div>
+            {/* A1 da 65ª (FU-04): o horário é o do relógio da unidade, e fora de Brasília a tela diz qual. */}
+            <div>{unidade.horario.map(h => <p key={h}>{h}</p>)}<NotaDoFuso /></div>
           </div>
         )}
         {(unidade.whatsapp || unidade.ligar) && (

@@ -453,7 +453,8 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
             </div>
             {prof?.id && prof.horario && prof.horario.length > 0 && (
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', marginTop: 10 }}>
-                {prof.name} atende: {prof.horario.join(' · ')}
+                {/* A1 da 65ª (FU-04): o horário de quem atende vale no relógio da unidade, como os horários abaixo. */}
+                {prof.name} atende: {prof.horario.join(' · ')}<NotaDoFuso fuso={fuso} prefixo=" · " />
               </p>
             )}
           </div>

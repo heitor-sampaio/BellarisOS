@@ -956,9 +956,16 @@
   2026-11-07; H5: "a cliente é da clínica"): mover a sessão da Luana para a
   Menino Deus exigia cancelar e refazer — o Remarcar só muda o horário e o
   "Trocar profissional" só oferece quem atende na unidade. A janela do
-  agendamento em aberto (Agendado/Confirmado), na rede de duas ou mais
-  unidades e para quem tem a Agenda em Gerenciar, tem "Mudar de
-  unidade" (`MudarDeUnidade`, `[data-mudar-de-unidade]`): a unidade nova (as
+  agendamento em aberto (Agendado/Confirmado), para quem tem a Agenda em
+  Gerenciar e alcança OUTRA unidade ativa além da do agendamento, tem "Mudar
+  de unidade" (`MudarDeUnidade`, `[data-mudar-de-unidade]`; A6 da 65ª, decisão
+  do Claude, 03/12, pela AG-40 e pelo princípio 7: quem só alcança uma unidade
+  numa rede de duas via o botão, e a janela só dizia "Não há outra unidade ao
+  seu alcance para onde mudar."). A régua é uma só: as unidades ativas ao
+  alcance (`unidadesAtivasAoAlcance`, `lib/unidades/ao-alcance.ts`), que os
+  layouts dos dois portais passam à tela (`UnidadesAoAlcanceProvider`) e a
+  janela confere com a unidade do agendamento (`haParaOndeMudar`). Abre com
+  a unidade nova (as
   que quem muda alcança), a profissional que ATENDE lá e está livre no
   horário, e a sala (opcional) que serve ao procedimento e está livre (R13,
   abaixo; era "(ocupada)" desligada, e a bloqueada aparecia —
@@ -974,7 +981,8 @@
   (`BRANCH_CHANGED`) e a troca de profissional; a cliente recebe o "Novo
   horário … na unidade Menino Deus". A Equipe diz que "Unidade" (o acesso) e
   "Atende clientes em" (onde agenda) são dois controles
-  (`[data-atende-e-unidade]`). Prova: `e2e/agenda-unidade-da-9.spec.ts` ("A33").
+  (`[data-atende-e-unidade]`). Prova: `e2e/agenda-unidade-da-9.spec.ts` ("A33",
+  "A6 da 65ª"), `tests/mudar-de-unidade-so-com-outra-ao-alcance.test.ts`.
 - **O remarcar da janela AVISA antes de confirmar** (A25 e cli-01, 2026-11-02):
   o horário novo fora do expediente da profissional e o choque (a conta do
   agendar, `avisosDoHorarioCore`, sem o próprio agendamento), e a cliente

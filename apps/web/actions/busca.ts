@@ -15,7 +15,7 @@ import {
   resultadoDaLinha, semOCadastro, subtituloDaConversa, type LinhaDaBusca,
 } from '@/lib/busca/formatar'
 import { telefoneLegivel } from '@/lib/busca/texto'
-import { fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
+import { fusoDaUnidade, fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
 
 /**
  * A busca universal da topbar.
@@ -100,8 +100,16 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
         : Promise.resolve([] as Omit<LinhaDaBusca, 'tipo'>[]),
     ])
 
+    // Revisão da A4 da 65ª (FU-02, FU-04): o agendamento diz a hora no relógio
+    // da unidade DELE (no portal da rede com fusos diferentes, a tela está em
+    // Brasília). O banco já devolve a unidade (`unidade_id`); o fuso vem do
+    // cache das unidades da rede.
+    const unidadesDosAgendamentos = [...new Set((linhas ?? []).filter(l => l.tipo === 'agendamento')
+      .map(l => l.extra?.unidade_id).filter((u): u is string => typeof u === 'string' && !!u))]
+    const fusosDasUnidades = Object.fromEntries(await Promise.all(
+      unidadesDosAgendamentos.map(async u => [u, await fusoDaUnidade(ctx.tenantId!, u)] as const)))
     const todos = [
-      ...(linhas ?? []).map(l => resultadoDaLinha(l, fuso)).filter((r): r is ResultadoDaBusca => r !== null),
+      ...(linhas ?? []).map(l => resultadoDaLinha(l, fuso, fusosDasUnidades)).filter((r): r is ResultadoDaBusca => r !== null),
       ...(arquivadas ?? []).map(a => resultadoDaLinha({ ...a, tipo: 'cliente' })).filter((r): r is ResultadoDaBusca => r !== null),
       ...conversas,
       ...(pessoas ?? []).map(a => resultadoDaLinha({ ...a, tipo: 'contato' })).filter((r): r is ResultadoDaBusca => r !== null),

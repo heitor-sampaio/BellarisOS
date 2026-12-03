@@ -2438,8 +2438,10 @@ export function AppointmentSession({
           }}>
             {status === 'COMPLETED' && appointment.completedAt && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {/* A5 da 65ª (FU-04): fora de Brasília, cada hora do aviso diz o relógio da unidade, como o Histórico. */}
                 <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--success)', fontWeight: 600 }}>
                   ✓ Atendimento concluído em {formatarNoFuso(appointment.completedAt, "dd/MM/yyyy 'às' HH:mm", fuso)}
+                  <NotaDoFuso fuso={fuso} prefixo=" · " />
                 </p>
                 {paymentTransaction ? (
                   <div style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -2522,6 +2524,7 @@ export function AppointmentSession({
                   <div style={{ marginTop: 6, paddingTop: 8, borderTop: '1px solid var(--success-border)' }}>
                     <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--success)', fontWeight: 700 }}>
                       ✓ Confirmado pelo cliente em {formatarNoFuso(appointment.clientConfirmedAt, "dd/MM/yyyy 'às' HH:mm", fuso)}
+                      <NotaDoFuso fuso={fuso} prefixo=" · " />
                     </p>
                     {appointment.notasDaCliente.length > 0 && (
                       <p data-avaliacao-da-cliente style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--success)', marginTop: 2 }}>

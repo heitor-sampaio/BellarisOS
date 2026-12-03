@@ -1,9 +1,12 @@
+import { formatarNoFuso } from '@/lib/formatar-no-fuso'
+import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
+
 /**
  * O texto do aviso "Horário marcado" à cliente (A28 da 6ª simulação,
  * 2026-11-04): com a clínica de mais de uma unidade, ele diz ONDE — a cliente
  * de duas unidades não sabia para qual ir. Com uma unidade só, como antes.
  *
- * Puro.
+ * Puro (roda também no navegador).
  */
 export function textoDoHorarioMarcado(procedimento: string, quando: string, unidade: string | null): string {
   return unidade ? `${procedimento} em ${quando}, na unidade ${unidade}.` : `${procedimento} em ${quando}.`
@@ -24,6 +27,19 @@ const naUnidade = (unidade: string | null) => (unidade ? `, na unidade ${unidade
  */
 export function descricaoDoHorarioMarcado(quemAtende: string | null, quando: string, unidade: string | null): string {
   return `${quemAtende ? `Com ${quemAtende}, ` : ''}${quando}${naUnidade(unidade)}.`
+}
+
+/**
+ * O "quando" dos avisos À CLIENTE (A2 da 65ª; FU-02, "o texto do lembrete",
+ * e FU-04): "03/12 às 08:00" no relógio da unidade do agendamento e, fora de
+ * Brasília, o nome dele junto da hora ("03/12 às 08:00 (horário de Manaus)").
+ * O texto é gravado no servidor e lido no sino do app, que não sabe o relógio.
+ * Decisão do Claude, 03/12 (65ª).
+ */
+export function quandoNoAviso(iso: string, fuso?: string): string {
+  let quando = ''
+  try { quando = formatarNoFuso(iso, "dd/MM 'às' HH:mm", fuso) } catch { return '' }
+  return fuso && fusoValido(fuso) !== FUSO_PADRAO ? `${quando} (${nomeDoFuso(fuso)})` : quando
 }
 
 export function textoDoRemarcado(procedimento: string, quando: string, unidade: string | null): string {

@@ -40,6 +40,8 @@ interface AppointmentEvent {
   durationMin?:     number
   roomName?:        string | null
   unidade?:         string | null
+  /** A unidade do agendamento (id): o "Mudar de unidade" só aparece com outra ao alcance (A6 da 65ª). */
+  branchId?:        string | null
   clientId?:        string | null
   start:            string
   /** Cancelado: o motivo, inteiro (o bloco da grade o corta). */
@@ -582,7 +584,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
             )}
             {/* A33 da 9ª: mudar a UNIDADE (a cliente é da clínica — H5). */}
             {!isProfessional && podeGerenciar && ['SCHEDULED', 'CONFIRMED'].includes(appointment.status) && (
-              <MudarDeUnidade appointmentId={appointment.id} unidadeAtual={appointment.unidade ?? null}
+              <MudarDeUnidade appointmentId={appointment.id} unidadeDoAgendamento={appointment.branchId ?? null} unidadeAtual={appointment.unidade ?? null}
                 onMudou={() => { onClose(); router.refresh() }} />
             )}
 

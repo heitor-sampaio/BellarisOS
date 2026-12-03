@@ -14,6 +14,8 @@ import { CopilotForaDoPlano } from '@/components/copilot/copilot-fora-do-plano'
 import { copilotNaTela, copilotForaDoPlanoNaTela, redeEmTeste } from '@/lib/copilot/disponivel'
 import { AvisoDaUrl, UnidadesDesativadasProvider } from '@/components/shared/aviso-da-url'
 import { UmaUnidadeProvider } from '@/components/shared/uma-unidade'
+import { UnidadesAoAlcanceProvider } from '@/components/shared/unidades-ao-alcance'
+import { unidadesAtivasAoAlcance } from '@/lib/unidades/ao-alcance'
 import { redeTemUmaUnidade } from '@/lib/unidades/uma-so'
 import { getCachedRede, getCachedTodasAsUnidades } from '@/lib/cached-queries'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
@@ -59,6 +61,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // A rede de uma unidade (D-19): a régua e o NOME da rede vão às telas do navegador (PO2).
   const umaUnidade = ctx.tenantId ? await redeTemUmaUnidade(ctx.tenantId) : false
   const nomeDaRede = ctx.tenantId ? (await getCachedRede(ctx.tenantId))?.nome ?? null : null
+  // A6 da 65ª: as unidades ativas ao alcance (o "Mudar de unidade" só com outra).
+  const aoAlcance = (await unidadesAtivasAoAlcance(ctx)).map(u => u.id)
 
   // As datas e horas da tela no fuso da rede (F62): o das unidades, se é um só.
   const fuso = await fusoDaRede(ctx.tenantId)
@@ -75,6 +79,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <UmaUnidadeProvider valor={umaUnidade} nome={nomeDaRede}>
     <FusoProvider fuso={fuso}>
     <UnidadesDesativadasProvider nomes={desativadas}>
+    <UnidadesAoAlcanceProvider ids={aoAlcance}>
     <SidebarProvider>
       {/* LO-06 (A7 da 43ª): a próxima navegação desenha o menu novo quando o cargo muda. */}
       {!ctx.suporte && <MenuEmDia assinatura={assinaturaDoMenu(ctx)} />}
@@ -101,6 +106,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" />
       )}
     </SidebarProvider>
+    </UnidadesAoAlcanceProvider>
     </UnidadesDesativadasProvider>
     </FusoProvider>
     </UmaUnidadeProvider>

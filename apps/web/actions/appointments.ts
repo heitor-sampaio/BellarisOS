@@ -20,8 +20,9 @@ import { bandeiraDoPagamento } from '@/lib/financeiro/bandeiras'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, lerTodas, contar, mensagemDoErro } from '@/lib/db'
 import {
-  getCachedBranchProfessionals, getCachedBranchProcedures, getCachedRoomsByBranch, filtroDeQuemAtendeNaUnidade, getCachedNetworkBranches,
+  getCachedBranchProfessionals, getCachedBranchProcedures, getCachedRoomsByBranch, filtroDeQuemAtendeNaUnidade,
 } from '@/lib/cached-queries'
+import { unidadesAtivasAoAlcance } from '@/lib/unidades/ao-alcance'
 import { notifyUser } from '@/lib/notifications/notify'
 import { createAppointmentCore, computeAvailableSlots, conferirPecasDoAgendamento, horarioOcupado, candidatasDoDia, fimDaOcupacao, podemOcuparDesde, recusaDoBloqueioNoHorario, CREDITO_JA_USADO } from '@/lib/appointments/core'
 import { janelaDaGrade } from '@/lib/appointments/janela-da-grade'
@@ -642,8 +643,9 @@ export async function opcoesParaMudarDeUnidade(appointmentId: string): Promise<U
   if (!['SCHEDULED', 'CONFIRMED'].includes(a.status)) return []
   const inicio = new Date(a.scheduled_at)
   const duracaoMin = a.duration_min ?? 60
-  const unidades = ((await getCachedNetworkBranches(ctx.tenantId!)) as { id: string; name: string }[])
-    .filter(u => u.id !== a.branch_id && alcancaUnidade(ctx, u.id))
+  // As ativas ao alcance de quem muda, menos a do agendamento: a mesma lista
+  // que decide se a janela mostra o botão (A6 da 65ª, `haParaOndeMudar`).
+  const unidades = (await unidadesAtivasAoAlcance(ctx)).filter(u => u.id !== a.branch_id)
   const fusoAtual = await fusoDaUnidade(ctx.tenantId, a.branch_id)
   return Promise.all(unidades.map(async u => {
     // As salas: as que servem ao procedimento lá (`mudarUnidadeCore` recusa a

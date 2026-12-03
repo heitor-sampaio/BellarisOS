@@ -559,7 +559,7 @@ export function AgendaCalendar({
 
       {selectedEvent && (
         <AppointmentSheet
-          appointment={selectedEvent}
+          appointment={{ ...selectedEvent, branchId }}
           slug={slug}
           vistaDela={vistaDela}
           podeGerenciar={canWrite}

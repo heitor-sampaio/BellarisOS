@@ -953,6 +953,7 @@ export function AdminAgendaView({
             roomName:         nomeDaSalaNoCartao(selecionado.rooms ?? null),
             // A agenda da rede mostra várias unidades: a janela diz de qual (A29).
             unidade:          todasUnidades.find(b => b.id === selecionado.branch_id)?.name ?? null,
+            branchId:         selecionado.branch_id,
             clientId:         selecionado.client_id ?? null,
             procedureId:      selecionado.procedure_id ?? null,
             start:            selecionado.scheduled_at,

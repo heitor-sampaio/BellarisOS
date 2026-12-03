@@ -24,3 +24,13 @@ export function perguntaDaMudanca({ de, nome, horaNova, quem }: {
 }): string {
   return `Mudar o agendamento${de ? ` de ${de}` : ''} para ${destinoDaMudanca(nome, horaNova)}, com ${quem}? A cliente é avisada da unidade nova.`
 }
+
+/**
+ * O "Mudar de unidade" só aparece quando há para onde mudar (A6 da 65ª;
+ * AG-40, "das que alcança"; princípio 7): outra unidade ATIVA ao alcance de
+ * quem abre, que não a do agendamento. `aoAlcance` é a mesma lista que a
+ * janela oferece (`unidadesAtivasAoAlcance`).
+ */
+export function haParaOndeMudar(aoAlcance: readonly string[], unidadeDoAgendamento: string | null | undefined): boolean {
+  return aoAlcance.some(id => id !== unidadeDoAgendamento)
+}

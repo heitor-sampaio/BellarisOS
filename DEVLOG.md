@@ -1777,6 +1777,58 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-03 — A 65ª simulação e as correções dela
+
+A 65ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Tucumã, em Manaus/AM (horário de Manaus):** a agenda, o app da cliente (com a troca de pontos pelo app) e o CRM;
+- **Rede Cambuci, em Quixadá/CE:** o estoque por lote, os procedimentos, o pacote, o pré-pago e as comissões, com o
+  "Registrar aplicação" tentado pela ação direta de quem não tem o Prontuário;
+- **Rede Grumixama, em Fernando de Noronha e Vitória de Santo Antão:** os relatórios, os indicadores, a importação, a LGPD e a
+  busca em dois relógios, com a regressão do "Atende" da 64ª.
+
+Dinheiro, comissões, estoque, pontos e fechamentos bateram nas três redes. Nenhuma ação direta de quem não podia gravou, e
+nenhuma resposta crua levou dado a quem não alcança a unidade. A regressão da D1 da 64ª passou: desativar e reativar Vitória
+não pôs a unidade no "Atende" de quem escolheu à mão, e pôs no de quem atende em todas. Foram 1 defeito e 8 atritos; um
+atrito foi ao Heitor (R82). As decisões são do Claude (03/12), salvo onde diz.
+
+**O que mudou no sistema.**
+- **O Financeiro da rede recortado numa unidade conta no relógio dela (D1, PI-01, FU-03, FU-04):** com `?unidade=` de Noronha,
+  a comparação dizia "até HH:MM" na hora de Brasília e sem o nome do relógio. A página calculava o fuso pelas unidades da rede
+  inteira, e o `?unidade=` só filtrava no navegador. Agora `periodoDoFinanceiroDaRede` monta a janela, o "vs" e o "sem dados
+  anteriores" pela unidade do recorte, como o dashboard da rede. Era a parte que faltava da D3 da janela da 64ª.
+- **A hora fora de Brasília diz o relógio nas telas que faltavam (A1 a A5, FU-02, FU-04):** o cartão da unidade no Início do
+  app e a linha "<quem atende> atende: …" do agendar do app; o aviso de agendado, remarcado e cancelado que vai ao sino e ao
+  celular da cliente ("03/12 às 08:00 (horário de Manaus)"); o card do CRM e a janela "Novo agendamento" aberta por ele; a
+  busca do topo; o aviso de concluído e o de confirmado no topo da tela do atendimento. No portal da rede com unidades em
+  relógios diferentes, o card e a busca dizem a hora no relógio da unidade do agendamento, com o nome dele quando não é o da
+  tela (como `horaNaUnidadeDele`).
+- **O agendar pelo card do CRM grava a hora da unidade escolhida (achado na correção do A3):** a janela listava os horários
+  livres no relógio da unidade, mas convertia a hora escolhida pelo relógio da TELA. No portal da rede com unidades em fusos
+  diferentes, o agendamento seria gravado com uma hora de diferença. A janela também abre no "hoje" da unidade. Prova:
+  `tests/relogio-da-unidade-do-agendamento-no-crm-e-na-busca.test.ts` (com a conversão antiga, `11:00` no lugar de `12:00`).
+- **"Mudar de unidade" só com outra unidade ao alcance (A6, AG-40, princípio 7):** o botão olhava se a REDE tinha mais de uma
+  unidade. Quem só alcança uma via o botão e, ao clicar, "Não há outra unidade ao seu alcance". Agora os dois layouts passam a
+  lista das unidades ativas ao alcance (`unidadesAtivasAoAlcance`, só ids, depois da trava do portal), e a janela e a action
+  usam a mesma lista.
+- **As Minhas comissões do portal da rede só oferecem as unidades dela (A8, MC-01, MC-03):** a pessoa que atende só em
+  Noronha via "nas 2 unidades" e Vitória no filtro. A página da rede passou a usar `unidadesDasMinhasComissoes`, como a da
+  unidade.
+
+**Para o Heitor:** R82, a prévia da importação dizer "sem mudança" na linha que não muda nada, como o placar (A7). Três E2E
+exigem "completa a ficha" nessas linhas, e a regra de hoje é decisão do Claude.
+
+**Testes alterados:** nenhum existente.
+
+**Sugestões novas:** nº 310 (o motivo do cancelamento na linha do tempo da ficha), nº 311 (a hora nos CSV de Movimentações e
+de Vendas) e nº 312 (a exportação da LGPD passar a "Pronto" sozinha). Confirmadas de novo: 127, 148, 235 e 274.
+
+**Migration:** nenhuma.
+
+**Testes:** Vitest 8057/8057. Os E2E das correções e dos vizinhos: 47 + 25 (o caso novo do D1 criava a unidade de Noronha direto no banco, com a lista de fusos da rede já em cache; ganhou uma rede só dele). A completa: 1917 + 947 + 1 aprovados, 2 pulados, nenhuma falha.
+
+**Sem testar:** a virada do dia de Noronha (a rodada começou à 01:34 de Brasília); a ficha de saúde vencendo (a validade
+mínima é 1 mês e a resposta leva a data de hoje); a A05 e a C08 em 04/12; o voucher usado no PDV; a D2 da 64ª no app.
+
 ### 2026-12-03 — A 64ª simulação, a janela de Noronha e as correções delas
 
 A 64ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

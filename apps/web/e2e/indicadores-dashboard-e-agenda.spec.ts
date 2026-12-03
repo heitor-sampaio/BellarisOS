@@ -83,3 +83,48 @@ test('A38: a aba Agenda do mês conta os futuros e os cancelados até o fim do p
     await expect(p.getByText(/inclui os agendamentos até o fim do período/i)).toBeVisible()
   } finally { await ctx.close() }
 })
+
+// D1 da 65ª (PI-01, FU-03, FU-04): com uma unidade de Noronha recortada no
+// Financeiro da rede, a comparação dizia a hora de Brasília e não dizia o
+// relógio — a janela era a das unidades da rede inteira (dois relógios). No
+// recorte, a janela e o rótulo são os de Noronha; na rede inteira e na unidade
+// de Brasília, a hora de Brasília, sem nota. A unidade de Noronha nasce aqui, no
+// fim do arquivo: os casos de cima contam a rede de uma unidade.
+test('D1 (65ª): o Financeiro da rede recortado em Noronha compara no relógio de Noronha', async ({ browser }) => {
+  // Uma rede só deste caso: a unidade de Noronha nasce antes de qualquer página da rede abrir, e nenhum
+  // cache das unidades (`branches:<rede>`) guarda a rede de uma unidade só.
+  const outra = await criarOutraRede(`dn${marca}`)
+  const slugN = `e2e-nor-${marca}`
+  const { error } = await banco().from('branches')
+    .insert({ tenant_id: outra.tenantId, name: `[e2e] Noronha ${marca}`, slug: slugN, fuso: 'America/Noronha' })
+  expect(error, 'criar a unidade de Noronha').toBeNull()
+  expect((await banco().from('tenants').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', outra.tenantId)).error).toBeNull()
+  const donaDaOutra = await criarMembro(`dn${marca}`, { tenant: outra.tenantId, donoDaRede: true, permissoes: [] })
+  const minutos = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h! * 60 + m! }
+  const horaEm = (fuso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: fuso, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
+  const perto = (a: string, b: string) => { const d = Math.abs(minutos(a) - minutos(b)); return Math.min(d, 1440 - d) <= 2 }
+  const ctx = await browser.newContext({ storageState: donaDaOutra.estado })
+  try {
+    const p = await ctx.newPage()
+    await p.goto(`/admin/financeiro?period=today&unidade=${slugN}`)
+    const receita = p.locator('[data-kpi="receita"]')
+    await expect(receita).toContainText('Receita da unidade')
+    await expect(receita).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2} · Horário de Fernando de Noronha\)/)
+    const hora = (await receita.innerText()).match(/ontem até (\d{2}:\d{2}) · Horário de Fernando de Noronha/)![1]!
+    expect(perto(hora, horaEm('America/Noronha')), `${hora} é a hora de Noronha`).toBe(true)
+    await expect(p.locator('[data-kpi="despesas"]')).toContainText('· Horário de Fernando de Noronha)')
+
+    // A unidade de Brasília e a rede inteira (dois relógios): a hora de Brasília, sem nota.
+    for (const url of [`/admin/financeiro?period=today&unidade=${outra.branchId}`, '/admin/financeiro?period=today']) {
+      await p.goto(url)
+      const r = p.locator('[data-kpi="receita"]')
+      await expect(r).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2}\)/)
+      expect(perto((await r.innerText()).match(/ontem até (\d{2}:\d{2})/)![1]!, horaEm('America/Sao_Paulo')), url).toBe(true)
+      await expect(r).not.toContainText('Horário de')
+    }
+  } finally {
+    await ctx.close()
+    await banco().from('branches').delete().eq('slug', slugN)
+    await donaDaOutra.limpar(); await outra.limpar()
+  }
+})

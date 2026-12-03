@@ -1,7 +1,7 @@
 'use client'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
-import { instanteNoFuso } from '@/lib/datetime'
+import { hojeNoFuso, instanteDoAgendarPeloCard } from '@/lib/crm/agendar-pelo-card'
 
 import { PerguntaDaPerda } from '@/components/branch/pergunta-da-perda'
 import { useEffect, useEffectEvent, useState, useTransition, useRef, useCallback } from 'react'
@@ -60,12 +60,6 @@ export interface PanelBranch { id: string; name: string; slug: string }
 const labelStyle: React.CSSProperties = {
   fontSize: 'var(--text-overline)', fontWeight: 700, color: 'var(--text-muted)',
   letterSpacing: '0.05em', textTransform: 'uppercase',
-}
-
-/** Hoje no relógio da unidade (F62). */
-function hojeNoFuso(fuso: string): string {
-  // 'en-CA' devolve YYYY-MM-DD
-  return new Date().toLocaleDateString('en-CA', { timeZone: fuso })
 }
 
 /** Moeda no formato do resto do sistema (CLAUDE.md §13). */
@@ -1149,6 +1143,9 @@ export function ScheduleModal({
   const [professionalId, setProfessionalId] = useState('')
   const [roomId,     setRoomId]     = useState('')
   const [date,       setDate]       = useState(() => hojeNoFuso(fuso))
+  // Revisão da A3 da 65ª (FU-02): a janela abre no hoje da UNIDADE. Até o fuso
+  // dela chegar, o da tela; chegou e a pessoa não mexeu na data, o dela.
+  const mexeuNaData = useRef(false)
   const [slots,      setSlots]      = useState<string[]>([])
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [slot,       setSlot]       = useState('')
@@ -1167,6 +1164,10 @@ export function ScheduleModal({
   const chaveDoCredito = (c: CreditoParaAgendar) => `${c.tipo}:${c.id}`
   const credito = creditos.find(c => chaveDoCredito(c) === creditoSel) ?? null
 
+  // A3 da 65ª (FU-02, FU-04): os horários livres são os do relógio da UNIDADE
+  // escolhida; a janela diz qual é e lê nele a hora escolhida (no portal da
+  // rede com fusos diferentes, o da tela é o de Brasília). Antes de carregar, o da tela.
+  const fusoDaUnidade = data?.fuso ?? fuso
   const durationMin = data?.procedures.find(p => p.id === procedureId)?.duration_min ?? 60
 
   // O plano com o mesmo procedimento (D-18, A68; r2-age-07 — o Heitor, 03/11:
@@ -1202,6 +1203,7 @@ export function ScheduleModal({
     getCrmSchedulingData(branchId).then(d => {
       if (!active) return
       setData(d); setLoadingData(false)
+      setDate(atual => (mexeuNaData.current ? atual : hojeNoFuso(d.fuso)))
       // A1 da 11ª: o de interesse do card (ou a avaliação da unidade) vem
       // escolhido — só se ninguém escolheu antes nem há crédito fixando outro.
       const s = sugestaoDoAgendar(d.procedures, interesseRef.current)
@@ -1233,7 +1235,7 @@ export function ScheduleModal({
   // As salas (D5, 2026-10-30): só as que servem ao procedimento, dizendo a
   // ocupada no horário; a primeira livre vem escolhida até a pessoa escolher.
   const temSalas = !!data && data.rooms.length > 0
-  const horarioDaSala = slot ? instanteNoFuso(date, slot, fuso).toISOString() : null
+  const horarioDaSala = slot ? instanteDoAgendarPeloCard({ date, slot, fusoDaUnidade: data?.fuso ?? null, fusoDaTela: fuso }) : null
   const chaveDasSalas = `${branchId}|${procedureId}|${horarioDaSala}`
   const [salasDoServidor, setSalasDoServidor] = useState<{ chave: string; salas: SalaParaAgendar[]; sugerida: string | null } | null>(null)
   useEffect(() => {
@@ -1275,7 +1277,7 @@ export function ScheduleModal({
       if (telefone.replace(/\D/g, '').length < 10)  { setError('Informe um telefone com DDD.'); return }
     }
 
-    const scheduledAt = instanteNoFuso(date, slot, fuso).toISOString()
+    const scheduledAt = instanteDoAgendarPeloCard({ date, slot, fusoDaUnidade: data?.fuso ?? null, fusoDaTela: fuso })
     startSave(async () => {
       const res = await createCrmAppointment({
         leadId,
@@ -1429,14 +1431,14 @@ export function ScheduleModal({
           {/* Data */}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             <span style={labelStyle}>Dia</span>
-            <input type="date" className="field" value={date} onChange={e => setDate(e.target.value)} style={selectStyle} />
+            <input type="date" className="field" value={date} onChange={e => { mexeuNaData.current = true; setDate(e.target.value) }} style={selectStyle} />
           </label>
 
           {/* Horários */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {/* A24 da 22ª (princípio 3): os chips iguais pareciam a grade inteira — são só os livres. */}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span style={labelStyle}>{!loadingSlots && slots.length > 0 ? `Horários livres · ${slots.length}` : 'Horário'}</span>
+              <span style={labelStyle}>{!loadingSlots && slots.length > 0 ? `Horários livres · ${slots.length}` : 'Horário'}<span style={{ textTransform: 'none', letterSpacing: 0 }}><NotaDoFuso fuso={fusoDaUnidade} prefixo=" · " /></span></span>
               {!loadingSlots && slots.length > 0 && (
                 <Dica rotulo="Sobre os horários livres">
                   Só aparecem os horários em que quem atende está livre para a duração do procedimento; os ocupados e os bloqueados ficam de fora.

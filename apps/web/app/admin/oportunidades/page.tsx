@@ -146,6 +146,7 @@ export default async function AdminOportunidadesPage({
       awaiting_since:      ativ?.awaiting_since ?? null,
       // A18: o que o card diz da cliente ligada (lib/crm/sinais-do-card).
       proximo_agendamento: l.client_id ? sinais.get(l.client_id as string)?.proximoAgendamento ?? null : null,
+      proximo_agendamento_fuso: l.client_id ? sinais.get(l.client_id as string)?.proximoAgendamentoFuso ?? null : null,
       // D2 da 30ª: o vendido vale também com o card GANHO (só a sugestão é do aberto).
       compra:              compra?.compra ?? null,
       compra_valor:        compra?.compraValor ?? null,

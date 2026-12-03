@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, HandCoins, MapPin, UserCog } from 'lucide-react'
 import { toast } from 'sonner'
 import { profissionaisParaTrocar, reassignProfessional, opcoesParaMudarDeUnidade, mudarUnidadeDoAgendamento, type UnidadeParaMudar } from '@/actions/appointments'
-import { useUmaUnidade } from '@/components/shared/uma-unidade'
+import { useUnidadesAoAlcance } from '@/components/shared/unidades-ao-alcance'
 import { creditosDoAgendamento, usarCreditoNoAgendamento } from '@/actions/creditos'
 import type { CreditoParaAgendar } from '@/lib/creditos/credito'
 import { O_ATENDE_NA_FICHA } from '@/lib/equipe/atende'
 import { NINGUEM_LIVRE_NO_HORARIO } from '@/lib/agenda/so-o-que-esta-livre'
 import { avisoDeQuemNaoRealiza } from '@/lib/procedimentos/aviso-de-quem-realiza'
 import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
-import { textoDoHorarioAoMudar, perguntaDaMudanca, destinoDaMudanca } from '@/lib/agenda/mudar-de-unidade'
+import { textoDoHorarioAoMudar, perguntaDaMudanca, destinoDaMudanca, haParaOndeMudar } from '@/lib/agenda/mudar-de-unidade'
 
 /**
  * Trocar quem atende pela janela do agendamento (A22 da 8ª simulação,
@@ -107,13 +107,15 @@ export function TrocarProfissional({ appointmentId, slug, atual, onTrocou }: {
  * exigia cancelar e refazer. A unidade nova, a profissional que ATENDE lá e a
  * sala (opcional), só as LIVRES no horário (R13, o Heitor, 26/11: "Só mostra os
  * horarios, salas e pessoas que estão livres"); o horário fica. Confirma antes,
- * e o servidor confere tudo de novo (`mudarUnidadeDoAgendamento`). Na clínica
- * de uma unidade, nem aparece.
+ * e o servidor confere tudo de novo (`mudarUnidadeDoAgendamento`). Sem outra
+ * unidade ativa ao alcance de quem abre, nem aparece (A6 da 65ª; AG-40, "das
+ * que alcança"): a Josélia, só de Vitória, via o botão numa rede de duas, e a
+ * janela só dizia que não havia para onde mudar.
  */
-export function MudarDeUnidade({ appointmentId, unidadeAtual, onMudou }: {
-  appointmentId: string; unidadeAtual: string | null; onMudou: () => void
+export function MudarDeUnidade({ appointmentId, unidadeDoAgendamento, unidadeAtual, onMudou }: {
+  appointmentId: string; unidadeDoAgendamento: string | null; unidadeAtual: string | null; onMudou: () => void
 }) {
-  const umaUnidade = useUmaUnidade()
+  const aoAlcance = useUnidadesAoAlcance()
   const [aberto, setAberto] = useState(false)
   const [opcoes, setOpcoes] = useState<UnidadeParaMudar[] | null>(null)
   const [unidade, setUnidade] = useState('')
@@ -128,7 +130,7 @@ export function MudarDeUnidade({ appointmentId, unidadeAtual, onMudou }: {
     opcoesParaMudarDeUnidade(appointmentId).then(r => { if (vivo) setOpcoes(r) }).catch(() => { if (vivo) setOpcoes([]) })
     return () => { vivo = false }
   }, [aberto, appointmentId])
-  if (umaUnidade) return null
+  if (!haParaOndeMudar(aoAlcance, unidadeDoAgendamento)) return null
   const nova = opcoes?.find(o => o.id === unidade) ?? null
   const quem = nova?.profissionais.find(p => p.id === profissional) ?? null
 

@@ -31,7 +31,8 @@ import { FunnelSelect } from '@/components/shared/funnel-select'
 import { PickerCompacto, posicaoDoPainel, type PosicaoDoPainel } from '@/components/shared/picker-compacto'
 import { createPortal } from 'react-dom'
 import { JanelaModal } from '@/components/shared/janela-modal'
-import { useFuso } from '@/components/shared/fuso'
+import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
+import { quandoNoCard, noRelogioDaTela } from '@/lib/crm/quando-no-card'
 import { Dica } from '@/components/shared/dica'
 import { perdaNoCard } from '@/lib/crm/perda-no-card'
 import { desfechosDoFunil } from '@/lib/crm/desfechos-do-funil'
@@ -422,6 +423,8 @@ export interface Lead {
   motivo_perda_obs?:  string | null
   /** A18 da 7ª: o próximo agendamento da cliente ligada (ISO), para "Agendado 06/11 10:30". */
   proximo_agendamento?: string | null
+  /** O fuso da unidade desse agendamento (revisão da A3 da 65ª): a hora sai no relógio dela. */
+  proximo_agendamento_fuso?: string | null
   /** A18: a compra da cliente depois de a oportunidade nascer ("Pacote X"): o card SUGERE o Ganho. */
   compra?: string | null
   /** A4 da 11ª: o VENDIDO dessa compra — o card diz ele no lugar do valor de interesse. */
@@ -1061,7 +1064,9 @@ function LeadCard({
         })()}
         {lead.proximo_agendamento && (
           <p data-agendado-em style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 5, fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--info)' }}>
-            <CalendarClock size={11} /> Agendado {quandoNoCard(lead.proximo_agendamento, fuso)}
+            {/* A3 da 65ª e a revisão (FU-02, FU-04): a hora no relógio da unidade do agendamento; o de outro
+                relógio diz qual entre parênteses, o da tela leva a nota da tela (fora de Brasília). */}
+            <CalendarClock size={11} /> Agendado {quandoNoCard(lead.proximo_agendamento, lead.proximo_agendamento_fuso ?? null, fuso)}{noRelogioDaTela(lead.proximo_agendamento_fuso, fuso) && <NotaDoFuso fuso={fuso} prefixo=" · " />}
           </p>
         )}
         {lead.compra && (
@@ -1147,14 +1152,6 @@ function LeadCard({
       )}
     </>
   )
-}
-
-/** "06/11 10:30" no fuso da clínica — o mesmo no servidor e no navegador. */
-function quandoNoCard(iso: string, fuso = 'America/Sao_Paulo'): string {
-  const d = new Date(iso)
-  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: fuso })
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso })
-  return `${dia} ${hora}`
 }
 
 // --- Relógio do quadro -------------------------------------------

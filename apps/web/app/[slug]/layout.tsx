@@ -4,6 +4,8 @@ import { abrirPortalDaUnidade, sairDoEndereco } from '@/lib/abrangencia-do-porta
 import { saidaDoEndereco } from '@/lib/unidades/desativada-no-endereco'
 import { redeTemUmaUnidade } from '@/lib/unidades/uma-so'
 import { UmaUnidadeProvider } from '@/components/shared/uma-unidade'
+import { UnidadesAoAlcanceProvider } from '@/components/shared/unidades-ao-alcance'
+import { unidadesAtivasAoAlcance } from '@/lib/unidades/ao-alcance'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { BranchSidebar } from '@/components/branch/sidebar'
 import { Topbar } from '@/components/shared/topbar'
@@ -76,6 +78,8 @@ export default async function BranchLayout({
   // A rede de uma unidade (D-19): a régua e o NOME da rede vão às telas do navegador (PO2).
   const umaUnidade = ctx.tenantId ? await redeTemUmaUnidade(ctx.tenantId) : true
   const nomeDaRede = ctx.tenantId ? (await getCachedRede(ctx.tenantId))?.nome ?? null : null
+  // A6 da 65ª: as unidades ativas ao alcance dela (o "Mudar de unidade" só com outra).
+  const aoAlcance = (await unidadesAtivasAoAlcance(ctx)).map(u => u.id)
 
   // As datas e horas da tela no fuso da unidade (F62).
   const fuso = await fusoDaUnidade(ctx.tenantId, branch.id)
@@ -84,6 +88,7 @@ export default async function BranchLayout({
     <UmaUnidadeProvider valor={umaUnidade} nome={nomeDaRede}>
     <FusoProvider fuso={fuso}>
     <UnidadesDesativadasProvider nomes={desativadas}>
+    <UnidadesAoAlcanceProvider ids={aoAlcance}>
     <SidebarProvider>
       {/* LO-06 (A7 da 43ª): a próxima navegação desenha o menu novo quando o cargo muda. */}
       {!ctx.suporte && <MenuEmDia assinatura={assinaturaDoMenu(ctx)} />}
@@ -122,6 +127,7 @@ export default async function BranchLayout({
         <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" />
       )}
     </SidebarProvider>
+    </UnidadesAoAlcanceProvider>
     </UnidadesDesativadasProvider>
     </FusoProvider>
     </UmaUnidadeProvider>

@@ -125,6 +125,39 @@ test('A33: a janela muda a UNIDADE do agendamento, com quem atende lá, e o hist
   expect(h.map(x => x.description).join(' | ')).toContain(`de ${nomeMoinhos} para ${nomeMenino}`)
 })
 
+test('A6 da 65ª: sem outra unidade ao alcance, a janela não oferece "Mudar de unidade"', async ({ browser }) => {
+  // AG-40 ("das que alcança"), princípio 7 e CLAUDE.md §14: quem só alcança a
+  // Moinhos, numa rede de duas unidades, não vê o botão que só diria "Não há
+  // outra unidade ao seu alcance para onde mudar.".
+  const dia = diaEmQueAUnidadeAbre(5)
+  const { data: ag, error } = await db().from('appointments').insert({
+    branch_id: moinhos, client_id: cliente, procedure_id: rede!.procedureId, professional_id: carolina!.userId,
+    scheduled_at: new Date(`${dia}T11:00:00-03:00`).toISOString(), duration_min: 30, price: 100, status: 'SCHEDULED',
+  }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  const soMoinhos = await criarMembro(`ag9s${marca}`, {
+    tenant: rede!.tenantId, branchId: moinhos, rotulo: 'Josélia', permissoes: [{ modulo: 'agenda', nivel: 'MANAGE' }],
+  })
+  try {
+    await como(browser, soMoinhos.estado, async p => {
+      await p.goto(`/${slugMoinhos}/agenda?date=${dia}`)
+      await p.locator(`[data-agendamento="${ag!.id}"]`).first().click()
+      const janela = p.getByRole('dialog', { name: 'Agendamento' })
+      // A Agenda em Gerenciar: os gestos dela estão na janela.
+      await expect(janela.getByRole('button', { name: 'Trocar profissional' })).toBeVisible()
+      await expect(janela.getByRole('button', { name: 'Mudar de unidade' })).toHaveCount(0)
+    })
+    // Controle: quem é da rede vê o botão no mesmo agendamento.
+    await como(browser, carolina!.estado, async p => {
+      await p.goto(`/${slugMoinhos}/agenda?date=${dia}`)
+      await p.locator(`[data-agendamento="${ag!.id}"]`).first().click()
+      await expect(p.getByRole('dialog', { name: 'Agendamento' }).getByRole('button', { name: 'Mudar de unidade' })).toBeVisible()
+    })
+  } finally {
+    await soMoinhos.limpar()
+  }
+})
+
 test('A16: o "Agendar" do cabeçalho abre no dia que a pessoa está olhando, não hoje', async ({ browser }) => {
   const dia = diaEmQueAUnidadeAbre(6)
   await como(browser, carolina!.estado, async p => {

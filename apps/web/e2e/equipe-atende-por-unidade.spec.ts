@@ -314,6 +314,31 @@ test('a comissão: "Minhas comissões" da Talita em duas unidades dizem "nas 2 u
   })
 })
 
+// A8 da 65ª (MC-01, MC-03, VP-06): a Dra. Benedita, de "A rede inteira", atende
+// só numa unidade. As Minhas comissões do portal da rede diziam "nas 2 unidades"
+// e ofereciam no filtro a outra, onde ela não atende nem tem comissão. Agora são
+// as unidades das comissões dela, como no portal da unidade.
+test('A8 (65ª): as Minhas comissões do portal da rede de quem atende só na Água Verde não oferecem o Batel', async ({ browser }) => {
+  const bene = await criarMembro(`atk${marca}`, {
+    tenant: rede!.tenantId, rotulo: 'Benedita', atendeEm: [rede!.branchId],
+    permissoes: [{ modulo: 'atendimento', nivel: 'MANAGE' }, { modulo: 'agenda', nivel: 'VIEW' }],
+  })
+  try {
+    await expect.poll(async () => (await atendeEm(bene.userId))?.provides_services).toBe(true)
+    await como(browser, bene.estado, async p => {
+      await p.goto('/admin/financeiro/comissoes')
+      await expect(p.getByRole('heading', { name: 'Minhas comissões' })).toBeVisible()
+      await expect(p.locator('[data-nas-unidades]')).toHaveCount(0)
+      await expect(p.locator('option', { hasText: nomeBatel })).toHaveCount(0)
+      // O endereço do Batel não recorta a tela dela para lá.
+      await p.goto(`/admin/financeiro/comissoes?unidade=${slugBatel}`)
+      await expect(p.getByRole('heading', { name: 'Minhas comissões' })).toBeVisible()
+      await expect(p.locator('option', { hasText: nomeBatel })).toHaveCount(0)
+      await expect(p.getByRole('heading').filter({ hasText: nomeBatel })).toHaveCount(0)
+    })
+  } finally { await bene.limpar() }
+})
+
 /** A lista "Atende em outra unidade" do agendamento, na resposta de `pendenciasParaDesativar` (o texto entre os colchetes). */
 function emOutraUnidadeNaResposta(texto: string, agendamento: string): string {
   const daLinha = texto.slice(texto.indexOf(`"id":"${agendamento}"`))

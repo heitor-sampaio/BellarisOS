@@ -1431,3 +1431,29 @@ O que você precisa saber:
   às 23:50 já passou, e outro precisa de um agendamento "de hoje, há uma hora", que antes da 01:00 não existe. Os dois passaram rodados de novo no horário certo.
 - **Três sugestões novas:** nº 307, a Auditoria dizer que a evolução veio da conclusão; nº 308, os nomes das duas listas de
   variáveis das automações; nº 309, os diálogos nativos de confirmação virarem o modal do sistema.
+
+## 47. A 65ª simulação (03/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- a agenda, o app da cliente e o CRM em Manaus;
+- o estoque, os procedimentos, os pacotes e as comissões em Quixadá/CE;
+- os relatórios, a importação, a LGPD e a busca numa rede com uma unidade em Fernando de Noronha e outra em Vitória de Santo
+  Antão.
+
+Dinheiro, comissões, estoque e pontos bateram, e ninguém leu nem gravou o que não podia. A correção do "Atende" da 64ª passou
+no teste de novo. Foram 1 defeito e 8 atritos; um atrito depende de você (R82, na página das perguntas).
+
+O que você precisa saber:
+- **O Financeiro da rede com uma unidade filtrada usa o relógio dela.** Filtrado em Noronha, ele comparava na hora de Brasília.
+- **A hora fora de Brasília diz o relógio em mais telas:** o horário da unidade no app, os avisos de agendado, remarcado e
+  cancelado que chegam à cliente, o card do CRM, a busca do topo e o aviso de concluído na tela do atendimento.
+- **O agendar pelo card do CRM podia gravar a hora errada.** No portal da rede com unidades em fusos diferentes, o horário
+  escolhido era convertido pelo relógio da tela, não pelo da unidade: uma hora de diferença. Corrigido antes de alguém usar.
+- **"Mudar de unidade" só aparece para quem tem outra unidade a que mudar.**
+- **As Minhas comissões no portal da rede só oferecem as unidades da pessoa.**
+- **R82, para você:** a prévia da importação diz "completa a ficha" em linhas que não mudam nada, e o placar depois diz "sem
+  mudança". A proposta é a prévia contar como o placar.
+- **Testes alterados:** nenhum.
+- **A completa passou sem nenhuma falha.**
+- **Três sugestões novas:** nº 310, o motivo do cancelamento na linha do tempo da ficha; nº 311, a hora nos CSV de
+  Movimentações e de Vendas; nº 312, a exportação da LGPD ficar pronta sem clicar em "Atualizar".

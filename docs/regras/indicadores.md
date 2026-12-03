@@ -34,6 +34,12 @@
     Brasília. É nele que `resolvePeriod(…, fuso)` monta a janela e as funções
     `metrics_*` montam dia, mês e hora (migration `20261111006202`, como
     subconsulta: uma vez por chamada).
+    No Financeiro da rede, o `?unidade=` é o recorte: a janela, o "vs" e o
+    "sem dados anteriores" saem no relógio da unidade escolhida, como no
+    dashboard da rede (D1 da 65ª, FU-03 e PI-01, decisão do Claude, 03/12:
+    Noronha dizia "até 03:25", a hora de Brasília, sem o relógio;
+    `periodoDoFinanceiroDaRede`, `lib/metrics/periodo-do-financeiro-da-rede.ts`).
+    Prova: `tests/financeiro-da-rede-unidade-filtrada-no-relogio-dela.test.ts`.
   - **"O dia é o da unidade"** no consolidado: cada lançamento cai no dia do
     relógio da unidade dele (a barra de `metrics_series`; o Fechamento da rede
     com a janela do dia de cada unidade).
@@ -101,6 +107,32 @@
     oportunidade e na coluna Data/hora dos "Últimos envios" da campanha (o
     relógio da rede). Prova:
     `tests/automacoes-execucoes-versoes-envios-e-historico-dizem-o-relogio.test.ts`.
+    A5 da 65ª (FU-04; decisão do Claude, 03/12): a mesma nota no aviso do
+    topo da tela do atendimento ("Atendimento concluído em …" e "Confirmado
+    pelo cliente em …"), também aberta pelo portal da rede. Prova:
+    `tests/atendimento-concluido-diz-o-relogio.test.ts`.
+    A1 a A4 da 65ª (FU-04 e FU-02; decisão do Claude, 03/12): a mesma nota no
+    cartão da unidade do Início do app (junto do horário de funcionamento), na
+    linha "<quem atende> atende: …" do passo da data do agendar do app, ao lado
+    de "Horários livres" no agendar pelo card do CRM e no "Agendado 03/12
+    03:30" do card; na busca do topo, o próximo agendamento diz "sex, 04/12 às
+    10:00 (horário de Manaus)". O card e a busca dizem a hora no relógio da
+    unidade DO AGENDAMENTO e, quando ele não é o da tela (o portal da rede com
+    fusos diferentes, em Brasília), com o nome dele, como `horaNaUnidadeDele`
+    (`quandoNoCard`, `lib/crm/quando-no-card.ts`, com o fuso que
+    `sinaisDasClientes` lê da unidade do agendamento; na busca, o `unidade_id`
+    da `busca_universal` e o cache dos fusos, em `buscarTudo`). O agendar pelo
+    card abre no hoje da UNIDADE escolhida (quando o fuso dela chega e a
+    pessoa não mexeu na data) e lê os horários livres e a hora escolhida no
+    relógio dela (`getCrmSchedulingData` devolve o `fuso`;
+    `instanteDoAgendarPeloCard`, `lib/crm/agendar-pelo-card.ts`; era o da
+    tela, que no portal da rede com fusos diferentes é o de Brasília). O texto dos avisos À CLIENTE
+    (horário marcado, remarcado, cancelado), gravado no servidor e lido no sino
+    do app, diz a hora no relógio da unidade e, fora de Brasília, o nome dele
+    junto da hora ("Drenagem linfática de 03/12 às 08:00 (horário de
+    Manaus)", `quandoNoAviso`); os avisos da equipe ficam como estão. Prova:
+    `tests/telas-de-borda-dizem-o-relogio.test.ts` e
+    `tests/relogio-da-unidade-do-agendamento-no-crm-e-na-busca.test.ts`.
   - A campanha (a agendada e a de todo ano) é da REDE (não tem unidade): roda no fuso comum.
   - Helper novo com dia ou hora recebe o fuso como parâmetro opcional (padrão
     o de Brasília) — nunca lê `America/Sao_Paulo` fixo. Componente com data
