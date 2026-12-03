@@ -147,16 +147,23 @@ Localização, contatos do aparelho, áudio, histórico de navegação e dados p
 
 ## O pacote (AAB)
 
-O que eu não consigo fazer daqui:
+É o primeiro envio (o Heitor, 2026-12-03: "Não teve nenhum upload na playstore ainda").
 
-- **A chave de envio.** O app já está na Play (o Heitor, 25/11). O AAB novo precisa da
-  MESMA chave de upload do primeiro envio (o arquivo `.jks` ou `.keystore` e as senhas).
-  Ela não está no repositório (o `.gitignore` tira `*.jks` e `*.keystore`). Se a chave se
-  perdeu, o Console tem o pedido de redefinição da chave de upload.
-- **O versionCode.** Está em 1 (`apps/native/android/app/build.gradle`). Tem de passar o
-  da última versão enviada, que só o Console mostra.
+- **A chave de envio nasce agora**, e é do Heitor: no Android Studio, Build → Generate
+  Signed App Bundle → "Create new…". Ela não entra no repositório (o `.gitignore` tira
+  `*.jks` e `*.keystore`); guardar o arquivo e as senhas fora do computador. No
+  primeiro envio, a Play oferece guardar a chave que assina o app (Play App Signing): com
+  ela, perder a chave de envio tem conserto pelo Console.
+- **O versionCode** fica em 1 (`apps/native/android/app/build.gradle`), e sobe a cada
+  envio seguinte.
 - **O `google-services.json`** tem de estar em `apps/native/android/app/` na máquina do
   build, senão o push não liga.
+- **O nome do pacote** (`com.archlabs.bellarisos`) não muda depois do primeiro envio.
+
+**Conta de desenvolvedor pessoal ou de organização.** Conta PESSOAL criada depois de
+novembro de 2023 só publica em produção depois de um teste fechado com pelo menos 12
+testadores por 14 dias seguidos. Conta de ORGANIZAÇÃO (a ARCH, pelo CNPJ) não tem essa
+etapa. O Console mostra qual é a da conta.
 
 Gerar: Android Studio → Build → Generate Signed App Bundle → `release`, com a chave de
 upload. O arquivo sai em `apps/native/android/app/release/app-release.aab`.
@@ -174,5 +181,5 @@ O target está na API 35. Se a Play já exigir a 36 no envio, o Console avisa.
   pela URL pública `/excluir-conta`.
 - **A política diz o responsável.** O `controlador.ts` está preenchido.
 
-Sobra só o que depende do Console: a chave de envio, o versionCode, o e-mail de contato
-e as contas de demonstração.
+Sobra o que é do Heitor: criar a chave de envio, o e-mail de contato, as contas de
+demonstração e, se a conta for pessoal, o teste fechado.

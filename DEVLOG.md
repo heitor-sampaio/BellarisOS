@@ -14663,9 +14663,10 @@ verdade. O que vale:
   O material da Play Store (texto, segurança dos dados, ícone, gráfico de
   recursos, capturas de celular e tablet) está em `apps/native/loja/google-play/`
   (2026-12-03, o Heitor: "me dá todo o material que eu preciso pra subir o app
-  androis na playstore"). Falta dele: a chave de upload do primeiro envio, o
-  `versionCode` atual no Console, o e-mail de contato e as duas contas de
-  demonstração para o revisor. A compra dentro do app, a exclusão de conta e o
+  androis na playstore"). É o primeiro envio (o Heitor, 03/12: "Não teve
+  nenhum upload na playstore ainda"). Falta dele: criar a chave de envio, o
+  e-mail de contato, as duas contas de demonstração para o revisor e, se a
+  conta de desenvolvedor for pessoal, o teste fechado (12 testadores, 14 dias). A compra dentro do app, a exclusão de conta e o
   controlador da política foram resolvidos na 67ª.
 - **Primeiro build do app iOS** (2026-12-03; só num Mac com Xcode):
   - no Firebase do projeto (o mesmo do Android), registrar o app iOS
