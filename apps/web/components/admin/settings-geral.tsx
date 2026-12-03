@@ -3,7 +3,8 @@
 import { cloneElement, useActionState, useEffect, useId, useState } from 'react'
 import { Dica } from '@/components/shared/dica'
 import { Check, Loader2 } from 'lucide-react'
-import { maskCPFouCNPJDigitando, maskTelefoneDigitando } from '@estetica-os/utils'
+import { maskCPFouCNPJDigitando, maskTelefoneDigitando, temDigitosDeMais } from '@estetica-os/utils'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 import { atualizarDadosDaRede, type DadosDaRede } from '@/actions/rede'
 import { rotuloDaSituacao } from '@/lib/redes/situacao'
 import { nomeDoPlanoNaTela } from '@/lib/redes/texto-do-plano'
@@ -60,6 +61,8 @@ export function SettingsGeral({ rede, podeEditar, naRede = true, daAdmin = false
   // com os dígitos e o telefone no formato que aparece aqui — salvar não o muda.
   const [documento, setDocumento] = useState(maskCPFouCNPJDigitando(rede.document ?? ''))
   const [telefone, setTelefone] = useState(maskTelefoneDigitando(rede.phone ?? ''))
+  // A2 da 64ª (A16 da 18ª): a máscara corta em 11 dígitos; o campo diz o que ficou.
+  const [digitosAMais, setDigitosAMais] = useState(false)
   // A clínica de uma unidade não fala "rede" (F8).
   const fala = useFala()
   // Os prazos acima do comum AVISAM e salvam (o Heitor, 25/11: "Se não for
@@ -110,9 +113,9 @@ export function SettingsGeral({ rede, podeEditar, naRede = true, daAdmin = false
               <input name="email" type="email" className="field" defaultValue={rede.email ?? ''} disabled={!podeEditar} />
             </Campo>
 
-            <Campo rotulo="Telefone">
+            <Campo rotulo="Telefone" depois={digitosAMais ? <AvisoDosDigitosAMais ficou={telefone} /> : null}>
               <input name="phone" className="field" value={telefone} disabled={!podeEditar}
-                onChange={e => setTelefone(maskTelefoneDigitando(e.target.value))}
+                onChange={e => { setDigitosAMais(temDigitosDeMais(e.target.value)); setTelefone(maskTelefoneDigitando(e.target.value)) }}
                 inputMode="tel" placeholder="(00) 00000-0000" />
             </Campo>
 
@@ -265,7 +268,7 @@ const numeroOuNada = (v: string) => (v.trim() ? Number(v) : Number.NaN)
  * "i" ao lado do rótulo (2026-11-16 — era uma linha embaixo do campo), FORA do
  * <label>: dentro dele, o botão da dica seria o primeiro controle e levaria o rótulo.
  */
-function Campo({ rotulo, dica, obrigatorio, nome, aviso, children }: {
+function Campo({ rotulo, dica, obrigatorio, nome, aviso, depois, children }: {
   rotulo: string
   dica?: string
   obrigatorio?: boolean
@@ -273,6 +276,8 @@ function Campo({ rotulo, dica, obrigatorio, nome, aviso, children }: {
   nome?: string
   /** Princípio 2: o valor acima do comum — avisa ao lado do campo, e salva como está. */
   aviso?: string | null
+  /** O que vem embaixo do campo (o telefone com dígitos a mais — A2 da 64ª). */
+  depois?: React.ReactNode
   children: React.ReactElement<{ id?: string }>
 }) {
   const id = useId()
@@ -288,6 +293,7 @@ function Campo({ rotulo, dica, obrigatorio, nome, aviso, children }: {
         {dica && <Dica rotulo={`Sobre: ${rotulo}`}>{dica}</Dica>}
       </span>
       {cloneElement(children, { id })}
+      {depois}
       {aviso && (
         <span role="status" data-acima-do-comum={nome} style={{ fontSize: 'var(--text-2xs)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
           {aviso}

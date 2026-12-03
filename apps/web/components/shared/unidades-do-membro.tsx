@@ -6,7 +6,7 @@ import { SegSelect } from '@/components/shared/seg-select'
 import { useFala } from '@/components/shared/uma-unidade'
 import { AtendeNasUnidades } from '@/components/shared/atende-nas-unidades'
 import { principalDasMarcadas } from '@/lib/unidades/do-membro'
-import { estadoDoAtende } from '@/lib/equipe/atende'
+import { estadoDoAtende, inicioDoAtende, todasDoAtende } from '@/lib/equipe/atende'
 import { Dica } from '@/components/shared/dica'
 import { SeloUnidadeDesativada } from '@/components/shared/selo-unidade-desativada'
 
@@ -135,26 +135,33 @@ export function UnidadesTravadasNaRede({ id = 'unidades' }: { id?: string }) {
  * mudança das unidades quando quem edita a ligou agora (ou pediu "Atender em
  * todas as unidades dela"); na edição de quem já atende, a lista dela fica, e a
  * unidade acrescentada aparece desmarcada na lista (`estadoDoAtende`).
+ * O modo (`atende_em_todas`, 64ª): a caixa e o "Atender em todas as unidades
+ * dela" ligam "todas as unidades dela" (Q10, o Heitor, 14/11); o "Escolher em
+ * quais unidades atende" e a caixa desmarcada desligam (`todasDoAtende`).
+ * Só as unidades ATIVAS (`ativas`) contam, e o modo fica à vista: quem
+ * escolheu à mão abre na lista (`inicioDoAtende`, 2ª revisão da 64ª).
  */
-export function useAtendeDoMembro(inicial: string[], unidadesDela: string[]) {
-  const mesmas = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
+export function useAtendeDoMembro(gravado: string[], unidadesDela: string[], inicialTodas = false, ativas?: readonly string[]) {
+  const inicio = inicioDoAtende({ gravado, todas: inicialTodas, unidadesDela, ativas })
+  const inicial = inicio.marcadas
   const [ligadoNaCaixa, setLigado] = useState(inicial.length > 0)
-  // Aberta de saída só quando a lista de hoje não é "as unidades dela".
-  const [abertoPedido, setAberto] = useState(inicial.length > 0 && !mesmas(inicial, unidadesDela))
+  const [abertoPedido, setAberto] = useState(inicio.aberto)
+  const [modoTodas, setModoTodas] = useState(inicio.modoTodas)
   const [marcadas, setMarcadas] = useState<string[]>(inicial)
   // Quem ainda não atende (o cadastro novo) acompanha as unidades ao ligar a caixa.
   const [acompanha, setAcompanha] = useState(inicial.length === 0)
   // O "Atende" só vale nas unidades da pessoa (o Heitor, 2026-11-23): tirada
   // uma unidade dela no campo "Unidades", a marca ali sai do que se envia.
-  const e = estadoDoAtende({ ligado: ligadoNaCaixa, aberto: abertoPedido, acompanha, marcadas, unidadesDela })
+  const e = estadoDoAtende({ ligado: ligadoNaCaixa, aberto: abertoPedido, acompanha, marcadas, unidadesDela, ativas })
   const aberto = e.listaAVista
   // A lista que se abriu sozinha (a unidade nova) parte do que se envia.
   const marcadasNaTela = aberto && !abertoPedido ? e.efetivo : marcadas
   // Mexer na lista (a aberta sozinha também) a deixa aberta: ela não fecha no meio do clique.
-  const marcarNaLista = (v: string[]) => { setMarcadas(v); setAberto(true) }
+  const marcarNaLista = (v: string[]) => { setMarcadas(v); setAberto(true); setModoTodas(false) }
   return {
     ligado: e.caixa || (ligadoNaCaixa && acompanha), setLigado,
     aberto, setAberto, marcadas: marcadasNaTela, setMarcadas, marcarNaLista, efetivo: e.efetivo, setAcompanha,
+    setModoTodas, todas: todasDoAtende({ modoTodas, listaAVista: aberto, efetivo: e.efetivo }),
   }
 }
 
@@ -168,7 +175,7 @@ export function AtendeDoMembro({ estado, unidades, unidadesDela, editaveis = nul
   editaveis?: string[] | null
   id?: string
 }) {
-  const { ligado, setLigado, aberto, setAberto, marcadas, setMarcadas, marcarNaLista, efetivo, setAcompanha } = estado
+  const { ligado, setLigado, aberto, setAberto, marcadas, setMarcadas, marcarNaLista, efetivo, setAcompanha, setModoTodas } = estado
   // A lista: só as unidades DELA, as escolhidas no campo "Unidades" ("A rede
   // inteira" = todas) — o "Atende" só vale nelas (o Heitor, 2026-11-23).
   const naLista = unidades.filter(u => unidadesDela.includes(u.id))
@@ -180,12 +187,16 @@ export function AtendeDoMembro({ estado, unidades, unidadesDela, editaveis = nul
     <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <input type="hidden" name="_atendeEm" value="1" />
       <input type="hidden" name="atendeEm" value={efetivo.join(',')} />
+      <input type="hidden" name="atendeTodas" value={estado.todas ? '1' : '0'} />
       {aberto && podeEscolher ? (
         <AtendeNasUnidades id={id} unidades={naLista} marcadas={marcadas} aoMudar={marcarNaLista} editaveis={editaveis} semCampos />
       ) : (
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: caixaTravada ? 'default' : 'pointer' }}>
           <input type="checkbox" checked={ligado} disabled={caixaTravada}
-            onChange={e => { setLigado(e.target.checked); setAcompanha(e.target.checked); setMarcadas(e.target.checked ? unidadesDela : []) }}
+            onChange={e => {
+              setLigado(e.target.checked); setAcompanha(e.target.checked); setModoTodas(e.target.checked)
+              setMarcadas(e.target.checked ? unidadesDela : []); setAberto(false)
+            }}
             style={{ width: 16, height: 16, accentColor: 'var(--brand)' }} />
           <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
             Atende clientes (aparece na agenda como profissional e gera comissão)
@@ -196,8 +207,9 @@ export function AtendeDoMembro({ estado, unidades, unidadesDela, editaveis = nul
         <button type="button" className="btn-ghost" data-escolher-onde-atende aria-expanded={aberto}
           onClick={() => {
             // "Atender em todas as unidades dela": a caixa volta e acompanha as unidades.
-            if (aberto) { setLigado(efetivo.length > 0); setAcompanha(true); setAberto(false); return }
+            if (aberto) { setLigado(efetivo.length > 0); setAcompanha(true); setModoTodas(true); setAberto(false); return }
             setMarcadas(efetivo)
+            setModoTodas(false)
             setAberto(true)
           }}
           style={{ alignSelf: 'flex-start', padding: '2px 0', color: 'var(--text-muted)', fontSize: 'var(--text-2xs)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>

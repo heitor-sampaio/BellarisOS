@@ -53,6 +53,24 @@ test('A37: sem mês anterior, o dashboard diz "sem dados anteriores" — não 10
   } finally { await ctx.close() }
 })
 
+test('Noronha (PI-01/PI-02): o Financeiro da rede, sem dinheiro no anterior, diz "sem dados anteriores" com o rótulo', async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: dono!.estado })
+  try {
+    const p = await ctx.newPage()
+    await p.goto('/admin/financeiro?period=today')
+    const receita = p.locator('[data-kpi="receita"]')
+    await expect(receita).toBeVisible()
+    await expect(receita).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2}/)
+    await expect(p.locator('[data-kpi="despesas"]')).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2}/)
+
+    // PI-01: com a unidade filtrada, o cartão compara com o anterior DELA (era nenhuma comparação).
+    await p.goto(`/admin/financeiro?period=today&unidade=${rede!.branchId}`)
+    await expect(p.locator('[data-kpi="receita"]')).toContainText('Receita da unidade')
+    await expect(p.locator('[data-kpi="receita"]')).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2}/)
+    await expect(p.locator('[data-kpi="despesas"]')).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2}/)
+  } finally { await ctx.close() }
+})
+
 test('A38: a aba Agenda do mês conta os futuros e os cancelados até o fim do período, e avisa', async ({ browser }) => {
   const ctx = await browser.newContext({ storageState: dono!.estado })
   try {

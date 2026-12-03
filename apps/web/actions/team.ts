@@ -18,7 +18,7 @@ import { cargoEhAdminDaRede, souAdminDaRede, recusaDeMexerNaAdmin } from '@/lib/
 import { comLoginNovo } from '@/lib/login-novo'
 import { EntradaDoRepasse, aplicarRepasse, pendenciasDoMembro, type PendenciasDoMembro } from '@/lib/equipe/repasse'
 import { falaDaRede } from '@/lib/unidades/uma-so'
-import { atendeDoFormulario, atendeQueGrava, atendeForaDasUnidades, listaDeUnidades, ATENDE_SO_NAS_UNIDADES_DA_PESSOA } from '@/lib/equipe/atende'
+import { atendeDoFormulario, atendeQueGrava, atendeForaDasUnidades, atendeTodasDoFormulario, pedidoNoModo, listaDeUnidades, ATENDE_SO_NAS_UNIDADES_DA_PESSOA } from '@/lib/equipe/atende'
 import { alcancaOMembro, mantemAAbrangencia } from '@/lib/equipe/alcance-do-membro'
 import { unidadesDoFormulario, unidadesDoMembro, unidadesQueGrava, FORA_DO_ALCANCE_PARA_DESATIVAR, CARGO_DE_QUEM_TEM_OUTRA_UNIDADE } from '@/lib/unidades/do-membro'
 
@@ -178,6 +178,7 @@ export async function createTeamMember(
   // formulário de antes manda só `providesServices` (o gatilho do banco dá a
   // unidade que a pessoa alcança).
   const pedidoDoAtende   = atendeDoFormulario(formData)
+  const todasPedido      = atendeTodasDoFormulario(formData)
   let   providesServices = pedidoDoAtende ? pedidoDoAtende.length > 0 : formData.get('providesServices') === 'on'
   const redirectPath     = (formData.get('redirectPath') as string) ?? '/admin/team'
   const registroConselho = registroDoFormulario(formData)
@@ -205,8 +206,13 @@ export async function createTeamMember(
   if ('error' in pedidas) return pedidas
   const unidades = pedidas.unidades
   const effectiveBranchId = unidades?.[0] ?? null
+  const ativasAoCriar = pedidoDoAtende ? await unidadesAtivas(admin, ctx.tenantId!) : []
+  // Com "todas as unidades dela", o servidor monta a lista (2ª revisão da 64ª).
   const atendeEm = pedidoDoAtende
-    ? atendeQueGrava({ pedido: pedidoDoAtende, antes: [], ativas: await unidadesAtivas(admin, ctx.tenantId!), unidadeDeQuemEdita: unidadesDoContexto(ctx), unidadesDaPessoa: unidades })
+    ? atendeQueGrava({
+        pedido: pedidoNoModo({ pedido: pedidoDoAtende, todas: todasPedido, unidadesDaPessoa: unidades, ativas: ativasAoCriar }),
+        antes: [], ativas: ativasAoCriar, unidadeDeQuemEdita: unidadesDoContexto(ctx), unidadesDaPessoa: unidades,
+      })
     : null
   // O "Atende" só vale nas unidades da pessoa (o Heitor, 2026-11-23). Sem a
   // lista (o formulário de antes), o gatilho do banco dá as unidades dela.
@@ -259,6 +265,9 @@ export async function createTeamMember(
         role_id:           roleId,
         provides_services: providesServices,
         ...(atendeEm ? { atende_em: atendeEm } : {}),
+        // O modo da caixa (Q10 × AG-62; decisão do Claude, 02/12, 64ª): "todas as
+        // unidades dela" ou a lista escolhida à mão. Sem nada marcado, nenhum.
+        ...(atendeEm && todasPedido !== null ? { atende_em_todas: todasPedido && atendeEm.length > 0 } : {}),
         ...(registroConselho !== undefined ? { registro_conselho: registroConselho } : {}),
       }).select('id').single()
       return insertError || !data ? null : data as { id: string }
@@ -316,6 +325,7 @@ export async function updateTeamMember(
   const userId           = formData.get('userId') as string
   const roleId           = formData.get('roleId') as string
   const pedidoDoAtende   = atendeDoFormulario(formData)
+  const todasPedido      = atendeTodasDoFormulario(formData)
   const providesServices = formData.get('providesServices') === 'on'
   const redirectPath     = (formData.get('redirectPath') as string) ?? '/admin/team'
   const registroConselho = registroDoFormulario(formData)
@@ -408,9 +418,12 @@ export async function updateTeamMember(
 
   // O checklist (decisão 2 da 8ª): quem tem unidades muda só as dela.
   const ativas = await unidadesAtivas(admin, ctx.tenantId!)
+  // Com "todas as unidades dela", o servidor monta a lista: a unidade criada com
+  // a janela aberta entra, e o modo não cai calado (2ª revisão da 64ª).
   const atendeEm = pedidoDoAtende
     ? atendeQueGrava({
-        pedido: pedidoDoAtende, antes: ((member as { atende_em?: string[] | null }).atende_em ?? []) as string[],
+        pedido: pedidoNoModo({ pedido: pedidoDoAtende, todas: todasPedido, unidadesDaPessoa: unidades, ativas }),
+        antes: ((member as { atende_em?: string[] | null }).atende_em ?? []) as string[],
         ativas, unidadeDeQuemEdita: unidadesDoContexto(ctx), unidadesDaPessoa: unidades,
       })
     : null
@@ -460,6 +473,10 @@ export async function updateTeamMember(
       ...(mantemCargoEUnidades ? {} : { role_id: roleId, branch_id: effectiveBranchId, outras_unidades: unidades?.slice(1) ?? [] }),
       // Com a lista, o gatilho do banco acerta `provides_services` (= atende em alguma).
       ...(atendeEm ? { atende_em: atendeEm } : { provides_services: providesServices }),
+      // O modo da caixa (Q10 × AG-62; decisão do Claude, 02/12, 64ª): só quem
+      // alcança TODAS as unidades dela o muda (H7); a lista vazia o desliga no banco.
+      ...(atendeEm && todasPedido !== null && alcancaOMembro(unidadesDoContexto(ctx), { branch_id: effectiveBranchId, outras_unidades: unidades?.slice(1) ?? [] }, true)
+        ? { atende_em_todas: todasPedido && atendeEm.length > 0 } : {}),
       ...(horario !== undefined ? { horario } : {}),
       ...(registroConselho !== undefined ? { registro_conselho: registroConselho } : {}),
     })

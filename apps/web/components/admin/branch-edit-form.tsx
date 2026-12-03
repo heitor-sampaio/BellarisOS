@@ -5,7 +5,8 @@ import { updateBranch } from '@/actions/branches'
 import { Save, Loader2 } from 'lucide-react'
 import { EditorDeHorario } from '@/components/shared/editor-de-horario'
 import { normalizarHorario } from '@/lib/agenda/horario'
-import { maskPhoneDigitando, maskCEPDigitando } from '@estetica-os/utils'
+import { maskPhoneDigitando, passaDaMascaraDoTelefone, maskCEPDigitando } from '@estetica-os/utils'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
 import { separarNumero } from '@/lib/unidades/endereco-com-numero'
@@ -40,6 +41,8 @@ export function BranchEditForm({ branch }: Props) {
   const boundAction = updateBranch.bind(null, branch.id)
   const [formState, action, pending] = useActionState(boundAction, undefined)
 
+  // A2 da 64ª: a máscara guarda 11 dígitos; o campo diz o que ficou (null: nada a avisar).
+  const [telefoneCortado, setTelefoneCortado] = useState<string | null>(null)
   // O Número à parte, como na unidade nova (D9 da 13ª, F70): o endereço gravado
   // é "Logradouro, 123 — Bairro", e se separa para editar.
   const [address, setAddress] = useState(() => separarNumero(branch.address).endereco)
@@ -91,8 +94,9 @@ export function BranchEditForm({ branch }: Props) {
             <label className="overline" htmlFor="be-phone">Telefone</label>
             <input id="be-phone" name="phone" type="tel" className="field"
               defaultValue={branch.phone ? maskPhoneDigitando(branch.phone) : ''}
-              onChange={e => { e.target.value = maskPhoneDigitando(e.target.value) }}
+              onChange={e => { const ficou = maskPhoneDigitando(e.target.value); setTelefoneCortado(passaDaMascaraDoTelefone(e.target.value) ? ficou : null); e.target.value = ficou }}
               placeholder="(00) 00000-0000" />
+            {telefoneCortado && <AvisoDosDigitosAMais ficou={telefoneCortado} />}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             <label className="overline" htmlFor="be-email">E-mail</label>

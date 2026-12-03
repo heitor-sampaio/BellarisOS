@@ -139,10 +139,12 @@ export default async function AdminFinanceiroPage({
       .order('data_de_referencia', { ascending: soOEmAberto }).order('id')
       .range(de, ate)
 
-  const [core, prevCore, branchMetrics, txsRaw, movimentacoes, emAbertoPorUnidade, estoqueNoResultado, estoquePorUnidade, aReceberEmAberto, operadora, parcelasDaOperadora, concluidosSemPagamento, composicao] = await Promise.all([
+  const [core, prevCore, branchMetrics, prevBranchMetrics, txsRaw, movimentacoes, emAbertoPorUnidade, estoqueNoResultado, estoquePorUnidade, aReceberEmAberto, operadora, parcelasDaOperadora, concluidosSemPagamento, composicao] = await Promise.all([
     getCore(metricArgs),
     getCore({ ...metricArgs, from: prevStart, to: prevEnd }),
     getByBranch({ tenantId: ctx.tenantId!, from: start, to: end }),
+    // PI-01: o anterior de cada unidade, para o cartão da unidade filtrada comparar.
+    getByBranch({ tenantId: ctx.tenantId!, from: prevStart, to: prevEnd }),
 
     // A lista de lançamentos continua sendo lida direto — é extrato, não KPI.
     // Inteira, em páginas (2026-10-22): tinha teto de 500. Consulta que falha
@@ -227,6 +229,7 @@ export default async function AdminFinanceiroPage({
 
   const prevRevenue  = prevCore.revenueCash
   const prevExpenses = prevCore.expensesCash
+  const anteriorDe = new Map(prevBranchMetrics.map(b => [b.branchId, b]))
 
   // KPIs por unidade
   const branchNameMap = Object.fromEntries(branches.map(b => [b.id, b.name]))
@@ -245,6 +248,8 @@ export default async function AdminFinanceiroPage({
     slug:        b.branchSlug,
     revenue:     b.revenueCash,
     expenses:    b.expensesCash,
+    prevRevenue:  anteriorDe.get(b.branchId)?.revenueCash  ?? 0,
+    prevExpenses: anteriorDe.get(b.branchId)?.expensesCash ?? 0,
     ...(conta => ({ result: conta.lucro, conta }))(resultadoDoPeriodo({ ...b, ...(estoquePorUnidade.porUnidade[b.branchId] ?? SEM_ESTOQUE_NO_RESULTADO) })),
     // A5 da 28ª: o que o caixa tem e o lucro não desconta de novo (a dica das Despesas pagas).
     foraDoLucro: foraDoLucro(estoquePorUnidade.porUnidade[b.branchId] ?? SEM_ESTOQUE_NO_RESULTADO),

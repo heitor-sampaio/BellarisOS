@@ -20,7 +20,8 @@ import { MotivoDaPerdaCampos, type OpcaoDeMotivo } from './pergunta-da-perda'
 import { listarMotivosDePerda } from '@/actions/crm-motivos'
 import { LeadTimeline } from './lead-timeline'
 import type { Lead } from './crm-board'
-import { LEAD_SOURCES, maskPhone as telefoneParaExibir, maskTelefoneDigitando, telefoneDoCadastro, formatDia } from '@estetica-os/utils'
+import { LEAD_SOURCES, maskPhone as telefoneParaExibir, maskTelefoneDigitando, temDigitosDeMais, telefoneDoCadastro, formatDia } from '@estetica-os/utils'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 import { TagBadge } from '@/components/shared/tag-badge'
 import { TagPicker } from '@/components/shared/tag-picker'
 import { Dica } from '@/components/shared/dica'
@@ -171,6 +172,8 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
       undefined,
     )
     const [phone,           setPhone]           = useState(telefoneDoCampo(existing?.phone))
+    // A2 da 64ª (A16 da 18ª): a máscara corta em 11 dígitos; o campo diz o que ficou.
+    const [digitosAMais,    setDigitosAMais]    = useState(false)
     const [selectedProcs,   setSelectedProcs]   = useState<string[]>(
       existing?.lead_procedures?.map(lp => lp.procedure_id) ?? [],
     )
@@ -302,6 +305,7 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
     const open = useCallback(() => {
       setAberturas(n => n + 1)
       setPhone(telefoneDoCampo(existing?.phone ?? pessoa?.telefone))
+      setDigitosAMais(false)
       setSelectedProcs(existing?.lead_procedures?.map(lp => lp.procedure_id) ?? [])
       setStageId(existing?.crm_stage_id ?? initialStageId ?? stages[0]?.id ?? '')
       setOrigem(existing?.source ?? '')
@@ -580,9 +584,10 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
                     <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', minWidth: 80 }}>Telefone</span>
                     <input name="phone" type="tel" className="field" style={{ flex: 1 }}
                       aria-label="Telefone"
-                      value={phone} onChange={e => setPhone(maskTelefoneDigitando(e.target.value))}
+                      value={phone} onChange={e => { setDigitosAMais(temDigitosDeMais(e.target.value)); setPhone(maskTelefoneDigitando(e.target.value)) }}
                       placeholder={exemplo('(00) 00000-0000')} />
                   </div>
+                  {digitosAMais && <AvisoDosDigitosAMais ficou={phone} />}
                   {fichaDoFone && (
                     <div data-ficha-do-telefone role="group" aria-label="É a mesma pessoa?" style={{
                       background: 'var(--info-soft)', border: '1px solid var(--border)', borderRadius: 10,

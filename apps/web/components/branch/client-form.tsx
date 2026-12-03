@@ -6,7 +6,7 @@ import { addClient, conferirTelefoneDoCadastro, type ResultadoDoCadastro } from 
 import { rotaCliente } from '@/lib/rotas'
 import { UserPlus, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { maskPhone as telefoneParaExibir, maskTelefoneDigitando, telefoneDoCadastro, TIPOS_DE_DOCUMENTO, documentoEstrangeiro } from '@estetica-os/utils'
+import { maskPhone as telefoneParaExibir, maskTelefoneDigitando, temDigitosDeMais, telefoneDoCadastro, TIPOS_DE_DOCUMENTO, documentoEstrangeiro } from '@estetica-os/utils'
 import { ResponsavelLegal, RESPONSAVEL_VAZIO, type CamposDoResponsavel } from '@/components/shared/responsavel-legal'
 import { CampoIndicadaPor } from '@/components/shared/campo-indicada-por'
 import { CamposDeEndereco, ENDERECO_VAZIO, type EnderecoNaTela } from '@/components/shared/campos-de-endereco'
@@ -16,6 +16,7 @@ import { avisoDoAcessoCriado, avisoDaFichaDaRede, ondeEstaAPerguntaDaFicha, oQue
 import { alternarTag, opcoesDeTag, temTag } from '@/lib/tags/escolha'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
 import { linhasDoComoFica, type OQueFoiDigitado } from '@/lib/clients/como-fica-ao-unificar'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 
 const GENDERS = [
   { value: 'F', label: 'Feminino' },
@@ -94,6 +95,8 @@ export function ClientForm({ branchId, slug, branches, prefill, leadId, conversa
   // A29 da 22ª = A39 da 23ª: o endereço, recolhido (o contrato do pacote precisa dele).
   const [endereco, setEndereco] = useState<EnderecoNaTela>(ENDERECO_VAZIO)
   const [phone, setPhone] = useState(prefill?.phone ? telefoneParaExibir(prefill.phone) : '')
+  // A2 da 64ª (A16 da 18ª): a máscara corta em 11 dígitos; o campo diz o que ficou.
+  const [digitosAMais, setDigitosAMais] = useState(false)
   const [document, setDocument] = useState('')
   const [email, setEmail] = useState(prefill?.email ?? '')
   // A15 da 17ª: o nome digitado, para o "Sim, é a mesma pessoa" dizer o nome que o contato passa a ter.
@@ -287,9 +290,10 @@ export function ClientForm({ branchId, slug, branches, prefill, leadId, conversa
           <input
             name="phone" type="tel" required className="field"
             value={phone}
-            onChange={e => setPhone(maskTelefoneDigitando(e.target.value))}
+            onChange={e => { setDigitosAMais(temDigitosDeMais(e.target.value)); setPhone(maskTelefoneDigitando(e.target.value)) }}
             placeholder="(00) 00000-0000"
           />
+          {digitosAMais && <AvisoDosDigitosAMais ficou={phone} />}
           <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>
             De outro país? Comece com + e o código (ex.: +351 912 345 678).
           </span>

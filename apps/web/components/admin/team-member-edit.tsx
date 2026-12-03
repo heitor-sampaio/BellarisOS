@@ -41,6 +41,8 @@ export interface EditableMember {
   providesServices: boolean
   /** As unidades em que atende (o checklist do "Atende", decisão 2 da 8ª). */
   atendeEm?:        string[]
+  /** Atende em todas as unidades dela (a caixa), e não a lista escolhida à mão (`atende_em_todas`, 64ª). */
+  atendeEmTodas?:   boolean
   /** O horário de atendimento (nulo = segue a unidade). */
   horario?:         unknown
   /** O registro no conselho (CRM, COREN…), opcional — A13 da 12ª. */
@@ -157,7 +159,7 @@ function EdicaoDoMembro({ member, branches, roles, canChooseScope, unidadesDeQue
   const pergunta = state && 'pergunta' in state ? state.pergunta : null
   const [rebaixar, setRebaixar] = useState(false)
   // O "Atende" de UMA caixa (EQ1c): fechada, vale nas unidades dela.
-  const atendeEstado = useAtendeDoMembro(member.atendeEm ?? [], unidadesDela)
+  const atendeEstado = useAtendeDoMembro(member.atendeEm ?? [], unidadesDela, member.atendeEmTodas ?? false, todasAsAtivas.map(b => b.id))
   const atendeEm = atendeEstado.efetivo
   // A11 da 26ª: o relógio do horário — o das unidades em que ela atende (sem nenhuma, as dela).
   const relogioDoHorario = textoDoRelogioDoHorario(

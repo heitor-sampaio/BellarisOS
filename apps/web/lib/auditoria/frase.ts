@@ -137,7 +137,7 @@ const CAMPO: Record<string, string> = {
   // D10 da 40ª (AD-14): o nome da tela da maquininha ("Parcelar no crédito até"), não "máximo de vezes".
   max_vezes: 'parcelar no crédito até', portal_prazo_alteracao_horas: 'prazo para a cliente alterar', plano_validade_dias: 'validade do plano',
   pacote_crediario_libera: 'sessões do pacote com valor em aberto', pacote_vencido_cancela: 'cancelar o pacote vencido',
-  document: 'CNPJ', onboarding_completed_at: 'configuração inicial', atende_em: 'atende em', outras_unidades: 'outras unidades',
+  document: 'CNPJ', onboarding_completed_at: 'configuração inicial', atende_em: 'atende em', atende_em_todas: 'atende em todas as unidades dela', outras_unidades: 'outras unidades',
   provides_services: 'atende', config: 'configuração', phone_e164: 'telefone', is_default: 'padrão', social_media: 'redes sociais',
   identifiers: 'identificadores', city: 'cidade', state: 'UF', zip_code: 'CEP', neighborhood: 'bairro', address_number: 'número',
   gender: 'gênero', appointment_id: 'agendamento', transaction_id: 'lançamento', evaluation_appointment_id: 'avaliação',

@@ -89,3 +89,23 @@ test('o telefone do lead aparece com a máscara, e salvar sem mexer não troca o
   const { data } = await db().from('leads').select('phone').eq('tenant_id', rede!.tenantId).eq('name', NOME).single<{ phone: string }>()
   expect(data!.phone, 'o número gravado continua o do WhatsApp').toBe(FONE)
 })
+
+// A2 da 64ª (princípio 3; A16 da 18ª): 14 dígitos no telefone da Nova
+// oportunidade — a máscara guarda 11, e o campo diz o que ficou, como a agenda.
+test('o telefone com dígitos a mais avisa o que ficou, no próprio campo', async ({ browser }) => {
+  await como(browser, async p => {
+    await p.goto(`/${slug}/oportunidades`)
+    const botoes = p.getByRole('button', { name: /^Nova oportunidade em / })
+    await expect(async () => {
+      await botoes.first().click({ timeout: 1000 })
+      await expect(p.locator('dialog[open] input[name="name"]')).toBeVisible({ timeout: 1000 })
+    }).toPass()
+    const modal = p.locator('dialog[open]')
+    const fone = modal.getByLabel('Telefone', { exact: true })
+    await fone.fill('81998000021')
+    await expect(modal.locator('[data-telefone-com-digitos-a-mais]'), 'com 11 dígitos, nada a avisar').toHaveCount(0)
+    await fone.fill('(81) 99800-002111')
+    await expect(fone).toHaveValue('(81) 99800-0021')
+    await expect(modal.locator('[data-telefone-com-digitos-a-mais]')).toHaveText('Número com dígitos a mais: confira. Ficou (81) 99800-0021.')
+  })
+})

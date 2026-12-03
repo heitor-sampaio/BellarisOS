@@ -111,6 +111,14 @@ export const temDigitosDeMais = (valor: string) => {
 }
 
 /**
+ * O número digitado passa do que `maskPhoneDigitando` guarda (11 dígitos), com
+ * ou sem o "+" (A2 da 64ª; princípio 3): é o aviso do campo que usa essa
+ * máscara (o telefone da unidade). Diferente de `temDigitosDeMais`, que deixa o
+ * "+" de fora porque `maskTelefoneDigitando` não o corta.
+ */
+export const passaDaMascaraDoTelefone = (valor: string) => digitosNacionais(valor).length > 11
+
+/**
  * O telefone do CADASTRO da cliente enquanto se digita: o brasileiro com a
  * máscara de `maskPhoneDigitando`; o que começa com "+" (outro país, decisão
  * do Heitor de 2026-10-29) fica como se escreve — só dígitos, espaço, hífen e

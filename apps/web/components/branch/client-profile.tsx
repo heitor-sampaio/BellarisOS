@@ -218,6 +218,8 @@ export interface ProfileTransaction {
   semPontos?:    boolean
   /** PD-03 (D10 da 42ª): "Pago com pontos: R$ 30,00" / "Pago com o voucher “X”: …" — também com dinheiro junto. */
   pagoComFidelidade?: string | null
+  /** VD-10 (D2 da 64ª): "Desconto R$ 20,00 · cliente fiel" — o texto de `descontosDosLancamentos`, uma vez por venda. */
+  desconto?:     string | null
   /** O recebimento estornado (`notes = 'Estornada'`) — não é "Pago" (D6, 2026-10-28). */
   estornada?:    boolean
   /** A contra-transação do estorno (`category = 'Estorno'`). */

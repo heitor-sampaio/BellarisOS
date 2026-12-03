@@ -1638,15 +1638,23 @@ disponiveis"):**
   (agenda, agendar, repasse, comissão, relatórios da unidade) e abre as vistas
   pessoais (SM2) — §9.1 de `atendimento.md`.
 - **Uma caixa (EQ1c)**: "Atende clientes" marcada vale em todas as unidades
-  DELA (a rede inteira: as ativas na hora de salvar). A unidade aberta (ou
-  reativada) depois entra no "Atende" de quem tem "A rede inteira" e já atendia
-  em todas as outras (EQ1, o Heitor, 2026-11-14, "Concord." à "A rede inteira
-  (todas, inclusive as que vierem)"; era "nasce sem ninguém marcado, princípio
-  6" — saiu na auditoria das regras, 2026-11-18). O gatilho
-  `trg_atende_na_unidade_nova` (migration `20261123900002`) acrescenta a
-  unidade; quem escolheu à mão um subconjunto fica como escolheu. Com mais de uma unidade, "Escolher em
-  quais unidades atende" (fechado por padrão) abre a lista — só com as
-  unidades DELA.
+  DELA (a rede inteira: as ativas na hora de salvar, e as que vierem). A
+  intenção fica gravada em `users.atende_em_todas` (a caixa e o "Atender em
+  todas as unidades dela" ligam; o "Escolher em quais unidades atende" e a
+  caixa desmarcada desligam). A unidade aberta depois entra no "Atende" de
+  quem tem "A rede inteira" e está em "todas" (EQ1, Q10 e AG-62, o Heitor,
+  2026-11-14, "Concord." à "A rede inteira (todas, inclusive as que
+  vierem)"; era "nasce sem ninguém marcado, princípio 6" — saiu na auditoria
+  das regras, 2026-11-18). A REATIVADA volta ao "Atende" de quem está em
+  "todas" e a tem entre as dela, e de quem já a tinha marcada (desativar não
+  tira a marca); quem escolheu à mão sem ela não a ganha (UN-16, AG-72). O
+  gatilho `trg_atende_na_unidade_nova` lê a coluna, nunca as unidades ativas
+  na hora (D1 da 64ª; a coluna e a separação dos dois casos são decisão do
+  Claude, 02/12, migration `20270113100001`). Com mais de uma unidade ativa,
+  "Escolher em quais unidades atende" abre a lista, só com as unidades DELA:
+  quem está em "todas" abre a ficha na caixa, e quem escolheu à mão abre na
+  lista (o modo à vista; só as unidades ativas contam). Com "todas", o servidor
+  monta a lista (2ª revisão da 64ª, decisão do Claude, 02/12).
 - **O "Atende" só vale nas unidades da pessoa** (o Heitor, 2026-11-23: "não
   faz o menor sentido a ana ter marcado atende na sul e se a sul nao esta entre
   as unidades dela. uma pessoa só pode atender nas unidades que faz parte, isso

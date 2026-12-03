@@ -25,6 +25,8 @@ let caixa: MembroDeTeste | null = null
 let slug = ''
 let cliente = ''
 let produto = ''
+// Os lançamentos avulsos que os casos inserem direto no banco (apagados no afterAll).
+const avulsos: string[] = []
 
 async function como<T>(browser: Browser, fn: (p: Page) => Promise<T>) {
   const ctx = await browser.newContext({ storageState: caixa!.estado })
@@ -59,6 +61,7 @@ test.afterAll(async () => {
       await b.from('financial_transactions').delete().in('product_sale_id', ids)
       await b.from('product_sales').delete().in('id', ids)
     }
+    if (avulsos.length) await b.from('financial_transactions').delete().in('id', avulsos)
     await b.from('financial_transactions').delete().eq('branch_id', rede.branchId)
     for (const t of ['product_batches', 'stock_movements', 'branch_product_stock']) await b.from(t).delete().eq('product_id', produto)
     await b.from('products').delete().eq('id', produto)
@@ -104,5 +107,40 @@ test('a venda de produto com desconto tem o motivo (opcional), e ele vai ao lan�
   await como(browser, async p => {
     await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
     await expect(p.locator('[data-desconto-do-lancamento]').filter({ hasText: 'Kit da casa' })).toHaveText('Desconto R$ 10,00 · Kit da casa')
+  })
+})
+
+// D2 da 64ª (VD-10, "O motivo aparece na linha do tempo"): a linha do tempo da
+// ficha dizia só "Pagamento … · Pix"; agora diz o desconto e o motivo, o mesmo
+// texto do Financeiro e do app da cliente. Unidade e rede.
+test('a linha do tempo da ficha diz o desconto e o motivo do pagamento (unidade e rede)', async ({ browser }) => {
+  const { data: tx, error } = await db().from('financial_transactions').insert({
+    branch_id: rede!.branchId, client_id: cliente, type: 'INCOME', category: 'Serviços',
+    description: `${PREFIXO} Peeling ${marca}`, amount: 270, sale_discount: 30, desconto_motivo: 'aniversário',
+    payment_method: 'PIX', is_paid: true, paid_at: new Date().toISOString(), created_by: 'e2e',
+  }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  avulsos.push(tx!.id)
+  await como(browser, async p => {
+    for (const ficha of [`/${slug}/clients/${cliente}?aba=historico`, `/admin/clients/${cliente}?aba=historico`]) {
+      await p.goto(ficha)
+      await expect(p.getByText('Pix · Desconto R$ 30,00 · aniversário', { exact: true })).toBeVisible()
+    }
+  })
+})
+
+// D2 da 64ª, a venda: o desconto da venda de produto ("Kit da casa", do caso
+// acima) mora na venda e o motivo no primeiro lançamento dela; a linha do tempo
+// da ficha diz os dois, como a lista do Financeiro.
+test('a linha do tempo da ficha diz o desconto e o motivo da venda de produto (unidade e rede)', async ({ browser }) => {
+  await expect.poll(async () => {
+    const { data } = await db().from('financial_transactions').select('id').eq('branch_id', rede!.branchId).eq('desconto_motivo', 'Kit da casa')
+    return (data ?? []).length
+  }, { message: 'a venda do caso acima, com o motivo' }).toBe(1)
+  await como(browser, async p => {
+    for (const ficha of [`/${slug}/clients/${cliente}?aba=historico`, `/admin/clients/${cliente}?aba=historico`]) {
+      await p.goto(ficha)
+      await expect(p.getByText('Pix · Desconto R$ 10,00 · Kit da casa', { exact: true })).toBeVisible()
+    }
   })
 })

@@ -52,7 +52,15 @@ export async function descontosDosLancamentos<T extends LancamentoComDesconto & 
   ])
   const valor = new Map<string, number>()
   for (const r of [...produtos, ...pacotes, ...prePagos, ...planos]) valor.set(r.id, Number(r.desconto ?? 0))
+  return textosDosDescontos(linhas, valor)
+}
 
+/**
+ * A conta de `descontosDosLancamentos`, sem o banco: o avulso pelo próprio
+ * `sale_discount`; a venda pelo desconto gravado nela (`valorDaVenda`, por id
+ * da venda), no lançamento que leva o motivo.
+ */
+export function textosDosDescontos<T extends LancamentoComDesconto & { id: string }>(linhas: readonly T[], valor: ReadonlyMap<string, number>): Record<string, string> {
   const saida: Record<string, string> = {}
   for (const l of linhas) {
     const avulso = Number(l.sale_discount ?? 0)

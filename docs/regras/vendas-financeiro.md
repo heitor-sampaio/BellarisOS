@@ -3702,6 +3702,16 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     por parcela). Venda com desconto e SEM motivo não ganha a linha (o
     desconto dela aparece em Relatórios → Vendas). Prova:
     `e2e/financeiro-motivo-do-desconto.spec.ts`.
+    **A linha do tempo da ficha também** (D2 da 64ª; VD-10): o "Pagamento"
+    diz a forma (a parcela dividida, as formas: "Pix R$ 400,00 + Dinheiro
+    R$ 200,00") e o mesmo texto ("Pix · Desconto R$ 20,00 · cliente fiel"),
+    nos dois portais (`financeiroDaFicha` lê pelo `descontosDosLancamentos`,
+    cuja conta é `textosDosDescontos`; `descontoDaLinhaDaFicha` e
+    `subtituloDoPagamento`). Prova:
+    `tests/ficha-linha-do-tempo-pagamento-com-desconto.test.ts` (a venda, o
+    avulso, a parcela em Pix + Dinheiro, o estornado e o estorno) e
+    `e2e/financeiro-motivo-do-desconto.spec.ts` (o avulso e a venda de
+    produto na linha do tempo, nos dois portais).
   - **O motivo segue opcional, só com o rótulo** "Motivo do desconto (opcional)"
     (o Heitor, 27/11, R37: "Pode tirar a frase (a proposta)"). Era a A49 da 7ª
     (decisão do Claude): a janela dizia "Sem motivo, a lista do Financeiro mostra

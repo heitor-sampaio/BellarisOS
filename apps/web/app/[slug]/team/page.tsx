@@ -76,7 +76,7 @@ export default async function TeamPage({
   const [todosOsMembros, tenantRoles, daRedeQueAtendem, unidadesDaRede] = await Promise.all([
     ler(admin
       .from('users')
-      .select('id, name, email, role_id, branch_id, outras_unidades, is_active, provides_services, atende_em, horario, comissao_venda_pct, registro_conselho')
+      .select('id, name, email, role_id, branch_id, outras_unidades, is_active, provides_services, atende_em, atende_em_todas, horario, comissao_venda_pct, registro_conselho')
       .eq('tenant_id', ctx.tenantId!)
       // Quem tem esta unidade: a principal ou uma das outras (EQ1a).
       .or(`branch_id.eq.${branchId},outras_unidades.cs.{${branchId}}`)
@@ -95,7 +95,7 @@ export default async function TeamPage({
     // janela de editar de quem tem unidades (D14 da 40ª, EQ-05).
     ler(createAdminClient()
       .from('users')
-      .select('id, name, email, role_id, branch_id, outras_unidades, provides_services, atende_em, horario, registro_conselho')
+      .select('id, name, email, role_id, branch_id, outras_unidades, provides_services, atende_em, atende_em_todas, horario, registro_conselho')
       .eq('tenant_id', ctx.tenantId!)
       .contains('atende_em', [branchId])
       .or(`branch_id.is.null,branch_id.neq.${branchId}`)
@@ -332,6 +332,7 @@ export default async function TeamPage({
                           outrasUnidades:   ((m as { outras_unidades?: string[] | null }).outras_unidades ?? []) as string[],
                           providesServices: !!m.provides_services, horario: (m as { horario?: unknown }).horario ?? null,
                           atendeEm: ((m as { atende_em?: string[] | null }).atende_em ?? []) as string[],
+                          atendeEmTodas: !!(m as { atende_em_todas?: boolean | null }).atende_em_todas,
                           registroConselho: (m as { registro_conselho?: string | null }).registro_conselho ?? null,
                         }}
                         branches={[{ id: branchId, name: branch?.name ?? 'Esta unidade', horario: branch?.horario }]}
@@ -411,6 +412,7 @@ export default async function TeamPage({
                           providesServices: !!(m as { provides_services?: boolean | null }).provides_services,
                           horario:          (m as { horario?: unknown }).horario ?? null,
                           atendeEm:         ((m.atende_em as string[] | null) ?? []),
+                          atendeEmTodas:    !!(m as { atende_em_todas?: boolean | null }).atende_em_todas,
                           registroConselho: (m as { registro_conselho?: string | null }).registro_conselho ?? null,
                         }}
                         branches={[{ id: branchId, name: branch?.name ?? 'Esta unidade', horario: branch?.horario }]}

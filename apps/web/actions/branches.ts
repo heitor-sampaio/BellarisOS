@@ -140,15 +140,19 @@ async function inserirUnidade(
 }
 
 /**
- * A unidade nova (ou reativada) entra no "Atende" de quem tem "A rede inteira"
- * e atende em todas (o gatilho `atende_na_unidade_nova`; EQ1: "A rede inteira
- * (todas, inclusive as que vierem)"). O "Atende" mora no membro em cache e na
- * lista de quem atende: os dois expiram aqui.
+ * O gatilho `atende_na_unidade_nova` põe a unidade no "Atende" de quem está em
+ * "atende em todas as unidades dela" (`users.atende_em_todas`; Q10 e AG-62, o
+ * Heitor, 14/11): a nova, em quem tem "A rede inteira"; a reativada, também em
+ * quem a tem entre as dela (AG-72; D1 da 64ª). Desativar não tira a marca de
+ * ninguém. O "Atende" mora no membro em cache e na lista de quem atende (que só
+ * lista unidade ativa): os dois expiram aqui, para quem é da rede inteira e,
+ * na reativada, para quem tem a unidade marcada.
  */
-async function expirarQuemAtendeNaRedeInteira(tenantId: string): Promise<void> {
+async function expirarQuemAtendeNaRedeInteira(tenantId: string, reativada?: string): Promise<void> {
   revalidateTag(`professionals:${tenantId}`, { expire: 0 })
-  const daRede = await ler(createAdminClient().from('users').select('auth_id')
-    .eq('tenant_id', tenantId).is('branch_id', null).eq('provides_services', true), 'ler quem atende na rede inteira') as { auth_id: string | null }[] | null
+  const quem = createAdminClient().from('users').select('auth_id').eq('tenant_id', tenantId).eq('provides_services', true)
+  const daRede = await ler(reativada ? quem.or(`branch_id.is.null,atende_em.cs.{${reativada}}`) : quem.is('branch_id', null),
+    'ler quem atende na rede inteira') as { auth_id: string | null }[] | null
   for (const m of daRede ?? []) if (m.auth_id) revalidateTag(`user:${m.auth_id}`, { expire: 0 })
 }
 
@@ -254,7 +258,7 @@ export async function toggleBranchStatus(branchId: string, isActive: boolean): P
   revalidatePath('/admin/branches')
   revalidatePath(`/admin/branches/${branchId}`)
   revalidateTag(`branches:${ctx.tenantId!}`, { expire: 0 })
-  if (isActive) await expirarQuemAtendeNaRedeInteira(ctx.tenantId!)
+  if (isActive) await expirarQuemAtendeNaRedeInteira(ctx.tenantId!, branchId)
   else await passarAPrincipalAdiante(ctx.tenantId!, branchId)
   return {}
 }

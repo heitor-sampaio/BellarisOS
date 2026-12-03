@@ -29,9 +29,59 @@ export function atendeDoFormulario(dados: FormData): string[] | null {
 }
 
 /**
+ * O modo do "Atende" (`users.atende_em_todas`): "atende em todas as unidades
+ * dela" (a caixa; as de quem tem "A rede inteira" incluem as que vierem — Q10,
+ * o Heitor, 14/11, "Concord.") ou a lista escolhida à mão (AG-62: fica como
+ * escolheu). O formulário manda `atendeTodas` ('1' ou '0'); sem o campo (o
+ * "Marcar no Atende" do Desativar), o modo não muda. Decisão do Claude, 02/12 (64ª).
+ */
+export function atendeTodasDoFormulario(dados: FormData): boolean | null {
+  const v = dados.get('atendeTodas')
+  return v === '1' ? true : v === '0' ? false : null
+}
+
+/**
+ * O modo que a tela manda: "todas" com a caixa (ligada na tela, ou "Atender em
+ * todas as unidades dela", ou já gravado assim), e nunca com a lista aberta
+ * ("Escolher em quais unidades atende") nem sem nada marcado. Puro.
+ */
+export function todasDoAtende(o: { modoTodas: boolean; listaAVista: boolean; efetivo: readonly string[] }): boolean {
+  return o.modoTodas && !o.listaAVista && o.efetivo.length > 0
+}
+
+/**
+ * Com "todas as unidades dela" (`atendeTodas=1`), o servidor monta a lista: as
+ * unidades ATIVAS da pessoa (a rede inteira: as ativas da rede). Não confia na
+ * lista do formulário: a unidade criada com a janela aberta entra, e o modo não
+ * cai calado (2ª revisão da 64ª, decisão do Claude, 02/12). O alcance de quem
+ * edita vem depois, em `atendeQueGrava`. Nada marcado não vira "todas". Puro.
+ */
+export function pedidoNoModo(o: { pedido: string[]; todas: boolean | null; unidadesDaPessoa: readonly string[] | null; ativas: readonly string[] }): string[] {
+  if (o.todas !== true || o.pedido.length === 0) return o.pedido
+  return (o.unidadesDaPessoa ?? o.ativas).filter(u => o.ativas.includes(u))
+}
+
+/**
+ * Como a ficha da Equipe abre o "Atende" (2ª revisão da 64ª, princípio 3): só
+ * as unidades ATIVAS contam (a marca numa desativada não aparece nem liga a
+ * caixa), e o modo fica à vista. Quem está em "todas as unidades dela" abre na
+ * caixa; quem escolheu à mão, com mais de uma unidade ativa, abre na lista
+ * ("Escolher em quais unidades atende"). Sem `ativas`, todas contam. Puro.
+ */
+export function inicioDoAtende(o: { gravado: readonly string[]; todas: boolean; unidadesDela: readonly string[]; ativas?: readonly string[] }): {
+  marcadas: string[]; aberto: boolean; modoTodas: boolean
+} {
+  const ativa = (u: string) => !o.ativas || o.ativas.includes(u)
+  const marcadas = o.gravado.filter(ativa)
+  const dela = o.unidadesDela.filter(ativa)
+  return { marcadas, aberto: marcadas.length > 0 && !o.todas && dela.length > 1, modoTodas: o.todas && marcadas.length > 0 }
+}
+
+/**
  * O que grava: só unidades ATIVAS da rede (a marca numa unidade desativada,
- * que a tela não mostra, fica como estava); e quem tem unidade fixa (a gerente
- * da unidade) muda só a DELA — as outras marcas ficam como estavam (H7: "gerente
+ * que a tela não mostra, fica como estava enquanto alguma ativa segue marcada;
+ * sem nenhuma, a pessoa deixa de atender e ela sai — 64ª); e quem tem unidade
+ * fixa muda só as DELA — as outras marcas ficam como estavam (H7: "gerente
  * de uma unidade só mexe no que é da unidade").
  */
 export function atendeQueGrava(args: {
@@ -48,11 +98,19 @@ export function atendeQueGrava(args: {
   const ativas = new Set(args.ativas)
   const pedido = args.pedido.filter(u => ativas.has(u))
   const daPessoa = (u: string) => !args.unidadesDaPessoa || args.unidadesDaPessoa.includes(u)
-  const inativas = args.antes.filter(u => !ativas.has(u) && daPessoa(u))
-  if (args.unidadeDeQuemEdita === null) return [...new Set([...inativas, ...pedido])].sort()
+  // Nada marcado nas ativas que quem edita alcança = a pessoa deixa de atender
+  // ali, e a marca das desativadas (no mesmo alcance) sai junto (princípio 3: a
+  // tela mostra que ela não atende; decisão do Claude, 02/12, 64ª). Com ao
+  // menos uma ativa marcada, essas marcas ficam.
+  const inativasDoAlcance = (alcance: (u: string) => boolean) =>
+    args.antes.filter(u => !ativas.has(u) && daPessoa(u) && alcance(u))
+  if (args.unidadeDeQuemEdita === null) {
+    return [...new Set([...(pedido.length ? inativasDoAlcance(() => true) : []), ...pedido])].sort()
+  }
   const minhas = new Set(typeof args.unidadeDeQuemEdita === 'string' ? [args.unidadeDeQuemEdita] : args.unidadeDeQuemEdita)
   const fora = args.antes.filter(u => !minhas.has(u))
-  return [...new Set([...fora, ...pedido.filter(u => minhas.has(u))])].sort()
+  const nasMinhas = pedido.filter(u => minhas.has(u))
+  return [...new Set([...fora, ...nasMinhas, ...(nasMinhas.length ? inativasDoAlcance(u => minhas.has(u)) : [])])].sort()
 }
 
 /**
@@ -119,15 +177,21 @@ export function estadoDoAtende(o: {
   acompanha: boolean
   marcadas: readonly string[]
   unidadesDela: readonly string[]
+  /**
+   * As unidades ativas da rede: a desativada entre as da pessoa não conta (2ª
+   * revisão da 64ª; como para quem tem "A rede inteira"). Sem isto, todas contam.
+   */
+  ativas?: readonly string[]
 }): { efetivo: string[]; listaAVista: boolean; caixa: boolean } {
-  const nasDela = o.marcadas.filter(u => o.unidadesDela.includes(u))
+  const unidadesDela = o.ativas ? o.unidadesDela.filter(u => o.ativas!.includes(u)) : o.unidadesDela
+  const nasDela = o.marcadas.filter(u => unidadesDela.includes(u))
   const com = (efetivo: string[], listaAVista: boolean) => ({ efetivo, listaAVista, caixa: efetivo.length > 0 })
   if (o.aberto) return com(nasDela, true)
   if (!o.ligado) return com([], false)
-  if (o.acompanha) return com([...o.unidadesDela], false)
+  if (o.acompanha) return com([...unidadesDela], false)
   // A lista dela não cobre todas as unidades dela: a tela a mostra, para quem
   // edita ver (e marcar) a unidade nova. A caixa marcada sem unidade nenhuma
   // dela no que se envia aparece desmarcada (princípio 3).
-  const falta = o.unidadesDela.some(u => !nasDela.includes(u))
-  return com(nasDela, falta && o.unidadesDela.length > 1 && nasDela.length > 0)
+  const falta = unidadesDela.some(u => !nasDela.includes(u))
+  return com(nasDela, falta && unidadesDela.length > 1 && nasDela.length > 0)
 }

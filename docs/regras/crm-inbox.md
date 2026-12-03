@@ -141,7 +141,17 @@
     escrito** (D5 da 36ª: a máscara própria do Perfil punha o "+33 6 12 34 56
     78" como celular brasileiro): é `maskPhone` (`@estetica-os/utils`), a da
     equipe. Prova: `e2e/clientes-telefone-de-outro-pais.spec.ts`,
-    `tests/telefone-de-outro-pais.test.ts`, `tests/telefone-de-fora-no-perfil-do-app.test.ts`;
+    `tests/telefone-de-outro-pais.test.ts`, `tests/telefone-de-fora-no-perfil-do-app.test.ts`.
+    **O número com dígitos a mais avisa no campo** (A16 da 18ª na agenda; A2
+    da 64ª, decisão do Claude, 02/12, pelo princípio 3): a máscara guarda 11
+    dígitos, e todo campo com `maskTelefoneDigitando` (a agenda, a Nova
+    oportunidade, o cadastro da cliente, o responsável legal e o telefone da
+    rede) diz "Número com dígitos a mais: confira. Ficou …"
+    (`temDigitosDeMais`, `AvisoDosDigitosAMais`); o telefone da unidade e
+    os do setup (`maskPhoneDigitando`, que corta em 11 também com o "+")
+    usam `passaDaMascaraDoTelefone`. Só avisa. O teste acha sozinho todo
+    campo com a máscara. Prova:
+    `tests/telefone-avisa-digitos-a-mais.test.ts`, `e2e/crm-modal-do-lead.spec.ts`;
   - **a ficha que JÁ EXISTE pergunta, antes de gravar** (r2-cli-01, o Heitor
     em 2026-11-03: "antes de gravar no banco, confere se já existe; se já
     existir, retorna avisando que já existe, perguntando se deseja cadastrar

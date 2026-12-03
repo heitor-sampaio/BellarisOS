@@ -1403,3 +1403,31 @@ O que você precisa saber:
 - **Testes alterados:** nenhum.
 - **A completa** teve uma falha, uma corrida no cadastro pela conversa, corrigida no código.
 - **Duas sugestões novas:** nº 305, responsável legal na ficha da cliente adulta; nº 306, a Auditoria dizer qual automação gravou.
+
+## 46. A 64ª simulação e a janela de Noronha (02 e 03/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- o prontuário e o atendimento clínico em Santana/AP;
+- o PDV e o dinheiro da cliente em Coxim/MS (horário de Campo Grande);
+- a abrangência e a equipe em três unidades do Tocantins.
+
+Dinheiro, comissões, estoque e fechamentos bateram, e ninguém leu nem gravou o que não podia. A janela de Fernando de Noronha
+provou o que faltava: das 23:00 à 01:00 de Noronha, tudo cai no dia de Noronha, nunca no de Brasília nem no do banco. Foram 3
+defeitos e 2 atritos; um atrito depende de você (R81, na página das perguntas).
+
+O que você precisa saber:
+- **O "Atende" agora guarda se a pessoa atende em todas as unidades dela ou escolheu à mão.** Reativar uma unidade punha ela no
+  "Atende" de quem tinha escolhido as outras. Agora a unidade nova e a reativada entram só para quem atende em todas (a sua Q10
+  de 14/11), e quem escolheu à mão fica como escolheu (a AG-62). A ficha da Equipe abre mostrando o modo. Nas pessoas que já
+  existiam, o sistema deduziu o modo pela lista; quem cair errado se corrige pela tela, em "Escolher em quais unidades atende".
+- **Desmarcar o "Atende" tira a pessoa de todas as unidades**, inclusive das desativadas (antes ela voltava ao reativar).
+- **A linha do tempo da ficha diz o desconto e o motivo** do pagamento, e todas as formas quando a parcela foi dividida.
+- **O Financeiro da rede compara com o período anterior** como o da unidade ("sem dados anteriores", "12% vs. ontem até…"),
+  também com uma unidade filtrada.
+- **O telefone com dígitos a mais avisa** em todo campo com a máscara; antes a Nova oportunidade cortava calada.
+- **R81, para você:** o A receber de valor único tem o botão "Receber esta parcela". A proposta é "Receber R$ 150,00".
+- **Testes alterados:** nenhum.
+- **A completa** teve duas falhas, as duas do relógio, porque ela atravessou a meia-noite: um teste remarca para um horário que
+  às 23:50 já passou, e outro precisa de um agendamento "de hoje, há uma hora", que antes da 01:00 não existe. Os dois passaram rodados de novo no horário certo.
+- **Três sugestões novas:** nº 307, a Auditoria dizer que a evolução veio da conclusão; nº 308, os nomes das duas listas de
+  variáveis das automações; nº 309, os diálogos nativos de confirmação virarem o modal do sistema.

@@ -1777,6 +1777,66 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-03 — A 64ª simulação, a janela de Noronha e as correções delas
+
+A 64ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Baru, em Santana/AP:** o prontuário e o atendimento clínico;
+- **Rede Juçara, em Coxim/MS (horário de Campo Grande):** o PDV e o dinheiro da cliente, com a regressão das automações;
+- **Rede Camu-camu, em Paraíso, Guaraí e Colinas do Tocantins:** a abrangência pela resposta crua (a D1 da 63ª) e a equipe.
+
+Dinheiro, comissões, estoque, pontos e fechamentos bateram nas três redes; nenhuma ação direta de quem não podia gravou, e
+nenhuma resposta crua levou dado a quem não alcança a unidade (198 pedidos no Time C). Na mesma noite, a janela de Fernando de
+Noronha (papel à parte, na Rede Pitomba da 62ª) provou as duas faixas que faltavam: das 23:00 às 24:00 e das 00:00 às 01:00
+de Noronha, o lançamento, o recebimento, a despesa, o termo, o prontuário, a comissão, os pontos, o Fechamento, a Auditoria e o
+"Hoje"/"Ontem" caem no dia de Noronha. Foram 3 defeitos e 2 atritos; um atrito foi ao Heitor (R81). As decisões são do Claude
+(02/12), salvo onde diz.
+
+**O que mudou no sistema.**
+- **O "Atende" guarda o modo (D1, AG-62, AG-72, Q10, UN-16):** reativar Colinas pôs a unidade no "Atende" da Dra. Telma, que
+  tinha "A rede inteira" e escolheu à mão as outras: com Colinas desativada, a lista dela era igual às ativas, e o gatilho
+  entendia "atende em todas". Os dados não separavam os dois casos, e a mesma confusão punha a unidade nova em quem escolheu à
+  mão. Agora `users.atende_em_todas` guarda o modo: a caixa "Atende clientes" (ou "Atender em todas as unidades dela") liga;
+  "Escolher em quais unidades atende" desliga. A unidade nova e a reativada entram só no "Atende" de quem está em "todas" (a
+  Q10: as unidades de quem tem "A rede inteira" incluem as que vierem, o Heitor, 14/11); quem escolheu à mão fica como escolheu
+  (a AG-62), e a marca que já tinha na desativada fica. Com "todas", o servidor monta a lista (as ativas da pessoa), sem confiar
+  na do formulário. A ficha abre no modo gravado (a lista para quem escolheu à mão), e conta só as unidades ativas. O backfill
+  liga o modo para quem hoje atende em todas as ativas que alcança (aproximação; quem caiu errado se corrige pela tela). A
+  coluna e a separação dos casos são decisão do Claude (02/12). Migration `20270113100001`.
+- **Nada marcado nas unidades ativas é "não atende" (D1, princípio 3):** desmarcar todas as unidades, pela caixa ou pela lista,
+  tira também as marcas das desativadas (no alcance de quem edita, H7), e `provides_services` desliga. Antes a marca da
+  desativada ficava, e a pessoa voltava à unidade ao reativá-la.
+- **A linha do tempo da ficha diz o desconto e o motivo do pagamento (D2, VD-10):** "Pix · Desconto R$ 20,00 · cliente fiel",
+  nos dois portais, pela mesma fonte do Financeiro e do app (`descontosDosLancamentos`); a parcela paga em várias formas diz as
+  formas ("Pix R$ 400,00 + Dinheiro R$ 200,00 · Desconto …"); o estornado e o estorno ficam sem desconto.
+- **O Financeiro do portal da rede compara com o período anterior (D3 da janela de Noronha, PI-01 e PI-02):** com o anterior
+  zero, o cartão não dizia nada; agora diz "sem dados anteriores (ontem até 00:06 · Horário de Fernando de Noronha)", como o
+  da unidade. Com `?unidade=`, compara com o anterior da unidade filtrada (antes, nenhuma comparação).
+- **O telefone com dígitos a mais avisa no campo (A2, A16 da 18ª):** a Nova oportunidade cortava o 14º dígito calada. O aviso
+  "Número com dígitos a mais: confira. Ficou …" está em todo campo com a máscara de telefone (o cadastro da cliente, o
+  responsável legal, a oportunidade, o telefone da rede e o da unidade, inclusive no setup); `tests/telefone-avisa-digitos-a-mais.test.ts`
+  varre os campos sozinho.
+
+**Para o Heitor:** R81, o "Receber esta parcela" num A receber de valor único (a CR-06 foi aprovada por ele em 13/11, e três
+E2E exigem o nome).
+
+**Testes alterados:** nenhum existente. Os casos novos desta rodada em `e2e/equipe-atende-por-unidade.spec.ts` foram
+reescritos duas vezes pelas revisões (eram desta rodada).
+
+**Sugestões novas:** nº 307 (a Auditoria dizer que a evolução veio da conclusão), nº 308 (os nomes do "Inserir variável…" e
+do "Se") e nº 309 (os `confirm()` nativos virarem o modal do sistema). Confirmadas de novo: 11 e 301.
+
+**Migration:** `20270113100001` (a coluna `users.atende_em_todas`, o backfill, o gatilho de `branches` no INSERT e na
+reativação, e o `atende_em_sincronizar`), aplicada na produção em 03/12 e conferida: a coluna, 422 das 431 pessoas que atendem
+em "todas" pelo backfill, o gatilho `after insert or update of is_active`, os gatilhos de auditoria e do sinal religados.
+
+**A completa da 64ª:** 1907 + 944 + 1 aprovados, 8 pulados, 2 falhas, as duas do relógio (a completa atravessou a meia-noite):
+`agenda-passos-pelo-id.spec.ts:144` remarca dez horas depois, e às 23:50 isso cai num horário que já passou (passou 5 de 5
+sozinho às 00:35); `portal-cliente-alterar-agendamento.spec.ts:176` (A51) precisa de um agendamento "de hoje, há uma hora", que
+não existe antes da 01:00 (o spec inteiro, 11 de 11, depois da 01:00). Os E2E das correções e vizinhos: 52 + 10. Vitest 8013/8013.
+
+**Sem testar:** a A11 do Time A (03/12 10:00); a ficha de saúde vencendo; o "Registrar aplicação" por ação direta; a troca de
+pontos por recompensa; o CSV do extrato das comissões e do Fechamento no relógio de Noronha.
+
 ### 2026-12-02 — A 63ª simulação e as correções dela
 
 A 63ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

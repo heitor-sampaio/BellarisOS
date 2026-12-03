@@ -533,6 +533,40 @@
     pede "Atender em todas as unidades dela"), e no cadastro novo. A lista
     mandada pela Equipe vai com o cabeçalho `x-bellaris-atende-escolhido`, e o
     gatilho `atende_em_sincronizar` não a estende (migration `20261210500001`).
+  - **Nada marcado nas unidades ativas = deixa de atender, e saem também as
+    marcas das desativadas** (decisão do Claude, 02/12, 64ª, pelo princípio 3:
+    a pessoa seguia "atendendo" na desativada, com `provides_services` ligado,
+    e voltava a ela na reativação). Se o que a tela deixa marcado nas unidades
+    ativas que quem edita alcança dá vazio (a caixa desmarcada, a lista
+    desmarcada, ou só a desativada marcada, que a tela mostra como nada),
+    `atendeQueGrava` tira também as marcas das desativadas, no mesmo alcance
+    de quem edita (H7: quem tem unidades mexe só nas dela). A edição que mantém
+    ao menos uma ativa marcada guarda as das desativadas, que a tela não
+    mostra. Prova: `tests/atende-caixa-desmarcada.test.ts`, o caso "pela tela
+    da Equipe: desmarcar todas as unidades…" de
+    `e2e/equipe-atende-por-unidade.spec.ts`.
+  - **"Atende em todas as unidades dela" fica gravado** (`users.atende_em_todas`;
+    a coluna e a separação dos dois casos são decisão do Claude, 02/12, 64ª,
+    pela Q10 e pela AG-62 do Heitor, 14/11, "Concord."). A caixa marcada e o
+    "Atender em todas as unidades dela" ligam; o "Escolher em quais unidades
+    atende" e a caixa desmarcada desligam (o formulário manda `atendeTodas`,
+    `todasDoAtende`/`atendeTodasDoFormulario`). Só quem alcança todas as
+    unidades da pessoa muda o modo (H7). O modo fica à vista: quem está em
+    "todas" abre a ficha na caixa; quem escolheu à mão, com mais de uma unidade
+    ativa, abre na lista (`inicioDoAtende`). A ficha conta só as unidades
+    ATIVAS da pessoa (a marca numa desativada não liga a caixa nem abre a
+    lista), e o que ela mostra é o que se grava. Com "todas", o servidor monta
+    a lista (as unidades ativas da pessoa, no alcance de quem edita;
+    `pedidoNoModo`), sem confiar na do formulário. No banco,
+    `atende_em_sincronizar` desliga a coluna quando a lista fica vazia ou sem
+    uma unidade ativa dela (menos na gravação do gatilho de `branches`, marcada
+    por `bellaris.atende_pela_unidade`: com várias unidades na mesma
+    instrução, a segunda já está ativa quando a primeira regrava o membro), e
+    a liga quando o "Atende" se liga sem lista ou quando a lista gravada fora
+    da Equipe (sem o cabeçalho `x-bellaris-atende-escolhido` e sem mexer no
+    modo) cobre as unidades ativas dela. Decisões do Claude, 02/12 (2ª revisão
+    da 64ª). É o que o gatilho da unidade nova e da reativada lê (ver "A
+    unidade NOVA", abaixo).
   - **O "Atende" só vale nas unidades DA PESSOA** (o Heitor, 2026-11-23:
     "não faz o menor sentido a ana ter marcado atende na sul e se a sul nao
     esta entre as unidades dela. uma pessoa só pode atender nas unidades que
@@ -599,12 +633,22 @@
     (PGRST201, §14 do CLAUDE.md).
   - **A unidade NOVA entra no "Atende" de quem tem "A rede inteira"** (EQ1 do
     Bloco Equipe, o Heitor, 2026-11-14, "Concord." à "A rede inteira (todas,
-    inclusive as que vierem)"): quem é da rede inteira e atende em todas as
-    outras unidades ativas passa a atender na que abriu — ou voltou a abrir
-    (`trg_atende_na_unidade_nova`, migration `20261123900002`; `createBranch`
-    e `toggleBranchStatus` expiram a lista de quem atende). Quem escolheu à
-    mão um subconjunto fica como escolheu, e quem é de unidades não ganha a
-    nova. Era "nasce sem ninguém marcado (princípio 6)" — saiu na auditoria
+    inclusive as que vierem)"; Q10 e AG-62): quem é da rede inteira e está em
+    "atende em todas as unidades dela" (`users.atende_em_todas`) passa a
+    atender na que abriu (`trg_atende_na_unidade_nova`; `createBranch` e
+    `toggleBranchStatus` expiram a lista de quem atende). Quem escolheu à mão
+    fica como escolheu, mesmo que a lista cubra todas as ativas, e quem é de
+    unidades não ganha a nova. **A unidade REATIVADA volta ao "Atende" de quem
+    está em "todas as unidades dela" e a tem entre as dela** (a rede inteira,
+    ou uma das unidades dela), e de quem já a tinha marcada (desativar não tira
+    a marca de ninguém); quem escolheu à mão sem ela não a ganha (AG-72). D1 da
+    64ª (a coluna e a separação são decisão do Claude, 02/12; migration
+    `20270113100001`): o gatilho lia "atende em todas" pelas unidades ATIVAS na
+    hora, e com uma unidade desativada a lista escolhida à mão que cobria as
+    outras ganhava a nova e a reativada. O backfill da coluna liga quem atendia
+    em todas as ativas que alcançava (aproximação: era a única leitura
+    possível). Prova: `tests/atende-a-unidade-reativada.test.ts`, o caso "com
+    uma unidade desativada…" de `e2e/equipe-atende-por-unidade.spec.ts`. Era "nasce sem ninguém marcado (princípio 6)" — saiu na auditoria
     das regras, 2026-11-18. Sem ninguém assim, a Equipe
     dela (e a da rede) diz "Ninguém atende nesta unidade ainda" (`[data-ninguem-atende]`),
     como o cartão dela em Configurações → Unidades ("N pessoas atendem aqui",
@@ -5519,7 +5563,7 @@ O resto do fluxo:
 ❌ Gravar ou apagar a anotação clínica do plano (professional_notes) sem anotaNoPlano — quem monta sem o Prontuário não a escreve nem a zera
 ❌ Cobrar a sessão do plano (comanda do atendimento, preço no caixa): o plano se paga na comanda dele, no PDV (PT1e)
 ❌ Listar ou conferir "quem atende nesta unidade" com branch_id = unidade, ou com "a da rede atende em todas" — é a unidade marcada no "Atende" (atende_em, filtroDeQuemAtendeNaUnidade)
-❌ Gravar users.atende_em ou provides_services sem passar pelo gatilho que os mantém juntos (atende_em_sincronizar), ou deixar a unidade nova (ou reativada) fora do "Atende" de quem tem "A rede inteira" e atende em todas (EQ1; trg_atende_na_unidade_nova)
+❌ Gravar users.atende_em ou provides_services sem passar pelo gatilho que os mantém juntos (atende_em_sincronizar), ou deixar a unidade nova fora do "Atende" de quem tem "A rede inteira" e está em atende_em_todas (EQ1; trg_atende_na_unidade_nova), ou decidir "atende em todas" pelas unidades ativas na hora em vez de users.atende_em_todas (a reativada e a nova iam a quem escolheu à mão; AG-72, D1 da 64ª)
 ❌ Marcar o "Atende" numa unidade fora da abrangência da pessoa, ou dar a alguém o agendamento de uma unidade que não é dela por ser DELE (o AG-30 saiu em 23/11 — o Heitor: "uma pessoa só pode atender nas unidades que faz parte"): o "Atende" cabe nas unidades dela (atendeForaDasUnidades), e alcancaOAgendamento é a abrangência, e só
 ❌ Ler o nome da cliente ou do profissional de um registro da unidade por join da sessão (clients(name), users!professional_id(name)) — a cliente de outra unidade e o profissional da rede viram "—"; é nomesDosRegistros
 ❌ Conferir conflito de horário fora de horarioOcupado (lib/appointments/core.ts): a duração de CADA agendamento, e o profissional em qualquer unidade da rede

@@ -7,7 +7,8 @@ import { createBranch, type RespostaDeCriarUnidade } from '@/actions/branches'
 import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
 import { JanelaModal } from '@/components/shared/janela-modal'
-import { maskPhoneDigitando, maskCEPDigitando, maskCPFouCNPJDigitando } from '@estetica-os/utils'
+import { maskPhoneDigitando, passaDaMascaraDoTelefone, maskCEPDigitando, maskCPFouCNPJDigitando } from '@estetica-os/utils'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 import { EditorDeHorario } from '@/components/shared/editor-de-horario'
 import { AvisoDoDomingoFechado } from '@/components/shared/aviso-do-domingo-fechado'
 import { useFala } from '@/components/shared/uma-unidade'
@@ -59,6 +60,8 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
   // <form action> do React os limpava depois da 1ª submissão — a que volta
   // com a pergunta do CNPJ —, e a resposta reenviava os três vazios.
   const [telefone, setTelefone] = useState('')
+  // A2 da 64ª: a máscara guarda 11 dígitos; o campo diz o que ficou.
+  const [digitosAMais, setDigitosAMais] = useState(false)
   const [email, setEmail] = useState('')
   const [inscricao, setInscricao] = useState('')
   const [formState, action, pending] = useActionState(
@@ -94,7 +97,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
   if (formState && 'success' in formState && open) {
     setOpen(false)
     setName(''); setSlug(''); setSlugTouched(false); setDocumento(cnpjInicial); setRespostaCnpj('')
-    setTelefone(''); setEmail(''); setInscricao('')
+    setTelefone(''); setDigitosAMais(false); setEmail(''); setInscricao('')
     setZipCode(''); setAddress(''); setCity(''); setUf('')
     setCepError(null); setCepBuscado('')
   }
@@ -102,7 +105,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
   function handleClose() {
     setOpen(false)
     setName(''); setSlug(''); setSlugTouched(false); setDocumento(cnpjInicial); setRespostaCnpj('')
-    setTelefone(''); setEmail(''); setInscricao('')
+    setTelefone(''); setDigitosAMais(false); setEmail(''); setInscricao('')
     setZipCode(''); setAddress(''); setCity(''); setUf('')
     setCepError(null); setCepBuscado(''); setHorario(null)
   }
@@ -209,7 +212,8 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
                         </Dica>
                       </span>
                       <input id="br-phone" name="phone" type="tel" className="field" placeholder="(00) 00000-0000"
-                        value={telefone} onChange={e => setTelefone(maskPhoneDigitando(e.target.value))} />
+                        value={telefone} onChange={e => { setDigitosAMais(passaDaMascaraDoTelefone(e.target.value)); setTelefone(maskPhoneDigitando(e.target.value)) }} />
+                      {digitosAMais && <AvisoDosDigitosAMais ficou={telefone} />}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                       <label className="overline" htmlFor="br-email">E-mail</label>

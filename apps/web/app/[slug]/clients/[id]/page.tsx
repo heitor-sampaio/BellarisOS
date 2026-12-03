@@ -35,6 +35,7 @@ import { oportunidadesDoCliente } from '@/lib/crm/oportunidades-do-cliente'
 import { procedimentosParaPlano } from '@/lib/checkout/procedimentos-do-plano'
 import { getDoCliente } from '@/lib/metrics/unidade'
 import { financeiroDaFicha } from '@/lib/clientes/financeiro-da-ficha'
+import { subtituloDoPagamento } from '@/lib/clientes/pagamento-na-linha-do-tempo'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import type { ProfileClient, ProfileStats, ProfileAppointment, ProfilePackage, ClientHistoryEvent } from '@/components/branch/client-profile'
 import type { ClientDocumentItem } from '@/components/branch/client-documents-tab'
@@ -458,7 +459,8 @@ export default async function ClientProfilePage({
         id: uid('pay'), date: tx.paidAt ?? tx.createdAt,
         type: 'PAYMENT',
         title: txTitle,
-        subtitle: tx.paymentMethod ? (PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod) : null,
+        // VD-10 (D2 da 64ª): a forma (as formas da parcela dividida) e, quando houve, o desconto com o motivo.
+        subtitle: subtituloDoPagamento(tx, tx.paymentMethod ? (PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod) : null),
         amount: tx.amount,
         link: null,
         // FU-02: no relógio da unidade do lançamento (sem unidade, o da tela).

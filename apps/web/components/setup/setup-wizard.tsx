@@ -10,7 +10,8 @@ import { updateTenantProfile, completeOnboarding } from '@/actions/setup'
 import { createBranch } from '@/actions/branches'
 import { fetchCep, avisoDoBairroDoCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
-import { maskCNPJDigitando, maskCPFouCNPJDigitando, maskCEPDigitando, maskPhoneDigitando } from '@estetica-os/utils'
+import { maskCNPJDigitando, maskCPFouCNPJDigitando, maskCEPDigitando, maskPhoneDigitando, passaDaMascaraDoTelefone } from '@estetica-os/utils'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 import { EditorDeHorario } from '@/components/shared/editor-de-horario'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
 import { Dica } from '@/components/shared/dica'
@@ -110,6 +111,8 @@ function StepNetwork({
   const [name,     setName]     = useState(inicial.nome)
   const [document, setDocument] = useState(maskCNPJDigitando(inicial.documento))
   const [phone,    setPhone]    = useState(maskPhoneDigitando(inicial.telefone))
+  // A2 da 64ª: a máscara guarda 11 dígitos; o campo diz o que ficou.
+  const [digitosAMais, setDigitosAMais] = useState(false)
   const [website,  setWebsite]  = useState(inicial.site)
   const [error,    setError]    = useState<string | null>(null)
   const [pending,  startTransition] = useTransition()
@@ -176,8 +179,9 @@ function StepNetwork({
             className="field"
             placeholder="(00) 00000-0000"
             value={phone}
-            onChange={e => setPhone(maskPhoneDigitando(e.target.value))}
+            onChange={e => { setDigitosAMais(passaDaMascaraDoTelefone(e.target.value)); setPhone(maskPhoneDigitando(e.target.value)) }}
           />
+          {digitosAMais && <AvisoDosDigitosAMais ficou={phone} />}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <label className="overline" htmlFor="net-site">Site</label>
@@ -250,6 +254,8 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
   // Até a pessoa mexer no endereço, ele acompanha o nome — derivado, não copiado.
   const slug = slugTouched ? slugDigitado : toSlug(name)
   const [phone,      setPhone]      = useState('')
+  // A2 da 64ª: a máscara guarda 11 dígitos; o campo diz o que ficou.
+  const [digitosAMais, setDigitosAMais] = useState(false)
   const [email,      setEmail]      = useState('')
   const [zipCode,    setZipCode]    = useState('')
   const [address,    setAddress]    = useState('')
@@ -466,8 +472,9 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
             className="field"
             placeholder="(00) 00000-0000"
             value={phone}
-            onChange={e => setPhone(maskPhoneDigitando(e.target.value))}
+            onChange={e => { setDigitosAMais(passaDaMascaraDoTelefone(e.target.value)); setPhone(maskPhoneDigitando(e.target.value)) }}
           />
+          {digitosAMais && <AvisoDosDigitosAMais ficou={phone} />}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <label className="overline" htmlFor="br-email">E-mail</label>

@@ -20,6 +20,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { getDoCliente } from '@/lib/metrics/unidade'
 import { financeiroDaFicha } from '@/lib/clientes/financeiro-da-ficha'
+import { subtituloDoPagamento } from '@/lib/clientes/pagamento-na-linha-do-tempo'
 import { CLIENT_DOCS_BUCKET, getSignedUrls } from '@/lib/storage'
 import { ehAnexoClinico, atendimentoDoAnexo } from '@/lib/clientes/anexos'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
@@ -458,7 +459,7 @@ export default async function AdminClientProfilePage({
 
   for (const tx of transactions) {
     if (tx.isPaid) {
-      history.push({ id: uid('pay'), date: tx.paidAt ?? tx.createdAt, type: 'PAYMENT', title: tx.procedureName ? `Pagamento: ${tx.procedureName}` : (tx.description || 'Pagamento recebido'), subtitle: tx.paymentMethod ? (PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod) : null, amount: tx.amount, link: null, fuso: tx.fuso ?? null })
+      history.push({ id: uid('pay'), date: tx.paidAt ?? tx.createdAt, type: 'PAYMENT', title: tx.procedureName ? `Pagamento: ${tx.procedureName}` : (tx.description || 'Pagamento recebido'), subtitle: subtituloDoPagamento(tx, tx.paymentMethod ? (PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod) : null), amount: tx.amount, link: null, fuso: tx.fuso ?? null })
     }
   }
 

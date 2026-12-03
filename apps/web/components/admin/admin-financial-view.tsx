@@ -60,6 +60,9 @@ interface BranchStat {
   slug:        string
   revenue:     number
   expenses:    number
+  /** PI-01: a receita e a despesa pagas da unidade no período anterior (getByBranch), para o cartão recortado comparar. */
+  prevRevenue: number
+  prevExpenses: number
   result:      number
   /** As parcelas do resultado (lib/metrics): a conta embaixo do cartão (D8 da 8ª). */
   conta:       ResultadoDoPeriodo
@@ -268,7 +271,7 @@ const pctDelta = variacaoPercentual
 
 // --- KPI Card ----------------------------------------------------------------
 
-function KpiCard({
+export function KpiCard({
   label, value, delta, icon, brand = false, chave, nota, dica, comparadoCom,
 }: {
   /** A7 da 54ª: com o que a variação compara ("ontem até 02:30"). Nulo: "período anterior". */
@@ -281,6 +284,8 @@ function KpiCard({
   nota?:  React.ReactNode
   label:  string
   value:  string
+  /** A variação contra o período anterior. Nula: sem base, "sem dados anteriores"
+   *  (PI-02). Sem a prop: o cartão não compara. */
   delta?: { pct: number; up: boolean } | null
   icon:   React.ReactNode
   brand?: boolean
@@ -323,6 +328,12 @@ function KpiCard({
             {delta.pct.toFixed(1).replace('.', ',')}% vs. {comparadoCom ?? 'período anterior'}
           </span>
         </div>
+      )}
+      {/* Simulação de Noronha (PI-01/PI-02): o anterior zero escondia a comparação. */}
+      {delta === null && (
+        <span style={{ fontSize: 'var(--text-2xs)', color: brand ? 'var(--on-brand)' : 'var(--text-muted)', opacity: brand ? 0.8 : 1 }}>
+          sem dados anteriores{comparadoCom ? ` (${comparadoCom})` : ''}
+        </span>
       )}
       {nota && <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', lineHeight: 1.4 }}>{nota}</div>}
     </div>
@@ -436,10 +447,11 @@ export function AdminFinancialView({
   const parcelasVisiveis = filterBranch === 'all' ? parcelasDaOperadora : parcelasDaOperadora.filter(p => p.branchId === filterBranch)
 
   const iconColor    = (brand: boolean) => brand ? 'var(--surface)' : 'var(--brand)'
-  // Sem base de comparação por unidade, não se inventa delta: `prevRevenue` e
-  // `prevExpenses` são da rede.
-  const deltaRevenue  = statDaUnidade ? null : pctDelta(totalRevenue,  prevRevenue)
-  const deltaExpenses = statDaUnidade ? null : pctDelta(totalExpenses, prevExpenses)
+  // PI-01: o cartão compara com o anterior do recorte — o da unidade filtrada
+  // (getByBranch do período anterior) ou o da rede. O anterior zero é `null`:
+  // "sem dados anteriores" (PI-02).
+  const deltaRevenue  = pctDelta(revenue,  statDaUnidade ? statDaUnidade.prevRevenue  : prevRevenue)
+  const deltaExpenses = pctDelta(expenses, statDaUnidade ? statDaUnidade.prevExpenses : prevExpenses)
 
   // Sort branchStats by revenue desc for the table
   const sortedStats = [...branchStats].sort((a, b) => b.revenue - a.revenue)

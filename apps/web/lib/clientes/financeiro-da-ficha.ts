@@ -11,6 +11,8 @@ import { nomeDaLinhaDoLancamento, nomeDaLinhaDoPlano } from '@/lib/financeiro/no
 import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
 import { configDaRede, vendaDeProdutoNaoPontua } from '@/lib/fidelidade/leitura'
 import { pagosComFidelidade } from '@/lib/financeiro/pago-sem-dinheiro'
+import { descontosDosLancamentos } from '@/lib/financeiro/desconto-do-lancamento'
+import { descontoDaLinhaDaFicha } from '@/lib/clientes/pagamento-na-linha-do-tempo'
 import { ordenarTransacoesDaFicha } from '@/lib/clientes/ordem-das-transacoes'
 import { getAtendimentosAReceber, atendimentosNoEmAbertoDaCliente, type ListaAReceber } from '@/lib/metrics/a-receber'
 import type { ProfileTransaction, ProfileInternalCredit } from '@/components/branch/client-profile'
@@ -62,6 +64,7 @@ type Linha = {
   client_package_id: string | null; procedure_sale_id: string | null; treatment_plan_id: string | null
   branch_id: string | null
   loyalty_discount: number | string | null
+  sale_discount: number | string | null; desconto_motivo: string | null
   estorno_de: string | null
   vencimentos_anteriores: RemarcacaoDoVencimento[] | null
   appointment: { scheduled_at: string; professional_id: string | null; procedures: { name: string } | null } | null
@@ -76,7 +79,7 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
 
   const [linhas, totaisRaw, aReceber, creditos, planosNaoRecebidos] = await Promise.all([
     lerTodas<unknown>((de, ate) => admin.from('financial_transactions')
-        .select(`id, type, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, created_at, due_date, notes, category, appointment_id, parcela_numero, parcela_total, product_sale_id, credito_vendido_id, client_package_id, procedure_sale_id, treatment_plan_id, branch_id, loyalty_discount, estorno_de, vencimentos_anteriores,
+        .select(`id, type, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, created_at, due_date, notes, category, appointment_id, parcela_numero, parcela_total, product_sale_id, credito_vendido_id, client_package_id, procedure_sale_id, treatment_plan_id, branch_id, loyalty_discount, sale_discount, desconto_motivo, estorno_de, vencimentos_anteriores,
           branches!inner(tenant_id),
           appointment:appointments!financial_transactions_appointment_id_fkey(scheduled_at, professional_id, procedures(name))`)
         .eq('client_id', clientId).eq('branches.tenant_id', ctx.tenantId!)
@@ -100,6 +103,8 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
   // Com o programa desligado, nenhum sinal de pontos (fidelidade.md).
   const comFidelidade: Record<string, string> = (await configDaRede(ctx.tenantId!, admin)).enabled
     ? await pagosComFidelidade(linhas as Linha[]) : {}
+  // VD-10 (D2 da 64ª): o desconto e o motivo do pagamento, o mesmo texto do Financeiro e do app da cliente.
+  const descontos = await descontosDosLancamentos(linhas as Linha[])
   // A5 da 31ª (princípio 3): a parcela do plano diz os procedimentos dele, como no PDV.
   const dosPlanos = await procedimentosDosPlanos((linhas as Linha[]).map(l => l.treatment_plan_id))
   // O "hoje" do vencimento é o da unidade do lançamento (F64, C4).
@@ -133,6 +138,8 @@ export async function financeiroDaFicha(ctx: TenantContext, clientId: string): P
     semPontos:     produtoNaoPontua && !!l.product_sale_id && l.is_paid && l.type === 'INCOME' && l.notes !== 'Estornada',
     // A parcela em várias formas é uma linha: os pontos e o voucher moram numa das formas dela.
     pagoComFidelidade: comFidelidade[l.id] ?? l.formasDaParcela?.map(fm => comFidelidade[fm.id]).find(Boolean) ?? null,
+    // O estornado e o estorno não levam o desconto (como no app da cliente).
+    desconto:      descontoDaLinhaDaFicha(l, descontos),
     // D6: a parcela do crediário sem meio diz "Com a clínica".
     forma:         formaDoLancamento({ metodo: l.payment_method, vezes: l.cartao_vezes, bandeira: l.cartao_bandeira, pago: l.is_paid, parcela: l.parcela_numero }),
     isPaid:        l.is_paid,

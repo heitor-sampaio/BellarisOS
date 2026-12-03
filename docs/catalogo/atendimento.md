@@ -338,9 +338,9 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:298-307`, `:631-633`, `docs/revisao.md:1195-1199`, `docs/revisao.md:2055`; `apps/web/components/admin/team-form.tsx:173-187`; `apps/web/components/branch/agenda-day-view.tsx:403`
 - Antes: AG-48
 
-**AG-62.** A unidade que a rede abre (ou reabre) entra no "Atende" de quem tem "A rede inteira" e atende em todas as outras unidades ativas. Quem escolheu à mão algumas unidades fica como escolheu, e quem é de unidades não ganha a nova.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-14: "Concord."
-- Onde: `docs/regras/atendimento.md:345-353`
+**AG-62.** A unidade que a rede abre entra no "Atende" de quem tem "A rede inteira" e atende em todas as unidades dela (a caixa "Atende clientes", ou "Atender em todas as unidades dela", na Equipe). Quem escolheu à mão algumas unidades fica como escolheu, mesmo que a lista cubra todas as ativas naquela hora, e quem é de unidades não ganha a nova.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-14: "Concord."; a intenção gravada (`users.atende_em_todas`) e a separação de "atende em todas" e "escolheu à mão": decisão do Claude, 02/12 (64ª, D1; migration `20270113100001`)
+- Onde: `docs/regras/atendimento.md:548-569` e `:634-655`
 - Antes: AG-53
 
 **AG-63.** Quem não tem "A rede inteira" (com a Equipe em Gerenciar) marca e desmarca no "Atende" só as unidades dele; as outras aparecem travadas.
@@ -384,9 +384,9 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md` §9.1 ("O "Em andamento" também nas telas da equipe"); `apps/web/lib/agenda/ler-em-andamento.ts`, `apps/web/lib/agenda/em-andamento-da-equipe.ts`, `apps/web/components/shared/em-andamento-agora.tsx`, `apps/web/lib/agenda/minha-agenda.ts` (`destaqueDaMinhaAgenda`)
 - Antes: (nova, 25/11)
 
-**AG-72.** O "Atende" não cresce sozinho quando cresce a abrangência. Para quem é de unidades, a caixa "Atende clientes" marcada vale para as unidades que ela tinha ao marcar: acrescentar uma unidade às "Unidades" da pessoa não liga o "Atende" nela, e quem a edita marca a nova se ela atende lá (desmarcar antes de salvar vale). Só quem tem "A rede inteira" e atende em todas entra sozinho na unidade nova ou reativada (AG-62). Na unidade desativada que volta, quem tinha a lista escolhida à mão fica com o que tinha: a reativada volta ao "Atende" dela só se já estava marcada antes da desativação. A TROCA de unidade ("Mudar a equipe de unidade") não é crescer: é a UN-12.
-- Fonte: a unidade nova e a reaberta: AG-62 (recomendação do Claude aprovada pelo Heitor, 2026-11-14: "Concord."); a unidade acrescentada à pessoa e a reativada de quem escolheu à mão: decisão do Claude, 26/11 (32ª simulação, Decisão E e D9) — pela AG-62 (quem escolheu à mão fica como escolheu) e pela AG-61 ("Unidade", o acesso, e "Atende clientes", onde agenda, são dois controles: mexer num não muda o outro)
-- Onde: AG-61, AG-62; `docs/regras/atendimento.md:345-353`; `apps/web/components/shared/unidades-do-membro.tsx`
+**AG-72.** O "Atende" não cresce sozinho quando cresce a abrangência. Para quem é de unidades, a caixa "Atende clientes" marcada vale para as unidades que ela tinha ao marcar: acrescentar uma unidade às "Unidades" da pessoa não liga o "Atende" nela, e quem a edita marca a nova se ela atende lá (desmarcar antes de salvar vale). Só quem tem "A rede inteira" e atende em todas as unidades dela entra sozinho na unidade NOVA (AG-62). A unidade desativada que volta entra no "Atende" de quem atende em todas as unidades dela e a tem entre as dela (a rede inteira, ou uma das unidades dela; Q10), e de quem já a tinha marcada (desativar não tira a marca de ninguém); quem escolheu à mão sem ela não a ganha, mesmo que a lista cubra todas as outras ativas. Na Equipe, deixar nada marcado nas unidades ativas tira também as marcas das desativadas; a edição que mantém uma ativa marcada as guarda. A TROCA de unidade ("Mudar a equipe de unidade") não é crescer: é a UN-12.
+- Fonte: a unidade nova e a reaberta: Q10 e AG-62 (recomendação do Claude aprovada pelo Heitor, 2026-11-14: "Concord."); a coluna `users.atende_em_todas`, a separação dos dois casos e as marcas das desativadas ao desmarcar tudo: decisão do Claude, 02/12 (64ª, D1; migration `20270113100001`); a unidade acrescentada à pessoa e a reativada de quem escolheu à mão: decisão do Claude, 26/11 (32ª simulação, Decisão E e D9) — pela AG-62 (quem escolheu à mão fica como escolheu) e pela AG-61 ("Unidade", o acesso, e "Atende clientes", onde agenda, são dois controles: mexer num não muda o outro)
+- Onde: AG-61, AG-62; `docs/regras/atendimento.md:527-569` e `:634-655`; `apps/web/components/shared/unidades-do-membro.tsx`
 - Antes: (nova, 26/11)
 
 ## Atendimento — iniciar, concluir, desistir (AT)

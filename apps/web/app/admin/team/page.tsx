@@ -78,7 +78,7 @@ export default async function AdminTeamPage({
     ler((() => {
       let query = admin
         .from('users')
-        .select('id, name, email, role_id, is_active, branch_id, outras_unidades, provides_services, atende_em, horario, comissao_venda_pct, registro_conselho, branches(name)')
+        .select('id, name, email, role_id, is_active, branch_id, outras_unidades, provides_services, atende_em, atende_em_todas, horario, comissao_venda_pct, registro_conselho, branches(name)')
         .eq('tenant_id', ctx.tenantId!)
       if (minhas) query = query.or(`branch_id.in.(${minhas.join(',')}),outras_unidades.ov.{${minhas.join(',')}}`)
 
@@ -383,6 +383,7 @@ export default async function AdminTeamPage({
                           outrasUnidades:   ((m as { outras_unidades?: string[] | null }).outras_unidades ?? []) as string[],
                           providesServices: !!m.provides_services, horario: (m as { horario?: unknown }).horario ?? null,
                           atendeEm: ((m as { atende_em?: string[] | null }).atende_em ?? []) as string[],
+                          atendeEmTodas: !!(m as { atende_em_todas?: boolean | null }).atende_em_todas,
                           registroConselho: (m as { registro_conselho?: string | null }).registro_conselho ?? null,
                         }}
                         branches={branches ?? []}

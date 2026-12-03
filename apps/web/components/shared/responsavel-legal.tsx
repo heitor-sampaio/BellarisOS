@@ -1,8 +1,9 @@
 'use client'
 
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
-import { maskCPF, maskTelefoneDigitando, idadeEm } from '@estetica-os/utils'
+import { maskCPF, maskTelefoneDigitando, temDigitosDeMais, idadeEm } from '@estetica-os/utils'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 import { PARENTESCOS } from '@/lib/clients/menor'
 import { Dica } from '@/components/shared/dica'
 
@@ -27,6 +28,8 @@ export function ResponsavelLegal({ nascimento, valor, aoMudar, comNomes = false 
   comNomes?:  boolean
 }) {
   const id = useId()
+  // A2 da 64ª (A16 da 18ª): a máscara corta em 11 dígitos; o campo diz o que ficou.
+  const [digitosAMais, setDigitosAMais] = useState(false)
   const idade = idadeEm(nascimento)
   if (idade == null || idade >= 18) return null
   const mudar = (campo: keyof CamposDoResponsavel, v: string) => aoMudar({ ...valor, [campo]: v })
@@ -80,11 +83,14 @@ export function ResponsavelLegal({ nascimento, valor, aoMudar, comNomes = false 
           )}
           {comNomes && <input type="hidden" name="responsavel_parentesco" value={valor.parentesco.trim()} />}
         </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span className="field-label">Telefone do responsável</span>
-          <input className="field" type="tel" name={comNomes ? 'responsavel_telefone' : undefined} value={valor.telefone}
-            onChange={e => mudar('telefone', maskTelefoneDigitando(e.target.value))} placeholder="(00) 00000-0000" />
-        </label>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <span className="field-label">Telefone do responsável</span>
+            <input className="field" type="tel" name={comNomes ? 'responsavel_telefone' : undefined} value={valor.telefone}
+              onChange={e => { setDigitosAMais(temDigitosDeMais(e.target.value)); mudar('telefone', maskTelefoneDigitando(e.target.value)) }} placeholder="(00) 00000-0000" />
+          </label>
+          {digitosAMais && <AvisoDosDigitosAMais ficou={valor.telefone} />}
+        </div>
       </div>
     </section>
   )
