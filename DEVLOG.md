@@ -1983,6 +1983,10 @@ iOS"). O que a casca e o push da equipe no app faziam fora da regra:
   depois) nunca se configurava. `preferenciasDoCapacitor` entrega só o
   `remove`. Prova: `tests/sessao-antiga-do-aparelho-plugin.test.ts`. Vale no
   aparelho quando o web subir.
+- **O login sem os avisos** (o Heitor, vendo o app: "tira esses avisos"):
+  saíram "Equipe ou cliente: entre com o seu e-mail e a sua senha." e a
+  frase da senha do primeiro acesso (CPF, passaporte ou RNE). A tela é a mesma
+  no app e no navegador. Prova: `tests/login-sem-avisos.test.ts`.
 - **Teste alterado:** o caso "só Android: sem o plugin de iOS", escrito na
   mesma sessão, saiu quando o Heitor escolheu criar o iOS; o arquivo virou
   `app-nativo-casca.test.ts`.
