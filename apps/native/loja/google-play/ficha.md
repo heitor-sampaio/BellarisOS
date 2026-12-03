@@ -167,8 +167,9 @@ Localização, contatos do aparelho, áudio, histórico de navegação e dados p
   `*.jks` e `*.keystore`); guardar o arquivo e as senhas fora do computador. No
   primeiro envio, a Play oferece guardar a chave que assina o app (Play App Signing): com
   ela, perder a chave de envio tem conserto pelo Console.
-- **O versionCode** fica em 1 (`apps/native/android/app/build.gradle`), e sobe a cada
-  envio seguinte.
+- **O versionCode** está em 2 (`apps/native/android/app/build.gradle`; o 1 subiu e foi
+  trocado antes da revisão), e sobe a cada envio seguinte: a Play recusa um código que já
+  recebeu, mesmo que nunca tenha sido publicado.
 - **O `google-services.json`** tem de estar em `apps/native/android/app/` na máquina do
   build, senão o push não liga.
 - **O nome do pacote** (`com.archlabs.bellarisos`) não muda depois do primeiro envio.
@@ -187,8 +188,9 @@ de loja passa a chave pela linha de comando, sem gravá-la no projeto:
 `gradlew bundleRelease -Pandroid.injected.signing.store.file=… -Pandroid.injected.signing.store.password=… -Pandroid.injected.signing.key.alias=upload -Pandroid.injected.signing.key.password=…`.
 
 O app pede: internet e notificações (Android 13 em diante). Nenhuma permissão sensível.
-O target está na API 35 e o mínimo na 24: a Proteção Automática da Play recusou o
-primeiro pacote com o mínimo em 23.
+O target (e o compile) está na API 36 e o mínimo na 24: a Proteção Automática da Play
+recusou o primeiro pacote com o mínimo em 23, e a confirmação da versão barrou o target 35
+("precisa ser de pelo menos 36").
 
 ## Pontos de revisão já resolvidos (2026-12-03, na main)
 

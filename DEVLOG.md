@@ -14659,7 +14659,7 @@ verdade. O que vale:
   desde 2026-12-03 também o host `app.bellarisos.com`, o toque no aviso da
   equipe e o backup desligado): no aparelho, testar fechar o app, matar o
   processo e reabrir logado; tocar num aviso da equipe e ver a tela dele abrir.
-  O build de loja precisa subir o `versionCode` (está em 1).
+  O próximo build de loja sobe o `versionCode` (está em 2).
   O material da Play Store (texto, segurança dos dados, ícone, gráfico de
   recursos, capturas de celular e tablet) está em `apps/native/loja/google-play/`
   (2026-12-03, o Heitor: "me dá todo o material que eu preciso pra subir o app
@@ -14677,10 +14677,14 @@ verdade. O que vale:
   com o app, senhas definitivas em `LEIA-revisao-das-lojas.md`, na mesma
   pasta da chave. A loja entra de novo a cada atualização: a rede não pode
   ser apagada nem ter a senha trocada, e uma limpeza do banco tem de
-  preservá-la (ou rodar o script de novo e atualizar o Console). Falta do
-  Heitor: colar as duas senhas no "Detalhes do login" (o resto já está
-  preenchido); depois, o Público-alvo (18+), enviar a Segurança dos dados
-  (rascunho pronto) e mandar a versão para revisão.
+  preservá-la (ou rodar o script de novo e atualizar o Console). A confirmação
+  da versão barrou o target 35 ("precisa ser de pelo menos 36"): target e
+  compile subiram para 36 e o pacote virou o versionCode 2. Em 03/12 à noite
+  as 11 mudanças (versão 1.0 em produção no Brasil, ficha, classificação,
+  18+, privacidade, anúncios, segurança dos dados, saúde, comerciante,
+  categoria) foram enviadas para revisão, com a publicação gerenciada
+  desligada: aprovada, a versão vai ao ar sozinha. Falta: a resposta da
+  Google (até 7 dias) e, no aparelho, os testes do começo deste item.
 - **Primeiro build do app iOS** (2026-12-03; só num Mac com Xcode):
   - no Firebase do projeto (o mesmo do Android), registrar o app iOS
     `com.archlabs.bellarisos`, baixar o `GoogleService-Info.plist` para

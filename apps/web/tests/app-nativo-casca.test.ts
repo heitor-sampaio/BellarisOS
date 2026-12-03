@@ -55,6 +55,14 @@ describe('a casca Android', () => {
     expect(ler('android/variables.gradle')).toMatch(/^\s*minSdkVersion = 24\r?$/m)
   })
 
+  it('o target e o compile são a API 36, o mínimo que a Play aceita', () => {
+    // A versão 1 (1.0) foi barrada na confirmação (2026-12-03): "o nível desejado
+    // da API do app é 35. No entanto, esse nível precisa ser de pelo menos 36".
+    const variaveis = ler('android/variables.gradle')
+    expect(variaveis).toMatch(/^\s*targetSdkVersion = 36\r?$/m)
+    expect(variaveis).toMatch(/^\s*compileSdkVersion = 36\r?$/m)
+  })
+
   it('a MainActivity mora na pasta do pacote dela', () => {
     const base = 'android/app/src/main/java/com/archlabs/bellarisos/MainActivity.java'
     expect(existsSync(path.join(NATIVO, base))).toBe(true)
