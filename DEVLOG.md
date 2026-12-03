@@ -1964,6 +1964,11 @@ iOS"). O que a casca e o push da equipe no app faziam fora da regra:
   `tests/push-da-equipe-no-app.test.ts`. O APK de depuração compila
   (`gradlew assembleDebug`). O iOS não compila nesta máquina (precisa de Mac
   com Xcode): falta o primeiro build lá (§5).
+- **A marca do app no user-agent** (`appendUserAgent: 'BellarisOSApp'`, nos
+  dois apps): é como o servidor sabe que o pedido veio do app. Pedida pela
+  sessão principal para a regra do Heitor de 03/12 ("pelo app, não dá pra
+  contrar adicional e nem mudar plano, apenas pela versão desktop"), que ela
+  implementa. Prova: `tests/app-nativo-casca.test.ts`.
 - **A tela de abertura** (o Heitor: "sim, faz a tela de abertura"): era a
   padrão do Capacitor, o logo dele sobre branco. Agora, nos dois apps, é o
   rosé `--brand` liso com o emblema branco no centro, o mesmo par do ícone

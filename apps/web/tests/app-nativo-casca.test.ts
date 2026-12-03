@@ -10,6 +10,18 @@ import path from 'node:path'
 const NATIVO = path.resolve(__dirname, '../../native')
 const ler = (p: string) => readFileSync(path.join(NATIVO, p), 'utf8')
 
+describe('as duas cascas', () => {
+  it('se identificam ao servidor: BellarisOSApp no fim do user-agent', () => {
+    // O Heitor, 2026-12-03: "pelo app, não dá pra contrar adicional e nem
+    // mudar plano, apenas pela versão desktop". A action só sabe que o pedido
+    // veio do app por esta marca; fica no topo da config, valendo para o
+    // Android e o iOS, sem o android/ios que a sobrescreveria em um só.
+    const config = ler('capacitor.config.ts')
+    expect(config).toMatch(/^\s{2}appendUserAgent:\s*'BellarisOSApp',?$/m)
+    expect(config).not.toMatch(/(android|ios):\s*\{[^}]*appendUserAgent/)
+  })
+})
+
 describe('a casca Android', () => {
   it('abre o app da rede pelo host dele, app.bellarisos.com (docs/regras/infra.md)', () => {
     // Era a URL interna do Railway: todo endereço absoluto que o sistema monta

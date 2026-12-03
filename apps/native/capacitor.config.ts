@@ -4,6 +4,11 @@ const config: CapacitorConfig = {
   appId: 'com.archlabs.bellarisos',
   appName: 'BellarisOS',
   webDir: 'dist',
+  // A marca do app no user-agent, no Android e no iOS: é por ela que o
+  // servidor sabe que o pedido veio do app (o Heitor, 2026-12-03: "pelo app,
+  // não dá pra contrar adicional e nem mudar plano, apenas pela versão
+  // desktop"). A versão que já estava na Play não a manda.
+  appendUserAgent: 'BellarisOSApp',
   server: {
     // O app da rede pelo host dele (docs/regras/infra.md). O Capacitor manda
     // ao navegador de fora o que não é este host, e todo endereço absoluto que

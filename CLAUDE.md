@@ -502,7 +502,11 @@ login, leia antes: o portão da rede bloqueada e a sessão de suporte moram ali.
 O app é o portal web num Capacitor: as rotas são as mesmas, e o login decide o
 portal pelo contexto (rede, unidade ou cliente final). A casca abre só
 `app.bellarisos.com` (`capacitor.config.ts`); o sistema e o suporte não têm app.
-O que é nativo é pouco: push (FCM), barra de status, o `CookieManager.flush()`
+A casca põe `BellarisOSApp` no fim do user-agent (`appendUserAgent`): é por
+ela que o servidor sabe que o pedido veio do app. Pelo app não se contrata
+adicional nem se muda de plano (o Heitor, 2026-12-03: "apenas pela versão
+desktop"); a versão antiga da Play não manda a marca, e a tela confere também
+`Capacitor.isNativePlatform()`. O que é nativo é pouco: push (FCM), barra de status, o `CookieManager.flush()`
 ao pausar (`MainActivity`, Android) e, no iOS, o `AppDelegate` que troca o
 token do APNs pelo do FCM (o servidor só fala FCM v1). A sessão é o cookie
 httpOnly do WebView, não um espelho nas Preferences (saiu em 2026-10-06, com o
