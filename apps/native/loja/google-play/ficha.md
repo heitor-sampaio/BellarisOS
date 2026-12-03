@@ -89,17 +89,30 @@ não ganha destaque ali.
 (ARCH, com CNPJ, endereço e o encarregado), como a Play exige. Ela aponta para a página de
 exclusão de conta.
 
-**Acesso ao app.** "Todas ou algumas funcionalidades são restritas". O revisor precisa de
-login. Criar numa rede de demonstração, com dados fictícios:
+**Acesso ao app** (o Console chama de "Detalhes do login"). "Sim, parte do app é
+restrita". O revisor entra na rede de revisão, a "Clínica Demonstração" (dados fictícios,
+plano ULTRA em cortesia), criada em 2026-12-03 por `apps/web/scripts/rede-de-revisao.mjs`:
 
-- um membro da equipe com o cargo de Admin da rede (vê tudo);
-- uma cliente com acesso ao portal (o app da cliente).
+- `revisao.equipe@demo.bellarisos.com`: equipe, cargo Admin da rede (vê tudo, atende na
+  unidade);
+- `revisao.cliente@demo.bellarisos.com`: cliente com o app.
 
-As duas contas precisam já ter trocado a senha inicial: senha dada pela rede nasce
-provisória, e o revisor cairia na tela de troca. Instrução para o revisor:
+As senhas são definitivas (sem a marca de provisória, senão o revisor cairia na tela de
+troca) e moram em `D:\ARCH\Chaves\BellarisOS\LEIA-revisao-das-lojas.md`. A loja entra de
+novo a cada atualização: não apagar a rede nem trocar as senhas. Se o banco for limpo,
+rodar o script de novo e pôr as senhas novas no Console.
+
+No Console, um "Detalhes do login" para cada conta, em inglês (a Play pede). A instrução
+da conta da equipe:
 
 ```
-Entre com o e-mail e a senha abaixo em "Entrar". A primeira conta abre o sistema da equipe da clínica (agenda, conversas, prontuário). A segunda abre o app da cliente (agendar, pontos, documentos). Os dados são de uma clínica de demonstração.
+Tap "Entrar" (Sign in) and use this e-mail and password. This account opens the clinic team system (schedule, conversations, patient records, sales, finance) of a demonstration clinic with fictitious data. A second login, for the clinic's client app, is listed separately. No two-step verification is required. The app is in Brazilian Portuguese.
+```
+
+A da conta da cliente:
+
+```
+Tap "Entrar" (Sign in) and use this e-mail and password. This account opens the client app of the same demonstration clinic: book an appointment, see upcoming appointments, loyalty points and documents. All data is fictitious. The app is in Brazilian Portuguese.
 ```
 
 **Anúncios.** Não, o app não tem anúncios.
@@ -187,5 +200,4 @@ primeiro pacote com o mínimo em 23.
   pela URL pública `/excluir-conta`.
 - **A política diz o responsável.** O `controlador.ts` está preenchido.
 
-Sobra o que é do Heitor: criar a chave de envio, o e-mail de contato, as contas de
-demonstração e, se a conta for pessoal, o teste fechado.
+Sobra o que é do Heitor: colar as senhas da rede de revisão no "Detalhes do login".

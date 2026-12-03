@@ -14667,12 +14667,20 @@ verdade. O que vale:
   nenhum upload na playstore ainda"). No mesmo dia o app foi criado no Console
   (conta de organização ARCH Labs, sem teste fechado), com a ficha, a categoria,
   o contato, as declarações e a versão 1 (1.0) em produção no Brasil, em
-  rascunho. A chave de envio mora fora do repositório, em `D:ARCHChavesBellarisOS`
+  rascunho. A chave de envio mora fora do repositório, em `D:\ARCH\Chaves\BellarisOS`
   (a senha no `LEIA-senha.txt` ao lado). A Play recusou o primeiro pacote pelo
-  minSdk 23 (a Proteção Automática pede 24), e ele subiu para 24. Falta do
-  Heitor: as duas contas de demonstração e o "Detalhes do login" (leva senha);
-  depois dele, o Público-alvo (18+), enviar a Segurança dos dados (rascunho
-  pronto) e mandar a versão para revisão.
+  minSdk 23 (a Proteção Automática pede 24), e ele subiu para 24. O revisor
+  da loja entra na **rede de revisão** ("Clínica Demonstração", dados
+  fictícios, plano ULTRA em cortesia, criada em 03/12 pelo
+  `apps/web/scripts/rede-de-revisao.mjs`; o Heitor: "cria ai uma rede de
+  revisão"): um login da equipe com o cargo Admin da rede e um da cliente
+  com o app, senhas definitivas em `LEIA-revisao-das-lojas.md`, na mesma
+  pasta da chave. A loja entra de novo a cada atualização: a rede não pode
+  ser apagada nem ter a senha trocada, e uma limpeza do banco tem de
+  preservá-la (ou rodar o script de novo e atualizar o Console). Falta do
+  Heitor: colar as duas senhas no "Detalhes do login" (o resto já está
+  preenchido); depois, o Público-alvo (18+), enviar a Segurança dos dados
+  (rascunho pronto) e mandar a versão para revisão.
 - **Primeiro build do app iOS** (2026-12-03; só num Mac com Xcode):
   - no Firebase do projeto (o mesmo do Android), registrar o app iOS
     `com.archlabs.bellarisos`, baixar o `GoogleService-Info.plist` para
