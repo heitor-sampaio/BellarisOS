@@ -49,6 +49,12 @@ describe('a casca Android', () => {
     }
   })
 
+  it('o minSdk é 24, o mínimo da Proteção Automática da Play', () => {
+    // O primeiro envio à Play (2026-12-03) foi recusado com o minSdk 23: "A
+    // Proteção Automática do Google Play requer uma versão mínima do SDK de 24".
+    expect(ler('android/variables.gradle')).toMatch(/^\s*minSdkVersion = 24\r?$/m)
+  })
+
   it('a MainActivity mora na pasta do pacote dela', () => {
     const base = 'android/app/src/main/java/com/archlabs/bellarisos/MainActivity.java'
     expect(existsSync(path.join(NATIVO, base))).toBe(true)

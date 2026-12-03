@@ -14664,10 +14664,15 @@ verdade. O que vale:
   recursos, capturas de celular e tablet) está em `apps/native/loja/google-play/`
   (2026-12-03, o Heitor: "me dá todo o material que eu preciso pra subir o app
   androis na playstore"). É o primeiro envio (o Heitor, 03/12: "Não teve
-  nenhum upload na playstore ainda"). Falta dele: criar a chave de envio, o
-  e-mail de contato, as duas contas de demonstração para o revisor e, se a
-  conta de desenvolvedor for pessoal, o teste fechado (12 testadores, 14 dias). A compra dentro do app, a exclusão de conta e o
-  controlador da política foram resolvidos na 67ª.
+  nenhum upload na playstore ainda"). No mesmo dia o app foi criado no Console
+  (conta de organização ARCH Labs, sem teste fechado), com a ficha, a categoria,
+  o contato, as declarações e a versão 1 (1.0) em produção no Brasil, em
+  rascunho. A chave de envio mora fora do repositório, em `D:ARCHChavesBellarisOS`
+  (a senha no `LEIA-senha.txt` ao lado). A Play recusou o primeiro pacote pelo
+  minSdk 23 (a Proteção Automática pede 24), e ele subiu para 24. Falta do
+  Heitor: as duas contas de demonstração e o "Detalhes do login" (leva senha);
+  depois dele, o Público-alvo (18+), enviar a Segurança dos dados (rascunho
+  pronto) e mandar a versão para revisão.
 - **Primeiro build do app iOS** (2026-12-03; só num Mac com Xcode):
   - no Firebase do projeto (o mesmo do Android), registrar o app iOS
     `com.archlabs.bellarisos`, baixar o `GoogleService-Info.plist` para

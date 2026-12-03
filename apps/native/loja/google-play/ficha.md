@@ -168,8 +168,14 @@ etapa. O Console mostra qual é a da conta.
 Gerar: Android Studio → Build → Generate Signed App Bundle → `release`, com a chave de
 upload. O arquivo sai em `apps/native/android/app/release/app-release.aab`.
 
+A chave de envio foi criada em 2026-12-03 e mora em `D:\ARCH\Chaves\BellarisOS`
+(`bellarisos-upload.jks`, alias `upload`, a senha no `LEIA-senha.txt` ao lado). O build
+de loja passa a chave pela linha de comando, sem gravá-la no projeto:
+`gradlew bundleRelease -Pandroid.injected.signing.store.file=… -Pandroid.injected.signing.store.password=… -Pandroid.injected.signing.key.alias=upload -Pandroid.injected.signing.key.password=…`.
+
 O app pede: internet e notificações (Android 13 em diante). Nenhuma permissão sensível.
-O target está na API 35. Se a Play já exigir a 36 no envio, o Console avisa.
+O target está na API 35 e o mínimo na 24: a Proteção Automática da Play recusou o
+primeiro pacote com o mínimo em 23.
 
 ## Pontos de revisão já resolvidos (2026-12-03, na main)
 
