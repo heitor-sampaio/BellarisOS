@@ -1921,7 +1921,7 @@ rodava ao lado e passou sozinho (10/10).
 **Sem testar:** o voucher usado no PDV pelo app (o da A03); os links vencidos; a parcela 1/2 do crediário paga; a virada do dia
 de Brasiléia; o banner "Em andamento" antes da falta.
 
-### 2026-12-03 — Os apps: o iOS, e no Android o push da equipe, o host e o backup
+### 2026-12-03 — Os apps: o iOS, a tela de abertura, e no Android o push da equipe, o host e o backup
 
 Sessão lateral "dos apps" (branch `claude/apps-7699fd`, sem push enquanto a
 67ª roda). O Heitor: "Os apps android e ios acessam apenas o
@@ -1964,6 +1964,17 @@ iOS"). O que a casca e o push da equipe no app faziam fora da regra:
   `tests/push-da-equipe-no-app.test.ts`. O APK de depuração compila
   (`gradlew assembleDebug`). O iOS não compila nesta máquina (precisa de Mac
   com Xcode): falta o primeiro build lá (§5).
+- **A tela de abertura** (o Heitor: "sim, faz a tela de abertura"): era a
+  padrão do Capacitor, o logo dele sobre branco. Agora, nos dois apps, é o
+  rosé `--brand` liso com o emblema branco no centro, o mesmo par do ícone
+  (desenho pelo /lumiere-design: fundo liso, sem gradiente). No Android até o
+  11, um `layer-list` com a cor e o emblema em 108dp (o `splash.png` esticava
+  com a tela); do 12 em diante, o tema (`windowSplashScreenBackground` e
+  `windowSplashScreenAnimatedIcon`). No iOS, as três imagens de 2732 e o fundo
+  do storyboard no rosé. As imagens saem do `assets/icon-foreground.png`
+  recortado (sharp). Prova: `tests/app-nativo-tela-de-abertura.test.ts`, que
+  lê os pixels e também recusa `--` em comentário de XML (quebrou o build uma
+  vez). O APK compila.
 - **Teste alterado:** o caso "só Android: sem o plugin de iOS", escrito na
   mesma sessão, saiu quando o Heitor escolheu criar o iOS; o arquivo virou
   `app-nativo-casca.test.ts`.
@@ -14638,9 +14649,7 @@ verdade. O que vale:
   - testar no aparelho: entrar, fechar, reabrir logado, receber e tocar num
     aviso da equipe e num da cliente;
   - a loja da Apple recusa app que é só um site (regra 4.2): o push e o
-    login próprio ajudam, mas a recusa é possível;
-  - a tela de abertura dos dois apps ainda é a padrão do Capacitor (o logo
-    dele): trocar pela da marca é decisão de tela, com o /lumiere-design.
+    login próprio ajudam, mas a recusa é possível.
 - **Cloudflare Access** (fora do escopo por decisão dele, 2026-10-06): DNS do
   `bellarisos.com` no Cloudflare (copiar TODOS os registros antes, MX e TXT
   inclusive; `app` em "DNS only"), Zero Trust grátis com os e-mails da
