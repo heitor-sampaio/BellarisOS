@@ -10,6 +10,7 @@ import { parteDaEmbalagem as parteDaEmbalagemDoProduto } from '@/lib/estoque/uni
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { rotaNoPortal } from '@/lib/rotas'
+import { voltaQueReleia } from '@/lib/releitura-na-volta'
 import { useUmaUnidade } from '@/components/shared/uma-unidade'
 import { Dica } from '@/components/shared/dica'
 import { avisoDosPontosDoProcedimento } from '@/lib/fidelidade/pontos-acima-do-comum'
@@ -286,13 +287,24 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
   // A16 da 17ª (princípio 7): criar o termo ou o produto abre em OUTRA aba, e
   // este formulário fica como está; na volta a esta aba, a página se relê (o
   // termo e o produto novos entram nas listas sem perder o que foi preenchido).
-  const [foiCriar, setFoiCriar] = useState(false)
+  // D3 da 69ª: relê em TODA volta, não só depois do link, e também pela janela
+  // que volta a ter o foco ou pelo primeiro clique nela. Só a aba visível de
+  // novo deixava de fora o termo criado noutra janela ou por outro caminho, e
+  // o campo dizia "Nenhum termo cadastrado." com o termo na rede.
+  const [volta] = useState(() => voltaQueReleia(() => router.refresh()))
   useEffect(() => {
-    if (!foiCriar) return
-    const aoVoltar = () => { if (document.visibilityState === 'visible') router.refresh() }
-    document.addEventListener('visibilitychange', aoVoltar)
-    return () => document.removeEventListener('visibilitychange', aoVoltar)
-  }, [foiCriar, router])
+    const aoMudarAVista = () => { if (document.visibilityState === 'visible') volta.voltou(); else volta.saiu() }
+    document.addEventListener('visibilitychange', aoMudarAVista)
+    window.addEventListener('blur', volta.saiu)
+    window.addEventListener('focus', volta.voltou)
+    document.addEventListener('pointerdown', volta.voltou)
+    return () => {
+      document.removeEventListener('visibilitychange', aoMudarAVista)
+      window.removeEventListener('blur', volta.saiu)
+      window.removeEventListener('focus', volta.voltou)
+      document.removeEventListener('pointerdown', volta.voltou)
+    }
+  }, [volta])
   // A clínica de uma unidade (D-19, F8): "disponível nas unidades" e o preço
   // por unidade só fazem sentido com duas.
   const umaUnidade = useUmaUnidade()
@@ -560,7 +572,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
           nome="consent_template_id" rotulo="Termo de consentimento"
           opcoes={modelos?.termos ?? []} inicial={existing?.consent_template_id ?? null}
           vazio="Nenhum termo cadastrado."
-          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} podeCriar={podeCriar.documentos} aoCriar={() => setFoiCriar(true)}
+          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} podeCriar={podeCriar.documentos} aoCriar={volta.saiu}
           aoMudar={id => { setTermoEscolhido(id); setOutrosMarcados(m => semOTermoEOContrato(m, { termo: id, contrato: '' })) }}
         />
         <SeletorDeModelo
@@ -568,7 +580,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
           opcoes={modelos?.contratos ?? []} inicial={existing?.contract_template_id ?? null}
           vazio="Nenhum contrato de procedimento cadastrado."
           sempre="só no atendimento avulso (a sessão de pacote e a de plano não pedem)"
-          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} podeCriar={podeCriar.documentos} aoCriar={() => setFoiCriar(true)}
+          criar={rotaNoPortal(pathname, null, '/settings?tab=documentos')} podeCriar={podeCriar.documentos} aoCriar={volta.saiu}
           aoMudar={id => { setContratoEscolhido(id); setOutrosMarcados(m => semOTermoEOContrato(m, { termo: '', contrato: id })) }}
         />
         {/* A11 da 39ª (princípio 3): sem documento a oferecer, o bloco não
@@ -740,7 +752,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
             Nenhum insumo cadastrado no estoque ainda.
             {/* D13 da 51ª: o atalho só a quem cadastra no Estoque (o Estoque em Gerenciar). */}
             {podeCriar.insumo && (<>{' '}
-            <Link href={rotaNoPortal(pathname, null, '/estoque')} target="_blank" onClick={() => setFoiCriar(true)}
+            <Link href={rotaNoPortal(pathname, null, '/estoque')} target="_blank" onClick={volta.saiu}
               style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>
               Cadastrar insumo no Estoque
             </Link>

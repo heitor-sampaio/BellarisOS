@@ -203,3 +203,29 @@ test('C19: as "Validades próximas" do Relatório da unidade são os lotes DELA 
     await expect(p.getByText(`${PREFIXO} Creme B ${marca}`), 'o lote da outra unidade não').toHaveCount(0)
   })
 })
+
+test('A1 da 69ª: depois do "Desfazer perda", o "Estoque mínimo" do mesmo modal, ainda aberto, diz o saldo novo', async ({ browser }) => {
+  const r = await db().from('products').insert({
+    tenant_id: rede.tenantId, name: `${PREFIXO} Máscara ${marca}`, unit: 'cx', cost_price: 30, uso: 'INSUMO',
+  }).select('id').single<{ id: string }>()
+  expect(r.error).toBeNull()
+  const mascara = r.data!.id
+  await entrada(mascara, 2, 30, `MS${marca}`)
+  await perda(mascara, 1)
+  await como(browser, dona, async p => {
+    await p.goto(rota())
+    await p.getByRole('row').filter({ hasText: `Máscara ${marca}` }).first().getByTitle('Gerenciar estoque').click()
+    const modal = p.locator('dialog[open]').filter({ hasText: 'Gerenciar estoque' }).first()
+    await modal.getByRole('button', { name: 'Estoque mínimo', exact: true }).click()
+    await expect(modal.getByText('Atual: 1 cx')).toBeVisible({ timeout: 30_000 })
+    await modal.getByRole('button', { name: 'Histórico', exact: true }).click()
+    await modal.getByRole('button', { name: 'Desfazer perda' }).first().click()
+    await p.getByPlaceholder('Ex.: o frasco não tinha quebrado').fill('contei errado')
+    await p.getByRole('dialog', { name: 'Desfazer a perda' }).getByRole('button', { name: 'Desfazer perda' }).click()
+    await expect(p.getByText('Perda desfeita.')).toBeVisible({ timeout: 30_000 })
+    // O mesmo modal, sem fechar: o saldo é o de depois do desfazer.
+    await modal.getByRole('button', { name: 'Estoque mínimo', exact: true }).click()
+    await expect(modal.getByText('Atual: 2 cx')).toBeVisible({ timeout: 30_000 })
+  })
+  expect(n((await linha(mascara))?.current_stock), 'as 2 caixas no banco').toBe(2)
+})

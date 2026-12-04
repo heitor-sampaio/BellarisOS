@@ -2,6 +2,7 @@ import { assertRecurso, can, vistaPessoal } from '@/lib/auth'
 import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { semAcesso } from '@/lib/sem-acesso'
 import { unidadesParaLer, nomeNaTela } from '@/lib/unidades/da-tela'
+import { JANELA_DAS_COMISSOES } from '@/lib/comissoes/periodo'
 import { unidadesDasMinhasComissoes } from '@/lib/comissoes/unidades-das-minhas'
 import { ComissoesDaEquipe } from '@/app/_shared/comissoes-da-equipe'
 import { tituloDoFinanceiroDaRede } from '@/lib/financeiro/titulo-do-financeiro'
@@ -26,9 +27,8 @@ export default async function ComissoesDaRedePage({
   // comissões" da janela de desativar chega aqui.
   // O movimento conta nos períodos que a tela oferece (os 12 últimos): a comissão
   // já paga de lá entra no total da rede (C45).
-  const agora = new Date()
   const lidas = await unidadesParaLer(ctx.tenantId!, {
-    periodo: { de: new Date(agora.getTime() - 400 * 86_400_000), ate: agora },
+    periodo: JANELA_DAS_COMISSOES(),
   })
   // A8 da 65ª (MC-01, MC-03): as Minhas comissões são só as DELA, nas
   // unidades em que ela atende ou tem comissão no nome (a mesma regra do

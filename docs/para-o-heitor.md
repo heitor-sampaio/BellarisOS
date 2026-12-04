@@ -1544,3 +1544,25 @@ O que você precisa saber:
   antigo, por isso esperam você.
 - **Teste alterado:** um, o do login sem o aviso da senha, pela sua fala de 03/12.
 - **Testes:** tudo passou. A completa teve quatro falhas, três dos testes e uma da proposta que virou a R94; as quatro passaram depois.
+
+## 51. A 69ª simulação (04/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis:
+- o CRM, os contatos, a fidelidade, o app da cliente, a busca e as tags em Itapipoca/CE;
+- o atendimento inteiro, o prontuário, os documentos, a equipe e as vistas pessoais em Feijó/AC (horário de Rio Branco);
+- as comissões, o caixa, as despesas, os Relatórios e a abrangência numa rede com uma unidade em Cocalinho/MT (horário de
+  Cuiabá) e outra em Aruanã/GO.
+
+O dinheiro fechou nas três redes, e ninguém gravou pela ação direta. Foram 4 defeitos pequenos e 2 atritos. Um defeito foi
+para a R91; o resto está corrigido.
+
+O que você precisa saber:
+- **A rede nasce com o funil de vendas.** Antes ele nascia quando alguém abria as Importações, e a Auditoria dizia que essa
+  pessoa tinha criado o funil. Agora quem cria é "O sistema".
+- **O termo novo aparece no cadastro do procedimento** quando a pessoa volta a ele, sem recarregar a página.
+- **Das comissões e do estoque:** a frase "O fechamento é por unidade" aparece também para quem alcança uma unidade só, e o
+  modal do estoque mostra o saldo certo depois do "Desfazer" da perda.
+- **As Importações** dizem "Importar clientes" ou "Importar contatos do CRM", conforme o destino.
+- **A R91 ganhou um caso:** a nota do quadro de oportunidades, que tem a mesma dúvida da comissão do procedimento.
+- **Teste alterado:** nenhum.
+- **Testes:** tudo passou, a completa inclusive.

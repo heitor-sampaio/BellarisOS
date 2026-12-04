@@ -4440,6 +4440,11 @@ indicada é a do consolidado do levantamento):
   o Histórico mostra "Perda desfeita" e o botão só na última perda não
   desfeita de cada unidade, `perdaDesfazivel`. Prova:
   `e2e/estoque-movimentos-f66.spec.ts` ("C69").)
+  O modal ainda aberto mostra o saldo de DEPOIS do desfazer (A1 da 69ª,
+  princípio 3): ele lê o produto da lista recarregada pelo id
+  (`produtoAoVivo`, `lib/estoque/produto-aberto.ts`), não o do clique que o
+  abriu. Prova: `tests/estoque-modal-saldo-depois-do-desfazer.test.ts` e
+  `e2e/estoque-movimentos-f66.spec.ts` ("A1 da 69ª").
 
 **Corrigidas na F66** (2026-11-12, levantamento das regras):
 - **Editar o produto não mexe no custo** (C17): o custo vem das entradas;

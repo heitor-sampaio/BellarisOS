@@ -8,6 +8,7 @@ import { FileUp, Download, Loader2, AlertCircle, CheckCircle2, Search } from 'lu
 import { SegSelect } from '@/components/shared/seg-select'
 import { StageOptions } from './stage-options'
 import { decodificar, lerCsv } from '@/lib/importacao/csv'
+import { tituloDaImportacao } from '@/lib/importacao/titulo'
 import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
 import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha, type FatosDaPreviaDasFichas } from '@/actions/importacao'
@@ -351,8 +352,8 @@ export function ImportadorDeContatos(p: Props) {
       <div>
         {/* A apresentação e as explicações dos passos moram nas dicas (2026-11-16). */}
         <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <span>Importar contatos</span>
-          <Dica rotulo="Sobre a importação de contatos">De uma planilha em CSV, como clientes ou como contatos do CRM.</Dica>
+          <span>{tituloDaImportacao(destino)}</span>
+          <Dica rotulo="Sobre a importação">De uma planilha em CSV, como clientes ou como contatos do CRM.</Dica>
         </h2>
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', marginTop: 4 }}>
           Passo {passo} de 4 · {['Arquivo', 'Colunas', 'Prévia', 'Importação'][passo - 1]}

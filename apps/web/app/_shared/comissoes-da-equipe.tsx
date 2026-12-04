@@ -7,8 +7,9 @@ import type { TenantContext } from '@estetica-os/types'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { AbasDoFinanceiro } from '@/components/shared/abas-do-financeiro'
 import { FinanceiroComissoes } from '@/components/shared/financeiro-comissoes'
-import { periodosRecentes, periodoDaChave } from '@/lib/comissoes/periodo'
+import { periodosRecentes, periodoDaChave, JANELA_DAS_COMISSOES } from '@/lib/comissoes/periodo'
 import { fusoDaRede, fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
+import { unidadesParaLer } from '@/lib/unidades/da-tela'
 import {
   configDeComissaoDaRede, resumoDasComissoes, extratoDasComissoes, fechamentosRecentes,
 } from '@/lib/comissoes/leitura'
@@ -84,6 +85,10 @@ export async function ComissoesDaEquipe({ ctx, unidades, unidadeAtual, basePath,
   // por profissional e unidade) — a soma é a de lib/metrics (C46/C-17 da F68).
   const totais = totaisDoResumoDasComissoes(resumo)
 
+  // D1 da 69ª (CF-11): a frase do fechamento por unidade é da REDE com mais de
+  // uma unidade, também para quem alcança uma só; à tela vai só o sim ou o não.
+  const redeComVariasUnidades = (await unidadesParaLer(ctx.tenantId!, { periodo: JANELA_DAS_COMISSOES() })).length > 1
+
   const comAbas = !!abas && !soAsProprias
   return (
     <>
@@ -106,6 +111,7 @@ export async function ComissoesDaEquipe({ ctx, unidades, unidadeAtual, basePath,
         periodoEmCurso={periodo.fim.getTime() > agora.getTime()}
         unidades={unidades.length > 1 ? unidades : undefined}
         unidadeAtual={unidadeAtual}
+        redeComVariasUnidades={redeComVariasUnidades}
         resumo={resumo}
         totais={totais}
         extrato={extrato}

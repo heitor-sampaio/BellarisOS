@@ -60,3 +60,24 @@ test('A27: as Comissões dizem que o fechamento é por unidade', async ({ browse
     await expect(p.locator('[data-fechamento-por-unidade]')).toContainText('O fechamento é por unidade', { timeout: 30_000 })
   })
 })
+
+test('D1 da 69ª (CF-11): quem alcança uma unidade só, numa rede de duas, também lê que o fechamento é por unidade', async ({ browser }) => {
+  test.setTimeout(120_000)
+  // Financeiro em Gerenciar, só a primeira unidade: a tela dela recebe uma unidade só.
+  const financeiro = await criarMembro(`f75rf${marca}`, {
+    tenant: rede.tenantId, branchId: rede.branchId, rotulo: 'Financeiro de uma unidade',
+    permissoes: [{ modulo: 'financial', nivel: 'MANAGE' }],
+  })
+  try {
+    const { data: un } = await db().from('branches').select('slug').eq('id', rede.branchId).single<{ slug: string }>()
+    const ctx = await browser.newContext({ storageState: financeiro.estado, viewport: { width: 1440, height: 900 } })
+    try {
+      const p = await ctx.newPage()
+      await p.goto(`/${un!.slug}/financeiro/comissoes`)
+      await p.getByRole('button', { name: 'Sobre as comissões' }).hover({ timeout: 30_000 })
+      await expect(p.locator('[data-fechamento-por-unidade]')).toContainText('O fechamento é por unidade', { timeout: 30_000 })
+      // Nada da outra unidade vai à tela dela.
+      await expect(p.getByText(`Segunda ${marca}`)).toHaveCount(0)
+    } finally { await ctx.close() }
+  } finally { await financeiro.limpar() }
+})

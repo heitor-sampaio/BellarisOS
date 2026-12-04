@@ -1,5 +1,7 @@
 import { createAdminClient } from '../supabase/admin'
 import { gravar, ler, tentar } from '../db'
+import { comoOSistema } from '../supabase/ator-da-escrita'
+import { DEFAULT_FUNNEL_NAME, DEFAULT_STAGES } from '../crm/funil-padrao'
 
 /**
  * O nascimento de uma rede (clínica cliente), depois do login do responsável
@@ -12,7 +14,8 @@ import { gravar, ler, tentar } from '../db'
  *  1. a rede (os gatilhos do banco semeiam os cargos-sistema);
  *  2. o responsável como membro NETWORK_ADMIN;
  *  3. as claims do JWT (`set_user_claims`) — sem elas a RLS inteira nega;
- *  4. o contrato de plano padrão (acessório: falhar não desfaz o cadastro).
+ *  4. o contrato de plano padrão e o funil padrão (acessórios: falhar não
+ *     desfaz o cadastro).
  * A unidade e o resto do onboarding ficam para o `/setup`, que o responsável
  * faz no primeiro acesso.
  */
@@ -85,6 +88,15 @@ export async function semearRede(n: NovaRede): Promise<ResultadoDaRede> {
     // O contrato de plano padrão (§9.4.1). Acessório: sem ele a rede funciona e
     // monta o seu em Configurações → Documentos.
     await tentar(admin.rpc('documentos_modelos_padrao', { p_tenant: tenant.id }), 'semear o contrato de plano padrão')
+
+    // O funil padrão (crm-inbox OP-12: "A rede nova nasce com um funil"; D2
+    // da 69ª). Gravado como "O sistema" (`comoOSistema`, plataforma AD-05).
+    // Acessório: se falhar, o primeiro acesso ao CRM o cria (`seedDefaultFunnel`).
+    await comoOSistema(() => tentar(admin.rpc('crm_funil_padrao', {
+      p_tenant: tenant.id,
+      p_nome:   DEFAULT_FUNNEL_NAME,
+      p_etapas: DEFAULT_STAGES.map((s, i) => ({ name: s.name, color: s.color, position: i, outcome: s.outcome })),
+    }), 'semear o funil padrão'))
   } catch (e) {
     console.error('[semearRede]', (e as Error).message)
     await tentar(admin.from('users').delete().eq('tenant_id', tenant.id), 'desfazer o responsável')

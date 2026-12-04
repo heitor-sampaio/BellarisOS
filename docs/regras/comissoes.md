@@ -814,6 +814,9 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
     mais de uma unidade, as Comissões dizem "O fechamento é por unidade: quem
     atende em mais de uma tem um fechamento em cada, e cada um vira uma
     despesa paga no financeiro daquela unidade" (`[data-fechamento-por-unidade]`).
+    A conta é das unidades da REDE (`unidadesParaLer`, no servidor), também
+    para quem alcança uma unidade só (D1 da 69ª): à tela vai só o sim ou o
+    não, nada da outra unidade.
     Prova: `e2e/indicadores-f75-recortes-ditos.spec.ts`.
   - **No lucro, a comissão entra quando é LANÇADA, e a despesa do fechamento
     fica só no caixa** (decisão do Heitor, 2026-11-04: o lucro desconta as

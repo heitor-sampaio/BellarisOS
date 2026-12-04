@@ -48,6 +48,14 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   mesmo documento dos marcados em "Outros documentos", ao abrir o cadastro e
   ao escolher (`semOTermoEOContrato`): marcado antes, ele ficava nos dois
   lugares (A12 da 34ª simulação; decisão do Claude, 26/11, princípio 7).
+  **O cadastro aberto relê as listas na volta** (D3 da 69ª; decisão do
+  Claude, 04/12, princípio 3): o termo criado noutra aba, noutra janela ou por
+  outro caminho entra no "Termo de consentimento" quando a pessoa volta ao
+  cadastro (a aba visível de novo, a janela com o foco, ou o primeiro clique
+  nela; `voltaQueReleia`, `lib/releitura-na-volta.ts`). Antes só a aba
+  visível de novo depois do link "Abrir Configurações → Documentos" relia, e o
+  campo dizia "Nenhum termo cadastrado." com o termo na rede. Prova:
+  `tests/procedimento-termo-novo-entra-na-lista.test.ts`.
   ⚠️ É uma COLUNA de array, não uma tabela de ligação: uma tabela com chave
   estrangeira para `procedures` e `document_templates` viraria junção para
   o PostgREST (o PGRST201 de 04/11 — `atendimento.md`). No plano, o cliente

@@ -337,3 +337,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 324 | Pedir confirmação ao tirar uma sessão do plano | 68ª simulação, Time B (a B05) |
 | 325 | A busca dizer "(só Cargos e Fichas)" na entrada de Configurações de quem as tem em Ver | 68ª simulação, Time B |
 | 326 | O aviso da LGPD no sino abrir a ficha num clique só | 68ª simulação, Time A |
+| 327 | O extrato de comissões dizer qual regra valeu em cada linha (a da pessoa, a exceção ou a do procedimento), como a Equipe diz | 69ª simulação, Time C |
+| 328 | O "Cadastrar como cliente" do card de oportunidade vir com o acesso ao app desmarcado, ou a rede escolher o padrão | 69ª simulação, Time A (a A06) |
+| 329 | O Fechamento do dia de quem tem a rede inteira abrir em "O dia na rede", e não na primeira unidade | 69ª simulação, Time C |

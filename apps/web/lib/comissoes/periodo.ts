@@ -77,3 +77,12 @@ export function periodoDaChave(chave: string | undefined | null, tipo: PeriodoDa
   const periodo = periodoDe(zonedToUtc(ano, mes, dia, 12, 0, 0, 0, fuso), tipo, fuso)
   return periodo.chave === chave ? periodo : null
 }
+
+/**
+ * A janela em que o movimento das comissões conta para as unidades da tela
+ * (os períodos que ela oferece, os 12 últimos; C45): a mesma nas duas
+ * páginas e no "fechamento por unidade" (D1 da 69ª).
+ */
+export function JANELA_DAS_COMISSOES(agora = new Date()): { de: Date; ate: Date } {
+  return { de: new Date(agora.getTime() - 400 * 86_400_000), ate: agora }
+}

@@ -2,6 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { DEFAULT_FUNNEL_NAME, DEFAULT_STAGES, type CRMFunnel, type CRMStage } from '@/lib/crm'
 import { ler } from '@/lib/db'
+import { comoOSistema } from '@estetica-os/nucleo/lib/supabase/ator-da-escrita'
 
 /**
  * As leituras dos funis e etapas por REDE. Moravam em `actions/crm-funnels.ts`
@@ -14,7 +15,8 @@ const FUNNEL_COLS = 'id, name, is_default, position, archived_at'
 const STAGE_COLS  = 'id, funnel_id, name, color, position, outcome'
 
 /**
- * Funis da rede, criando o primeiro se ainda não houver nenhum.
+ * Funis da rede, criando o primeiro se ainda não houver nenhum (a rede antiga,
+ * de antes de a rede nascer com ele; ver `semearRede`).
  *
  * A criação é UMA transação, no banco (`crm_funil_padrao`, 2026-10-27): a
  * rede fica travada, o funil e as etapas nascem juntos, e o primeiro acesso
@@ -36,11 +38,14 @@ export async function seedDefaultFunnel(tenantId: string): Promise<CRMFunnel[]> 
     .order('position'), 'carregar os funis')
   if (existentes && existentes.length > 0) return existentes as CRMFunnel[]
 
-  const funis = await ler(admin.rpc('crm_funil_padrao', {
+  // A rede nasce com o funil (`semearRede`); aqui chega só a rede antiga sem
+  // nenhum. A gravação é do sistema, não de quem abriu a tela (D2 da 69ª;
+  // plataforma AD-05): sem o `x-bellaris-ator`, a Auditoria diz "O sistema".
+  const funis = await comoOSistema(() => ler(admin.rpc('crm_funil_padrao', {
     p_tenant: tenantId,
     p_nome:   DEFAULT_FUNNEL_NAME,
     p_etapas: DEFAULT_STAGES.map((s, i) => ({ name: s.name, color: s.color, position: i, outcome: s.outcome })),
-  }).select(FUNNEL_COLS), 'criar o funil padrão')
+  }).select(FUNNEL_COLS), 'criar o funil padrão'))
   return (funis ?? []) as CRMFunnel[]
 }
 

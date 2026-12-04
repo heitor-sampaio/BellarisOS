@@ -57,6 +57,8 @@ export interface PropsDaTela {
   /** `ativa: false` = a desativada com comissão a pagar (F72): o filtro a alcança, com o selo. */
   unidades?:     { id: string; name: string; ativa?: boolean }[]
   unidadeAtual?: string
+  /** D1 da 69ª (CF-11): a REDE tem mais de uma unidade de leitura (a frase do fechamento por unidade). */
+  redeComVariasUnidades: boolean
   resumo:        ResumoDoProfissional[]
   totais:        { aPagar: number; liberado: number; pago: number; aguardando: number }
   extrato:       LancamentoDoExtrato[]
@@ -132,7 +134,9 @@ export function FinanceiroComissoes(p: PropsDaTela) {
 
   // A regra da comissão (e, com mais de uma unidade, o fechamento por unidade)
   // mora na dica do título (2026-11-16 — eram dois parágrafos fixos embaixo dos totais).
-  const porUnidade = (p.unidades?.length ?? 0) > 1 || new Set(p.resumo.map(r => r.branchId)).size > 1
+  // D1 da 69ª (CF-11): "mais de uma unidade" é na REDE, contada no servidor; as
+  // unidades da tela são só as que a pessoa alcança.
+  const porUnidade = p.redeComVariasUnidades
   // D3 da 56ª (MC-03): as Minhas comissões em mais de uma unidade dizem que os totais somam todas.
   const nasUnidades = nasUnidadesDasMinhas({ soAsProprias: p.soAsProprias, unidades: p.unidades, unidadeAtual: p.unidadeAtual })
   const tituloComUnidades = (

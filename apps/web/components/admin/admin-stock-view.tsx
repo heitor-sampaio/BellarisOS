@@ -13,6 +13,7 @@ import type { ItemDaLista } from './campo-da-lista'
 import { rotuloDoUso } from '@/lib/estoque/uso'
 import { quantidadeComMedida } from '@/lib/estoque/medidas'
 import { textoDaNotaFiscal } from '@/lib/estoque/nota-fiscal'
+import { produtoAoVivo } from '@/lib/estoque/produto-aberto'
 import { SegSelect } from '@/components/shared/seg-select'
 import { BotaoAplicadoEm, LotesEsgotados } from '@/components/admin/aplicacoes-do-lote'
 import { CorrigirCustoDoLote } from '@/components/admin/corrigir-custo-do-lote'
@@ -804,7 +805,9 @@ export function AdminStockView({ products, branches, productCategories = [], mar
 
       {managing && (
         <AdminStockManageModal
-          product={managing}
+          // A1 da 69ª: o produto da lista recarregada (o desfazer no Histórico
+          // recarrega a página), não o do clique que abriu o modal.
+          product={produtoAoVivo(products, managing)!}
           allBranches={unidadesDaRede && unidadesDaRede.length > 0 ? unidadesDaRede : branches}
           defaultBranchId={defaultBranchId}
           origemSugerida={branchId || undefined}

@@ -1915,8 +1915,8 @@ e as de fechamento andam uma posição (`posicaoDaEtapaNova`,
 `lib/crm/posicao-da-etapa.ts`); a de fechamento nova vai para o fim. O
 arrastar continua mudando a ordem.
 
-**O funil da rede NOVA** (`DEFAULT_STAGES`, `lib/crm.ts`, criado no primeiro
-acesso por `seedDefaultFunnel`): Novo, Em contato, Avaliação, Em negociação,
+**O funil da rede NOVA** (`DEFAULT_STAGES`, `packages/nucleo/src/lib/crm/funil-padrao.ts`,
+reexportado de `lib/crm.ts`): Novo, Em contato, Avaliação, Em negociação,
 Agendado, Fechado, Perdido. "Em negociação" entrou em 2026-10-21 (decisão do
 Heitor) — as redes que já existiam não mudaram. Prova:
 `tests/crm-etapas-padrao.test.ts`. O funil e as etapas nascem numa transação
@@ -1925,6 +1925,15 @@ só, com a rede travada (`crm_funil_padrao`, só `service_role`, migration
 "duplicate key uq_crm_funnels_default", e quem caísse entre as duas idas ao
 banco deixava funil sem etapa. Prova: `e2e/crm-funil-padrao.spec.ts`,
 `tests/crm-funil-padrao.test.ts`.
+**A rede nasce com o funil** (OP-12; D2 da 69ª, decisão do Claude, 04/12):
+`semearRede` (o cadastro público e o "Nova rede" do sistema) chama
+`crm_funil_padrao` junto com o contrato de plano padrão. A rede que ainda não
+tem funil (a de antes disto, a criada por script) o ganha no primeiro acesso ao
+CRM (`seedDefaultFunnel`: o quadro, o inbox, o dashboard, as Importações). Nos
+dois caminhos a gravação é do sistema (`comoOSistema`, plataforma AD-05): a
+Auditoria diz "O sistema", nunca quem abriu a tela. Até a 69ª, a Antônia abriu
+as Importações e a Auditoria disse "Antônia Juá: Criou o funil Funil de vendas".
+Prova: `tests/funil-padrao-nasce-com-a-rede.test.ts`.
 
 **O card não anda sozinho** (crm-05, revisão do Heitor de 2026-11-02: "não
 existe movimento automático padrão nos funis; caso queiram, podem fazer isso

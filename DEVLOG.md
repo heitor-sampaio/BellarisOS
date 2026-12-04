@@ -1777,6 +1777,51 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-04 — A 69ª simulação e as correções dela
+
+A 69ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Cupuí, em Itapipoca/CE (relógio de Brasília):** o CRM, os contatos, a fidelidade, o app da cliente, a busca e as tags;
+- **Rede Juá, em Feijó/AC (horário de Rio Branco, duas horas a menos):** o atendimento inteiro, o prontuário, os documentos, a equipe e as vistas pessoais;
+- **Rede Cutite, em Cocalinho/MT (horário de Cuiabá) e Aruanã/GO:** as comissões, o caixa, as despesas, os Relatórios e a abrangência.
+
+O dinheiro fechou nas três (Cupuí R$ 1.290,00, Juá R$ 4.100,00, Cutite R$ 2.890,00), ninguém gravou pela ação direta e a
+resposta crua veio sem marca para todos os membros sem permissão. A regressão da 68ª continuou certa em tudo o que deu para
+medir. Foram 4 defeitos BAIXA e 2 atritos, todos novos. As decisões são do Claude (04/12).
+
+**O que mudou no sistema (a 69ª).**
+- **O funil padrão (D2):** nascia quando alguém abria as Importações (ou o quadro, o inbox, o dashboard), e a Auditoria dizia
+  "Antônia Juá: Criou o funil Funil de vendas". Agora a rede nasce com o funil (`semearRede`, o cadastro público e o "Nova
+  rede" do sistema), e a rede antiga sem funil o ganha no primeiro acesso ao CRM; nos dois caminhos a gravação é do sistema
+  (`comoOSistema`), e a Auditoria diz "O sistema". Se o funil falha no cadastro, a rede nasce assim mesmo e o ganha no
+  primeiro acesso ao CRM. O nome e as etapas foram para `packages/nucleo/src/lib/crm/funil-padrao.ts`.
+- **O termo do procedimento (D3):** o "Termo de consentimento" dizia "Nenhum termo cadastrado." com o termo na rede, porque o
+  cadastro aberto antes de o termo nascer não relia a lista. Agora relê em toda volta: a aba visível, o foco da janela, o
+  primeiro clique depois de sair (`lib/releitura-na-volta.ts`). O E2E novo cria o termo com o cadastro aberto e devolve o foco à
+  janela: com o formulário de antes, a opção não entrava.
+- **O fechamento por unidade (D1):** a frase "O fechamento é por unidade" sumia para quem alcança uma unidade só numa rede de
+  duas. A conta é das unidades da rede, no servidor, com a mesma janela de 400 dias das páginas de comissões
+  (`JANELA_DAS_COMISSOES`, num lugar só): a revisão achou que, sem ela, a unidade desativada com movimento antigo não
+  contava. À tela vai só o sim ou o não.
+- **O estoque (A1):** depois do "Desfazer" da perda, o modal ainda aberto dizia o saldo de antes; agora lê o produto da lista
+  recarregada (`produtoAoVivo`).
+- **As Importações (A2):** o título segue o destino: "Importar clientes" ou "Importar contatos do CRM".
+
+**Não eram defeito:** o resumo do cargo Financeiro com "Equipe" (é a entrada da comissão, CM-04 e EQ-01); a data de nascimento
+no "Cadastrar como cliente" do card (o campo existe e a action grava; o script preencheu o `input type=date` num formato que o
+navegador não aceita). O mapa de fusos das unidades que `ComissoesDaEquipe` manda à tela leva ids e fusos de toda a rede, sem
+nome nem dado: é o padrão de várias telas desde a 26ª e não fere a regra da resposta crua (decisão do Claude, 04/12).
+
+**Para o Heitor:** a D4 (a nota do quadro de oportunidades diz "Funis e etapas são da rede toda: quem muda é a Admin da rede.",
+sem a frase única) entrou na R91, que já perguntava o mesmo da comissão do procedimento; dois testes antigos exigem a nota de hoje.
+
+**Testes alterados:** nenhum.
+
+**Migrations:** nenhuma.
+
+**Testes:** Vitest 1160 arquivos, 8380 testes; typecheck limpo. E2E contra o build, os specs da 69ª e os vizinhos: 70 + 29,
+1 falha na primeira passada (o caso A1 pegava o botão coberto pela janela; o seletor passou a ser o diálogo pelo nome). A
+completa: 1939 + 972 + 1, sem falha.
+
 ### 2026-12-03 — A 68ª simulação e as correções dela
 
 A 68ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

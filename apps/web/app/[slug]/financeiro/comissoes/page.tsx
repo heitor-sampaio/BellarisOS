@@ -5,6 +5,7 @@ import { semAcesso } from '@/lib/sem-acesso'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { unidadesParaLer, nomeNaTela } from '@/lib/unidades/da-tela'
+import { JANELA_DAS_COMISSOES } from '@/lib/comissoes/periodo'
 import { unidadesDasMinhasComissoes } from '@/lib/comissoes/unidades-das-minhas'
 import { ComissoesDaEquipe } from '@/app/_shared/comissoes-da-equipe'
 
@@ -35,12 +36,11 @@ export default async function ComissoesDaUnidadePage({
   // "Atende" (decisão 2 da 8ª: a Talita da Água Verde cobre o Batel) e as em
   // que há comissão no nome dela — a desativada de onde ela saiu, com o selo
   // (D1 e D6 da 44ª). Quem vê as de todos fica na unidade dele.
-  const agora = new Date()
   const daTela = minhas
     ? await unidadesDasMinhasComissoes({
         tenantId: ctx.tenantId!, profissionalId: minhas,
         // O movimento conta nos períodos que a tela oferece (os 12 últimos), como no portal da rede.
-        lidas: await unidadesParaLer(ctx.tenantId!, { periodo: { de: new Date(agora.getTime() - 400 * 86_400_000), ate: agora } }),
+        lidas: await unidadesParaLer(ctx.tenantId!, { periodo: JANELA_DAS_COMISSOES() }),
         jaDela: id => id === unidade.id || (ctx.atendeEm ?? []).includes(id),
         primeira: unidade.id as string,
       })
