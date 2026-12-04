@@ -1566,3 +1566,23 @@ O que você precisa saber:
 - **A R91 ganhou um caso:** a nota do quadro de oportunidades, que tem a mesma dúvida da comissão do procedimento.
 - **Teste alterado:** nenhum.
 - **Testes:** tudo passou, a completa inclusive.
+
+## 52. A 70ª simulação (04/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis:
+- os documentos, a ficha de saúde, as automações e as campanhas em Tobias Barreto/SE;
+- o estoque, os procedimentos, os pacotes, o pré-pago, o crédito interno e as Importações em Caroebe/RR (horário de Boa Vista);
+- a equipe, as permissões, a LGPD, a Auditoria e a abrangência numa rede com uma unidade em Nhamundá/AM (horário de Manaus) e
+  outra em Terra Santa/PA.
+
+O dinheiro fechou nas três redes, ninguém gravou pela ação direta e nada do que foi corrigido antes voltou. Foram 1 defeito e
+1 atrito, os dois corrigidos.
+
+O que você precisa saber:
+- **O "Receber o plano" não oferece mais "Completar o cadastro" a quem não pode editar a ficha.** Quem só tem o PDV lê quem
+  completa o cadastro, em vez de cair numa tela sem acesso.
+- **As Importações anteriores dizem o relógio** quando a unidade não está no horário de Brasília.
+- **Um agente da simulação leu nomes de clientes de outras redes** numa consulta sem o filtro da rede. Nada foi copiado nem
+  alterado; o roteiro passa a exigir o filtro.
+- **Teste alterado:** nenhum.
+- **Testes:** tudo passou.

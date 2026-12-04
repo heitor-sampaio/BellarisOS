@@ -340,3 +340,13 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 327 | O extrato de comissões dizer qual regra valeu em cada linha (a da pessoa, a exceção ou a do procedimento), como a Equipe diz | 69ª simulação, Time C |
 | 328 | O "Cadastrar como cliente" do card de oportunidade vir com o acesso ao app desmarcado, ou a rede escolher o padrão | 69ª simulação, Time A (a A06) |
 | 329 | O Fechamento do dia de quem tem a rede inteira abrir em "O dia na rede", e não na primeira unidade | 69ª simulação, Time C |
+| 330 | Nos "Próximos agendamentos" da ficha com unidades em relógios diferentes, o título sem relógio e cada item com o seu | 70ª simulação, Time C (a C03) |
+| 331 | O "Mais antigas" da Auditoria acrescentar as linhas à lista, em vez de trocar a página | 70ª simulação, Time C |
+| 332 | A ficha de saúde respondida pela equipe guardar o que foi digitado se a página recarregar | 70ª simulação, Time C |
+| 333 | Um telefone de recado na ficha da cliente, além do principal | 70ª simulação, Time C |
+| 334 | O pré-pago mostrar a parte de cada sessão antes de vender | 70ª simulação, Time B (a B03) |
+| 335 | No "Dividir" do pacote, a opção "A receber" numa das partes | 70ª simulação, Time B (a B04) |
+| 336 | A avaliação sem valor não gravar a linha de comissão de R$ 0,00 | 70ª simulação, Time A (a A07) |
+| 337 | A venda do pacote dizer antes do dinheiro todos os documentos que vão no link, também os que só avisam | 70ª simulação, Time A (a A06) |
+| 338 | O "Gerar outro link" continuar à vista depois de gerar | 70ª simulação, Time A |
+| 339 | A Auditoria do estorno do crédito dizer na linha o bônus que saiu e como saiu | 70ª simulação, Time B (a B05) |

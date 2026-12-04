@@ -17,7 +17,7 @@ import { avisoSemClienteDesde, quantasNovas, contagemDeQuemJaExiste, contaDaPrev
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
 import { ehPortalDaRede, rotaClientes, rotaOportunidades } from '@/lib/rotas'
-import { useFuso } from '@/components/shared/fuso'
+import { NotaDoFuso, useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -774,7 +774,7 @@ function ImportacoesAnteriores({ itens }: { itens: ImportacaoAnterior[] }) {
   const fuso = useFuso()
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-labelledby="importacoes-anteriores">
-      <h3 id="importacoes-anteriores" style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Importações anteriores</h3>
+      <h3 id="importacoes-anteriores" style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>Importações anteriores <NotaDoFuso fuso={fuso} prefixo="· " /></h3>
       {itens.map(i => (
         <div key={i.id} data-importacao-anterior className="card" style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>

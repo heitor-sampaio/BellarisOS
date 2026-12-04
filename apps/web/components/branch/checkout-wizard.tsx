@@ -1088,11 +1088,12 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
                 <Icone size={16} color="var(--brand)" style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 180 }}>
                   <p style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text)' }}>{d.titulo}</p>
+                  {/* A5 da 15ª: o caminho até o campo, ali mesmo; D1 da 70ª (DD-02): só a quem completa. */}
                   {d.status === 'INCOMPLETO' && (
                     <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 600 }}>
                       Falta no cadastro: {d.faltando.join(', ')}.{' '}
-                      {/* A5 da 15ª: o caminho até o campo, ali mesmo. */}
-                      <Link href={`${rotaCliente(pathname, slug, plan.clientId)}?aba=dados`} style={{ color: 'var(--brand)', fontWeight: 700 }}>Completar o cadastro</Link>
+                      {podeCompletarCadastro ? (<Link href={`${rotaCliente(pathname, slug, plan.clientId)}?aba=dados`} style={{ color: 'var(--brand)', fontWeight: 700 }}>Completar o cadastro</Link>
+                      ) : <span data-quem-completa>{textoDeQuemCompletaOCadastro(quemCompletaOCadastro)}</span>}
                     </p>
                   )}
                   {/* D6 da 12ª: o que sai vazio NESTE plano, antes de colher ou mandar o link (só aviso — princípio 2). */}

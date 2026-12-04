@@ -1777,6 +1777,44 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-04 — A 70ª simulação e as correções dela
+
+A 70ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Guapeva, em Tobias Barreto/SE (relógio de Brasília):** os documentos inteiros, a ficha de saúde, as automações, as
+  campanhas, as fichas e as respostas rápidas;
+- **Rede Puruí, em Caroebe/RR (horário de Boa Vista):** o estoque, os procedimentos, os pacotes, o pré-pago, o crédito interno
+  e as Importações;
+- **Rede Bacuripari, em Nhamundá/AM (horário de Manaus) e Terra Santa/PA:** a equipe e as permissões, a configuração da rede,
+  a LGPD, a Auditoria, a agenda das duas unidades e a abrangência.
+
+O dinheiro fechou nas três (Guapeva R$ 1.990,00, Puruí R$ 2.379,00, Bacuripari R$ 1.580,00), a ação direta foi recusada em
+todos os casos e a resposta crua veio sem marca para quem não pode. Nada da lista de regressão regrediu; a D3 da 69ª ficou sem
+prova no navegador sem tela (a aba nunca sai de vista), e o E2E dela continua valendo. Foram 1 defeito e 1 atrito, os dois
+novos.
+
+**O que mudou no sistema (a 70ª).**
+- **O "Completar o cadastro" do "Receber o plano" (D1, documentos:DD-02):** no passo Documentação, o link aparecia a quem só
+  tem o PDV e abria "Você não tem acesso a esta área". Agora só a quem tem os Clientes em Gerenciar; os outros leem quem
+  completa, como no passo Pagamento.
+- **As Importações anteriores (A1, indicadores:FU-04):** a lista diz o relógio da unidade quando não é o de Brasília.
+
+**Não eram defeito (33 enganos no relatório):** entre eles, o link da ficha de saúde que segue vivo depois do cancelamento do
+agendamento (FI-13 e FI-14: o pendente é da cliente) e a resposta "Agendamento não encontrado." a quem tenta receber fora da
+abrangência. Dez ideias foram às sugestões (330 a 339).
+
+**Processo:** um agente do Time C rodou um SELECT sem o filtro da rede e leu nomes de clientes de outras redes. Nada foi
+copiado nem alterado, e os nomes não entraram no relatório; o roteiro da próxima rodada passa a exigir o filtro da rede em todo
+SELECT.
+
+**Testes alterados:** nenhum.
+
+**Migrations:** nenhuma.
+
+**Testes:** Vitest 1161 arquivos, 8382 testes (numa primeira passada, 4 casos do teste do Copilot
+`copilot-remarcar-em-atendimento-e-tamanhos-como-a-tela` falharam, e passaram sozinhos e na suíte de novo); typecheck limpo.
+E2E contra o build, os vizinhos do checkout do plano, dos documentos em "faltam dados" e das Importações: 33 + 5, sem
+falha. Sem completa: a mudança é de dois componentes de tela.
+
 ### 2026-12-04 — A 69ª simulação e as correções dela
 
 A 69ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
