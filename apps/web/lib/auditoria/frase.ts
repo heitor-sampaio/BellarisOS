@@ -24,6 +24,7 @@ export const COISA_DA_AUDITORIA: Record<string, string> = {
   agenda_bloqueios: 'o bloqueio da agenda',
   appointments: 'o agendamento',
   automations: 'a automação',
+  minimos_do_estoque: 'o estoque mínimo da unidade',
   branches: 'a unidade',
   cash_registers: 'o caixa',
   client_documents: 'o documento da cliente',
@@ -451,6 +452,8 @@ function fraseDoMovimento(r: RegistroDaAuditoria, nomes: NomesDaAuditoria): stri
     }
     // D9 da 31ª: a perda diz o motivo (o gatilho o guarda desde a migration 20261209600002).
     case 'LOSS': {
+      // A7 da 68ª (AD-19): o "Desfazer perda" grava a perda ao contrário (quantidade positiva, `estoque_desfazer_perda`).
+      if ((numero(r.depois.quantity) ?? 0) > 0) return `Desfez a perda de ${p}`
       const motivo = texto(r.depois.motivo_da_perda)
       return `Registrou a perda de ${p}${motivo ? ` (${rotuloDoMotivo(motivo)})` : ''}`
     }
@@ -1036,11 +1039,67 @@ function fraseDoVencimentoRemarcado(r: RegistroDaAuditoria, nomes: NomesDaAudito
   return `Remarcou o vencimento ${conta}${quando}${cliente ? ` — ${cliente}` : ''}`
 }
 
+/**
+ * D5 da 68ª: a exclusão da própria conta (`conta_excluir`). O membro: a marca
+ * `conta_excluida_em` gravada (só a exclusão a grava). A cliente: o login tirado
+ * da ficha pela própria cliente (o gatilho a acha pelo login de antes, desde
+ * 20270117100002); o login tirado por outra pessoa não é exclusão.
+ */
+function ehExclusaoDaConta(r: RegistroDaAuditoria): boolean {
+  if (r.operacao !== 'editou') return false
+  if (r.tabela === 'users') return r.colunas.includes('conta_excluida_em') && r.depois.is_active !== true
+  if (r.tabela === 'clients') {
+    return r.colunas.includes('auth_id') && r.ator_tipo === 'cliente' && !!r.ator_cliente_id && r.ator_cliente_id === r.registro_id
+  }
+  return false
+}
+
+/** A7 da 68ª: "Mudou o estoque mínimo de Toxina em Centro: de 2 para 5 frascos" (o mínimo é em embalagens; o fato vem de private.minimos_do_estoque, 20270117100002). */
+function fraseDoMinimoDaUnidade(r: RegistroDaAuditoria, nomes: NomesDaAuditoria): string | null {
+  if (r.tabela !== 'minimos_do_estoque' || r.operacao !== 'criou') return null
+  const id = texto(r.depois.product_id)
+  const produto = (id && nomes.produtos?.[id]) || 'um produto'
+  const unidade = r.branch_id ? nomes.unidades[r.branch_id] ?? null : null
+  const embalagem = id ? nomes.embalagensDosProdutos?.[id]?.unidade : undefined
+  const de = numero(r.depois.minimo_antes)
+  const para = numero(r.depois.minimo)
+  const n = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+  const valores = para == null ? ''
+    : `: ${de != null ? `de ${n(de)} ` : ''}para ${embalagem ? quantidadeComMedida(para, embalagem) : n(para)}`
+  return `Mudou o estoque mínimo de ${produto}${unidade ? ` em ${unidade}` : ''}${valores}`
+}
+
+/**
+ * D6 da 68ª (AD-08, princípio 3): salvar o plano apaga e regrava as sessões
+ * (`20261124950001`); sem o plano na gravação, saía "Criou 3 sessões do plano e
+ * apagou 2". O fato é o saldo: as criadas são as que o plano tem agora.
+ */
+function fraseDasSessoesRegravadas(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  if (!linhas.every(l => l.tabela === 'treatment_plan_sessions' && (l.operacao === 'criou' || l.operacao === 'apagou'))) return null
+  const conta = (op: string) => new Set(linhas.filter(l => l.operacao === op).map(l => l.registro_id ?? `linha:${l.id}`)).size
+  const agora = conta('criou')
+  const antes = conta('apagou')
+  if (!agora || !antes) return null
+  const sessoes = (n: number) => `${n} ${n === 1 ? 'sessão' : 'sessões'}`
+  const clientes = [...new Set(linhas.map(l => l.client_id))]
+  const cliente = clientes.length === 1 && clientes[0] ? nomes.clientes[clientes[0]] ?? null : null
+  const deQuem = cliente ? ` — ${cliente}` : ''
+  if (agora > antes) return `Pôs ${sessoes(agora - antes)} no plano de tratamento (agora ${sessoes(agora)})${deQuem}`
+  if (agora < antes) return `Tirou ${sessoes(antes - agora)} do plano de tratamento (agora ${sessoes(agora)})${deQuem}`
+  return `Editou as sessões do plano de tratamento (${sessoes(agora)})${deQuem}`
+}
+
 export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria): string {
   const cliente = r.client_id ? nomes.clientes[r.client_id] ?? null : null
   if (r.operacao === 'entrou') return 'Entrou no sistema'
   if (r.operacao === 'abriu') return cliente ? `Abriu o prontuário de ${cliente}` : 'Abriu o prontuário'
   if (r.incompleto) return `${VERBO[r.operacao] ?? 'Mudou'} ${COISA_DA_AUDITORIA[r.tabela] ?? 'um registro'} (registro incompleto)`
+
+  // D5 da 68ª (AD-13): a exclusão da própria conta é o fato, não "Desativou" nem "Editou a ficha (login)".
+  if (ehExclusaoDaConta(r)) return 'Excluiu a própria conta'
+  // A7 da 68ª (AD-04): o estoque mínimo mudado na unidade (o gatilho grava só ele, desde 20270117100002).
+  const minimo = fraseDoMinimoDaUnidade(r, nomes)
+  if (minimo) return minimo
 
   // A28 da 15ª: o desativar e o reativar são o fato, não "Editou o membro (ativo)".
   if (r.tabela === 'users' && r.operacao === 'editou' && r.colunas.includes('is_active')
@@ -1485,7 +1544,7 @@ const FILHA: Record<string, string> = {
 }
 /** O plural de cada coisa, sem o artigo. Fora daqui: "registros". */
 export const PLURAL_DA_AUDITORIA: Record<string, string> = {
-  recebiveis_do_cartao: 'parcelas da operadora',
+  recebiveis_do_cartao: 'parcelas da operadora', minimos_do_estoque: 'estoques mínimos da unidade',
   role_permissions: 'permissões dos cargos', role_report_tabs: 'abas de relatório dos cargos', tenant_roles: 'cargos',
   tags: 'tags', crm_origens: 'origens', crm_motivos_perda: 'motivos de perda', crm_stages: 'etapas do funil', crm_funnels: 'funis',
   procedure_categories: 'categorias de procedimento', product_categories: 'categorias de produto', forms: 'fichas',
@@ -2363,6 +2422,13 @@ function fraseDaTrocaDoContratoAtivo(linhas: readonly RegistroDaAuditoria[], nom
 }
 
 export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string {
+  // D5 da 68ª: a exclusão da conta revoga junto a autorização do suporte; o fato é a exclusão.
+  if (linhas.some(ehExclusaoDaConta) && linhas.every(l => ['users', 'clients', 'support_grants'].includes(l.tabela))) {
+    return 'Excluiu a própria conta'
+  }
+  // D6 da 68ª: as sessões do plano regravadas sem o plano dizem o saldo.
+  const sessoesRegravadas = fraseDasSessoesRegravadas(linhas, nomes)
+  if (sessoesRegravadas) return sessoesRegravadas
   // R49 e R50 (o Heitor, 28/11): a bandeira informada depois e a conta a pagar cancelada.
   const daBandeira = fraseDaBandeiraInformada(linhas, nomes)
   if (daBandeira) return daBandeira

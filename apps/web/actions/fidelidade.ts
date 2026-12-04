@@ -43,10 +43,10 @@ export async function lerConfigFidelidade(): Promise<ConfigFidelidade> {
 export async function salvarConfigFidelidade(entrada: unknown): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'fidelidade')
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A fidelidade vale para a rede toda: só a Admin da rede (o Heitor, 18/11: "só pela conta admin").
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const lido = EntradaDaConfig.safeParse(entrada)
   if (!lido.success) return { error: lido.error.issues[0]?.message ?? 'Dados inválidos.' }
@@ -200,9 +200,9 @@ export async function catalogoDeRecompensas(): Promise<{
 export async function salvarRecompensa(entrada: unknown): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'fidelidade')
-  assertPermission(ctx, 'settings', 'MANAGE')
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const lido = EntradaDaRecompensa.safeParse(entrada)
   if (!lido.success) return { error: lido.error.issues[0]?.message ?? 'Dados inválidos.' }

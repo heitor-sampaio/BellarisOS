@@ -1517,3 +1517,30 @@ O que você precisa saber:
 - **Testes:** tudo passou, inclusive a completa (1939 + 960 + 1 + 1).
 - **Três sugestões novas:** nº 319, avisar quem atende quando o agendamento sai da agenda dela; nº 320, o histórico do
   atendimento registrar o aceite do plano; nº 321, avisar quem atende quando a cliente falta.
+
+## 50. A 68ª simulação (03/12)
+
+Três times, cada um com um dia cheio numa rede nova:
+- a exclusão de conta, o repasse e os injetáveis em Jaru/RO (horário de Porto Velho);
+- a reimportação, o estoque, os procedimentos, a LGPD e a Auditoria em Currais Novos/RN;
+- o PDV, os estornos, o crédito interno e as comissões numa rede com uma unidade em Bataguassu/MS (horário de Campo Grande) e
+  outra em Presidente Epitácio/SP.
+
+O dinheiro fechou nas três redes, e ninguém leu o que não podia. Foram 8 defeitos e 11 atritos. Um atrito virou a R94; o resto está corrigido.
+
+O que você precisa saber:
+- **A conta excluída derruba as sessões abertas.** Quem excluía a conta continuava entrando pelo aparelho que já estava
+  logado até o acesso vencer. Agora a tela, o token e o tempo real recusam na hora.
+- **Seus dois pedidos depois do push:** o pacote da LGPD segue em JSON, e a tela de login não diz mais que a senha é o CPF (a
+  branch dos apps tirou; eu ajustei o teste que exigia o aviso).
+- **A recusa da configuração da rede** diz "Esta configuração é só da Admin da rede." em todas as telas que a usam. Antes,
+  em várias delas a pessoa lia "Você não tem acesso a esta ação.".
+- **A Auditoria** diz "Excluiu a própria conta", o efeito líquido nas sessões do plano, o desfazer da perda e o estoque mínimo
+  da unidade.
+- **Da simulação:** o nome do plano aparece no Receber, na ficha e no Copilot; o "Em andamento" diz o relógio da unidade; o
+  mínimo do cadastro diz a embalagem; o "Receber" da comanda diz o valor.
+- **Quatro perguntas na página (R91 a R94):** a frase das comissões e do crediário, o nome do plano no lançamento, a palavra
+  "recusada" na Auditoria da importação e o histórico da oportunidade criada para outra pessoa. Cada uma muda um teste
+  antigo, por isso esperam você.
+- **Teste alterado:** um, o do login sem o aviso da senha, pela sua fala de 03/12.
+- **Testes:** tudo passou. A completa teve quatro falhas, três dos testes e uma da proposta que virou a R94; as quatro passaram depois.

@@ -18,12 +18,15 @@ import { origensDaRede } from '@/lib/crm/origens'
 
 type Resultado = { ok: true } | { error: string }
 
+/** A recusa da rede vem antes da trava do módulo (D2 da 68ª, CU-03). */
 async function contextoDeQuemConfigura() {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'oportunidades')
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { ctx, daRede }
   assertPermission(ctx, 'settings', 'MANAGE')
   assertPermission(ctx, 'crm', 'VIEW')
-  return ctx
+  return { ctx, daRede: null }
 }
 
 function revalidar() {
@@ -33,8 +36,7 @@ function revalidar() {
 
 export async function criarOrigemDoLead(nome: string): Promise<Resultado> {
   try {
-    const ctx = await contextoDeQuemConfigura()
-    const daRede = recusaDaConfigDaRede(ctx)
+    const { ctx, daRede } = await contextoDeQuemConfigura()
     if (daRede) return { error: daRede }
     const limpo = (nome ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
     if (!limpo) return { error: 'Dê um nome à origem.' }
@@ -54,8 +56,7 @@ export async function criarOrigemDoLead(nome: string): Promise<Resultado> {
 
 export async function alternarOrigemDoLead(id: string, ativo: boolean): Promise<Resultado> {
   try {
-    const ctx = await contextoDeQuemConfigura()
-    const daRede = recusaDaConfigDaRede(ctx)
+    const { ctx, daRede } = await contextoDeQuemConfigura()
     if (daRede) return { error: daRede }
     if (!z.string().uuid().safeParse(id).success) return { error: 'Origem não encontrada.' }
     const feitas = await gravar(createAdminClient().from('crm_origens').update({ ativo: !!ativo })

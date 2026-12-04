@@ -39,8 +39,9 @@
   e-mail."; com o mesmo documento é a mesma pessoa: "Esta pessoa já tem acesso
   ao app pela ficha de X (o mesmo CPF)." (A1 da 47ª, decisão do Claude, 29/11;
   `recusaDoLoginDestaRede`, `lib/clients/acesso.ts`; prova
-  `tests/acesso-da-cliente-email-de-outra-ficha.test.ts`). A tela de login diz "a senha é o seu CPF (só os
-  números) ou, sem CPF, o número do seu passaporte ou RNE". O perfil do
+  `tests/acesso-da-cliente-email-de-outra-ficha.test.ts`). A tela de login NÃO diz qual é a senha (o Heitor, 2026-12-03: "na
+  pagina de login tem uns avisos ali sobre equipe ou cliente e sobre a senha ser o cpf, tira esses avisos"; até
+  ali ela dizia "a senha é o seu CPF…"): quem diz é o aviso do acesso criado, que a rede passa à cliente. O perfil do
   app mostra o documento da ficha (A36 da 26ª, princípio 3: dizia "CPF —"
   a quem entrou com o passaporte): "Passaporte 19FR54321", "RNE …" ou o
   CPF (`documentoDoPerfil`, `lib/clientes/textos-do-app.ts`). Prova:
@@ -842,7 +843,11 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   service_role executa; migration `20270116500001`). A página pública
   `/excluir-conta` explica o que se apaga e o que fica (a loja exige a URL), e
   a /privacidade leva a ela. Prova: `tests/exclusao-de-conta.test.ts`,
-  `e2e/conta-exclusao.spec.ts` (escrito, não rodado). O aviso
+  `e2e/conta-exclusao.spec.ts` (escrito, não rodado). A sessão que já
+  estava aberta em outro aparelho também cai na hora: página, action, a rota
+  do token e o Realtime com o token velho (D1 da 68ª; o como está em
+  `plataforma.md`, "Excluir a própria conta, a equipe"). A Auditoria diz
+  "Excluiu a própria conta" (D5 da 68ª). O aviso
   do pedido de exportação com prontuário chega também a quem tem o Prontuário
   em Gerenciar, e a aba LGPD abre para ela — é quem libera o prontuário
   (`quemResponde`, `lib/lgpd/aviso-do-pedido.ts`). A aba LGPD está nos DOIS
@@ -869,6 +874,9 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   ficar para trás. O pacote sai em PDF (legível) + JSON (portabilidade) no
   bucket privado `lgpd-exports`, com download por signed URL e validade de
   30 dias. Um pedido em aberto por cliente, garantido por índice único parcial.
+  O JSON fica (o Heitor, 2026-12-03, perguntado se era necessário: "pode manter
+  o json entao."): é a cópia "em formato que permita a sua utilização
+  subsequente" da LGPD (art. 19, §3º); o PDF é para ler.
 - **A equipe também exporta, pela FICHA** (A21 da 6ª simulação,
   2026-11-04; até aqui só o portal pedia, e a cliente sem o app ficava sem
   caminho): "Mais ações" → "Exportar dados (LGPD)" (`ExportarLgpdDaFicha`,

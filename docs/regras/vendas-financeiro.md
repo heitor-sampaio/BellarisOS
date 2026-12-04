@@ -297,7 +297,10 @@ comanda (PDV-P1).
   de um plano), diz o valor que falta receber, no botão e na janela: "Receber
   R$ 150,00" (R81, o Heitor, 03/12: "\"Receber R$ 150,00\" no valor único (a
   proposta)"; só o nome muda, `rotulosDoReceberDaParcela`,
-  `lib/pdv/situacoes.ts`). A janela traz as formas (sem o Crediário, o A receber e o Crédito interno), a
+  `lib/pdv/situacoes.ts`). Também na linha da comanda em "Fechadas hoje"
+  (A11 da 68ª: dizia só "Receber"): a parcela segue "Receber", o valor único
+  diz "Receber R$ 150,00" (`textoDoReceberNaComanda`). Prova:
+  `tests/estoque-procedimento-crm-pdv-da-68.test.ts` ("A11"). A janela traz as formas (sem o Crediário, o A receber e o Crédito interno), a
   bandeira, a maquininha e as vezes do crédito; sem forma, o botão espera. O
   crédito interno não paga parcela (R62, o Heitor, 30/11: "Fica como está: a
   parcela não aceita o crédito interno"). A action é `receberParcelaNoPdv`

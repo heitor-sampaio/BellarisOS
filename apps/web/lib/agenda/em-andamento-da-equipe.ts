@@ -2,6 +2,8 @@ import { emAndamento } from '@/lib/agenda/em-andamento'
 import { fimDaOcupacao } from '@/lib/appointments/ocupacao'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 import { dayKeyTZ, BUSINESS_TZ } from '@/lib/datetime'
+import { relogioDaColuna } from '@/lib/agenda/relogio-da-grade'
+import { FUSO_PADRAO, fusoValido } from '@/lib/unidades/fuso'
 
 /**
  * O "Em andamento" nas telas da EQUIPE (o Heitor, 25/11: "Acho que seria mais
@@ -82,4 +84,25 @@ export function quandoDoEmAndamento(item: Pick<EmAndamentoNaTela, 'scheduledAt' 
   const hoje = dayKeyTZ(agora, item.fuso)
   const hora = (iso: string) => formatarNoFuso(iso, dayKeyTZ(iso, item.fuso) === hoje ? 'HH:mm' : 'dd/MM HH:mm', item.fuso)
   return { desde: `desde ${hora(item.scheduledAt)}`, ate: `até ${hora(item.ate)}` }
+}
+
+/**
+ * D7 da 68ª (FU-04: "Vale em toda tela que mostra hora"; AG-70): o bloco dizia
+ * "desde 17:30 · até 18:15" no relógio de Campo Grande sem dizer qual. A régua
+ * da grade da rede (R16, o Heitor, 26/11: "Cada coluna no relógio da sua
+ * unidade, dizendo qual é"): um relógio só fora de Brasília, a nota no título;
+ * relógios diferentes, cada linha diz o dela; em Brasília, nada.
+ *
+ * `relogioDaTela`: o relógio que a página JÁ disse (a `NotaDoFuso` do painel e
+ * da Agenda da unidade, a nota da grade da rede). O mesmo dado não aparece
+ * duas vezes: a nota do bloco só sai quando o relógio dele é outro. Sem ele, a
+ * régua de Brasília (o painel da rede, que não diz relógio).
+ */
+export function relogioDoEmAndamento(
+  itens: readonly Pick<EmAndamentoNaTela, 'unidade' | 'fuso'>[], relogioDaTela: string = FUSO_PADRAO,
+): { nota: string | null; porLinha: boolean } {
+  const fusos = new Set(itens.map(i => fusoValido(i.fuso)))
+  if (fusos.size > 1) return { nota: null, porLinha: true }
+  const unico = [...fusos][0] ?? fusoValido(relogioDaTela)
+  return { nota: unico === fusoValido(relogioDaTela) ? null : relogioDaColuna(unico), porLinha: false }
 }

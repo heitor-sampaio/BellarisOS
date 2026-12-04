@@ -29,7 +29,7 @@ import { MeusAtendimentosEmOutrasUnidades } from '@/components/branch/meus-de-ou
 import { quemConcluiOAtendimento } from '@/lib/equipe/quem-desfaz'
 import { filtrosDaAgenda, aplicarFiltrosDaAgenda, SEM_FILTRO } from '@/lib/agenda/filtros'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
-import { fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
+import { fusosDasUnidades, fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { nomeDaSalaNoCartao } from '@/lib/agenda/sala-no-cartao'
 
 export default async function AgendaPage({ params, searchParams }: {
@@ -60,6 +60,8 @@ export default async function AgendaPage({ params, searchParams }: {
   if (!alcancaUnidade(ctx, branch.id as string)) notFound()
 
   const branchId = branch.id
+  // D7 da 68ª: o relógio que a tela já diz (a `NotaDoFuso` do cabeçalho): o "Em andamento" não o repete.
+  const fusoDaTela = await fusoDaUnidade(ctx.tenantId, branchId)
 
   // Quem atende aqui, as salas e o vocabulário de tags da rede (lido no
   // servidor: quem só tem a Agenda também filtra por tag) — as opções dos
@@ -366,7 +368,7 @@ export default async function AgendaPage({ params, searchParams }: {
         bloqueios={bloqueios}
         filtros={filtros}
         tagsDaRede={tagsDaRede}
-        emAndamento={<EmAndamentoAgora itens={emAndamentoAgora} agora={agora.toISOString()}
+        emAndamento={<EmAndamentoAgora itens={emAndamentoAgora} agora={agora.toISOString()} relogioDaTela={fusoDaTela}
           base={can(ctx, 'atendimento', 'VIEW') ? `/${slug}/agenda` : null} style={{ marginBottom: 16 }} />}
       />
     </div>

@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import { Sparkles, X } from 'lucide-react'
 import { Dica } from '@/components/shared/dica'
 import { useNoApp } from '@/lib/app-nativo/no-app'
+import { comoOCopilotEntra } from '@/lib/redes/texto-do-plano'
 
 /**
  * O Copilot que o PLANO não inclui, explicado (A51 da 6ª simulação): no teste
@@ -146,11 +147,7 @@ export function CopilotForaDoPlano({ emTeste, assinaturaHref, noApp = false }: {
           </p>
           {!naCasca && (
             <>
-              <p>
-                {emTeste
-                  ? 'Ele entra com um plano que o inclua, ou como adicional.'
-                  : 'Ele entra com um plano que o inclua, ou como adicional, se o plano oferecer.'}
-              </p>
+              <p>{comoOCopilotEntra(emTeste)}</p>
               <p>
                 Veja em <Link href={assinaturaHref} onClick={() => setAberto(false)}>Configurações → Assinatura</Link>.
               </p>

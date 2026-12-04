@@ -23,10 +23,10 @@ export async function listarAcoesEmLote(): Promise<AcaoEmLote[]> {
  */
 export async function repetirAcaoEmLote(id: string, tipo: TipoDeAcao = 'historico_whatsapp'): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   // A importação: continua de onde parou (a action confere o módulo do destino).
   if (tipo === 'importacao_contatos') return retomarImportacao(id)
   const linha = await ler(createAdminClient().from('whatsapp_historicos')

@@ -5,11 +5,12 @@ import type {
   ResolvedPermissions, ReportTab,
 } from '@estetica-os/types'
 import { createClient } from '@/lib/supabase/server'
-import { getCachedMember, getCachedRede, getCachedRedeDoCliente, getCachedFichasDoLogin, getCachedRolePermissions, getCachedRoleReportTabs, getCachedTodasAsUnidades } from '@/lib/cached-queries'
+import { getCachedMember, getCachedRede, getCachedFichasDoLogin, getCachedRolePermissions, getCachedRoleReportTabs, getCachedTodasAsUnidades } from '@/lib/cached-queries'
 import { unidadesDoMembro, unidadeEmQueEsta } from '@/lib/unidades/do-membro'
 import { fichaDaRequisicao, slugDoCaminho } from '@/lib/clientes/ficha-da-requisicao'
 import { redeAbreParaCliente, fichasQueAbrem } from '@/lib/clientes/disponibilidade'
 import { ROTA_DO_SELETOR } from '@/lib/clientes/entrada'
+import { DEPOIS_DE_EXCLUIR } from '@/lib/conta/depois-de-excluir'
 import { redeBloqueada } from '@/lib/redes/situacao'
 import {
   resolvePermissions, resolveReportTabs, hasLevel, abaDeRelatorioVale, abasQueValem,
@@ -53,6 +54,11 @@ async function buildContext(authId: string, meta: Partial<JwtClaims>): Promise<T
   // no Auth ao desativar (não renova o token nem entra de novo), mas o token
   // que já estava na mão vale até expirar — é esta linha que o barra no meio.
   // `redirect` e não `throw`: numa página vira a tela de login, não a de erro.
+  // A pessoa EXCLUIU a própria conta (R86; D1 da 68ª): o login não existe
+  // mais, e o token que ficou aberto em outro aparelho vale até vencer. O
+  // membro em cache traz a marca (`users.conta_excluida_em`), e a exclusão o
+  // expira na hora. Vai à página que diz o que aconteceu, não ao "desativado".
+  if (member?.contaExcluida) redirect(DEPOIS_DE_EXCLUIR)
   if (member && !member.isActive) redirect('/login?acesso=desativado')
 
   // A CLIENTE pode ter uma ficha em cada clínica, com um login só: vale a da
@@ -62,6 +68,15 @@ async function buildContext(authId: string, meta: Partial<JwtClaims>): Promise<T
   let redeDaCliente: string | null = null
   if (isClient) {
     const fichas = await getCachedFichasDoLogin(authId)
+    // Nenhuma ficha ligada a este login (D1 da 68ª): a cliente excluiu a conta
+    // (`conta_excluir` tira o login das fichas, e a exclusão expira este
+    // cache). Todo login do app é membro ou cliente COM ficha (CLAUDE.md §11):
+    // a claim `client_id` do token velho não abre mais nada — página, action
+    // nem /api. Era aqui que ela seguia valendo até o token vencer. Só com a
+    // marca de cliente no token (`client_id`): `isClient` é também o padrão de
+    // quem ainda não tem `role`, como o cadastro novo antes de `semearRede`
+    // gravar as claims, que vai ao /setup (revisão da 68ª).
+    if (!fichas.length && meta.client_id) redirect(DEPOIS_DE_EXCLUIR)
     const caminho = await caminhoDaRequisicao()
     let ficha = fichaDaRequisicao(fichas, caminho, clientId)
     if (ficha === 'fora') redirect('/auth/redirect')
@@ -78,7 +93,6 @@ async function buildContext(authId: string, meta: Partial<JwtClaims>): Promise<T
       }
     }
     if (ficha) { clientId = ficha.clientId; redeDaCliente = ficha.tenantId }
-    else if (clientId) redeDaCliente = await getCachedRedeDoCliente(clientId)
   }
 
   // Rede BLOQUEADA (desligada pela plataforma, ou assinatura suspensa ou

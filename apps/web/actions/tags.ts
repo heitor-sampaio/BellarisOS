@@ -59,10 +59,10 @@ export async function listarTagsComUso(): Promise<TagDaRede[]> {
 
 export async function criarTag(bruto: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const ctx = await getTenantContext()
-  assertAnyPermission(ctx, [...QUEM_GERENCIA], 'MANAGE')
   // O vocabulário é da clínica toda (H7): quem tem unidade fixa não o muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertAnyPermission(ctx, [...QUEM_GERENCIA], 'MANAGE')
   const v = validarNomeDeTag(String(bruto ?? ''))
   if ('error' in v) return { ok: false, error: v.error }
   const { error } = await createAdminClient().from('tags').insert({ tenant_id: ctx.tenantId!, nome: v.nome })
@@ -75,9 +75,9 @@ export async function renomearTag(id: string, bruto: string): Promise<
   { ok: true; nome: string; registros: number; juntou: boolean; automacoes: string[] } | { ok: false; error: string }
 > {
   const ctx = await getTenantContext()
-  assertAnyPermission(ctx, [...QUEM_GERENCIA], 'MANAGE')
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertAnyPermission(ctx, [...QUEM_GERENCIA], 'MANAGE')
   const v = validarNomeDeTag(String(bruto ?? ''))
   if ('error' in v) return { ok: false, error: v.error }
   const admin = createAdminClient()
@@ -106,9 +106,9 @@ export async function renomearTag(id: string, bruto: string): Promise<
 /** Arquivar tira das opções; quem já tem continua com ela. */
 export async function arquivarTag(id: string, arquivar: boolean): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertAnyPermission(ctx, [...QUEM_GERENCIA], 'MANAGE')
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertAnyPermission(ctx, [...QUEM_GERENCIA], 'MANAGE')
   const { data, error } = await createAdminClient().from('tags')
     .update({ arquivada_em: arquivar ? new Date().toISOString() : null })
     .eq('id', String(id ?? '')).eq('tenant_id', ctx.tenantId!).select('id')

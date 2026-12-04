@@ -107,10 +107,10 @@ async function numeroDaRede(
  */
 export async function trazerHistoricoUazapi(numeroId: string): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   const numero = await numeroDaRede(ctx.tenantId!, numeroId)
   if (!numero) return { ok: false, error: 'Conexão não encontrada nesta rede.' }
   if (!numero.isActive) return { ok: false, error: 'Conecte o número antes de trazer o histórico.' }
@@ -243,10 +243,10 @@ export async function criarConexaoUazapi(
   dados?: { rotulo?: string; branchId?: string | null },
 ): Promise<{ ok: boolean; numeroId?: string; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   const admin = createAdminClient()
 
   if (!conexaoGerenciadaDisponivel()) {
@@ -380,10 +380,10 @@ export async function repararConexaoUazapi(
   numeroId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const numero = await numeroDaRede(ctx.tenantId!, numeroId)
   if (!numero?.managed) return { ok: false, error: 'Conexão não encontrada nesta rede.' }
@@ -409,9 +409,9 @@ export async function getQrCodeUazapi(numeroId: string): Promise<{
   ok: boolean; qr?: string | null; paircode?: string | null; conectada?: boolean; error?: string
 }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const numero = await numeroDaRede(ctx.tenantId!, numeroId)
   if (!numero?.managed) return { ok: false, error: 'Conexão não encontrada nesta rede.' }
@@ -447,10 +447,10 @@ export async function getCodigoPareamentoUazapi(
   telefone: string,
 ): Promise<{ ok: boolean; code?: string | null; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const digitos = telefone.replace(/\D/g, '')
   if (digitos.length < 10) return { ok: false, error: 'Informe o número com DDD.' }
@@ -535,10 +535,10 @@ export async function desconectarUazapi(
   numeroId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const numero = await numeroDaRede(ctx.tenantId!, numeroId)
   if (!numero?.managed) return { ok: false, error: 'Conexão não encontrada nesta rede.' }
@@ -578,10 +578,10 @@ export async function removerConexaoUazapi(
   numeroId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const numero = await numeroDaRede(ctx.tenantId!, numeroId)
   if (!numero?.managed) return { ok: false, error: 'Conexão não encontrada nesta rede.' }

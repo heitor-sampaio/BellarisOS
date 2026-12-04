@@ -7,9 +7,8 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import { getTenantContext, assertPermission, assertUnidade } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
-import { semAcesso } from '@/lib/sem-acesso'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
-import { mexeNaConfigDaRede, recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { slugDoTexto, candidatosDeEndereco, escolherEndereco } from '@/lib/unidades/endereco'
 import { maskCPF, maskCNPJ } from '@estetica-os/utils'
 import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
@@ -55,10 +54,13 @@ export async function createBranch(
   formData: FormData,
 ): Promise<RespostaDeCriarUnidade> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // Abrir unidade nova é configuração da rede toda: só da Admin da rede (o
   // Heitor, 18/11: "só pela conta admin"; era quem tinha "A rede inteira").
-  if (!mexeNaConfigDaRede(ctx)) throw semAcesso()
+  // A recusa volta como { error } (D2 da 68ª; §14: o formulário é do
+  // useActionState, e a recusa lançada virava a tela de erro).
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const name     = (formData.get('name') as string)?.trim()
   const slugRaw  = (formData.get('slug') as string)?.trim()
@@ -223,13 +225,13 @@ export async function updateBranch(
 
 export async function toggleBranchStatus(branchId: string, isActive: boolean): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // Desativar uma unidade tira a agenda dela do ar: configuração da rede toda,
   // só da Admin da rede (18/11, "só pela conta admin"). A gerente da A
   // desativava a B. A tela esconde os botões; a recusa volta como { error }
   // (§14: lançada, chegava à tela como "algo deu errado").
   const recusa = recusaDaConfigDaRede(ctx)
   if (recusa) return { error: recusa }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const supabase = createAdminClient()
   // Reativar conta para o LIMITE de unidades do plano (lib/planos/limites.ts).

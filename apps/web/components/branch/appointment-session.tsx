@@ -50,6 +50,7 @@ import { TreatmentPlanEditor } from '@/components/branch/treatment-plan-editor'
 import type { TreatmentProcedure, TreatmentPackage, ExistingPlan, TreatmentPlanEditorRef } from '@/components/branch/treatment-plan-editor'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { dosesDoMapaDoAtendimento, perguntaDoPlanejamentoVazioDaTela } from '@/actions/injectable-map'
+import { conclusaoSemLancar } from '@/lib/atendimento/conclusao-na-tela'
 import { divergenciasDaBaixa, totaisQueSeComparam, textoDaDivergencia, formatarDose, type TotalDoMapa, type DivergenciaDaBaixa, type OrigemDoTotal } from '@/lib/injetaveis/dose'
 import { assinarEdicoesNaoSalvas, edicoesNaoSalvas, semEdicoesNaoSalvas } from '@/lib/injetaveis/edicao-nao-salva'
 import { planejamentosDaFicha } from '@/lib/atendimento/retrato-dos-injetaveis'
@@ -540,7 +541,12 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
   onClose: () => void
 }) {
   const router = useRouter()
-  const [state, action, pending] = useActionState(finishSession, null)
+  // D8 da 68ª: a chamada que falha antes da resposta vira a recusa na janela
+  // (era "Algo deu errado"), e o sucesso fecha quando a resposta chega, não
+  // no meio do desenho.
+  const [state, action, pending] = useActionState(conclusaoSemLancar(finishSession, r => {
+    if (!r?.error && !(r?.avisos?.length)) { onClose(); router.refresh() }
+  }), null)
   // A dose do mapa de injetáveis × a baixa (A36): o mapa gravava 0,5 ml e o
   // estoque baixava 1 ml, sem aviso. A janela compara e oferece a do mapa.
   const [totaisDoMapa, setTotaisDoMapa] = useState<(TotalDoMapa & { origem?: OrigemDoTotal })[]>([])
@@ -561,12 +567,15 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
   // pergunta ao abrir a janela, e não só depois do "Confirmar conclusão". O
   // servidor lê o planejamento gravado; a recusa do `finishSession` fica.
   const [perguntaAntes, setPerguntaAntes] = useState<string | null>(null)
+  // D3 da 68ª: com a ficha que vai na conclusão (a da tela; sem ela, o
+  // servidor lê a salva), para a pergunta ler o mesmo que o `finishSession`.
+  const fichaDaPergunta = ficha ? JSON.stringify(ficha) : ''
   useEffect(() => {
     let vivo = true
-    perguntaDoPlanejamentoVazioDaTela(appointmentId, chaveDosPlanejamentos ? chaveDosPlanejamentos.split(',') : [])
+    perguntaDoPlanejamentoVazioDaTela(appointmentId, chaveDosPlanejamentos ? chaveDosPlanejamentos.split(',') : [], fichaDaPergunta ? JSON.parse(fichaDaPergunta) : null)
       .then(p => { if (vivo) setPerguntaAntes(p) }).catch(() => {})
     return () => { vivo = false }
-  }, [appointmentId, chaveDosPlanejamentos, mapasSalvos])
+  }, [appointmentId, chaveDosPlanejamentos, fichaDaPergunta, mapasSalvos])
   const perguntaVazio = state?.confirmarPlanejamentoVazio ? state.error : perguntaAntes
   // A1 da 33ª (Decisão A, princípio 5): o planejamento para outro dia não é consumo.
   const divergencias = onAjustarInsumo ? divergenciasDaBaixa(totaisQueSeComparam(totaisDoMapa, insumosDoCartao), insumos, estoque) : []
@@ -574,7 +583,7 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
   // calado — mostra o que faltou e a pessoa fecha. Decisão de 2026-09-27:
   // avisar e deixar concluir.
   const avisos = state !== null && !state?.error ? state.avisos ?? [] : []
-  if (state !== null && !state?.error && !pending && avisos.length === 0) { onClose(); router.refresh(); return null }
+  if (state !== null && !state?.error && !pending && avisos.length === 0) return null
   if (avisos.length > 0 && !pending) {
     return (
       <JanelaModal onFechar={() => { onClose(); router.refresh() }} rotulo="Atendimento concluído — faltou insumo" papel="alertdialog" largura={500} fechaNoFundo={false}>
@@ -713,7 +722,7 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
               </p>
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>Sem pontos, a ficha não registra onde nem quanto foi aplicado.</p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="submit" name="confirmar_planejamento_vazio" value="1" className="btn-secondary">Continuar sem pontos</button>
+                <button type="submit" name="confirmar_planejamento_vazio" value="1" className="btn-primary">Continuar sem pontos</button>
               </div>
             </div>
           )}

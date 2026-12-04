@@ -662,7 +662,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
           </div>
 
           {/* 25/11: o que está em andamento agora, no topo (só aparece quando há algo). */}
-          <EmAndamentoAgora itens={emAndamentoAgora} agora={now.toISOString()}
+          <EmAndamentoAgora itens={emAndamentoAgora} agora={now.toISOString()} relogioDaTela={fuso}
             base={perm.atendimento !== 'NONE' ? `/${slug}/agenda` : null}
             mostrarUnidade={unidadesDaAgenda.length > 1} style={{ margin: '0 20px 12px' }} />
 

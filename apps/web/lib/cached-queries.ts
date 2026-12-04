@@ -54,6 +54,12 @@ export type CachedMember = {
    */
   isActive: boolean
   /**
+   * A pessoa excluiu a própria conta (`users.conta_excluida_em`, R86). O login
+   * não existe mais; a sessão que ficou aberta em outro aparelho cai na página
+   * da conta excluída (`buildContext`, D1 da 68ª), não no "desativado".
+   */
+  contaExcluida: boolean
+  /**
    * Tem o percentual de venda próprio (`users.comissao_venda_pct`). A comissão
    * GRAVADA (`commissions`) não mora aqui: se lê na hora, em
    * `temComissaoNoNome` (lib/comissoes/comissao-no-nome.ts — D8 da 47ª: a
@@ -68,7 +74,7 @@ export function getCachedMember(authId: string) {
       const admin = createAdminClient()
       const data = await ler(admin
         .from('users')
-        .select('id, name, role_id, branch_id, outras_unidades, provides_services, atende_em, is_active, comissao_venda_pct, tenant_roles(label, key, is_system)')
+        .select('id, name, role_id, branch_id, outras_unidades, provides_services, atende_em, is_active, conta_excluida_em, comissao_venda_pct, tenant_roles(label, key, is_system)')
         .eq('auth_id', authId)
         .maybeSingle(), 'buscar o usuário')
       if (!data) return null
@@ -86,6 +92,7 @@ export function getCachedMember(authId: string) {
         branchId: (data.branch_id as string | null) ?? null,
         outrasUnidades: ((data as { outras_unidades?: string[] | null }).outras_unidades ?? []) as string[],
         isActive: data.is_active !== false,
+        contaExcluida: !!(data as { conta_excluida_em?: string | null }).conta_excluida_em,
         pctDeVendaProprio: pctDeVenda,
       }
     },
@@ -94,7 +101,8 @@ export function getCachedMember(authId: string) {
     // `outrasUnidades` (EQ1a), pelo mesmo motivo. `v4`: a `comissaoDeVenda` (sem o "só os meus", 23/11). `v5`: ela vale
     // também para quem tem comissão no nome sem o percentual próprio (23/11). `v6`: o `semCargo` (o "Não definido").
     // `v7`: a `comissaoDeVenda` vira `pctDeVendaProprio` (a comissão gravada se lê na hora, D8 da 47ª).
-    [`member-v7-${authId}`],
+    // `v8`: a `contaExcluida` (D1 da 68ª).
+    [`member-v8-${authId}`],
     { revalidate: 3600, tags: [`user:${authId}`] },
   )()
 }

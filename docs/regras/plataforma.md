@@ -931,7 +931,16 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   Cargos, das Fichas e da ficha de saúde, a recusa vem ANTES do
   `assertPermission(…, 'MANAGE')` (D8 da 67ª; CLAUDE.md §14: a action devolve
   `{ error }` dentro do useActionState): os dois módulos só vão até Ver, e
-  quem lê a aba e chama a action recebia a tela de erro. Prova:
+  quem lê a aba e chama a action recebia a tela de erro. **Desde a D2 da 68ª,
+  em TODA action da configuração da rede** (decisão do Claude, 03/12, pela
+  CU-03 e pelo mesmo §14): a recusa da rede vem antes da trava do módulo
+  (`assertPermission`/`assertAnyPermission`), depois só do plano
+  (`assertRecurso`). Quem tinha Procedimentos em Gerenciar sem o Financeiro
+  chamava a comissão do procedimento e lia "Você não tem acesso a esta ação.";
+  `createBranch` lançava `semAcesso()` no formulário do useActionState. A trava
+  do módulo continua depois, para a Admin. Prova:
+  `tests/config-da-rede-recusa-antes-da-trava-da-68.test.ts` (varre
+  `actions/`), `e2e/configuracoes-recusa-da-rede-antes-da-trava-da-68.spec.ts`,
   `tests/cargos-e-fichas-recusa-sem-lancar-da-67.test.ts`,
   `tests/config-da-rede-so-da-admin.test.ts`,
   `e2e/permissoes-config-de-quem-tem-uma-unidade.spec.ts` (a gerente de uma
@@ -2419,6 +2428,28 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
       procedimento"; A5). Pôr e tirar juntos segue "Criou 3 insumos e apagou 3
       insumos do procedimento" (R40). Prova:
       `tests/auditoria-a-situacao-da-campanha-e-o-insumo-do-procedimento.test.ts`.
+  - **A 68ª simulação** (decisão do Claude, 03/12; AD-04, AD-08, AD-13, AD-19):
+    - a exclusão da própria conta: "Excluiu a própria conta" (D5; o como
+      está em "Excluir a própria conta, a equipe");
+    - salvar o plano que só regrava as sessões (sem mudar o plano) diz o
+      saldo: "Tirou 1 sessão do plano de tratamento (agora 2 sessões) —
+      Cliente", "Pôs 1 sessão no plano de tratamento (agora 3 sessões)" ou
+      "Editou as sessões do plano de tratamento (2 sessões)" (era "Criou 2
+      sessões do plano e apagou 3"; D6). Com o plano na gravação, segue a
+      frase do pai (A4 da 67ª);
+    - o "Desfazer perda" é "Desfez a perda de N X" (a perda ao contrário,
+      quantidade positiva; era "Registrou a perda"; A7);
+    - o estoque mínimo mudado na unidade entra: "Mudou o estoque mínimo de X
+      em Y: de 2 para 5 frascos" (A7). `branch_product_stock` segue sem o
+      gatilho da Auditoria (o saldo é derivado e muda a cada movimento; um
+      gatilho de comando ali montaria as tabelas de transição em todo
+      movimento). O mínimo passa por dois gatilhos de LINHA: a edição, só com
+      `min_stock` no SET e mudado; a linha criada (o "Salvar mínimo" na
+      unidade sem a linha do produto), só quando o mínimo não é o herdado do
+      cadastro, com o "de" = o mínimo do cadastro. Eles gravam o fato em
+      `private.minimos_do_estoque`, e a Auditoria é dessa tabela (migration
+      `20270117100002`). Prova:
+      `tests/auditoria-a-exclusao-o-plano-e-o-estoque-da-68.test.ts`.
   - Prova: `tests/atritos-da-15.test.ts`, `e2e/auditoria-atritos-da-15.spec.ts`.
 - **A falha do registro não derruba a gravação.** O gatilho segura o erro,
   grava uma linha `incompleto` (quando acha a rede) e deixa um WARNING no log:
@@ -2496,6 +2527,46 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   novo com o mesmo e-mail, como membro novo (outra linha, outro login).
 - Prova: `tests/exclusao-de-conta.test.ts`, `e2e/conta-exclusao.spec.ts`
   (escrito, não rodado).
+- **A sessão aberta em outro aparelho cai na hora** (D1 da 68ª, pela R85 e
+  pela R86: "o acesso ao app acaba"; o meio é decisão do Claude, 03/12). O
+  token que já estava no navegador é um JWT e vale até vencer (até 1 h); por
+  isso o login apagado se barra em três pontos, sem perguntar ao Auth a cada
+  requisição:
+  - o contexto (`buildContext`): o membro em cache traz a marca
+    `conta_excluida_em` (`contaExcluida`), e a cliente (com a marca
+    `client_id` no token) fica sem ficha nenhuma ligada ao login; o login sem
+    `role` nem `client_id` (o cadastro novo, antes das claims) não cai aqui.
+    A exclusão expira os dois caches, e página, action e
+    `/api` levam a `/excluir-conta?feito=1` (`DEPOIS_DE_EXCLUIR`,
+    `lib/conta/depois-de-excluir.ts`);
+  - a rota do token (`/api/auth/token`, `rota-do-token.ts` no núcleo)
+    pergunta ao Auth se o login do token existe (`admin.getUserById`, pelo
+    cliente de serviço): é pedida pouco (o navegador renova um minuto antes de
+    vencer). Sem login (`user_not_found`), 401; só o Auth fora do ar dá 503,
+    sem o token. A pergunta nunca vai pelo cliente dos cookies: o `getUser`
+    do auth-js, quando o Auth não acha a sessão (a senha trocada pelo admin
+    derruba as sessões do login), apaga os cookies na resposta, e quem tinha o
+    login vivo perdia a sessão (o E2E da 68ª contra o build);
+  - o Realtime e o PostgREST com o token velho: toda tabela da publicação
+    `supabase_realtime` (só sinais) tem a política RESTRITIVA `login_vivo`
+    (`private.login_existe()`, migration `20270117100001`), e o login apagado
+    não lê nem recebe sinal nenhum. A migration percorre a publicação só ao
+    ser aplicada: tabela que entrar no Realtime depois precisa da política na
+    migration dela. A trava é `e2e_realtime_sem_login_vivo()` (migration
+    `20270117100003`), que lista a tabela da publicação sem ela, e o E2E exige
+    a lista vazia.
+  Prova: `tests/conta-excluida-a-sessao-aberta-cai.test.ts`,
+  `tests/conta-excluida-o-token-recusa.test.ts`,
+  `tests/conta-excluida-o-realtime-recusa.test.ts`,
+  `e2e/conta-exclusao-sessao-aberta.spec.ts` (escrito, não rodado).
+- **A Auditoria diz o fato** (D5 da 68ª, AD-13; decisão do Claude, 03/12):
+  "Excluiu a própria conta", na linha do membro (a marca
+  `conta_excluida_em`) e na da ficha da cliente (o login tirado pela própria
+  cliente), com quem agiu = a própria pessoa. O gatilho acha a ficha de quem
+  agiu também pelo login de ANTES da gravação, na ficha que a gravação muda
+  (`conta_excluir` tira o login da ficha, e a linha saía "O sistema";
+  migration `20270117100002`). A gravação de antes não se altera (AD-09).
+  Prova: `tests/auditoria-a-exclusao-o-plano-e-o-estoque-da-68.test.ts`.
 
 ---
 

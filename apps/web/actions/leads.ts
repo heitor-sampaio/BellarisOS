@@ -490,9 +490,12 @@ const UUID_DA_ETAPA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 async function contextoDoMoverDaEtapa() {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'oportunidades')
+  // A recusa da rede vem antes da trava do módulo (D2 da 68ª, CU-03).
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { ctx, daRede }
   assertPermission(ctx, 'settings', 'MANAGE')
   assertPermission(ctx, 'crm', 'MANAGE')
-  return ctx
+  return { ctx, daRede: null }
 }
 
 type EtapaLida = { id: string; funnel_id: string | null; outcome: string | null; name: string }
@@ -521,8 +524,7 @@ export async function automacoesDoMovimento(
   deStageId: string, paraStageId: string,
 ): Promise<{ automacoes: string[] } | { error: string }> {
   try {
-    const ctx = await contextoDoMoverDaEtapa()
-    const daRede = recusaDaConfigDaRede(ctx)
+    const { ctx, daRede } = await contextoDoMoverDaEtapa()
     if (daRede) return { error: daRede }
     const [de, para] = await Promise.all([etapaParaMover(ctx.tenantId!, deStageId), etapaParaMover(ctx.tenantId!, paraStageId)])
     if (!de || !para) return { error: 'Etapa não encontrada.' }
@@ -546,8 +548,7 @@ export async function moverOportunidadesDaEtapa(
   deStageId: string, paraStageId: string, slug: string, disparar: boolean,
 ): Promise<{ movidas: number; ficaram: number } | { error: string }> {
   try {
-    const ctx = await contextoDoMoverDaEtapa()
-    const daRede = recusaDaConfigDaRede(ctx)
+    const { ctx, daRede } = await contextoDoMoverDaEtapa()
     if (daRede) return { error: daRede }
     if (deStageId === paraStageId) return { error: 'Escolha outra etapa.' }
     const [de, para] = await Promise.all([etapaParaMover(ctx.tenantId!, deStageId), etapaParaMover(ctx.tenantId!, paraStageId)])

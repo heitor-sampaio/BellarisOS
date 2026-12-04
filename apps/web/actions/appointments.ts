@@ -65,10 +65,8 @@ import { valorDosItensDoAtendimento, jaCobertoDoAtendimento } from '@/lib/pdv/it
 import { insumosPorProduto, montarInsumosDaBaixa } from '@/lib/atendimento/insumos-da-baixa'
 import { corrigirRegistro } from '@/lib/prontuario/corrigir'
 import { anamneseDaEquipeParaGravar } from '@/lib/pre-atendimento/ficha'
-import { fichaParaConcluir } from '@/lib/atendimento/ficha-do-procedimento'
-import { planejamentosDaFicha, perguntaDoPlanejamentoVazio, temPlanejadorSemPlanejamento } from '@/lib/atendimento/retrato-dos-injetaveis'
-import type { AnamnesisRow } from '@/lib/anamnesis'
-import { retratarInjetaveis, planejamentoAplicadoNoAtendimento } from '@/lib/injetaveis/alcance'
+import { fichaDaConclusao } from '@/lib/atendimento/ficha-da-conclusao'
+import { perguntaDoPlanejamentoVazio } from '@/lib/atendimento/retrato-dos-injetaveis'
 import { oQueFaltaParaSeguir } from '@/lib/atendimento/obrigatorias-no-servidor'
 import { aQuemPedirAFichaDeSaude } from '@/lib/atendimento/quem-responde-a-ficha'
 import { perguntaDoInicioAdiantado } from '@/lib/appointments/inicio-adiantado'
@@ -1016,46 +1014,15 @@ async function finishSessionInterno(
       : null
 
     // A ficha do procedimento: o retrato da ficha ligada a ELE, da rede (não a
-    // que o navegador diz), com só as respostas dos campos dela.
-    let ficha: ReturnType<typeof fichaParaConcluir> = null
-    if (fichaDigitada && typeof fichaDigitada === 'object' && appt.procedure_id) {
-      const proc = await ler(admin.from('procedures').select('form_id')
-        .eq('id', appt.procedure_id as string).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'buscar o procedimento')
-      const form = proc?.form_id
-        ? await ler(admin.from('forms').select('id, name, schema')
-            .eq('id', proc.form_id as string).eq('tenant_id', ctx.tenantId!).eq('tipo', 'PROCEDIMENTO').maybeSingle(), 'buscar a ficha de atendimento')
-        : null
-      ficha = fichaParaConcluir(form as { id: string; name: string; schema: unknown } | null, fichaDigitada)
-    }
-    // O planejador de injetáveis da ficha: o RETRATO do planejamento usado,
-    // lido agora do banco (2026-10-29). Sem a ficha na tela, a já salva
-    // ganha o retrato de agora — é o "momento em que o atendimento é
-    // finalizado" — e o resto dela fica como foi salvo.
-    const daTela = !!ficha
-    if (!ficha && appt.client_id) {
-      const salva = (await ler(admin.from('medical_record_entries').select('form_data')
-        .eq('appointment_id', appointmentId).maybeSingle(), 'buscar a ficha salva'))?.form_data as { ficha?: unknown } | null
-      const f = salva?.ficha as { formId?: unknown; name?: unknown; rows?: unknown; answers?: unknown } | undefined
-      // D6 da 7ª: também a salva com o campo do planejador vazio, quando este
-      // atendimento tem aplicação registrada (o retrato a liga a ela).
-      if (f && typeof f.formId === 'string' && Array.isArray(f.rows) && f.answers && typeof f.answers === 'object'
-        && (planejamentosDaFicha(f.rows as AnamnesisRow[], f.answers as Record<string, unknown>).length > 0
-          || (temPlanejadorSemPlanejamento(f.rows as AnamnesisRow[], f.answers as Record<string, unknown>)
-            && !!(await planejamentoAplicadoNoAtendimento(admin, appointmentId, appt.client_id as string))))) {
-        ficha = { formId: f.formId, name: String(f.name ?? ''), rows: f.rows as AnamnesisRow[], answers: f.answers as Record<string, unknown> }
-      }
-    }
-    if (ficha) {
-      const retratadas = await retratarInjetaveis(admin, ctx, {
-        rows: ficha.rows, answers: ficha.answers, clientId: (appt.client_id as string | null) ?? null, appointmentId,
-      })
-      // A da tela com planejamento que não é desta cliente: recusa. A salva
-      // antes, cujo planejamento saiu do alcance: fica como foi salva.
-      if ('error' in retratadas) {
-        if (daTela) return { error: retratadas.error }
-        ficha = null
-      } else ficha = { ...ficha, answers: retratadas.answers }
-    }
+    // que o navegador diz), com só as respostas dos campos dela. Sem a ficha na
+    // tela, a já salva ganha o retrato de agora (o "momento em que o
+    // atendimento é finalizado", 2026-10-29). A pergunta do planejamento sem
+    // ponto ao abrir o Finalizar lê pelo mesmo caminho (D3 da 68ª).
+    const daConclusao = await fichaDaConclusao(admin, ctx, {
+      id: appointmentId, procedure_id: (appt.procedure_id as string | null) ?? null, client_id: (appt.client_id as string | null) ?? null,
+    }, fichaDigitada)
+    if ('error' in daConclusao) return { error: daConclusao.error }
+    const { ficha, daTela } = daConclusao
 
     // A obrigatória sem resposta barra o "Finalizar" (revisão do Heitor,
     // 2026-10-29: "tudo que for obrigatório é obrigatório e barra qualquer

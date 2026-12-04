@@ -291,6 +291,15 @@ export function rotulosDoReceberDaParcela(p: { valor: number; pago?: number; num
   return { botao: rotulo, janela: rotulo }
 }
 
+/**
+ * O botão ao lado da linha, na comanda de "Fechadas hoje" (A11 da 68ª; CR-06,
+ * R81): a parcela é "Receber" (a linha já diz qual); o a receber de valor
+ * único diz o valor, como na Nova venda.
+ */
+export function textoDoReceberNaComanda(p: { valor: number; pago?: number; numero: number | null; total: number | null }): string {
+  return p.numero && p.total ? 'Receber' : rotulosDoReceberDaParcela(p).botao
+}
+
 /** Uma linha do que sai do valor da comanda (o desconto, o voucher, os pontos). */
 export interface SaiDaComanda { chave: 'desconto' | 'voucher' | 'pontos'; rotulo: string; valor: number }
 

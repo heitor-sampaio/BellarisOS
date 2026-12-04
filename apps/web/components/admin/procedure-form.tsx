@@ -839,6 +839,12 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
                       /{unidadeDoInsumo}
                     </span>
                   )}
+                  {/* A6 da 68ª (PC-13): o custo do estoque se diz à vista, não só na dica. */}
+                  {custoDoInsumoEhOUltimo(prod) && (
+                    <span data-ultimo-custo style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      último custo de compra
+                    </span>
+                  )}
                 </div>
 
                 <button type="button" onClick={() => removeInsumo(i)} style={{
@@ -871,7 +877,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
           </Field>
 
           {/* Insumos — calculado da lista de insumos */}
-          <Field label="Insumos" hint="Calculado dos insumos">
+          <Field label="Insumos" hint={insumos.length > 0 && insumos.every(ins => custoDoInsumoEhOUltimo(products.find(p => p.id === ins.product_id))) ? 'Último custo de compra' : 'Calculado dos insumos'}>
             <div style={{ position: 'relative' }}>
               <span style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', pointerEvents: 'none' }}>R$</span>
               <div className="field" style={{ paddingLeft: 30, background: 'var(--surface)', color: 'var(--text)', cursor: 'default', userSelect: 'none' }}>

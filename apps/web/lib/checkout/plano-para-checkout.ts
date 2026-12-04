@@ -37,7 +37,7 @@ export async function montarCheckoutPlan(
 
   const planRaw = await ler(admin
     .from('treatment_plans')
-    .select('id, status, professional_notes, professional_id, client_id, branch_id, vendido_por, desconto_combinado_tipo, desconto_combinado_valor, clients(name, document, documento_numero, phone)')
+    .select('id, name, status, professional_notes, professional_id, client_id, branch_id, vendido_por, desconto_combinado_tipo, desconto_combinado_valor, clients(name, document, documento_numero, phone)')
     .eq('id', planId)
     .eq('branch_id', branchId)
     .maybeSingle(), 'carregar o plano do checkout')
@@ -87,6 +87,8 @@ export async function montarCheckoutPlan(
     clientId: planRaw.client_id as string,
     plan: {
       id:                planRaw.id as string,
+      // D4 da 68ª: o título do "Receber o plano" é o nome dado pela rede (PL-19).
+      nome:              (planRaw.name as string | null) ?? null,
       status:            planRaw.status as string,
       professionalNotes: veClinico((planRaw.professional_id as string | null) ?? null)
         ? ((planRaw.professional_notes as string | null) ?? null) : null,

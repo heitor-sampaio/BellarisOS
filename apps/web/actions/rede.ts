@@ -84,10 +84,10 @@ export async function atualizarDadosDaRede(
   formData: FormData,
 ): Promise<{ error: string } | { success: true }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // O dado da rede é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const texto = (k: string) => (formData.get(k) as string | null)?.trim() || null
 

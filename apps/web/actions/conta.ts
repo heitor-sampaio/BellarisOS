@@ -12,9 +12,7 @@ import {
   avisarRedesDaClienteQueExcluiu, avisarEquipeDoMembroQueExcluiu,
   type FichaDaConta, type MembroDaConta,
 } from '@/lib/conta/avisos-da-exclusao'
-
-/** Para onde vai quem excluiu a conta: a página pública diz o que aconteceu. */
-const DEPOIS_DE_EXCLUIR = '/excluir-conta?feito=1'
+import { DEPOIS_DE_EXCLUIR } from '@/lib/conta/depois-de-excluir'
 
 const RECUSA_DO_SUPORTE = 'No modo suporte não dá para excluir a conta de ninguém. Isto é feito pela própria pessoa.'
 const RECUSA_DA_ULTIMA_ADMIN = 'Você é a única Admin da rede ativa: a rede ficaria sem ninguém com acesso total. Para encerrar a rede, fale com o BellarisOS pela Ajuda.'

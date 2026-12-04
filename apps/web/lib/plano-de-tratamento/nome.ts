@@ -50,6 +50,27 @@ export function nomeDoPlano(nome: string | null | undefined, procedimentos: (str
   return nomeDosProcedimentos(procedimentos) ?? NOME_GENERICO_DO_PLANO
 }
 
+/**
+ * O nome que a REDE deu ao plano, ou nulo (o vazio e o "Plano de tratamento"
+ * com que o plano sem nome nasce). A linha do tempo da ficha diz qual plano foi
+ * proposto e aceito (D4 da 68ª; PL-19).
+ */
+export function nomeDadoAoPlano(nome: string | null | undefined): string | null {
+  const dado = (nome ?? '').trim()
+  return dado && dado !== NOME_GENERICO_DO_PLANO ? dado : null
+}
+
+/**
+ * O título do plano no "Receber o plano" do PDV (D4 da 68ª; PL-19: "O título é
+ * o nome que a rede deu ao plano"; princípio 3): dizia "Plano de tratamento —
+ * 3 sessões" com a comanda e o app dizendo o nome. O nome pela régua de
+ * `nomeDoPlano` e quantas sessões.
+ */
+export function tituloDoPlanoNoReceber(nome: string | null | undefined, sessoes: readonly { procedures: readonly { name: string | null }[] }[]): string {
+  const n = sessoes.length
+  return `${nomeDoPlano(nome, sessoes.flatMap(s => s.procedures.map(p => p.name)))} · ${n} ${n === 1 ? 'sessão' : 'sessões'}`
+}
+
 /** "Com desconto de R$ 70,00" — só quando o plano teve desconto. */
 export function descontoDoPlanoNoApp(desconto: number | string | null | undefined): string | null {
   const v = Number(desconto ?? 0)

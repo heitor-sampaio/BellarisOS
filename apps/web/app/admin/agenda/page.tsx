@@ -247,7 +247,7 @@ export default async function AdminAgendaPage({
         paraBloquear={paraBloquear}
         filtros={filtros}
         opcoesDosFiltros={{ profissionais: quemAtende, salas: salasDaTela, tags: tagsDaRede }}
-        emAndamento={<EmAndamentoAgora itens={emAndamentoAgora} agora={agoraDaLeitura.toISOString()}
+        emAndamento={<EmAndamentoAgora itens={emAndamentoAgora} agora={agoraDaLeitura.toISOString()} relogioDaTela={fuso}
           base={can(ctx, 'atendimento', 'VIEW') ? '/admin/agenda' : null} mostrarUnidade={branches.length > 1} style={{ marginBottom: 16 }} />}
       />
     </>

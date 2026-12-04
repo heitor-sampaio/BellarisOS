@@ -43,8 +43,8 @@ export async function salvarConfigDeComissao(entrada: unknown): Promise<Resultad
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'comissoes')
-    assertPermission(ctx, 'financial', 'MANAGE')
     if (!mexeNaConfigDaRede(ctx)) return { error: await falaDaRede(ctx.tenantId, 'A configuração de comissões vale para a rede inteira: quem muda é a Admin da rede.') }
+    assertPermission(ctx, 'financial', 'MANAGE')
     const lido = EntradaDaConfigDeComissao.safeParse(entrada)
     if (!lido.success) return { error: lido.error.issues[0]?.message ?? 'Dados inválidos.' }
     const c = lido.data
@@ -72,8 +72,8 @@ export async function salvarMaximoDeParcelas(entrada: unknown): Promise<Resultad
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'comissoes')
-    assertPermission(ctx, 'financial', 'MANAGE')
     if (!mexeNaConfigDaRede(ctx)) return { error: await falaDaRede(ctx.tenantId, 'O crediário vale para a rede inteira: quem muda é a Admin da rede.') }
+    assertPermission(ctx, 'financial', 'MANAGE')
     const n = entrada === null || entrada === '' ? CREDIARIO_PADRAO : Number(entrada)
     // Princípio 2 (o Heitor, 04/11): só o impossível se recusa; acima de 48, a tela avisa.
     { const recusa = recusaDoMaximoDeParcelas(n); if (recusa) return { error: recusa } }
@@ -167,8 +167,8 @@ export async function salvarComissaoDoProcedimento(procedimentoId: string, entra
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'comissoes')
-    assertPermission(ctx, 'financial', 'MANAGE')
     if (!mexeNaConfigDaRede(ctx)) return { error: await falaDaRede(ctx.tenantId, 'A comissão do procedimento vale para a rede inteira: quem muda é a Admin da rede.') }
+    assertPermission(ctx, 'financial', 'MANAGE')
     if (typeof procedimentoId !== 'string' || !/^[0-9a-f-]{36}$/i.test(procedimentoId)) return { error: 'Procedimento não encontrado.' }
     const lido = EntradaDaComissaoDoProcedimento.safeParse(entrada)
     if (!lido.success) return { error: lido.error.issues[0]?.message ?? 'Dados inválidos.' }

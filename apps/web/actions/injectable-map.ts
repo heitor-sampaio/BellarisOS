@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { getTenantContext, assertPermission, alcancaUnidade, alcancaOAgendamento, assertRecurso } from '@/lib/auth'
+import { getTenantContext, assertPermission, alcancaUnidade, alcancaOAgendamento, assertRecurso, can } from '@/lib/auth'
 import { registrarAcessoAoProntuario } from '@/lib/prontuario/acessos'
 import { mapaAoAlcance, mapaDoTenant, produtosDoMapaDaRede } from '@/lib/injetaveis/alcance'
 import { recusaDaMedidaDosPontos } from '@/lib/injetaveis/medida-do-ponto'
@@ -11,7 +11,8 @@ import { emitirEventoClinico } from '@/lib/events/clinico'
 import { EVENTOS } from '@estetica-os/types'
 import { injectableTotals, emptyInjectableMap, type InjectableMapValue } from '@/lib/anamnesis'
 import { ler, lerTodas, mensagemDoErro } from '@/lib/db'
-import { textoDoPlanejamentoVazio } from '@/lib/atendimento/retrato-dos-injetaveis'
+import { textoDoPlanejamentoVazio, perguntaDoPlanejamentoVazio } from '@/lib/atendimento/retrato-dos-injetaveis'
+import { fichaDaConclusao } from '@/lib/atendimento/ficha-da-conclusao'
 import { pontosDeOutroAtendimento, pontosDaAplicacao, aplicadoAoRegistrar } from '@/lib/injetaveis/aplicacao-do-atendimento'
 
 /**
@@ -683,16 +684,25 @@ export async function dosesDoMapaDoAtendimento(appointmentId: string, planejamen
  * planejamento GRAVADO (os pontos do servidor, não os do navegador), da
  * cliente do atendimento e ao alcance. O `finishSession` segue recusando sem a
  * resposta. Só leitura, e é prontuário: pede o módulo. Nulo: nada a perguntar.
+ *
+ * D3 da 68ª: além dos planejamentos que a tela lista, lê a MESMA ficha que a
+ * conclusão grava (`fichaDaConclusao`: a da tela, senão a salva). A lista da
+ * tela sozinha deixava passar o planejamento que estava na ficha salva, e a
+ * janela abria sem a pergunta. A ficha da tela só vale para quem registra o
+ * clínico (Prontuário em Gerenciar), como no `finishSession`.
  */
-export async function perguntaDoPlanejamentoVazioDaTela(appointmentId: string, planejamentoIds: string[] = []): Promise<string | null> {
+export async function perguntaDoPlanejamentoVazioDaTela(
+  appointmentId: string, planejamentoIds: string[] = [], fichaNaTela: unknown = null,
+): Promise<string | null> {
   try {
     const ctx = await getTenantContext()
     assertPermission(ctx, 'medical_records', 'VIEW')
     const admin = createAdminClient()
     const appt = await agendamentoAoAlcance(admin, ctx, appointmentId)
     if (!appt) return null
-    const cliente = (await ler(admin.from('appointments').select('client_id').eq('id', appointmentId).single(),
-      'buscar a cliente do atendimento') as { client_id: string | null } | null)?.client_id ?? null
+    const doAtendimento = await ler(admin.from('appointments').select('client_id, procedure_id').eq('id', appointmentId).single(),
+      'buscar a cliente do atendimento') as { client_id: string | null; procedure_id: string | null } | null
+    const cliente = doAtendimento?.client_id ?? null
     if (!cliente) return null
     for (const id of [...new Set(planejamentoIds)].slice(0, 5)) {
       if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) continue
@@ -701,7 +711,11 @@ export async function perguntaDoPlanejamentoVazioDaTela(appointmentId: string, p
       const pontos = (mapa as { points: unknown }).points
       if (!Array.isArray(pontos) || pontos.length === 0) return textoDoPlanejamentoVazio((mapa as { name: string | null }).name)
     }
-    return null
+    const daConclusao = await fichaDaConclusao(admin, ctx, {
+      id: appointmentId, procedure_id: doAtendimento?.procedure_id ?? null, client_id: cliente,
+    }, can(ctx, 'medical_records', 'MANAGE') ? fichaNaTela : null)
+    if ('error' in daConclusao || !daConclusao.ficha) return null
+    return perguntaDoPlanejamentoVazio(daConclusao.ficha.rows, daConclusao.ficha.answers)
   } catch (e) {
     console.error('[injetaveis] pergunta do planejamento vazio:', mensagemDoErro(e))
     return null

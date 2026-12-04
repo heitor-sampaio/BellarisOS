@@ -1,6 +1,8 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { endOfDayTZ } from '@/lib/datetime'
 import { lerFusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
+import { nomeDoPlano } from '@/lib/plano-de-tratamento/nome'
 
 /**
  * Quanto de um plano de tratamento ainda não foi recebido.
@@ -62,7 +64,8 @@ export function separarOEmAberto(linhas: LinhaDoPlano[], agora: Date, fuso?: str
 export async function emAbertoDoPlano(planId: string): Promise<EmAbertoDoPlano | null> {
   const admin = createAdminClient()
 
-  const [{ data: plan }, { data: txs, error }] = await Promise.all([
+  // D4 da 68ª (PL-19): o aviso diz o plano pelo nome dado ou, sem ele, pelos procedimentos.
+  const [{ data: plan }, { data: txs, error }, procsDosPlanos] = await Promise.all([
     admin.from('treatment_plans').select('id, name, status, branch_id').eq('id', planId).maybeSingle(),
     admin
       .from('financial_transactions')
@@ -70,6 +73,7 @@ export async function emAbertoDoPlano(planId: string): Promise<EmAbertoDoPlano |
       .eq('treatment_plan_id', planId)
       .eq('type', 'INCOME')
       .order('created_at'),
+    procedimentosDosPlanos([planId]),
   ])
 
   if (!plan) return null
@@ -79,7 +83,7 @@ export async function emAbertoDoPlano(planId: string): Promise<EmAbertoDoPlano |
 
   return {
     planId: plan.id as string,
-    nome:   (plan.name as string | null) ?? null,
+    nome:   nomeDoPlano(plan.name as string | null, procsDosPlanos.get(planId) ?? []),
     ...separarOEmAberto((txs ?? []) as LinhaDoPlano[], new Date(),
       await lerFusoDaUnidade(admin, plan.branch_id as string | null)),
   }

@@ -17,6 +17,18 @@ export function nomeDoPlanoNaTela(planName: string | null, planStatus: string | 
  * entra com um plano que o inclua" (o Heitor, 2026-12-03: "pelo app, não dá
  * pra contrar adicional e nem mudar plano, apenas pela versão desktop").
  */
+/**
+ * Como o Copilot entra, no aviso do Copilot fora do plano (A2 da 68ª,
+ * princípio 3). No teste grátis, só com um plano: a Assinatura do teste não
+ * oferece adicional (os adicionais são do plano), e diz o mesmo
+ * (`oQueSemPlanoLibera`).
+ */
+export function comoOCopilotEntra(emTeste: boolean): string {
+  return emTeste
+    ? 'Ele entra com um plano que o inclua.'
+    : 'Ele entra com um plano que o inclua, ou como adicional, se o plano oferecer.'
+}
+
 export function oQueSemPlanoLibera(planStatus: string | null, noApp = false): string {
   if (noApp) return planStatus === 'trial' ? 'Teste grátis: tudo, menos o Copilot.' : 'Todas as funcionalidades, sem limite, menos o Copilot.'
   return planStatus === 'trial'

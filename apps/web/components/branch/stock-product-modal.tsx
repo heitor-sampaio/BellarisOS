@@ -7,7 +7,7 @@ import { useId,
 import { X, Package, Barcode, Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { createProduct, updateProduct } from '@/actions/stock'
-import { MEDIDAS_DO_PRODUTO, recusaDaEmbalagem, avisoDaEmbalagem } from '@/lib/estoque/medidas'
+import { MEDIDAS_DO_PRODUTO, recusaDaEmbalagem, avisoDaEmbalagem, rotuloDoMinimoDoCadastro } from '@/lib/estoque/medidas'
 import { checkboxesIniciais, usoDosCheckboxes } from '@/lib/estoque/uso'
 import { prefixoDoSku } from '@/lib/estoque/sku'
 import { Fala } from '@/components/shared/uma-unidade'
@@ -351,7 +351,8 @@ function ProductFields({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           {/* A27 da 25ª (princípio 3): o do cadastro é o de quando o produto entra na unidade (trg_bps_minimo_do_produto); depois, vale o dela. */}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
-            <Label htmlFor={id('minimo')}>Estoque mínimo</Label>
+            {/* A5 da 68ª (ES-17): o mínimo vale em embalagens, e o rótulo diz qual. */}
+            <Label htmlFor={id('minimo')}>{rotuloDoMinimoDoCadastro(embalagem)}</Label>
             <Dica rotulo="Sobre o estoque mínimo do cadastro">
               <span data-minimo-padrao>
                 Vale para a unidade quando o produto entra nela. Depois, cada unidade tem o seu, na aba “Estoque mínimo” do produto.

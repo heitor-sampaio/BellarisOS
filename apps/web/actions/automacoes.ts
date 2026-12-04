@@ -178,14 +178,14 @@ export async function getAutomacao(id: string): Promise<{
 
 export async function criarAutomacao(nome: string): Promise<{ id?: string; error?: string }> {
   const ctx = await getTenantContext()
+  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { error: daRede }
   assertPermission(ctx, 'automations', 'MANAGE')
   // Na sessão de suporte, a automação só se PAUSA (auditoria das regras,
   // 2026-11-18; D18; CLAUDE.md §14): o que ela manda chega à paciente.
   const doSuporte = bloqueioDoSuporte(ctx, 'criar uma automação (o suporte só pausa)')
   if (doSuporte) return { error: doSuporte }
-  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
-  const daRede = recusaDaConfigDaRede(ctx)
-  if (daRede) return { error: daRede }
 
   const titulo = nome.trim()
   if (!titulo) return { error: 'Dê um nome à automação.' }
@@ -218,14 +218,14 @@ export async function criarAutomacao(nome: string): Promise<{ id?: string; error
  */
 export async function criarAutomacaoDeModelo(chave: string): Promise<{ id?: string; error?: string }> {
   const ctx = await getTenantContext()
+  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { error: daRede }
   assertPermission(ctx, 'automations', 'MANAGE')
   // Na sessão de suporte, a automação só se PAUSA (auditoria das regras,
   // 2026-11-18; D18; CLAUDE.md §14): o que ela manda chega à paciente.
   const doSuporte = bloqueioDoSuporte(ctx, 'criar uma automação (o suporte só pausa)')
   if (doSuporte) return { error: doSuporte }
-  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
-  const daRede = recusaDaConfigDaRede(ctx)
-  if (daRede) return { error: daRede }
 
   const modelo = modeloDeAutomacao(String(chave ?? ''))
   if (!modelo) return { error: 'Modelo não encontrado.' }
@@ -261,14 +261,14 @@ export async function salvarAutomacao(input: {
   limites?:  LimitesDaAutomacao
 }): Promise<{ error?: string; problemas?: string[] }> {
   const ctx = await getTenantContext()
+  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { error: daRede }
   assertPermission(ctx, 'automations', 'MANAGE')
   // Na sessão de suporte, a automação só se PAUSA (auditoria das regras,
   // 2026-11-18; D18; CLAUDE.md §14): o que ela manda chega à paciente.
   const doSuporte = bloqueioDoSuporte(ctx, 'editar uma automação (o suporte só pausa)')
   if (doSuporte) return { error: doSuporte }
-  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
-  const daRede = recusaDaConfigDaRede(ctx)
-  if (daRede) return { error: daRede }
   const admin = createAdminClient()
 
   const atual = await ler(admin
@@ -459,10 +459,10 @@ export async function mudarStatusDaAutomacao(
   status: StatusDaAutomacao,
 ): Promise<{ error?: string; problemas?: string[] }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'automations', 'MANAGE')
   // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'automations', 'MANAGE')
   const admin = createAdminClient()
 
   // Ligar faz a automação mandar mensagem à paciente: o suporte não liga
@@ -507,14 +507,14 @@ export async function mudarStatusDaAutomacao(
 
 export async function excluirAutomacao(id: string): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
+  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { error: daRede }
   assertPermission(ctx, 'automations', 'MANAGE')
   // Na sessão de suporte, a automação só se PAUSA (auditoria das regras,
   // 2026-11-18; D18; CLAUDE.md §14): o que ela manda chega à paciente.
   const doSuporte = bloqueioDoSuporte(ctx, 'excluir uma automação (o suporte só pausa)')
   if (doSuporte) return { error: doSuporte }
-  // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
-  const daRede = recusaDaConfigDaRede(ctx)
-  if (daRede) return { error: daRede }
   const admin = createAdminClient()
 
   const data = await ler(admin
@@ -846,10 +846,10 @@ export async function ensaiarAutomacao(automationId: string): Promise<{
   error?: string
 }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'automations', 'MANAGE')
   // A automação é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'automations', 'MANAGE')
   const admin = createAdminClient()
 
   const auto = await ler(admin

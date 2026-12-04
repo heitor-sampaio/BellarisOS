@@ -136,10 +136,10 @@ export async function createCampaign(
 ): Promise<{ id: string } | { error: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'campanhas')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // A campanha é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
   // MK1: Imediata ou Agendada (numa data e hora, ou todo ano numa data). O
   // gatilho de cada cliente é um modelo nas Automações.
   const doTipo = recusaDoTipoDaCampanha(input)
@@ -187,10 +187,10 @@ export async function updateCampaign(
 ): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'campanhas')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // A campanha é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
 
   const admin = createAdminClient()
 
@@ -252,10 +252,10 @@ export async function updateCampaign(
 export async function activateCampaign(id: string): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'campanhas')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // A campanha é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
   // No modo suporte nada sai para o paciente (decisão do Heitor).
   const travado = bloqueioDoSuporte(ctx, 'disparar campanha')
   if (travado) return { error: travado }
@@ -298,10 +298,10 @@ export async function activateCampaign(id: string): Promise<{ error?: string }> 
 export async function pauseCampaign(id: string): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'campanhas')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // A campanha é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
 
   const admin = createAdminClient()
   const { error } = await admin
@@ -320,10 +320,10 @@ export async function pauseCampaign(id: string): Promise<{ error?: string }> {
 export async function archiveCampaign(id: string): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'campanhas')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // A campanha é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
 
   const admin = createAdminClient()
   const { error } = await admin
@@ -340,10 +340,10 @@ export async function archiveCampaign(id: string): Promise<{ error?: string }> {
 export async function deleteCampaign(id: string): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'campanhas')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // A campanha é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
 
   const admin = createAdminClient()
 

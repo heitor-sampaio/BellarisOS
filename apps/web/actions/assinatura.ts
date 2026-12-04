@@ -30,10 +30,10 @@ import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
  */
 export async function contratarAdicional(chave: string, quantidade: number): Promise<{ ok: true; aviso?: string } | { error: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A mensalidade é da rede toda: só a Admin da rede (o Heitor, 18/11: "só pela conta admin").
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   const bloqueio = bloqueioDoSuporte(ctx, 'mudar a assinatura')
   if (bloqueio) return { error: bloqueio }
   // Pelo app, não (o Heitor, 2026-12-03: "pelo app, não dá pra contrar adicional e nem

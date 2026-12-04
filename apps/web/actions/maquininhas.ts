@@ -33,11 +33,18 @@ function revalidar() {
   revalidatePath('/[slug]/settings', 'page')
 }
 
+/**
+ * A recusa da rede vem antes da trava do módulo (D2 da 68ª, CU-03): quem não
+ * é a Admin da rede lê "Esta configuração é só da Admin da rede.", com ou sem
+ * o Financeiro; a trava continua depois, para a Admin.
+ */
 async function travaDaConfig() {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'comissoes')
+  const recusa = recusaDaConfigDaRede(ctx)
+  if (recusa) return { ctx, recusa }
   assertPermission(ctx, 'financial', 'MANAGE')
-  return { ctx, recusa: recusaDaConfigDaRede(ctx) }
+  return { ctx, recusa: null }
 }
 
 /** Cria (sem id) ou salva uma maquininha da rede. */

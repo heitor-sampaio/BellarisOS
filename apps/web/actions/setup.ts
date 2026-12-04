@@ -13,10 +13,10 @@ export async function updateTenantProfile(data: {
   website?: string
 }) {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // O dado da rede é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const name     = data.name?.trim()
   // Só os dígitos: com máscara, o mesmo CNPJ viraria dois documentos para qualquer busca.
@@ -40,10 +40,10 @@ export async function updateTenantProfile(data: {
 
 export async function completeOnboarding() {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // O setup da rede é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
   const { error } = await admin

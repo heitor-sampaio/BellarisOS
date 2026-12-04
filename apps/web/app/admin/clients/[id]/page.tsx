@@ -59,7 +59,7 @@ import { fidelidadeDoPerfil } from '@/lib/fidelidade/leitura'
 import { registrarAcessoAoProntuario, acessosAoProntuario } from '@/lib/prontuario/acessos'
 import { anotacoesEVersoes } from '@/lib/prontuario/anotacoes-e-versoes'
 import { anotacoesDosPlanos } from '@/lib/prontuario/anotacoes-dos-planos'
-import { nomeDosProcedimentos } from '@/lib/plano-de-tratamento/nome'
+import { nomeDosProcedimentos, nomeDadoAoPlano } from '@/lib/plano-de-tratamento/nome'
 import { getEmAbertoDosPacotes } from '@/lib/metrics/pacote-em-aberto'
 import { getFinanceiroDoPlano } from '@/lib/metrics/plano'
 import { abaDaFicha } from '@/lib/clientes/aba-da-ficha'
@@ -467,15 +467,15 @@ export default async function AdminClientProfilePage({
 
   for (const plan of ((allPlansHistRaw as RawHistoryPlan[] | null) ?? [])) {
     if (plan.status === 'DRAFT' || plan.status === 'PROPOSED') {
-      history.push({ id: uid('pp'), date: plan.created_at, type: 'PLAN_PROPOSED', title: 'Plano de tratamento proposto', subtitle: null, amount: null, link: null })
+      history.push({ id: uid('pp'), date: plan.created_at, type: 'PLAN_PROPOSED', title: 'Plano de tratamento proposto', subtitle: nomeDadoAoPlano(plan.name), amount: null, link: null })
     } else if (plan.status === 'ACCEPTED') {
-      history.push({ id: uid('pa'), date: plan.aceito_em ?? plan.updated_at ?? plan.created_at, type: 'PLAN_ACCEPTED', title: 'Plano de tratamento aceito', subtitle: null, amount: null, link: null })
+      history.push({ id: uid('pa'), date: plan.aceito_em ?? plan.updated_at ?? plan.created_at, type: 'PLAN_ACCEPTED', title: 'Plano de tratamento aceito', subtitle: nomeDadoAoPlano(plan.name), amount: null, link: null })
     } else if (plan.cancelado_em) {
       // O plano fechado cancelado (D4 da 9ª): a conta, como o do pacote.
       const cancelado = historicoDoCancelamento(plan, plan.name?.trim() || 'Plano de tratamento', formatBRL, 'Plano')
       if (cancelado) history.push({ id: uid('pc'), type: 'PLAN_CANCELLED', link: null, ...cancelado })
     } else if (plan.status === 'CANCELLED' || plan.status === 'REJECTED') {
-      history.push({ id: uid('pc'), date: plan.updated_at ?? plan.created_at, type: 'PLAN_CANCELLED', title: 'Plano de tratamento cancelado', subtitle: null, amount: null, link: null })
+      history.push({ id: uid('pc'), date: plan.updated_at ?? plan.created_at, type: 'PLAN_CANCELLED', title: 'Plano de tratamento cancelado', subtitle: nomeDadoAoPlano(plan.name), amount: null, link: null })
     }
   }
 

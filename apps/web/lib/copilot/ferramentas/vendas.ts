@@ -9,6 +9,7 @@ import { diaDoFechamento, janelaDoDia as janelaDoFechamento } from '@/lib/financ
 import { getEmAbertoDasVendas } from '@/lib/metrics/pacote-em-aberto'
 import { situacoesDosPlanos } from '@/lib/plano-de-tratamento/andamento-do-plano'
 import { rotuloDaSituacaoComercial } from '@/lib/plano-de-tratamento/situacao'
+import { nomeDoPlano, procedimentosDoPlanoEmOrdem } from '@/lib/plano-de-tratamento/nome'
 import type { ContextoDaFerramenta, FerramentaDeLeitura } from '@/lib/copilot/ferramentas/tipos'
 import {
   dinheiro, fusoDe, fusosPorUnidade, idsDasUnidades, nomesPorId, ondeProcurou, quandoLegivel, resolverCliente, resolverUnidade, rota,
@@ -157,7 +158,8 @@ export async function planosDaCliente(c: ContextoDaFerramenta, clientId: string,
     const agendadas = sessoes.filter(s => s.appointment_id && !['COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(statusDe.get(s.appointment_id) ?? '')).length
     const aberto = emAberto[p.id]
     return {
-      id: p.id, nome: p.name ?? 'Plano de tratamento',
+      // D4 da 68ª (PL-19): o nome dado ou, sem ele, os procedimentos, como nas telas.
+      id: p.id, nome: nomeDoPlano(p.name, procedimentosDoPlanoEmOrdem(p.treatment_plan_sessions)),
       situacao: rotuloDaSituacaoComercial(situacoes.get(p.id) ?? 'RASCUNHO'),
       criadoEm: p.created_at.slice(0, 10), unidade: unidades.get(p.branch_id) ?? null,
       sessoes: sessoes.length, feitas, agendadas,

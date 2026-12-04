@@ -73,10 +73,10 @@ async function etapaAtivaDaRede(tenantId: string, etapaId: string): Promise<bool
 export async function importarContatos(pedido: PedidoDeImportacao): Promise<{ ok: true; importacaoId: string } | { ok: false; error: string }> {
   const ctx = await getTenantContext()
   const destino: Destino = pedido?.destino === 'contatos' ? 'contatos' : 'clientes'
-  assertPermission(ctx, destino === 'clientes' ? 'clients' : 'crm', 'MANAGE')
   // As Importações são de quem é da rede (C73, F70; H8): a importação escolhe a unidade.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, destino === 'clientes' ? 'clients' : 'crm', 'MANAGE')
 
   // O mapeamento: só campos do destino, cada um uma vez, e os obrigatórios.
   // Os do card só com oportunidade; a unidade por linha, só a rede importando

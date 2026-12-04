@@ -13,7 +13,7 @@ import { AvisoDaTaxa } from '@/components/shared/aviso-da-taxa'
 import { DicaDasVezes } from '@/components/shared/resumo-das-vezes'
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import type { ParcelaEmAberto } from '@/lib/pdv/parcelas-da-cliente'
-import { anterioresEmAbertoEmTexto, rotulosDoReceberDaParcela, valorDaParcelaEmTexto } from '@/lib/pdv/situacoes'
+import { anterioresEmAbertoEmTexto, rotulosDoReceberDaParcela, textoDoReceberNaComanda, valorDaParcelaEmTexto } from '@/lib/pdv/situacoes'
 import { OutrasFormas } from '@/components/shared/outras-formas'
 import { recusaDasOutras, valorDaPrincipal, type EstadoDaParte } from '@/lib/checkout/varias-formas'
 import { partesDaBaixa } from '@/lib/financeiro/baixa-em-formas'
@@ -66,7 +66,7 @@ export function ParcelasEmAberto({ parcelas, slug, titulo = 'Em aberto com a cli
             </span>
             <button type="button" className="btn-ghost" aria-label={rotulosDoReceberDaParcela(p).botao} onClick={() => setAberta(p)}
               style={{ flexShrink: 0, fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-bold)', color: 'var(--brand)', padding: '4px 8px' }}>
-              Receber
+              {textoDoReceberNaComanda(p)}
             </button>
           </li>
         ))}

@@ -55,11 +55,14 @@ import type { FidelidadeDaVenda } from '@/lib/fidelidade/conta-na-venda'
 import { Dica } from '@/components/shared/dica'
 import { sessoesComODesconto } from '@/lib/checkout/sessoes-com-o-desconto'
 import { rotuloDaOpcaoDeParcelas } from '@/lib/financeiro/parcelas-do-crediario'
+import { tituloDoPlanoNoReceber } from '@/lib/plano-de-tratamento/nome'
 
 // -- Types ---------------------------------------------------------------------
 
 export interface CheckoutPlan {
   id:                string
+  /** O nome que a rede deu ao plano (D4 da 68ª): o título do "Receber o plano". */
+  nome?:             string | null
   status:            string
   professionalNotes: string | null
   clientName:        string
@@ -731,7 +734,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
       {/* Sessões do plano */}
       <div className="card" style={{ padding: '18px 20px', marginBottom: 16 }}>
         <p style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 14 }}>
-          Plano de tratamento — {plan.sessions.length} {plan.sessions.length === 1 ? 'sessão' : 'sessões'}
+          {tituloDoPlanoNoReceber(plan.nome ?? null, plan.sessions)}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {sessoesNaTela.map((sess, i) => (

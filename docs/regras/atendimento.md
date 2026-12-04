@@ -1540,7 +1540,15 @@
   Cada linha: a cliente, o procedimento, quem atende, a sala, a unidade
   (com mais de uma na tela) e "desde 14:00 · até 15:00" no relógio da unidade
   (de outro dia, com a data: "desde 09/12 10:00"); abre o atendimento só a
-  quem tem o Atendimento em Ver. Onde:
+  quem tem o Atendimento em Ver. **O bloco diz o relógio** (D7 da 68ª, FU-04;
+  decisão do Claude, 03/12, pela régua da grade da rede, R16): um relógio só
+  fora de Brasília, "Horário de Campo Grande" no título; relógios diferentes,
+  cada linha o dela ("até 18:15 (horário de Campo Grande)"), também o de
+  Brasília; em Brasília, nada (`relogioDoEmAndamento`,
+  `lib/agenda/em-andamento-da-equipe.ts`). A tela que já disse o relógio (o
+  cabeçalho do painel e da Agenda da unidade, a nota da grade da rede) o passa
+  em `relogioDaTela`, e o bloco só diz a nota quando o relógio dele é outro: o
+  mesmo dado não aparece duas vezes. Onde:
   - **O painel da unidade**: no topo do cartão "Agenda de hoje", a quem vê a
     agenda; na vista pessoal, só os dela, nas unidades dela.
   - **O painel da rede**: as unidades do recorte juntas, a quem tem a Agenda,
@@ -2309,6 +2317,11 @@ de decisões) — **implementadas na F65 (2026-11-12)**:
   na lista"): embalagem contável como o frasco e a caixa — "potes" no plural,
   "1/10 do pote" na parte da embalagem (`EMBALAGEM_NA_FRASE`).
   Prova: `e2e/configuracoes-atritos-da-11.spec.ts`, `tests/estoque-medidas.test.ts`.
+  **E diz à vista, não só na dica** (A6 da 68ª, PC-13): o insumo com custo no
+  estoque mostra "último custo de compra" ao lado do valor
+  (`[data-ultimo-custo]`), e o campo "Insumos" da calculadora diz "Último custo
+  de compra" quando todos os insumos vêm do estoque. Prova:
+  `tests/estoque-procedimento-crm-pdv-da-68.test.ts` ("A6").
   **Sem custo, sem margem** (A9 da 12ª simulação, 2026-11-11; princípio 4: a
   calculadora mostrava "Margem de lucro 100%" com custo R$ 0,00): com o custo
   total zero, o campo da margem fica vazio e diz "Sem custo cadastrado: a
@@ -2997,6 +3010,11 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     do atendimento e a pergunta aparece já com o "Continuar sem pontos"; o
     "Confirmar conclusão" segue na janela e, sem a resposta, o servidor
     devolve a mesma pergunta. Prova: `tests/ficha-plano-e-prontuario-da-67.test.ts`.
+    A pergunta de antes lê a MESMA ficha que a conclusão grava (D3 da 68ª;
+    decisão do Claude, 03/12): `fichaDaConclusao`
+    (`lib/atendimento/ficha-da-conclusao.ts`), a da tela e, sem ela, a salva,
+    além dos planejamentos que a tela lista. Prova:
+    `tests/atendimento-e-plano-da-68.test.ts`, `e2e/atendimento-e-plano-da-68.spec.ts`.
   - **Na leitura** (aba Prontuário da ficha, o atendimento bloqueado), o
     retrato aparece com o nome e a data ("como estava em…") e, se o
     planejamento existe e quem vê pode abri-lo (`planejamentosAbriveisDasFichas`,
@@ -3323,7 +3341,13 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   procedimentos dele na ordem, até três ("Limpeza de pele + Peeling", "A + B + C
   + 1 mais"): `nomeDoPlano` (`lib/plano-de-tratamento/nome.ts`) e, no extrato,
   `private.nome_do_plano` (migration `20261231300002`). Prova:
-  `tests/plano-sem-nome-pelos-procedimentos.test.ts`.
+  `tests/plano-sem-nome-pelos-procedimentos.test.ts`. O "Receber o plano" do
+  PDV tem no título o nome do plano pela mesma régua e as sessões ("Manchas ·
+  3 sessões", `tituloDoPlanoNoReceber`), e a linha do tempo da ficha diz,
+  embaixo de "Plano de tratamento proposto/aceito/cancelado", o nome que a rede
+  deu (`nomeDadoAoPlano`) (D4 da 68ª; PL-19; decisão do Claude, 03/12). O
+  plano aceito não recebido no Financeiro da ficha e o aviso "Plano em aberto"
+  do atendimento também se chamam por `nomeDoPlano`.
 - **Tratamentos da rede com `?unidade=`** (A9 da 52ª, CLAUDE.md §6): o
   drill-down recorta a lista pela unidade (id ou endereço, da rede e ao
   alcance; a desativada com o que ficou também), e a recarga da busca fica
@@ -4373,6 +4397,11 @@ indicada é a do consolidado do levantamento):
     mínimo” do produto." (`[data-minimo-padrao]`) — editar o do cadastro não
     muda o da unidade que já tem o seu. Prova:
     `tests/atritos-da-25-ficha-estoque-app.test.ts`.
+  - **O rótulo diz a embalagem** (A5 da 68ª; ES-17 e princípio 7): "Estoque
+    mínimo (frascos)", "(un)", "(cx)", com a embalagem escolhida no cadastro
+    (`rotuloDoMinimoDoCadastro`, `lib/estoque/medidas.ts`). Sem ela, 50 (ml)
+    virou 50 frascos. Prova: `tests/estoque-procedimento-crm-pdv-da-68.test.ts`
+    ("A5"), `e2e/estoque-minimo-do-cadastro-diz-a-embalagem-da-68.spec.ts`.
   - **A unidade filtrada vem marcada** (A16, princípio 7): com `?unidade=`, a
     Entrada (se ativa), o Ajuste e a Perda já vêm com ela, também na entrada
     pelo leitor (`unidadeSugerida`, `admin-stock-manage-modal.tsx`).

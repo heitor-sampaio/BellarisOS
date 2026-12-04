@@ -332,3 +332,8 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 319 | Avisar quem atende quando o agendamento dela sai da agenda dela por troca de unidade ou de profissional | 67ª simulação, Time C (a C09) |
 | 320 | O histórico do atendimento registrar o aceite do plano, além do "proposto" | 67ª simulação, Time A (a A01; A3) |
 | 321 | Avisar quem atende quando a cliente falta (NE-06 não lista a falta) | 67ª simulação, Time A (a A09) |
+| 322 | Avisar quem atende quando a cliente assina o termo, pela tela ou pelo link | 68ª simulação, Time B |
+| 323 | A Auditoria do cargo dizer o nível de cada módulo que mudou | 68ª simulação, Time B |
+| 324 | Pedir confirmação ao tirar uma sessão do plano | 68ª simulação, Time B (a B05) |
+| 325 | A busca dizer "(só Cargos e Fichas)" na entrada de Configurações de quem as tem em Ver | 68ª simulação, Time B |
+| 326 | O aviso da LGPD no sino abrir a ficha num clique só | 68ª simulação, Time A |

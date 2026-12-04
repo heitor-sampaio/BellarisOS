@@ -80,6 +80,16 @@ export function medidaNoPlural(medida: string, quantidade: number): string {
   return m + 's'
 }
 
+/**
+ * O rótulo do "Estoque mínimo" do cadastro do produto (A5 da 68ª; atendimento
+ * ES-17: o mínimo vale em embalagens; princípio 7): "Estoque mínimo (frascos)".
+ * Sem a embalagem, 50 (ml) virava 50 frascos.
+ */
+export function rotuloDoMinimoDoCadastro(embalagem: string): string {
+  const m = (embalagem ?? '').trim()
+  return m ? `Estoque mínimo (${medidaNoPlural(m, 2)})` : 'Estoque mínimo'
+}
+
 /** "27 frascos", "13.500 ml", "2,68 frascos" — a quantidade em pt-BR com a medida no plural. */
 export function quantidadeComMedida(quantidade: number, medida: string, casas = 3): string {
   return `${quantidade.toLocaleString('pt-BR', { maximumFractionDigits: casas })} ${medidaNoPlural(medida, quantidade)}`

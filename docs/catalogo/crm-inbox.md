@@ -224,7 +224,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ## Portal e app da cliente (PO)
 
-**PO-01.** Só a rede cria o acesso da cliente ao portal e ao app (não há cadastro pela própria cliente): o login é o e-mail, e a senha inicial é o CPF (só os números) ou, sem CPF, o número do passaporte ou do RNE como está na ficha — provisória, trocada no primeiro acesso. A tela de login e o aviso do acesso criado dizem qual é. Vale no cadastro, na aba Dados e no Copilot, e também para a ficha da menor.
+**PO-01.** Só a rede cria o acesso da cliente ao portal e ao app (não há cadastro pela própria cliente): o login é o e-mail, e a senha inicial é o CPF (só os números) ou, sem CPF, o número do passaporte ou do RNE como está na ficha — provisória, trocada no primeiro acesso. O aviso do acesso criado diz qual é; a tela de login não (o Heitor, 2026-12-03: "tira esses avisos"). Vale no cadastro, na aba Dados e no Copilot, e também para a ficha da menor.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Concordo"; a menor: decisão do Claude, 27/11 (36ª, Decisão E) — nenhuma regra proíbe (a CL-06 cobre o termo assinado pelo responsável)
 - Onde: `docs/regras/crm-inbox.md:18`, `docs/revisao.md:1483`, `:1503`
 - Antes: KA-03, KF-31

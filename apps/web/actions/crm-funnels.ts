@@ -33,13 +33,13 @@ export async function createFunnel(
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    const daRede = recusaDaConfigDaRede(ctx)
-    if (daRede) return { error: daRede }
 
     const name = (formData.get('name') as string)?.trim()
     const slug = (formData.get('_slug') as string)?.trim() ?? ''
@@ -92,13 +92,13 @@ export async function renameFunnel(funnelId: string, name: string, slug: string)
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    const daRede = recusaDaConfigDaRede(ctx)
-    if (daRede) return { error: daRede }
     if (!name.trim()) return { error: 'Dê um nome ao funil.' }
 
     const { data, error } = await createAdminClient()
@@ -126,13 +126,13 @@ export async function setDefaultFunnel(funnelId: string, slug: string): Promise<
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    const daRede = recusaDaConfigDaRede(ctx)
-    if (daRede) return { error: daRede }
 
     const admin = createAdminClient()
 
@@ -177,10 +177,10 @@ export async function oportunidadesNoFunil(funnelId: string): Promise<{ total: n
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
-    assertPermission(ctx, 'settings', 'MANAGE')
-    assertPermission(ctx, 'crm', 'VIEW')
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'settings', 'MANAGE')
+    assertPermission(ctx, 'crm', 'VIEW')
 
     const admin = createAdminClient()
     // As etapas do funil, da rede da sessão: o id de outra rede não acha nada.
@@ -208,13 +208,13 @@ export async function setFunnelArchived(
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    const daRede = recusaDaConfigDaRede(ctx)
-    if (daRede) return { error: daRede }
 
     const admin = createAdminClient()
 
@@ -259,13 +259,13 @@ export async function deleteFunnel(funnelId: string, slug: string): Promise<Resu
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    const daRede = recusaDaConfigDaRede(ctx)
-    if (daRede) return { error: daRede }
 
     const admin = createAdminClient()
 
@@ -327,12 +327,12 @@ export async function reorderFunnels(orderedIds: string[], slug: string) {
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    if (recusaDaConfigDaRede(ctx)) return
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    if (recusaDaConfigDaRede(ctx)) return
 
     const admin = createAdminClient()
     // Cada update olhado: com o erro descartado, a ordem nova "salvava" e a

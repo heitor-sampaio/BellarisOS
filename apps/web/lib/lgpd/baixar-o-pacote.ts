@@ -64,7 +64,7 @@ export function recusaDoBaixar(p: PedidoDoPacote | null, quem: QuemBaixa, agora:
 export function textoDaRecusaDoBaixar(r: RecusaDoBaixar, daCliente: boolean): string {
   switch (r) {
     case 'nao-encontrado': return daCliente ? 'Solicitação não encontrada.' : 'Pacote não encontrado.'
-    case 'sem-acesso':     return 'Baixar o pacote pede o Clientes em Gerenciar.'
+    case 'sem-acesso':     return 'Baixar o pacote pede Clientes em Gerenciar.'
     case 'com-prontuario': return 'Este pacote tem o prontuário: baixar pede o Prontuário em Gerenciar.'
     case 'em-preparo':     return daCliente ? 'A solicitação ainda está sendo processada.' : 'O pacote ainda está sendo gerado.'
     case 'expirado':       return daCliente ? 'O prazo de download expirou. Faça uma nova solicitação.' : 'O prazo de download expirou. Gere de novo.'

@@ -249,7 +249,9 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
   const cargosDeMembro = [...new Set(registros.filter(r => r.tabela === 'users')
     .flatMap(r => [r.antes?.role_id, r.depois?.role_id]).filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
   // A5 da 63ª: e o produto do insumo posto ou tirado do procedimento ("Pôs o insumo X (1 ml) em Y").
-  const produtos = [...new Set(registros.filter(r => r.tabela === 'stock_movements' || r.tabela === 'procedure_products')
+  // A7 da 68ª: e o do estoque mínimo mudado na unidade ("Mudou o estoque mínimo de X em Y").
+  const produtos = [...new Set(registros.filter(r => r.tabela === 'stock_movements' || r.tabela === 'procedure_products'
+    || r.tabela === 'minimos_do_estoque')
     .map(r => doRegistro(r, 'product_id')).filter((v): v is string => !!v))]
   // A7 da 21ª: a aba de relatório também diz de qual cargo é (a auditoria não guarda o `role_id` dela).
   const cargosDaPermissao = new Map<string, string>()

@@ -1777,6 +1777,75 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-03 — A 68ª simulação e as correções dela
+
+A 68ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Uxi, em Jaru/RO (horário de Porto Velho):** a exclusão de conta pela cliente e pelo membro, o repasse, a promoção a Admin e a volta, o mapa de injetáveis e o plano aceito no app;
+- **Rede Umbu, em Currais Novos/RN:** a reimportação, o estoque (cadastro, entradas, perda, custo zero), os procedimentos, a LGPD e a Auditoria;
+- **Rede Araticum, em Bataguassu/MS (horário de Campo Grande) e Presidente Epitácio/SP:** o PDV com maquininha, o crediário, os estornos, o crédito interno, os fechamentos de comissão e o plano rateado.
+
+O dinheiro fechou nas três (Uxi R$ 1.330,00, Umbu R$ 940,00, Araticum R$ 3.199,00), com despesas, taxas e comissões
+batendo na tela da rede. Nenhuma marca vazou na resposta crua. Foram 8 defeitos e 11 atritos; três eram regressões em parte da
+67ª (o planejamento sem ponto, o nome do plano, a Auditoria das sessões). As decisões são do Claude (03/12), salvo onde diz.
+
+**Depois do push da 67ª, o Heitor (03/12):**
+- "pode manter o json entao": o pacote da LGPD segue em JSON (`docs/regras/crm-inbox.md`).
+- "na pagina de login tem uns avisos ali sobre equipe ou cliente e sobre a senha ser o cpf, tira esses avisos": a branch dos
+  apps tirou (6c7a037c). A tela de login não diz qual é a senha; o aviso do acesso criado continua dizendo (PO-01).
+
+**O que mudou no sistema (a 68ª).**
+- **A conta excluída (D1, MÉDIA):** a sessão aberta antes de excluir seguia valendo até o token vencer, no app da cliente e em
+  `/api/auth/token`. Agora:
+  - o membro em cache leva `contaExcluida` (`member-v8`), e a cliente sem ficha e com a marca `client_id` cai em
+    `/excluir-conta?feito=1` (`lib/conta/depois-de-excluir.ts`);
+  - a rota do token pergunta se o login do token existe pelo cliente de serviço (`auth.admin.getUserById`): login
+    apagado dá 401, Auth fora do ar dá 503. Pelo cliente dos cookies não: na sessão que o Auth derrubou (a troca de senha
+    apaga as sessões), o `getUser` apagava os cookies, e `sessao-httponly` e `conta-exclusao` caíram na primeira passada;
+  - o Realtime recusa o token velho: toda tabela da publicação ganhou a restritiva `login_vivo`
+    (`private.login_existe()`), e a trava é `e2e_realtime_sem_login_vivo()`, que o E2E exige vazia.
+- **Auditoria:** a exclusão diz "Excluiu a própria conta", com a pessoa como autora (D5); salvar o plano diz o efeito líquido
+  nas sessões (D6); o "Desfazer perda" se lê como desfazer, e o estoque mínimo da unidade entra ("Mudou o estoque mínimo de X
+  em Y: de 2 para 5 frascos", A7). O mínimo passa por dois gatilhos de linha em `branch_product_stock` (a edição só com
+  `min_stock` mudado; a linha nova só quando o mínimo não é o herdado do cadastro) e por `private.minimos_do_estoque`, sem
+  tabela de transição a cada movimento de estoque.
+- **A recusa da configuração da rede (D2):** em 74 actions de 18 arquivos, e nos helpers locais de maquininhas e Pix, origens
+  do CRM e "mover a etapa", a recusa da rede vem antes da trava do módulo e volta como `{ error }`. A varredura
+  (`tests/config-da-rede-recusa-antes-da-trava-da-68.test.ts`) abre os helpers do mesmo arquivo. `createBranch` passou a
+  devolver `{ error }`.
+- **Atendimento e plano:** o Finalizar pergunta do planejamento sem ponto também quando ele acabou de ser criado e renomeado
+  (D3); o "Confirmar conclusão" continua na janela (o atend-12 o exige) e não conclui, e o "Continuar sem pontos" passou a
+  ser o botão cheio; o "Receber o plano", a linha do tempo da ficha e o Copilot dizem o nome que a rede deu ao plano ou, sem ele, os
+  procedimentos (D4); o "Em andamento" diz o relógio da unidade quando ele difere do de Brasília (D7); a conclusão que falha
+  devolve `{ error }` com o que fazer (D8, não reproduzido).
+- **Estoque, CRM e PDV:** o "Estoque mínimo" do cadastro diz a embalagem em que vale (A5); a calculadora do procedimento diz
+  que o custo é o último de compra (A6); o "Receber" ao lado da comanda diz o valor (A11). A A1 (a oportunidade nascer com o
+  responsável escolhido) foi feita e desfeita: a OP-08 é decisão do Claude, e o `copilot-novidades` (16/10) exige os dois
+  registros; virou a R94.
+- **Textos:** o Copilot fora do plano no teste grátis diz o que a rede pode fazer de fato (A2); a recusa do Baixar diz "pede
+  Clientes em Gerenciar" (A9).
+
+**Para o Heitor (a página de perguntas):** R91 (a comissão do procedimento, as comissões e o crediário recusam com "Esta
+configuração é só da Admin da rede.", como as outras), R92 (o lançamento do plano grava o nome dado), R93 (a Auditoria da
+importação diz "recusada", como o placar), R94 (a oportunidade criada para outra pessoa nasce com ela). As quatro esperam:
+um teste antigo exige o comportamento de hoje em cada uma.
+
+**Testes alterados:** `e2e/portal-cliente-atritos.spec.ts:27-33` (o Heitor, 03/12, "tira esses avisos": o login não diz a
+senha inicial).
+
+**Migrations:** `20270117100001_conta_excluida_nao_escuta_o_realtime.sql`,
+`20270117100002_auditoria_a_exclusao_e_o_minimo_da_unidade.sql`, `20270117100003_trava_do_login_vivo_no_realtime.sql`.
+
+**Testes:** Vitest 1155 arquivos, 8361 testes; typecheck limpo. E2E contra o build, os specs da 68ª e os
+vizinhos: 52 + 22 na primeira passada, com 4 falhas. Três vinham da rota do token (o `getUser` pelo cliente dos cookies) e a
+quarta da D3 (o teste pedia o "Confirmar conclusão" escondido; o atend-12 o exige, e ele ficou). A completa: 1929 + 964 + 1,
+com 4 falhas: o A25 da 11ª (rodou às 00:10, e o atraso de 57 min caía no dia anterior), os modelos de documento (instável),
+o `copilot-novidades` (a A1, desfeita) e a D8 (o spec derrubava uma action de leitura). Depois, contra um build novo: 24 + 16,
+e o spec da 68ª 8 de 8 (a D7 lia o fuso em cache: o spec muda o fuso no `beforeAll`).
+
+**Migrations aplicadas na produção em 04/12**, uma por vez e conferidas: as 7 tabelas da publicação com a `login_vivo`, a
+Auditoria com os dois joins e o plano genérico, os gatilhos do mínimo (testados numa transação desfeita) e a trava vazia.
+O `banco-local conferir` acusa 5 funções antigas diferentes: em quatro o corpo difere só no fim de linha (CRLF do arquivo da migration), e em `fato_do_estorno_parcial` só nos comentários, que a aplicação na produção tirou.
+
 ### 2026-12-03 — A 67ª simulação, o app nas lojas e as respostas R85 a R90
 
 A 67ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

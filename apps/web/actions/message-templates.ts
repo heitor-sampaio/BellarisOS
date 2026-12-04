@@ -111,10 +111,10 @@ export async function saveTemplate(
 ): Promise<{ ok: boolean; id?: string; error?: string; erros?: string[] }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'templates')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // O template é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
   const admin = createAdminClient()
 
   const rascunho: TemplateRascunho = {
@@ -230,10 +230,10 @@ export async function submitTemplate(
 ): Promise<{ ok: boolean; status?: TemplateStatus; error?: string; erros?: string[] }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'templates')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // O template é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
   const admin = createAdminClient()
 
   const { data, error } = await admin
@@ -298,10 +298,10 @@ export async function submitTemplate(
 export async function deleteTemplate(id: string): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'templates')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // O template é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
   const admin = createAdminClient()
 
   const { data, error } = await admin
@@ -348,10 +348,10 @@ export async function deleteTemplate(id: string): Promise<{ ok: boolean; error?:
 export async function syncTemplates(): Promise<{ ok: boolean; atualizados?: number; error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'templates')
-  assertPermission(ctx, 'marketing', 'MANAGE')
   // O template é da clínica toda (H7): quem tem unidade fixa não muda.
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { ok: false, error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
   const admin = createAdminClient()
 
   const contas = [...new Set((await numerosOficiais(ctx.tenantId!)).map(n => n.wabaId))]

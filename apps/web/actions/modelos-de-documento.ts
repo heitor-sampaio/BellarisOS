@@ -123,10 +123,10 @@ async function salvar(
 export async function salvarModeloDoEditor(input: Configuracao & { documento: unknown }): Promise<Resultado> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'documents', 'MANAGE')
     // O modelo de documento é da clínica toda (H7): quem tem unidade fixa não muda.
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'documents', 'MANAGE')
 
     const recusa = conferir(input)
     if (recusa) return { error: recusa }
@@ -164,10 +164,10 @@ export async function salvarModeloDoEditor(input: Configuracao & { documento: un
 export async function salvarModeloDeArquivo(formData: FormData): Promise<Resultado> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'documents', 'MANAGE')
     // O modelo de documento é da clínica toda (H7): quem tem unidade fixa não muda.
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'documents', 'MANAGE')
 
     const c: Configuracao = {
       id:        (formData.get('id') as string) || null,
@@ -234,10 +234,10 @@ export async function salvarModeloDeArquivo(formData: FormData): Promise<Resulta
 export async function definirModeloAtivo(id: string, ativo: boolean): Promise<Resultado> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'documents', 'MANAGE')
     // O modelo de documento é da clínica toda (H7): quem tem unidade fixa não muda.
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'documents', 'MANAGE')
     const admin = createAdminClient()
     // Ligar um contrato de plano (ou de pacote) é TROCAR o ativo (D-5): pelo
     // mesmo caminho do "Tornar ativo", numa transação, em vez de bater no
@@ -271,10 +271,10 @@ export async function definirModeloAtivo(id: string, ativo: boolean): Promise<Re
 export async function tornarContratoAtivo(id: string): Promise<Resultado> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'documents', 'MANAGE')
     // O modelo de documento é da clínica toda (H7): quem tem unidade fixa não muda.
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'documents', 'MANAGE')
     return await trocarContratoDaRede(ctx.tenantId!, String(id ?? ''))
   } catch (e) {
     return { error: mensagem(e) }
@@ -305,10 +305,10 @@ export async function enviarImagemDoModelo(formData: FormData): Promise<{
 }> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'documents', 'MANAGE')
     // O modelo de documento é da clínica toda (H7): quem tem unidade fixa não muda.
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'documents', 'MANAGE')
     const file = formData.get('imagem')
     if (!(file instanceof File) || file.size === 0) return { error: 'Escolha a imagem.' }
     if (file.size > MAX_BYTES_DA_IMAGEM) return { error: 'A imagem passou de 2 MB.' }
@@ -348,9 +348,9 @@ export async function enviarImagemDoModelo(formData: FormData): Promise<{
 export async function definirEnvioDoLinkPelaConversa(ligado: boolean): Promise<Resultado> {
   try {
     const ctx = await getTenantContext()
-    assertPermission(ctx, 'documents', 'MANAGE')
     const daRede = recusaDaConfigDaRede(ctx)
     if (daRede) return { error: daRede }
+    assertPermission(ctx, 'documents', 'MANAGE')
     if (typeof ligado !== 'boolean') return { error: 'Escolha inválida.' }
     const admin = createAdminClient()
     const linhas = await gravar(admin.from('tenants')

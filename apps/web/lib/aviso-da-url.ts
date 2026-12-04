@@ -29,7 +29,7 @@ export const AVISOS_DA_URL = {
   // A11 da 67ª (o Heitor, 03/12, à R89): o "Baixar" do pacote da LGPD é um endereço do sistema
   // (lib/lgpd/baixar-o-pacote); a recusa volta à tela de onde veio, com o motivo.
   'lgpd-nao-encontrado': 'Esse pacote de dados não foi encontrado.',
-  'lgpd-sem-acesso':     'Baixar o pacote de dados pede o Clientes em Gerenciar.',
+  'lgpd-sem-acesso':     'Baixar o pacote de dados pede Clientes em Gerenciar.',
   'lgpd-com-prontuario': 'Este pacote tem o prontuário: baixar pede o Prontuário em Gerenciar.',
   'lgpd-em-preparo':     'O pacote de dados ainda está sendo gerado.',
   'lgpd-expirado':       'O prazo para baixar esse pacote expirou.',

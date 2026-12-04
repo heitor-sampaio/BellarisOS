@@ -20,13 +20,13 @@ export async function criarMotivoDePerda(nome: string): Promise<Resultado> {
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    const daRede = recusaDaConfigDaRede(ctx)
-    if (daRede) return { error: daRede }
     const limpo = (nome ?? '').trim().slice(0, 60)
     if (!limpo) return { error: 'Dê um nome ao motivo.' }
     const admin = createAdminClient()
@@ -48,13 +48,13 @@ export async function alternarMotivoDePerda(id: string, ativo: boolean): Promise
   try {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'oportunidades')
+    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
+    const daRede = recusaDaConfigDaRede(ctx)
+    if (daRede) return { error: daRede }
     // Configurar o funil é configuração da clínica (D-1, decisão do Heitor,
     // 2026-10-29): Configurações em Gerenciar. Mover os cards segue do CRM.
     assertPermission(ctx, 'settings', 'MANAGE')
     assertPermission(ctx, 'crm', 'VIEW')
-    // O funil é configuração da clínica toda (H7): quem tem unidade fixa não o muda.
-    const daRede = recusaDaConfigDaRede(ctx)
-    if (daRede) return { error: daRede }
     if (!z.string().uuid().safeParse(id).success) return { error: 'Motivo não encontrado.' }
     const feitas = await gravar(createAdminClient().from('crm_motivos_perda').update({ ativo: !!ativo })
       .eq('id', id).eq('tenant_id', ctx.tenantId!).select('id'), 'mudar o motivo') as { id: string }[] | null

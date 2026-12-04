@@ -61,10 +61,10 @@ export async function salvarNumeroWhatsApp(
   extras?:   { rotulo?: string; branchId?: string | null },
 ): Promise<{ ok: boolean; numeroId?: string; error?: string; avisos?: string[] }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
 
@@ -293,10 +293,10 @@ export async function conectarWhatsAppPelaMeta(pedido: {
   rotulo?:       string | null
 }): Promise<{ ok: true; numeroId: string; avisos: string[] } | { ok: false; error: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   const modo: ModoOficial = pedido?.modo === 'cloud_api' ? 'cloud_api' : 'coexistencia'
 
   const r = await conectarPeloCadastro(ctx.tenantId!, { ...pedido, modo })
@@ -321,10 +321,10 @@ export async function definirNumeroPadrao(
   numeroId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   const admin = createAdminClient()
 
   const alvo = await ler(admin
@@ -362,11 +362,11 @@ export async function testWhatsAppConnection(
   numeroId?: string | null,
 ): Promise<{ ok: boolean; detail?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // Testar usa a credencial gravada e diz qual conta respondeu: é parte da
   // configuração das integrações, só da Admin da rede (18/11; IG-02).
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, detail: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const { getNumerosDaRede, resolveProvider } = await import('@/lib/whatsapp/factory')
   const daRede = await getNumerosDaRede(ctx.tenantId!)
@@ -407,10 +407,10 @@ export async function saveAdsConfig(
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'anuncios')
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
   const anterior = await ler(admin
@@ -445,10 +445,10 @@ export async function testAdsConnection(
 ): Promise<{ ok: boolean; detail?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'anuncios')
-  assertPermission(ctx, 'settings', 'MANAGE')
   // Como o teste do WhatsApp: parte da configuração das integrações (IG-02).
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, detail: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const { getAdsConfig, resolveAdsProvider } = await import('@/lib/ads/factory')
   const config = await getAdsConfig(ctx.tenantId!, provider)
@@ -467,10 +467,10 @@ export async function confirmMetaAdsSelection(
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'anuncios')
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
 
@@ -525,11 +525,11 @@ export async function fetchMetaAdAccounts(): Promise<{
 }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'anuncios')
-  assertPermission(ctx, 'settings', 'MANAGE')
   // Buscar as contas é o "Alterar conta" da integração, que é da rede toda: só
   // a Admin da rede consulta a Meta com o token da rede (o Heitor, 18/11).
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
   const data = await ler(admin
@@ -587,10 +587,10 @@ export async function fetchMetaAdAccounts(): Promise<{
 export async function disconnectMetaAds(): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'anuncios')
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
 
@@ -620,10 +620,10 @@ export async function confirmMetaPageSelection(
   pageId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
   const existing = await ler(admin
@@ -666,10 +666,10 @@ export async function confirmMetaPageSelection(
 
 export async function disconnectMetaMessaging(): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
 
   const admin = createAdminClient()
   const { error } = await admin
@@ -714,10 +714,10 @@ export async function atualizarVinculosDoNumero(
   dados: { rotulo: string; branchId: string | null; userIds: string[] },
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   const admin = createAdminClient()
 
   const validado = validarNomeDaConexao(dados.rotulo)
@@ -789,10 +789,10 @@ export async function removerNumeroWhatsApp(
   numeroId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
   // A integração é da clínica toda (H7): quem tem unidade fixa não muda.
   const recusaDaRede = recusaDaConfigDaRede(ctx)
   if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
   const admin = createAdminClient()
 
   const alvo = await ler(admin

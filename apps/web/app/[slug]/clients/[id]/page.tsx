@@ -67,6 +67,7 @@ import { assertAbreAFicha, fichaSoDoProntuario, soOProntuarioDaFicha } from '@/l
 import { lerAcessoPendente } from '@/lib/clients/acesso-pendente'
 import type { ClientProfileProps } from '@/components/branch/client-profile'
 import { podeEstornar, podeDarBaixa } from '@/lib/financeiro/so-os-meus'
+import { nomeDadoAoPlano } from '@/lib/plano-de-tratamento/nome'
 
 const UPCOMING_STATUSES = ['SCHEDULED', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS']
 
@@ -478,7 +479,8 @@ export default async function ClientProfilePage({
         id: uid('pp'), date: plan.created_at,
         type: 'PLAN_PROPOSED',
         title: 'Plano de tratamento proposto',
-        subtitle: null, amount: null, link: null,
+        // D4 da 68ª (PL-19): qual plano, pelo nome que a rede deu.
+        subtitle: nomeDadoAoPlano(plan.name), amount: null, link: null,
       })
     } else if (plan.status === 'ACCEPTED') {
       history.push({
@@ -487,7 +489,7 @@ export default async function ClientProfilePage({
         type: 'PLAN_ACCEPTED',
         title: 'Plano de tratamento aceito',
         // O aceite é a cliente dizer sim, sem dinheiro (PT1b): não houve checkout.
-        subtitle: null,
+        subtitle: nomeDadoAoPlano(plan.name),
         amount: null, link: null,
       })
     } else if (plan.cancelado_em) {
@@ -499,7 +501,7 @@ export default async function ClientProfilePage({
         id: uid('pc'), date: plan.updated_at ?? plan.created_at,
         type: 'PLAN_CANCELLED',
         title: 'Plano de tratamento cancelado',
-        subtitle: null, amount: null, link: null,
+        subtitle: nomeDadoAoPlano(plan.name), amount: null, link: null,
       })
     }
   }

@@ -24,13 +24,15 @@ test.beforeAll(async () => {
 })
 test.afterAll(async () => { await cliente?.limpar(); await rede?.limpar() })
 
-test('o login fala com a rede E com a cliente, e diz que a senha inicial é o CPF', async ({ browser }) => {
+// O Heitor, 2026-12-03: "na pagina de login tem uns avisos ali sobre equipe ou cliente e sobre a senha ser o cpf,
+// tira esses avisos". Até ali este caso exigia o aviso da senha inicial; agora exige que ele não esteja.
+test('o login fala com a rede E com a cliente, sem o aviso da senha inicial', async ({ browser }) => {
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   try {
     const p = await ctx.newPage()
     await p.goto('/login')
     await expect(p.getByText('Portal de gestão')).toHaveCount(0)
-    await expect(p.getByText(/primeiro acesso, a senha é o seu CPF/)).toBeVisible()
+    await expect(p.getByText(/primeiro acesso, a senha é o seu CPF/)).toHaveCount(0)
   } finally {
     await ctx.close()
   }

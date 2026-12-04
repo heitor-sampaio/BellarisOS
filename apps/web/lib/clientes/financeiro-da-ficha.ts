@@ -9,6 +9,7 @@ import { formaDoLancamento, rotuloDaForma } from '@/lib/financeiro/formas'
 import { juntarAsFormasDaParcela, formasDaParcelaEmTexto, type FormaDaParcela } from '@/lib/financeiro/formas-da-parcela'
 import { nomeDaLinhaDoLancamento, nomeDaLinhaDoPlano } from '@/lib/financeiro/nome-da-parcela'
 import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
+import { nomeDoPlano } from '@/lib/plano-de-tratamento/nome'
 import { configDaRede, vendaDeProdutoNaoPontua } from '@/lib/fidelidade/leitura'
 import { pagosComFidelidade } from '@/lib/financeiro/pago-sem-dinheiro'
 import { descontosDosLancamentos } from '@/lib/financeiro/desconto-do-lancamento'
@@ -295,11 +296,13 @@ async function planosAceitosNaoRecebidos(tenantId: string, clientId: string): Pr
     { id: string; name: string | null; branch_id: string; branches: { slug: string } | null }[]
   if (!planos.length) return []
   const ids = planos.map(p => p.id)
-  const [vivos, comandas] = await Promise.all([
+  // D4 da 68ª (PL-19): o plano se chama pelo nome dado ou, sem ele, pelos procedimentos (`nomeDoPlano`).
+  const [vivos, comandas, procsDosPlanos] = await Promise.all([
     ler(admin.from('financial_transactions').select('treatment_plan_id').in('treatment_plan_id', ids).eq('type', 'INCOME')
       .is('estorno_de', null).or('notes.is.null,notes.neq.Estornada'), 'conferir se os planos foram recebidos'),
     ler(admin.from('comandas').select('id, treatment_plan_id').in('treatment_plan_id', ids).is('cancelada_em', null),
       'buscar as comandas dos planos'),
+    procedimentosDosPlanos(ids),
   ])
   const recebidos = new Set(((vivos ?? []) as { treatment_plan_id: string }[]).map(v => v.treatment_plan_id))
   const comandaDo = new Map(((comandas ?? []) as { id: string; treatment_plan_id: string }[]).map(c => [c.treatment_plan_id, c.id]))
@@ -307,7 +310,7 @@ async function planosAceitosNaoRecebidos(tenantId: string, clientId: string): Pr
   const valores = await Promise.all(faltam.map(p =>
     ler(admin.rpc('metrics_financeiro_do_plano', { p_tenant: tenantId, p_plan: p.id }).maybeSingle(), 'o valor do plano')))
   return faltam.map((p, i) => ({
-    id: p.id, nome: p.name?.trim() || 'Plano de tratamento',
+    id: p.id, nome: nomeDoPlano(p.name, procsDosPlanos.get(p.id) ?? []),
     valor: Number((valores[i] as { valor?: number | string } | null)?.valor ?? 0),
     comandaId: comandaDo.get(p.id) ?? null, unidadeId: p.branch_id, slug: p.branches?.slug ?? '',
   }))
