@@ -20,7 +20,7 @@ export async function updateSession(request: NextRequest) {
     if (!request.nextUrl.pathname.startsWith('/api/')) {
       const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
       const dev = process.env.NODE_ENV === 'development'
-      csp = politicaDoAppDaRede({ nonce, supabase: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', dev })
+      csp = politicaDoAppDaRede({ nonce, supabase: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', dev, caminho: request.nextUrl.pathname })
       nomeDoCsp = cabecalhoDoCsp(dev)
       cabecalhos.set(nomeDoCsp, csp)
       cabecalhos.set('x-nonce', nonce)

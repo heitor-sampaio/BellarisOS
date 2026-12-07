@@ -26,23 +26,39 @@ export function cabecalhoDoCsp(dev: boolean): 'content-security-policy' | 'conte
   return dev ? 'content-security-policy-report-only' : 'content-security-policy'
 }
 
-export function politicaDoAppDaRede(o: { nonce: string; supabase: string; dev: boolean }): string {
+/**
+ * O Google Tag Manager da medição de conversão do cadastro (o Heitor,
+ * 2026-12-07): a tag mora só na /register (`app/(auth)/register/layout.tsx`),
+ * e o Google só se libera nela. São as origens que o Google lista para o GTM
+ * com o GA4 (developers.google.com/tag-platform/security/guides/csp). O
+ * `gtm.js` entra pelo nonce (com `strict-dynamic`, o navegador ignora o host
+ * no script-src); o host fica para o navegador sem `strict-dynamic`.
+ */
+const CAMINHOS_COM_GTM = ['/register']
+const GTM = 'https://*.googletagmanager.com'
+const GA4 = ['https://*.google-analytics.com', 'https://*.analytics.google.com']
+
+export function politicaDoAppDaRede(o: { nonce: string; supabase: string; dev: boolean; caminho?: string }): string {
   const supa = o.supabase.replace(/\/+$/, '')
   const realtime = supa.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
+  const gtm = o.caminho !== undefined && CAMINHOS_COM_GTM.includes(o.caminho)
+  const scriptGtm = gtm ? ` ${GTM}` : ''
+  const imgGtm = gtm ? ` ${GA4[0]} ${GTM}` : ''
+  const connectGtm = gtm ? ` ${GA4.join(' ')} ${GTM}` : ''
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${o.nonce}' 'strict-dynamic'${o.dev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${o.nonce}' 'strict-dynamic'${o.dev ? " 'unsafe-eval'" : ''}${scriptGtm}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     // O mapa de calor do dashboard (os ladrilhos do ArcGIS). E a miniatura do
     // criativo da Meta (o selo "Veio de anúncio" quando o aviso não trouxe o
     // base64, e a peça na tela da campanha): a URL que a Graph devolve.
-    `img-src 'self' data: blob: ${supa} https://server.arcgisonline.com https://*.fbcdn.net https://www.facebook.com`,
+    `img-src 'self' data: blob: ${supa} https://server.arcgisonline.com https://*.fbcdn.net https://www.facebook.com${imgGtm}`,
     `media-src 'self' blob: ${supa}`,
     // O endereço pelo CEP: o navegador consulta o ViaCEP (ficha da cliente,
     // perfil do app, unidade — 2026-10-22). E o SDK da Meta, que só carrega no
     // "Conectar pela Meta" do WhatsApp oficial (conectar-whatsapp-meta.tsx).
-    `connect-src 'self' ${supa} ${realtime} https://viacep.com.br https://connect.facebook.net https://www.facebook.com`,
+    `connect-src 'self' ${supa} ${realtime} https://viacep.com.br https://connect.facebook.net https://www.facebook.com${connectGtm}`,
     "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

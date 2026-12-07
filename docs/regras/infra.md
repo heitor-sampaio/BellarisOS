@@ -199,6 +199,12 @@ ArcGIS, o ViaCEP, a Meta (o SDK do "Conectar pela Meta" e a miniatura do
 criativo do anúncio, `*.fbcdn.net`). Ficou de outubro a 22/10 em modo de
 aviso; os avisos de duas semanas e um inventário do código fecharam a lista.
 
+- **O Google só na `/register`** (2026-12-07): a tag do Google Tag Manager
+  que o Heitor mandou para medir a conversão do cadastro mora só ali
+  (`app/(auth)/register/layout.tsx`), e a política libera o GTM e o GA4 só
+  nesse caminho (`politicaDoAppDaRede` recebe o `caminho`). Tela nova que
+  precise de um script de fora libera só no caminho dela.
+
 - **Só bloqueia no build.** No `next dev` segue `-Report-Only`
   (`cabecalhoDoCsp`): o painel de erros do Next injeta script sem nonce.
   Por isso a quebra só aparece contra o build (a completa, a produção).

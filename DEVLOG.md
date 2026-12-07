@@ -1777,6 +1777,26 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-07 — A tag do Google Tag Manager no cadastro
+
+O Heitor mandou a tag do GTM (contêiner `GTM-MP56JFLV`) para medir a conversão
+do cadastro. Ela mora só na `/register`, em `app/(auth)/register/layout.tsx`:
+o `gtm.js` e o trecho do `dataLayer` como ele mandou, pelo `next/script`
+(`afterInteractive`), os dois com o nonce da requisição. O CSP libera o Google
+só nesse caminho (`politicaDoAppDaRede` recebe o `caminho` do proxy):
+`*.googletagmanager.com` no script-src, e `*.google-analytics.com`,
+`*.analytics.google.com` e `*.googletagmanager.com` nas conexões e nas imagens,
+a lista do Google para o GTM com o GA4. O resto do app da rede não fala com o
+Google, como o SDK da Meta desde 22/10.
+
+Em aberto: o trecho que ele mandou não tem o `gtm.start` do snippet padrão do
+GTM (`dataLayer.push({'gtm.start': …, event: 'gtm.js'})`); sem ele, o
+acionador "Todas as páginas" (Container Loaded) pode não disparar. E o evento
+de conversão em si (o cadastro concluído) ainda não vai ao `dataLayer`: hoje o
+contêiner só vê a visita à página. Tag que o contêiner acrescentar fora do
+GA4 (Google Ads, outro domínio) esbarra no CSP e aparece no log como
+`[csp] … barrou … em /register`.
+
 ### 2026-12-04 — A 70ª simulação e as correções dela
 
 A 70ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
