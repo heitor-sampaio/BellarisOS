@@ -417,7 +417,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:794`, `:863`, `docs/revisao.md:428`
 - Antes: KC-23, KC-42
 
-**IM-09.** A importação só recusa a linha impossível: a ficha sem nome ou sem telefone válido, o contato sem telefone e sem e-mail válidos, ou a linha repetida na planilha. Um campo ilegível (CPF, e-mail, datas, gênero, CEP, UF, situação, responsável legal, ou valor, etapa, responsável e procedimento do card) ou citado pelo nome sem achar um só (comparado sem acento nem maiúscula) vira aviso: a linha entra sem ele e diz por quê. A etapa e o responsável do card que não se acham valem os da tela (IM-07), com o aviso. O responsável se acha pelo e-mail ou pelo nome completo do membro, como a Equipe o mostra: o primeiro nome sozinho não casa. A prévia e o resultado mostram as recusadas e as que entraram com aviso.
+**IM-09.** A importação só recusa a linha impossível: a ficha sem nome ou sem telefone válido, o contato sem telefone e sem e-mail válidos, ou a linha repetida na planilha. Um campo ilegível (CPF, e-mail, datas, gênero, CEP, UF, situação, responsável legal, ou valor, etapa, responsável e procedimento do card) ou citado pelo nome sem achar um só (comparado sem acento nem maiúscula) vira aviso: a linha entra sem ele e diz por quê. A etapa e o responsável do card que não se acham valem os da tela (IM-07), com o aviso. O responsável se acha pelo e-mail ou pelo nome completo do membro, como a Equipe o mostra: o primeiro nome sozinho não casa. A prévia e o resultado mostram as recusadas e as que entraram com aviso. "Recusada" vem sempre com o motivo, no placar das Importações anteriores ("1 recusada (repetida na planilha)") e na Auditoria ("2 recusadas: 1 repetida na planilha, 1 sem nome"); a contagem por motivo fica sem o nome da pessoa depois que a lista some (R93, o Heitor, 04/12: "pode usar o recusada, mas com motivo junto").
 - Fonte: princípio 2; a etapa e o responsável da tela no lugar do que não se acha, e o responsável pelo nome completo: decisão do Claude, 30/11 (51ª simulação, Decisões 9 e 10, D06 e D08), pelo princípio 4 (casar pelo primeiro nome escolheria a pessoa errada quando duas o dividem) e pelo código (`op_etapa`, `op_responsavel` em `apps/web/lib/importacao/normalizar.ts`)
 - Onde: `docs/regras/crm-inbox.md:804`, `:907`, `:1736`
 - Antes: KC-26, KC-48, KE-66
@@ -636,7 +636,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### O responsável
 
-**OP-08.** O dono da oportunidade se chama "Responsável" em toda tela e no histórico, nunca "Dono". A oportunidade nasce com quem a cria como responsável (a janela já abre com ele, e a escolha da pessoa não é trocada pelo que chega depois); o campo lista os membros ativos da rede e "Sem responsável", e o card mostra as iniciais.
+**OP-08.** O dono da oportunidade se chama "Responsável" em toda tela e no histórico, nunca "Dono". A oportunidade nasce com quem a cria como responsável (a janela já abre com ele, e a escolha da pessoa não é trocada pelo que chega depois); criada para outra pessoa, pela tela ou pelo Copilot, nasce com ela, e o histórico só registra a troca de fato (R94, o Heitor, 04/12: "Nasce com a pessoa escolhida"); o campo lista os membros ativos da rede e "Sem responsável", e o card mostra as iniciais.
 - Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
 - Onde: `docs/regras/crm-inbox.md:1314-1320`, `:1741`
 - Antes: KD-36, KD-37, KD-38, KE-48
@@ -653,7 +653,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### Funis e etapas
 
-**OP-11.** Montar o funil é só da Admin da rede: criar, renomear, reordenar, arquivar e apagar funis e etapas, o funil padrão, a cor e o desfecho da etapa, os motivos de perda e as origens. Para mais ninguém aparece o "Configurar funis" (nem no quadro nem na busca universal), e o quadro diz: "Funis e etapas são da rede toda: quem muda é a Admin da rede."
+**OP-11.** Montar o funil é só da Admin da rede: criar, renomear, reordenar, arquivar e apagar funis e etapas, o funil padrão, a cor e o desfecho da etapa, os motivos de perda e as origens. Para mais ninguém aparece o "Configurar funis" (nem no quadro nem na busca universal), e o quadro diz "Esta configuração é só da Admin da rede." e "Quem muda: …" (R91, o Heitor, 04/12: "A mesma frase das outras").
 - Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"
 - Onde: `docs/regras/crm-inbox.md:1406-1418`, `:1523`
 - Antes: KE-01, KE-03

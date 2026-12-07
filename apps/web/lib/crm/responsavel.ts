@@ -20,6 +20,21 @@ export function podeTrocarResponsavel(ctx: TenantContext): boolean {
   return can(ctx, 'crm', 'MANAGE')
 }
 
+/**
+ * A pessoa com quem a oportunidade NASCE (R94, o Heitor, 04/12: "Nasce com a
+ * pessoa escolhida"): a mesma conferência da troca (da rede e ativa), antes de
+ * criar. `null` (o "Sem responsável") passa. Nulo = pode; senão, o motivo.
+ */
+export async function recusaDoResponsavelAoNascer(admin: Admin, tenantId: string, usuarioId: string | null): Promise<string | null> {
+  if (!usuarioId) return null
+  if (!/^[0-9a-f-]{36}$/i.test(usuarioId)) return 'Pessoa não encontrada nesta rede.'
+  const membro = await ler(admin.from('users').select('is_active')
+    .eq('id', usuarioId).eq('tenant_id', tenantId).maybeSingle(), 'buscar o responsável') as { is_active: boolean } | null
+  if (!membro) return 'Pessoa não encontrada nesta rede.'
+  if (!membro.is_active) return 'Esta pessoa está desativada.'
+  return null
+}
+
 export type ResultadoDaTroca =
   | { trocado: true; de: string | null; para: string | null }
   | { trocado: false; motivo?: string }

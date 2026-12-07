@@ -28,8 +28,10 @@ describe('quem mexe na configuração da rede toda', () => {
   })
 
   it('o aviso do quadro diz que funis e etapas são da Admin da rede', async () => {
+    // R91 (o Heitor, 04/12, "A mesma frase das outras"): a nota diz a frase da
+    // configuração da rede, como as outras.
     const { avisoDosFunis } = await import('@/lib/configuracao-da-rede')
-    expect(avisoDosFunis(quem(false, null))).toBe('Funis e etapas são da rede toda: quem muda é a Admin da rede.')
+    expect(avisoDosFunis(quem(false, null))).toBe('Esta configuração é só da Admin da rede.')
     expect(avisoDosFunis(quem(true, null))).toBeNull()
   })
 

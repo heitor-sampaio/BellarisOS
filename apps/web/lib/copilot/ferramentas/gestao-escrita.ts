@@ -18,7 +18,7 @@ import { leadAoAlcance } from '@/lib/crm/alcance'
 import { fichasDoTelefoneDoLead } from '@/lib/crm/ficha-do-telefone'
 import { telefoneParaGravar, TELEFONE_INCOMPLETO } from '@/lib/contatos/propagar'
 import { telefoneDaFichaImportada } from '@/lib/importacao/normalizar'
-import { podeTrocarResponsavel, trocarResponsavelCore } from '@/lib/crm/responsavel'
+import { podeTrocarResponsavel, recusaDoResponsavelAoNascer, trocarResponsavelCore } from '@/lib/crm/responsavel'
 import { rotaOportunidade } from '@/lib/rotas'
 import type { ContextoDaFerramenta, FerramentaDeEscrita } from '@/lib/copilot/ferramentas/tipos'
 import { DATA, UUID, dinheiro, fusoDe, hojeNoFuso, resolverCliente, resolverMembro, resolverProcedimento, resolverUnidade, rota, texto } from '@/lib/copilot/ferramentas/comum'
@@ -696,21 +696,24 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
     // A ficha escolhida tem de ser uma das que o cartão ofereceu.
     const mesma = escolha?.startsWith('mesma:') ? escolha.slice(6) : null
     if (mesma && !(p.fichas ?? []).includes(mesma)) return { erro: 'A ficha deste telefone não foi encontrada.' }
+    // R94 (o Heitor, 04/12: "Nasce com a pessoa escolhida"), como a tela
+    // (createLead): a oportunidade nasce com o responsável escolhido, e o
+    // histórico não registra troca. Quem não pode trocar cria como responsável.
+    const responsavelId = p.responsavelId && podeTrocarResponsavel(c.ctx) ? p.responsavelId : undefined
+    if (responsavelId) {
+      const recusa = await recusaDoResponsavelAoNascer(c.admin, c.ctx.tenantId!, responsavelId)
+      if (recusa) return { erro: recusa }
+    }
     const r = await criarOportunidadeCore(c.admin, c.ctx, {
       nome: p.nome, telefone: p.telefone, email: p.email, origem: p.origem, observacoes: p.observacoes,
       procedureIds: p.procedureIds, funnelId: p.funnelId, valor: p.valor ?? null,
     // "Não, é outra pessoa" nasce sem ficha, de uma pessoa nova (OP-06; D1 da 45ª).
-    }, mesma ? { clientId: mesma } : p.clientId ? { clientId: p.clientId } : escolha === 'outra' && (p.fichas ?? []).length ? { pessoaNova: true } : {})
+    }, {
+      ...(mesma ? { clientId: mesma } : p.clientId ? { clientId: p.clientId } : escolha === 'outra' && (p.fichas ?? []).length ? { pessoaNova: true } : {}),
+      ...(responsavelId ? { responsavelId } : {}),
+    })
     if ('error' in r) return { erro: r.error }
     revalidar('oportunidades')
-    // Como a tela (createLead): nasce de quem criou, e o responsável escolhido
-    // troca em seguida — a linha do tempo diz de quem para quem.
-    if (p.responsavelId && podeTrocarResponsavel(c.ctx)) {
-      const t = await trocarResponsavelCore(c.admin, c.ctx.tenantId!, r.leadId, p.responsavelId, { actorUserId: c.ctx.internalUserId, actorName: c.ctx.userName || null })
-      if (!t.trocado && t.motivo) {
-        return { mensagem: `Oportunidade criada, mas o responsável não mudou: ${t.motivo}`, href: rotaOportunidade(c.pagina, c.slugDoPortal, r.leadId, p.funnelId), rotuloDoLink: 'Abrir no quadro' }
-      }
-    }
     return { mensagem: 'Oportunidade criada.', href: rotaOportunidade(c.pagina, c.slugDoPortal, r.leadId, p.funnelId), rotuloDoLink: 'Abrir no quadro' }
   },
 }

@@ -20,6 +20,8 @@ export interface ImportacaoAnterior {
   novas: number; completadas: number; semMudanca: number; recusadas: number; comAviso: number; oportunidades: number
   /** R72 (o Heitor, 01/12): das `comAviso`, as das linhas sem mudança. */
   semMudancaComAviso: number
+  /** R93: a contagem por motivo das recusadas, para o placar dizer o motivo junto. */
+  recusasPorMotivo: Record<string, number>
   /** O CSV ainda se baixa (há linha recusada ou com aviso, e o prazo de 7 dias não venceu). */
   temRelatorio: boolean
   /** Havia relatório, e ele venceu (7 dias). */
@@ -33,12 +35,13 @@ export async function importacoesAnteriores(ctx: TenantContext, limite = 10): Pr
   const destinos = (['clientes', 'contatos'] as const).filter(d => can(ctx, d === 'clientes' ? 'clients' : 'crm', 'MANAGE'))
   if (!destinos.length) return []
   const linhas = await ler(createAdminClient().from('importacoes')
-    .select('id, nome_arquivo, destino, branch_id, status, criada_em, concluida_em, novas, completadas, sem_mudanca, com_erro, com_aviso, sem_mudanca_com_aviso, oportunidades, erros_expiram_em')
+    .select('id, nome_arquivo, destino, branch_id, status, criada_em, concluida_em, novas, completadas, sem_mudanca, com_erro, com_aviso, sem_mudanca_com_aviso, oportunidades, erros_expiram_em, recusas_por_motivo')
     .eq('tenant_id', ctx.tenantId!).in('destino', destinos)
     .order('criada_em', { ascending: false }).order('id').limit(limite * 3), 'listar as importações anteriores') as {
       id: string; nome_arquivo: string; destino: 'clientes' | 'contatos'; branch_id: string | null; status: string
       criada_em: string; concluida_em: string | null; novas: number; completadas: number; sem_mudanca: number
       com_erro: number; com_aviso: number | null; sem_mudanca_com_aviso: number | null; oportunidades: number; erros_expiram_em: string | null
+      recusas_por_motivo: Record<string, number> | null
     }[] | null
   const agora = new Date().toISOString()
   return (linhas ?? [])
@@ -51,6 +54,7 @@ export async function importacoesAnteriores(ctx: TenantContext, limite = 10): Pr
         criadaEm: i.criada_em, concluidaEm: i.concluida_em,
         novas: i.novas, completadas: i.completadas, semMudanca: i.sem_mudanca,
         recusadas: i.com_erro, comAviso: i.com_aviso ?? 0, semMudancaComAviso: i.sem_mudanca_com_aviso ?? 0, oportunidades: i.oportunidades,
+        recusasPorMotivo: i.recusas_por_motivo ?? {},
         temRelatorio: algo && !venceu, relatorioVenceu: algo && venceu,
       }
     })

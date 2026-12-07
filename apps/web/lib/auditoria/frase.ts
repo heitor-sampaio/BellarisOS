@@ -1,4 +1,5 @@
 import { partsInTZ } from '@/lib/datetime'
+import { recusadasComMotivo } from '@/lib/importacao/motivo-da-recusa'
 import { FUSO_PADRAO, fusoValido, nomeDoFuso } from '@/lib/unidades/fuso'
 import { rotaAtendimento, rotaCliente, rotaNoPortal } from '@/lib/rotas'
 import { nomeDaBandeira, rotuloDaForma, rotuloDaFormaDoFechamento } from '@/lib/financeiro/formas'
@@ -631,8 +632,10 @@ function fraseDoRegistroDa20(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, cl
     }
     const status = r.colunas.includes('status') ? texto(r.depois.status) : null
     if (r.operacao === 'editou' && status === 'concluida') {
+      // R93 (o Heitor, 04/12): "pode usar o recusada, mas com motivo junto".
+      const recusa = imp ? recusadasComMotivo(imp.comErro, imp.recusasPorMotivo) : null
       const placar = imp ? [`${imp.novas} ${imp.novas === 1 ? 'nova' : 'novas'}`, `${imp.completadas} ${imp.completadas === 1 ? 'completada' : 'completadas'}`,
-        imp.comErro ? `${imp.comErro} com erro` : null].filter(Boolean).join(', ') : ''
+        recusa?.texto ? `${recusa.texto}${recusa.motivos ? `: ${recusa.motivos}` : ''}` : null].filter(Boolean).join(', ') : ''
       return `Concluiu a importação${arquivo}${placar ? ` (${placar})` : ''}`
     }
     if (r.operacao === 'editou' && status === 'falhou') return `A importação${arquivo} falhou`

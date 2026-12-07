@@ -9,9 +9,11 @@ const ler = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8')
  * Princípio 3 (vendas-financeiro:CR-05, "— parcela 2/3", e AC-01, "a parcela
  * pendente diz qual é"). A5 da 31ª: a 30ª deu o procedimento à parcela do
  * ATENDIMENTO ("Microagulhamento — parcela 2/3"); a do PLANO seguia "Plano de
- * tratamento — parcela 1/2", sem dizer de quê. A descrição gravada não muda
- * (`plano_checkout`; e2e/checkout-entrada-no-cartao.spec.ts a confere): o nome
- * da linha diz os procedimentos do plano.
+ * tratamento — parcela 1/2", sem dizer de quê: o nome da linha diz os
+ * procedimentos do plano. Desde a R92 (o Heitor, 04/12, "Grava o nome do
+ * plano") a descrição gravada é o nome do plano (o dado pela rede ou, sem ele,
+ * os procedimentos); a linha antiga, gravada "Plano de tratamento", segue com
+ * os procedimentos pela tela.
  */
 describe('a parcela do plano diz os procedimentos dele', () => {
   it('um procedimento: quantas vezes e qual', () => {
@@ -30,8 +32,11 @@ describe('a parcela do plano diz os procedimentos dele', () => {
     expect(nomeDaLinhaDoPlano(['Peeling'], 'Estorno — Plano de tratamento')).toBeNull()
     expect(nomeDaLinhaDoPlano(['Peeling'], null)).toBeNull()
   })
-  it('a descrição gravada do plano segue a mesma (a tela é que diz os procedimentos)', () => {
-    expect(ler('actions/treatment-plans.ts')).toContain("const descricao = 'Plano de tratamento'")
+  it('a descrição gravada do plano é o nome do plano (R92, o Heitor, 04/12: "Grava o nome do plano")', () => {
+    const t = ler('actions/treatment-plans.ts')
+    expect(t).not.toContain("const descricao = 'Plano de tratamento'")
+    expect(t).toMatch(/const descricao = nomeDoPlano\(plan\.name as string \| null, sessions\.flatMap\(s => s\.procedures\.map\(p => p\.name\)\)\)/)
+    expect(t).toMatch(/\.select\('id, status, client_id, branch_id, evaluation_appointment_id, name'\)/)
   })
   it('as parcelas em aberto do PDV dizem os procedimentos do plano', () => {
     const t = ler('lib/pdv/parcelas-da-cliente.ts')

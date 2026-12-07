@@ -607,7 +607,7 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1286-1298`, `:2402`
 - Antes: AG-147
 
-**PL-19.** No app, a cliente vê tudo do plano (só os dela; o proposto com as sessões, o valor, a validade e "Aceitar o plano"; o aceito com cada sessão e a situação, os pagamentos — "Pago R$ X", "A pagar R$ Y" — e os documentos) e agenda as sessões em aberto. O título é o nome que a rede deu ao plano. Nada clínico vai ao app, nem a anotação de quem atende. O "Pago R$ X" conta o crédito interno que pagou o plano (DP-03 de Vendas e financeiro; decisão do Claude, 27/11, 35ª D3).
+**PL-19.** No app, a cliente vê tudo do plano (só os dela; o proposto com as sessões, o valor, a validade e "Aceitar o plano"; o aceito com cada sessão e a situação, os pagamentos — "Pago R$ X", "A pagar R$ Y" — e os documentos) e agenda as sessões em aberto. O título é o nome que a rede deu ao plano. O lançamento do plano grava esse nome ou, sem ele, os procedimentos ("Manchas — laser — parcela 1/2"; R92, o Heitor, 04/12: "Grava o nome do plano"). Nada clínico vai ao app, nem a anotação de quem atende. O "Pago R$ X" conta o crédito interno que pagou o plano (DP-03 de Vendas e financeiro; decisão do Claude, 27/11, 35ª D3).
 - Fonte: o Heitor, 13/11: "pt3, a cliente ve tudo sobre o plano, o plano em si, pagamentos, sessoes abertas e realizadas, documentos assinados e também pode agendar sessões em aberto." e "PT3 isso, se for uma sessão de plano ou pacote, pode agendar."
 - Onde: `docs/regras/atendimento.md:1052-1068`, `:1319-1327`, `docs/revisao.md:979`, `docs/revisao.md:1005`, `docs/revisao.md:2018`
 - Antes: PL-20, AG-182, AG-183

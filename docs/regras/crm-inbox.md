@@ -2077,8 +2077,9 @@ escolher a etapa) e no modal da oportunidade.
   informado") — `perdaNoCard`, `lib/crm/perda-no-card.ts`.
 - **O quadro de quem não é a Admin da rede diz de quem são os funis** (A18
   da 18ª; desde 18/11 a configuração da rede toda é só da Admin): sem o
-  "Configurar funis", a frase "Funis e etapas são da rede toda: quem muda é a
-  Admin da rede." — `avisoDosFunis`, `lib/configuracao-da-rede.ts`.
+  "Configurar funis", a frase "Esta configuração é só da Admin da rede." e o
+  "Quem muda: …" (R91, o Heitor, 04/12: "A mesma frase das outras") —
+  `avisoDosFunis`, `lib/configuracao-da-rede.ts`.
   Prova: `tests/crm-atritos-da-18.test.ts`.
 - No modal da oportunidade, o lembrete "Escolha o motivo da perda para salvar." é neutro até o salvar
   barrar (o `invalid` do campo), e só então vermelho (A31 da 19ª).

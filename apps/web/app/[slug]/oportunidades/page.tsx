@@ -6,6 +6,7 @@ import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { unidadesDaPessoa } from '@/lib/unidades/do-membro'
 import { avisoDosFunis, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { seedDefaultFunnel, listAllStages } from '@/lib/crm/funis'
 import { getFunilDoQuadro } from '@/lib/metrics/queries'
@@ -192,6 +193,8 @@ export default async function BranchOportunidadesPage({
   // E é da rede toda: só a Admin da rede configura (o Heitor, 18/11: "só pela
   // conta admin"; era quem tinha "A rede inteira", H7).
   const podeConfigurar = can(ctx, 'settings', 'MANAGE') && mexeNaConfigDaRede(ctx)
+  // R91 (o Heitor, 04/12): a nota diz a frase da configuração da rede e quem muda.
+  const avisoFunis = avisoDosFunis(ctx, mexeNaConfigDaRede(ctx) ? [] : await adminsAtivasDaRede(ctx.tenantId!))
   const podeAgendar = can(ctx, 'crm', 'MANAGE') && can(ctx, 'agenda', 'MANAGE') && temRecurso(ctx, 'agenda')
   // O "Agendar" do card nas unidades da PESSOA (D2 da 41ª, OP-35): com duas
   // ou mais, a janela pede a unidade; com uma, é ela.
@@ -213,9 +216,9 @@ export default async function BranchOportunidadesPage({
             <ResumoDoQuadro stats={stats} />
           </p>
           {/* A18 da 18ª: sem o "Configurar funis", a frase diz de quem são os funis. */}
-          {avisoDosFunis(ctx) && (
+          {avisoFunis && (
             <p data-aviso-dos-funis style={{ color: 'var(--text-faint)', fontSize: 'var(--text-2xs)', marginTop: 4 }}>
-              {avisoDosFunis(ctx)}
+              {avisoFunis}
             </p>
           )}
         </div>

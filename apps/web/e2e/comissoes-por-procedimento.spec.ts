@@ -259,7 +259,7 @@ test('quem tem o Financeiro em Gerenciar sem ser a Admin da rede não vê nem mu
       const r = await chamarAcao(p, 'actions/comissoes.ts', 'salvarComissaoDoProcedimento', '/admin/procedures', [procB, {
         modo: 'GERAL', geral: { tipo: 'PERCENTAGE', valor: 90 },
       }])
-      expect(r.texto).toContain('quem muda é a Admin')
+      expect(r.texto).toContain('Esta configuração é só da Admin da rede.') // R91, o Heitor, 04/12
     })
     expect(await regrasDo(procB)).toEqual([{ professional_id: gestor.userId, type: 'PERCENTAGE', value: 15 }])
   } finally {

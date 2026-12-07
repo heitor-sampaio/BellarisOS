@@ -2004,7 +2004,7 @@ async function checkoutTreatmentPlanInterno(
 
   const plan = await ler(admin
     .from('treatment_plans')
-    .select('id, status, client_id, branch_id, evaluation_appointment_id')
+    .select('id, status, client_id, branch_id, evaluation_appointment_id, name')
     .eq('id', planId)
     .single(), 'buscar o plano')
 
@@ -2063,8 +2063,10 @@ async function checkoutTreatmentPlanInterno(
   if (recusaDasFormas) return { error: recusaDasFormas }
 
   // A47 da 6ª simulação: a descrição chega à cliente (o app, o recibo): sem
-  // texto interno ("checkout novo paciente"). "Plano de tratamento — parcela 1/2".
-  const descricao = 'Plano de tratamento'
+  // texto interno ("checkout novo paciente"). R92 (o Heitor, 04/12, "Grava o
+  // nome do plano"): o nome que a rede deu ou, sem ele, os procedimentos, como
+  // o "Receber o plano" e a ficha ("Manchas — laser — parcela 1/2").
+  const descricao = nomeDoPlano(plan.name as string | null, sessions.flatMap(s => s.procedures.map(p => p.name)))
 
   // O motivo do desconto (fin-01) vai no PRIMEIRO lançamento do plano.
   let motivoDoDescontoAinda = motivoDoDesconto(entradaDoDesconto.data, doDesconto.reais)

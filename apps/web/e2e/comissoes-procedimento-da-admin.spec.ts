@@ -64,9 +64,9 @@ const porProfissional = (...linhas: [string, number][]) => ({
 // Desde 18/11 a comissão do procedimento INTEIRA é configuração da rede toda:
 // só a Admin da rede a muda (o Heitor, 18/11: "Configuração da rede toda só
 // pela conta admin"). Quem tem o Financeiro em Gerenciar, sem ser a Admin, não
-// mexe nem no valor dela nem no dos outros. A rede de teste tem UMA unidade: a
-// recusa fala "Admin", não "Admin da rede" (r2-cfg-02).
-const RECUSA = 'A comissão do procedimento vale para a rede inteira: quem muda é a Admin.'
+// mexe nem no valor dela nem no dos outros. A recusa é a frase da configuração
+// da rede, como as outras (R91, o Heitor, 04/12: "A mesma frase das outras").
+const RECUSA = 'Esta configuração é só da Admin da rede.'
 
 test('quem não é Admin da rede não põe, não muda e não tira o valor da Admin no procedimento; a Admin muda', async ({ browser }) => {
   await como(browser, financeiro!, async p => {

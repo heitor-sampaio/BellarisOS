@@ -45,12 +45,22 @@ export function falaQueGuardaARecusa(fala: (texto: string) => string): (texto: s
   return texto => texto.split(CONFIG_DA_REDE).map(fala).join(CONFIG_DA_REDE)
 }
 
+/** "Quem muda: Clotilde, Neusa e Ivone." pelos nomes das Admins ativas; vazio sem nome. */
+export function quemMudaNaFrase(nomes: readonly string[]): string {
+  if (!nomes.length) return ''
+  const lista = nomes.length === 1 ? nomes[0] : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
+  return `Quem muda: ${lista}.`
+}
+
 /**
  * A frase do quadro de oportunidades para quem não configura os funis (A18
  * da 18ª simulação): o "Configurar funis" some do quadro dela, e a explicação
- * só existia em Configurações. Nulo para quem configura.
+ * só existia em Configurações. É a frase das outras configurações da rede e
+ * quem muda (R91, o Heitor, 04/12: "A mesma frase das outras"). Nulo para
+ * quem configura.
  */
-export function avisoDosFunis(ctx: QuemMexe): string | null {
+export function avisoDosFunis(ctx: QuemMexe, quemMuda: readonly string[] = []): string | null {
   if (mexeNaConfigDaRede(ctx)) return null
-  return 'Funis e etapas são da rede toda: quem muda é a Admin da rede.'
+  const quem = quemMudaNaFrase(quemMuda)
+  return quem ? `${CONFIG_DA_REDE} ${quem}` : CONFIG_DA_REDE
 }

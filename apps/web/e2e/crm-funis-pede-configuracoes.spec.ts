@@ -68,7 +68,8 @@ test('"Configurar funis" só aparece para a Admin da rede', async ({ browser }) 
     await p.goto(tela())
     await expect(p.getByRole('heading', { name: 'Oportunidades' })).toBeVisible()
     await expect(p.getByTitle('Configurar funis'), 'com Configurações, sem ser a Admin da rede').toHaveCount(0)
-    await expect(p.getByText('Funis e etapas são da rede toda: quem muda é a Admin da rede.')).toBeVisible()
+    // R91 (o Heitor, 04/12, "A mesma frase das outras").
+    await expect(p.locator('[data-aviso-dos-funis]')).toContainText('Esta configuração é só da Admin da rede.')
   })
   await como(browser, configuradora, async p => {
     await p.goto(tela())

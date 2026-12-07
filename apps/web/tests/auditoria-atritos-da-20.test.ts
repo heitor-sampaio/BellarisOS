@@ -31,7 +31,7 @@ const nomes: NomesDaAuditoria = {
   motivosDoDocumento: { d1: 'Pacote cancelado', d2: 'A cliente desistiu' },
   sessoesDoPacote: { ps1: 'a sessão 1 do pacote 5 peelings', ps2: 'a sessão 2 do pacote 5 peelings', ps3: 'a sessão 3 do pacote 5 peelings' },
   pacotesDaCliente: { cp1: '5 peelings' },
-  importacoes: { im1: { arquivo: 'clientes.csv', destino: 'clientes', total: 40, novas: 30, completadas: 8, comErro: 2 } },
+  importacoes: { im1: { arquivo: 'clientes.csv', destino: 'clientes', total: 40, novas: 30, completadas: 8, comErro: 2, recusasPorMotivo: { repetida: 2 } } },
   custosDasEntradas: { sm1: 240 },
   procedimentos: { pr1: 'Peeling químico', pr2: 'Limpeza de pele' },
 }
@@ -78,7 +78,8 @@ describe('A34: o que a gravação fecha, cancela ou conclui diz o fato', () => {
     const imp = (x: Partial<RegistroDaAuditoria>) => r({ tabela: 'importacoes', registro_id: 'im1', ...x })
     expect(fraseDaAuditoria(imp({ operacao: 'criou', depois: { status: 'pendente' } }), nomes)).toBe('Criou a importação clientes.csv (40 linhas, para clientes)')
     expect(fraseDaAuditoria(imp({ colunas: ['status', 'concluida_em', 'processadas'], antes: { status: 'importando' }, depois: { status: 'concluida' } }), nomes))
-      .toBe('Concluiu a importação clientes.csv (30 novas, 8 completadas, 2 com erro)')
+      // R93 (o Heitor, 04/12): "pode usar o recusada, mas com motivo junto".
+      .toBe('Concluiu a importação clientes.csv (30 novas, 8 completadas, 2 recusadas: repetidas na planilha)')
     expect(fraseDaAuditoria(imp({ colunas: ['status', 'concluida_em'], antes: { status: 'importando' }, depois: { status: 'falhou' } }), nomes))
       .toBe('A importação clientes.csv falhou')
     expect(fraseDaAuditoria(imp({ colunas: ['erros_expiram_em'] }), nomes)).toBe('Editou a importação clientes.csv (prazo da lista de erros)')

@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco, PREFIXO } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
-import { chamarAcao } from './apoio/acao-direta'
+import { chamarAcao, chamarAcaoComFormulario } from './apoio/acao-direta'
 
 /**
  * O RESPONSÁVEL da oportunidade (pedido do Heitor, 2026-10-09): aparece no
@@ -194,4 +194,36 @@ test('situação e período têm o marcador dos outros filtros, sem divisor ante
     expect(await raio('Situação', 'Todas as oportunidades')).toBe(daOrigem)
     expect(await raio('Período', 'Qualquer período')).toBe(daOrigem)
   })
+})
+
+// R94 (o Heitor, 04/12: "Nasce com a pessoa escolhida"): a oportunidade criada
+// para outra pessoa nasce com ela, e o histórico não registra troca nenhuma. A
+// pessoa que não é da rede (ou está desativada) recusa antes de criar.
+test('R94: a oportunidade criada para outra pessoa nasce com ela, sem "Responsável: X → Y"', async ({ browser }) => {
+  const nome = `${PREFIXO} Nasce Nádia ${marca}`
+  await como(browser, gestor, async p => {
+    await p.goto(quadro())
+    const r = await chamarAcaoComFormulario(p, 'actions/leads.ts', 'createLead', '/admin/oportunidades', [undefined], {
+      name: nome, email: `nasce.${marca}@bellaris.invalid`, crm_stage_id: etapa, owner_id: outraPessoa.userId, _responsavelNaTela: '1',
+    })
+    expect(r.texto).toContain('"success":true')
+  })
+  const { data: criado } = await db().from('leads').select('id, owner_id').eq('tenant_id', outra.tenantId).eq('name', nome).single()
+  leads.push(criado!.id)
+  expect(criado!.owner_id).toBe(outraPessoa.userId)
+  const { data: evs } = await db().from('lead_events').select('type').eq('lead_id', criado!.id).eq('type', 'OWNER_CHANGED')
+  expect(evs ?? []).toEqual([])
+
+  // A pessoa de fora da rede: recusa, e nada nasce.
+  const nomeFora = `${PREFIXO} Fora Fabi ${marca}`
+  await como(browser, gestor, async p => {
+    await p.goto(quadro())
+    const r = await chamarAcaoComFormulario(p, 'actions/leads.ts', 'createLead', '/admin/oportunidades', [undefined], {
+      name: nomeFora, email: `fora.${marca}@bellaris.invalid`, crm_stage_id: etapa,
+      owner_id: '00000000-0000-4000-8000-000000000000', _responsavelNaTela: '1',
+    })
+    expect(r.texto).toContain('Pessoa não encontrada nesta rede.')
+  })
+  const { data: fora } = await db().from('leads').select('id').eq('tenant_id', outra.tenantId).eq('name', nomeFora)
+  expect(fora ?? []).toEqual([])
 })

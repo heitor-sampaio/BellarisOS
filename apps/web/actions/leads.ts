@@ -26,7 +26,7 @@ import {
 import { tagsAtivasDaRede } from '@/lib/tags/vocabulario'
 import { tagsDoVocabulario } from '@/lib/tags/escolha'
 import { gravarTagsDaOportunidade } from '@/lib/tags/da-pessoa'
-import { podeTrocarResponsavel, trocarResponsavelCore } from '@/lib/crm/responsavel'
+import { podeTrocarResponsavel, recusaDoResponsavelAoNascer, trocarResponsavelCore } from '@/lib/crm/responsavel'
 
 function str(fd: FormData, key: string) {
   return (fd.get(key) as string | null)?.trim() || null
@@ -151,31 +151,32 @@ export async function createLead(
       if (fichas.length && resposta && 'outra' in resposta) pessoaNova = true
     }
 
+    // R94 (o Heitor, 04/12: "Nasce com a pessoa escolhida"): o responsável
+    // escolhido no form vale na criação, e o histórico não registra troca.
+    // Quem não pode trocar o responsável cria como responsável, mesmo que o
+    // campo venha. A pessoa de fora da rede (ou desativada) recusa antes.
+    const escolhido = responsavelDoForm(formData)
+    const responsavel = escolhido !== undefined && podeTrocarResponsavel(ctx) ? escolhido : undefined
+    if (responsavel !== undefined) {
+      const recusa = await recusaDoResponsavelAoNascer(createAdminClient(), ctx.tenantId!, responsavel)
+      if (recusa) return { error: recusa }
+    }
+
     // O núcleo (lib/crm/oportunidade.ts) é o mesmo do Copilot.
     const r = await criarOportunidadeCore(createAdminClient(), ctx, {
       nome: name, telefone: phone, email, social, origem: source, observacoes: notes,
       crmStageId, funnelId, procedureIds, tags: manualTags, valor: valorEstimado,
       fbclid, gclid, utmSource, utmMedium, utmCampaign,
       retornarEm: diaDoRetorno(str(formData, 'retornar_em')), retornarObs: str(formData, 'retornar_obs'),
-    }, contatoId || clientId || pessoaNova
-      ? { ...(contatoId ? { contatoId } : {}), ...(clientId ? { clientId } : {}), ...(pessoaNova ? { pessoaNova } : {}) }
-      : undefined,
+    }, {
+      ...(contatoId ? { contatoId } : {}), ...(clientId ? { clientId } : {}), ...(pessoaNova ? { pessoaNova } : {}),
+      ...(responsavel !== undefined ? { responsavelId: responsavel } : {}),
+    },
     // A duplicata no MESMO funil avisa, como no inbox (OP-05; D1 da 58ª); o
     // "Criar mesmo assim" da janela volta sem a conferência.
     { duplicataNoFunil: str(formData, '_criarMesmoAssim') !== '1' })
     if ('error' in r) return r.jaExisteAberta ? { error: r.error, jaExisteAberta: r.jaExisteAberta } : { error: r.error }
     const lead = { id: r.leadId, created_at: r.createdAt }
-
-    // O lead nasce de quem o criou; outro responsável escolhido no form troca
-    // em seguida (e a linha do tempo diz de quem para quem). Quem não pode
-    // trocar não muda nada, mesmo que o campo venha.
-    const responsavel = responsavelDoForm(formData)
-    if (responsavel !== undefined && podeTrocarResponsavel(ctx)) {
-      const t = await trocarResponsavelCore(createAdminClient(), ctx.tenantId!, r.leadId, responsavel, {
-        actorUserId: ctx.internalUserId, actorName: ctx.userName || null,
-      })
-      if (!t.trocado && t.motivo) return { error: `Oportunidade criada, mas o responsável não mudou: ${t.motivo}` }
-    }
 
     revalidatePath(`/${slug}/oportunidades`)
     revalidatePath('/admin/oportunidades')

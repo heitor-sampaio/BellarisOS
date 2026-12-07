@@ -13,6 +13,7 @@ import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo
 import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha, type FatosDaPreviaDasFichas } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
+import { contarMotivos } from '@/lib/importacao/motivo-da-recusa'
 import { avisoSemClienteDesde, quantasNovas, contagemDeQuemJaExiste, contaDaPrevia, contagemDaPrevia, oQueAMarcaFaz, destinoDeCadaLinha, linhasSemCardNovo, avisosDaLinhaNaPrevia, linhasQueJuntamNaPlanilha, linhasQueNaoJuntam, linhasDeOutroNomeQueJuntam, textoDoBotaoDeImportar, acompanhamentoFalhou, colunasQueNaoEntram, colunasQueAOportunidadeLeva, avisoDasColunasDaOportunidade, ondeEstaoOsImportados, placarDaImportacao, rotuloDasLinhasComAviso, rotuloDaEtapaDaImportacao, type Redirecionada } from '@/lib/importacao/o-que-entra'
 import { abrirABusca } from '@/lib/busca/abrir'
 import { FORMATO_DO_PACOTE_DE_ANTES, pacoteDeAntesLegivel } from '@/lib/importacao/pacote-legivel'
@@ -690,7 +691,7 @@ export function ImportadorDeContatos(p: Props) {
                 )}
                 {a && (
                   <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', margin: 0 }}>
-                    {placarDaImportacao({ novas: a.novas, completadas: a.completadas, semMudanca: a.sem_mudanca, comAviso: a.com_aviso, semMudancaComAviso: a.sem_mudanca_com_aviso, recusadas: a.com_erro, oportunidades: a.oportunidades })}
+                    {placarDaImportacao({ novas: a.novas, completadas: a.completadas, semMudanca: a.sem_mudanca, comAviso: a.com_aviso, semMudancaComAviso: a.sem_mudanca_com_aviso, recusadas: a.com_erro, oportunidades: a.oportunidades, motivosDasRecusas: contarMotivos(a.erros) })}
                   </p>
                 )}
                 {a?.erro && <Aviso tom="erro">{a.erro}</Aviso>}
@@ -784,7 +785,7 @@ function ImportacoesAnteriores({ itens }: { itens: ImportacaoAnterior[] }) {
             <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>{SITUACAO[i.status] ?? i.status} · {quando(i.concluidaEm ?? i.criadaEm, fuso)}</span>
           </div>
           <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
-            {placarDaImportacao({ novas: i.novas, completadas: i.completadas, semMudanca: i.semMudanca, comAviso: i.comAviso, semMudancaComAviso: i.semMudancaComAviso, recusadas: i.recusadas, oportunidades: i.oportunidades })}
+            {placarDaImportacao({ novas: i.novas, completadas: i.completadas, semMudanca: i.semMudanca, comAviso: i.comAviso, semMudancaComAviso: i.semMudancaComAviso, recusadas: i.recusadas, oportunidades: i.oportunidades, motivosDasRecusas: i.recusasPorMotivo })}
           </span>
           {i.temRelatorio && (
             <a href={`/api/importacoes/${i.id}/erros`} download style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 700, color: 'var(--brand)', display: 'inline-flex', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>

@@ -210,10 +210,10 @@ test('oportunidade com responsável e valor; trocar o responsável grava DE → 
     await trocar.getByRole('button', { name: 'Confirmar' }).click()
     await expect(trocar.getByRole('status')).toContainText('Feito')
     expect((await db().from('leads').select('owner_id').eq('id', criado!.id).single()).data!.owner_id).toBe(rede.dono.userId)
-    // Dois: o da criação (de quem criou para a vendedora, como a tela faz) e o da troca.
+    // Um só, o da troca: a oportunidade nasce com a vendedora (R94, o Heitor,
+    // 04/12: "Nasce com a pessoa escolhida"), e o histórico só registra a troca de fato.
     const { data: evs } = await db().from('lead_events').select('actor_name, changes').eq('lead_id', criado!.id).eq('type', 'OWNER_CHANGED').order('created_at')
     expect(evs!.map(e => e.changes)).toEqual([
-      [{ campo: 'Responsável', de: nomeDono, para: nomeVendedora }],
       [{ campo: 'Responsável', de: nomeVendedora, para: nomeDono }],
     ])
     for (const e of evs!) expect(e.actor_name).toMatch(/\(via Copilot\)$/)

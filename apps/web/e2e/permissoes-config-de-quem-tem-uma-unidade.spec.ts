@@ -188,7 +188,7 @@ test('na tela, quem não é a Admin da rede lê "Esta configuração é só da A
     await p.goto('/admin/oportunidades')
     await expect(p.getByRole('heading', { name: 'Oportunidades' }).first()).toBeVisible()
     await expect(p.getByTitle('Configurar funis')).toHaveCount(0)
-    await expect(p.locator('[data-aviso-dos-funis]')).toContainText('quem muda é a Admin da rede')
+    await expect(p.locator('[data-aviso-dos-funis]')).toContainText('Esta configuração é só da Admin da rede.') // R91, o Heitor, 04/12
   })
   await como(browser, dona!, async p => {
     await p.goto('/admin/settings?tab=tags')

@@ -61,7 +61,8 @@ describe('A18: no quadro, os funis dizem de quem são', () => {
   // conta admin"): a frase diz isso (tests/config-da-rede-so-da-admin.test.ts).
   it('quem não é a Admin da rede lê a frase', async () => {
     const { avisoDosFunis } = await import('@/lib/configuracao-da-rede')
-    expect(avisoDosFunis({ isNetworkAdmin: false })).toBe('Funis e etapas são da rede toda: quem muda é a Admin da rede.')
+    // R91 (o Heitor, 04/12, "A mesma frase das outras").
+    expect(avisoDosFunis({ isNetworkAdmin: false })).toBe('Esta configuração é só da Admin da rede.')
     expect(avisoDosFunis({ isNetworkAdmin: true })).toBeNull()
   })
   it('o quadro da unidade mostra a frase', () => {

@@ -283,7 +283,7 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
     e o detalhe diz o "desde" de `diaDeClienteDesde`. Prova:
     `tests/copilot-clientes-novos.test.ts`.
   - **Oportunidade**: `criar_oportunidade` aceita valor e responsável (este só
-    com `podeTrocarResponsavel`, e como a tela: cria e troca em seguida);
+    com `podeTrocarResponsavel`, e como a tela: nasce com a pessoa escolhida, R94);
     `trocar_responsavel` pelo `trocarResponsavelCore`; a leitura diz se já é
     cliente. **`mover_etapa` pergunta das automações** (A35 da 22ª, o Heitor:
     "se mover os cards manualmente dispararia automacoes, perguntar se deseja

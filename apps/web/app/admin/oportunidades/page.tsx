@@ -25,6 +25,7 @@ import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { UserPlus } from 'lucide-react'
 import { lerTodas } from '@/lib/db'
 import { avisoDosFunis, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -66,6 +67,8 @@ export default async function AdminOportunidadesPage({
   // rede: Configurações em Gerenciar (D-1, decisão do Heitor, 2026-10-29) e,
   // desde 18/11, só a Admin da rede ("só pela conta admin").
   const podeConfigurar = can(ctx, 'settings', 'MANAGE') && mexeNaConfigDaRede(ctx)
+  // R91 (o Heitor, 04/12): a nota diz a frase da configuração da rede e quem muda.
+  const avisoFunis = avisoDosFunis(ctx, mexeNaConfigDaRede(ctx) ? [] : await adminsAtivasDaRede(ctx.tenantId!))
 
   // -- Funis e etapas --
   const funnels     = await seedDefaultFunnel(ctx.tenantId!)
@@ -178,9 +181,9 @@ export default async function AdminOportunidadesPage({
             {' · '}{branches.length} {branches.length === 1 ? 'unidade' : 'unidades'}
           </p>
           {/* A18 da 18ª: sem o "Configurar funis", a frase diz de quem são os funis. */}
-          {avisoDosFunis(ctx) && (
+          {avisoFunis && (
             <p data-aviso-dos-funis style={{ color: 'var(--text-faint)', fontSize: 'var(--text-2xs)', marginTop: 4 }}>
-              {avisoDosFunis(ctx)}
+              {avisoFunis}
             </p>
           )}
         </div>

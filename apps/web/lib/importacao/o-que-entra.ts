@@ -1,3 +1,4 @@
+import { recusadasComMotivo } from '@/lib/importacao/motivo-da-recusa'
 import { camposDoDestino, sugerirMapeamento, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
 import { nomeDiferente, variantesDoTelefone, type DadosDaLinha } from '@/lib/importacao/normalizar'
 import { mudancaNaFicha, mudaAFicha, fichaDepoisDaLinha, fichaQueNasce, fichaAtualDaPrevia, unidadeDosPacotes, type FichaAtual, type FichaDaPrevia, type FatosDaMudanca } from '@/lib/importacao/mudanca-na-ficha'
@@ -476,7 +477,10 @@ export function ondeEstaoOsImportados(p: { destino: Destino; comOportunidade: bo
 export function placarDaImportacao(a: {
   novas: number; completadas: number; semMudanca: number; comAviso: number; semMudancaComAviso?: number
   recusadas: number; oportunidades: number
+  /** R93: a contagem por motivo das recusadas (`contarMotivos`), para dizer o motivo junto. */
+  motivosDasRecusas?: Partial<Record<string, number>> | null
 }): string {
+  const recusa = recusadasComMotivo(a.recusadas, a.motivosDasRecusas)
   const entraram = a.novas + a.completadas
   // A9 da 55ª (decisão do Claude, 01/12): sem nada novo nem completado (o
   // mesmo arquivo de novo), "das 11 que entraram" dizia o que não aconteceu;
@@ -488,7 +492,8 @@ export function placarDaImportacao(a: {
     !a.semMudanca ? null
       : semMudancaComAviso ? `${numero(a.semMudanca)} sem mudança (${numero(semMudancaComAviso)} com aviso)`
       : `${numero(a.semMudanca)} sem mudança`,
-    plural(a.recusadas, 'recusada', 'recusadas'),
+    // R93 (o Heitor, 04/12): "pode usar o recusada, mas com motivo junto".
+    recusa.texto ? `${recusa.texto}${recusa.motivos ? ` (${recusa.motivos})` : ''}` : plural(a.recusadas, 'recusada', 'recusadas'),
     a.oportunidades ? plural(a.oportunidades, 'oportunidade', 'oportunidades') : null,
     !entraramComAviso ? null
       : entraram === 0 ? `${numero(entraramComAviso)} com aviso`

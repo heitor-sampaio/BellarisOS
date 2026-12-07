@@ -105,13 +105,14 @@ describe('D2 da 68ª: quem não é a Admin da rede recebe a recusa da rede, sem 
     const { salvarComissaoDoProcedimento } = await import('@/actions/comissoes')
     const r = await salvarComissaoDoProcedimento(PROC, { modo: 'GERAL', geral: { tipo: 'PERCENTAGE', valor: 10 } })
     expect(r.error).not.toBe('Você não tem acesso a esta ação.')
-    expect(r.error).toMatch(/quem muda é a Admin da rede\.$/)
+    // R91 (o Heitor, 04/12, "A mesma frase das outras").
+    expect(r.error).toBe(CONFIG_DA_REDE)
   })
 
   it('a configuração de comissões e o crediário', async () => {
     const { salvarConfigDeComissao, salvarMaximoDeParcelas } = await import('@/actions/comissoes')
-    expect((await salvarConfigDeComissao({})).error).toMatch(/quem muda é a Admin da rede\.$/)
-    expect((await salvarMaximoDeParcelas(12)).error).toMatch(/quem muda é a Admin da rede\.$/)
+    expect((await salvarConfigDeComissao({})).error).toBe(CONFIG_DA_REDE)
+    expect((await salvarMaximoDeParcelas(12)).error).toBe(CONFIG_DA_REDE)
   })
 
   it('abrir unidade e os dados da rede (useActionState)', async () => {

@@ -1,4 +1,5 @@
 import 'server-only'
+import { contarMotivos } from '@/lib/importacao/motivo-da-recusa'
 import { randomUUID } from 'node:crypto'
 import type { TenantContext } from '@estetica-os/types'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -215,13 +216,14 @@ export async function processarImportacao(importacaoId: string, ctx: TenantConte
       await gravar(admin.from('importacao_linhas').delete().eq('importacao_id', importacaoId)
         .in('numero', linhas.map(l => l.numero)), 'tirar as linhas gravadas')
     }
-    await sinal({ status: 'concluida', concluida_em: agora(), erros_expiram_em: expiraEm() })
+    // R93: a contagem por motivo, sem o nome da pessoa, fica depois que a lista some (7 dias).
+    await sinal({ status: 'concluida', concluida_em: agora(), erros_expiram_em: expiraEm(), recusas_por_motivo: contarMotivos(erros) })
   } catch (e) {
     if (e instanceof PerdeuAVez) return
     console.error('[importacao]', importacaoId, e)
     try {
       await sinal({
-        status: 'falhou', concluida_em: agora(), erros_expiram_em: expiraEm(),
+        status: 'falhou', concluida_em: agora(), erros_expiram_em: expiraEm(), recusas_por_motivo: contarMotivos(erros),
         erro: e instanceof Error ? e.message.slice(0, 500) : 'erro',
       })
     } catch (e2) {

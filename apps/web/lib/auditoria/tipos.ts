@@ -197,6 +197,8 @@ export interface ImportacaoDaAuditoria {
   novas:       number
   completadas: number
   comErro:     number
+  /** R93: a contagem por motivo das linhas recusadas (`importacoes.recusas_por_motivo`). */
+  recusasPorMotivo?: Record<string, number>
 }
 
 export interface LancamentoDaAuditoria {

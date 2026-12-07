@@ -19,7 +19,8 @@ import { venderNaTelaPassandoPeloContrato } from './apoio/contrato-do-pacote'
  * contrato diz "com a clínica".
  *
  * A47: a descrição que chega à cliente não leva texto interno ("Plano de
- * tratamento — checkout novo paciente — parcela 1/2").
+ * tratamento — checkout novo paciente — parcela 1/2"). Desde a R92 (o Heitor,
+ * 04/12, "Grava o nome do plano"), ela é o nome do plano.
  *
  * Numa rede [e2e] própria.
  */
@@ -171,9 +172,9 @@ test.describe('a entrada no cartão e o crediário da rede', () => {
       .select('id, amount, is_paid, payment_method, cartao_vezes, cartao_bandeira, description, parcela_numero')
       .eq('treatment_plan_id', planId).order('parcela_numero', { nullsFirst: true })
     expect((fts ?? []).map(f => [n(f.amount), f.is_paid, f.payment_method, f.cartao_vezes, f.cartao_bandeira, f.description])).toEqual([
-      [1000, true, 'CREDIT_CARD', 3, 'ELO', 'Plano de tratamento — entrada'],
-      [1700, false, null, null, null, 'Plano de tratamento — parcela 1/2'],
-      [1700, false, null, null, null, 'Plano de tratamento — parcela 2/2'],
+      [1000, true, 'CREDIT_CARD', 3, 'ELO', `${PREFIXO} Plano ${marca} — entrada`],
+      [1700, false, null, null, null, `${PREFIXO} Plano ${marca} — parcela 1/2`],
+      [1700, false, null, null, null, `${PREFIXO} Plano ${marca} — parcela 2/2`],
     ])
     // A operadora deposita a entrada em 3, com a taxa do 3x (4%).
     const { data: rec } = await db().from('recebiveis_do_cartao').select('valor, taxa_pct').eq('transaction_id', fts![0]!.id).order('parcela_numero')

@@ -410,7 +410,7 @@ async function nomesDa20(ctx: TenantContext, registros: readonly RegistroDaAudit
       .eq('client_packages.branches.tenant_id', tenant).in('id', lote), 'ler as sessões dos pacotes'),
     lerEmLotes(pacotes, lote => admin.from('client_packages').select('id, cancelamento_motivo, service_packages(name), branches!inner(tenant_id)')
       .eq('branches.tenant_id', tenant).in('id', lote), 'ler os pacotes cancelados'),
-    lerEmLotes(importacoes, lote => admin.from('importacoes').select('id, nome_arquivo, destino, total, novas, completadas, com_erro')
+    lerEmLotes(importacoes, lote => admin.from('importacoes').select('id, nome_arquivo, destino, total, novas, completadas, com_erro, recusas_por_motivo')
       .eq('tenant_id', tenant).in('id', lote), 'ler as importações da auditoria'),
     lerEmLotes(entradas, lote => admin.from('stock_movements').select('id, quantity, unit_cost, branches!inner(tenant_id)')
       .eq('branches.tenant_id', tenant).in('id', lote), 'ler o custo das entradas'),
@@ -442,6 +442,8 @@ async function nomesDa20(ctx: TenantContext, registros: readonly RegistroDaAudit
     importacoes: Object.fromEntries((im ?? []).map(i => [i.id as string, {
       arquivo: str(i.nome_arquivo) ?? '', destino: str(i.destino) ?? '', total: num(i.total) ?? 0,
       novas: num(i.novas) ?? 0, completadas: num(i.completadas) ?? 0, comErro: num(i.com_erro) ?? 0,
+      // R93: a contagem por motivo, quando a importação a gravou (a de antes não tem).
+      ...(i.recusas_por_motivo && Object.keys(i.recusas_por_motivo).length ? { recusasPorMotivo: i.recusas_por_motivo as Record<string, number> } : {}),
     }])),
     // A entrada inteira: a quantidade (na unidade de consumo) vezes o custo de cada uma.
     custosDasEntradas: Object.fromEntries((en ?? []).flatMap(m => {

@@ -979,8 +979,8 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   abrem só para ler, D1 da 66ª): tags
   (`actions/tags.ts`), funis, etapas, motivos e origens (`crm-funnels`,
   `crm-stages`, `crm-motivos`, `crm-origens`; o "Configurar funis" some do
-  quadro, nos dois portais, e o quadro diz "Funis e etapas são da rede toda:
-  quem muda é a Admin da rede."), cargos, a matriz e quem vê o inbox (`roles`,
+  quadro, nos dois portais, e o quadro diz "Esta configuração é só da Admin da
+  rede." e quem muda, R91), cargos, a matriz e quem vê o inbox (`roles`,
   `permissions`, `rede.atualizarVisibilidadeDoInbox`), os dados da rede e o
   setup (`rede.atualizarDadosDaRede`, `setup`; a aba Geral fica só para ler),
   as fichas (`fichas`) e a ficha de saúde, os modelos de documento

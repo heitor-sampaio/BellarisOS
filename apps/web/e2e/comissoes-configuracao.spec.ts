@@ -70,7 +70,7 @@ test.describe.serial('comissões — configuração e regras', () => {
       await expect(p.locator('[aria-label="Como a comissão acontece"]')).toHaveCount(0)
       const r = await chamarAcao(p, 'actions/comissoes.ts', 'salvarConfigDeComissao', '/admin/settings',
         [{ desconta_insumos: true, desconta_taxa: true, base_com_pontos: 'PRECO', periodo: 'QUINZENAL' }])
-      expect(r.texto).toContain('quem muda é a Admin')
+      expect(r.texto).toContain('Esta configuração é só da Admin da rede.') // R91, o Heitor, 04/12
       // As taxas da maquininha e do Pix também são da rede toda: o Financeiro
       // em Gerenciar com "A rede inteira" gravava até 18/11 ("só pela conta
       // admin", o Heitor).

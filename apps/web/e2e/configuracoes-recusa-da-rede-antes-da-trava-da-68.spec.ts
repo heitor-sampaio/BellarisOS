@@ -62,7 +62,7 @@ test('a comissão do procedimento, por quem tem Procedimentos em Gerenciar sem o
     const r = await chamarAcao(p, 'actions/comissoes.ts', 'salvarComissaoDoProcedimento', '/admin/procedures', [rede!.procedureId, geral])
     expect(r.texto).not.toContain('Você não tem acesso a esta ação.')
     expect(r.texto).not.toContain('BELLARIS_SEM_ACESSO')
-    expect(r.texto).toContain('quem muda é a Admin')
+    expect(r.texto).toContain('Esta configuração é só da Admin da rede.') // R91, o Heitor, 04/12
   })
   expect(await regras(), 'nada gravado').toBe(0)
 
