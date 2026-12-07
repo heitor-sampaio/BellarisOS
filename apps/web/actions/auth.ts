@@ -17,7 +17,7 @@ import { registrarEntradaNaAuditoria } from '@/lib/auditoria/entrada'
 import { registrarEntradaDaClienteNaAuditoria } from '@/lib/clientes/entrada-na-auditoria'
 
 export async function registerAction(
-  _prevState: { error: string } | { needsConfirmation: boolean } | undefined,
+  _prevState: { error: string } | { needsConfirmation: boolean } | { concluido: true } | undefined,
   formData: FormData,
 ) {
   const raw = {
@@ -69,7 +69,10 @@ export async function registerAction(
     return { needsConfirmation: true }
   }
 
-  redirect('/setup')
+  // A página leva ao /setup depois de avisar o GTM do cadastro concluído
+  // (app/(auth)/register/page.tsx): com o redirect daqui, a tela não sabia
+  // que o cadastro tinha dado certo.
+  return { concluido: true as const }
 }
 
 /** O que lê quem tenta entrar com a conta desativada pela clínica — com a senha certa ou não. */

@@ -1,11 +1,42 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { registerAction } from '@/actions/auth'
 import Link from 'next/link'
 
 export default function RegisterPage() {
   const [state, action, pending] = useActionState(registerAction, undefined)
+  const router = useRouter()
+  const avisado = useRef(false)
+
+  // O cadastro concluído vai ao GTM (o código que o Heitor mandou em
+  // 2026-12-07; a tag mora em ./layout.tsx). Concluído é a rede criada: com a
+  // confirmação de e-mail pendente ou com a sessão já aberta, e então segue
+  // ao /setup. Todo cadastro por aqui nasce em teste grátis.
+  const concluido = !!state && ('concluido' in state || ('needsConfirmation' in state && state.needsConfirmation))
+  useEffect(() => {
+    if (!concluido || avisado.current) return
+    avisado.current = true
+    const w = window as unknown as { dataLayer?: unknown[] }
+    w.dataLayer = w.dataLayer || []
+    w.dataLayer.push({
+      event: 'form_submit',
+      form_id: 'bellarisos-signup',
+      form_name: 'Cadastro - Trial',
+    })
+    if (state && 'concluido' in state) router.replace('/setup')
+  }, [concluido, state, router])
+
+  if (state && 'concluido' in state) {
+    return (
+      <div className="card" style={{ textAlign: 'center' }}>
+        <Link href="/setup" className="btn-primary" style={{ display: 'inline-flex' }}>
+          Continuar
+        </Link>
+      </div>
+    )
+  }
 
   if (state && 'needsConfirmation' in state && state.needsConfirmation) {
     return (

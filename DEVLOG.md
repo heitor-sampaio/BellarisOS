@@ -1791,11 +1791,19 @@ Google, como o SDK da Meta desde 22/10.
 
 Em aberto: o trecho que ele mandou não tem o `gtm.start` do snippet padrão do
 GTM (`dataLayer.push({'gtm.start': …, event: 'gtm.js'})`); sem ele, o
-acionador "Todas as páginas" (Container Loaded) pode não disparar. E o evento
-de conversão em si (o cadastro concluído) ainda não vai ao `dataLayer`: hoje o
-contêiner só vê a visita à página. Tag que o contêiner acrescentar fora do
+acionador "Todas as páginas" (Container Loaded) pode não disparar. Tag que o contêiner acrescentar fora do
 GA4 (Google Ads, outro domínio) esbarra no CSP e aparece no log como
 `[csp] … barrou … em /register`.
+
+O cadastro concluído vai ao `dataLayer` com o código que ele mandou
+(`event: 'form_submit'`, `form_id: 'bellarisos-signup'`), quando a rede foi
+criada: com a confirmação de e-mail pendente ou com a sessão aberta. O
+`registerAction` deixou de redirecionar: devolve `{ concluido: true }`, e a
+página avisa o GTM e segue ao `/setup`. O `form_name` do código dele
+(`${name} - ${isTrial ? 'Trial' : PLANS[selectedPlan].name}`) vinha de uma tela
+com nome e plano; a `/register` só pede e-mail e senha e todo cadastro nasce
+em teste grátis, então vai `'Cadastro - Trial'` (decisão do Claude; o nome ou
+o e-mail da pessoa no Google Analytics seria dado pessoal).
 
 ### 2026-12-04 — A 70ª simulação e as correções dela
 
