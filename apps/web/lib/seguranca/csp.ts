@@ -37,14 +37,17 @@ export function cabecalhoDoCsp(dev: boolean): 'content-security-policy' | 'conte
 const CAMINHOS_COM_GTM = ['/register']
 const GTM = 'https://*.googletagmanager.com'
 const GA4 = ['https://*.google-analytics.com', 'https://*.analytics.google.com']
+// A coleta das conversões do Google Ads que o contêiner manda (o Heitor,
+// 2026-12-08), só estes dois caminhos: vão por fetch/beacon ou por imagem.
+const ADS = ['https://www.google.com/ccm/collect', 'https://ad.doubleclick.net/ccm/s/collect']
 
 export function politicaDoAppDaRede(o: { nonce: string; supabase: string; dev: boolean; caminho?: string }): string {
   const supa = o.supabase.replace(/\/+$/, '')
   const realtime = supa.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
   const gtm = o.caminho !== undefined && CAMINHOS_COM_GTM.includes(o.caminho)
   const scriptGtm = gtm ? ` ${GTM}` : ''
-  const imgGtm = gtm ? ` ${GA4[0]} ${GTM}` : ''
-  const connectGtm = gtm ? ` ${GA4.join(' ')} ${GTM}` : ''
+  const imgGtm = gtm ? ` ${GA4[0]} ${GTM} ${ADS.join(' ')}` : ''
+  const connectGtm = gtm ? ` ${GA4.join(' ')} ${GTM} ${ADS.join(' ')}` : ''
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${o.nonce}' 'strict-dynamic'${o.dev ? " 'unsafe-eval'" : ''}${scriptGtm}`,

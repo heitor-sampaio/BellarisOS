@@ -201,7 +201,9 @@ aviso; os avisos de duas semanas e um inventário do código fecharam a lista.
 
 - **O Google só na `/register`** (2026-12-07): a tag do Google Tag Manager
   que o Heitor mandou para medir a conversão do cadastro mora só ali
-  (`app/(auth)/register/layout.tsx`), e a política libera o GTM e o GA4 só
+  (`app/(auth)/register/layout.tsx`), e a política libera o GTM, o GA4 e a
+  coleta do Google Ads (`www.google.com/ccm/collect` e
+  `ad.doubleclick.net/ccm/s/collect`, 08/12) só
   nesse caminho (`politicaDoAppDaRede` recebe o `caminho`). Tela nova que
   precise de um script de fora libera só no caminho dela.
 

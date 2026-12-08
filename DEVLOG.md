@@ -1786,8 +1786,11 @@ o `gtm.js` e o trecho do `dataLayer` como ele mandou, pelo `next/script`
 só nesse caminho (`politicaDoAppDaRede` recebe o `caminho` do proxy):
 `*.googletagmanager.com` no script-src, e `*.google-analytics.com`,
 `*.analytics.google.com` e `*.googletagmanager.com` nas conexões e nas imagens,
-a lista do Google para o GTM com o GA4. O resto do app da rede não fala com o
-Google, como o SDK da Meta desde 22/10.
+a lista do Google para o GTM com o GA4. Em 08/12, a pedido dele, também a
+coleta das conversões do Google Ads (`https://www.google.com/ccm/collect` e
+`https://ad.doubleclick.net/ccm/s/collect`, só esses caminhos, nas conexões e
+nas imagens). O resto do app da rede não fala com o Google, como o SDK da Meta
+desde 22/10.
 
 Em aberto: o trecho que ele mandou não tem o `gtm.start` do snippet padrão do
 GTM (`dataLayer.push({'gtm.start': …, event: 'gtm.js'})`); sem ele, o
