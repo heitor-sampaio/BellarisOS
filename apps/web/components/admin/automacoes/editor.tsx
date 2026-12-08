@@ -30,6 +30,7 @@ import { ensaioCabe } from '@/lib/automacoes/ensaio'
 import { salvarAutomacao, mudarStatusDaAutomacao, opcoesDoEditor, excluirAutomacao, contarAntesDeLigar } from '@/actions/automacoes'
 import { canaisParaACliente, semConversaVaiNoCelular, semConversaAbrePeloPadrao, explicacaoAntesDeLigar, textoAntesDeLigar, limitesAntesDeLigar, silencioNoHorarioDasUnidades } from '@/lib/automacoes/antes-de-ligar'
 import type { OpcoesDoEditor } from '@/actions/automacoes'
+import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
 import type { AutomacaoCompleta } from '@/actions/automacoes'
 
 /**
@@ -65,6 +66,7 @@ const EXECUTAVEIS: TipoDeNo[] = [
 
 export function EditorDeAutomacao({
   automacao, podeEditar, soPausa = false, podeEnsaiar = podeEditar, relogioDoSilencio = 'horário de Brasília',
+  avisoDaRede = null, quemMuda = [],
 }: {
   automacao: AutomacaoCompleta; podeEditar: boolean
   /**
@@ -77,6 +79,9 @@ export function EditorDeAutomacao({
   podeEnsaiar?: boolean
   /** De que relógio é o silêncio ("horário de Manaus" — D4 da 52ª, `relogioDoSilencio`). */
   relogioDoSilencio?: string
+  /** A1 da 72ª (CU-03): a quem só vê, "Esta configuração é só da Admin da rede." e quem muda, como a lista. */
+  avisoDaRede?: string | null
+  quemMuda?: readonly string[]
 }) {
   const router = useRouter()
   const [nome, setNome]         = useState(automacao.nome)
@@ -512,6 +517,10 @@ export function EditorDeAutomacao({
           </div>
         </div>
       </dialog>
+
+      {!podeEditar && avisoDaRede && (
+        <AvisoDaConfigDaRede texto={avisoDaRede} quemMuda={quemMuda} style={{ marginTop: 12 }} />
+      )}
 
       {/* -- Corpo ---------------------------------------------------------- */}
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>

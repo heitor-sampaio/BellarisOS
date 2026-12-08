@@ -17,6 +17,8 @@ import { FUSO_PADRAO, nomeDoFuso } from '@/lib/unidades/fuso'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 import { clientesDaCampanha } from '@/lib/notifications/clientes-da-campanha'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
+import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
 import { Dica } from '@/components/shared/dica'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
 import { SinoOuCelular } from '@/components/shared/sino-ou-celular'
@@ -68,6 +70,8 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
   // configuração da rede toda — o Heitor, 18/11).
   const podeEditar = can(ctx, 'marketing', 'MANAGE') && mexeNaConfigDaRede(ctx)
   const deHoje = mostraQuemReceberia ? await quemReceberiaHoje(campaign) : null
+  // A1 da 72ª (CU-03): a quem não muda, o mesmo aviso da lista (a frase e quem muda).
+  const quemMuda = mexeNaConfigDaRede(ctx) ? null : await adminsAtivasDaRede(ctx.tenantId!)
   const TypeIcon  = TYPE_ICON[campaign.type] ?? Zap
   const readRate  = campaign.total_sent > 0
     ? Math.round(campaign.total_read / campaign.total_sent * 100)
@@ -85,6 +89,8 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
         <ChevronLeft size={14} />
         Notificações
       </Link>
+
+      {quemMuda && <AvisoDaConfigDaRede quemMuda={quemMuda} />}
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>

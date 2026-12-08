@@ -457,8 +457,8 @@ export function ClientForm({ branchId, slug, branches, prefill, leadId, conversa
               continua a que ela já usa.
             </Dica></>
           ) : (
-            <> — precisa do e-mail e de um documento (CPF, passaporte ou RNE). Sem eles, a cliente é cadastrada sem o
-              app, e o acesso pode ser dado depois, na aba Dados da ficha.</>
+            // A3 da 72ª (princípio 7, "intuitivo não é explicativo"): só o motivo de o campo estar desligado.
+            <> — precisa do e-mail e de um documento (CPF, passaporte ou RNE).</>
           )}
         </span>
       </label>

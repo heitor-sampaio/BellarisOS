@@ -1612,3 +1612,26 @@ O que você precisa saber:
   ("Nasce com a pessoa escolhida") em um.
 - **Testes:** o Vitest inteiro passou (1166 arquivos, 8414 testes) e os 60 E2E da área passaram contra o build. Nenhum arquivo
   compartilhado mudou, então a completa não rodou.
+
+## 54. A 72ª simulação (08/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis:
+- o CRM, os documentos, as automações e as respostas rápidas em Pau dos Ferros/RN;
+- o atendimento, o estoque e as vistas pessoais em Costa Marques/RO (horário de Porto Velho);
+- a equipe, as permissões, a configuração da rede, a LGPD, as Importações e a Auditoria em Cassilândia/MS (horário de Campo
+  Grande) e Chapadão do Céu/GO.
+
+O time de Costa Marques não rodou: os agentes não digitaram a senha temporária da equipe, e só a dona existiu. A 73ª repete
+esse cenário, com a equipe criada como nos outros dois times. Nos outros dois, o dinheiro e as comissões fecharam, ninguém
+gravou pela ação direta e as suas respostas R91, R93 e R94 seguiram certas. Foram 2 defeitos e 4 atritos, todos corrigidos.
+
+O que você precisa saber:
+- **A Auditoria filtrada por unidade mostra a sessão do plano agendada em outra unidade.** A correção da 71ª tinha deixado
+  essa linha fora dos dois filtros.
+- **A exportação LGPD pela ficha diz a hora no relógio da rede**, como o PDF, e diz qual é quando a tela é de outro relógio.
+- **Quem só vê uma automação ou uma campanha lê "Esta configuração é só da Admin da rede." e quem muda**, também dentro dela.
+- **A janela de cancelar o plano sem nome diz os procedimentos** ("Cancelar o plano Limpeza de pele?").
+- **O "Criar o acesso ao app" desligado diz só o motivo**, sem o parágrafo sobre o depois.
+- **Teste alterado:** nenhum.
+- **Testes:** o Vitest inteiro passou (1167 arquivos, 8424 testes) e os 66 E2E da área passaram contra o build. Nenhum arquivo
+  compartilhado mudou, então a completa não rodou.

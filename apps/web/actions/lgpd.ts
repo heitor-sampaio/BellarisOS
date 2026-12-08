@@ -11,6 +11,7 @@ import { avisarPedidoDaCliente } from '@/lib/lgpd/aviso-do-pedido'
 import { ler, lerTodas, mensagemDoErro } from '@/lib/db'
 import { registrarAcessoAoProntuario } from '@/lib/prontuario/acessos'
 import { pedidosDaAbaLgpd } from '@/lib/lgpd/pedidos-da-aba'
+import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 
 /**
  * Pedido de acesso aos dados pessoais (LGPD art. 18).
@@ -282,6 +283,8 @@ export interface ExportacaoDaFicha {
   pedidoPor:       string | null
   temArquivos:     boolean
   erro:            string | null
+  /** D2 da 72ª (FU-05): as horas do pacote no relógio da rede, como o PDF. */
+  fuso?:           string
 }
 
 /** A ficha é da rede (H5): qualquer unidade. */
@@ -306,6 +309,7 @@ export async function exportacaoDaFicha(clientId: string): Promise<ExportacaoDaF
     incluiProntuario: !!r.include_medical && r.medical_status === 'approved',
     pedidoPor: r.requested_by_name as string | null, temArquivos: !!r.export_pdf_path,
     erro: r.status === 'failed' ? 'Não foi possível gerar o pacote. Gere de novo.' : null,
+    fuso: await fusoDaRede(ctx.tenantId),
   }
 }
 

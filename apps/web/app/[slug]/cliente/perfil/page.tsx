@@ -12,6 +12,7 @@ import { iniciaisDoNome } from '@estetica-os/utils'
 import { ChevronRight, FileSignature, KeyRound } from 'lucide-react'
 import { documentoDoPerfil } from '@/lib/clientes/textos-do-app'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
+import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import Link from 'next/link'
 
 export default async function ClientProfilePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -24,11 +25,12 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
   const admin = createAdminClient()
   const data = await ler(admin
     .from('clients')
-    .select('name, email, phone, document, documento_tipo, documento_numero, birth_date, gender, zip_code, address, address_number, address_complement, neighborhood, city, state')
+    .select('tenant_id, name, email, phone, document, documento_tipo, documento_numero, birth_date, gender, zip_code, address, address_number, address_complement, neighborhood, city, state')
     .eq('id', ctx.clientId!)
     .single(), 'buscar o cliente')
 
   type ClientRow = {
+    tenant_id:          string
     name:               string
     email:              string | null
     phone:              string | null
@@ -49,7 +51,7 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
   const client = data as ClientRow | null
   if (!client) return null
 
-  const dataRequests = await getMyDataRequests()
+  const [dataRequests, fusoDoPedido] = await Promise.all([getMyDataRequests(), fusoDaRede(client.tenant_id)])
 
   // A36 da 26ª: sem CPF, o passaporte ou o RNE (CLAUDE.md §5).
   const documento = documentoDoPerfil(client)
@@ -144,7 +146,7 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
 
       {/* -- Dados pessoais (LGPD) --------------------------------- */}
       <section>
-        <DataRequestCard requests={dataRequests} />
+        <DataRequestCard requests={dataRequests} fusoDaRede={fusoDoPedido} />
       </section>
 
       {/* -- Senha (2026-10-21): a inicial é o CPF, e ela troca quando quiser -- */}

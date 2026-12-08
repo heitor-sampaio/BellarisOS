@@ -5,12 +5,16 @@ import { CONTEUDO_DO_PRONTUARIO, oQueOPedidoLeva, rotuloDoProntuarioNoApp } from
 import { useActionState, useState, useTransition } from 'react'
 import { requestDataExport, getExportDownloadUrls, type LgpdRequestRow } from '@/actions/lgpd'
 import { ShieldCheck, Download, FileText, FileJson, Loader2 } from 'lucide-react'
-import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { useFalaDaRede, useNomeDaRede } from '@/components/client-portal/rede-do-portal'
 
 interface Props {
   requests: LgpdRequestRow[]
+  /**
+   * D2 da 72ª (FU-05: a LGPD é da rede e usa o fuso da rede): o pedido, o prazo e o "Disponível até"
+   * no relógio da REDE, como o PDF e a ficha. O do portal (a unidade do endereço) dava outro dia na virada.
+   */
+  fusoDaRede: string
 }
 
 const STATUS_CHIP: Record<string, { label: string; color: string; bg: string }> = {
@@ -49,8 +53,7 @@ function fmt(iso: string | null, fuso = 'America/Sao_Paulo') {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: fuso })
 }
 
-function DownloadRow({ request }: { request: LgpdRequestRow }) {
-  const fuso = useFuso()
+function DownloadRow({ request, fuso }: { request: LgpdRequestRow; fuso: string }) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -96,8 +99,7 @@ function DownloadRow({ request }: { request: LgpdRequestRow }) {
   )
 }
 
-export function DataRequestCard({ requests }: Props) {
-  const fuso = useFuso()
+export function DataRequestCard({ requests, fusoDaRede: fuso }: Props) {
   const [state, action, pending] = useActionState(requestDataExport, null)
   // D13 (CA1): a liberação do prontuário é da rede, pelo nome; A23: a quem pedir para apagar os dados.
   const fala = useFalaDaRede()
@@ -214,7 +216,7 @@ export function DataRequestCard({ requests }: Props) {
               Você já pode baixar o cadastro, os agendamentos, os pagamentos e os pontos. O prontuário depende da liberação {daRede}, que responde até {prazoDaRede(latestDone.requested_at, fuso)} (15 dias do pedido): quando ela decidir, o arquivo é refeito aqui.
             </p>
           )}
-          <DownloadRow request={latestDone} />
+          <DownloadRow request={latestDone} fuso={fuso} />
         </div>
       )}
 

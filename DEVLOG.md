@@ -1777,6 +1777,44 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-08 — A 72ª simulação e as correções dela
+
+A 72ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Ubaia, em Pau dos Ferros/RN (relógio de Brasília):** o CRM, os documentos, as automações e as respostas rápidas;
+- **Rede Pindaíba, em Costa Marques/RO (horário de Porto Velho):** o atendimento, o estoque e as vistas pessoais;
+- **Rede Saputá, em Cassilândia/MS (horário de Campo Grande) e Chapadão do Céu/GO:** a equipe, as permissões, a
+  configuração da rede, a LGPD, as Importações e a Auditoria.
+
+O Time B não rodou: os agentes não digitaram a senha temporária da equipe na produção, e só a dona existiu. Os Times A e C
+criaram as equipes pela mesma tela. Decisão do Claude: a 73ª volta ao atendimento, ao estoque e às vistas pessoais, com a
+equipe criada como no A e no C. Nos Times A e C o dinheiro e as comissões bateram, nenhuma ação direta gravou e a resposta
+crua veio sem marca. R91, R93 e R94 seguiram certas; a R92 gravou os procedimentos no plano sem nome, que é a regra. Foram 2
+defeitos e 4 atritos, todos corrigidos; a D1 era regressão da D3 da 71ª.
+
+**O que mudou no sistema (a 72ª).**
+- **A Auditoria filtrada por unidade (D1, plataforma:AD-23 e AD-02):** a sessão do plano vendido em Cassilândia e ligada a
+  um agendamento de Chapadão, numa gravação só dela, sumia dos dois filtros. O banco só trazia as linhas gravadas com a
+  unidade do filtro, e o gatilho grava a sessão com a unidade do plano. O filtro de unidade passa a ler também as linhas que
+  ligam a sessão do pacote ou do plano a um agendamento, e fica com as da unidade dele (`lib/auditoria/leitura.ts`).
+- **A hora da exportação LGPD pela ficha (D2, indicadores:FU-05 e FU-04):** no portal de Cassilândia a janela dizia 10:34
+  (Campo Grande, sem dizer) e o PDF, 11:34 (Brasília). A janela usa o fuso da rede e diz o relógio quando a tela é de outro
+  ("08/12/2026, 11:34 (horário de Brasília)"). O cartão do pedido no app da cliente também passa ao fuso da rede.
+- **O aviso da configuração da rede no editor (A1, plataforma:CU-03):** a quem só vê, o editor da automação e o detalhe da
+  campanha dizem "Esta configuração é só da Admin da rede." e "Quem muda: …", como as listas.
+- **O plano sem nome na janela de cancelar (A2, atendimento:PL-19):** era "Cancelar o plano Plano de tratamento?"; o plano
+  sem nome se chama pelos procedimentos, como em Tratamentos e no PDV.
+- **O "Criar o acesso ao app" desligado (A3, princípio 7):** fica só o motivo ("precisa do e-mail e de um documento").
+- **A assinatura colhida na tela na Auditoria (A4, plataforma:AD-25 e AD-26):** "Criou a assinatura do documento" saía "Da
+  rede", no relógio de Brasília, dentro da gravação de Cassilândia; leva a unidade da gravação.
+
+**Não eram defeito (14 enganos no relatório):** entre eles, o plano "sem campo de nome" (o nome se dá em Tratamentos, no
+título do plano aberto) e o contato do CRM sem oportunidade, que nenhuma regra dá pela tela. Três ideias foram às
+sugestões (348 a 350).
+
+**Testes alterados:** nenhum.
+
+**Migrations:** nenhuma.
+
 ### 2026-12-08 — A 71ª simulação, as correções dela e as respostas R91 a R94
 
 A 71ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

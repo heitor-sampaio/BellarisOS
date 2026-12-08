@@ -2738,9 +2738,14 @@ function naUnidadeDoAgendamento(linhas: readonly RegistroDaAuditoria[], nomes: N
   })
 }
 
-/** O registro clínico que não guarda unidade (o prontuário é da cliente, não da unidade). */
+/**
+ * O registro clínico que não guarda unidade (o prontuário é da cliente, não da unidade), e a
+ * assinatura do documento (A4 da 72ª, AD-25 e AD-26: colhida na tela de Cassilândia, saía "Da rede",
+ * no relógio de Brasília, dentro da gravação de Cassilândia): levam a unidade da gravação.
+ */
 const CLINICO_SEM_UNIDADE: ReadonlySet<string> = new Set([
   'medical_records', 'medical_record_entries', 'consent_terms', 'prontuario_anotacoes', 'injectable_maps', 'injectable_applications',
+  'document_signatures',
 ])
 
 /**

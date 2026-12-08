@@ -1,4 +1,19 @@
+import { formatDateTime } from '@estetica-os/utils'
 import type { ExportacaoDaFicha } from '@/actions/lgpd'
+import { fusoValido } from '@/lib/unidades/fuso'
+import { relogioSeOutro } from '@/lib/unidades/hora-da-unidade'
+
+/**
+ * D2 da 72ª (FU-05: a LGPD é da rede e usa o fuso da rede; FU-04; princípio 3):
+ * o pedido e o prazo do pacote no relógio da REDE, como o PDF ("gerado em"), e,
+ * quando a tela é de outro relógio, qual é: "08/12/2026, 11:34 (horário de
+ * Brasília)" no portal de Cassilândia. Era o relógio do portal, sem dizer.
+ */
+export function quandoDoPacoteDaFicha(instante: string, fusoDaRede: string | null | undefined, fusoDaTela: string | null | undefined): string {
+  const quando = formatDateTime(instante, fusoValido(fusoDaRede))
+  const outro = relogioSeOutro(fusoDaRede, fusoDaTela)
+  return outro ? `${quando} (${outro})` : quando
+}
 
 /**
  * A janela do "Exportar dados (LGPD)" da ficha (LG-10, "com o download na

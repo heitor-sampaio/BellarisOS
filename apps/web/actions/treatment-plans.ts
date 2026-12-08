@@ -27,7 +27,7 @@ import { getFinanceiroDoPlano, type FinanceiroDoPlano } from '@/lib/metrics/plan
 import type { CheckoutPlan } from '@/components/branch/checkout-wizard'
 import { semAcesso } from '@/lib/sem-acesso'
 import { textoDaValidadeNaEquipe, diasDaValidadeDoPlano } from '@/lib/plano-de-tratamento/validade'
-import { nomeDoPlano } from '@/lib/plano-de-tratamento/nome'
+import { nomeDoPlano, procedimentosDoPlanoEmOrdem } from '@/lib/plano-de-tratamento/nome'
 import { catalogoDePacotes } from '@/lib/pacotes/leitura'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import type { PacoteParaComparar } from '@/lib/checkout/pacote-equivalente'
@@ -1509,6 +1509,17 @@ async function planoFechadoAoAlcance(
   return { id: tp.id as string, branch_id: tp.branch_id as string, client_id: (tp.client_id as string | null) ?? null }
 }
 
+/** O nome do plano pela régua (`nomeDoPlano`): o dado pela rede, ou os procedimentos dele, na ordem. */
+async function nomeDoPlanoPeloId(admin: ReturnType<typeof createAdminClient>, id: string): Promise<string> {
+  const tp = await ler(admin.from('treatment_plans')
+    .select('name, treatment_plan_sessions(sort_order, treatment_plan_session_procedures(sort_order, procedures(name)))')
+    .eq('id', id).maybeSingle(), 'buscar o nome do plano') as {
+      name: string | null
+      treatment_plan_sessions: Parameters<typeof procedimentosDoPlanoEmOrdem>[0]
+    } | null
+  return nomeDoPlano(tp?.name ?? null, procedimentosDoPlanoEmOrdem(tp?.treatment_plan_sessions))
+}
+
 /**
  * A conta do cancelamento do plano, ANTES de cancelar — a MESMA função que
  * grava (`plano_cancelar_devolvendo` com `p_simular`), no formato da janela do
@@ -1532,7 +1543,11 @@ export async function previaDoCancelamentoDoPlano(
     // D2 da 71ª: o relógio da unidade de cada sessão agendada.
     const previa = await comOFusoDasSessoes(admin, ctx.tenantId!, lerPreviaDoCancelamento(j))
     return { previa: {
-      ...previa, pontos: previa.fidelidade ? await pontosDoConjunto(ctx.tenantId!, { plano: plano.id }) : null,
+      ...previa,
+      // A2 da 72ª (PL-19; D4 da 68ª): "Cancelar o plano Limpeza de pele?" — o plano sem nome se chama
+      // pelos procedimentos, como em Tratamentos e no PDV (a função devolve o nome gravado).
+      pacote: await nomeDoPlanoPeloId(admin, plano.id),
+      pontos: previa.fidelidade ? await pontosDoConjunto(ctx.tenantId!, { plano: plano.id }) : null,
       // ES-02 (D4 da 46ª): quantos pontos saem no estorno e o saldo depois, por jeito de estornar.
       pontosDaDevolucao: previa.fidelidade ? await pontosDaDevolucaoDoConjunto(ctx.tenantId!, { plano: plano.id }, previa.devolver) : null,
       // A16 da 43ª: o plano sem o "Venda de plano" não tem comissão de venda.

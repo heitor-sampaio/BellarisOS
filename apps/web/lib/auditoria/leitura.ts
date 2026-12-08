@@ -67,6 +67,8 @@ export function filtroDoAlcanceDaAuditoria(minhas: readonly string[], eu: string
   return eu && UUID_OU_ID.test(eu) ? `${dasUnidades},and(branch_id.is.null,ator_user_id.eq.${eu})` : dasUnidades
 }
 const UUID_OU_ID = /^[0-9a-zA-Z-]+$/
+/** As linhas que ligam (ou desligam) a sessão do pacote ou do plano a um agendamento (D1 da 72ª). */
+const SESSAO_LIGADA_A_AGENDAMENTO = 'and(tabela.in.(package_sessions,treatment_plan_sessions),colunas.cs.{appointment_id})'
 
 export async function lerAuditoria(
   ctx: TenantContext, filtros: FiltrosDaAuditoria, opcoes: { porPagina?: number; porGravacao?: boolean } = {},
@@ -110,7 +112,10 @@ export async function lerAuditoria(
     }
     // A ficha é da REDE (auditoria das regras, 18/11): a linha dela não tem
     // unidade, e o filtro de unidade não a esconde.
-    if (unidade && !semUnidade) q = q.or(`branch_id.eq.${unidade},and(branch_id.is.null,tabela.eq.clients)`)
+    // D1 da 72ª (AD-23): a sessão do pacote ou do plano ligada a um agendamento é da unidade DELE
+    // (`naUnidadeDoAgendamento`), e o gatilho a grava com a da venda. Numa gravação só dela, o banco
+    // não a trazia no filtro da unidade do agendamento: vêm todas, e `gravacoesDaUnidade` fica com as dela.
+    if (unidade && !semUnidade) q = q.or(`branch_id.eq.${unidade},and(branch_id.is.null,tabela.eq.clients),${SESSAO_LIGADA_A_AGENDAMENTO}`)
     if (filtros.pessoa && UUID.test(filtros.pessoa)) q = q.eq('ator_user_id', filtros.pessoa)
     // A37 da 16ª: "Só o que foi pelo Copilot" — a marca que a gravação do Copilot deixa (`via`).
     else if (filtros.pessoa === 'copilot') q = q.eq('via', 'copilot')

@@ -358,3 +358,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 345 | A janela da ficha de saúde dizer por onde a cliente respondeu ("pelo app", "pelo link") | 71ª simulação, Time C (a C05) |
 | 346 | A Auditoria dizer "Ligou o programa de fidelidade" em vez de "Criou a configuração da fidelidade" | 71ª simulação, Time B |
 | 347 | Quando o endereço curto da unidade já é de outra rede, o /setup e a criação da unidade dizerem qual endereço ficou | 71ª simulação, Times A e C |
+| 348 | A Auditoria do CRM dizer o motivo da perda ("Perdeu a oportunidade X: Preço") e, na criação, o Responsável e a origem | 72ª simulação, Time A (perto da nº 9) |
+| 349 | Criar um contato do CRM sem oportunidade pela tela, numa rede sem WhatsApp | 72ª simulação, Time A (a A05) |
+| 350 | Emitir um documento avulso para a cliente fora do agendamento, ou levar o documento ligado depois ao procedimento aos agendamentos que já existem | 72ª simulação, Time A (a A08; perto da nº 38) |

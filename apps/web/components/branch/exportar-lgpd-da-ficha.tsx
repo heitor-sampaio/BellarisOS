@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { Download, FileDown, RefreshCw, X } from 'lucide-react'
-import { formatDateTime } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { Dica } from '@/components/shared/dica'
 import { exportacaoDaFicha, exportarDadosPelaEquipe, baixarExportacaoPelaEquipe } from '@/actions/lgpd'
-import { lerAJanelaDaExportacao, tituloDoPacote, type EstadoDaJanelaDaExportacao } from '@/lib/lgpd/janela-da-exportacao'
+import { lerAJanelaDaExportacao, quandoDoPacoteDaFicha, tituloDoPacote, type EstadoDaJanelaDaExportacao } from '@/lib/lgpd/janela-da-exportacao'
 import { useFuso } from '@/components/shared/fuso'
 
 /**
@@ -84,9 +83,9 @@ export function ExportarLgpdDaFicha({ clientId, podeIncluirProntuario, onFechar 
                 {tituloDoPacote(estado)}
               </p>
               <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-                Pedido em {formatDateTime(pacote.requestedAt, fuso)}{pacote.pedidoPor ? ` por ${pacote.pedidoPor}` : ''}
+                Pedido em {quandoDoPacoteDaFicha(pacote.requestedAt, pacote.fuso, fuso)}{pacote.pedidoPor ? ` por ${pacote.pedidoPor}` : ''}
                 {pacote.incluiProntuario ? ' · com o prontuário' : ' · sem o prontuário'}
-                {pacote.expiresAt ? ` · disponível até ${formatDateTime(pacote.expiresAt, fuso)}` : ''}
+                {pacote.expiresAt ? ` · disponível até ${quandoDoPacoteDaFicha(pacote.expiresAt, pacote.fuso, fuso)}` : ''}
               </p>
               {pacote.erro && <p role="alert" style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--danger)', fontWeight: 600 }}>{pacote.erro}</p>}
               {links && (
