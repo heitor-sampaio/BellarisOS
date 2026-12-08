@@ -46,11 +46,13 @@ interface Props {
   podeVerAutomacoes?: boolean
   /** A37 da 15ª: os nomes das "Clientes específicas" da campanha que se edita. */
   clientesDaCampanha?: ClienteEscolhida[]
+  /** A6 da 73ª: o programa de pontos ligado — sem ele, o tipo "Pontos" não aparece (a campanha que já o tem, sim). */
+  fidelidadeLigada?: boolean
 }
 
 type Step = 1 | 2 | 3 | 4
 
-export function NotificationCampaignForm({ procedures, existing, podeVerAutomacoes = false, clientesDaCampanha = [] }: Props) {
+export function NotificationCampaignForm({ procedures, existing, podeVerAutomacoes = false, clientesDaCampanha = [], fidelidadeLigada = false }: Props) {
   const router = useRouter()
   // A campanha é da rede: a hora digitada é a do relógio comum das unidades (F64, D4).
   const fuso   = useFuso()
@@ -345,7 +347,7 @@ export function NotificationCampaignForm({ procedures, existing, podeVerAutomaco
           <div>
             <SectionLabel>Tipo de notificação (ícone / cor)</SectionLabel>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {NOTIF_TYPES.map(opt => {
+              {NOTIF_TYPES.filter(t => fidelidadeLigada || t.value !== 'points_earned' || t.value === existing?.notification_type).map(opt => {
                 const active = notifType === opt.value
                 return (
                   <button

@@ -2599,7 +2599,9 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   // R39 (o Heitor, 27/11: "'Mudou os acessos do cargo X (N permissões)' (a proposta)"): só as
   // permissões, sem as abas, também é "Mudou os acessos" — a matriz salva, não "Criou 19 permissões".
   const doCargo = (l: RegistroDaAuditoria) => l.tabela === 'role_permissions' || l.tabela === 'role_report_tabs'
-  const cargosDaGravacao = [...new Set(linhas.map(l => (l.registro_id && nomes.cargos?.[l.registro_id]) || null))]
+  // A5 da 73ª: a aba de relatório APAGADA não guarda o cargo (nem se acha depois); o cargo da
+  // gravação é o das linhas que se leem (o "Salvar acessos" grava um cargo só).
+  const cargosDaGravacao = [...new Set(linhas.map(l => (l.registro_id && nomes.cargos?.[l.registro_id]) || null).filter(Boolean))]
   const umCargo = cargosDaGravacao.length === 1 ? cargosDaGravacao[0] ?? null : null
   if (linhas.every(doCargo)) {
     const conta = (t: string, um: string, varios: string) => { const n = linhas.filter(l => l.tabela === t).length; return n ? `${n} ${n === 1 ? um : varios}` : null }
@@ -2798,9 +2800,11 @@ const SESSOES_LIGADAS_A_AGENDAMENTO: ReadonlySet<string> = new Set(['package_ses
  * do pacote vendido em Vila Rica) dizia, linha a linha, a da venda, no relógio
  * dela. A unidade é a da gravação: numa gravação de vários registros, as linhas
  * do pacote e do plano levam a do fato (`principalDaGravacao`). A gravação que
- * é do próprio pacote (a venda) fica como está.
+ * é do próprio pacote (a venda) fica como está. D4 da 73ª: o voucher também — o
+ * trocado em Santa Rita e usado no PDV de Alto Araguaia saía em Santa Rita, no
+ * relógio de Brasília, dentro da gravação de Alto Araguaia.
  */
-const DO_CONJUNTO: ReadonlySet<string> = new Set(['package_sessions', 'client_packages', 'treatment_plan_sessions', 'treatment_plans'])
+const DO_CONJUNTO: ReadonlySet<string> = new Set(['package_sessions', 'client_packages', 'treatment_plan_sessions', 'treatment_plans', 'loyalty_vouchers'])
 
 function noConjuntoNaUnidadeDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): readonly RegistroDaAuditoria[] {
   if (linhas.length < 2 || !linhas.some(l => DO_CONJUNTO.has(l.tabela))) return linhas

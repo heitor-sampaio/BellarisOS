@@ -9,6 +9,7 @@ import { catalogoDePacotes } from '@/lib/pacotes/leitura'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { equipeDaVenda } from '@/lib/vendas/equipe-da-venda'
 import { contratoAssinadoDoPlano, contratoSemDocumentoDaCliente } from '@/lib/documentos/plano'
+import { faltaParaOContratoDoPlano } from '@/lib/documentos/falta-no-cadastro'
 import { combinadoDoPlano } from '@/lib/plano-de-tratamento/desconto-combinado'
 
 /**
@@ -60,7 +61,7 @@ export async function montarCheckoutPlan(
   type RawClient = { name: string; document: string | null; documento_numero: string | null; phone: string | null }
   const cli = planRaw.clients as unknown as RawClient | null
 
-  const [sessions, precos, professionalsRaw, medRecordRaw, branchesRaw, pacotes, equipe, contratoAssinado, contratoSemDocumento, configDaComissao] = await Promise.all([
+  const [sessions, precos, professionalsRaw, medRecordRaw, branchesRaw, pacotes, equipe, contratoAssinado, contratoSemDocumento, configDaComissao, contratoFaltaDados] = await Promise.all([
     // D3 da 25ª: sem a trava do Atendimento — quem chama já conferiu quem recebe.
     // D2 da 25ª: ao preço de TABELA, que fecha com o subtotal; o desconto aparece à parte.
     sessoesDoPlanoParaCheckout(tenantId, planId, { precoDeTabela: true }),
@@ -81,6 +82,8 @@ export async function montarCheckoutPlan(
     contratoSemDocumentoDaCliente(tenantId, cli),
     // C42: a "Venda de plano" da clínica, para dizer a comissão antes de vender.
     ler(admin.from('commission_configs').select('plano_pct').eq('tenant_id', tenantId).maybeSingle(), 'ler a comissão de venda do plano'),
+    // A2 da 73ª: o que o contrato do plano da rede pede do cadastro e falta.
+    faltaParaOContratoDoPlano(tenantId, planRaw.client_id as string),
   ])
 
   return {
@@ -110,6 +113,7 @@ export async function montarCheckoutPlan(
       comissaoDoPlanoPct: configDaComissao?.plano_pct != null ? Number(configDaComissao.plano_pct) : null,
       contratoAssinado,
       contratoSemDocumento,
+      contratoFaltaDados,
       // 22ª A20: o desconto do plano combinado no editor — o checkout parte dele.
       descontoCombinado: combinadoDoPlano(planRaw as { desconto_combinado_tipo?: string | null; desconto_combinado_valor?: number | string | null }),
     },

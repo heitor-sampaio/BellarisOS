@@ -17,6 +17,7 @@ import { prepararDocumentosDoCheckout, documentoParaAssinar } from '@/actions/do
 import { TelaDeAssinatura, type DocumentoNaTela } from '@/components/shared/tela-de-assinatura'
 import type { ResumoDeDocumento } from '@/lib/documentos/leitura'
 import { avisoDasVazias } from '@/lib/documentos/variaveis'
+import { avisoDoContratoDoPlano } from '@/lib/documentos/aviso-da-venda'
 import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import type { SessionScheduleInput, PlanSessionForCheckout } from '@/actions/treatment-plans'
 import { getSchedulingBranchProfessionals, getSchedulingDaySlots } from '@/actions/appointments'
@@ -102,6 +103,8 @@ export interface CheckoutPlan {
   descontoCombinado?: { tipo: 'VALOR' | 'PERCENTUAL'; valor: number } | null
   /** A35 da 9ª: a rede tem contrato de plano e a ficha não tem CPF, passaporte nem RNE (só aviso — princípio 2). */
   contratoSemDocumento?: boolean
+  /** A2 da 73ª: o que o contrato do plano pede do cadastro e falta. */
+  contratoFaltaDados?: { titulo: string; faltando: string[] } | null
   /** FD2a/FD2b: o saldo e os vouchers de desconto da cliente (nulo: nada a oferecer). */
   fidelidade?: FidelidadeDaVenda | null
 }
@@ -582,7 +585,21 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
 
   // A35 da 9ª: o contrato vai sem o documento da cliente — avisa antes de
   // emitir, sem recusar (princípio 2); completar o cadastro é na ficha.
-  const avisoSemDocumento = plan.contratoSemDocumento ? (
+  // A2 da 73ª: o contrato que PEDE o dado não sai sem ele — a tela diz o que falta, sem prometer o contrato.
+  const completarOCadastro = podeCompletarCadastro ? (
+    <Link href={`${rotaCliente(pathname, slug, plan.clientId)}?aba=dados`} style={{ color: 'var(--brand)', fontWeight: 700 }}>Completar o cadastro</Link>
+  ) : (
+    // A10 da 30ª: sem os Clientes em Gerenciar, a ficha não se edita — o aviso diz quem completa.
+    <span data-quem-completa>{textoDeQuemCompletaOCadastro(quemCompletaOCadastro)}</span>
+  )
+  const avisoSemDocumento = plan.contratoFaltaDados ? (
+    <div data-contrato-falta-dados role="note" style={{ padding: '12px 14px', marginBottom: 16, borderRadius: 'var(--radius-field-token)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+      <AlertTriangle size={15} aria-hidden="true" style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} />
+      <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
+        {avisoDoContratoDoPlano(plan.contratoFaltaDados)}{' '}{completarOCadastro}
+      </p>
+    </div>
+  ) : plan.contratoSemDocumento ? (
     <div data-contrato-sem-documento role="note" style={{ padding: '12px 14px', marginBottom: 16, borderRadius: 'var(--radius-field-token)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
       <AlertTriangle size={15} aria-hidden="true" style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} />
       <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>

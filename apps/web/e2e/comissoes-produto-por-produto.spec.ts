@@ -209,7 +209,8 @@ test('quem não muda comissão não grava a do produto pelo cadastro: quem tem s
         await expect(p.locator('dialog[open]').filter({ hasText: 'Editar produto' })).toBeVisible()
         await expect(p.locator('dialog[open] [data-comissao-do-produto]')).toHaveCount(0)
         const r = await chamarAcaoComFormulario(p, 'actions/stock.ts', 'updateProduct', rota, [undefined], camposComComissao())
-        expect(r.texto).toContain('Seu cargo não muda a comissão dos produtos.')
+        // R91 (o Heitor, 04/12: "A mesma frase das outras"), estendida ao produto na D3 da 73ª.
+        expect(r.texto).toContain('Esta configuração é só da Admin da rede.')
       } finally { await ctx.close() }
     }
   } finally { await gerente.limpar(); await estoquista.limpar() }

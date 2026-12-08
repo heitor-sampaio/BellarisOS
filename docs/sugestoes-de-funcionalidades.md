@@ -361,3 +361,5 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 348 | A Auditoria do CRM dizer o motivo da perda ("Perdeu a oportunidade X: Preço") e, na criação, o Responsável e a origem | 72ª simulação, Time A (perto da nº 9) |
 | 349 | Criar um contato do CRM sem oportunidade pela tela, numa rede sem WhatsApp | 72ª simulação, Time A (a A05) |
 | 350 | Emitir um documento avulso para a cliente fora do agendamento, ou levar o documento ligado depois ao procedimento aos agendamentos que já existem | 72ª simulação, Time A (a A08; perto da nº 38) |
+| 351 | Uma anotação livre por ponto no mapa de injetáveis | 73ª simulação, Time A (a A03) |
+| 352 | Estornar só parte de um pagamento avulso em Pix | 73ª simulação, Time B (a B03) |

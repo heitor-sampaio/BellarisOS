@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { adminsDaRede, souAdminDaRede } from '@/lib/equipe/admin-da-rede'
 import { falaDaRede } from '@/lib/unidades/uma-so'
-import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { mexeNaConfigDaRede, recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { EntradaDaComissaoDoProcedimento, EntradaDaComissaoDoProduto } from './config'
 import type { z } from 'zod'
 
@@ -29,6 +29,16 @@ export function podeMudarComissaoDoProcedimento(ctx: TenantContext): boolean {
 
 export const SEM_PERMISSAO_DE_COMISSAO = 'Seu cargo não muda a comissão dos procedimentos.'
 export const SEM_PERMISSAO_DE_COMISSAO_DO_PRODUTO = 'Seu cargo não muda a comissão dos produtos.'
+export const SEM_PERMISSAO_DE_COMISSAO_DO_PACOTE = 'Seu cargo não muda a comissão dos pacotes.'
+
+/**
+ * D3 da 73ª (R91, o Heitor, 04/12: "A mesma frase das outras"): a comissão é
+ * configuração da rede toda, e quem não é a Admin da rede lê a frase das outras
+ * (`CONFIG_DA_REDE`). A frase do cargo fica para o que sobra (o plano sem as comissões).
+ */
+export function recusaDaComissao(ctx: TenantContext, doCargo: string): string {
+  return recusaDaConfigDaRede(ctx) ?? doCargo
+}
 
 /**
  * O campo `comissao` do CADASTRO do produto (o Heitor, 03/11: a comissão de
@@ -42,7 +52,7 @@ export function comissaoDoProdutoNoFormulario(ctx: TenantContext, formData: Form
   { patch: { comissao_tipo: string | null; comissao_valor: number | null } | null; error?: undefined } | { error: string; patch?: undefined } {
   const bruto = formData.get('comissao')
   if (bruto == null || bruto === '') return { patch: null }
-  if (!podeMudarComissaoDoProcedimento(ctx)) return { error: SEM_PERMISSAO_DE_COMISSAO_DO_PRODUTO }
+  if (!podeMudarComissaoDoProcedimento(ctx)) return { error: recusaDaComissao(ctx, SEM_PERMISSAO_DE_COMISSAO_DO_PRODUTO) }
   let json: unknown
   try { json = JSON.parse(String(bruto)) } catch { return { error: 'Comissão inválida.' } }
   const lido = EntradaDaComissaoDoProduto.safeParse(json)
@@ -59,7 +69,7 @@ export function comissaoDoFormulario(ctx: TenantContext, formData: FormData):
   { entrada: EntradaDaComissao | null; error?: undefined } | { error: string; entrada?: undefined } {
   const bruto = formData.get('comissao')
   if (bruto == null || bruto === '') return { entrada: null }
-  if (!podeMudarComissaoDoProcedimento(ctx)) return { error: SEM_PERMISSAO_DE_COMISSAO }
+  if (!podeMudarComissaoDoProcedimento(ctx)) return { error: recusaDaComissao(ctx, SEM_PERMISSAO_DE_COMISSAO) }
   let json: unknown
   try { json = JSON.parse(String(bruto)) } catch { return { error: 'Comissão inválida.' } }
   const lido = EntradaDaComissaoDoProcedimento.safeParse(json)

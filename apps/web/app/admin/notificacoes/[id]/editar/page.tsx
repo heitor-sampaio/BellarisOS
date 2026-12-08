@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { idOu404 } from '@/lib/id-da-rota'
 import { notFound, redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
-import { assertPermission, assertRecurso, can } from '@/lib/auth'
+import { assertPermission, assertRecurso, can, temRecurso } from '@/lib/auth'
 import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { getCachedNetworkProcedures } from '@/lib/cached-queries'
 import { getCampaign } from '@/actions/notification-campaigns'
 import { NotificationCampaignForm } from '@/components/admin/notification-campaign-form'
 import { clientesDaCampanha } from '@/lib/notifications/clientes-da-campanha'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,6 +69,8 @@ export default async function EditarCampanhaPage({ params }: { params: Promise<{
         existing={campaign}
         procedures={(procedures ?? []) as { id: string; name: string; category: string | null }[]}
         podeVerAutomacoes={can(ctx, 'automations', 'VIEW')}
+        // A6 da 73ª: o tipo "Pontos" só com o programa ligado (PG-02 da Fidelidade).
+        fidelidadeLigada={temRecurso(ctx, 'fidelidade') && (await configDaRede(ctx.tenantId!)).enabled}
         clientesDaCampanha={clientes}
       />
     </div>

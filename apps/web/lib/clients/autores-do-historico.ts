@@ -12,11 +12,18 @@ export async function historicoDosAgendamentos(
   admin: ReturnType<typeof createAdminClient>, ids: string[],
 ): Promise<LinhaDoHistorico[]> {
   if (ids.length === 0) return []
-  return ((await ler(admin.from('appointment_history')
-    .select('appointment_id, action, changed_by_name, created_at, description')
-    .in('appointment_id', ids)
-    .order('created_at')
-    .limit(1000), 'ler quem fez cada ação nos agendamentos')) ?? []) as LinhaDoHistorico[]
+  const [linhas, remarcacoes] = await Promise.all([
+    ler(admin.from('appointment_history')
+      .select('appointment_id, action, changed_by_name, created_at, description')
+      .in('appointment_id', ids)
+      .order('created_at')
+      .limit(1000), 'ler quem fez cada ação nos agendamentos') as Promise<LinhaDoHistorico[] | null>,
+    // D5 da 73ª: a remarcação leva o horário gravado, para o texto se refazer no relógio da tela.
+    remarcacoesDosAgendamentos(admin, ids),
+  ])
+  const horarioGravado = new Map(remarcacoes.map(r => [`${r.appointment_id}|${r.created_at}`, r.metadata ?? null]))
+  return (linhas ?? []).map(l => l.action === 'RESCHEDULED'
+    ? { ...l, metadata: horarioGravado.get(`${l.appointment_id}|${l.created_at}`) ?? null } : l)
 }
 
 /**

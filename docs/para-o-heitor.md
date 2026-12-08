@@ -1635,3 +1635,29 @@ O que você precisa saber:
 - **Teste alterado:** nenhum.
 - **Testes:** o Vitest inteiro passou (1167 arquivos, 8424 testes) e os 66 E2E da área passaram contra o build. Nenhum arquivo
   compartilhado mudou, então a completa não rodou.
+
+## 55. A 73ª simulação (08/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis, com a equipe criada pela tela:
+- o atendimento, o estoque e as vistas pessoais em Epitaciolândia/AC (horário de Rio Branco);
+- o financeiro, o caixa, o crediário, as comissões e os relatórios em São Luiz do Paraitinga/SP;
+- a agenda, o app, a fidelidade e o portal entre as unidades em Alto Araguaia/MT (horário de Cuiabá) e Santa Rita do
+  Araguaia/GO.
+
+Todos entraram, o dinheiro e as comissões fecharam nos três, ninguém gravou pela ação direta. Foram 6 defeitos e 6 atritos,
+todos corrigidos. Nenhuma pergunta nova para você.
+
+O que você precisa saber:
+- **A sua R91 chegou aos formulários.** A comissão do procedimento ainda recusava com "Seu cargo não muda a comissão dos
+  procedimentos."; agora o procedimento, o pacote e o produto dizem "Esta configuração é só da Admin da rede.". Estender ao
+  pacote e ao produto foi decisão minha (a mesma configuração, a mesma frase).
+- **O Finalizar pergunta pelo planejamento sem ponto aberto na aba Injetáveis da sessão**, não só pelo escolhido na ficha.
+- **O "Receber o plano" diz o que entrou**, como o recebimento do atendimento.
+- **Com o contrato do plano pedindo o CPF, o checkout diz o que falta no cadastro**, em vez de prometer o contrato sem ele.
+- **A remarcação feita numa unidade de outro relógio aparece no relógio da tela.**
+- **O plano sem nome se chama pelos procedimentos também no título do plano e no relatório de Vendas.**
+- **Com a fidelidade desligada, as Automações e as campanhas não oferecem pontos.**
+- **Testes alterados:** três, pela sua R91 (04/12, "A mesma frase das outras"): `comissoes-por-procedimento`,
+  `comissoes-pacote` e `comissoes-produto-por-produto` esperam agora "Esta configuração é só da Admin da rede.".
+- **Testes:** o Vitest inteiro passou (1168 arquivos, 8441 testes) e os 54 E2E da área passaram contra o build. Nenhum arquivo
+  compartilhado mudou, então a completa não rodou.

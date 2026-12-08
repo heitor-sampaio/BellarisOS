@@ -228,7 +228,8 @@ test('quem só vê o financeiro não vê nem muda a comissão do procedimento', 
       form.appendChild(campo)
     })
     await dialogo.getByRole('button', { name: 'Criar procedimento' }).click()
-    await expect(dialogo.getByText('Seu cargo não muda a comissão dos procedimentos.')).toBeVisible()
+    // R91 (o Heitor, 04/12: "A mesma frase das outras"): a comissão do procedimento é configuração da rede toda.
+    await expect(dialogo.getByText('Esta configuração é só da Admin da rede.')).toBeVisible()
     await expect.poll(() => procPeloNome(FURO)).toBeUndefined()
     await p.keyboard.press('Escape')
 

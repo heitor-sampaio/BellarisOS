@@ -31,6 +31,7 @@ import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { naParede, isoNaParede, fusoLocal, startOfDayTZ, endOfDayTZ } from '@/lib/datetime'
 import { horaNaUnidadeDele, comORelogio } from '@/lib/unidades/hora-da-unidade'
 import { ROTULO_DO_STATUS } from '@/lib/agenda/rotulo-do-status'
+import { textoDoConcluido } from '@/lib/agenda/hora-real'
 import { fimDaOcupacao } from '@/lib/appointments/ocupacao'
 import { LEGENDA_DA_AGENDA } from '@/lib/agenda/legenda'
 import { foraDoHorarioComoCortes, pausasDoDia, textoDaPausa } from '@/lib/agenda/intervalos-da-grade'
@@ -110,6 +111,11 @@ export function ProfessionalAgendaView({
   const horaDeFora = useMemo(() => new Map(eventosDoServidor
     .filter(e => e.unidade && e.fusoDaUnidade)
     .map(e => [e.id, horaNaUnidadeDele(e.start, e.fusoDaUnidade, fuso)] as const)), [eventosDoServidor, fuso])
+  // A4 da 73ª (AG-24): o concluído diz a hora real, como a agenda da unidade e a
+  // da rede — do instante gravado, no relógio da unidade dele (o de fora, no de lá).
+  const concluidoDe = useMemo(() => new Map(eventosDoServidor
+    .filter(e => e.status === 'COMPLETED')
+    .map(e => [e.id, textoDoConcluido(e.start, e.completedAt, e.fusoDaUnidade ?? fuso)] as const)), [eventosDoServidor, fuso])
   const horaDoCartao = (ev: CalendarEvent) => horaDeFora.get(ev.id) ?? { hora: format(parseISO(ev.start), 'HH:mm') /* parede */, relogio: null }
   // O "até" do destaque (25/11): o dela em outra unidade, no relógio de lá (como o início, D3 da 26ª).
   const ateDoCartao = (ev: CalendarEvent, naParedeDaTela: string) => {
@@ -632,6 +638,11 @@ export function ProfessionalAgendaView({
                         }}>
                           {st.label}
                         </span>
+                        {concluidoDe.get(ev.id) && (
+                          <span data-hora-real style={{ fontSize: 'var(--text-overline)', fontWeight: 600, color: 'var(--text-faint)', flexShrink: 0 }}>
+                            · {concluidoDe.get(ev.id)}
+                          </span>
+                        )}
                         {/* A menor de idade (decisão 2 da 7ª; sobra da F29): a marca e o responsável na dica. */}
                         <SeloDoMenor menor={ev.menor} />
                         {/* O dela numa outra unidade em que atende (decisão 2 da 8ª). */}

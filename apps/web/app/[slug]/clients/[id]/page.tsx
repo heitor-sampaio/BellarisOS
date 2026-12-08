@@ -545,11 +545,13 @@ export default async function ClientProfilePage({
   // Quem fez cada ação (J-27): o nome que appointment_history guardou. E as
   // remarcações, de quando para quando, com quem remarcou (A2 da 31ª).
   const historicoDosAg = !naLinhaDoTempo ? [] : await historicoDosAgendamentos(admin, (appts ?? []).map(a => a.id as string))
-  history.push(...eventosDeRemarcacao(historicoDosAg,
-    new Map((appts ?? []).map(a => [a.id as string, (a.procedures as { name?: string } | null)?.name ?? '—'])),
-    id => linkDoAtendimento(abreOAtendimento, `/${slug}`, id)))
   // D4 da 47ª (FU-02): cada evento de agendamento no relógio da unidade DELE, não no do portal de quem olha.
   const fusoDoEvento = new Map((appts ?? []).map(a => [a.id as string, fusoDoAgendamento.get((a as { branch_id?: string | null }).branch_id ?? '') ?? ''] as [string, string]))
+  history.push(...eventosDeRemarcacao(historicoDosAg,
+    new Map((appts ?? []).map(a => [a.id as string, (a.procedures as { name?: string } | null)?.name ?? '—'])),
+    id => linkDoAtendimento(abreOAtendimento, `/${slug}`, id),
+    // D5 da 73ª: o "Remarcado de…" refeito no relógio da unidade do agendamento.
+    new Map([...fusoDoEvento].filter(([, f]) => !!f))))
   const clientHistory = !naLinhaDoTempo ? [] : comOFusoDoAgendamento(comAutores(history, historicoDosAg), new Map([...fusoDoEvento].filter(([, f]) => !!f)))
     .sort((a, b) => b.date.localeCompare(a.date))
 

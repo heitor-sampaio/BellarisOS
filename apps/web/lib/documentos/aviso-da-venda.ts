@@ -47,3 +47,13 @@ export function avisoDoJaAssinou(contratoNaTela: string | null, devolvido: { id:
   if (!contratoNaTela || devolvido.id !== contratoNaTela || devolvido.status === 'ASSINADO') return null
   return 'A cliente ainda não assinou o contrato: colha a assinatura ou envie o link.'
 }
+
+/**
+ * A2 da 73ª (princípio 3): o contrato do plano pede do cadastro o que falta.
+ * O checkout dizia só "sem CPF, o contrato sai sem esse documento", e o modelo
+ * da rede que pede o CPF não se monta sem ele: a tela prometia um contrato que
+ * não ia sair. Diz o que o contrato pede, como no pacote.
+ */
+export function avisoDoContratoDoPlano(c: { titulo: string; faltando: string[] }): string {
+  return `O contrato do plano (${c.titulo}) pede ${emLista(c.faltando)}, que falta no cadastro.`
+}

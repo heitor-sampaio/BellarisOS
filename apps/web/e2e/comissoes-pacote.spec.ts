@@ -191,7 +191,8 @@ test.describe.serial('comissão do pacote — venda e execução', () => {
         id: pacote, name: NOME, itens: [{ procedure_id: proc, quantity: 4 }], price: 800, validity_days: null, is_active: true,
         comissao: { venda: { tipo: 'PERCENTAGE', valor: 90 }, execucao: { tipo: 'NENHUMA', valor: null } },
       }])
-      expect(r.texto).toContain('Seu cargo não muda a comissão')
+      // R91 (o Heitor, 04/12: "A mesma frase das outras"), estendida ao pacote na D3 da 73ª.
+      expect(r.texto).toContain('Esta configuração é só da Admin da rede.')
     })
     const { data: depois } = await db().from('service_packages').select('comissao_venda_valor').eq('id', pacote).single()
     expect(n(depois!.comissao_venda_valor)).toBe(10)

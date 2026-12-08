@@ -1,4 +1,5 @@
 import { notasDaAvaliacao, textoDasNotas, type NotaDoProcedimento } from '@/lib/avaliacao/notas'
+import { textoDaRemarcacao } from '@/lib/appointments/texto-da-remarcacao'
 
 /**
  * A confirmação e a chegada na linha do tempo da cliente (A23, 2026-10-27):
@@ -55,6 +56,8 @@ export interface LinhaDoHistorico {
   appointment_id: string; action: string; changed_by_name: string | null; created_at: string
   /** O texto gravado (a remarcação diz de quando para quando — A2 da 31ª). */
   description?: string | null
+  /** O horário gravado da remarcação (`scheduled_at`, `de_scheduled_at`): o texto se refaz no relógio da tela (D5 da 73ª). */
+  metadata?: Record<string, unknown> | null
 }
 
 /**
@@ -105,11 +108,13 @@ export function comAutores<E extends { type: string; link: string | null; autor?
 export function eventosDeRemarcacao(
   historico: readonly LinhaDoHistorico[], nomeDoProcedimento: ReadonlyMap<string, string>,
   link: (agendamentoId: string) => string | null,
+  /** D5 da 73ª: o relógio de cada agendamento (o da unidade DELE), em que o texto se refaz. */
+  fusoDe?: ReadonlyMap<string, string>,
 ) {
   return historico.filter(h => h.action === 'RESCHEDULED' && nomeDoProcedimento.has(h.appointment_id)).map((h, i) => ({
     id: `${h.appointment_id}-remarc-${i}`, date: h.created_at, type: 'APPOINTMENT_RESCHEDULED' as const,
     title: `Remarcado: ${nomeDoProcedimento.get(h.appointment_id)}`,
-    subtitle: rotuloDaAcao(h.action, h.description ?? null), amount: null,
+    subtitle: rotuloDaAcao(h.action, h.description ?? null, { metadata: h.metadata, fuso: fusoDe?.get(h.appointment_id) || null }), amount: null,
     link: link(h.appointment_id), autor: h.changed_by_name, agendamentoId: h.appointment_id,
   }))
 }
@@ -221,7 +226,24 @@ const ROTULO_DA_ACAO: Record<string, string> = {
   FOTO_TIRADA_DO_APP: 'Foto tirada do app da cliente', PAYMENT_REVERSED: 'Pagamento estornado',
   CREDIT_LINKED: 'Ligado ao que já foi pago',
 }
-export function rotuloDaAcao(action: string, descricao: string | null): string {
+export function rotuloDaAcao(
+  action: string, descricao: string | null,
+  /**
+   * D5 da 73ª (FU-04; princípio 3): o texto da remarcação é gravado pronto, no
+   * relógio da unidade de então — o "Remarcado de…" de Santa Rita (Brasília)
+   * aparecia em Brasília na tela de Alto Araguaia (Cuiabá), sem dizer qual. Com
+   * o horário gravado e o relógio da tela, o texto se refaz nele.
+   */
+  remarcacao?: { metadata?: Record<string, unknown> | null; fuso?: string | null },
+): string {
+  const para = remarcacao?.metadata?.scheduled_at
+  if (action === 'RESCHEDULED' && remarcacao?.fuso && typeof para === 'string' && (!descricao || descricao.startsWith('Remarcado '))) {
+    const de = remarcacao.metadata?.de_scheduled_at
+    return textoDaRemarcacao({
+      de: typeof de === 'string' ? de : null, para, fuso: remarcacao.fuso,
+      pelaCliente: descricao?.startsWith('Remarcado pela cliente') ?? false,
+    })
+  }
   // A troca de profissional diz de quem para quem (A22 da 8ª simulação): a
   // descrição gravada desde então ("Profissional trocado de X para Y", e o
   // repasse da desativação). A de antes ("…reatribuído para X") fica no rótulo.

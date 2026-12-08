@@ -283,6 +283,15 @@ export const MODELOS_DE_AUTOMACAO: readonly ModeloDeAutomacao[] = [
   },
 ]
 
+/**
+ * A6 da 73ª (PG-02 da Fidelidade): com o programa de pontos desligado, o
+ * modelo de pontos não aparece — a rede não liga uma automação de um programa
+ * que não roda.
+ */
+export function modelosDaRede(fidelidadeLigada: boolean): readonly ModeloDeAutomacao[] {
+  return MODELOS_DE_AUTOMACAO.filter(m => fidelidadeLigada || m.chave !== 'pontos-de-fidelidade')
+}
+
 export function modeloDeAutomacao(chave: string): ModeloDeAutomacao | null {
   return MODELOS_DE_AUTOMACAO.find(m => m.chave === chave) ?? null
 }

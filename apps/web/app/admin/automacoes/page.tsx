@@ -6,6 +6,7 @@ import { ListaDeAutomacoes } from '@/components/admin/automacoes/lista'
 import { CONFIG_DA_REDE, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 
 /**
  * Automações — só no portal da REDE.
@@ -20,10 +21,12 @@ export default async function AutomacoesPage() {
   // a navegação, não a URL.
   assertPermission(ctx, 'automations', 'VIEW')
 
-  const [{ automacoes, error }, whatsappConectado, quemMuda] = await Promise.all([
+  const [{ automacoes, error }, whatsappConectado, quemMuda, fidelidadeLigada] = await Promise.all([
     listarAutomacoes(),
     redeTemWhatsapp(ctx.tenantId!),
     mexeNaConfigDaRede(ctx) ? Promise.resolve([] as string[]) : adminsAtivasDaRede(ctx.tenantId!),
+    // A6 da 73ª: o modelo de pontos só com o programa ligado (PG-02 da Fidelidade).
+    temRecurso(ctx, 'fidelidade') ? configDaRede(ctx.tenantId!).then(c => c.enabled) : Promise.resolve(false),
   ])
 
   return (
@@ -45,6 +48,7 @@ export default async function AutomacoesPage() {
         erro={error}
         whatsappConectado={whatsappConectado}
         veCampanhas={temRecurso(ctx, 'campanhas') && can(ctx, 'marketing', 'VIEW')}
+        fidelidadeLigada={fidelidadeLigada}
       />
     </>
   )

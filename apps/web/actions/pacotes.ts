@@ -37,7 +37,7 @@ import { itensParaRateio } from '@/lib/pacotes/leitura'
 import { trazerPacoteCore } from '@/lib/pacotes/trazer'
 import { EntradaDoDesconto, descontoEmReais, recusaDoDesconto, motivoDoDesconto } from '@/lib/vendas/desconto'
 import { EntradaDaComissaoDoPacote } from '@/lib/comissoes/config'
-import { podeMudarComissaoDoProcedimento } from '@/lib/comissoes/gravacao'
+import { podeMudarComissaoDoProcedimento, recusaDaComissao, SEM_PERMISSAO_DE_COMISSAO_DO_PACOTE } from '@/lib/comissoes/gravacao'
 import { lerPreviaDoCancelamento, agendamentosCancelados, type PreviaDoCancelamento } from '@/lib/pacotes/cancelamento'
 import { comOFusoDasSessoes } from '@/lib/pacotes/fuso-das-sessoes'
 import { EntradaDoCancelamento } from '@/lib/pacotes/entrada-do-cancelamento'
@@ -92,7 +92,7 @@ export async function salvarPacote(entrada: unknown): Promise<Resultado> {
     const p = lido.data
     // Quanto se paga de comissão é do financeiro (§9.7), como a do procedimento:
     // conferido ANTES de gravar, para a recusa não deixar meio cadastro.
-    if (p.comissao && !podeMudarComissaoDoProcedimento(ctx)) return { error: 'Seu cargo não muda a comissão dos pacotes.' }
+    if (p.comissao && !podeMudarComissaoDoProcedimento(ctx)) return { error: recusaDaComissao(ctx, SEM_PERMISSAO_DE_COMISSAO_DO_PACOTE) }
 
     // O mesmo procedimento em duas linhas vira uma só, somada.
     const porProcedimento = new Map<string, number>()

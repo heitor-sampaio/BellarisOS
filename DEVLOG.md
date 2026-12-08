@@ -1777,6 +1777,63 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-08 — A 73ª simulação e as correções dela
+
+A 73ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
+- **Rede Oiti, em Epitaciolândia/AC (horário de Rio Branco):** o atendimento, o estoque, os procedimentos e as vistas pessoais;
+- **Rede Mulungu, em São Luiz do Paraitinga/SP (relógio de Brasília):** o financeiro, o caixa, o crediário, as comissões e os
+  relatórios;
+- **Rede Embaúba, em Alto Araguaia/MT (horário de Cuiabá) e Santa Rita do Araguaia/GO:** a agenda, o app, a fidelidade e o
+  portal entre as unidades.
+
+Os três criaram a equipe pela tela e todos entraram. O dinheiro e as comissões bateram nos três (no B, R$ 2.102,00 no dia: o
+avulso não tem estorno parcial), nenhuma ação direta gravou e a resposta crua veio sem marca. Foram 6 defeitos e 6 atritos,
+todos corrigidos; a D3 era a R91 que não tinha chegado ao formulário do procedimento.
+
+**O que mudou no sistema (a 73ª).**
+- **O planejamento aberto na sessão entra na pergunta do Finalizar (D1, atendimento:PT-17):** a Dra. salvou um planejamento
+  sem ponto pela aba Injetáveis da sessão, e o Finalizar concluiu sem perguntar. A pergunta lia só os planejamentos da ficha.
+  O planejamento aberto na aba passa a contar como escolhido (decisão do Claude, pelo "além dos planejamentos que a tela
+  lista" da regra).
+- **O ajuste de pontos no portal da unidade (D2, fidelidade:SA-03):** a janela oferecia a outra unidade, que a gravação
+  recusava. No portal da unidade, a unidade é ela, sem seletor.
+- **A comissão do pacote e do produto pela frase da R91 (D3):** o formulário do procedimento, o do pacote e o do produto
+  recusam com "Esta configuração é só da Admin da rede." (`recusaDaComissao`, `lib/comissoes/gravacao.ts`). A R91 tinha
+  trocado a frase só na action da comissão do procedimento.
+- **O voucher na Auditoria (D4, plataforma:AD-23 e AD-26):** a linha do voucher usado no PDV de Alto Araguaia saía como
+  Santa Rita, onde ele nasceu, e no relógio de Brasília. Passa a levar a unidade da gravação.
+- **A remarcação no relógio da tela (D5, indicadores:FU-04):** o "Remarcado de 08/12, 21:30…" gravado em Santa Rita aparecia
+  em Brasília na tela de Alto Araguaia. A janela do agendamento, a sessão e as duas fichas refazem o texto pelo horário
+  gravado (`metadata.scheduled_at` e `de_scheduled_at`), no relógio da unidade.
+- **O plano sem nome pelos procedimentos (D6, atendimento:PL-19):** o título do plano aberto e a lista do relatório de Vendas
+  diziam "Plano de tratamento". O cabeçalho usa `nomeDoPlanoPeloId`, e a `metrics_vendas`, `private.nome_do_plano`
+  (migration `20270120100001`).
+- **O "Receber o plano" diz o que entrou (A1, vendas-financeiro:PV-16):** o PDV mostra o recebido da comanda do plano, como
+  o da comanda do atendimento.
+- **O contrato do plano que pede o dado (A2, princípio 3):** o checkout dizia "o contrato sai sem esse documento", e a
+  Documentação travava com "Faltam dados". Com o contrato da rede pedindo o dado, o aviso diz o que falta no cadastro
+  (`faltaParaOContratoDoPlano`, `avisoDoContratoDoPlano`) e quem completa.
+- **A desistência sem o campo da intercorrência (A3, atendimento:AT-20):** quem não tem o Prontuário em Gerenciar lê só
+  "O atendimento já começou: o cancelamento vai sem comissão nem cobrança." (`textoDaDesistencia`).
+- **A hora real na Minha agenda (A4, atendimento:AG-24):** o cartão concluído diz a hora real, como a agenda da unidade.
+- **O nome do cargo na Auditoria (A5, plataforma:AD-21):** a edição que mexe nas abas de relatório saía "Mudou os acessos dos
+  cargos"; a linha da aba apagada não traz o cargo, e o nome sai das linhas que o trazem.
+- **Sem sinal de pontos com a fidelidade desligada (A6, fidelidade:PG-02):** as Automações não oferecem o modelo "Pontos de
+  fidelidade" e a campanha não oferece o tipo "Pontos" (a campanha que já o tem continua com ele).
+
+**Não eram defeito (15 enganos no relatório):** entre eles, o estorno parcial do Pix avulso (não existe no avulso) e a ficha
+de saúde pendente que trava o Finalizar de quem só vê o Prontuário. Duas ideias foram às sugestões (351 e 352).
+
+**Testes alterados:** três, pela R91 (o Heitor, 04/12: "A mesma frase das outras"), que trocam "Seu cargo não muda a
+comissão…" por "Esta configuração é só da Admin da rede.": `e2e/comissoes-por-procedimento.spec.ts` (a comissão do
+procedimento, que é o caso da R91), `e2e/comissoes-pacote.spec.ts` e `e2e/comissoes-produto-por-produto.spec.ts` (o pacote e
+o produto, a mesma frase estendida pela D3, decisão do Claude).
+
+**Migrations:** `20270120100001_vendas_o_plano_sem_nome_pelos_procedimentos.sql`.
+
+**Testes:** o Vitest inteiro (1168 arquivos, 8441 testes) e os 54 E2E da área contra o build passaram. Nenhum arquivo
+compartilhado mudou: a completa não rodou.
+
 ### 2026-12-08 — A 72ª simulação e as correções dela
 
 A 72ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:

@@ -259,7 +259,8 @@ function FormularioDeAjuste({
             </span>
           )}
         </label>
-        {branches.length > 1 && (
+        {/* D2 da 73ª (SA-03: "no portal da unidade, é ela"): só a ficha da rede escolhe a unidade. */}
+        {!unidadePadrao && branches.length > 1 && (
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-bold)', color: 'var(--text-muted)' }}>Unidade</span>
             <select name="unidade" className="filtro-select" value={unidade} onChange={e => setUnidade(e.target.value)}>

@@ -778,7 +778,8 @@ export async function getCabecalhoDoPlano(planId: string): Promise<{
   return {
     plano: {
       id:      data.id as string,
-      nome:    (data.name as string | null) ?? 'Plano de tratamento',
+      // D6 da 73ª (PL-19, princípio 3): sem nome dado pela rede, o plano se chama pelos procedimentos.
+      nome:    await nomeDoPlanoPeloId(admin, data.id as string),
       status:  data.status as string,
       cliente: cli ? { id: cli.id, name: cli.name } : null,
       unidade: branch?.name ?? null,

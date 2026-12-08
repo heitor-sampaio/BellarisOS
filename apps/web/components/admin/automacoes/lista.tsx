@@ -7,7 +7,7 @@ import { VistasDasAutomacoes } from '@/components/admin/automacoes/vistas'
 import { toast } from 'sonner'
 import { Workflow, Plus, Zap, AlertCircle, ChevronRight, LayoutTemplate, X } from 'lucide-react'
 import { criarAutomacao, criarAutomacaoDeModelo, type AutomacaoNaLista } from '@/actions/automacoes'
-import { MODELOS_DE_AUTOMACAO } from '@/lib/automacoes/modelos'
+import { modelosDaRede } from '@/lib/automacoes/modelos'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { RelogioDaRede } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
@@ -24,13 +24,15 @@ import { NODES } from '@estetica-os/types'
  */
 
 export function ListaDeAutomacoes({
-  automacoes, podeEditar, erro, whatsappConectado = true, veCampanhas = false, avisoDaRede = null, quemMuda = [],
+  automacoes, podeEditar, erro, whatsappConectado = true, veCampanhas = false, avisoDaRede = null, quemMuda = [], fidelidadeLigada = false,
 }: {
   automacoes: AutomacaoNaLista[]; podeEditar: boolean; erro?: string; whatsappConectado?: boolean; veCampanhas?: boolean
   /** Por que não cria, quando é por não ser a Admin da rede (A-CONF3 da 25ª; princípio 3). */
   avisoDaRede?: string | null
   /** As Admins da rede ativas: o "Quem muda" do aviso (D5 da 55ª, CU-03). */
   quemMuda?: readonly string[]
+  /** A6 da 73ª: o programa de pontos ligado — sem ele, o modelo de pontos não aparece. */
+  fidelidadeLigada?: boolean
 }) {
   const router = useRouter()
   const [criando, criar] = useTransition()
@@ -153,7 +155,7 @@ export function ListaDeAutomacoes({
                 </p>
               </div>
             )}
-            {MODELOS_DE_AUTOMACAO.map(m => (
+            {modelosDaRede(fidelidadeLigada).map(m => (
               <div key={m.chave} data-modelo={m.chave} className="card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <p style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 'var(--weight-bold)', color: 'var(--text)', margin: 0 }}>{m.nome}</p>
                 <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>

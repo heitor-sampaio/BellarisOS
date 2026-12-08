@@ -317,11 +317,11 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   const [historico, setHistorico] = useState<PassoDoHistorico[]>([])
   useEffect(() => {
     let vivo = true
-    historicoDoAgendamento(appointment.id).then(h => { if (vivo) setHistorico(h) })
+    historicoDoAgendamento(appointment.id, fuso).then(h => { if (vivo) setHistorico(h) })
       // Só leitura: sem ela a janela fica como era, mas o motivo vai ao console.
       .catch(e => console.error('[agenda] histórico do agendamento:', e))
     return () => { vivo = false }
-  }, [appointment.id, appointment.status])
+  }, [appointment.id, appointment.status, fuso])
 
   return (
     <JanelaModal onFechar={onClose} rotulo="Agendamento" largura={440}>

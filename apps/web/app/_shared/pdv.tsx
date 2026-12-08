@@ -93,8 +93,8 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
     : []
 
   const comanda = comandaId ? lista.find(c => c.id === comandaId) ?? null : null
-  // A2 da 19ª: a recebida saiu das abertas — lê-se entre as pagas de hoje. Só a do atendimento
-  // (a da venda e a do plano seguem na lista ou dizem o recebido nelas). Vale também a comanda
+  // A2 da 19ª: a recebida saiu das abertas — lê-se entre as pagas de hoje. A do atendimento e,
+  // desde a A1 da 73ª, a do plano (o "Receber o plano" voltava ao PDV sem dizer o que entrou). Vale também a comanda
   // aberta na URL que já não está nas Abertas: o tempo real tira a recebida da lista antes do
   // "Receber" mudar a URL.
   const procurada = ehUuid(recebidaId) ? recebidaId
@@ -258,7 +258,7 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
           vende={vende}
           podeVerFechamento={podeVerFechamento(ctx)}
           podeAbrirAFicha={abreAFicha(ctx)}
-          recebidaAgora={recebida && recebida.paga && recebida.origem === 'ATENDIMENTO' ? recebida : null}
+          recebidaAgora={recebida && recebida.paga && (recebida.origem === 'ATENDIMENTO' || recebida.origem === 'PLANO') ? recebida : null}
           tagsDaRede={tagsDaRede}
           tags={tags}
         />

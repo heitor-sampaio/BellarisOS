@@ -30,6 +30,7 @@ import { registrarGravacaoDoPlano, type EstadoDaGravacao } from '@/lib/plano-de-
 import type { Desconto } from '@/lib/vendas/desconto'
 import type { PlanSessionInput } from '@/actions/treatment-plans'
 import { PainelPlanejamento } from '@/components/branch/painel-planejamento'
+import { textoDaDesistencia } from '@/lib/atendimento/texto-da-desistencia'
 import { AnamneseGeralCartao, AnamneseNaAvaliacao, type AnamneseNaAvaliacaoHandle, type AnamneseGeralCartaoHandle } from '@/components/branch/anamnese-geral'
 import { alergiasDaAnamnese, anamneseRespondida, type AnamneseGeral, type FichaDePreAtendimento } from '@/lib/anamnese-geral'
 import { AlertaDeAlergia } from '@/components/shared/alerta-de-alergia'
@@ -473,7 +474,7 @@ function CancelModal({ appointmentId, slug, onClose, desistencia = null, estoque
           {desistencia && (
             <div data-desistencia style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', borderRadius: 'var(--radius-field-token)', background: 'var(--bg-app)', border: '1px solid var(--border)' }}>
               <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-                O atendimento já começou. Se algo aconteceu ou algum insumo já foi aplicado, registre aqui — vai junto com o cancelamento (sem comissão nem cobrança).
+                {textoDaDesistencia(desistencia.registraClinico)}
               </p>
               <p data-sessao-paga-conta style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
                 {TEXTO_DA_SESSAO_NA_DESISTENCIA}
@@ -509,7 +510,7 @@ function CancelModal({ appointmentId, slug, onClose, desistencia = null, estoque
 }
 
 // Modal 1: Profissional confirma conclusão clínica (sem pagamento)
-function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences, insumos, insumosDoCartao = insumos, queixas, anamnese = null, ficha = null, pagamento, onClose, planejamentos = [], estoque = [], onAjustarInsumo, registraClinico = true }: {
+function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences, insumos, insumosDoCartao = insumos, queixas, anamnese = null, ficha = null, pagamento, onClose, planejamentos = [], planejamentosDaSessao = [], estoque = [], onAjustarInsumo, registraClinico = true }: {
   appointmentId: string; slug: string
   /**
    * Escreve o clínico (o Prontuário em Gerenciar)? Sem ele, conclui sem a
@@ -519,6 +520,12 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
   registraClinico?: boolean
   /** Os planejamentos de injetáveis que a ficha da tela usa (A36: a dose do mapa × a baixa). */
   planejamentos?: string[]
+  /**
+   * D1 da 73ª (PT-17): os planejamentos abertos na aba Planejamento → Injetáveis
+   * deste atendimento. Entram só na pergunta do planejamento sem ponto (a dose
+   * do mapa × a baixa segue a da ficha).
+   */
+  planejamentosDaSessao?: string[]
   /** Os insumos do estoque da unidade (para incluir na baixa o produto do mapa). */
   estoque?: AvailableProduct[]
   /**
@@ -570,12 +577,16 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
   // D3 da 68ª: com a ficha que vai na conclusão (a da tela; sem ela, o
   // servidor lê a salva), para a pergunta ler o mesmo que o `finishSession`.
   const fichaDaPergunta = ficha ? JSON.stringify(ficha) : ''
+  const chaveDaSessao = planejamentosDaSessao.join(',')
   useEffect(() => {
     let vivo = true
-    perguntaDoPlanejamentoVazioDaTela(appointmentId, chaveDosPlanejamentos ? chaveDosPlanejamentos.split(',') : [], fichaDaPergunta ? JSON.parse(fichaDaPergunta) : null)
+    const planejamentos = [...new Set([
+      ...(chaveDosPlanejamentos ? chaveDosPlanejamentos.split(',') : []), ...(chaveDaSessao ? chaveDaSessao.split(',') : []),
+    ])]
+    perguntaDoPlanejamentoVazioDaTela(appointmentId, planejamentos, fichaDaPergunta ? JSON.parse(fichaDaPergunta) : null)
       .then(p => { if (vivo) setPerguntaAntes(p) }).catch(() => {})
     return () => { vivo = false }
-  }, [appointmentId, chaveDosPlanejamentos, fichaDaPergunta, mapasSalvos])
+  }, [appointmentId, chaveDosPlanejamentos, chaveDaSessao, fichaDaPergunta, mapasSalvos])
   const perguntaVazio = state?.confirmarPlanejamentoVazio ? state.error : perguntaAntes
   // A1 da 33ª (Decisão A, princípio 5): o planejamento para outro dia não é consumo.
   const divergencias = onAjustarInsumo ? divergenciasDaBaixa(totaisQueSeComparam(totaisDoMapa, insumosDoCartao), insumos, estoque) : []
@@ -1253,6 +1264,8 @@ export function AppointmentSession({
   // Aberto em qual aba: o "Planejamento" abre no plano de tratamento, e o "Mapa
   // de injetáveis" direto nos injetáveis (A10 da 9ª simulação).
   const [planejamentoAberto, setPlanejamentoAberto] = useState<false | 'tratamento' | 'injetaveis'>(false)
+  // D1 da 73ª (PT-17): os planejamentos de injetáveis abertos na aba Planejamento deste atendimento.
+  const [injetaveisDaSessao, setInjetaveisDaSessao] = useState<string[]>([])
   // O Planejamento aberto por cima lista o rascunho desta avaliação: o cartão grava antes o
   // que está nele, e abrir esse plano lá espera a gravação (achado 4 da revisão da R78).
   useEffect(() => {
@@ -1855,6 +1868,7 @@ export function AppointmentSession({
               podeVerPlanos={podeVerPlanos}
               podeReceber={podeReceber}
               abaInicial={planejamentoAberto === 'injetaveis' ? 'injetaveis' : 'tratamento'}
+              onAbrirInjetavel={id => setInjetaveisDaSessao(xs => xs.includes(id) ? xs : [...xs, id])}
               // Registro bloqueado: a avaliação não monta mais o plano na tela
               // (A30), então o "Novo plano" volta a ser o caminho.
               // A avaliação concluída voltou a montar o plano na tela (2026-10-29).
@@ -1927,6 +1941,7 @@ export function AppointmentSession({
           onClose={() => setShowFinish(false)}
           // A36: a dose do mapa de injetáveis (o da ficha, na tela ou salvo) × a baixa.
           planejamentos={ficha ? planejamentosDaFicha(ficha.rows, (fichaDigitada ?? respostasDaFicha) as Record<string, unknown>) : []}
+          planejamentosDaSessao={injetaveisDaSessao}
           estoque={availableProducts}
           onAjustarInsumo={d => {
             setInsumosAlterados(true)

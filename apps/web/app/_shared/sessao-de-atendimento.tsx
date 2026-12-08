@@ -7,7 +7,7 @@ import { notFound, redirect } from 'next/navigation'
 import { rotaNoPortal } from '@/lib/rotas'
 import { idOu404 } from '@/lib/id-da-rota'
 import { getTenantContext, can, podeReceber, podeVerClinico, temRecurso, caminhoDaRequisicao } from '@/lib/auth'
-import { linhasDoHistoricoParaQuemVe } from '@/lib/clients/historico-do-agendamento'
+import { linhasDoHistoricoParaQuemVe, rotuloDaAcao } from '@/lib/clients/historico-do-agendamento'
 import { semAcesso } from '@/lib/sem-acesso'
 import { montaPlano } from '@/lib/plano-de-tratamento/quem-monta'
 import { quemDesfazNoCaixa, quemMarcaAChegada, quemRecebeNaUnidade, quemConcluiOAtendimento, quemRespondeAFichaDeSaude } from '@/lib/equipe/quem-desfaz'
@@ -172,7 +172,7 @@ export async function SessaoDeAtendimento({
 
     ler(admin
       .from('appointment_history')
-      .select('id, changed_by_name, action, description, created_at')
+      .select('id, changed_by_name, action, description, created_at, metadata')
       .eq('appointment_id', id)
       .order('created_at', { ascending: false }), 'carregar o histórico do atendimento'),
 
@@ -388,13 +388,15 @@ export async function SessaoDeAtendimento({
     name: p.name,
   }))
 
-  type RawHistory = { id: string; changed_by_name: string; action: string; description: string; created_at: string }
+  type RawHistory = { id: string; changed_by_name: string; action: string; description: string; created_at: string; metadata: Record<string, unknown> | null }
+  // D5 da 73ª: a remarcação no relógio da unidade, o mesmo das horas do histórico.
+  const fusoDoHistorico = await fusoDaUnidade(ctx.tenantId, branchId)
   // As linhas da foto clínica só com o Prontuário em Ver (o Heitor, 27/11: "Somem só as linhas clínicas").
   const history: HistoryEntry[] = linhasDoHistoricoParaQuemVe((historyRaw ?? []) as RawHistory[], canViewRecords).map(h => ({
     id:            h.id,
     changedByName: h.changed_by_name,
     action:        h.action,
-    description:   h.description,
+    description:   h.action === 'RESCHEDULED' ? rotuloDaAcao(h.action, h.description, { metadata: h.metadata, fuso: fusoDoHistorico }) : h.description,
     createdAt:     h.created_at,
   }))
 

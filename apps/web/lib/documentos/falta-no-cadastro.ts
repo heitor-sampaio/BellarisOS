@@ -37,24 +37,34 @@ export function faltandoDoCadastro(variaveis: readonly string[], cliente: Record
  * sem contrato de pacote ativo, ou nada faltando. Acessório: falhou, sem aviso.
  */
 export async function faltaParaOContratoDoPacote(tenantId: string, clienteId: string): Promise<{ titulo: string; faltando: string[] } | null> {
+  return faltaParaOContrato(tenantId, clienteId, 'CONTRATO_PACOTE')
+}
+
+/** A2 da 73ª: o mesmo para o contrato do plano, antes de ir para a documentação. */
+export async function faltaParaOContratoDoPlano(tenantId: string, clienteId: string): Promise<{ titulo: string; faltando: string[] } | null> {
+  return faltaParaOContrato(tenantId, clienteId, 'CONTRATO_PLANO')
+}
+
+async function faltaParaOContrato(tenantId: string, clienteId: string, tipo: 'CONTRATO_PACOTE' | 'CONTRATO_PLANO'): Promise<{ titulo: string; faltando: string[] } | null> {
+  const doQue = tipo === 'CONTRATO_PLANO' ? 'plano' : 'pacote'
   try {
     if (!(await redeTemRecurso(tenantId, 'documentos'))) return null
     const admin = createAdminClient()
     const [modelo, cliente] = await Promise.all([
       ler(admin.from('document_templates').select('id, name, current_version')
-        .eq('tenant_id', tenantId).eq('kind', 'CONTRATO_PACOTE').eq('is_active', true)
-        .order('name').limit(1).maybeSingle(), 'buscar o contrato de pacote ativo') as Promise<{ id: string; name: string; current_version: number } | null>,
+        .eq('tenant_id', tenantId).eq('kind', tipo).eq('is_active', true)
+        .order('name').limit(1).maybeSingle(), `buscar o contrato de ${doQue} ativo`) as Promise<{ id: string; name: string; current_version: number } | null>,
       ler(admin.from('clients').select(COLUNAS_DA_CLIENTE_NOS_DOCUMENTOS)
         .eq('id', clienteId).eq('tenant_id', tenantId).maybeSingle(), 'buscar o cadastro da cliente') as Promise<Record<string, unknown> | null>,
     ])
     if (!modelo || !cliente) return null
     const versao = await ler(admin.from('document_template_versions').select('variables')
       .eq('template_id', modelo.id).eq('tenant_id', tenantId).eq('version', modelo.current_version).maybeSingle(),
-    'buscar a versão do contrato de pacote') as { variables: string[] | null } | null
+    `buscar a versão do contrato de ${doQue}`) as { variables: string[] | null } | null
     const faltando = faltandoDoCadastro(versao?.variables ?? [], cliente)
     return faltando.length ? { titulo: modelo.name, faltando } : null
   } catch (e) {
-    console.error('[pdv] o que o contrato do pacote pede do cadastro:', e instanceof Error ? e.message : e)
+    console.error(`[documentos] o que o contrato do ${doQue} pede do cadastro:`, e instanceof Error ? e.message : e)
     return null
   }
 }

@@ -28,7 +28,7 @@ export function PainelPlanejamento({
   clientId, branchId, slug, appointmentId = null,
   procedures, availableProducts = [],
   podeEditarInjetaveis, podeMontarPlano, podeAnotarNoPlano = true, podeVerInjetaveis, podeVerPlanos = true, podeReceber = false, navegarPorUrl = false, planoNaTela = false,
-  abaInicial = 'tratamento', onIrAoTratamento, faltamAsDores = false, unidadesDoPlano = [],
+  abaInicial = 'tratamento', onIrAoTratamento, faltamAsDores = false, unidadesDoPlano = [], onAbrirInjetavel,
 }: {
   clientId:       string
   branchId:       string
@@ -76,6 +76,12 @@ export function PainelPlanejamento({
   faltamAsDores?: boolean
   /** A ficha da rede com duas ou mais unidades: o plano novo pergunta a unidade (`PlanejamentoTratamento`). */
   unidadesDoPlano?: { id: string; name: string }[]
+  /**
+   * D1 da 73ª (PT-17): o planejamento de injetáveis aberto aqui, dentro do
+   * atendimento, é o escolhido para ele — a janela do Finalizar pergunta se ele
+   * não tem ponto (o criado e salvo vazio passava calado).
+   */
+  onAbrirInjetavel?: (id: string) => void
 }) {
   const router   = useRouter()
   const pathname = usePathname()
@@ -104,6 +110,7 @@ export function PainelPlanejamento({
   }
 
   function abrir(id: string | null) {
+    if (id && aba === 'injetaveis') onAbrirInjetavel?.(id)
     if (!navegarPorUrl) { setAbertoLocal(id); return }
     router.push(rotaComParams(pathname, params, { aberto: id }), { scroll: false })
   }
