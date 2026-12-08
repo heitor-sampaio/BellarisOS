@@ -399,8 +399,9 @@ async function nomesDa20(ctx: TenantContext, registros: readonly RegistroDaAudit
     ...registros.filter(r => r.tabela === 'procedure_products').map(r => r.depois?.procedure_id ?? r.antes?.procedure_id),
   ].filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
   // D12 da 35ª (AD-13): o agendamento que a sessão do pacote ligou ou desligou — a unidade é a dele.
+  // D3 da 71ª: a sessão do plano também (o gatilho guarda o id desde 20270119100001).
   const agendamentosDasSessoes = [...new Set(registros
-    .filter(r => r.tabela === 'package_sessions' && r.operacao === 'editou' && r.colunas.includes('appointment_id'))
+    .filter(r => ['package_sessions', 'treatment_plan_sessions'].includes(r.tabela) && r.operacao === 'editou' && r.colunas.includes('appointment_id'))
     .flatMap(r => [r.depois?.appointment_id, r.antes?.appointment_id])
     .filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
   // D1 da 62ª: cada lista de ids em lotes (`lerEmLotes`; a lista vazia não consulta).

@@ -35,6 +35,9 @@ export interface AbertoDeAntes {
   professionalName: string
   /** A unidade (H3: no dashboard da rede, cada linha diz a dela). */
   branchName: string
+  /** D1 e A1 da 71ª: a hora sai no relógio dela, e o link da rede leva a ela. */
+  branchId: string
+  fuso: string | null
 }
 
 export interface GrupoDeAbertos { total: number; itens: AbertoDeAntes[] }
@@ -47,7 +50,7 @@ async function grupo(ctx: TenantContext, unidades: string[], agora: Date, status
   const hoje = startOfDayTZ(agora, await fusoDoRecorte(ctx.tenantId, unidades))
   const desde = new Date(hoje.getTime() - JANELA_DIAS * 86_400_000)
   let q = createAdminClient().from('appointments')
-    .select('id, scheduled_at, status, clients(name), users!professional_id(name), branches!inner(tenant_id, name)', { count: 'exact' })
+    .select('id, scheduled_at, status, clients(name), users!professional_id(name), branch_id, branches!inner(tenant_id, name, fuso)', { count: 'exact' })
     .in('branch_id', unidades)
     .eq('branches.tenant_id', ctx.tenantId!)
     .in('status', [...status])
@@ -62,10 +65,11 @@ async function grupo(ctx: TenantContext, unidades: string[], agora: Date, status
     total: count ?? (data ?? []).length,
     itens: ((data ?? []) as unknown as {
       id: string; scheduled_at: string; status: AbertoDeAntes['status']
-      clients: { name: string } | null; users: { name: string } | null; branches: { name: string } | null
+      clients: { name: string } | null; users: { name: string } | null; branch_id: string; branches: { name: string; fuso: string | null } | null
     }[]).map(a => ({
       id: a.id, scheduledAt: a.scheduled_at, status: a.status,
       clientName: a.clients?.name ?? '—', professionalName: a.users?.name ?? '—', branchName: a.branches?.name ?? '—',
+      branchId: a.branch_id, fuso: a.branches?.fuso ?? null,
     })),
   }
 }

@@ -708,7 +708,7 @@ export default async function AdminDashboardPage({
         avisoDosAbertos={<>
           <EmAndamentoAgora itens={emAndamentoAgora} agora={now.toISOString()}
             base={can(ctx, 'atendimento', 'VIEW') ? '/admin/agenda' : null} mostrarUnidade={branches.length > 1} />
-          <AbertosDeAntes base="/admin/agenda" abertos={abertos.abertos} semChegada={abertos.semChegada} mostrarUnidade={branches.length > 1} />
+          <AbertosDeAntes base="/admin/agenda" abertos={abertos.abertos} semChegada={abertos.semChegada} abreNaAgenda={!can(ctx, 'atendimento', 'VIEW')} mostrarUnidade={branches.length > 1} />
           {/* D13 da 9ª: as parcelas vencidas, a quem vê o financeiro inteiro. */}
           {vencidasDoRecorte && <ParcelasVencidas vencidas={vencidasDoRecorte}
             href={`/admin/financeiro?aba=a-receber&aberto=vencidas${unidadeId ? `&unidade=${unidadeId}` : ''}#movimentacoes`} />}

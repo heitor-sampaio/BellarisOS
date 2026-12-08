@@ -1777,6 +1777,55 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-08 — A 71ª simulação, as correções dela e as respostas R91 a R94
+
+A 71ª teve três times, cada um com um dia cheio numa rede nova do teste grátis:
+- **Rede Sorva, em Russas/CE (relógio de Brasília):** o financeiro e o caixa inteiros e os Relatórios;
+- **Rede Guajiru, em Plácido de Castro/AC (horário de Rio Branco):** a agenda inteira, o app da cliente e a fidelidade;
+- **Rede Camapu, em Vila Rica/MT (horário de Cuiabá) e Santana do Araguaia/PA:** a ficha da rede e o atendimento entre as
+  duas unidades, a busca, as tags e a abrangência.
+
+A rodada parou em 07/12 às 15h17 no limite semanal de uso (10 das 25 partes prontas) e foi retomada em 08/12 de onde parou;
+o dia virou no meio, e os agendamentos de 07/12 foram concluídos em 08/12. O dinheiro, os pontos, as comissões, os
+fechamentos e os Relatórios bateram nos três times, a ação direta foi recusada em todos os casos e a resposta crua veio sem
+marca para quem não pode. Nada da lista de regressão regrediu. Foram 3 defeitos e 1 atrito, todos novos e corrigidos.
+
+**O que mudou no sistema (a 71ª).**
+- **O aviso dos agendamentos de dias anteriores (D1, atendimento:AG-25, indicadores:FU-02 e FU-04):** a hora saía no relógio
+  de Brasília em unidade de Rio Branco e de Cuiabá ("15:15" para o das 13:15). Sai no relógio da unidade do agendamento e,
+  quando não é o da tela, diz qual (o painel da rede usa a régua de Brasília). Na agenda, no dashboard da unidade, na Minha
+  agenda e no painel da rede.
+- **O link desse aviso (A1, CLAUDE.md §14):** levava quem tem a Agenda sem o Atendimento a "Você não tem acesso a esta área".
+  Para essa pessoa a linha abre o agendamento na agenda, no dia dele e com a janela aberta (o `?agendamento=` da busca), onde
+  ela marca a falta, remarca ou cancela.
+- **A janela "Cancelar o pacote" e "Cancelar o plano" (D2, PA-12, FU-04):** a sessão agendada em Santana aparecia no portal de
+  Vila Rica no relógio de Cuiabá, sem dizer qual. A prévia lê o fuso da unidade de cada sessão
+  (`lib/pacotes/fuso-das-sessoes.ts`), e a janela escreve a hora nele, com o nome do relógio quando não é o da tela.
+- **A Auditoria do pacote e do plano usados em outra unidade (D3, plataforma:AD-23, AD-26):** na conclusão em Santana da
+  sessão do pacote vendido em Vila Rica, as linhas "Usou a sessão do pacote" e "Editou o pacote da cliente" diziam Vila Rica,
+  no relógio de Cuiabá; e a sessão do plano ligada a um agendamento de Santana ficava inteira em Vila Rica. As linhas do
+  pacote e do plano numa gravação de outra unidade levam a da gravação, e a sessão do plano ligada a um agendamento leva a
+  dele, como a do pacote: o gatilho de `treatment_plan_sessions` passa a guardar o `appointment_id` (migration
+  `20270119100001`). A gravação de antes, sem o id, fica como está.
+
+**As respostas do Heitor de 04/12 (R91 a R94), em produção com esta entrega.**
+- **R91 ("A mesma frase das outras"):** a comissão do procedimento, as comissões e o crediário recusam com "Esta configuração é
+  só da Admin da rede.", e a nota do quadro de oportunidades diz a mesma frase, com o nome das Admins ativas.
+- **R92 ("Grava o nome do plano"):** o lançamento da entrada e das parcelas do plano leva o nome do plano.
+- **R93 ("pode usar o recusada, mas com motivo junto"):** a importação guarda quantas linhas recusou por motivo
+  (`importacoes.recusas_por_motivo`, migration `20270118100001`), e a Auditoria e o placar dizem o motivo.
+- **R94 ("Nasce com a pessoa escolhida"):** a oportunidade criada para outra pessoa já nasce com ela.
+
+**Não eram defeito (23 enganos no relatório):** entre eles, o estorno do Pix avulso só por inteiro (o parcial é do pacote, do
+plano, do pré-pago, do produto e do crédito) e o "Sem preferência" que foi para quem tinha menos atendimentos (AG-52). Oito
+ideias foram às sugestões (340 a 347); a 344 (o Fechamento de um dia anterior com a comanda aberta de hoje) não viola regra
+nenhuma: a FC-08 não diz que o aviso é por dia.
+
+**Testes alterados:** na 71ª, nenhum. Os das R91 a R94 estão no commit delas (3004f824), cada um com a fala do Heitor de 04/12.
+
+**Migrations:** `20270118100001_importacao_recusas_por_motivo` e `20270119100001_auditoria_a_sessao_do_plano_guarda_o_agendamento`,
+aplicadas na produção em 08/12, uma por vez.
+
 ### 2026-12-07 — A tag do Google Tag Manager no cadastro
 
 O Heitor mandou a tag do GTM (contêiner `GTM-MP56JFLV`) para medir a conversão

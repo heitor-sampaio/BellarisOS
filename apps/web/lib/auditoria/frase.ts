@@ -2730,7 +2730,8 @@ function naUnidadeDoAgendamento(linhas: readonly RegistroDaAuditoria[], nomes: N
       const doc = nomes.documentosDosLinks?.[l.registro_id]
       return doc ? { ...l, branch_id: l.branch_id ?? doc.unidade, client_id: l.client_id ?? doc.cliente } : l
     }
-    if (l.tabela !== 'package_sessions' || l.operacao !== 'editou' || !l.colunas.includes('appointment_id')) return l
+    // D3 da 71ª: a sessão do plano ligada a um agendamento também leva a unidade dele.
+    if (!SESSOES_LIGADAS_A_AGENDAMENTO.has(l.tabela) || l.operacao !== 'editou' || !l.colunas.includes('appointment_id')) return l
     const agendamento = texto(l.depois.appointment_id) ?? texto(l.antes.appointment_id)
     const unidade = agendamento ? nomes.unidadesDosAgendamentos?.[agendamento] : undefined
     return unidade ? { ...l, branch_id: unidade } : l
@@ -2748,6 +2749,8 @@ const CLINICO_SEM_UNIDADE: ReadonlySet<string> = new Set([
  * leva a da gravação; o resto sem unidade (a oportunidade) segue da rede.
  */
 function comAUnidadeDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): RegistroDaAuditoria[] {
+  // D3 da 71ª: o pacote e o plano usados numa gravação de outra unidade levam a dela.
+  linhas = noConjuntoNaUnidadeDaGravacao(linhas, nomes)
   if (!linhas.some(l => !l.branch_id && CLINICO_SEM_UNIDADE.has(l.tabela))) return [...linhas]
   // D13 da 30ª (AD-25): gravado SOZINHO (a anotação, a aplicação), o registro
   // clínico não tem outra linha que dê a unidade — vale a do atendimento dele (ou
@@ -2779,4 +2782,24 @@ export function linhasDoCsvDaAuditoria(
       return { ...linha, gravacao: linha.oQue === gravacao ? '' : gravacao }
     })
   })
+}
+
+/** As sessões que se ligam a um agendamento: a unidade da linha é a dele (D12 da 35ª; D3 da 71ª). */
+const SESSOES_LIGADAS_A_AGENDAMENTO: ReadonlySet<string> = new Set(['package_sessions', 'treatment_plan_sessions'])
+
+/**
+ * D3 da 71ª (AD-23, AD-26): o pacote e o plano levam a unidade da VENDA, e o
+ * uso deles numa gravação de OUTRA unidade (a conclusão em Santana da sessão
+ * do pacote vendido em Vila Rica) dizia, linha a linha, a da venda, no relógio
+ * dela. A unidade é a da gravação: numa gravação de vários registros, as linhas
+ * do pacote e do plano levam a do fato (`principalDaGravacao`). A gravação que
+ * é do próprio pacote (a venda) fica como está.
+ */
+const DO_CONJUNTO: ReadonlySet<string> = new Set(['package_sessions', 'client_packages', 'treatment_plan_sessions', 'treatment_plans'])
+
+function noConjuntoNaUnidadeDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): readonly RegistroDaAuditoria[] {
+  if (linhas.length < 2 || !linhas.some(l => DO_CONJUNTO.has(l.tabela))) return linhas
+  const unidade = principalDaGravacao(linhas, nomes).branch_id
+  if (!unidade || !linhas.some(l => DO_CONJUNTO.has(l.tabela) && l.branch_id && l.branch_id !== unidade)) return linhas
+  return linhas.map(l => DO_CONJUNTO.has(l.tabela) && l.branch_id && l.branch_id !== unidade ? { ...l, branch_id: unidade } : l)
 }

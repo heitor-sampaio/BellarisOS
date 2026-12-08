@@ -13,7 +13,7 @@ import { notFound, redirect } from 'next/navigation'
 import { capacidadeEmMinutos, normalizarHorario, type BlocoOcupado } from '@/lib/agenda/horario'
 import { blocosDosBloqueios } from '@/lib/agenda/horario-livre'
 import { bloqueiosDoPeriodo } from '@/lib/agenda/bloqueios'
-import { alcancaUnidade, temRecurso } from '@/lib/auth'
+import { alcancaUnidade, can, temRecurso } from '@/lib/auth'
 import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedBranchBySlug, filtroDeQuemAtendeNaUnidade } from '@/lib/cached-queries'
@@ -457,7 +457,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
       {!hasAnyWidget && <DashboardEmptyState userName={ctx.userName} shortcuts={shortcuts}
         semCargo={!!ctx.semCargo} semAcesso={ALL_MODULES.every(m => perm[m] === 'NONE')} />}
 
-      <AbertosDeAntes base={`/${slug}/agenda`} abertos={abertos.abertos} semChegada={abertos.semChegada} />
+      <AbertosDeAntes base={`/${slug}/agenda`} abertos={abertos.abertos} semChegada={abertos.semChegada} relogioDaTela={fuso} abreNaAgenda={!can(ctx, 'atendimento', 'VIEW')} />
 
       {vencidas && <ParcelasVencidas vencidas={vencidas} href={`/${slug}/financeiro?aba=a-receber&aberto=vencidas#lancamentos`} />}
 

@@ -350,3 +350,11 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 337 | A venda do pacote dizer antes do dinheiro todos os documentos que vão no link, também os que só avisam | 70ª simulação, Time A (a A06) |
 | 338 | O "Gerar outro link" continuar à vista depois de gerar | 70ª simulação, Time A |
 | 339 | A Auditoria do estorno do crédito dizer na linha o bônus que saiu e como saiu | 70ª simulação, Time B (a B05) |
+| 340 | Na venda do pacote no PDV, a soma das sessões avulsas ao lado do preço ("avulsas sairiam por R$ 450,00"), como o cadastro do pacote mostra | 71ª simulação, Time C |
+| 341 | Uma entrada própria da Fidelidade no app da cliente (hoje se chega pelo "Ver extrato" do Início) | 71ª simulação, Time B |
+| 342 | A Minha agenda dizer "concluído em …" ao lado da hora agendada, como a agenda da unidade | 71ª simulação, Time B |
+| 343 | Trocar a sala no Remarcar | 71ª simulação, Time B (a B05) |
+| 344 | O Fechamento de um dia anterior não listar a comanda aberta de hoje no aviso do dia fechado | 71ª simulação, Time A |
+| 345 | A janela da ficha de saúde dizer por onde a cliente respondeu ("pelo app", "pelo link") | 71ª simulação, Time C (a C05) |
+| 346 | A Auditoria dizer "Ligou o programa de fidelidade" em vez de "Criou a configuração da fidelidade" | 71ª simulação, Time B |
+| 347 | Quando o endereço curto da unidade já é de outra rede, o /setup e a criação da unidade dizerem qual endereço ficou | 71ª simulação, Times A e C |

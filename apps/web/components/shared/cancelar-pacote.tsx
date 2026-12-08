@@ -10,7 +10,7 @@ import { formatBRL } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { previaDoCancelamentoDoPacote, cancelarPacote } from '@/actions/pacotes'
 import { previaDoCancelamentoDoPlano, cancelarPlano } from '@/actions/treatment-plans'
-import { fimDoCancelamento, type EscolhaDosAgendamentos, type PreviaDoCancelamento } from '@/lib/pacotes/cancelamento'
+import { fimDoCancelamento, quandoDaSessaoAgendada, type EscolhaDosAgendamentos, type PreviaDoCancelamento } from '@/lib/pacotes/cancelamento'
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { Dica } from '@/components/shared/dica'
 import { formatarPontos } from '@/lib/fidelidade/formato'
@@ -210,7 +210,7 @@ function CancelarConjunto({ tipo, id, onFechar, onCancelado }: { tipo: 'PACOTE' 
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {previa.agendamentos.map(a => (
                     <li key={a.id} style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
-                      {formatarNoFuso(a.quando, "EEE, dd/MM 'às' HH:mm", fuso)} · {a.procedimento ?? 'Sessão'}
+                      {quandoDaSessaoAgendada(a, fuso)} · {a.procedimento ?? 'Sessão'}
                       {a.profissional ? ` · ${a.profissional}` : ''}
                     </li>
                   ))}

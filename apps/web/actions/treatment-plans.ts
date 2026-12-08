@@ -32,6 +32,7 @@ import { catalogoDePacotes } from '@/lib/pacotes/leitura'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import type { PacoteParaComparar } from '@/lib/checkout/pacote-equivalente'
 import { lerPreviaDoCancelamento, agendamentosCancelados, type PreviaDoCancelamento } from '@/lib/pacotes/cancelamento'
+import { comOFusoDasSessoes } from '@/lib/pacotes/fuso-das-sessoes'
 import { EntradaDoCancelamento } from '@/lib/pacotes/entrada-do-cancelamento'
 import { emitirEventoDeAgendamento } from '@/lib/events/agendamento'
 import { notifyCancelledAppointment } from '@/lib/appointments/avisos'
@@ -1528,7 +1529,8 @@ export async function previaDoCancelamentoDoPlano(
       p_motivo: null, p_destino: null, p_agendamentos: null, p_esperado: null, p_simular: true,
       p_estorno: null, p_novo: null,
     }), 'calcular o cancelamento do plano') as Record<string, unknown>
-    const previa = lerPreviaDoCancelamento(j)
+    // D2 da 71ª: o relógio da unidade de cada sessão agendada.
+    const previa = await comOFusoDasSessoes(admin, ctx.tenantId!, lerPreviaDoCancelamento(j))
     return { previa: {
       ...previa, pontos: previa.fidelidade ? await pontosDoConjunto(ctx.tenantId!, { plano: plano.id }) : null,
       // ES-02 (D4 da 46ª): quantos pontos saem no estorno e o saldo depois, por jeito de estornar.

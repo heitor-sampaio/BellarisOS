@@ -1586,3 +1586,29 @@ O que você precisa saber:
   alterado; o roteiro passa a exigir o filtro.
 - **Teste alterado:** nenhum.
 - **Testes:** tudo passou.
+
+## 53. A 71ª simulação e as respostas R91 a R94 (08/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis:
+- o financeiro, o caixa e os Relatórios em Russas/CE;
+- a agenda, o app da cliente e a fidelidade em Plácido de Castro/AC (horário de Rio Branco);
+- a ficha da rede e o atendimento entre duas unidades, a busca, as tags e a abrangência em Vila Rica/MT (horário de Cuiabá) e
+  Santana do Araguaia/PA.
+
+A rodada parou em 07/12 no limite semanal de uso e foi retomada em 08/12 de onde parou. O dinheiro, os pontos e as comissões
+fecharam nas três redes, ninguém gravou pela ação direta e nada do que foi corrigido antes voltou. Foram 3 defeitos e 1
+atrito, todos corrigidos.
+
+O que você precisa saber:
+- **O aviso "agendamentos de dias anteriores" diz a hora certa fora de Brasília.** Em Rio Branco ele dizia 15:15 para o
+  agendamento das 13:15.
+- **Quem tem a Agenda sem o Atendimento abre o agendamento pelo aviso.** A linha leva à agenda com a janela do agendamento
+  aberta, em vez de "Você não tem acesso a esta área".
+- **A janela "Cancelar o pacote" diz a hora da sessão no relógio da unidade dela.**
+- **A Auditoria põe o uso do pacote e do plano na unidade onde aconteceu**, e não na da venda.
+- **As suas respostas R91 a R94 estão em produção.**
+- **Teste alterado:** nenhum na 71ª. Os das R91 a R94 seguem as suas falas de 04/12: R91 ("A mesma frase das outras") mudou só
+  o texto esperado em nove testes; R92 ("Grava o nome do plano") em dois; R93 ("recusada, mas com motivo junto") em um; R94
+  ("Nasce com a pessoa escolhida") em um.
+- **Testes:** o Vitest inteiro passou (1166 arquivos, 8414 testes) e os 60 E2E da área passaram contra o build. Nenhum arquivo
+  compartilhado mudou, então a completa não rodou.

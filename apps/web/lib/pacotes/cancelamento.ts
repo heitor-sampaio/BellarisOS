@@ -6,6 +6,9 @@
  */
 
 import type { PontosDaDevolucaoNaTela } from '@/lib/produtos/devolucao'
+import { formatarNoFuso } from '@/lib/formatar-no-fuso'
+import { fusoValido } from '@/lib/unidades/fuso'
+import { relogioSeOutro } from '@/lib/unidades/hora-da-unidade'
 
 export type DestinoDaDevolucao = 'ESTORNO' | 'CREDITO'
 export type EscolhaDosAgendamentos = 'CANCELAR' | 'SOLTAR'
@@ -49,6 +52,20 @@ export interface SessaoAgendadaDoPacote {
   preco:        number
   procedimento: string | null
   profissional: string | null
+  /** D2 da 71ª: o fuso da unidade do agendamento (lido no servidor); sem ele, o da tela. */
+  fuso?:        string | null
+}
+
+/**
+ * D2 da 71ª (FU-02, FU-04; PA-12: a sessão fica na unidade dela): "ter,
+ * 08/12 às 10:00" no relógio da unidade da sessão e, quando não é o da tela,
+ * com o nome dele — a sessão de Santana vista do portal de Vila Rica.
+ */
+export function quandoDaSessaoAgendada(a: Pick<SessaoAgendadaDoPacote, 'quando' | 'fuso'>, fusoDaTela: string): string {
+  const fuso = a.fuso ? fusoValido(a.fuso) : fusoValido(fusoDaTela)
+  const quando = formatarNoFuso(a.quando, "EEE, dd/MM 'às' HH:mm", fuso)
+  const outro = relogioSeOutro(fuso, fusoDaTela)
+  return outro ? `${quando} (${outro})` : quando
 }
 
 export interface PreviaDoCancelamento {
