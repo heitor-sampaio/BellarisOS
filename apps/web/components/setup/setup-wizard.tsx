@@ -8,7 +8,7 @@ import { AvisoDoDomingoFechado } from '@/components/shared/aviso-do-domingo-fech
 import { Check, Loader2, AlertTriangle } from 'lucide-react'
 import { updateTenantProfile, completeOnboarding } from '@/actions/setup'
 import { createBranch } from '@/actions/branches'
-import { fetchCep, avisoDoBairroDoCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO } from '@/lib/cep'
+import { fetchCep, avisoDoBairroDoCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO, mudouOCep } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
 import { maskCNPJDigitando, maskCPFouCNPJDigitando, maskCEPDigitando, maskPhoneDigitando, passaDaMascaraDoTelefone } from '@estetica-os/utils'
 import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
@@ -503,7 +503,7 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
             type="text"
             className="field"
             value={zipCode}
-            onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); setCepError(null); void buscarCep(v) }}
+            onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); if (mudouOCep(v, cepBuscado)) setCepError(null); void buscarCep(v) }}
             onBlur={() => void buscarCep(zipCode)}
             placeholder="00000-000"
             maxLength={9}

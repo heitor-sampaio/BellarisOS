@@ -13,6 +13,8 @@ import { buildPdf, type PdfSection } from '@/lib/pdf'
 import { ensurePrivateBucket, DOCUMENTOS_ASSINADOS_BUCKET } from '@/lib/storage'
 import { formatBRL, formatDate, formatDateTime, maskCPF, maskPhone } from '@estetica-os/utils'
 import { rotuloDoLancamento } from '@/lib/fidelidade/formato'
+import { configDaRede } from '@/lib/fidelidade/leitura'
+import { contaDePontosNoPacote } from '@/lib/lgpd/fidelidade-no-pacote'
 import { respostasLegiveis, fichaDoProcedimentoLegivel, linhasDaFichaNoPdf, linhasDasVersoesNoPdf, fichasDeSaudeDoProntuario, type FichaDeSaudeDoPacote } from '@/lib/lgpd/prontuario-legivel'
 import { lerTodas } from '@/lib/db'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
@@ -289,7 +291,8 @@ export async function buildClientExport(
   const appointments  = unwrap('os agendamentos', apptRes)
   const transactions  = unwrap('as transações', txRes)
   const credits       = unwrap('os créditos', creditRes)
-  const loyalty       = unwrap('a fidelidade', loyaltyRes)
+  // D5 da 74ª: a conta vazia de uma rede sem o programa ligado não vai (`contaDePontosNoPacote`).
+  const loyalty       = contaDePontosNoPacote(unwrap('a fidelidade', loyaltyRes), (await configDaRede(client.tenant_id as string, admin)).enabled)
   const packages      = unwrap('os pacotes', packageRes)
   const documents     = unwrap('os documentos', documentRes)
   const notifications = unwrap('as comunicações', notificationRes)

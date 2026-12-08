@@ -523,7 +523,8 @@ export function ImportadorDeContatos(p: Props) {
           <div data-previa style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <Aviso tom={prontas ? 'ok' : 'erro'}>
               {plural(prontas, 'linha pronta', 'linhas prontas')} para importar
-              {comErro > 0 && <> · {plural(comErro, 'recusada', 'recusadas')} ({comErro === 1 ? 'fica' : 'ficam'} de fora e {comErro === 1 ? 'vai' : 'vão'} para o relatório)</>}
+              {/* A da 74ª (princípio 7, "intuitivo não é explicativo"): o placar, sem explicar como ler. */}
+              {comErro > 0 && <> · {plural(comErro, 'recusada', 'recusadas')}</>}
               {' '}
               {/* Como entra quem já existe (era o parágrafo no fim da prévia, 2026-11-16). */}
               <Dica rotulo="Como entra quem já está cadastrado">
@@ -618,9 +619,9 @@ export function ImportadorDeContatos(p: Props) {
                 </Aviso>
               ) : null
             })()}
-            <LinhasDoRelatorio rotulo={`${plural(comErro, 'linha recusada', 'linhas recusadas')} — só o impossível recusa (sem nome, a ficha sem telefone, a repetida):`}
+            <LinhasDoRelatorio rotulo={`${plural(comErro, 'linha recusada', 'linhas recusadas')}:`}
               atributo="data-linhas-recusadas" linhas={validadas.filter(l => l.erros.length).map(l => ({ linha: l.numero, nome: nomeDe(l), motivo: l.erros.join(' ') }))} />
-            <LinhasDoRelatorio rotulo={`${plural(comAviso.length, 'linha entra', 'linhas entram')} com aviso — o campo ilegível fica de fora, e o resto da ficha entra:`}
+            <LinhasDoRelatorio rotulo={`${plural(comAviso.length, 'linha entra', 'linhas entram')} com aviso:`}
               atributo="data-importadas-com-aviso" linhas={comAviso.map(l => ({ linha: l.numero, nome: nomeDe(l), motivo: (l.avisos ?? []).join(' ') }))} />
             {/* A16 da 7ª simulação: como a origem da planilha entra, antes de importar. */}
             <OrigensDaPlanilha validadas={validadas}

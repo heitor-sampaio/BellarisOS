@@ -31,6 +31,10 @@ async function como(browser: Browser, fn: (p: Page) => Promise<void>) {
 
 test.beforeAll(async () => {
   rede = await criarOutraRede(`au1${marca}`)
+  // A rede do teste tem a fidelidade ligada: com o programa desligado, nada
+  // de pontos aparece (PG-02, decisão do Claude; nos modelos desde a A6 da 73ª).
+  const fid = await db().from('loyalty_configs').upsert({ tenant_id: rede.tenantId, enabled: true }, { onConflict: 'tenant_id' })
+  expect(fid.error, fid.error?.message).toBeNull()
   // Automações são configuração da rede toda: só a Admin da rede (o Heitor,
   // 18/11: "Configuração da rede toda só pela conta admin").
   marta = await criarMembro(`au1m${marca}`, { tenant: rede.tenantId, rotulo: 'Automações', donoDaRede: true, permissoes: [] })
@@ -52,6 +56,7 @@ test.afterAll(async () => {
     await db().from('client_packages').delete().eq('package_id', pacoteId)
     await db().from('service_packages').delete().eq('id', pacoteId)
   }
+  if (rede) await db().from('loyalty_configs').delete().eq('tenant_id', rede.tenantId)
   await marta?.limpar()
   await rede?.limpar()
 })

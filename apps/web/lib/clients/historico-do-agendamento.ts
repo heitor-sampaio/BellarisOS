@@ -1,5 +1,7 @@
 import { notasDaAvaliacao, textoDasNotas, type NotaDoProcedimento } from '@/lib/avaliacao/notas'
 import { textoDaRemarcacao } from '@/lib/appointments/texto-da-remarcacao'
+import { formatarNoFuso } from '@/lib/formatar-no-fuso'
+import { FUSO_PADRAO, nomeDoFuso } from '@/lib/unidades/fuso'
 
 /**
  * A confirmação e a chegada na linha do tempo da cliente (A23, 2026-10-27):
@@ -199,6 +201,17 @@ export function nomeDeQuemAtendia(
 }
 
 /** O subtítulo do "Agendamento": o horário e quem atendia, o que se sabe dos dois. Puro. */
+/**
+ * D3 da 74ª (FU-04, princípio 3): a hora que foi agendada, no relógio da unidade de então (D5 da 52ª), com o
+ * nome dele quando a tela ou o evento estão noutro relógio — o agendamento que nasceu em Aragarças (Brasília) e
+ * mudou para Barra do Garças (Cuiabá) dizia "às 10:00" sem dizer qual.
+ */
+export function horaQueFoiAgendada(iso: string, fusoDaEpoca: string | null | undefined, outros: readonly (string | null | undefined)[]): string {
+  const fuso = fusoDaEpoca || FUSO_PADRAO
+  const hora = formatarNoFuso(iso, "dd/MM/yyyy 'às' HH:mm", fuso)
+  return outros.some(f => !!f && f !== fuso) ? `${hora} (${nomeDoFuso(fuso)})` : hora
+}
+
 export function subtituloDoAgendamento(horario: string | null, quemAtendia: string | null): string | null {
   return [horario, quemAtendia].filter(Boolean).join(' · ') || null
 }

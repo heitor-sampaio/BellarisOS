@@ -1777,6 +1777,65 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-08 — A 74ª simulação e as correções dela
+
+A 74ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
+- **Rede Pequiá, em Parintins/AM (horário de Manaus):** o CRM, os documentos, as fichas, as automações e as campanhas, com a
+  fidelidade desligada;
+- **Rede Guanandi, em Garanhuns/PE (relógio de Brasília):** a equipe, os cargos, a LGPD, as Importações e a Auditoria;
+- **Rede Cumaru, em Barra do Garças/MT (horário de Cuiabá) e Aragarças/GO:** o atendimento entre as duas unidades, a
+  fidelidade ligada e o estoque.
+
+As 19 pessoas da equipe entraram, o dinheiro e as comissões bateram nos três, nenhuma ação direta gravou e a resposta crua
+veio sem marca. As correções da 73ª seguiram certas, menos duas: a A6 ficou pela metade e a D6 derrubou a aba Vendas. Foram
+8 defeitos (a D7 era a regra) e 7 atritos (quatro eram a regra), todos tratados.
+
+**O que mudou no sistema (a 74ª).**
+- **A aba Vendas voltou (D1, ALTA, regressão da D6 da 73ª):** "Algo deu errado" para todo mundo, em qualquer período, desde a
+  migration `20270120100001`. Ela pôs `private.nome_do_plano` dentro de `public.metrics_vendas`, que roda com o papel de quem
+  chama; o service_role não tem acesso ao schema `private`, e a função quebrava ao montar ("permission denied for schema
+  private", 42501), com plano ou sem. A regra do nome vai escrita dentro da própria `metrics_vendas`
+  (`20270121100001`), igual à da `private.nome_do_plano` nos 156 planos da produção. Fora do ar das 15:58 às 18:30 de Brasília;
+  a correção foi à produção antes do resto. O E2E `relatorio-vendas-plano-de-quem-vendeu` já pegava a falha; a 73ª não o rodou.
+- **A transferência de estoque no filtro da origem (D2, plataforma:AD-23):** a gravação ia ao filtro de Aragarças (a entrada)
+  e sumia do de Barra do Garças (a saída). A transferência é da unidade de onde o produto saiu (`pernasDaTransferencia`).
+- **A hora agendada com o relógio (D3, indicadores:FU-04):** a linha do tempo da ficha dizia "09/12/2026 às 10:00" no relógio
+  de Aragarças, onde o agendamento nasceu, sem dizer qual, numa tela de Cuiabá. Diz o relógio quando a tela ou o evento estão
+  noutro (`horaQueFoiAgendada`).
+- **Sem pontos na Nova campanha (D4, fidelidade:PG-02):** o passo 1 citava "Pontos de fidelidade" nas Automações com a
+  fidelidade desligada (`gatilhosQueViraramModelo`); a recusa do tipo deixou de listar os modelos.
+- **A conta de pontos vazia fora do pacote da LGPD (D5, decisão do Claude):** o PDF dizia "Saldo de pontos: 0" numa rede sem
+  fidelidade. Com o programa desligado, a conta sem lançamento nenhum fica fora do JSON e do PDF; com lançamento, os pontos
+  são dela e vão (`contaDePontosNoPacote`).
+- **A assinatura pelo link é da cliente no CSV (D6, plataforma:AD-22):** a linha `document_signatures` não tem cliente e saía
+  "O sistema"; leva a cliente e a unidade do documento assinado na mesma gravação.
+- **O CEP não encontrado avisa e o aviso fica (D8, atendimento:UN-08):** o campo apagava o aviso a cada mudança, e o mesmo CEP
+  não se busca de novo; o 69150-000 de Parintins ficava sem aviso (`mudouOCep`). A ficha da cliente também passa a dizer
+  "CEP não encontrado".
+- **A prévia da importação sem explicação (A, princípio 7):** o placar e os motivos, sem "só o impossível recusa…" nem "ficam
+  de fora e vão para o relatório".
+- **A janela da LGPD se atualiza sozinha (A, LG-10):** em preparo, relê o pacote a cada 4 s até o "Pronto" com o "Baixar".
+- **O painel de quem só tem os Relatórios (A, princípio 7):** ficava vazio abaixo do cabeçalho; mostra o atalho para os
+  Relatórios, nos dois portais.
+- **A entrada no sistema fora do filtro de unidade (A, AD-25):** a da cliente aparecia em todos os filtros, e a da equipe em
+  nenhum; as duas ficam sem unidade.
+
+**Não eram defeito:** a D7 ("Clientes no mês" conta até agora, e o "1 ainda hoje" é o que falta: a regra do Heitor de 29/10);
+a anotação da ficha já diz "✓ salvo" (e2e `ficha-de-outra-unidade`); o histórico de procedimentos diz a profissional do
+agendamento, que é quem recebe a comissão; a ficha de saúde no app só aparece com o pedido da rede, e a Cumaru não tinha
+nenhum. Mais 18 enganos no relatório. Cinco ideias foram às sugestões (353 a 357).
+
+**Testes alterados:** dois, só no preparo, sem mudar o que conferem. `e2e/automacoes-modelos-da-campanha.spec.ts` e
+`e2e/campanha-imediata-ou-agendada.spec.ts` passaram a ligar a fidelidade da rede do teste no `beforeAll`: o modelo e o
+gatilho "Pontos de fidelidade" só aparecem com o programa ligado. A regra é a PG-02 ("com o programa desligado, nenhum
+sinal de pontos"), decisão do Claude, aplicada aos modelos na A6 da 73ª e à Nova campanha na D4 desta. O da AU1 já quebrava
+desde a 73ª, que não o rodou.
+
+**Migrations:** `20270121100001_vendas_o_nome_do_plano_sem_o_schema_private.sql`.
+
+**Testes:** `tests/correcoes-da-74.test.ts` (15; 14 falharam antes, e o E2E da aba Vendas falhou com 42501), o Vitest inteiro
+(1169 arquivos, 8457 testes) e os E2E da área contra o build. Nenhum arquivo compartilhado mudou: a completa não rodou.
+
 ### 2026-12-08 — A 73ª simulação e as correções dela
 
 A 73ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:

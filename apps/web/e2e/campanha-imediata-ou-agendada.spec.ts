@@ -33,6 +33,10 @@ async function como(browser: Browser, fn: (p: Page) => Promise<void>) {
 
 test.beforeAll(async () => {
   rede = await criarOutraRede(`mk1${marca}`)
+  // A rede do teste tem a fidelidade ligada: com o programa desligado, nada
+  // de pontos aparece (PG-02, decisão do Claude; na Nova campanha desde a D4 da 74ª).
+  const fid = await db().from('loyalty_configs').upsert({ tenant_id: rede.tenantId, enabled: true }, { onConflict: 'tenant_id' })
+  expect(fid.error, fid.error?.message).toBeNull()
   marta = await criarMembro(`mk1m${marca}`, { tenant: rede.tenantId, rotulo: 'Marketing', donoDaRede: true, permissoes: [] })
   gestora = await criarMembro(`mk1g${marca}`, {
     tenant: rede.tenantId, rotulo: 'Gestora de marketing',
@@ -42,6 +46,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (rede) await db().from('notification_campaigns').delete().eq('tenant_id', rede.tenantId)
+  if (rede) await db().from('loyalty_configs').delete().eq('tenant_id', rede.tenantId)
   await marta?.limpar()
   await gestora?.limpar()
   await rede?.limpar()

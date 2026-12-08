@@ -15,7 +15,7 @@ import { TagPicker } from '@/components/shared/tag-picker'
 import { useTagsDaRede } from '@/components/shared/use-tags-da-rede'
 import { filtrosDoPublico } from '@/lib/notifications/resumo-do-publico'
 import { quandoDispara } from '@/lib/notifications/quando-dispara'
-import { GATILHOS_QUE_VIRARAM_MODELO } from '@/lib/notifications/tipo-da-campanha'
+import { gatilhosQueViraramModelo } from '@/lib/notifications/tipo-da-campanha'
 import { campoDaCampanha } from '@/lib/notifications/hora-da-campanha'
 import { nomeDoFuso } from '@/lib/unidades/fuso'
 import { useFuso, RelogioDaRede } from '@/components/shared/fuso'
@@ -295,7 +295,7 @@ export function NotificationCampaignForm({ procedures, existing, podeVerAutomaco
           >
             <Workflow size={16} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: 2 }} />
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              Para avisar cada cliente no momento dela — {GATILHOS_QUE_VIRARAM_MODELO.map(g => g.rotulo).join(', ').replace(/, ([^,]*)$/, ' e $1')} —,
+              Para avisar cada cliente no momento dela — {gatilhosQueViraramModelo(fidelidadeLigada).map(g => g.rotulo).join(', ').replace(/, ([^,]*)$/, ' e $1')} —,
               use um modelo pronto nas{' '}
               {podeVerAutomacoes
                 ? <Link href="/admin/automacoes" style={{ color: 'var(--brand)', fontWeight: 700 }}>Automações</Link>

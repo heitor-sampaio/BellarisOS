@@ -54,6 +54,15 @@ export function avisoDaUfQueFalta(endereco: { cidade: string | null | undefined;
  */
 export const CEP_NAO_ENCONTRADO = 'CEP não encontrado: escreva a cidade e a UF abaixo.'
 
+/**
+ * D8 da 74ª (UN-08, princípio 3): o aviso do CEP só sai quando o CEP MUDA. O campo apagava o aviso a cada
+ * mudança, e o mesmo CEP não se busca de novo: o 69150-000 de Parintins disse "não encontrado" e o aviso
+ * sumiu no toque seguinte, sem voltar.
+ */
+export function mudouOCep(valor: string, buscado: string): boolean {
+  return valor.replace(/\D/g, '') !== buscado
+}
+
 export function avisoDoEnderecoQueFalta(endereco: {
   cep: string | null | undefined; cidade: string | null | undefined; uf: string | null | undefined
 }): string | null {

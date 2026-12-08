@@ -2,7 +2,7 @@
 
 import { useId, useState, type CSSProperties } from 'react'
 import { Loader2 } from 'lucide-react'
-import { fetchCep } from '@/lib/cep'
+import { fetchCep, CEP_NAO_ENCONTRADO } from '@/lib/cep'
 
 /**
  * O endereço da ficha: CEP (que preenche logradouro, bairro, cidade e UF),
@@ -40,6 +40,8 @@ export function CamposDeEndereco({ valor, onChange, comNomes, estiloDoCampo, cla
 }) {
   const id = useId()
   const [buscando, setBuscando] = useState(false)
+  // D8 da 74ª (UN-08): o CEP não encontrado diz o que fazer, como no /setup e na unidade.
+  const [naoAchou, setNaoAchou] = useState(false)
   const rotulo: CSSProperties = estiloDoRotulo ?? {
     fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)', marginBottom: 5, display: 'block', letterSpacing: '0.04em',
   }
@@ -54,10 +56,12 @@ export function CamposDeEndereco({ valor, onChange, comNomes, estiloDoCampo, cla
   async function mudarCep(v: string) {
     const cep = mascaraDoCep(v)
     mudar({ cep })
+    if (cep.replace(/\D/g, '') !== valor.cep.replace(/\D/g, '')) setNaoAchou(false)
     if (cep.replace(/\D/g, '').length !== 8) return
     setBuscando(true)
     const achado = await fetchCep(cep)
     setBuscando(false)
+    setNaoAchou(!achado)
     if (achado) {
       onChange({ ...valor, cep, logradouro: achado.street, bairro: achado.neighborhood, cidade: achado.city ?? '', uf: achado.uf ?? '' })
     }
@@ -73,6 +77,7 @@ export function CamposDeEndereco({ valor, onChange, comNomes, estiloDoCampo, cla
               type="text" inputMode="numeric" placeholder="00000-000" onChange={e => void mudarCep(e.target.value)} />
             {buscando && <Loader2 size={13} aria-hidden style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-faint)', animation: 'spin 1s linear infinite' }} />}
           </div>
+          {naoAchou && <p data-cep-nao-encontrado style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', marginTop: 4 }}>{CEP_NAO_ENCONTRADO}</p>}
         </div>
         <div>
           <label htmlFor={`${id}-bairro`} style={rotulo}>Bairro</label>

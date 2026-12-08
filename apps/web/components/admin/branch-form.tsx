@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Plus, X, Loader2, AlertTriangle } from 'lucide-react'
 import { createBranch, type RespostaDeCriarUnidade } from '@/actions/branches'
-import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO } from '@/lib/cep'
+import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO, mudouOCep } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { maskPhoneDigitando, passaDaMascaraDoTelefone, maskCEPDigitando, maskCPFouCNPJDigitando } from '@estetica-os/utils'
@@ -291,7 +291,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
                         id="br-zip" type="text" className="field"
                         value={zipCode}
                         inputMode="numeric"
-                        onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); setCepError(null); void buscarCep(v) }}
+                        onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); if (mudouOCep(v, cepBuscado)) setCepError(null); void buscarCep(v) }}
                         onBlur={() => void buscarCep(zipCode)}
                         placeholder="00000-000"
                         maxLength={9}

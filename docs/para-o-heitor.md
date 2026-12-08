@@ -1661,3 +1661,32 @@ O que você precisa saber:
   `comissoes-pacote` e `comissoes-produto-por-produto` esperam agora "Esta configuração é só da Admin da rede.".
 - **Testes:** o Vitest inteiro passou (1168 arquivos, 8441 testes) e os 54 E2E da área passaram contra o build. Nenhum arquivo
   compartilhado mudou, então a completa não rodou.
+
+## 56. A 74ª simulação (08/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis, com a equipe criada pela tela:
+- o CRM, os documentos, as automações e as campanhas em Parintins/AM (horário de Manaus), com a fidelidade desligada;
+- a equipe, os cargos, a LGPD, as Importações e a Auditoria em Garanhuns/PE;
+- o atendimento entre as unidades, a fidelidade e o estoque em Barra do Garças/MT (horário de Cuiabá) e Aragarças/GO.
+
+Todos entraram, o dinheiro e as comissões fecharam, ninguém gravou pela ação direta. Nenhuma pergunta nova para você.
+
+O que você precisa saber:
+- **A aba Vendas dos Relatórios ficou fora do ar das 15:58 às 18:30 por erro meu.** A migration da D6 da 73ª usou uma função
+  que o servidor não pode chamar, e a aba dava "Algo deu errado" para todo mundo. Corrigi direto no banco, sem deploy, assim
+  que o relatório chegou; o E2E que pegava isso já existia e eu não o rodei na 73ª. Passei a rodar os E2E dos Relatórios
+  sempre que uma migration mexe numa função `metrics_*`.
+- **A transferência de estoque aparece na Auditoria no filtro da unidade de onde saiu**, não no da que recebeu.
+- **A linha do tempo da ficha diz o relógio da hora agendada** quando o agendamento nasceu numa unidade de outro fuso.
+- **Com a fidelidade desligada, nem a Nova campanha nem o PDF da LGPD falam de pontos.** No PDF, a conta vazia sai; se a
+  cliente já teve pontos, eles vão (decisão minha: são dados dela).
+- **A assinatura pelo link aparece como da cliente no CSV da Auditoria**, não como "O sistema".
+- **O CEP não encontrado avisa e o aviso não some**, no /setup, na unidade e na ficha da cliente.
+- **Atritos:** a prévia da importação sem texto explicativo; a janela da LGPD que se atualiza sozinha; o painel de quem só tem
+  os Relatórios com o atalho para eles; a entrada no sistema fora do filtro de unidade da Auditoria.
+- **Testes alterados:** dois, só no preparo. Os E2E da AU1 (`automacoes-modelos-da-campanha`) e da MK1
+  (`campanha-imediata-ou-agendada`) agora ligam a fidelidade da rede do teste antes de procurar o "Pontos de fidelidade",
+  porque com o programa desligado o sistema não mostra nada de pontos. Essa regra (PG-02) é minha, não sua; se preferir
+  que o modelo de pontos apareça mesmo com a fidelidade desligada, é só dizer e eu volto. O da AU1 já quebrava desde a 73ª.
+- **Testes:** o Vitest inteiro passou (1169 arquivos, 8457 testes) e os E2E da área passaram contra o build. Nenhum arquivo
+  compartilhado mudou, então a completa não rodou.

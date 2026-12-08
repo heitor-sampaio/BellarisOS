@@ -460,6 +460,9 @@ function StatusPill({ label, count, colorKey }: { label: string; count: number; 
 
 // --- Main component -----------------------------------------------------------
 
+/** Os módulos que desenham um quadro no painel da rede (os Relatórios não: são um atalho). */
+export const MODULOS_COM_QUADRO_NA_REDE: readonly AppModule[] = ['agenda', 'clients', 'financial', 'procedures', 'stock', 'team', 'crm']
+
 export function AdminDashboardView({
   permissions, userName, semCargo = false, leadFunnel, funnels, activeFunnelId,
   leadsTotal, leadsGanhos, conversionRate, funilTemGanho, marketing,
@@ -508,7 +511,9 @@ export function AdminDashboardView({
   const can = (m: AppModule) => permissions[m] !== 'NONE'
   // Os cartões de dinheiro: o Financeiro, ou a vista pessoal (o número DELA).
   const veCartoesDeDinheiro = can('financial') || recorteProprio
-  const hasAnyWidget = ALL_MODULES.some(m => can(m))
+  // A da 74ª (princípio 7): só conta o módulo que desenha um quadro aqui. Quem só tem os Relatórios
+  // (sem a aba Financeiro) via o cabeçalho e nada embaixo; agora vê o atalho para os Relatórios.
+  const hasAnyWidget = veDinheiro || recorteProprio || MODULOS_COM_QUADRO_NA_REDE.some(m => can(m))
   const maxFunnel = Math.max(1, ...leadFunnel.map(f => f.count))
   const ADMIN_ROUTES: Partial<Record<AppModule, string>> = {
     agenda: '/admin/agenda', clients: '/admin/clients', financial: '/admin/financeiro',

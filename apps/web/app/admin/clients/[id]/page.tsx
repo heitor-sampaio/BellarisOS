@@ -25,13 +25,12 @@ import { financeiroDaFicha } from '@/lib/clientes/financeiro-da-ficha'
 import { subtituloDoPagamento } from '@/lib/clientes/pagamento-na-linha-do-tempo'
 import { CLIENT_DOCS_BUCKET, getSignedUrls } from '@/lib/storage'
 import { ehAnexoClinico, atendimentoDoAnexo } from '@/lib/clientes/anexos'
-import { formatarNoFuso } from '@/lib/formatar-no-fuso'
-import { fusoDaUnidade, fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
+import { fusoDaUnidade, fusosDasUnidades, fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { regrasDoPacoteDaRede, pacoteVencidoDaFicha } from '@/lib/pacotes/regras-da-rede'
 import { sessoesPresas } from '@/lib/pacotes/regras'
 import { ClientProfile } from '@/components/branch/client-profile'
 import { pedidoLgpdDaFicha } from '@/lib/lgpd/aviso-do-pedido'
-import { eventosDeConfirmacaoEChegada, eventoDaAvaliacao, eventosDeRemarcacao, comAutores, comOFusoDoAgendamento, linkDoAtendimento, horarioQueFoiAgendado, profissionalQueFoiAgendado, unidadeQueFoiAgendada, subtituloDoAgendamento, nomeDeQuemAtendia } from '@/lib/clients/historico-do-agendamento'
+import { eventosDeConfirmacaoEChegada, eventoDaAvaliacao, eventosDeRemarcacao, comAutores, comOFusoDoAgendamento, linkDoAtendimento, horarioQueFoiAgendado, profissionalQueFoiAgendado, unidadeQueFoiAgendada, subtituloDoAgendamento, nomeDeQuemAtendia, horaQueFoiAgendada } from '@/lib/clients/historico-do-agendamento'
 import { notasDosProcedimentos } from '@/lib/avaliacao/leitura'
 import { historicoDosAgendamentos, remarcacoesDosAgendamentos, trocasDosAgendamentos, nomesDosProfissionais } from '@/lib/clients/autores-do-historico'
 import { BUSINESS_TZ } from '@/lib/datetime'
@@ -428,6 +427,8 @@ export default async function AdminClientProfilePage({
   const nomesDeQuemAtendia = !naLinhaDoTempo ? new Map<string, string>()
     : await nomesDosProfissionais(admin, ctx.tenantId!, [...new Set([...quemAtendia.values()].map(q => q?.id).filter((id): id is string => !!id))])
   const fusoDoAgendamento = new Map<string, string>()
+  // D3 da 74ª: o relógio da tela, para a hora agendada dizer o dela quando é outro.
+  const fusoDaTela = naLinhaDoTempo ? await fusoDaRede(ctx.tenantId) : null
   for (const b of naLinhaDoTempo ? new Set([...(appts ?? []).map(a => (a as { branch_id?: string | null }).branch_id ?? null), ...unidadeDaEpoca.values()]) : []) {
     fusoDoAgendamento.set(b ?? '', await fusoDaUnidade(ctx.tenantId, b))
   }
@@ -453,7 +454,8 @@ export default async function AdminClientProfilePage({
       const agendadoPara = horarioQueFoiAgendado(a.id, a.scheduled_at, remarcacoes)
       history.push({ id: uid('as'), date: a.created_at ?? a.scheduled_at, type: 'APPOINTMENT_SCHEDULED', title: `Agendamento: ${label}`,
         subtitle: subtituloDoAgendamento(
-          agendadoPara ? formatarNoFuso(agendadoPara, "dd/MM/yyyy 'às' HH:mm", fusoDoAgendamento.get(unidadeDaEpoca.get(a.id) ?? '')) : null,
+          agendadoPara ? horaQueFoiAgendada(agendadoPara, fusoDoAgendamento.get(unidadeDaEpoca.get(a.id) ?? ''),
+            [fusoDaTela, fusoDoAgendamento.get((a as { branch_id?: string | null }).branch_id ?? '')]) : null,
           nomeDeQuemAtendia(quemAtendia.get(a.id) ?? null, (a as { professional_id?: string | null }).professional_id ?? null, prof, nomesDeQuemAtendia)),
         amount: null, link: linkDoAtendimento(abreOAtendimento, '/admin', a.id), agendamentoId: a.id })
     }

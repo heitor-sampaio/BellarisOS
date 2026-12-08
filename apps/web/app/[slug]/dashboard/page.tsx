@@ -412,6 +412,8 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
     stock:      `/${slug}/estoque`,
     crm:        `/${slug}/oportunidades`,
     team:       `/${slug}/team`,
+    // A da 74ª: quem só tem os Relatórios ganha o atalho (era "sem acesso").
+    reports:    `/${slug}/reports`,
   }
   const shortcuts = ALL_MODULES
     .filter(m => BRANCH_ROUTES[m] && perm[m] !== 'NONE')

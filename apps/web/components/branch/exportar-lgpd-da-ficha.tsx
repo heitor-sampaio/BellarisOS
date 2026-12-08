@@ -8,6 +8,9 @@ import { exportacaoDaFicha, exportarDadosPelaEquipe, baixarExportacaoPelaEquipe 
 import { lerAJanelaDaExportacao, quandoDoPacoteDaFicha, tituloDoPacote, type EstadoDaJanelaDaExportacao } from '@/lib/lgpd/janela-da-exportacao'
 import { useFuso } from '@/components/shared/fuso'
 
+/** De quanto em quanto a janela relê o pacote em preparo. */
+export const INTERVALO_DO_PREPARO_MS = 4000
+
 /**
  * "Exportar dados (LGPD)" na ficha (A21 da 6ª simulação): a equipe gera o
  * pacote da cliente que pede no balcão ou não tem o app — o mesmo do portal
@@ -58,6 +61,14 @@ export function ExportarLgpdDaFicha({ clientId, podeIncluirProntuario, onFechar 
   }
 
   const emPreparo = pacote && (pacote.status === 'pending' || pacote.status === 'processing')
+
+  // A da 74ª (LG-10, princípio 7): em preparo, a janela se atualiza sozinha até o "Pronto" com o "Baixar" —
+  // ficava em "Em preparo" até o clique em Atualizar.
+  useEffect(() => {
+    if (!emPreparo) return
+    const t = setInterval(() => { void ler().catch(() => {}) }, INTERVALO_DO_PREPARO_MS)
+    return () => clearInterval(t)
+  }, [emPreparo, ler])
 
   return (
     <JanelaModal onFechar={onFechar} rotulo="Exportar dados (LGPD)" largura={480} travado={gravando}>

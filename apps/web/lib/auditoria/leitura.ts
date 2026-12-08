@@ -115,7 +115,7 @@ export async function lerAuditoria(
     // D1 da 72ª (AD-23): a sessão do pacote ou do plano ligada a um agendamento é da unidade DELE
     // (`naUnidadeDoAgendamento`), e o gatilho a grava com a da venda. Numa gravação só dela, o banco
     // não a trazia no filtro da unidade do agendamento: vêm todas, e `gravacoesDaUnidade` fica com as dela.
-    if (unidade && !semUnidade) q = q.or(`branch_id.eq.${unidade},and(branch_id.is.null,tabela.eq.clients),${SESSAO_LIGADA_A_AGENDAMENTO}`)
+    if (unidade && !semUnidade) q = q.or(`branch_id.eq.${unidade},and(branch_id.is.null,tabela.eq.clients,operacao.neq.entrou),${SESSAO_LIGADA_A_AGENDAMENTO}`)
     if (filtros.pessoa && UUID.test(filtros.pessoa)) q = q.eq('ator_user_id', filtros.pessoa)
     // A37 da 16ª: "Só o que foi pelo Copilot" — a marca que a gravação do Copilot deixa (`via`).
     else if (filtros.pessoa === 'copilot') q = q.eq('via', 'copilot')

@@ -7,7 +7,7 @@ import { EditorDeHorario } from '@/components/shared/editor-de-horario'
 import { normalizarHorario } from '@/lib/agenda/horario'
 import { maskPhoneDigitando, passaDaMascaraDoTelefone, maskCEPDigitando } from '@estetica-os/utils'
 import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
-import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO } from '@/lib/cep'
+import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO, mudouOCep } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
 import { separarNumero } from '@/lib/unidades/endereco-com-numero'
 import { Dica } from '@/components/shared/dica'
@@ -150,7 +150,7 @@ export function BranchEditForm({ branch }: Props) {
               id="be-zip" type="text" className="field"
               value={zipCode}
               inputMode="numeric"
-              onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); setCepError(null); void buscarCep(v) }}
+              onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); if (mudouOCep(v, cepBuscado)) setCepError(null); void buscarCep(v) }}
               onBlur={() => void buscarCep(zipCode)}
               placeholder="00000-000"
               maxLength={9}

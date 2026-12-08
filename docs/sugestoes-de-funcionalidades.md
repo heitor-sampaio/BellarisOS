@@ -363,3 +363,8 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 350 | Emitir um documento avulso para a cliente fora do agendamento, ou levar o documento ligado depois ao procedimento aos agendamentos que já existem | 72ª simulação, Time A (a A08; perto da nº 38) |
 | 351 | Uma anotação livre por ponto no mapa de injetáveis | 73ª simulação, Time A (a A03) |
 | 352 | Estornar só parte de um pagamento avulso em Pix | 73ª simulação, Time B (a B03) |
+| 353 | O resumo do cargo dizer que o Prontuário em Gerenciar escreve no prontuário | 74ª simulação, Time A (o cargo Clínico) |
+| 354 | Um campo de observação na janela do agendamento da equipe | 74ª simulação, Time C (a Socorro) |
+| 355 | O cartão da agenda mostrar a duração ("· 30min") | 74ª simulação, Time C (a C08) |
+| 356 | O Arquivar dizer que não elimina os dados da cliente | 74ª simulação, Time B (a B02) |
+| 357 | A comissão de venda de um produto sem mudar o modo da rede inteira para "Por produto" | 74ª simulação, Time B (a dona e a Cleonice) |

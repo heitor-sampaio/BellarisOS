@@ -1864,8 +1864,8 @@ function oQueDevolveu(devolucoes: readonly RegistroDaAuditoria[], linhas: readon
   return q > 0 ? `${q.toLocaleString('pt-BR')} ${q === 1 ? 'produto' : 'produtos'} da venda` : 'parte da venda de produto'
 }
 
-/** A transferência: a saída de uma unidade e a entrada na outra, na mesma gravação. */
-function fraseDaTransferencia(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+/** As pernas da transferência (a saída de uma unidade e a entrada na outra, na mesma gravação), ou nulo. */
+function pernasDaTransferencia(linhas: readonly RegistroDaAuditoria[]): { saidas: RegistroDaAuditoria[]; entradas: RegistroDaAuditoria[] } | null {
   // D9 da 31ª: o lote (a saída tira dele, a entrada cria o da outra unidade) e o
   // custo que o gatilho do lote acerta no movimento recém-criado vêm na mesma
   // gravação — não são "Editou o lote" nem "Corrigiu o custo". Pernas, só as criadas.
@@ -1876,6 +1876,14 @@ function fraseDaTransferencia(linhas: readonly RegistroDaAuditoria[], nomes: Nom
   const saidas = pernas.filter(l => texto(l.depois.type) === 'TRANSFER_OUT')
   const entradas = pernas.filter(l => texto(l.depois.type) === 'TRANSFER_IN')
   if (!saidas.length || !entradas.length || saidas.length + entradas.length !== pernas.length) return null
+  return { saidas, entradas }
+}
+
+/** A transferência: a saída de uma unidade e a entrada na outra, na mesma gravação. */
+function fraseDaTransferencia(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  const pernas = pernasDaTransferencia(linhas)
+  if (!pernas) return null
+  const { saidas, entradas } = pernas
   const de = saidas[0]!.branch_id ? nomes.unidades[saidas[0]!.branch_id] ?? null : null
   const para = entradas[0]!.branch_id ? nomes.unidades[entradas[0]!.branch_id] ?? null : null
   return `Transferiu ${emLista(entradas.map(l => doProduto(l, nomes)))}${de ? ` de ${de}` : ''}${para ? ` para ${para}` : ''}`
@@ -2665,6 +2673,10 @@ function comAHora(grupos: readonly { grupo: GrupoDaAuditoria; criadoEm: string }
 /** O registro que dá a unidade e o link de uma gravação: o do fato, o pai, o da cliente, ou o primeiro gravado. */
 function principalDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): RegistroDaAuditoria {
   if (linhas.length === 1) return linhas[0]!
+  // D2 da 74ª (AD-23): a transferência é da unidade de onde o produto SAIU — quem transfere grava
+  // a saída; a entrada na outra unidade vem junto (o filtro da origem não a trazia, e o do destino sim).
+  const transferida = pernasDaTransferencia(linhas)
+  if (transferida) return transferida.saidas[0]!
   // D10: a assinatura é o fato da gravação — o documento assinado dá a unidade, o link e quem assinou.
   const assinado = linhas.find(ehAssinatura)
   if (assinado) return assinado
@@ -2714,7 +2726,9 @@ export function gravacoesDaUnidade(
 
 /** A linha da ficha da cliente: da rede, sem unidade (o gatilho não lê `clients.branch_id`). */
 function ehDaFicha(l: RegistroDaAuditoria): boolean {
-  return l.tabela === 'clients' && !l.branch_id
+  // A da 74ª (AD-25): a entrada no sistema não tem unidade, e não aparece no filtro de nenhuma — a da cliente
+  // aparecia em todas (como a ficha), e a da equipe em nenhuma.
+  return l.tabela === 'clients' && !l.branch_id && l.operacao !== 'entrou'
 }
 
 /**
@@ -2725,7 +2739,13 @@ function ehDaFicha(l: RegistroDaAuditoria): boolean {
  * lido, fica a do gatilho.
  */
 function naUnidadeDoAgendamento(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): RegistroDaAuditoria[] {
+  // D6 da 74ª (AD-22): a assinatura (`document_signatures`) não tem cliente nem unidade; leva os do
+  // documento assinado na mesma gravação — a feita pelo link dizia "O sistema" no CSV, e a linha-irmã, a cliente.
+  const assinado = linhas.find(ehAssinatura)
   return linhas.map(l => {
+    if (assinado && l.tabela === 'document_signatures' && (!l.client_id || !l.branch_id)) {
+      return { ...l, client_id: l.client_id ?? assinado.client_id, branch_id: l.branch_id ?? assinado.branch_id }
+    }
     // A1 da 49ª (AD-13, AD-25): o link de assinatura gravado sem unidade nem cliente (antes da
     // migration 20261228100002) leva os do documento dele, lidos agora.
     if (l.tabela === 'document_sign_links' && l.registro_id && (!l.branch_id || !l.client_id)) {
