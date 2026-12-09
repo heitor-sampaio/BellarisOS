@@ -1,6 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
-import { gravar, ler, tentar } from '@estetica-os/nucleo/lib/db'
+import { gravar, ler, lerTodas, tentar } from '@estetica-os/nucleo/lib/db'
 import {
   garantirCliente, criarAssinatura, atualizarValorDaAssinatura, removerAssinatura, cobrancasDaAssinatura, atualizarCliente,
   encerrarAssinaturaEm, removerCobranca,
@@ -210,13 +210,16 @@ export async function levarValorAoAsaas(tenantId: string): Promise<void> {
 export async function levarValoresPendentes(): Promise<number> {
   // As ligadas e as pausadas por cortesia (que religam se voltaram a ter valor).
   // O que se compara é a PRÓXIMA fatura (`valor_proximo_centavos`): a descida
-  // agendada já vai ao Asaas, e o cancelamento agendado (zero) remove.
-  const ligadas = await ler(createAdminClient().from('tenant_subscriptions')
-    .select('tenant_id, cobranca, valor_proximo_centavos, valor_no_asaas_centavos')
-    .in('cobranca', ['ativa', 'cortesia']), 'buscar as assinaturas ligadas') as
-    { tenant_id: string; cobranca: string; valor_proximo_centavos: number; valor_no_asaas_centavos: number | null }[] | null
+  // agendada já vai ao Asaas, e o cancelamento agendado (zero) remove. A rede
+  // cancelada fica de fora: a cobrança dela se encerra, não muda de valor
+  // (`encerrarCobrancasDeCanceladas`).
+  const ligadas = await lerTodas((de, ate) => createAdminClient().from('tenant_subscriptions')
+    .select('tenant_id, cobranca, valor_proximo_centavos, valor_no_asaas_centavos, tenants!inner(plan_status)')
+    .in('cobranca', ['ativa', 'cortesia']).neq('tenants.plan_status', 'canceled')
+    .order('tenant_id').range(de, ate), 'buscar as assinaturas ligadas') as
+    { tenant_id: string; cobranca: string; valor_proximo_centavos: number; valor_no_asaas_centavos: number | null }[]
   let levadas = 0
-  const linhas = (ligadas ?? []).map(l => ({ ...l, valor_total_centavos: l.valor_proximo_centavos }))
+  const linhas = ligadas.map(l => ({ ...l, valor_total_centavos: l.valor_proximo_centavos }))
   for (const tenantId of pendentesNoAsaas(linhas)) {
     try { await levarValorAoAsaas(tenantId); levadas++ } catch (e) {
       console.error('[cobranca] levar o valor pendente:', tenantId, (e as Error).message)
@@ -298,22 +301,49 @@ export async function encerrarMantendoVencidas(tenantId: string): Promise<void> 
 }
 
 /**
- * A reserva do cron para o cancelamento em atraso que não chegou ao Asaas: a
- * rede já está `canceled` e a cobrança ainda 'ativa'. Encerra mantendo as
- * vencidas. Devolve quantas encerrou.
+ * A reserva do cron para o cancelamento que não chegou ao Asaas: a rede já
+ * está `canceled`, a cobrança ainda 'ativa' e `cancelada_em` gravado (o
+ * cancelamento pela rede e o agendado aplicado gravam; ligar a cobrança de
+ * novo, pelo sistema, zera). Encerra mantendo as vencidas, e registra cada uma.
+ * Devolve quantas encerrou.
  */
 export async function encerrarCobrancasDeCanceladas(): Promise<number> {
   const linhas = await ler(createAdminClient().from('tenant_subscriptions')
-    .select('tenant_id, tenants!inner(plan_status)')
-    .eq('cobranca', 'ativa').not('asaas_subscription_id', 'is', null).eq('tenants.plan_status', 'canceled')
-    .limit(50), 'buscar as canceladas com a cobrança ligada') as { tenant_id: string }[] | null
+    .select('tenant_id, asaas_subscription_id, tenants!inner(plan_status)')
+    .eq('cobranca', 'ativa').not('asaas_subscription_id', 'is', null).not('cancelada_em', 'is', null)
+    .eq('tenants.plan_status', 'canceled')
+    .limit(50), 'buscar as canceladas com a cobrança ligada') as { tenant_id: string; asaas_subscription_id: string }[] | null
   let encerradas = 0
   for (const l of linhas ?? []) {
-    try { await encerrarMantendoVencidas(l.tenant_id); encerradas++ } catch (e) {
+    try {
+      await encerrarMantendoVencidas(l.tenant_id)
+      encerradas++
+    } catch (e) {
       console.error('[cobranca] encerrar a cobrança da cancelada:', l.tenant_id, (e as Error).message)
+      continue
     }
+    try {
+      await registrarAutomatico('assinatura.cobranca_encerrada_pelo_cron', l.tenant_id, { asaasSubscriptionId: l.asaas_subscription_id })
+    } catch (e) { console.error('[cobranca] registrar o encerramento:', l.tenant_id, (e as Error).message) }
   }
   return encerradas
+}
+
+/** O texto do sino quando o agendado não se aplica: o erro do banco fica no registro. */
+const AVISO_DO_AGENDADO_COM_ERRO = 'Não conseguimos aplicar a mudança agendada da sua assinatura. A equipe do BellarisOS já foi avisada.'
+
+/**
+ * O mesmo erro, para o mesmo agendado, já foi registrado e avisado (o último
+ * registro do agendado desta rede é ele)? O agendado que o banco não aplica
+ * volta a cada hora: o registro e o sino só na primeira vez.
+ */
+async function erroJaRegistrado(tenantId: string, erro: string, agendado: unknown): Promise<boolean> {
+  const ultimo = await ler(createAdminClient().from('platform_audit_log').select('kind, dados')
+    .eq('tenant_id', tenantId).in('kind', ['assinatura.agendado_com_erro', 'assinatura.agendado_aplicado'])
+    .order('at', { ascending: false }).limit(1).maybeSingle(), 'ler o último registro do agendado') as
+    { kind: string; dados: { erro?: string; agendado?: unknown } | null } | null
+  return ultimo?.kind === 'assinatura.agendado_com_erro' && ultimo.dados?.erro === erro
+    && JSON.stringify(ultimo.dados?.agendado ?? null) === JSON.stringify(agendado ?? null)
 }
 
 /**
@@ -321,17 +351,23 @@ export async function encerrarCobrancasDeCanceladas(): Promise<number> {
  * e o primeiro pagamento no teste (`antecipar`). Para cada rede aplicada: o
  * cache expira, fica registrado, e a Admin da rede é avisada no sino quando o
  * plano muda ("Seu plano agora é o Essencial."), quando o cancelamento chega
- * ao fim e quando algo não se aplicou (o erro que o banco devolveu).
+ * ao fim e quando algo não se aplicou (um texto fixo no sino, uma vez por
+ * erro; o erro do banco fica no registro).
  */
 export async function aplicarAgendadas(
   p: { tenantId?: string; antecipar?: boolean },
   origem: 'regra' | 'pagamento', expirar: Expirar,
 ): Promise<{ tenantId: string; de: string | null; para: string | null; erro: string | null }[]> {
   const admin = createAdminClient()
-  // O retrato de ANTES (o plano e o agendado), para saber se o plano mudou.
-  let consulta = admin.from('tenant_subscriptions').select('tenant_id, plan_id, agendado').not('agendado', 'is', null)
-  if (p.tenantId) consulta = consulta.eq('tenant_id', p.tenantId)
-  const antes = new Map(((await ler(consulta, 'ler os agendados') ?? []) as { tenant_id: string; plan_id: string | null; agendado: Record<string, unknown> | null }[])
+  // O retrato de ANTES (o plano e o agendado), para saber se o plano mudou:
+  // só os que vão se aplicar agora (a rede pedida, ou os que chegaram à data;
+  // 5 minutos de folga para o relógio do banco), em páginas.
+  const folga = new Date(Date.now() + 5 * 60_000).toISOString()
+  const antes = new Map((await lerTodas((de, ate) => {
+    let c = admin.from('tenant_subscriptions').select('tenant_id, plan_id, agendado').not('agendado', 'is', null)
+    c = p.tenantId ? c.eq('tenant_id', p.tenantId) : c.lte('agendado_vale_em', folga)
+    return c.order('tenant_id').range(de, ate)
+  }, 'ler os agendados') as { tenant_id: string; plan_id: string | null; agendado: Record<string, unknown> | null }[])
     .map(l => [l.tenant_id, l]))
   const linhas = await gravar(admin.rpc('assinaturas_aplicar_agendadas', {
     p_tenant: p.tenantId ?? null, p_antecipar: p.antecipar ?? false,
@@ -345,8 +381,10 @@ export async function aplicarAgendadas(
       const ag = antes.get(l.tenant_id)
       if (l.erro) {
         console.error('[assinatura] agendado com erro:', l.tenant_id, l.erro)
-        await registrarAutomatico('assinatura.agendado_com_erro', l.tenant_id, { erro: l.erro, aplicado: l.para !== null, agendado: ag?.agendado ?? null, origem })
-        await avisarQuemAdministraARede(l.tenant_id, { title: 'Mudança na assinatura', body: l.erro })
+        if (!await erroJaRegistrado(l.tenant_id, l.erro, ag?.agendado ?? null)) {
+          await registrarAutomatico('assinatura.agendado_com_erro', l.tenant_id, { erro: l.erro, aplicado: l.para !== null, agendado: ag?.agendado ?? null, origem })
+          await avisarQuemAdministraARede(l.tenant_id, { title: 'Mudança na assinatura', body: AVISO_DO_AGENDADO_COM_ERRO })
+        }
       }
       if (l.para === null) continue
       await registrarAutomatico('assinatura.agendado_aplicado', l.tenant_id, { de: l.de, para: l.para, agendado: ag?.agendado ?? null, origem })

@@ -79,9 +79,10 @@ export async function atenderPedidoDaRede(
     // Sem CPF/CNPJ o Asaas não cobra: o formulário de assinar pede, e ele vai à rede antes.
     if (pedido.acao === 'plano' && !rede.document) {
       if (pedido.documento) {
-        await gravar(admin.from('tenants').update({ document: pedido.documento, updated_at: new Date().toISOString() })
-          .eq('id', tenantId).is('document', null).select('id'), 'gravar o documento da rede')
-        documentoGravado = true
+        const gravou = await gravar(admin.from('tenants').update({ document: pedido.documento, updated_at: new Date().toISOString() })
+          .eq('id', tenantId).is('document', null).select('id'), 'gravar o documento da rede') as unknown[] | null
+        // Zero linhas: outro pedido gravou um documento no meio; esse não é deste pedido para devolver.
+        documentoGravado = (gravou ?? []).length > 0
       } else if (antes?.cobranca !== 'ativa' && antes?.cobranca !== 'cortesia') {
         return { error: 'Informe o CPF ou CNPJ da rede para assinar.' }
       }
@@ -92,7 +93,7 @@ export async function atenderPedidoDaRede(
       r = await gravar(admin.rpc('assinatura_rede_pedir', { p_tenant: tenantId, p_pedido: paraOBanco(pedido) }),
         'atender o pedido da rede') as RespostaDoBanco
     } catch (e) {
-      if (documentoGravado) await devolverODocumento(tenantId)
+      if (documentoGravado) await devolverODocumento(tenantId, pedido.acao === 'plano' ? pedido.documento : undefined)
       return { error: mensagemDoErro(e) }
     }
 
@@ -105,8 +106,10 @@ export async function atenderPedidoDaRede(
         const motivo = mensagemDoErro(e)
         console.error('[assinatura-pela-rede] criar a assinatura:', tenantId, motivo)
         await desfazerOPedido(tenantId, antes, rede.plan_name)
-        if (documentoGravado) await devolverODocumento(tenantId)
-        await registrar(tenantId, { pedido: pedidoNoRegistro, ator, r, erroNoAsaas: motivo, desfeito: true })
+        if (documentoGravado) await devolverODocumento(tenantId, pedido.acao === 'plano' ? pedido.documento : undefined)
+        try {
+          await registrar(tenantId, { pedido: pedidoNoRegistro, ator, r, erroNoAsaas: motivo, desfeito: true })
+        } catch (err) { console.error('[assinatura-pela-rede] registro:', tenantId, mensagemDoErro(err)) }
         return { error: motivo }
       }
       faturaUrl = await primeiraFaturaEmAberto(tenantId)
@@ -174,9 +177,11 @@ async function desfazerOPedido(tenantId: string, antes: Record<string, unknown> 
     'devolver o nome do plano')
 }
 
-async function devolverODocumento(tenantId: string) {
-  await gravar(createAdminClient().from('tenants').update({ document: null, updated_at: new Date().toISOString() }).eq('id', tenantId).select('id'),
-    'devolver o documento da rede')
+/** O documento que ESTE pedido gravou volta a nulo; o que outro gravou depois fica. */
+async function devolverODocumento(tenantId: string, documento: string | undefined) {
+  if (!documento) return
+  await gravar(createAdminClient().from('tenants').update({ document: null, updated_at: new Date().toISOString() })
+    .eq('id', tenantId).eq('document', documento).select('id'), 'devolver o documento da rede')
 }
 
 /** O link da primeira fatura da assinatura recém-criada (o "Pagar" da tela). Acessório. */

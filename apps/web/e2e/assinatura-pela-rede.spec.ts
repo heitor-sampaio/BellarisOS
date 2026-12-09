@@ -384,3 +384,47 @@ test('cancelar em atraso encerra mantendo a vencida (nenhum DELETE /payments da 
   expect((await rede(re.tenantId)).plan_status).toBe('canceled')
   expect((await assinatura(re.tenantId))!.cobranca).toBe('cancelada')
 })
+
+test.describe.serial('as reservas do cron', () => {
+  test('o cron encerra só a cobrança da rede que cancelou (com cancelada_em), sem levar valor a ela, e registra', async () => {
+    // A rede que cancelou em atraso e o Asaas não recebeu o encerramento: canceled, cobrança ativa, cancelada_em gravado.
+    const { r: rg, sub: subG } = await redeNoMesPago('rg')
+    expect((await db().from('tenants').update({ plan_status: 'canceled' }).eq('id', rg.tenantId)).error).toBeNull()
+    expect((await db().from('tenant_subscriptions').update({ cancelada_em: new Date().toISOString(), valor_no_asaas_centavos: 10000 })
+      .eq('tenant_id', rg.tenantId)).error).toBeNull()
+    // A rede cancelada cuja cobrança o sistema ligou de novo (sem cancelada_em): não é dela que o cron cuida.
+    const { r: rf, sub: subF } = await redeNoMesPago('rf')
+    expect((await db().from('tenants').update({ plan_status: 'canceled' }).eq('id', rf.tenantId)).error).toBeNull()
+
+    await cron()
+    const putsG = chamadasDe('PUT', `/subscriptions/${subG}`)
+    expect(putsG.map(c => c.corpo)).toEqual([{ endDate: dia() }])
+    expect((await assinatura(rg.tenantId))!.cobranca).toBe('cancelada')
+    const { data: log } = await db().from('platform_audit_log').select('id').eq('tenant_id', rg.tenantId).eq('kind', 'assinatura.cobranca_encerrada_pelo_cron')
+    expect(log).toHaveLength(1)
+
+    expect(chamadasDe('PUT', `/subscriptions/${subF}`)).toHaveLength(0)
+    expect((await assinatura(rf.tenantId))!.cobranca).toBe('ativa')
+  })
+
+  test('o agendado que o banco não aplica avisa a Admin da rede uma vez, sem o texto do banco', async () => {
+    const { r: rh } = await redeNoMesPago('rh')
+    const dono = await criarMembro(`rhdono${marca}`, { tenant: rh.tenantId, donoDaRede: true, permissoes: [] })
+    membros.push(dono)
+    // Um plano de R$ 3,00 agendado: o gatilho do total recusa na hora de aplicar.
+    expect((await db().from('tenant_subscriptions').update({
+      agendado: { plan_id: essencial, valor_centavos: 300, origem: 'rede' }, agendado_vale_em: new Date(Date.now() - 60_000).toISOString(),
+    }).eq('tenant_id', rh.tenantId)).error).toBeNull()
+
+    await cron()
+    await cron()
+    const { data: avisos } = await db().from('user_notifications').select('title, body').eq('user_id', dono.userId).eq('type', 'assinatura')
+    expect(avisos).toEqual([{
+      title: 'Mudança na assinatura',
+      body: 'Não conseguimos aplicar a mudança agendada da sua assinatura. A equipe do BellarisOS já foi avisada.',
+    }])
+    const { data: log } = await db().from('platform_audit_log').select('dados').eq('tenant_id', rh.tenantId).eq('kind', 'assinatura.agendado_com_erro')
+    expect(log).toHaveLength(1)
+    expect(String((log![0]!.dados as { erro?: string }).erro)).toContain('R$ 3,00')
+  })
+})

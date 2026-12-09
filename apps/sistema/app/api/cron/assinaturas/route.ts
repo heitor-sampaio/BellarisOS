@@ -122,12 +122,13 @@ export async function GET(req: NextRequest) {
     } catch (e) { console.error('[cron/assinaturas] registrar condição vencida:', v.tenant_id, mensagemDoErro(e)) }
   }
 
-  // Valor mudado que não chegou ao Asaas (adicional, preço, descida): leva o
-  // total da próxima fatura. Depois, o cancelamento em atraso que não chegou
-  // lá e as faturas proporcionais gravadas e não criadas.
+  // O cancelamento que não chegou ao Asaas, primeiro (a cobrança da rede
+  // cancelada se encerra, não recebe valor novo). Depois, o valor mudado que
+  // não chegou lá (adicional, preço, descida): o total da próxima fatura. Por
+  // fim, as faturas proporcionais gravadas e não criadas.
   const temChave = configDoAsaas().temChave
-  const valoresLevados = temChave ? await levarValoresPendentes() : 0
   const encerradas = temChave ? await encerrarCobrancasDeCanceladas() : 0
+  const valoresLevados = temChave ? await levarValoresPendentes() : 0
   const proporcionaisLevados = temChave ? await levarProporcionaisPendentes() : 0
 
   return NextResponse.json({

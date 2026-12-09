@@ -13,7 +13,7 @@ import { tagDaSessao } from '@estetica-os/nucleo/lib/suporte/sessao'
 import { avisarQuemAdministraARede } from '@estetica-os/nucleo/lib/suporte/avisos'
 import { depoisDaMudanca } from '@estetica-os/nucleo/lib/redes/assinatura'
 import {
-  ativarCobranca, levarValorAoAsaas, levarDadosAoAsaas, encerrarCobranca, sincronizarCobranca,
+  ativarCobranca, levarValorAoAsaas, levarDadosAoAsaas, encerrarCobranca, sincronizarCobranca, hojeEmSP,
 } from '@/lib/redes/cobranca'
 import { configDoAsaas } from '@/lib/asaas/cliente'
 import { normalizarRecursos, TUDO_LIBERADO, ADICIONAIS } from '@estetica-os/nucleo/lib/planos/recursos'
@@ -49,8 +49,6 @@ const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().sli
 /** O e-mail no `ilike` sem curinga: `%`, `_` e `\` valem literalmente. */
 const escaparLike = (v: string) => v.replace(/[%_\\]/g, c => `\\${c}`)
 
-/** O dia de hoje no fuso das clínicas (AAAA-MM-DD). */
-const hojeEmSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 
 function recarregarRede(tenantId?: string) {
   revalidatePath('/')
