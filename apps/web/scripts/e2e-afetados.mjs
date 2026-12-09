@@ -129,7 +129,7 @@ const AREAS = [
     specs: /^(busca-universal|busca-acoes|busca-vender|busca-de-cliente|inbox-paginado|inbox-nome-da-pessoa)/ },
   { nome: 'plataforma (sistema e suporte)',
     chaves: ['apps/sistema/', 'apps/suporte/', 'nucleo/src/lib/plataforma/', 'nucleo/src/lib/suporte/', 'nucleo/src/lib/redes/', '/auth/suporte-', 'api/interno/'],
-    specs: /^(plataforma-hosts|plataforma-gerente|plataforma-primeiro-admin|plataforma-recuperar-senha|planos-recursos|planos-adicionais|planos-comparativo|suporte-|sistema-|chamados|assinaturas-asaas|api-sem)/ },
+    specs: /^(plataforma-hosts|plataforma-gerente|plataforma-primeiro-admin|plataforma-recuperar-senha|planos-recursos|planos-adicionais|planos-comparativo|suporte-|sistema-|chamados|assinaturas-asaas|assinatura-pela-rede|api-sem)/ },
   // A explicação na dica (2026-11-16): o componente e os specs de cada área.
   { nome: 'dicas',
     chaves: ['components/shared/dica', 'nucleo/src/components/dica'],
