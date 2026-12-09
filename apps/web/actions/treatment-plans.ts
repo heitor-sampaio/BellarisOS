@@ -400,7 +400,7 @@ async function saveTreatmentPlanInterno(
 /** Planos de um cliente, do mais recente para o mais antigo. */
 export async function getPlanosDoCliente(clientId: string): Promise<{
   planos: {
-    id: string; status: string; notes: string | null; criadoEm: string
+    id: string; nome: string; status: string; notes: string | null; criadoEm: string
     total: number; sessoes: number; origemId: string | null
   }[]
 }> {
@@ -411,15 +411,18 @@ export async function getPlanosDoCliente(clientId: string): Promise<{
   const consulta = admin
     .from('treatment_plans')
     .select(`
-      id, status, branch_id, professional_notes, professional_id, created_at, evaluation_appointment_id,
+      id, name, status, branch_id, professional_notes, professional_id, created_at, evaluation_appointment_id,
       desconto_combinado_tipo, desconto_combinado_valor, cancelamento,
       clients!inner(tenant_id),
-      treatment_plan_sessions(treatment_plan_session_procedures(price))
+      treatment_plan_sessions(sort_order, treatment_plan_session_procedures(price, sort_order, procedures(name)))
     `)
     .eq('client_id', clientId)
   const data = await ler(consulta.order('created_at', { ascending: false }), 'carregar os planos do cliente')
 
-  type RawSess = { treatment_plan_session_procedures: { price: number }[] }
+  type RawSess = {
+    sort_order: number | null
+    treatment_plan_session_procedures: { price: number; sort_order: number | null; procedures: { name: string | null } | null }[]
+  }
 
   const planos = (data ?? [])
     .filter(p => (p.clients as unknown as { tenant_id: string } | null)?.tenant_id === ctx.tenantId)
@@ -431,6 +434,9 @@ export async function getPlanosDoCliente(clientId: string): Promise<{
       const sessoes = (p.treatment_plan_sessions as unknown as RawSess[]) ?? []
       return {
         id:       p.id as string,
+        // A1 da 79ª (PL-19, princípio 7): o cartão da ficha dizia só "1 sessão · Proposto";
+        // o nome pela régua de Tratamentos.
+        nome:     nomeDoPlano(p.name as string | null, procedimentosDoPlanoEmOrdem(sessoes)),
         status:   p.status as string,
         // A anotação do profissional é prontuário (2026-10-03).
         notes:    podeVerClinico(ctx) ? ((p.professional_notes as string | null) ?? null) : null,

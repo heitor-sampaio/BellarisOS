@@ -43,6 +43,7 @@ import type { Desconto } from '@/lib/vendas/desconto'
 
 interface PlanoItem {
   id:       string
+  nome:     string
   status:   string
   notes:    string | null
   criadoEm: string
@@ -452,7 +453,11 @@ export function PlanejamentoTratamento({
             >
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  {/* A1 da 79ª (PL-19): qual plano é, pelo nome de Tratamentos. */}
                   <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)' }}>
+                    {p.nome}
+                  </span>
+                  <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
                     {p.sessoes} {p.sessoes === 1 ? 'sessão' : 'sessões'}
                   </span>
                   <span style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-chip-token)', color: st.cor, background: st.fundo }}>

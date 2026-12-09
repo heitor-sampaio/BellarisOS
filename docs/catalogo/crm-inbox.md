@@ -724,7 +724,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### Ganho, perda, origem e compra
 
-**OP-24.** Levar a oportunidade à etapa perdida pela tela (arraste, painel do inbox, modal) pergunta "Por que perdeu?": um motivo da lista da rede e uma observação opcional; sem motivo, não grava, e o botão diz "Escolha o motivo da perda" (não fica apagado). A janela diz de qual oportunidade é (nome, procedimentos e, com mais de um funil, o funil).
+**OP-24.** Levar a oportunidade à etapa perdida pela tela (arraste, painel do inbox, modal) pergunta "Por que perdeu?": um motivo da lista da rede e uma observação opcional; sem motivo, não grava: o botão "Marcar como perdido" não fica apagado, e o clique diz "Escolha o motivo da perda…". A janela diz de qual oportunidade é (nome, procedimentos e, com mais de um funil, o funil).
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "o resto fica como está"
 - Onde: `docs/regras/crm-inbox.md:1502`, `:1528-1536`, `docs/revisao.md:863`, `:881`
 - Antes: KE-19, KE-25, KE-26

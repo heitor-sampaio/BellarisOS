@@ -7,7 +7,7 @@ import { gravar, ler, lerTodas, mensagemDoErro } from '@/lib/db'
 import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
 import { ajusteDeEstoqueCore, entradaDeEstoqueCore, produtoEUnidadesDaRede, recusaDoRegistroNaTransferencia, saldoAgoraEmTexto, unidadeDesativada, RECUSA_DA_UNIDADE_DESATIVADA } from '@/lib/estoque/movimentos'
 import { recusaDoCustoDaEntrada, recusaDoEstoqueAcimaDoRegistro } from '@/lib/estoque/limites-do-registro'
-import { medidaNoPlural, recusaDaEmbalagem } from '@/lib/estoque/medidas'
+import { medidaNoPlural, recusaDaEmbalagem, recusaDoEstoqueNoPlural } from '@/lib/estoque/medidas'
 import { lerUso, RECUSA_SEM_USO, type UsoDoProduto } from '@/lib/estoque/uso'
 import { prefixoDoSku } from '@/lib/estoque/sku'
 import { lerMotivoDaPerda, rotuloDoMotivo } from '@/lib/estoque/perda'
@@ -606,7 +606,7 @@ async function adminTransferStockInterno(
       p_quantidade: qty, p_observacao: notes ?? null, p_autor: ctx.internalUserId,
     })
     if (error) {
-      if (error.code === 'P0001') return { error: error.message }
+      if (error.code === 'P0001') return { error: recusaDoEstoqueNoPlural(error.message) }
       throw new Error(`Não consegui transferir: ${error.message}`)
     }
     avisarOMinimoDepois(ctx.tenantId!)
@@ -735,7 +735,7 @@ async function registrarPerdaInterno(
     p_motivo: motivo, p_observacao: str(formData, 'notes'), p_autor: ctx.internalUserId,
   })
   if (error) {
-    if (error.code === 'P0001') return { error: error.message }
+    if (error.code === 'P0001') return { error: recusaDoEstoqueNoPlural(error.message) }
     throw new Error(`Não consegui registrar a perda: ${error.message}`)
   }
   avisarOMinimoDepois(ctx.tenantId!)
@@ -1222,7 +1222,7 @@ export async function desfazerEntradaDeEstoque(movimentoId: string, motivo: stri
       p_tenant: ctx.tenantId!, p_movimento: movimentoId, p_motivo: porque, p_autor: ctx.internalUserId,
     })
     if (error) {
-      if (error.code === 'P0001') return { error: error.message }
+      if (error.code === 'P0001') return { error: recusaDoEstoqueNoPlural(error.message) }
       throw new Error(`Não consegui desfazer a entrada: ${error.message}`)
     }
     avisarOMinimoDepois(ctx.tenantId!)
@@ -1260,7 +1260,7 @@ export async function corrigirCustoDoLote(loteId: string, custoPorEmbalagem: num
       p_tenant: ctx.tenantId!, p_lote: loteId, p_custo_embalagem: Math.round(custo * 100) / 100,
     })
     if (error) {
-      if (error.code === 'P0001') return { error: error.message }
+      if (error.code === 'P0001') return { error: recusaDoEstoqueNoPlural(error.message) }
       throw new Error(`Não consegui corrigir o custo do lote: ${error.message}`)
     }
     revalidatePath('/admin/estoque')
@@ -1327,7 +1327,7 @@ export async function desfazerAjusteDeEstoque(movimentoId: string, motivo: strin
       p_tenant: ctx.tenantId!, p_movimento: movimentoId, p_motivo: porque, p_autor: ctx.internalUserId,
     })
     if (error) {
-      if (error.code === 'P0001') return { error: error.message }
+      if (error.code === 'P0001') return { error: recusaDoEstoqueNoPlural(error.message) }
       throw new Error(`Não consegui desfazer o ajuste: ${error.message}`)
     }
     avisarOMinimoDepois(ctx.tenantId!)
@@ -1365,7 +1365,7 @@ export async function desfazerPerdaDeEstoque(movimentoId: string, motivo: string
       p_tenant: ctx.tenantId!, p_movimento: movimentoId, p_motivo: porque, p_autor: ctx.internalUserId,
     })
     if (error) {
-      if (error.code === 'P0001') return { error: error.message }
+      if (error.code === 'P0001') return { error: recusaDoEstoqueNoPlural(error.message) }
       throw new Error(`Não consegui desfazer a perda: ${error.message}`)
     }
     avisarOMinimoDepois(ctx.tenantId!)

@@ -27,6 +27,7 @@ describe('A21: a parcela da operadora recebida (ou desfeita) entra na Auditoria'
   })
 })
 
+// A frase é a da CU-03 desde a R91 (o Heitor, 04/12: "A mesma frase das outras"); D2 da 79ª.
 describe('A22: a aba da rede toda diz quem muda, pelo nome', () => {
   const base = {
     noPortal: ABAS_DA_UNIDADE, gerencia: () => true, noPlano: () => true, unidadeFixa: true,
@@ -34,12 +35,12 @@ describe('A22: a aba da rede toda diz quem muda, pelo nome', () => {
   } as Parameters<typeof motivoDaAbaFechada>[1]
   it('com o nome de quem muda', () => {
     expect(motivoDaAbaFechada('comissoes', { ...base, souAdmin: false, quemMuda: ['Clotilde'] }))
-      .toBe('A aba Comissões e taxas é da rede toda: quem muda é a Admin da rede. Quem muda: Clotilde. Você está na aba Unidade.')
+      .toBe('A aba Comissões e taxas: Esta configuração é só da Admin da rede. Quem muda: Clotilde. Você está na aba Unidade.')
     expect(motivoDaAbaFechada('comissoes', { ...base, souAdmin: false, quemMuda: ['Ana', 'Bia', 'Cris'] }))
       .toContain('Quem muda: Ana, Bia e Cris.')
   })
   it('sem os nomes, a frase de antes', () => {
     expect(motivoDaAbaFechada('comissoes', base))
-      .toBe('A aba Comissões e taxas é da rede toda: quem muda é a Admin da rede. Você está na aba Unidade.')
+      .toBe('A aba Comissões e taxas: Esta configuração é só da Admin da rede. Você está na aba Unidade.')
   })
 })

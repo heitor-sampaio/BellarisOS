@@ -94,3 +94,14 @@ export function rotuloDoMinimoDoCadastro(embalagem: string): string {
 export function quantidadeComMedida(quantidade: number, medida: string, casas = 3): string {
   return `${quantidade.toLocaleString('pt-BR', { maximumFractionDigits: casas })} ${medidaNoPlural(medida, quantidade)}`
 }
+
+/**
+ * A recusa do estoque com a medida no plural (A2 da 79ª; princípio 3): o banco
+ * dizia "há 3 frasco nesta unidade" e "O lote tem só 2 frasco.", com a medida
+ * crua do cadastro. O número que vem depois de "há", "só" ou "Disponível:"
+ * leva a medida pela régua de `medidaNoPlural`.
+ */
+export function recusaDoEstoqueNoPlural(mensagem: string): string {
+  return mensagem.replace(/(há|só|Disponível:) (\d+(?:[.,]\d+)?) ([a-zà-úç]+)/gi,
+    (_, antes: string, n: string, medida: string) => `${antes} ${n} ${medidaNoPlural(medida, Number(n.replace(',', '.')))}`)
+}

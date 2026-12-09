@@ -1795,3 +1795,25 @@ O que você precisa saber:
 - **Testes alterados:** nenhum.
 - **Testes:** os 6 do teste unitário novo e o E2E novo falharam antes e passam; os 1.249 testes unitários dos arquivos mexidos e
   62 E2E da área passaram contra o build. Sem migration. Nenhum arquivo compartilhado mudou, então a completa não rodou.
+
+## 61. A 79ª simulação (09/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis, com a equipe criada pela tela:
+- a fidelidade inteira e o quadro de oportunidades em Itacoatiara/AM, com a fidelidade ligada;
+- a agenda com muito movimento, as fichas, o prontuário com fotos e a LGPD em Passo Fundo/RS;
+- o estoque inteiro e o PDV com produto em Rio Branco/AC e Palmas/TO.
+
+As 18 pessoas da equipe entraram, o dinheiro fechou nas três e ninguém gravou pela ação direta. Foram 2 defeitos e 2 atritos,
+todos de texto. Nenhuma pergunta nova para você.
+
+O que você precisa saber:
+- **A Auditoria chamava de "desconto em pontos" o que o voucher pagou.** Agora o campo se chama "pago com pontos ou voucher".
+- **Quem tem uma unidade, ao pedir uma aba da rede toda, lia "quem muda é a Admin."** Agora lê a sua frase da R91: "Esta
+  configuração é só da Admin da rede. Quem muda: …".
+- **A lista dos planos na ficha diz o nome de cada plano**, e não só "1 sessão · Proposto".
+- **O Estoque diz "há 3 frascos"**, e não "há 3 frasco", na perda, na transferência e no ajuste de inventário.
+- O texto da regra da perda no quadro (OP-24) dizia que o botão muda de nome sem o motivo; o sistema faz desde a A14 o que a
+  correção de então decidiu (o botão segue "Marcar como perdido" e a frase aparece no clique). Corrigi o texto da regra.
+- **Teste alterado:** um, `tests/auditoria-da-parcela-da-operadora-e-a-aba-da-rede.test.ts`, o texto esperado das duas frases
+  da aba da rede toda, pela R91 (a sua fala de 04/12: "A mesma frase das outras"). Ele tinha ficado de fora dos nove que a R91
+  mudou.

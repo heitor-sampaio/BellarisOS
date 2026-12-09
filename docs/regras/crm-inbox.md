@@ -2083,7 +2083,8 @@ escolher a etapa) e no modal da oportunidade.
   Prova: `tests/crm-atritos-da-18.test.ts`.
 - No modal da oportunidade, o lembrete "Escolha o motivo da perda para salvar." é neutro até o salvar
   barrar (o `invalid` do campo), e só então vermelho (A31 da 19ª).
-- Sem escolher o motivo o botão não fica apagado: diz "Escolha o motivo da perda" (A14), e "Outro" vem
+- Sem escolher o motivo o botão "Marcar como perdido" não fica apagado: o clique não grava e diz
+  "Escolha o motivo da perda…" (A14, `06d740f2`; o texto corrigido na 79ª, Decisão 7), e "Outro" vem
   sempre por último na escolha (`motivosComOutroPorUltimo`, A15). O inbox vazio manda ligar o
   WhatsApp com atalho só para quem tem Configurações em Gerenciar; os outros leem "Peça a quem tem as
   Configurações em Gerenciar para conectar o WhatsApp" (A16).

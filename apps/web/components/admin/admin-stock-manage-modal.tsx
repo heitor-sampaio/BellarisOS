@@ -589,7 +589,7 @@ function AjusteForm({ product, allBranches, defaultBranchId, sugerida, onClose, 
             </p>
             <p data-saldo-do-ajuste style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.01em' }}>
               {rende ? fmtQ(rendimento ?? 0) : fmtQ(embalagens ?? 0, 3)}{' '}
-              <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-faint)' }}>{rende ? product.consumptionUnit : product.unit}</span>
+              <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-faint)' }}>{rende ? product.consumptionUnit : pl(product.unit, embalagens ?? 0)}</span>
               {rende && (
                 <span style={{ display: 'block', fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: 0 }}>
                   {`${fmtQ((rendimento ?? 0) / rende, 4)} ${pl(product.unit, (rendimento ?? 0) / rende)}`}
@@ -616,7 +616,7 @@ function AjusteForm({ product, allBranches, defaultBranchId, sugerida, onClose, 
                 color: delta > 0 ? 'var(--success)' : delta < 0 ? 'var(--danger)' : 'var(--text-faint)',
               }}>
                 {delta > 0 ? '+' : ''}{fmtQ(delta, 4)}
-                <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-faint)', marginLeft: 4 }}>{unidadeDaContagem}</span>
+                <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-faint)', marginLeft: 4 }}>{pl(unidadeDaContagem, delta)}</span>
               </p>
               {contaDoCusto && (
                 <p data-custo-do-ajuste style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-muted)' }}>

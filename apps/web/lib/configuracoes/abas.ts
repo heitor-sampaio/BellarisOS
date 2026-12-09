@@ -351,7 +351,8 @@ export function motivoDaAbaFechada(pedida: string, o: {
     // rede, é do portal de cada unidade — não "das Configurações da rede", onde a pessoa já está.
     if (!ABAS_DA_REDE.includes(aba.key)) return `A aba ${aba.label} fica nas Configurações de cada unidade. Você está na aba ${o.abriu}.`
     return o.unidadeFixa
-      ? `A aba ${aba.label} é da rede toda: quem muda é a Admin da rede.${quem} Você está na aba ${o.abriu}.`
+      // D2 da 79ª (CU-03, R91): a frase das outras recusas, que a fala da rede de uma unidade não encurta.
+      ? `A aba ${aba.label}: ${CONFIG_DA_REDE}${quem} Você está na aba ${o.abriu}.`
       : `A aba ${aba.label} fica nas Configurações da rede. Você está na aba ${o.abriu}.`
   }
   if (!o.noPlano(aba)) return `A aba ${aba.label} não está no plano da rede. Você está na aba ${o.abriu}.`

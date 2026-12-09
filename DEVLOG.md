@@ -1777,6 +1777,42 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-09 — A 79ª simulação e as correções dela
+
+A 79ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
+- **Rede Angelim, em Itacoatiara/AM (horário de Manaus), com a fidelidade ligada:** a fidelidade inteira (ganho, ajuste,
+  trocas, voucher, brinde, indicação, aniversário, primeiro acesso, estorno que tira os pontos) e o quadro de oportunidades;
+- **Rede Canjerana, em Passo Fundo/RS (relógio de Brasília), com a fidelidade desligada:** a agenda com muito movimento, as
+  fichas, o prontuário com foto e anexos e a LGPD;
+- **Rede Freijó, em Rio Branco/AC (horário de Rio Branco) e Palmas/TO, com a fidelidade desligada:** o estoque inteiro e o
+  PDV com produto, com o fechamento das duas unidades.
+
+As 18 pessoas da equipe entraram com a própria sessão. O dinheiro fechou nas três (R$ 1.375; R$ 680; R$ 1.120 nas duas
+unidades), as 23 ações diretas de quem não pode foram recusadas sem gravar, e a resposta crua veio sem marca nem nome. As
+correções da 78ª seguiram certas. Foram 2 defeitos e 2 atritos, todos de texto, todos corrigidos.
+
+**O que mudou no sistema (a 79ª).**
+- **A Auditoria não chama de desconto o que o voucher pagou (D1, fidelidade:PD-03):** nas mudanças da venda paga com voucher,
+  o lançamento dizia "desconto em pontos: 0 → 25". O campo guarda os pontos e o voucher usados, e passa a se chamar "pago
+  com pontos ou voucher".
+- **A aba da rede toda pedida no portal da unidade diz a frase da CU-03 (D2, R91):** quem tem uma unidade lia "A aba
+  Fidelidade é da rede toda: quem muda é a Admin." (a fala da rede de uma unidade encurtava a frase própria desse caminho).
+  Agora é "A aba Fidelidade: Esta configuração é só da Admin da rede. Quem muda: …", como as outras recusas.
+- **A lista dos planos na ficha diz qual plano é (A1, PL-19):** o cartão dizia só "1 sessão · Proposto". Leva o nome pela
+  régua de Tratamentos (`nomeDoPlano`): o dado pela rede ou, sem ele, os procedimentos.
+- **A medida segue o número no Estoque (A2, princípio 3):** "há 3 frasco nesta unidade", "O lote tem só 2 frasco." e o
+  "ESTOQUE ATUAL 2 frasco" do ajuste. As recusas do banco passam por `recusaDoEstoqueNoPlural` nas actions do estoque, e o
+  ajuste usa `medidaNoPlural` no estoque atual e na variação.
+- **O texto da OP-24 (Decisão 7):** dizia que o botão mostra "Escolha o motivo da perda"; a A14 (`06d740f2`) fez o botão
+  seguir "Marcar como perdido" e a frase vir no clique. O texto da regra passou a dizer o que a A14 fez.
+
+**Não eram defeito:** 23 enganos no relatório, entre eles o voucher cuja frase "Usa-se no PDV" mora na dica, o saldo da ficha
+logo depois da troca (a transição renova depois da action), a ficha nascida com uma opção por erro do script da dona e o
+aviso do mínimo que não repete para o produto que já estava no mínimo. Nenhuma sugestão nova (a lista segue no 365).
+
+**Testes alterados:** `tests/auditoria-da-parcela-da-operadora-e-a-aba-da-rede.test.ts` (A22 da 32ª), o texto esperado das
+duas frases, pela R91 (o Heitor, 04/12: "A mesma frase das outras").
+
 ### 2026-12-09 — A 78ª simulação e as correções dela
 
 A 78ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
