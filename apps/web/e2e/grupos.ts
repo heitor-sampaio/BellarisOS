@@ -28,6 +28,7 @@ export const ISOLADOS = [
   'abrangencia-aviso-ao-redirecionar.spec.ts',
   'agenda-abertos-de-antes-relogio-e-agenda-da-71.spec.ts',
   'auditoria-sessao-do-plano-no-filtro-da-unidade-da-72.spec.ts',
+  'auditoria-aba-de-relatorio-do-cargo-da-77.spec.ts',
   'agenda-abertos-de-dias-anteriores.spec.ts',
   'agenda-atritos-da-7.spec.ts',
   // A F33 (os defeitos da agenda e da unidade da 8ª simulação, 2026-11-06).

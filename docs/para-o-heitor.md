@@ -1744,3 +1744,30 @@ O que você precisa saber:
 - **Testes alterados:** nenhum.
 - **Testes:** os 5 do teste novo falharam antes e passam; os 851 testes unitários dos arquivos mexidos e 56 E2E da área
   passaram contra o build. Nenhum arquivo compartilhado mudou, então a completa não rodou.
+
+## 59. A 77ª simulação (09/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis, com a equipe criada pela tela:
+- a equipe, as vistas pessoais, o financeiro, o crediário, os pontos e as comissões em Porto Velho/RO, com a fidelidade ligada;
+- a agenda e o app, a ficha de saúde, a importação, o CRM, a automação e a Auditoria em Brusque/SC;
+- o atendimento entre as unidades, o estoque, o PDV, a LGPD, o CEP e a correção do registro concluído em Paranaíba/MS (horário
+  de Campo Grande) e Iturama/MG.
+
+O dinheiro fechou nas três, ninguém gravou pela ação direta e nada das rodadas anteriores voltou. Nenhuma pergunta nova para
+você.
+
+O que você precisa saber:
+- **Pôr ou tirar só uma aba de relatório de um cargo saía na Auditoria sem o nome do cargo.** Agora diz "… do cargo X". O que
+  foi gravado antes desta correção continua sem o cargo quando a aba já foi tirada.
+- **O cartão "Conecte o Meta Ads" do painel da rede oferecia "Configurar →" a quem não pode configurar.** O link agora aparece
+  só para a Admin da rede.
+- **Salvar uma automação criada pelo modelo apagava a descrição dela**, e a Auditoria dizia que a pessoa tinha mudado a
+  descrição. A descrição fica.
+- **Três pessoas da equipe de Porto Velho não entraram no sistema**: os agentes daquele time de novo se recusaram a digitar a
+  senha provisória no login de produção (na 76ª foi o time de Mossoró). Os outros dois times entraram com todo mundo. O que só
+  elas fariam (o estorno, as despesas, o pagamento das comissões, a pessoa sem cargo e quem só tem os Relatórios) ficou sem
+  prova pela tela; o E2E dessas regras passa.
+- **Testes alterados:** nenhum.
+- **Testes:** os 2 do teste unitário novo e o E2E novo falharam antes e passam; os 1.924 testes unitários dos arquivos mexidos
+  e 48 E2E da área passaram contra o build. A migration foi a produção depois dos E2E. Nenhum arquivo compartilhado mudou,
+  então a completa não rodou.

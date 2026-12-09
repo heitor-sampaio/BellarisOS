@@ -7,6 +7,7 @@ import { unidadesParaLer, periodoDaTela, nomeNaTela } from '@/lib/unidades/da-te
 import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { configDaRede } from '@/lib/fidelidade/leitura'
+import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { getAdsConfig, resolveAdsProvider } from '@/lib/ads/factory'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import type {
@@ -708,6 +709,7 @@ export default async function AdminDashboardPage({
         permissions={ctx.permissions}
         semCargo={!!ctx.semCargo}
         fidelidadeLigada={fidelidadeLigada}
+        mudaAConfigDaRede={mexeNaConfigDaRede(ctx)}
         quadrosDeClientes={quadrosDeClientes}
         avisoDosAbertos={<>
           <EmAndamentoAgora itens={emAndamentoAgora} agora={now.toISOString()}

@@ -91,6 +91,8 @@ export interface AdminDashboardProps {
   semCargo?:        boolean
   /** D2 da 76ª (PG-02): a dica da receita dos atendimentos só fala de voucher e pontos com a fidelidade ligada. */
   fidelidadeLigada?: boolean
+  /** A1 da 77ª: só quem muda a configuração da rede (a Admin da rede) vê o "Configurar →" das integrações. */
+  mudaAConfigDaRede?: boolean
   leadFunnel:       { name: string; count: number }[]
   funnels:          { id: string; name: string }[]
   activeFunnelId:   string
@@ -466,7 +468,7 @@ function StatusPill({ label, count, colorKey }: { label: string; count: number; 
 export const MODULOS_COM_QUADRO_NA_REDE: readonly AppModule[] = ['agenda', 'clients', 'financial', 'procedures', 'stock', 'team', 'crm']
 
 export function AdminDashboardView({
-  permissions, userName, semCargo = false, fidelidadeLigada = false, leadFunnel, funnels, activeFunnelId,
+  permissions, userName, semCargo = false, fidelidadeLigada = false, mudaAConfigDaRede = false, leadFunnel, funnels, activeFunnelId,
   leadsTotal, leadsGanhos, conversionRate, funilTemGanho, marketing,
   monthLabel, veDinheiro,
   totalRevenue, totalCost, totalAppointments, newClients, ticketMedio, clientesQuePagaram,
@@ -1668,7 +1670,8 @@ export function AdminDashboardView({
               Integre sua conta de anúncios para ver alcance e gasto. {marketing.notifActive} campanha(s) de notificação ativa(s).
             </p>
           </div>
-          <Link href="/admin/settings?tab=integrations" style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--brand)', textDecoration: 'none', whiteSpace: 'nowrap' }}>Configurar →</Link>
+          {/* A1 da 77ª (CLAUDE.md §14: botão que a pessoa não pode usar, a tela esconde). */}
+          {mudaAConfigDaRede && <Link href="/admin/settings?tab=integrations" style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--brand)', textDecoration: 'none', whiteSpace: 'nowrap' }}>Configurar →</Link>}
         </div>
       )}
       </>)}

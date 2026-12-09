@@ -298,7 +298,8 @@ export async function salvarAutomacao(input: {
     .from('automations')
     .update({
       nome:      input.nome.trim(),
-      descricao: input.descricao ?? null,
+      // A2 da 77ª (princípio 3): o editor não manda a descrição; sem ela no pedido, a do modelo fica.
+      ...(input.descricao !== undefined ? { descricao: input.descricao } : {}),
       grafo:     input.grafo,
       // Derivado do grafo, nunca escrito à mão: é o índice por onde o motor
       // acha quem assina um evento.

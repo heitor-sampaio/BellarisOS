@@ -1777,6 +1777,41 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-09 — A 77ª simulação e as correções dela
+
+A 77ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
+- **Rede Castanheira, em Porto Velho/RO (horário de Porto Velho), com a fidelidade ligada:** a equipe, as vistas pessoais, o
+  financeiro, o crediário, os pontos, o voucher e as comissões;
+- **Rede Imbuia, em Brusque/SC (relógio de Brasília), com a fidelidade desligada:** a agenda e o app, a ficha de saúde, a
+  importação com uma linha recusada de propósito (R93), o CRM, a automação em rascunho e a Auditoria;
+- **Rede Peroba, em Paranaíba/MS (horário de Campo Grande) e Iturama/MG, com a fidelidade desligada:** o painel de quem só tem
+  o PDV, a dica da receita sem voucher e pontos, o editor do plano, o estoque, o PDV, a LGPD, o CEP e a correção do registro
+  concluído (PT-11).
+
+O dinheiro fechou nas três (R$ 1.060; R$ 970; R$ 2.130 nas duas unidades), as 12 ações diretas de quem não pode foram
+recusadas sem gravar e a resposta crua veio sem marca nem nome. Nenhuma correção da 62ª à 76ª regrediu; a R93 e a PT-11 foram
+exercitadas pela primeira vez e funcionaram. Na Castanheira, três pessoas da equipe não entraram (os agentes não digitaram a
+senha provisória no login de produção), e o que só elas fariam (o estorno, as despesas, o pagamento das comissões, a Minha
+agenda da que está sem cargo e o painel de quem só tem os Relatórios) ficou sem prova. Foram 1 defeito e 2 atritos, todos
+tratados.
+
+**O que mudou no sistema (a 77ª).**
+- **A aba de relatório diz o cargo na Auditoria (D1, plataforma:AD-21):** pôr ou tirar só uma aba de relatório de um cargo saía
+  "Criou a aba de relatório Agenda" e "Apagou a aba de relatório Agenda", sem o cargo. O gatilho de `role_report_tabs` guardava
+  só a aba, e a leitura procurava o cargo pela linha, que some ao apagar. Passa a guardar o `role_id` (migration
+  `20270123100001`); a gravação de antes segue sem o cargo quando a aba não existe mais.
+- **O "Configurar →" do Meta Ads só para quem muda a configuração da rede (A1, CLAUDE.md §11 e §14):** o cartão "Conecte o
+  Meta Ads" do painel da rede levava quem tem o Marketing, sem ser a Admin da rede, a uma tela de "sem acesso". O cartão fica,
+  sem o link, para quem não muda a configuração (`mexeNaConfigDaRede`).
+- **Salvar a automação não apaga a descrição do modelo (A2, princípio 3):** o editor não manda a descrição, e a action gravava
+  nulo no lugar dela; a Auditoria dizia que a pessoa mudou a descrição. A descrição só muda quando vem no pedido.
+
+**Não eram defeito:** 16 enganos no relatório, entre eles o "Enviar a ficha" no agendamento cancelado (FI-14, FI-15), o "Em
+andamento" de um agendamento começado e não iniciado (AG-70), o "Finalizar" barrado pela ficha de saúde pendente (FI-07) e o
+portal da cliente abrindo na primeira unidade em ordem de nome. Nenhuma sugestão nova.
+
+**Testes alterados:** nenhum.
+
 ### 2026-12-09 — A 76ª simulação e as correções dela
 
 A 76ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
