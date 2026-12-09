@@ -589,30 +589,30 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
     expect(depois.agendado).toBeNull()
   })
 
-  test('com a descida de conexão agendada, ligar um número além do novo limite é recusado', async () => {
+  test('com a descida de conexão agendada, ligar um número até o limite de agora é aceito', async () => {
+    // Até a data, a rede segue com o que pagou (o desenho: "segue com o que tinha até lá").
     await desligarNumeros()
-    await redeNoZap(2)   // 1 do plano + 2 = 3 números; a descida para 1 deixa 2
+    await redeNoZap(2)   // 1 do plano + 2 = 3 números; a descida para 1 deixará 2
     expect((await pedir({ acao: 'adicional', chave: 'whatsapp', quantidade: 1 }, '2026-12-16')).tipo).toBe('desce')
-    expect(await ligarNumeros(2)).toEqual([])
-    const erros = await ligarNumeros(1)
-    expect(erros).toEqual(['O plano da sua rede permite até 2 números de WhatsApp. Para ampliar, contrate uma conexão adicional em Configurações → Assinatura ou fale com o BellarisOS.'])
+    expect(await ligarNumeros(3)).toEqual([])
     await desligarNumeros()
   })
 
-  test('o cron não tira a conexão que os números ativos ainda usam e devolve o erro', async () => {
+  test('no cron, com números além da descida, a conexão fica, o valor próximo volta a subir e a linha traz o erro', async () => {
     await desligarNumeros()
-    await redeNoZap(1)   // 2 números
-    expect(await ligarNumeros(2)).toEqual([])
-    // Um agendado que tira a conexão com os 2 números ligados (o pedido recusaria).
-    expect((await db().from('tenant_subscriptions').update({
-      agendado: { adicionais: {}, valor_centavos: 20000, origem: 'rede' }, agendado_vale_em: '2027-01-01T03:00:00Z',
-    }).eq('tenant_id', outra.tenantId)).error).toBeNull()
+    await redeNoZap(2)
+    expect((await pedir({ acao: 'adicional', chave: 'whatsapp', quantidade: 1 }, '2026-12-16')).tipo).toBe('desce')
+    expect((await linha()).valor_proximo_centavos).toBe(25000)
+    expect(await ligarNumeros(3)).toEqual([])
     const aplicadas = await aplicarAgendadas('2027-01-01T03:00:00Z')
-    expect(aplicadas).toHaveLength(1)
-    expect(aplicadas[0].para).toBe('active')
-    expect(aplicadas[0].erro).toMatch(/números de WhatsApp ativos/)
+    expect(aplicadas).toEqual([{
+      tenant_id: outra.tenantId, de: 'active', para: 'active',
+      erro: 'A redução das conexões de WhatsApp não foi aplicada: há 3 números ligados.',
+    }])
     const l = await linha()
-    expect(l.adicionais).toEqual({ whatsapp: { quantidade: 1, valor_centavos: 5000 } })
+    expect(l.adicionais).toEqual({ whatsapp: { quantidade: 2, valor_centavos: 5000 } })
+    expect(l.valor_total_centavos).toBe(30000)
+    expect(l.valor_proximo_centavos).toBe(30000)
     expect(l.agendado).toBeNull()
     await desligarNumeros()
   })
