@@ -106,8 +106,11 @@ conjunto das regras em 09/12: "Tá certo").
 - "Total mensal" é o que a fatura cobraria: plano + adicionais, com as
   condições (`valor_com_condicao`). A tela mostra o valor antes de confirmar.
 - O dia da troca conta como dia que falta. Dias de Brasília.
-- Abaixo do mínimo de cobrança do Asaas (conferir na documentação dele o
-  mínimo atual), o proporcional não vira fatura avulsa: soma na próxima fatura.
+- Abaixo do mínimo de cobrança do Asaas (R$ 5,00, o mesmo que
+  `private.total_da_assinatura` já usa), o proporcional não é cobrado, e a tela
+  mostra "Hoje: R$ 0,00". (Revisto no plano, 09/12: somar na próxima fatura
+  brigaria com o `updatePendingPayments` que leva o valor da mensalidade ao
+  Asaas. É decisão do Claude, e o Heitor foi avisado.)
 - A fatura proporcional não paga segue as regras de atraso e carência de
   qualquer outra fatura (decisão do Claude).
 
