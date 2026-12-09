@@ -637,6 +637,9 @@ test.describe('a revisão final', () => {
     })
     // A fatura do teste já gerada anda junto: o Asaas não a move pelo nextDueDate.
     expect(chamadasDe('PUT', `/payments/${fatura.id}`).map(c => c.corpo)).toEqual([{ billingType: 'UNDEFINED', value: 200, dueDate: novoFim }])
+    // E a próxima que o Asaas vai gerar é a do mês seguinte: com nextDueDate no
+    // novo fim, ele geraria outra fatura no mesmo dia da que andou (dois meses de uma vez).
+    expect(chamadasDe('PUT', `/subscriptions/${sub}`).map(c => c.corpo.nextDueDate)).toEqual([mesDepois(novoFim)])
     expect(asaas.cobrancas.get(sub)![0]).toMatchObject({ dueDate: novoFim })
     // A rede ativa paga o mês: o vencimento dela no Asaas fica onde está.
     expect(chamadasDe('PUT', `/subscriptions/${subAtiva}`)).toHaveLength(0)

@@ -16,6 +16,7 @@ import {
   ativarCobranca, levarValorAoAsaas, levarDadosAoAsaas, encerrarCobranca, sincronizarCobranca, hojeEmSP, diaEmSP,
   religarSeOCancelamentoSaiu,
 } from '@/lib/redes/cobranca'
+import { umMesDepois } from '@/lib/redes/um-mes-depois'
 import { configDoAsaas, atualizarVencimentoDaAssinatura, atualizarVencimentoDaCobranca, cobrancasDaAssinatura } from '@/lib/asaas/cliente'
 import { normalizarRecursos, TUDO_LIBERADO, ADICIONAIS } from '@estetica-os/nucleo/lib/planos/recursos'
 import { normalizarCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
@@ -453,14 +454,17 @@ export async function estenderTeste(tenantId: string, ate: string): Promise<Resu
     // ativa paga o ciclo dela, e o vencimento no Asaas fica onde está.
     if (rede?.plan_status === 'trial' && sub?.cobranca === 'ativa' && sub.asaas_subscription_id) {
       try {
-        await atualizarVencimentoDaAssinatura(sub.asaas_subscription_id, ate)
-        // A fatura do fim do teste que o Asaas já gerou não anda pelo nextDueDate: anda pelo PUT dela.
+        // A fatura do fim do teste que o Asaas já gerou não anda pelo
+        // nextDueDate (ele "não altera o vencimento de cobranças existentes"):
+        // anda pelo PUT dela. E aí a próxima a gerar é a do mês seguinte; com
+        // nextDueDate no novo fim, o Asaas geraria outra no mesmo dia (dois meses
+        // cobrados de uma vez).
         const fimAntigo = rede.trial_ends_at ? diaEmSP(rede.trial_ends_at) : null
-        if (fimAntigo) {
-          const doTeste = (await cobrancasDaAssinatura(sub.asaas_subscription_id))
-            .filter(c => !c.deleted && c.status === 'PENDING' && c.dueDate === fimAntigo)
-          for (const c of doTeste) await atualizarVencimentoDaCobranca(c, ate)
-        }
+        const doTeste = fimAntigo
+          ? (await cobrancasDaAssinatura(sub.asaas_subscription_id)).filter(c => !c.deleted && c.status === 'PENDING' && c.dueDate === fimAntigo)
+          : []
+        await atualizarVencimentoDaAssinatura(sub.asaas_subscription_id, doTeste.length ? umMesDepois(ate) : ate)
+        for (const c of doTeste) await atualizarVencimentoDaCobranca(c, ate)
       } catch (e) {
         return { ok: false, error: `O Asaas não moveu o vencimento: ${mensagemDoErro(e)}` }
       }
