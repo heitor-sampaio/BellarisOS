@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { SeloUnidadeDesativada } from '@/components/shared/selo-unidade-desativada'
 import { Dica } from '@/components/shared/dica'
 import { TEXTO_DA_NOTA_DO_PROCEDIMENTO } from '@/lib/avaliacao/notas'
-import { DEFINICOES, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
+import { dicaDaReceitaDosAtendimentos, DEFINICOES, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
 import {
   TrendingUp, TrendingDown, Users, Calendar,
   ArrowUpRight, ArrowDownRight, ExternalLink,
@@ -89,6 +89,8 @@ export interface AdminDashboardProps {
   userName:         string
   /** O cargo é o "Não definido" (item 20 de 18/11): o painel vazio diz que ela está sem cargo. */
   semCargo?:        boolean
+  /** D2 da 76ª (PG-02): a dica da receita dos atendimentos só fala de voucher e pontos com a fidelidade ligada. */
+  fidelidadeLigada?: boolean
   leadFunnel:       { name: string; count: number }[]
   funnels:          { id: string; name: string }[]
   activeFunnelId:   string
@@ -464,7 +466,7 @@ function StatusPill({ label, count, colorKey }: { label: string; count: number; 
 export const MODULOS_COM_QUADRO_NA_REDE: readonly AppModule[] = ['agenda', 'clients', 'financial', 'procedures', 'stock', 'team', 'crm']
 
 export function AdminDashboardView({
-  permissions, userName, semCargo = false, leadFunnel, funnels, activeFunnelId,
+  permissions, userName, semCargo = false, fidelidadeLigada = false, leadFunnel, funnels, activeFunnelId,
   leadsTotal, leadsGanhos, conversionRate, funilTemGanho, marketing,
   monthLabel, veDinheiro,
   totalRevenue, totalCost, totalAppointments, newClients, ticketMedio, clientesQuePagaram,
@@ -561,7 +563,9 @@ export function AdminDashboardView({
       </div>
 
       {/* D6 da 75ª: quem está sem cargo vê o aviso mesmo com a vista pessoal de quem atende (era assim até a 74ª). */}
-      {(!hasAnyWidget || semCargo) && <DashboardEmptyState userName={userName} shortcuts={shortcuts} semCargo={semCargo} />}
+      {/* D1 da 76ª (CG-28): quem abre um módulo sem quadro aqui (só o PDV) não lê que o cargo não abre nada. */}
+      {(!hasAnyWidget || semCargo) && <DashboardEmptyState userName={userName} shortcuts={shortcuts} semCargo={semCargo}
+        semAcesso={ALL_MODULES.every(m => !can(m))} />}
 
       {avisoDosAbertos}
 
@@ -1151,7 +1155,7 @@ export function AdminDashboardView({
         {/* Ranking - Procedimentos pela receita PAGA dos atendimentos (D3 da 5ª); só com o dinheiro (D2). */}
         {veDinheiro && <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Procedimentos por receita dos atendimentos<Dica rotulo={DEFINICOES.receitaDosAtendimentos.rotulo}>{DEFINICOES.receitaDosAtendimentos.texto}</Dica></span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Procedimentos por receita dos atendimentos<Dica rotulo={dicaDaReceitaDosAtendimentos(fidelidadeLigada).rotulo}>{dicaDaReceitaDosAtendimentos(fidelidadeLigada).texto}</Dica></span>
           </div>
           {topProceduresByRevenue.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>Sem dados de receita no período.</p>
@@ -1320,7 +1324,7 @@ export function AdminDashboardView({
         {/* Ranking — Vendas (a receita de cada um; na vista pessoal, só a linha dela). Só com o dinheiro (D2). */}
         {veDinheiro && <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Profissionais por receita dos atendimentos<Dica rotulo={DEFINICOES.receitaDosAtendimentos.rotulo}>{DEFINICOES.receitaDosAtendimentos.texto}</Dica></span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Profissionais por receita dos atendimentos<Dica rotulo={dicaDaReceitaDosAtendimentos(fidelidadeLigada).rotulo}>{dicaDaReceitaDosAtendimentos(fidelidadeLigada).texto}</Dica></span>
           </div>
           {topProfessionalsByRevenue.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>Sem dados no período.</p>

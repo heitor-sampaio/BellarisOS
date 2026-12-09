@@ -121,6 +121,12 @@ export const DEFINICOES = {
     texto: 'O que as clientes pagaram pelos atendimentos feitos, para quem atendeu, no dia do atendimento (no fuso da unidade): '
       + 'o avulso, líquido do voucher e dos pontos (no Total vendido eles contam), e a parte da sessão de pacote, de pré-pago ou de plano no vendido.',
   },
+  /** D2 da 76ª (PG-02): a mesma conta, sem voucher e pontos, para a rede com a fidelidade desligada. */
+  receitaDosAtendimentosSemFidelidade: {
+    rotulo: 'O que a receita dos atendimentos conta',
+    texto: 'O que as clientes pagaram pelos atendimentos feitos, para quem atendeu, no dia do atendimento (no fuso da unidade): '
+      + 'o avulso e a parte da sessão de pacote, de pré-pago ou de plano no vendido.',
+  },
   /**
    * A30 da 24ª (princípio 3): a base de cada aba dos Relatórios. O voucher de
    * R$ 40 "sumia" das Vendas (lá ele PAGA parte da venda) e a margem dos
@@ -217,4 +223,9 @@ export function textosDaBaseDosRelatorios(fidelidadeLigada: boolean): {
     margem: 'Pelo preço do agendamento menos o custo do catálogo.',
     voucherNoTotalVendido: null,
   }
+}
+
+/** D2 da 76ª (fidelidade:PG-02): a dica da receita dos atendimentos só fala de voucher e pontos com a fidelidade ligada. */
+export function dicaDaReceitaDosAtendimentos(fidelidadeLigada: boolean) {
+  return fidelidadeLigada ? DEFINICOES.receitaDosAtendimentos : DEFINICOES.receitaDosAtendimentosSemFidelidade
 }

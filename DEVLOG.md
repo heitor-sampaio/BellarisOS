@@ -1777,6 +1777,43 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-09 — A 76ª simulação e as correções dela
+
+A 76ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
+- **Rede Itaúba, em Tefé/AM (horário de Manaus), com a fidelidade desligada:** o CRM, as tags, a busca, os documentos, as
+  fichas, as automações, as campanhas e a Auditoria;
+- **Rede Oiticica, em Mossoró/RN (relógio de Brasília), com a fidelidade ligada:** a equipe e os cargos, as vistas pessoais,
+  o pacote, o pré-pago, o crédito interno, os pontos e o voucher, as comissões e os Relatórios;
+- **Rede Amburana, em Rondonópolis/MT (horário de Cuiabá) e Jataí/GO, com a fidelidade desligada:** o atendimento entre as
+  unidades, os planos, os injetáveis, o estoque com transferência, o PDV, a LGPD e o CEP.
+
+O dinheiro fechou nas três (R$ 780; R$ 1.780 com dois fechamentos "Bateu" depois da meia-noite; R$ 3.090 nas duas unidades),
+as ações diretas de quem não pode foram recusadas sem gravar e a resposta crua veio sem marca. Das correções da 75ª, a D1, a
+D2, a A1, a A2 e a A4 seguiram certas; a D4 ficou pela metade. A equipe da Oiticica não entrou (os agentes daquele time não
+digitaram a senha provisória no login de produção), então a D6 e a A3 da 75ª e as permissões daquela rede ficaram sem prova.
+Foram 2 defeitos e 1 atrito, todos tratados.
+
+**O que mudou no sistema (a 76ª).**
+- **O painel da rede de quem tem um módulo sem quadro (D1, plataforma:CG-28):** quem só tem o PDV lia "O seu cargo não dá
+  acesso a nenhum módulo…" no `/admin/dashboard`; o portal da rede não passava ao estado vazio se o cargo abre algum módulo.
+  Passa, pela matriz, como o portal da unidade já fazia, e a frase é "O que o seu cargo abre está no menu.".
+- **A dica da receita dos atendimentos sem voucher e pontos (D2, PG-02, a D4 da 75ª pela metade):** a dica "O que a receita
+  dos atendimentos conta" falava de voucher e pontos com a fidelidade desligada, nos Relatórios (Visão geral, Procedimentos,
+  Profissionais) e nos rankings do painel da rede. Com a fidelidade desligada, ela diz a conta sem os dois
+  (`dicaDaReceitaDosAtendimentos`); a seção dos Relatórios lê a fidelidade em toda aba.
+- **O botão de recolher a sessão do plano tem nome (A1, princípio 7):** "Recolher a sessão" ou "Abrir a sessão".
+
+**Não eram defeito:** 18 enganos no relatório, entre eles o "Crédito insuficiente" sem o saldo (R68), o aviso do "Cliente
+desde" na prévia da importação (IM-20), o recibo do dinheiro que entrou sem o voucher (CS-06), a entrada da equipe com a
+unidade (AD-25, CF3b) e o "não conferido" no "Fechar de novo" (A12 da 22ª). Três ideias foram às sugestões (361 a 363).
+
+**Testes alterados:** nenhum.
+
+**Migrations:** nenhuma.
+
+**Testes:** `tests/correcoes-da-76.test.ts` (5; os 5 falharam antes), os 851 testes unitários que leem os arquivos alterados
+e 56 E2E da área contra o build. Nenhum arquivo compartilhado mudou: a completa não rodou.
+
 ### 2026-12-08 — A 75ª simulação e as correções dela
 
 A 75ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:

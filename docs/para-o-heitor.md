@@ -1720,3 +1720,27 @@ O que você precisa saber:
 - **Testes alterados:** nenhum.
 - **Testes:** os 12 do teste novo falharam antes e passam; os 2.162 testes unitários dos arquivos mexidos e os E2E da área
   passaram contra o build. Nenhum arquivo compartilhado mudou, então a completa não rodou.
+
+## 58. A 76ª simulação (09/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis, com a equipe criada pela tela:
+- o CRM, as tags, os documentos, as automações e as campanhas em Tefé/AM (horário de Manaus), com a fidelidade desligada;
+- a equipe, os cargos, os pacotes, o pré-pago, o crédito, os pontos, as comissões e os Relatórios em Mossoró/RN;
+- o atendimento entre as unidades, os planos, o estoque, o PDV, a LGPD e o CEP em Rondonópolis/MT (horário de Cuiabá) e
+  Jataí/GO.
+
+O dinheiro fechou nas três, inclusive dois fechamentos do dia depois da meia-noite, e ninguém gravou pela ação direta. Nenhuma
+pergunta nova para você.
+
+O que você precisa saber:
+- **Quem só tem o PDV lia no painel da rede que o cargo não dava acesso a nada.** Agora lê "O que o seu cargo abre está no
+  menu.", como no portal da unidade.
+- **A dica da receita dos atendimentos ainda falava de voucher e pontos numa rede sem fidelidade**, nos Relatórios e no painel.
+  A correção da 75ª tinha pegado só a base das abas Vendas e Procedimentos; agora pega a dica também.
+- **O botão de recolher a sessão do plano tem nome.**
+- **A equipe de Mossoró não entrou no sistema**: os agentes daquele time se recusaram a digitar a senha provisória no login
+  de produção, e a dona fez tudo. As permissões daquela rede e duas correções da 75ª (o aviso de quem está sem cargo e o
+  painel de quem só tem os Relatórios) ficaram sem prova nesta rodada; o E2E delas passa, e a 77ª volta a conferir pela tela.
+- **Testes alterados:** nenhum.
+- **Testes:** os 5 do teste novo falharam antes e passam; os 851 testes unitários dos arquivos mexidos e 56 E2E da área
+  passaram contra o build. Nenhum arquivo compartilhado mudou, então a completa não rodou.

@@ -6,6 +6,7 @@ import { umaUnidadeSo } from '@/lib/unidades/uma-so'
 import { unidadesParaLer, periodoDaTela, nomeNaTela } from '@/lib/unidades/da-tela'
 import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 import { getAdsConfig, resolveAdsProvider } from '@/lib/ads/factory'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import type {
@@ -123,6 +124,8 @@ export default async function AdminDashboardPage({
   const needsCore = canFinancial || canAgenda || canClients || canStock || canProcedures || canTeam || canReports || recorteProprio
 
   const admin = createAdminClient()
+  // D2 da 76ª (PG-02): a dica da receita dos atendimentos fala de voucher e pontos só com a fidelidade ligada.
+  const fidelidadeLigada = temRecurso(ctx, 'fidelidade') ? (await configDaRede(ctx.tenantId!, admin)).enabled : false
   const now   = new Date()
 
   // -- Unidades -------------------------------------------------------
@@ -704,6 +707,7 @@ export default async function AdminDashboardPage({
       <AdminDashboardView
         permissions={ctx.permissions}
         semCargo={!!ctx.semCargo}
+        fidelidadeLigada={fidelidadeLigada}
         quadrosDeClientes={quadrosDeClientes}
         avisoDosAbertos={<>
           <EmAndamentoAgora itens={emAndamentoAgora} agora={now.toISOString()}

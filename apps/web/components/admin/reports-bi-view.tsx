@@ -2,7 +2,7 @@
 
 import { REPORT_TAB_LABELS } from '@/lib/permissions'
 import { Dica } from '@/components/shared/dica'
-import { DEFINICOES, textosDaBaseDosRelatorios, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
+import { DEFINICOES, textosDaBaseDosRelatorios, dicaDaReceitaDosAtendimentos, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
 import { type ReactNode, type CSSProperties, createContext, useContext, useTransition } from 'react'
 import { formatPercent } from '@estetica-os/utils'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
@@ -454,11 +454,11 @@ function TabOverview(p: ReportsBiProps) {
           <HBarChart data={byBranch} />
         </SCard>
         )}
-        <SCard title="Top 5 Procedimentos por receita dos atendimentos" dica={DEFINICOES.receitaDosAtendimentos}>
+        <SCard title="Top 5 Procedimentos por receita dos atendimentos" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
           <HBarChart data={topProcs} />
           <NotasDoTop5 notas={notasDoTop5(topProcs.map(x => x.name), p.semReceita?.porProcedimento)} />
         </SCard>
-        <SCard title="Top 5 Profissionais por receita dos atendimentos" dica={DEFINICOES.receitaDosAtendimentos}>
+        <SCard title="Top 5 Profissionais por receita dos atendimentos" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
           <HBarChart data={topProfs} color={CHART_COLORS[1]} />
           <NotasDoTop5 notas={notasDoTop5(topProfs.map(x => x.name), p.semReceita?.porProfissional)} />
         </SCard>
@@ -1133,7 +1133,7 @@ function TabProcedimentos(p: ReportsBiProps) {
             atendimentos não é carregado. O ticket é o do sistema (por
             cliente), sem o anterior carregado. */}
         <KpiCard label="Total Execuções" value={totalExec} format="int" delta={pctDelta(totalExec, r.execucoes.anterior)} showDelta />
-        <KpiCard label="Receita dos atendimentos" value={totalRev} format="brl" dica={DEFINICOES.receitaDosAtendimentos} />
+        <KpiCard label="Receita dos atendimentos" value={totalRev} format="brl" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)} />
         {/* A55: o ticket é o do sistema (por CLIENTE) e o nome diz isso; a
             média por execução (a receita paga ÷ as execuções) vem ao lado. */}
         <KpiCard label="Ticket médio por cliente" value={avgTicket} format="brl" dica={DEFINICOES.ticket} />
@@ -1157,7 +1157,7 @@ function TabProcedimentos(p: ReportsBiProps) {
         </div>
       </div>
       <div className="rg-2" style={{ gap: 16 }}>
-        <SCard title="Top 10 por receita dos atendimentos" dica={DEFINICOES.receitaDosAtendimentos}>
+        <SCard title="Top 10 por receita dos atendimentos" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
           <HBarChart data={topRevenue} />
         </SCard>
         <SCard title="Top 10 por Volume">
@@ -1166,7 +1166,7 @@ function TabProcedimentos(p: ReportsBiProps) {
         <SCard title="Distribuição por Categoria">
           <DonutChart data={byCategory} />
         </SCard>
-        <SCard title="Receita dos atendimentos por categoria" dica={DEFINICOES.receitaDosAtendimentos}>
+        <SCard title="Receita dos atendimentos por categoria" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
           <HBarChart
             data={byCategory.sort((a, b) => b.value - a.value)}
             color={CHART_COLORS[2]}
@@ -1252,7 +1252,7 @@ function TabProfissionais(p: ReportsBiProps) {
         </>}
       </div>
       <div className="rg-2" style={{ gap: 16 }}>
-        <SCard title="Receita dos atendimentos por profissional" dica={DEFINICOES.receitaDosAtendimentos}>
+        <SCard title="Receita dos atendimentos por profissional" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
           <HBarChart data={byRevenue} />
         </SCard>
         <SCard title="Atendimentos por Profissional">

@@ -419,6 +419,7 @@ function SessionCard({
           </button>
           <button
             type="button"
+            aria-label={collapsed ? 'Abrir a sessão' : 'Recolher a sessão'} title={collapsed ? 'Abrir a sessão' : 'Recolher a sessão'}
             onClick={() => setCollapsed(c => !c)}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', padding: '4px 6px', borderRadius: 6 }}
           >

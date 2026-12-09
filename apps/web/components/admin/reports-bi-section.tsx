@@ -158,8 +158,9 @@ export async function ReportsBiSection({
   const veCaixa  = veOCaixaNosRelatorios(ctxDoCargo.permissions)
   const cartoes  = cartoesDaVisaoGeral(ctxDoCargo.permissions)
   const comLucro = (tab === 'overview' && veCaixa) || tab === 'financeiro'
-  // D4 da 75ª (PG-02): as abas Vendas e Procedimentos falam de voucher e pontos só com a fidelidade ligada.
-  const fidelidadeLigada = (tab === 'vendas' || tab === 'procedimentos') && temRecurso(ctxDoCargo, 'fidelidade')
+  // D4 da 75ª e D2 da 76ª (PG-02): os textos falam de voucher e pontos só com a fidelidade ligada,
+  // em toda aba (a dica da receita dos atendimentos está na Visão geral, nos Procedimentos e nos Profissionais).
+  const fidelidadeLigada = temRecurso(ctxDoCargo, 'fidelidade')
     ? (await configDaRede(ctx.tenantId!, admin)).enabled : false
 
   const [

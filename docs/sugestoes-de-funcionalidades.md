@@ -371,3 +371,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 358 | O editor de modelo de documento mostrar quais variáveis do texto viram dado obrigatório da cliente (o CPF e o endereço do contrato) | 75ª simulação, Time C (a Edite) |
 | 359 | "Uso" como medida do conteúdo da embalagem do produto, em vez de "un" | 75ª simulação, Time C (a Odete) |
 | 360 | Uma linha própria na linha do tempo da ficha para o "Mudar de unidade", com a unidade e a hora novas | 75ª simulação, Time C (a C03) |
+| 361 | O recibo dizer o que o voucher ou os pontos pagaram ("Pago com o voucher: R$ 20,00"), como a linha do Financeiro diz | 76ª simulação, Time B (a B04) |
+| 362 | O "Crédito insuficiente" dizer o saldo da cliente ao lado | 76ª simulação, Time B (a B03; a R68 decidiu só a frase) |
+| 363 | O painel de quem só tem o PDV ter o atalho para o PDV, nos dois portais | 76ª simulação, Time C (a Lucinéia; perto do D1) |
