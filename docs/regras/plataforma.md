@@ -469,7 +469,10 @@ um muro que não depende de cada trava do código.
     que a rede tem, só para ler: o adicional contratado sem os botões (o que
     o plano oferece e ela não tem não aparece, `adicionaisNaTela`; decisão
     do Claude), sem a dica de contratar nem a de ampliar o plano, sem "A
-    cobrança é feita pelo Asaas…" nem "Para mudar de plano…"; o Copilot fora
+    cobrança é feita pelo Asaas…" e sem Assinar, Trocar de plano, Cancelar
+    assinatura e Desfazer (a frase "Para mudar de plano, fale com o BellarisOS
+    pela Ajuda" saiu em 09/12, quando a rede passou a trocar sozinha, abaixo;
+    no app a linha do que está agendado fica, só para ler); o Copilot fora
     do plano diz só que está fora. Nenhuma frase explica que "no app não dá"
     (princípio 7). `contratarAdicional` recusa o pedido com a marca ("Só pela
     versão para computador."). Prova: `tests/app-nativo-sem-contratar.test.ts`
@@ -623,6 +626,115 @@ um muro que não depende de cada trava do código.
     `tests/assinatura-dias-do-teste.test.ts`.
 - Prova: `e2e/sistema-redes.spec.ts` (criar, editar, desligar, as regras) e
   `e2e/assinaturas-asaas.spec.ts` (contra o build, com o Asaas falso).
+
+**A rede assina sozinha (o Heitor, 2026-12-09)**: "a qualquer momento durante o
+teste, ou ao final, escolher um plano e fazer uma assinatura, usando a
+integração com o asaas", e "a rede pode trocar plano, contratar ou
+descontratar adicionais e cancelar" (conferiu o conjunto das regras: "Tá
+certo"). Desenho em `docs/superpowers/specs/2026-12-09-assinatura-pela-rede-design.md`.
+Onde a regra abaixo diz "decisão do Claude", foi escolha dele, que o Heitor viu
+e pode mudar. Só a Admin da rede (`recusaDaConfigDaRede`, o cargo gravado), só
+pelo computador (`pedidoVemDoApp`: pelo app não se assina, troca, contrata,
+cancela nem desfaz) e nunca a sessão de suporte (`bloqueioDoSuporte`).
+- **O ciclo**: a mensalidade é paga adiantada. O "mês pago" é o ciclo da fatura
+  paga, do vencimento dela ao próximo (`private.ciclo_pago`).
+- **Assinar** no teste ou depois dele (a rede cancelada não assina). A primeira
+  fatura vence no último dia do teste; teste já vencido, no dia em que assina.
+  Até o fim do teste vale o teste, com tudo menos o Copilot: o plano escolhido
+  passa a valer no fim do teste ou quando ela paga a fatura adiantado, o que
+  vier primeiro (o webhook antecipa: `aplicarCobranca` de `trial` para `active`
+  chama `aplicarAgendadas({ antecipar: true })`). A tela diz "Plano Pro a
+  partir de 18/12: R$ 300,00/mês." enquanto o plano não vale. Sem CPF/CNPJ na
+  rede, o formulário pede e grava antes de criar o cliente no Asaas (decisão do
+  Claude: o Asaas não cobra sem ele).
+- **Subir** (o total mensal novo é maior, ou igual com plano diferente; este
+  último é decisão do Claude): vale na hora. Com mês pago, gera uma fatura
+  avulsa com o proporcional dos dias que faltam e as próximas já vêm com o
+  valor novo. Sem mês pago (no teste ou com a primeira fatura em aberto), só
+  troca o plano e o valor da fatura em aberto, sem proporcional.
+- **Descer, tirar adicional e cancelar** valem no próximo ciclo, e até lá a rede
+  segue com o que tinha (o Heitor: "passa a valer no proximo ciclo e até lá ela
+  continua com o plano que tava"). O valor menor vai ao Asaas na hora, para a
+  próxima fatura sair certa, mas o retrato (`recursos`, `adicionais`) só muda na
+  data. Contratar ou aumentar adicional é subir; descontratar ou diminuir é
+  descer (decisão do Claude, pela mesma lógica). Sem mês pago, descer vale na
+  hora, porque nada foi pago.
+- **O proporcional** é (total novo menos total atual) × dias que faltam no ciclo
+  pago ÷ dias do ciclo, em centavos, arredondado para baixo; o dia da troca
+  conta como dia que falta, em dia de Brasília. Abaixo de R$ 5,00 (o mínimo do
+  Asaas) não é cobrado e a tela diz "Hoje: R$ 0,00" (decisão do Claude: somar
+  na próxima fatura brigaria com o `updatePendingPayments`). A fatura avulsa é
+  uma só por troca (a chave fica gravada antes de chamar o Asaas) e, sem
+  assinatura no Asaas, a assinatura nova começa no fim do mês pago, então cada
+  dia é cobrado uma vez.
+- **Em atraso depois de ter pago**: cancelar pode, trocar de plano ou mexer em
+  adicional não, até pagar a vencida (o Heitor: "Pode ficar com a 1"). Ao
+  cancelar em atraso o acesso acaba na hora, e a fatura vencida segue cobrada
+  no Asaas: o sistema põe `endDate` = hoje na assinatura e apaga só as faturas
+  em aberto ainda no prazo (`encerrarMantendoVencidas`). O `PAYMENT_DELETED` só
+  tira a rede do atraso se a cobrança apagada era a vencida. A recusa por
+  fatura vencida vale para qualquer rede com vencida em aberto, inclusive quem
+  nunca pagou (decisão do Claude: pagar resolve).
+- **Desfazer**: a descida ou o cancelamento agendado se desfaz até a data
+  (decisão do Claude). Desfazer o cancelamento religa a cobrança com o
+  vencimento no fim do mês pago. A escolha de plano feita no teste não tem
+  Desfazer. O desfazer devolve também a condição (desconto) do plano de antes.
+- **Rede com condição, preço especial ou plano fora do catálogo** troca e
+  cancela como as outras: a tela diz o que ela perde antes de confirmar e
+  compara os totais (princípios 2 e 3). Trocar para um plano que não comporta o
+  que a rede usa (unidades, membros ou números de WhatsApp ativos) é recusado,
+  com a frase de qual desativar (decisão do Claude).
+- **A equipe do sistema vence o pedido da rede**: definir assinatura, ativar
+  cobrança, cancelar e estender o teste no sistema limpam o agendado e o
+  proporcional ainda sem fatura (decisão do Claude: o que a equipe faz por
+  último vale). O proporcional já no Asaas fica, porque os dias usados são
+  cobrança real. Se a equipe redefine o plano de uma rede com cancelamento
+  agendado cujo Asaas já foi cancelado, a cobrança religa no fim do mês pago
+  (`religarSeOCancelamentoSaiu`). A cortesia que acaba dentro do mês pago religa
+  no fim dele, não em 3 dias.
+- **Rede suspensa sem cobrança assina em `/conta-suspensa`** (decisão do
+  Claude): o portão (`buildContext`) a manda para lá, e abrir exceção nele
+  mexeria no código mais sensível do app. As actions `simularNaContaSuspensa` e
+  `assinarNaContaSuspensa` conferem a sessão e o cargo gravado sem passar pelo
+  portão. A rede em atraso (`past_due`) usa a aba Assinatura normalmente.
+- **A decisão está num lugar só**: `private.assinatura_rede_decidir` devolve o
+  estado novo, o tipo (`escolha`, `sobe`, `desce`, `cancela`, `desfaz`, `igual`), o
+  `vale_em`, o que a rede perde, a recusa e o proporcional.
+  `assinatura_rede_simular` (o que a tela mostra) e `assinatura_rede_pedir` (o
+  que grava, numa transação, com as travas) chamam a mesma função, então a conta
+  da tela e a da gravação são a mesma. O que fica agendado mora em
+  `tenant_subscriptions.agendado` (`plan_id`, `valor_centavos`, `recursos`,
+  `adicionais`, `cancelar`, `motivo`, `origem`, `de_escolha`; chave ausente =
+  fica como está).
+- **O app da rede pede, o sistema fala com o Asaas**: `POST
+  /api/interno/assinatura` (`INTERNO_SECRET`; corpo `{ tenantId, pedido, ator }`,
+  nunca um valor) em `apps/sistema`, que também está na lista pública do proxy
+  do sistema (sem isso o POST ia para `/login`). Se o Asaas falha depois de
+  gravado, o pedido vale e a tela diz "A cobrança é atualizada em até uma
+  hora"; o cron leva depois. Se o Asaas recusa a criação da assinatura (CPF), o
+  pedido é desfeito por `assinatura_rede_desfazer_pedido`.
+- **O cron `assinaturas`** roda, nesta ordem: aplicar os agendados vencidos
+  (`assinaturas_aplicar_agendadas`, com a linha reivindicada na condição do
+  update), `assinaturas_aplicar_regras`, eventos parados, reconciliação,
+  condições vencidas, levar os valores pendentes, encerrar a cobrança das redes
+  canceladas (só as com `cancelada_em`) e levar os proporcionais pendentes
+  (e reconciliar os já no Asaas). Ao aplicar, avisa no sino da Admin da rede
+  ("Plano alterado", "Assinatura alterada", "Assinatura cancelada"); a descida
+  que o banco não aplica volta com erro e avisa uma vez. Toda ação da rede vai
+  à auditoria da plataforma com a origem `clinica` e quem fez, e a ficha da rede
+  no sistema mostra a mudança agendada e "pela rede".
+- **Estender o teste** mexe no Asaas só com `plan_status = 'trial'`: move o
+  `nextDueDate` da assinatura e a fatura em aberto do fim antigo
+  (`PUT /payments/{id}`); com fatura em aberto movida, o `nextDueDate` fica um
+  mês depois do novo fim, para a mensalidade seguinte não sair no mesmo dia.
+- Prova: `e2e/assinatura-pela-rede-conta.spec.ts` (a conta e as funções do
+  banco), `e2e/assinatura-pela-rede.spec.ts` (a rota interna, o cron, o
+  webhook, contra o build com o Asaas falso), `e2e/assinatura-pela-rede-tela.spec.ts`
+  (a aba e a `/conta-suspensa`) e `e2e/permissoes-acoes.spec.ts` (as seis
+  actions chamadas direto, como membro sem o cargo e como Admin).
+- **Pendente, só o Heitor**: conferir no sandbox real do Asaas se aceita
+  `endDate` = hoje (cancelar em atraso; a alternativa é `status: 'INACTIVE'`) e
+  se mover a data de uma fatura já gerada funciona como na documentação.
 
 **O acompanhamento das redes em teste grátis** (o Heitor, 02/12/2026: "uma
 espécie de CRM pra saber exatamente quem entrou em periodo de testes, quanto
@@ -2590,6 +2702,9 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
 ❌ Calcular desconto ou cortesia fora de lib/planos/condicoes.ts / private.valor_com_condicao (as duas contas têm de bater)
 ❌ Gravar tenant_subscriptions.condicoes fora de assinatura_condicao_definir (o vencimento é assinaturas_encerrar_condicoes_vencidas)
 ❌ Levar valor ao Asaas pelo app da rede (ele não tem a chave) — é o sistema, por /api/interno/levar-valor ou pelo cron
+❌ Mudar plano, adicional ou cancelamento da rede fora de assinatura_rede_pedir
+❌ Calcular o proporcional ou decidir subir/descer fora de private.assinatura_rede_decidir (a tela e a gravação têm de ler a mesma conta)
+❌ Aceitar valor no pedido da rede ao sistema (/api/interno/assinatura recebe o pedido; o valor sai do banco)
 ❌ Decidir limite ou funcionalidade pelo retrato cru quando há adicional — é o efetivo (recursosEfetivos, getCachedRede)
 ❌ Decidir se a verificação em duas etapas é pedida fora de verificacaoPendente (ou cachear a opção: o outro host não a veria mudar)
 ❌ Mandar e-mail pelo Auth (convite, reenviar acesso) e descartar o { error } — a tela diria "enviado" com o e-mail parado no SMTP

@@ -148,7 +148,8 @@ Três superfícies: **portal da rede** (`/admin`), **portal da unidade**
   `/` da clínica só leva ao login ou ao portal.
 - **Administração do sistema** (app próprio, admin.bellarisos.com, só ADMIN da plataforma): painel do
   negócio (MRR, redes por situação), redes (criar, editar, desligar), planos,
-  assinatura e cobrança pelo **Asaas** (webhook + regras de teste e carência),
+  assinatura e cobrança pelo **Asaas** (webhook + regras de teste e carência; desde
+  2026-12-09 a própria rede assina, troca de plano e cancela pela aba Assinatura),
   equipe da plataforma e auditoria. Rede bloqueada (desligada, suspensa ou
   cancelada) só vê a tela de regularizar. Desde 2026-12-02, a aba **Em teste**:
   o acompanhamento das redes no teste grátis (uso, último acesso, contato de
@@ -1776,6 +1777,82 @@ que atende em mais de uma unidade, e revogar consentimento / pedir exclusão
 pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
+
+### 2026-12-09 — A rede assina, troca de plano e cancela sozinha
+
+Até aqui a rede nascia no teste grátis, sem plano, e só a equipe do BellarisOS ligava a cobrança (botão "Ativar cobrança" na
+ficha da rede). Quem se cadastrou pelo site não tinha dados de cobrança na mão da equipe, então quase ninguém do
+autoatendimento virava pagante. O Heitor pediu (09/12): a rede escolhe um plano "a qualquer momento durante o teste, ou ao
+final", e depois "pode trocar plano, contratar ou descontratar adicionais e cancelar". Desenho em
+`docs/superpowers/specs/2026-12-09-assinatura-pela-rede-design.md`; as regras ficaram em `docs/regras/plataforma.md`
+("A rede assina sozinha").
+
+**O que a Admin da rede faz agora, em Configurações → Assinatura:**
+- assina no teste ou depois dele (primeira fatura no último dia do teste; antecipada, o plano vale no pagamento);
+- sobe de plano ou contrata adicional: vale na hora, com a fatura avulsa do proporcional do mês pago (abaixo de R$ 5,00
+  não cobra);
+- desce de plano, tira adicional ou cancela: vale no próximo ciclo, e até lá a rede segue com o que tinha;
+- desfaz a descida ou o cancelamento agendado até a data;
+- em atraso depois de ter pago, só cancela (o acesso acaba na hora e a fatura vencida segue cobrada);
+- a rede suspensa sem cobrança assina em `/conta-suspensa`.
+Antes de confirmar, a tela mostra o que muda e quanto, e a conta da tela e a da gravação saem da mesma função do banco
+(`private.assinatura_rede_decidir`). A equipe do sistema vê a mudança agendada ("pela rede") e o que ela fizer por último
+vale. Pelo app Android e iOS nada disso aparece (o Heitor, 03/12). O app da rede só pede: quem fala com o Asaas é o sistema,
+por `POST /api/interno/assinatura`, pelo cron `assinaturas` e pelo webhook.
+
+**Commits (`c09b4049..7fe0baeb`, 13 na main, sem push):** `37afcab8` (a conta no banco), `2e0487c1`, `37d48264`, `40cb8023`
+(gravar o pedido e aplicar o agendado), `cf8c8b11`, `33554269` (rota interna, cron e webhook), `cbea4ab2` (o sistema vê e
+vence o que a rede agendou), `f5d0e3dc`, `af98191e` (as actions da rede), `500590b3`, `d939fab2` (a aba e a conta
+suspensa), `81296e08` e `7fe0baeb` (a revisão final: cobrança em dobro, estender o teste, plano que não comporta a rede).
+Três migrations novas: `20270124100001` a `20270124100003`.
+
+**Testes:** E2E novos `assinatura-pela-rede-conta` (banco), `assinatura-pela-rede` (rota, cron e webhook contra o build, com
+o Asaas falso), `assinatura-pela-rede-tela` e as seis actions em `permissoes-acoes`. Unitários novos no web e no sistema
+(`texto-do-agendado`, `um-mes-depois`, texto da simulação). Último resultado: 173 E2E passando nos dez specs de
+assinatura, adicionais, condições, sistema-redes, permissões e API sem credencial; vitest do sistema 58/58; vitest do web
+com uma falha antiga (abaixo). Typecheck e eslint limpos.
+
+**Decisões do Claude (o Heitor pode mudar):**
+- troca para outro plano com o mesmo total conta como subida (vale na hora, proporcional 0);
+- a recusa por fatura vencida vale para qualquer rede com vencida em aberto, também a que nunca pagou;
+- o proporcional abaixo de R$ 5,00 não é cobrado, em vez de somar na próxima fatura;
+- sem mês pago, subir e descer só trocam o plano escolhido, sem proporcional;
+- a rede suspensa assina em `/conta-suspensa`, para não abrir exceção no portão do `buildContext`;
+- trocar para um plano que não comporta as unidades, os membros ou os números de WhatsApp ativos é recusado;
+- cancelar com troca agendada avisa que a troca deixa de valer; a equipe do sistema limpa o agendado ao mudar a assinatura;
+- sem teto de conexões de WhatsApp na troca (um achado da revisão pedia 10, mas a regra do Heitor de 19/10 diz que não há
+  limite);
+- rede cancelada não reassina sozinha: continua pelo sistema (`reabrirAssinatura`). Reassinar depois de cancelada não foi
+  dito pelo Heitor.
+
+**Testes alterados, com a regra:**
+- `tests/app-nativo-sem-contratar.test.ts` (dois testes): `contratarAdicional` passou a pedir ao sistema, e a frase "Para
+  mudar de plano, fale com o BellarisOS pela Ajuda" deixou de existir. Regra: o desenho de 09/12, aprovado pelo Heitor.
+- `tests/assinatura-texto-da-simulacao.test.ts` e dois casos de `e2e/assinatura-pela-rede-tela.spec.ts`: a frase da escolha
+  no teste ganhou o total ("Plano Pro a partir de 18/12: R$ 300,00/mês."). Regra: "antes de confirmar, o que muda e
+  quanto", do mesmo desenho.
+- `e2e/planos-adicionais.spec.ts`, caso "cancelar a conexão em uso é recusado": a recusa aparece antes de confirmar, com o
+  Confirmar desligado. Regra: a mesma.
+Nenhum teste apagado.
+
+**Em aberto:**
+- **Precisa do Heitor, no sandbox real do Asaas:** se ele aceita `endDate` = hoje (cancelar em atraso; a alternativa é
+  `status: 'INACTIVE'`) e se mover a data de uma fatura já gerada (`estenderTeste`, `PUT /payments/{id}`) funciona como a
+  documentação diz. O Asaas falso não prova nenhum dos dois, e a chave de sandbox está só no Railway.
+- **`tests/planos-adicionais.test.ts` está vermelho** ("o catálogo de adicionais é o que o banco conhece"): a soma dos
+  adicionais saiu de `private.total_da_assinatura` para `private.total_do_retrato`, e o teste lê o nome da função. A regra
+  não mudou, então o teste não foi mexido. Falta o Heitor dizer se ele pode passar a ler `total_do_retrato`.
+- **Menores adiados:** `religarDepoisDaCortesia` com a RPC do fim do ciclo fora do `try`; corrida de milissegundos entre o
+  webhook e o gravar da fatura avulsa; a escolha do plano no teste não confere unidades e membros; o lançador do Copilot
+  cobre um botão no celular; entre 768 e 1023 px o cabeçalho da tabela de planos não gruda sob a topbar; resíduo de
+  `totalSeMais` em `tests/app-nativo-sem-contratar.test.ts`.
+- **Produção (as três migrations ainda não foram aplicadas).** Ordem do deploy: (1) as migrations `20270124100001` a
+  `20270124100003`; (2) duas consultas só de leitura, antes de subir o código: as redes com plano e total 0 em
+  `trial`, `past_due` ou `suspended`, que o update da `100001` transformaria em `active`, e as redes `canceled` com cobrança
+  `ativa` e `cancelada_em`, que o cron encerraria na primeira hora; (3) os três apps do mesmo commit. Uma completa vale a
+  pena, porque cron, webhook e actions mudaram, e só roda quando o Heitor pedir.
+- **Próximo:** o webhook da Escala SaaS (aba "Webhooks" no sistema, evento "a rede assinou" = a primeira fatura paga, payload
+  `{name, email, phone, custom_fields}`), com desenho próprio.
 
 ### 2026-12-09 — A 79ª simulação e as correções dela
 
