@@ -2,7 +2,7 @@
 
 import { REPORT_TAB_LABELS } from '@/lib/permissions'
 import { Dica } from '@/components/shared/dica'
-import { DEFINICOES, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
+import { DEFINICOES, textosDaBaseDosRelatorios, type DefinicaoDoNumero } from '@/lib/metrics/definicoes'
 import { type ReactNode, type CSSProperties, createContext, useContext, useTransition } from 'react'
 import { formatPercent } from '@estetica-os/utils'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
@@ -130,6 +130,8 @@ export interface ReportsBiProps {
    * "financeiro é uma coisa, vendas é outra"). Sem ele, o valor nem chega aqui.
    */
   veCaixa: boolean
+  /** D4 da 75ª (PG-02): a rede tem a fidelidade ligada; sem ela, os textos não falam de voucher nem de pontos. */
+  fidelidadeLigada: boolean
   /** Os cartões da Visão geral que a permissão vê (`cartoesDaVisaoGeral`, lib/metrics/visao-geral). */
   cartoes: CartaoDaVisaoGeral[]
   /** A rede tem UMA unidade ativa (D-19): "Faturamento por Unidade" e "Saúde do Estoque por Unidade" somem. */
@@ -670,6 +672,7 @@ function TabVendas(p: ReportsBiProps) {
   const searchParams = useSearchParams()
   const v = p.vendas
   if (!v) return null
+  const base = textosDaBaseDosRelatorios(p.fidelidadeLigada)
   const { resumo } = v
   const nomeDaUnidade = nomesDasUnidades(p.branches)
   const comUnidade = p.branches.length > 1
@@ -708,7 +711,7 @@ function TabVendas(p: ReportsBiProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <BaseDaAba texto="Valores da venda, com o voucher e os pontos" dica={DEFINICOES.baseDasVendas} />
+      <BaseDaAba texto={base.vendas.texto} dica={p.fidelidadeLigada ? DEFINICOES.baseDasVendas : DEFINICOES.baseDasVendasSemFidelidade} />
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         {/* A30 da 10ª: dois "totais" sem ponte — o caixa e o vendido. A diferença é a regra
             (princípio 5: o caixa no dia em que o dinheiro entrou), e a tela a diz — na dica do
@@ -723,8 +726,8 @@ function TabVendas(p: ReportsBiProps) {
                 : <> (no Financeiro, que pede o Financeiro em Ver).</>}{' '}A diferença é a regra: o crédito
               interno vendido é venda e conta aqui, e o que a cliente paga com ele não conta de novo (a venda paga só com crédito não entra, e a
               parte paga com crédito sai do valor da linha); o atendimento avulso, o pacote, o pré-pago e o plano parcelados entram aqui
-              inteiros, no dia da primeira parcela paga, e no caixa só o que já foi recebido; a sessão de pacote, de plano e a unidade pré-paga não são venda de novo;
-              o voucher e os pontos da fidelidade pagam parte da venda (contam aqui) e não entram no caixa; o desconto da venda fica fora dos dois.
+              inteiros, no dia da primeira parcela paga, e no caixa só o que já foi recebido; a sessão de pacote, de plano e a unidade pré-paga não são venda de novo;{' '}
+              {base.voucherNoTotalVendido}o desconto da venda fica fora dos dois.
             </span>
           } />
         {TIPOS_DE_VENDA.map(t => (
@@ -1065,6 +1068,7 @@ function NotaSemReceita({ s }: { s: SemReceita | undefined }) {
 
 function TabProcedimentos(p: ReportsBiProps) {
   const { relatorio: r } = p
+  const base = textosDaBaseDosRelatorios(p.fidelidadeLigada)
   const faixas = r.procedimentosPorFaixa
 
   // Top 3 por faixa etária, na ordem das faixas. Vêm ranqueados do banco.
@@ -1123,7 +1127,7 @@ function TabProcedimentos(p: ReportsBiProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <BaseDaAba texto="Receita líquida do voucher e dos pontos" dica={DEFINICOES.baseDosProcedimentos} />
+      <BaseDaAba texto={base.procedimentos.texto} dica={p.fidelidadeLigada ? DEFINICOES.baseDosProcedimentos : DEFINICOES.baseDosProcedimentosSemFidelidade} />
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         {/* Só "Total Execuções" tem delta: o anterior da receita paga dos
             atendimentos não é carregado. O ticket é o do sistema (por
@@ -1173,7 +1177,7 @@ function TabProcedimentos(p: ReportsBiProps) {
         </SCard>
         {(
           <SCard title="Top 3 por Faixa de Idade — Margem" rotuloDoSobre="Como a margem é contada"
-            sobre="Pelo preço do agendamento (antes do voucher e dos pontos) menos o custo do catálogo.">
+            sobre={base.margem}>
 
             {!faixas.temCustos
               ? <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-base-sz)', margin: 0 }}>

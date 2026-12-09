@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTenantContext, can, podeReceber, alcancaUnidade } from '@/lib/auth'
+import { getTenantContext, alcancaUnidade } from '@/lib/auth'
+import { podeAbrirORecibo } from '@/lib/financeiro/quem-abre-o-recibo'
 import { getCachedFichasDoLogin } from '@/lib/cached-queries'
 import { buildPdf } from '@/lib/pdf'
 import { lancamentoDoRecibo, reciboDoLancamento } from '@/lib/financeiro/recibo'
@@ -27,7 +28,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   } catch {
     return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 })
   }
-  if (!ctx.isClient && !podeReceber(ctx) && !can(ctx, 'financial', 'VIEW')) {
+  if (!ctx.isClient && !podeAbrirORecibo(ctx)) {
     return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
   }
 

@@ -557,8 +557,11 @@ comanda (PDV-P1).
   - A linha do pagamento quebra em vez de cortar com "…" (A14).
   - O lançamento da venda de pré-pago diz "Massagem relaxante — 1 sessão"
     (A31, `procedimento_vender` e `_com_equipe`).
-  - O "Fechar de novo" do fechamento não mostra "Não conferido" no que ainda
-    se vai conferir (A12, `diferencaNaTela`).
+  - O "Fechar de novo" do fechamento não mostra o "Bateu" do fechamento de
+    antes: a diferença é só a do que se digita, e o campo em branco de uma forma
+    que não é dinheiro diz "Não conferido", que é o que ele grava (A12,
+    `diferencaNaTela`; a frase daqui dizia o contrário do teste, corrigida na
+    75ª).
   - O CSV da contadora diz "Maquininha ou forma" (A16): o dinheiro e o Pix
     não têm maquininha.
   - O cartão do Financeiro é "A receber da cliente · em aberto" (A9, e a A17

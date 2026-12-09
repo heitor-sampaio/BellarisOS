@@ -2,6 +2,7 @@
 
 import { prazoDeResposta } from '@/lib/lgpd/prazo'
 import { CONTEUDO_DO_PRONTUARIO, oQueOPedidoLeva, rotuloDoProntuarioNoApp } from '@/lib/lgpd/situacao-do-prontuario'
+import { oQueOPacoteTrazNoApp } from '@/lib/lgpd/fidelidade-no-pacote'
 import { useActionState, useState, useTransition } from 'react'
 import { requestDataExport, getExportDownloadUrls, type LgpdRequestRow } from '@/actions/lgpd'
 import { ShieldCheck, Download, FileText, FileJson, Loader2 } from 'lucide-react'
@@ -15,6 +16,8 @@ interface Props {
    * no relógio da REDE, como o PDF e a ficha. O do portal (a unidade do endereço) dava outro dia na virada.
    */
   fusoDaRede: string
+  /** D1 da 75ª (PG-02): com a fidelidade desligada, o cartão não fala dos pontos. */
+  fidelidadeLigada: boolean
 }
 
 const STATUS_CHIP: Record<string, { label: string; color: string; bg: string }> = {
@@ -99,7 +102,8 @@ function DownloadRow({ request, fuso }: { request: LgpdRequestRow; fuso: string 
   )
 }
 
-export function DataRequestCard({ requests, fusoDaRede: fuso }: Props) {
+export function DataRequestCard({ requests, fusoDaRede: fuso, fidelidadeLigada }: Props) {
+  const oQueTraz = oQueOPacoteTrazNoApp(fidelidadeLigada)
   const [state, action, pending] = useActionState(requestDataExport, null)
   // D13 (CA1): a liberação do prontuário é da rede, pelo nome; A23: a quem pedir para apagar os dados.
   const fala = useFalaDaRede()
@@ -124,8 +128,7 @@ export function DataRequestCard({ requests, fusoDaRede: fuso }: Props) {
         </h2>
         {/* A apresentação mora na dica (docs/regras/design.md, "A explicação mora na dica"). */}
         <Dica rotulo="Sobre a cópia dos seus dados">
-          Você pode pedir uma cópia de tudo o que guardamos sobre você — cadastro,
-          agendamentos, atendimentos, pagamentos e pontos. Preparamos o arquivo e
+          Você pode pedir uma cópia de tudo o que guardamos sobre você — {oQueTraz.dica}. Preparamos o arquivo e
           avisamos aqui quando estiver pronto.
         </Dica>
       </div>
@@ -213,7 +216,7 @@ export function DataRequestCard({ requests, fusoDaRede: fuso }: Props) {
           </div>
           {prontuarioEmAnalise && (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', margin: 0, lineHeight: 1.5 }}>
-              Você já pode baixar o cadastro, os agendamentos, os pagamentos e os pontos. O prontuário depende da liberação {daRede}, que responde até {prazoDaRede(latestDone.requested_at, fuso)} (15 dias do pedido): quando ela decidir, o arquivo é refeito aqui.
+              Você já pode baixar {oQueTraz.jaPode}. O prontuário depende da liberação {daRede}, que responde até {prazoDaRede(latestDone.requested_at, fuso)} (15 dias do pedido): quando ela decidir, o arquivo é refeito aqui.
             </p>
           )}
           <DownloadRow request={latestDone} fuso={fuso} />

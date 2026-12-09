@@ -93,13 +93,15 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
   const [cepLoading, setCepLoading] = useState(false)
   const [cepError,   setCepError]   = useState<string | null>(null)
   const [cepBuscado, setCepBuscado] = useState('')
+  // D2 da 75ª (UN-08): o CEP buscado não foi achado; redigitado, o aviso volta (a busca não se repete).
+  const [cepNaoAchou, setCepNaoAchou] = useState(false)
 
   if (formState && 'success' in formState && open) {
     setOpen(false)
     setName(''); setSlug(''); setSlugTouched(false); setDocumento(cnpjInicial); setRespostaCnpj('')
     setTelefone(''); setDigitosAMais(false); setEmail(''); setInscricao('')
     setZipCode(''); setAddress(''); setCity(''); setUf('')
-    setCepError(null); setCepBuscado('')
+    setCepError(null); setCepBuscado(''); setCepNaoAchou(false)
   }
 
   function handleClose() {
@@ -107,7 +109,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
     setName(''); setSlug(''); setSlugTouched(false); setDocumento(cnpjInicial); setRespostaCnpj('')
     setTelefone(''); setDigitosAMais(false); setEmail(''); setInscricao('')
     setZipCode(''); setAddress(''); setCity(''); setUf('')
-    setCepError(null); setCepBuscado(''); setHorario(null)
+    setCepError(null); setCepBuscado(''); setCepNaoAchou(false); setHorario(null)
   }
 
   // Busca o endereço assim que o CEP chega a 8 dígitos, sem esperar sair do
@@ -120,6 +122,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
     setCepError(null)
     const result = await fetchCep(valor)
     setCepLoading(false)
+    setCepNaoAchou(!result)
     if (!result) {
       setCepError(CEP_NAO_ENCONTRADO)
       return
@@ -291,7 +294,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
                         id="br-zip" type="text" className="field"
                         value={zipCode}
                         inputMode="numeric"
-                        onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); if (mudouOCep(v, cepBuscado)) setCepError(null); void buscarCep(v) }}
+                        onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); if (mudouOCep(v, cepBuscado)) setCepError(null); else if (cepNaoAchou) setCepError(CEP_NAO_ENCONTRADO); void buscarCep(v) }}
                         onBlur={() => void buscarCep(zipCode)}
                         placeholder="00000-000"
                         maxLength={9}
@@ -344,7 +347,8 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
                     </div>
                   </div>
                   {/* A21 da 20ª (princípio 2): sem a UF a unidade salva, e a tela avisa. A28 da 22ª: e o CEP sem cidade pede a cidade e a UF. */}
-                  {avisoDoEnderecoQueFalta({ cep: zipCode, cidade: city, uf }) && (
+                  {/* A2 da 75ª (princípio 7): com o "CEP não encontrado" à vista, um aviso só. */}
+                  {(cepError ? null : avisoDoEnderecoQueFalta({ cep: zipCode, cidade: city, uf })) && (
                     <p data-uf-que-falta role="status" style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)', margin: 0 }}>
                       {avisoDoEnderecoQueFalta({ cep: zipCode, cidade: city, uf })}
                     </p>

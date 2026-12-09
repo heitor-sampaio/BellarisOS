@@ -1690,3 +1690,33 @@ O que você precisa saber:
   que o modelo de pontos apareça mesmo com a fidelidade desligada, é só dizer e eu volto. O da AU1 já quebrava desde a 73ª.
 - **Testes:** o Vitest inteiro passou (1169 arquivos, 8457 testes) e os E2E da área passaram contra o build. Nenhum arquivo
   compartilhado mudou, então a completa não rodou.
+
+## 57. A 75ª simulação (08/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis, com a equipe criada pela tela:
+- o financeiro, o caixa, o crediário, as comissões e os Relatórios em Cruzeiro do Sul/AC (horário de Rio Branco);
+- a agenda, o app, a LGPD, as Importações e a Auditoria em Penedo/AL, com a fidelidade desligada;
+- o atendimento entre as unidades, o estoque, os documentos e a fidelidade em Corumbá/MS (horário de Campo Grande) e Ilha
+  Solteira/SP.
+
+Todos entraram, o dinheiro e as comissões fecharam, ninguém gravou pela ação direta. Nenhuma pergunta nova para você.
+
+O que você precisa saber:
+- **Uma correção da 74ª tinha ficado pela metade, e agora está completa.** O PDF da LGPD ainda trazia a seção "Programa de
+  fidelidade" numa rede sem fidelidade, e o app dizia que a cliente podia baixar "os pontos".
+- **Quem está sem cargo e atende voltou a ver o aviso de sem cargo no painel.** Uma correção minha da 74ª o tinha escondido; o
+  E2E pegou nesta rodada.
+- **O aviso de CEP não encontrado volta quando a pessoa apaga um dígito e digita o mesmo CEP de novo**, no /setup e nas telas
+  da unidade. E aparece um aviso só, não dois.
+- **Os Relatórios não falam de voucher e pontos numa rede sem fidelidade** (decisão minha, a mesma regra da Nova campanha).
+- **Quem só tem o PDV acha o recibo na comanda paga**, ao lado de cada pagamento.
+- **O painel de quem não tem número nenhum não mostra o seletor de período.**
+- **Não eram defeito:**
+  - O "Não conferido" no branco do "Fechar de novo" é o que a regra do A12 da 22ª pede. A frase da regra estava escrita ao
+    contrário do teste; corrigi a frase.
+  - A entrada no sistema de quem tem uma unidade sai com a unidade na Auditoria. É o que o E2E da Auditoria (CF3b, 14/11)
+    exige. **Errei aqui:** apliquei na produção uma mudança que gravava a entrada sem unidade antes de rodar esse E2E. Ele
+    pegou, e a função original voltou em poucos minutos; as entradas desses minutos ficaram sem a unidade.
+- **Testes alterados:** nenhum.
+- **Testes:** os 12 do teste novo falharam antes e passam; os 2.162 testes unitários dos arquivos mexidos e os E2E da área
+  passaram contra o build. Nenhum arquivo compartilhado mudou, então a completa não rodou.

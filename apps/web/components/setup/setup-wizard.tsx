@@ -311,6 +311,8 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
 
   // Busca o endereço assim que o CEP chega a 8 dígitos (sem esperar sair do campo).
   const [cepBuscado, setCepBuscado] = useState('')
+  // D2 da 75ª (UN-08): o CEP buscado não foi achado; redigitado, o aviso volta (a busca não se repete).
+  const [cepNaoAchou, setCepNaoAchou] = useState(false)
   async function buscarCep(valor: string) {
     const digits = valor.replace(/\D/g, '')
     if (digits.length !== 8 || digits === cepBuscado) return
@@ -319,6 +321,7 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
     setCepError(null)
     const result = await fetchCep(valor)
     setCepLoading(false)
+    setCepNaoAchou(!result)
     if (!result) { setCepError(CEP_NAO_ENCONTRADO); return }
     if (result.address) setAddress(result.address)
     setBairroDoCep(result.address ? result.neighborhood : null)
@@ -503,7 +506,7 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
             type="text"
             className="field"
             value={zipCode}
-            onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); if (mudouOCep(v, cepBuscado)) setCepError(null); void buscarCep(v) }}
+            onChange={e => { const v = maskCEPDigitando(e.target.value); setZipCode(v); if (mudouOCep(v, cepBuscado)) setCepError(null); else if (cepNaoAchou) setCepError(CEP_NAO_ENCONTRADO); void buscarCep(v) }}
             onBlur={() => void buscarCep(zipCode)}
             placeholder="00000-000"
             maxLength={9}
@@ -568,7 +571,8 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
       </div>
 
       {/* A21 da 20ª (princípio 2): sem a UF a unidade salva, e a tela avisa. A28 da 22ª: e o CEP sem cidade pede a cidade e a UF. */}
-      {avisoDoEnderecoQueFalta({ cep: zipCode, cidade: city, uf }) && (
+      {/* A2 da 75ª (princípio 7): com o "CEP não encontrado" à vista, um aviso só. */}
+      {(cepError ? null : avisoDoEnderecoQueFalta({ cep: zipCode, cidade: city, uf })) && (
         <p data-uf-que-falta role="status" style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)', margin: 0 }}>
           {avisoDoEnderecoQueFalta({ cep: zipCode, cidade: city, uf })}
         </p>

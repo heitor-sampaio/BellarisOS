@@ -954,7 +954,7 @@ function InsumoCard({ items, available, lotes, concluidoEm, checkedIds, onToggle
                     style={{ width: 68, textAlign: 'right', fontSize: 'var(--text-base-sz)', fontWeight: 700, border: '1px solid var(--border)', borderRadius: 7, padding: '4px 8px', background: 'var(--surface)', color: 'var(--text)', outline: 'none' }}
                     onFocus={e => e.target.select()} />
                   <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)', minWidth: 24 }}>{item.unit}</span>
-                  <button type="button" onClick={() => onRemove(item.productId)}
+                  <button type="button" onClick={() => onRemove(item.productId)} aria-label="Tirar o insumo" title="Tirar o insumo"
                     style={{ width: 26, height: 26, borderRadius: 6, flexShrink: 0, border: '1px solid var(--border)', background: 'none', color: 'var(--text-faint)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     onMouseEnter={e => { e.currentTarget.style.color = 'var(--danger)'; e.currentTarget.style.borderColor = 'var(--danger)' }}
                     onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-faint)'; e.currentTarget.style.borderColor = 'var(--border)' }}>

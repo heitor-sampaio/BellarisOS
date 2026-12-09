@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Lock, Plus, Search, ShoppingBag } from 'lucide-react'
+import { ArrowLeft, FileText, Lock, Plus, Search, ShoppingBag } from 'lucide-react'
 import { iniciaisDoNome } from '@estetica-os/utils'
 import { SegSelect } from '@/components/shared/seg-select'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
@@ -57,6 +57,8 @@ export interface ComandaEscolhida {
   pagamentos?:        LancamentoDaComanda[] | null
   /** A1 da 18ª: o "Estornar" de cada pagamento (`podeEstornar`). */
   podeEstornar?:      boolean
+  /** A1 da 75ª (CS-05): o "Recibo" de cada pagamento (`podeAbrirORecibo`). */
+  podeAbrirORecibo?:  boolean
   /** A32 da 20ª: a rede tem a fidelidade e a venda de produto não pontua (a linha do produto diz). */
   produtoNaoPontua?:  boolean
   /** A16 da 24ª: o contrato da venda do pacote que ainda espera a assinatura (a comanda leva até ela). */
@@ -558,7 +560,7 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
               )}
               {/* A2 da 17ª (princípio 7): quem estorna estorna aqui, com a janela e o motivo de sempre.
                   A1 da 18ª: cada linha diz o que é, e o recebido junto se diz. */}
-              {e.pagamentos && e.pagamentos.length > 0 && (e.podeEstornar || e.pagamentos.length > 1) && (
+              {e.pagamentos && e.pagamentos.length > 0 && (e.podeEstornar || e.podeAbrirORecibo || e.pagamentos.length > 1) && (
                 <div data-pagamentos-da-comanda style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <p className="field-label">{e.pagamentos.length === 1 ? 'Pagamento desta comanda' : 'Pagamentos desta comanda'}</p>
                   {pagoJunto && (
@@ -577,6 +579,16 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
                           <b style={{ color: 'var(--text)', fontWeight: 'var(--weight-bold)' }}>{rotuloDoPagamentoDaComanda(l, c.procedimento) ?? l.descricao}</b> · {rotuloDaForma(l.metodo, l.vezes, { bandeira: l.bandeira })}
                         </span>
                         <span data-valor-do-pagamento style={{ whiteSpace: 'nowrap', fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-bold)', color: 'var(--text)' }}>{brl(l.valor)}</span>
+                        {/* A1 da 75ª (CS-05): o recibo do pagamento, para quem recebe — o ícone do Financeiro e da ficha. */}
+                        {e.podeAbrirORecibo && (
+                          <a href={`/api/recibos/${l.id}`} target="_blank" rel="noopener" data-recibo-da-comanda aria-label="Recibo" title="Recibo (PDF): imprimir ou baixar" style={{
+                            width: 30, height: 30, borderRadius: 7, flexShrink: 0,
+                            border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-faint)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          }}>
+                            <FileText size={12} />
+                          </a>
+                        )}
                         {e.podeEstornar && (
                           <AcoesDoLancamentoDaFicha slug={slugDaUnidade} podeEstornar podeReceber={false} aoEstornar={aoEstornar}
                             lancamento={{

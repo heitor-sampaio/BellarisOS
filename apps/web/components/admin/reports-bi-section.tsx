@@ -3,7 +3,8 @@ import { ler } from '@/lib/db'
 import { nomeDaLinhaDoPlano } from '@/lib/financeiro/nome-da-parcela'
 import { procedimentosDosPlanos } from '@/lib/financeiro/procedimentos-do-plano'
 import { comAsTags, selectComAsTags } from '@/lib/financeiro/filtro-de-tags'
-import { getTenantContext, podeVerRelatorio, can, alcancaUnidade, podeReceber } from '@/lib/auth'
+import { getTenantContext, podeVerRelatorio, can, alcancaUnidade, podeReceber, temRecurso } from '@/lib/auth'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 import { semAcesso } from '@/lib/sem-acesso'
 import type { ChartPoint } from '@/components/admin/evolution-chart'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
@@ -157,6 +158,9 @@ export async function ReportsBiSection({
   const veCaixa  = veOCaixaNosRelatorios(ctxDoCargo.permissions)
   const cartoes  = cartoesDaVisaoGeral(ctxDoCargo.permissions)
   const comLucro = (tab === 'overview' && veCaixa) || tab === 'financeiro'
+  // D4 da 75ª (PG-02): as abas Vendas e Procedimentos falam de voucher e pontos só com a fidelidade ligada.
+  const fidelidadeLigada = (tab === 'vendas' || tab === 'procedimentos') && temRecurso(ctxDoCargo, 'fidelidade')
+    ? (await configDaRede(ctx.tenantId!, admin)).enabled : false
 
   const [
     relatorio,
@@ -418,6 +422,7 @@ export async function ReportsBiSection({
         estoqueNoResultado={{ atual: estoque?.total ?? SEM_ESTOQUE_NO_RESULTADO, anterior: estoqueAnterior?.total ?? SEM_ESTOQUE_NO_RESULTADO }}
         verComissoes={verComissoes}
         veCaixa={veCaixa}
+        fidelidadeLigada={fidelidadeLigada}
         cartoes={cartoes}
         umaUnidade={umaUnidade}
         comercial={comercial}

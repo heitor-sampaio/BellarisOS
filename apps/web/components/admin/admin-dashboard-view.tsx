@@ -556,10 +556,12 @@ export function AdminDashboardView({
             </div>
           )}
         </div>
-        <PeriodSelector current={currentPeriod} fromDate={customFrom} toDate={customTo} />
+        {/* A3 da 75ª (princípio 7): sem número nenhum, o período não muda nada na tela. */}
+        {hasAnyWidget && <PeriodSelector current={currentPeriod} fromDate={customFrom} toDate={customTo} />}
       </div>
 
-      {!hasAnyWidget && <DashboardEmptyState userName={userName} shortcuts={shortcuts} semCargo={semCargo} />}
+      {/* D6 da 75ª: quem está sem cargo vê o aviso mesmo com a vista pessoal de quem atende (era assim até a 74ª). */}
+      {(!hasAnyWidget || semCargo) && <DashboardEmptyState userName={userName} shortcuts={shortcuts} semCargo={semCargo} />}
 
       {avisoDosAbertos}
 

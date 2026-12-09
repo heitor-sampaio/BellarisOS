@@ -281,6 +281,7 @@ function ProcRow({
 
         <button
           type="button"
+          aria-label="Tirar o procedimento" title="Tirar o procedimento"
           onClick={() => onRemove(proc.localId)}
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', padding: 4, borderRadius: 6, flexShrink: 0 }}
         >
@@ -310,6 +311,7 @@ function ProcRow({
               <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)', width: 32, flexShrink: 0 }}>{pr.unit}</span>
               <button
                 type="button"
+                aria-label="Tirar o produto" title="Tirar o produto"
                 onClick={() => onRemoveProduct(proc.localId, pr.localId)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', padding: 2, borderRadius: 4 }}
               >
@@ -409,7 +411,7 @@ function SessionCard({
           </button>
           <button
             type="button"
-            title="Remover sessão"
+            title="Remover sessão" aria-label="Remover sessão"
             onClick={() => onRemove(session.localId)}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', padding: '4px 6px', borderRadius: 6 }}
           >

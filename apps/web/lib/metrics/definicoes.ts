@@ -136,6 +136,16 @@ export const DEFINICOES = {
     texto: 'A receita dos atendimentos é o que a cliente pagou, no dia do atendimento: líquida do voucher e dos pontos. '
       + 'A margem por faixa de idade é outra conta: o preço do agendamento (antes do voucher e dos pontos) menos o custo do catálogo.',
   },
+  /** D4 da 75ª (PG-02): as duas de cima, para a rede com a fidelidade desligada (sem voucher nem pontos). */
+  baseDasVendasSemFidelidade: {
+    rotulo: 'Qual valor esta aba usa',
+    texto: 'O valor da venda, no dia do primeiro pagamento dela (o que não foi pago não entra); o desconto fica fora.',
+  },
+  baseDosProcedimentosSemFidelidade: {
+    rotulo: 'Qual valor esta aba usa',
+    texto: 'A receita dos atendimentos é o que a cliente pagou, no dia do atendimento. '
+      + 'A margem por faixa de idade é outra conta: o preço do agendamento menos o custo do catálogo.',
+  },
   /** A ficha da cliente (A56): o valor médio dos atendimentos, ao lado do pago no sistema (os nomes: o Heitor, 28/11). */
   valorMedioDoAtendimento: {
     rotulo: 'O que o valor médio do atendimento conta',
@@ -180,3 +190,31 @@ export const DEFINICOES = {
       + 'estoque ficam fora: são métrica, não entram no lucro nem quando a compra é paga — eles aparecem em Relatórios → Estoque.',
   },
 } satisfies Record<string, DefinicaoDoNumero>
+
+/**
+ * D4 da 75ª (fidelidade:PG-02 vence o texto de indicadores:DI-07, como na A6 da 73ª e na D4 da 74ª;
+ * decisão do Claude): a base das abas Vendas e Procedimentos e a margem por faixa de idade. Com a
+ * fidelidade desligada, nada de voucher nem de pontos; ligada, os textos de sempre.
+ */
+export function textosDaBaseDosRelatorios(fidelidadeLigada: boolean): {
+  vendas:        { texto: string; dica: DefinicaoDoNumero }
+  procedimentos: { texto: string; dica: DefinicaoDoNumero }
+  margem:        string
+  /** A frase do voucher e dos pontos na dica do Total vendido; nula sem a fidelidade. */
+  voucherNoTotalVendido: string | null
+} {
+  if (fidelidadeLigada) {
+    return {
+      vendas:        { texto: 'Valores da venda, com o voucher e os pontos', dica: DEFINICOES.baseDasVendas },
+      procedimentos: { texto: 'Receita líquida do voucher e dos pontos', dica: DEFINICOES.baseDosProcedimentos },
+      margem:        'Pelo preço do agendamento (antes do voucher e dos pontos) menos o custo do catálogo.',
+      voucherNoTotalVendido: 'o voucher e os pontos da fidelidade pagam parte da venda (contam aqui) e não entram no caixa; ',
+    }
+  }
+  return {
+    vendas:        { texto: 'Valores da venda', dica: DEFINICOES.baseDasVendasSemFidelidade },
+    procedimentos: { texto: 'Receita: o que a cliente pagou', dica: DEFINICOES.baseDosProcedimentosSemFidelidade },
+    margem: 'Pelo preço do agendamento menos o custo do catálogo.',
+    voucherNoTotalVendido: null,
+  }
+}

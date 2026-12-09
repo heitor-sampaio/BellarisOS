@@ -12,3 +12,19 @@ export function contaDePontosNoPacote<C extends { loyalty_transactions?: unknown
   if (programaLigado) return conta
   return (conta.loyalty_transactions ?? []).length > 0 ? conta : null
 }
+
+/**
+ * D1 da 75ª (fidelidade:PG-02; crm-inbox:LG-11; decisão do Claude): a seção "Programa de fidelidade" do
+ * pacote (PDF e JSON). Com o programa desligado e sem conta que teve lançamento (`contaDePontosNoPacote`
+ * já tirou a vazia), a seção não vai: o PDF dizia "Sem conta de fidelidade." numa rede sem fidelidade.
+ */
+export function secaoDeFidelidadeNoPacote(conta: object | null, programaLigado: boolean): boolean {
+  return programaLigado || conta != null
+}
+
+/** D1 da 75ª: o que o pacote traz, nas palavras do cartão do app — os pontos só com o programa ligado. */
+export function oQueOPacoteTrazNoApp(programaLigado: boolean): { dica: string; jaPode: string } {
+  return programaLigado
+    ? { dica: 'cadastro, agendamentos, atendimentos, pagamentos e pontos', jaPode: 'o cadastro, os agendamentos, os pagamentos e os pontos' }
+    : { dica: 'cadastro, agendamentos, atendimentos e pagamentos', jaPode: 'o cadastro, os agendamentos e os pagamentos' }
+}

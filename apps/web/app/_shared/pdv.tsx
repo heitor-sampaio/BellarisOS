@@ -14,6 +14,7 @@ import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { PdvTela, type ComandaEscolhida } from '@/components/shared/pdv/pdv-tela'
 import type { VendaDoPdv } from '@/components/shared/pdv/nova-venda'
 import { can, podeReceber, podeVerFechamento } from '@/lib/auth'
+import { podeAbrirORecibo } from '@/lib/financeiro/quem-abre-o-recibo'
 import { abreAFicha } from '@/lib/clientes/ficha-so-do-prontuario'
 import { pacotesAVenda } from '@/lib/pacotes/leitura'
 import { procedimentosAVenda } from '@/lib/pre-pago/leitura'
@@ -163,6 +164,8 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
       pagamentos: comanda.paga && !comanda.estornada
         ? await lancamentosDaComanda(admin, ctx.tenantId!, unidadeId, comanda.id) : null,
       podeEstornar: podeEstornar(ctx),
+      // A1 da 75ª (CS-05): quem recebe abre o recibo na comanda paga, ali mesmo.
+      podeAbrirORecibo: podeAbrirORecibo(ctx),
       documentosParaColher,
       // A10 da 30ª (CLAUDE.md §14): o "Completar o cadastro" do receber o plano é de quem
       // tem os Clientes em Gerenciar; os outros leem quem completa.

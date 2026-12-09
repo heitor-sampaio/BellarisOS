@@ -1777,6 +1777,62 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-08 — A 75ª simulação e as correções dela
+
+A 75ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
+- **Rede Canafístula, em Cruzeiro do Sul/AC (horário de Rio Branco):** o financeiro, o caixa, o crediário, os estornos, as
+  despesas, as comissões e os Relatórios;
+- **Rede Marmelada, em Penedo/AL (relógio de Brasília), com a fidelidade desligada:** a agenda, o app da cliente, a ficha de
+  saúde, a LGPD, as Importações, o CEP e a Auditoria;
+- **Rede Ubucuúba, em Corumbá/MS (horário de Campo Grande) e Ilha Solteira/SP, com a fidelidade ligada:** o atendimento entre
+  as unidades, as transferências nos dois sentidos, os documentos, o plano com contrato e a Minha agenda.
+
+O dinheiro fechou nas três (R$ 1.670 com três fechamentos "Bateu"; R$ 540 até onde a hora real deixou; R$ 2.610 nas duas
+unidades), as ações diretas de quem não pode foram recusadas sem gravar e a resposta crua veio sem marca. Das correções da
+74ª, uma ficou pela metade (o pacote LGPD ainda trazia a seção de fidelidade) e outra quebrou o aviso do painel de quem está
+sem cargo, que o E2E pegou (D6). Foram 6 defeitos (o D3 e o D5 eram a regra) e 4 atritos (metade do A4 era a regra), todos
+tratados.
+
+**O que mudou no sistema (a 75ª).**
+- **O pacote LGPD sem pontos com a fidelidade desligada (D1, fidelidade:PG-02, regressão parcial da D5 da 74ª):** a 74ª tirou
+  a conta vazia, mas a seção "Programa de fidelidade" ("Sem conta de fidelidade.") seguia no PDF, e o cartão do app dizia que
+  a cliente podia baixar "os pontos". A seção e a chave do JSON só vão com o programa ligado ou com conta que teve lançamento
+  (`secaoDeFidelidadeNoPacote`); o cartão fala dos pontos só com o programa ligado (`oQueOPacoteTrazNoApp`).
+- **O CEP não encontrado volta ao redigitar (D2, plataforma:UN-08):** no /setup e nas telas da unidade, apagar o último dígito
+  tirava o aviso, e o mesmo CEP não se busca de novo: redigitado, ficava sem aviso. A tela guarda que o CEP buscado não foi
+  achado e devolve o aviso quando ele volta ao campo.
+- **Os Relatórios sem voucher e pontos com a fidelidade desligada (D4, PG-02 vence o texto da DI-07, decisão do Claude):** a
+  base das abas Vendas e Procedimentos, a dica do Total vendido e a da margem por faixa de idade falavam de voucher e pontos.
+  Com a fidelidade desligada, os textos não os citam (`textosDaBaseDosRelatorios`).
+- **O aviso de quem está sem cargo volta ao painel (D6, regressão do atrito do painel da 74ª):** a 74ª passou a contar a vista
+  pessoal como quadro, e quem está sem cargo e atende deixou de ver "Você está sem cargo e ainda não tem acesso a nenhum
+  módulo…". O E2E `equipe-cargo-nao-definido` pegou nesta rodada. O aviso aparece para quem está sem cargo, ao lado dos
+  números dela.
+- **O recibo na comanda paga do PDV (A1, CS-05):** quem só tem o PDV recebia e não achava o recibo, que morava no atendimento,
+  na ficha e no Financeiro. Cada pagamento da comanda paga tem o "Recibo" para quem recebe ou vê o Financeiro
+  (`podeAbrirORecibo`, a mesma trava da rota).
+- **Um aviso só para o CEP não encontrado (A2, princípio 7):** junto do "CEP não encontrado: escreva a cidade e a UF abaixo."
+  vinha "Escreva a cidade e a UF: o CEP não as trouxe.". Com o primeiro à vista, o segundo não aparece.
+- **O painel sem número não mostra o período (A3, princípio 7):** quem não tem número nenhum no painel via o seletor de
+  período acima do estado vazio.
+- **A lixeira diz o que tira (A4):** os botões de lixeira do editor do plano e dos insumos do atendimento têm nome.
+
+**Não eram defeito:** o D3 (a entrada no sistema de quem tem uma unidade sai com a unidade na Auditoria e no filtro dela) é
+o que o E2E `auditoria.spec.ts` (CF3b, 14/11) exige; a AD-25 só diz que a entrada sem unidade não leva o "Da rede". Eu tinha
+aplicado na produção uma migration que gravava a entrada sem unidade; o E2E pegou, e a função original voltou no mesmo minuto
+(as entradas desses minutos ficaram sem a unidade). A frase da 74ª abaixo, "a da equipe em nenhum", também estava errada.
+O D5 ("Não conferido" no branco do "Fechar de novo") é o que o teste do A12 da 22ª pede: o branco de uma
+forma que não é dinheiro grava "não conferido". A frase de `docs/regras/vendas-financeiro.md` resumia o A12 ao contrário e foi
+corrigida. No A4, o aviso "Fica só nesta aba…" está certo (a queixa que se perdeu estava no rascunho da aba; o plano se grava
+sozinho) e dois testes travam a frase. Mais 15 enganos no relatório. Três ideias foram às sugestões (358 a 360).
+
+**Testes alterados:** nenhum.
+
+**Migrations:** nenhuma no repositório (a da entrada sem unidade foi aplicada e desfeita na produção, ver acima).
+
+**Testes:** `tests/correcoes-da-75.test.ts` (12; os 12 falharam antes), os 2.162 testes unitários que leem os arquivos
+alterados e os E2E da área contra o build. Nenhum arquivo compartilhado mudou: a completa não rodou.
+
 ### 2026-12-08 — A 74ª simulação e as correções dela
 
 A 74ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
@@ -1817,8 +1873,9 @@ veio sem marca. As correções da 73ª seguiram certas, menos duas: a A6 ficou p
 - **A janela da LGPD se atualiza sozinha (A, LG-10):** em preparo, relê o pacote a cada 4 s até o "Pronto" com o "Baixar".
 - **O painel de quem só tem os Relatórios (A, princípio 7):** ficava vazio abaixo do cabeçalho; mostra o atalho para os
   Relatórios, nos dois portais.
-- **A entrada no sistema fora do filtro de unidade (A, AD-25):** a da cliente aparecia em todos os filtros, e a da equipe em
-  nenhum; as duas ficam sem unidade.
+- **A entrada da cliente fora do filtro de unidade (A, AD-25):** aparecia em todos os filtros; fica sem unidade. (Corrigido na
+  75ª: dizia que a da equipe não aparecia em filtro nenhum. Ela leva a unidade da pessoa e aparece no filtro dela, como o
+  E2E `auditoria.spec.ts` exige.)
 
 **Não eram defeito:** a D7 ("Clientes no mês" conta até agora, e o "1 ainda hoje" é o que falta: a regra do Heitor de 29/10);
 a anotação da ficha já diz "✓ salvo" (e2e `ficha-de-outra-unidade`); o histórico de procedimentos diz a profissional do

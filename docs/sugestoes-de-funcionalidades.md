@@ -368,3 +368,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 355 | O cartão da agenda mostrar a duração ("· 30min") | 74ª simulação, Time C (a C08) |
 | 356 | O Arquivar dizer que não elimina os dados da cliente | 74ª simulação, Time B (a B02) |
 | 357 | A comissão de venda de um produto sem mudar o modo da rede inteira para "Por produto" | 74ª simulação, Time B (a dona e a Cleonice) |
+| 358 | O editor de modelo de documento mostrar quais variáveis do texto viram dado obrigatório da cliente (o CPF e o endereço do contrato) | 75ª simulação, Time C (a Edite) |
+| 359 | "Uso" como medida do conteúdo da embalagem do produto, em vez de "un" | 75ª simulação, Time C (a Odete) |
+| 360 | Uma linha própria na linha do tempo da ficha para o "Mudar de unidade", com a unidade e a hora novas | 75ª simulação, Time C (a C03) |

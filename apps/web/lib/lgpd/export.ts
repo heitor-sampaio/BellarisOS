@@ -14,7 +14,7 @@ import { ensurePrivateBucket, DOCUMENTOS_ASSINADOS_BUCKET } from '@/lib/storage'
 import { formatBRL, formatDate, formatDateTime, maskCPF, maskPhone } from '@estetica-os/utils'
 import { rotuloDoLancamento } from '@/lib/fidelidade/formato'
 import { configDaRede } from '@/lib/fidelidade/leitura'
-import { contaDePontosNoPacote } from '@/lib/lgpd/fidelidade-no-pacote'
+import { contaDePontosNoPacote, secaoDeFidelidadeNoPacote } from '@/lib/lgpd/fidelidade-no-pacote'
 import { respostasLegiveis, fichaDoProcedimentoLegivel, linhasDaFichaNoPdf, linhasDasVersoesNoPdf, fichasDeSaudeDoProntuario, type FichaDeSaudeDoPacote } from '@/lib/lgpd/prontuario-legivel'
 import { lerTodas } from '@/lib/db'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
@@ -293,6 +293,8 @@ export async function buildClientExport(
   const credits       = unwrap('os créditos', creditRes)
   // D5 da 74ª: a conta vazia de uma rede sem o programa ligado não vai (`contaDePontosNoPacote`).
   const loyalty       = contaDePontosNoPacote(unwrap('a fidelidade', loyaltyRes), (await configDaRede(client.tenant_id as string, admin)).enabled)
+  // D1 da 75ª (PG-02): a seção de pontos só com o programa ligado ou com a conta que teve lançamento.
+  const fidelidadeLigada = (await configDaRede(client.tenant_id as string, admin)).enabled
   const packages      = unwrap('os pacotes', packageRes)
   const documents     = unwrap('os documentos', documentRes)
   const notifications = unwrap('as comunicações', notificationRes)
@@ -439,12 +441,13 @@ export async function buildClientExport(
       })),
       creditos: (credits ?? []).map(c => ({ data: c.created_at, valor: Number(c.amount ?? 0), descricao: c.description ?? null, unidade: unit(c.branch_id) })),
     },
-    fidelidade: loyalty ? {
+    // D1 da 75ª (PG-02): com o programa desligado e sem conta que teve lançamento, nem a chave vai.
+    ...(secaoDeFidelidadeNoPacote(loyalty, fidelidadeLigada) ? { fidelidade: loyalty ? {
       contaDesde: loyalty.created_at,
       saldo: ((loyalty.loyalty_transactions ?? []) as { points: number }[]).reduce((s, l) => s + Number(l.points), 0),
       lancamentos: ((loyalty.loyalty_transactions ?? []) as unknown as { created_at: string; kind: string; points: number; description: string | null; branches: { name: string } | null }[])
         .map(l => ({ data: l.created_at, tipo: rotuloDoLancamento(l.kind, l.description), pontos: Number(l.points), descricao: l.description, unidade: l.branches?.name ?? null })),
-    } : null,
+    } : null } : {}),
     pacotes: (packages ?? []).map(p => ({
       pacote:        (p.service_packages as { name?: string } | null)?.name ?? 'Pacote',
       compradoEm:    p.purchased_at,
@@ -548,14 +551,15 @@ export async function buildClientExport(
       emptyLabel: 'Nenhum crédito registrado.',
       lines: (credits ?? []).map(c => `${fmtDate(c.created_at)} — ${fmtMoney(c.amount)} — ${String(c.description ?? '')}`),
     },
-    {
+    // D1 da 75ª (PG-02): a seção só com o programa ligado ou com a conta que teve lançamento.
+    ...(secaoDeFidelidadeNoPacote(loyalty, fidelidadeLigada) ? [{
       title: 'Programa de fidelidade',
       emptyLabel: 'Sem conta de fidelidade.',
       fields: loyalty ? [['Saldo de pontos', String(((loyalty.loyalty_transactions ?? []) as { points: number }[])
         .reduce((soma, l) => soma + Number(l.points), 0))]] : [],
       lines: ((loyalty?.loyalty_transactions ?? []) as unknown as { created_at: string; kind: string; points: number; description: string; branches: { name: string } | null }[])
         .map(t => `${fmtDate(t.created_at)} — ${rotuloDoLancamento(t.kind, t.description)} — ${t.points > 0 ? '+' : ''}${t.points} ${Math.abs(t.points) === 1 ? 'ponto' : 'pontos'} — ${t.description ?? ''}${t.branches?.name ? ` (${t.branches.name})` : ''}`),
-    },
+    } satisfies PdfSection] : []),
     {
       title: `Pacotes (${(packages ?? []).length})`,
       emptyLabel: 'Nenhum pacote adquirido.',

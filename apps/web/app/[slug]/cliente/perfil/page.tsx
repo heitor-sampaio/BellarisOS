@@ -13,6 +13,7 @@ import { ChevronRight, FileSignature, KeyRound } from 'lucide-react'
 import { documentoDoPerfil } from '@/lib/clientes/textos-do-app'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 import Link from 'next/link'
 
 export default async function ClientProfilePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -51,7 +52,8 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
   const client = data as ClientRow | null
   if (!client) return null
 
-  const [dataRequests, fusoDoPedido] = await Promise.all([getMyDataRequests(), fusoDaRede(client.tenant_id)])
+  // D1 da 75ª (PG-02): o cartão da LGPD fala dos pontos só com a fidelidade ligada.
+  const [dataRequests, fusoDoPedido, fidelidade] = await Promise.all([getMyDataRequests(), fusoDaRede(client.tenant_id), configDaRede(client.tenant_id)])
 
   // A36 da 26ª: sem CPF, o passaporte ou o RNE (CLAUDE.md §5).
   const documento = documentoDoPerfil(client)
@@ -146,7 +148,7 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
 
       {/* -- Dados pessoais (LGPD) --------------------------------- */}
       <section>
-        <DataRequestCard requests={dataRequests} fusoDaRede={fusoDoPedido} />
+        <DataRequestCard requests={dataRequests} fusoDaRede={fusoDoPedido} fidelidadeLigada={fidelidade.enabled} />
       </section>
 
       {/* -- Senha (2026-10-21): a inicial é o CPF, e ela troca quando quiser -- */}
