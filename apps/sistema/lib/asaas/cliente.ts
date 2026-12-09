@@ -119,3 +119,39 @@ export async function cobrancasDaAssinatura(id: string): Promise<CobrancaDoAsaas
   const r = await chamar<{ data: CobrancaDoAsaas[] }>('GET', `/subscriptions/${encodeURIComponent(id)}/payments?limit=100`)
   return r.data ?? []
 }
+
+/**
+ * A cobrança AVULSA (o proporcional da troca no mês pago): fora da
+ * assinatura, no cliente da rede, vencendo no dia. A referência é a chave da
+ * troca, gravada antes da chamada: é por ela que se acha a cobrança que o
+ * Asaas criou e cuja resposta se perdeu (`cobrancaPelaReferencia`).
+ */
+export async function criarCobrancaAvulsa(p: {
+  cliente: string; valorCentavos: number; vencimento: string; descricao: string; referencia: string
+}): Promise<CobrancaDoAsaas> {
+  return chamar<CobrancaDoAsaas>('POST', '/payments', {
+    customer: p.cliente, billingType: 'UNDEFINED', value: p.valorCentavos / 100, dueDate: p.vencimento,
+    description: p.descricao.slice(0, 500), externalReference: p.referencia,
+  })
+}
+
+/** A cobrança com esta referência, se o Asaas já a criou (a removida não conta). */
+export async function cobrancaPelaReferencia(referencia: string): Promise<CobrancaDoAsaas | null> {
+  const r = await chamar<{ data: CobrancaDoAsaas[] }>('GET', `/payments?externalReference=${encodeURIComponent(referencia)}&limit=10`)
+  return (r.data ?? []).find(c => !c.deleted) ?? null
+}
+
+/** Remove uma cobrança em aberto (a fatura que ainda não venceu, no cancelamento em atraso). */
+export async function removerCobranca(id: string): Promise<void> {
+  await chamar('DELETE', `/payments/${encodeURIComponent(id)}`)
+}
+
+/**
+ * Encerra a assinatura SEM removê-la: `endDate` é a "data limite para
+ * vencimento das cobranças" (docs.asaas.com, Atualizar assinatura existente).
+ * Nenhuma cobrança nova vence depois dela, e as que existem ficam (a vencida
+ * segue sendo cobrada). O DELETE da assinatura apagaria também as vencidas.
+ */
+export async function encerrarAssinaturaEm(id: string, ultimoDia: string): Promise<void> {
+  await chamar('PUT', `/subscriptions/${encodeURIComponent(id)}`, { endDate: ultimoDia })
+}

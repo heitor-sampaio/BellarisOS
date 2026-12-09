@@ -3,10 +3,13 @@ import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { gravar, ler, tentar } from '@estetica-os/nucleo/lib/db'
 import {
   garantirCliente, criarAssinatura, atualizarValorDaAssinatura, removerAssinatura, cobrancasDaAssinatura, atualizarCliente,
+  encerrarAssinaturaEm, removerCobranca,
   type CobrancaDoAsaas,
 } from '@/lib/asaas/cliente'
 import { depoisDaMudanca, lerAssinatura, registrarAutomatico, type AssinaturaLida, type Expirar } from '@estetica-os/nucleo/lib/redes/assinatura'
-import { pendentesNoAsaas, type AdicionaisContratados } from '@estetica-os/nucleo/lib/planos/adicionais'
+import { lerAdicionais, pendentesNoAsaas, type AdicionaisContratados } from '@estetica-os/nucleo/lib/planos/adicionais'
+import { tagDaRede } from '@estetica-os/nucleo/lib/redes/cache'
+import { avisarQuemAdministraARede } from '@estetica-os/nucleo/lib/suporte/avisos'
 
 /**
  * A COBRANÇA da assinatura de uma rede — o que fala com o Asaas. Só a
@@ -24,6 +27,43 @@ function descricaoDaAssinatura(planoNome: string | null, adicionais: AdicionaisC
   return `BellarisOS${planoNome ? ` — plano ${planoNome}` : ''}${extras.map(e => ` + ${e}`).join('')}`
 }
 
+/** O dia de hoje em São Paulo (AAAA-MM-DD): o dia das faturas. */
+export function hojeEmSP(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+}
+
+/**
+ * A PRÓXIMA fatura (desenho de 2026-12-09): o valor que o Asaas deve cobrar no
+ * próximo vencimento. Com uma descida agendada, já é o menor (o retrato só
+ * muda na data); com um cancelamento agendado, zero. É `valor_proximo_centavos`,
+ * mantido pelo gatilho; o plano e os adicionais da descrição seguem o agendado.
+ */
+interface ProximaFatura { valorCentavos: number; cancelarAgendado: boolean; planoId: string | null; adicionais: AdicionaisContratados }
+
+async function lerProximaFatura(tenantId: string): Promise<ProximaFatura | null> {
+  const s = await ler(createAdminClient().from('tenant_subscriptions')
+    .select('valor_proximo_centavos, valor_total_centavos, plan_id, adicionais, agendado')
+    .eq('tenant_id', tenantId).maybeSingle(), 'ler a próxima fatura') as {
+      valor_proximo_centavos: number | null; valor_total_centavos: number | null; plan_id: string | null; adicionais: unknown
+      agendado: { plan_id?: string; adicionais?: unknown; cancelar?: boolean } | null
+    } | null
+  if (!s) return null
+  const ag = s.agendado && typeof s.agendado === 'object' ? s.agendado : null
+  return {
+    valorCentavos: s.valor_proximo_centavos ?? s.valor_total_centavos ?? 0,
+    cancelarAgendado: ag?.cancelar === true,
+    planoId: ag?.plan_id ?? s.plan_id,
+    adicionais: lerAdicionais(ag && 'adicionais' in ag ? ag.adicionais : s.adicionais),
+  }
+}
+
+async function descricaoDaProxima(p: ProximaFatura): Promise<string> {
+  const plano = p.planoId
+    ? await ler(createAdminClient().from('platform_plans').select('nome').eq('id', p.planoId).maybeSingle(), 'ler o plano') as { nome: string } | null
+    : null
+  return descricaoDaAssinatura(plano?.nome ?? null, p.adicionais)
+}
+
 /** Estorno e contestação: o dinheiro voltou depois de pago — a plataforma precisa saber. */
 const EVENTOS_DE_CONTESTACAO = new Set([
   'PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_CHARGEBACK_DISPUTE',
@@ -34,6 +74,19 @@ const EVENTOS_DE_CONTESTACAO = new Set([
 export async function aplicarCobranca(cobranca: CobrancaDoAsaas | Record<string, unknown>, evento: string, expirar: Expirar) {
   const r = await gravar(createAdminClient().rpc('assinatura_aplicar_cobranca', { p_payment: cobranca, p_evento: evento }),
     'aplicar a cobrança') as { tenant_id?: string; antes?: string; depois?: string; ignorado?: string } | null
+  // O primeiro pagamento no teste (adiantado): o plano escolhido passa a valer
+  // já (desenho de 2026-12-09). A reivindicação da linha está no banco: o
+  // evento repetido não acha mais nada a aplicar.
+  if (r?.tenant_id && r.antes === 'trial' && r.depois === 'active') {
+    try {
+      await aplicarAgendadas({ tenantId: r.tenant_id, antecipar: true }, 'pagamento', expirar)
+    } catch (e) {
+      // Sem a antecipação, o plano vale no fim do teste (o cron aplica). Fica registrado.
+      const motivo = (e as Error).message
+      console.error('[assinatura] aplicar o plano escolhido no pagamento:', r.tenant_id, motivo)
+      await registrarAutomatico('assinatura.agendado_com_erro', r.tenant_id, { erro: motivo, origem: 'pagamento' })
+    }
+  }
   if (r?.tenant_id && r.depois) await depoisDaMudanca(r.tenant_id, r.antes ?? null, r.depois, 'pagamento', expirar)
   // Estorno/contestação: fica no registro da rede e na auditoria do /sistema
   // (a situação não muda sozinha — quem decide é o admin).
@@ -57,7 +110,8 @@ export async function ativarCobranca(tenantId: string, primeiroVencimento: strin
   if (!a) throw new Error('Rede não encontrada.')
   if (!a.assinatura) throw new Error('Defina o plano da rede antes de ativar a cobrança.')
   if (a.assinatura.cobranca === 'ativa' && a.assinatura.asaasSubscriptionId) throw new Error('A cobrança já está ativa.')
-  if (a.assinatura.totalCentavos <= 0) throw new Error('A assinatura está com valor zero.')
+  const proxima = await lerProximaFatura(tenantId)
+  if (!proxima || proxima.valorCentavos <= 0) throw new Error('A assinatura está com valor zero.')
   const admin = createAdminClient()
   // TRAVA: dois cliques (ou duas abas) não criam duas assinaturas — cobraria
   // em dobro. Quem marca `ativando_em` primeiro leva; a marca vence em 2 min
@@ -71,18 +125,15 @@ export async function ativarCobranca(tenantId: string, primeiroVencimento: strin
   if (eTrava) throw new Error(`Não consegui reservar a ativação: ${eTrava.message}`)
   if (!trava?.length) throw new Error('A cobrança já está sendo ligada (ou já está ativa).')
   try {
-    await ligarNoAsaas(tenantId, a, primeiroVencimento)
+    await ligarNoAsaas(tenantId, a, proxima, primeiroVencimento)
   } finally {
     await tentar(admin.from('tenant_subscriptions').update({ ativando_em: null }).eq('tenant_id', tenantId), 'soltar a trava da ativação')
   }
 }
 
-async function ligarNoAsaas(tenantId: string, a: AssinaturaLida, primeiroVencimento: string): Promise<void> {
+async function ligarNoAsaas(tenantId: string, a: AssinaturaLida, proxima: ProximaFatura, primeiroVencimento: string): Promise<void> {
   if (!a.assinatura) return
   const admin = createAdminClient()
-  const plano = a.assinatura.planoId
-    ? await ler(admin.from('platform_plans').select('nome').eq('id', a.assinatura.planoId).maybeSingle(), 'ler o plano') as { nome: string } | null
-    : null
   const cliente = a.assinatura.asaasCustomerId ?? await garantirCliente({
     id: a.rede.id, nome: a.rede.nome, documento: a.rede.documento, email: a.rede.email, telefone: a.rede.telefone,
   })
@@ -90,24 +141,28 @@ async function ligarNoAsaas(tenantId: string, a: AssinaturaLida, primeiroVencime
   // tentativa não cria outro cliente.
   await gravar(admin.from('tenant_subscriptions').update({ asaas_customer_id: cliente, updated_at: new Date().toISOString() })
     .eq('tenant_id', tenantId).select('tenant_id').single(), 'guardar o cliente do Asaas')
-  // O TOTAL (plano + adicionais), e anotado como levado.
+  // O TOTAL da próxima fatura (plano + adicionais), e anotado como levado.
   const sub = await criarAssinatura({
-    cliente, valorCentavos: a.assinatura.totalCentavos, vencimento: primeiroVencimento,
-    descricao: descricaoDaAssinatura(plano?.nome ?? null, a.assinatura.adicionais), redeId: tenantId,
+    cliente, valorCentavos: proxima.valorCentavos, vencimento: primeiroVencimento,
+    descricao: await descricaoDaProxima(proxima), redeId: tenantId,
   })
   await gravar(admin.from('tenant_subscriptions').update({
     asaas_subscription_id: sub.id, cobranca: 'ativa', cancelada_em: null, proximo_vencimento: primeiroVencimento,
-    valor_no_asaas_centavos: a.assinatura.totalCentavos,
+    valor_no_asaas_centavos: proxima.valorCentavos,
     updated_at: new Date().toISOString(),
   }).eq('tenant_id', tenantId).select('tenant_id').single(), 'guardar a assinatura do Asaas')
 }
 
 /**
- * Leva ao Asaas o valor novo da assinatura — o TOTAL, plano + adicionais —
- * quando a cobrança está ligada, e anota o que levou
+ * Leva ao Asaas o valor novo da assinatura — o TOTAL da PRÓXIMA fatura, plano
+ * + adicionais (`valor_proximo_centavos`: com uma descida agendada, já o
+ * menor) — quando a cobrança está ligada, e anota o que levou
  * (`valor_no_asaas_centavos`). Falhou: a anotação fica velha, e o cron do
  * sistema tenta de novo (`levarValoresPendentes`). Chamado pelo sistema e, a
  * pedido da clínica, por `/api/interno/levar-valor`.
+ *
+ * Com um cancelamento agendado (a próxima fatura é zero) e a assinatura ainda
+ * ligada, é a remoção que não chegou ao Asaas: remove agora.
  */
 export async function levarValorAoAsaas(tenantId: string): Promise<void> {
   // Duas levadas ao mesmo tempo (a clínica e o admin, ou o cron) podem chegar
@@ -116,18 +171,20 @@ export async function levarValorAoAsaas(tenantId: string): Promise<void> {
   // levado se o total ainda for ele (um update condicional).
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     const a = await lerAssinatura(tenantId)
-    if (!a?.assinatura) return
+    const proxima = await lerProximaFatura(tenantId)
+    if (!a?.assinatura || !proxima) return
     // Pausada por cortesia e voltou a ter valor (a cortesia acabou, a clínica
     // contratou algo): a cobrança volta sozinha (verificação de 2026-10-07).
     if (a.assinatura.cobranca === 'cortesia') {
-      if (a.assinatura.totalCentavos > 0) await religarDepoisDaCortesia(tenantId)
+      if (proxima.valorCentavos > 0) await religarDepoisDaCortesia(tenantId)
       return
     }
     if (!a.assinatura.asaasSubscriptionId || a.assinatura.cobranca !== 'ativa') return
-    const plano = a.assinatura.planoId
-      ? await ler(createAdminClient().from('platform_plans').select('nome').eq('id', a.assinatura.planoId).maybeSingle(), 'ler o plano') as { nome: string } | null
-      : null
-    const total = a.assinatura.totalCentavos
+    if (proxima.cancelarAgendado) {
+      await removerAssinaturaDaRede(tenantId)
+      return
+    }
+    const total = proxima.valorCentavos
     // Nada a cobrar: o Asaas não cobra R$ 0. Com plano, é a rede de cortesia —
     // a cobrança PAUSA (não é cancelamento) e volta sozinha. Sem plano, é erro
     // de quem definiu o valor: aparece, não some em silêncio.
@@ -136,9 +193,9 @@ export async function levarValorAoAsaas(tenantId: string): Promise<void> {
       await pausarPorCortesia(tenantId, a.assinatura.asaasSubscriptionId)
       return
     }
-    await atualizarValorDaAssinatura(a.assinatura.asaasSubscriptionId, total, descricaoDaAssinatura(plano?.nome ?? null, a.assinatura.adicionais))
+    await atualizarValorDaAssinatura(a.assinatura.asaasSubscriptionId, total, await descricaoDaProxima(proxima))
     const anotada = await gravar(createAdminClient().from('tenant_subscriptions').update({ valor_no_asaas_centavos: total })
-      .eq('tenant_id', tenantId).eq('valor_total_centavos', total).select('tenant_id'), 'anotar o valor levado ao Asaas') as unknown[] | null
+      .eq('tenant_id', tenantId).eq('valor_proximo_centavos', total).select('tenant_id'), 'anotar o valor levado ao Asaas') as unknown[] | null
     if ((anotada ?? []).length) return
   }
   // Três voltas e o total ainda mudando: fica pendente, e o cron leva.
@@ -152,12 +209,15 @@ export async function levarValorAoAsaas(tenantId: string): Promise<void> {
  */
 export async function levarValoresPendentes(): Promise<number> {
   // As ligadas e as pausadas por cortesia (que religam se voltaram a ter valor).
+  // O que se compara é a PRÓXIMA fatura (`valor_proximo_centavos`): a descida
+  // agendada já vai ao Asaas, e o cancelamento agendado (zero) remove.
   const ligadas = await ler(createAdminClient().from('tenant_subscriptions')
-    .select('tenant_id, cobranca, valor_total_centavos, valor_no_asaas_centavos')
+    .select('tenant_id, cobranca, valor_proximo_centavos, valor_no_asaas_centavos')
     .in('cobranca', ['ativa', 'cortesia']), 'buscar as assinaturas ligadas') as
-    { tenant_id: string; cobranca: string; valor_total_centavos: number; valor_no_asaas_centavos: number | null }[] | null
+    { tenant_id: string; cobranca: string; valor_proximo_centavos: number; valor_no_asaas_centavos: number | null }[] | null
   let levadas = 0
-  for (const tenantId of pendentesNoAsaas(ligadas ?? [])) {
+  const linhas = (ligadas ?? []).map(l => ({ ...l, valor_total_centavos: l.valor_proximo_centavos }))
+  for (const tenantId of pendentesNoAsaas(linhas)) {
     try { await levarValorAoAsaas(tenantId); levadas++ } catch (e) {
       console.error('[cobranca] levar o valor pendente:', tenantId, (e as Error).message)
     }
@@ -197,6 +257,114 @@ async function religarDepoisDaCortesia(tenantId: string): Promise<void> {
     await registrarAutomatico('assinatura.cortesia_sem_cobranca', tenantId, { motivo })
     throw new Error(`A cortesia acabou, mas a cobrança não religou: ${motivo}`)
   }
+}
+
+/**
+ * A rede cancelou (no teste ou em dia): a assinatura sai do Asaas já (não gera
+ * a próxima fatura; as em aberto somem lá) e a cobrança fica 'cancelada', sem
+ * o id. A situação da rede vira `canceled` só na data, pelo cron. Com a
+ * cobrança assim, desfazer o cancelamento religa (`assinatura_rede_pedir`).
+ */
+export async function removerAssinaturaDaRede(tenantId: string): Promise<void> {
+  const a = await lerAssinatura(tenantId)
+  const id = a?.assinatura?.asaasSubscriptionId
+  if (!id || a?.assinatura?.cobranca !== 'ativa') return
+  await removerAssinatura(id)
+  await gravar(createAdminClient().from('tenant_subscriptions').update({
+    cobranca: 'cancelada', asaas_subscription_id: null, cancelada_em: new Date().toISOString(),
+    proximo_vencimento: null, valor_no_asaas_centavos: null, updated_at: new Date().toISOString(),
+  }).eq('tenant_id', tenantId).eq('asaas_subscription_id', id).select('tenant_id'), 'marcar a assinatura removida')
+}
+
+/**
+ * A rede cancelou EM ATRASO: o acesso acabou, mas a dívida não. A assinatura
+ * não é removida (o DELETE apagaria as vencidas): ela recebe a data limite de
+ * hoje (`endDate`), e só as faturas em aberto que ainda não venceram saem. A
+ * vencida segue no Asaas, cobrável. A cobrança fica 'cancelada' com o id (o
+ * pagamento da vencida ainda chega pelo webhook).
+ */
+export async function encerrarMantendoVencidas(tenantId: string): Promise<void> {
+  const a = await lerAssinatura(tenantId)
+  const id = a?.assinatura?.asaasSubscriptionId
+  if (!id || a?.assinatura?.cobranca !== 'ativa') return
+  const hoje = hojeEmSP()
+  await encerrarAssinaturaEm(id, hoje)
+  for (const c of await cobrancasDaAssinatura(id)) {
+    if (!c.deleted && c.status === 'PENDING' && c.dueDate >= hoje) await removerCobranca(c.id)
+  }
+  await gravar(createAdminClient().from('tenant_subscriptions').update({
+    cobranca: 'cancelada', cancelada_em: new Date().toISOString(), updated_at: new Date().toISOString(),
+  }).eq('tenant_id', tenantId).eq('asaas_subscription_id', id).select('tenant_id'), 'marcar a assinatura encerrada')
+}
+
+/**
+ * A reserva do cron para o cancelamento em atraso que não chegou ao Asaas: a
+ * rede já está `canceled` e a cobrança ainda 'ativa'. Encerra mantendo as
+ * vencidas. Devolve quantas encerrou.
+ */
+export async function encerrarCobrancasDeCanceladas(): Promise<number> {
+  const linhas = await ler(createAdminClient().from('tenant_subscriptions')
+    .select('tenant_id, tenants!inner(plan_status)')
+    .eq('cobranca', 'ativa').not('asaas_subscription_id', 'is', null).eq('tenants.plan_status', 'canceled')
+    .limit(50), 'buscar as canceladas com a cobrança ligada') as { tenant_id: string }[] | null
+  let encerradas = 0
+  for (const l of linhas ?? []) {
+    try { await encerrarMantendoVencidas(l.tenant_id); encerradas++ } catch (e) {
+      console.error('[cobranca] encerrar a cobrança da cancelada:', l.tenant_id, (e as Error).message)
+    }
+  }
+  return encerradas
+}
+
+/**
+ * Aplica a mudança AGENDADA (`assinaturas_aplicar_agendadas`): o cron, na data,
+ * e o primeiro pagamento no teste (`antecipar`). Para cada rede aplicada: o
+ * cache expira, fica registrado, e a Admin da rede é avisada no sino quando o
+ * plano muda ("Seu plano agora é o Essencial."), quando o cancelamento chega
+ * ao fim e quando algo não se aplicou (o erro que o banco devolveu).
+ */
+export async function aplicarAgendadas(
+  p: { tenantId?: string; antecipar?: boolean },
+  origem: 'regra' | 'pagamento', expirar: Expirar,
+): Promise<{ tenantId: string; de: string | null; para: string | null; erro: string | null }[]> {
+  const admin = createAdminClient()
+  // O retrato de ANTES (o plano e o agendado), para saber se o plano mudou.
+  let consulta = admin.from('tenant_subscriptions').select('tenant_id, plan_id, agendado').not('agendado', 'is', null)
+  if (p.tenantId) consulta = consulta.eq('tenant_id', p.tenantId)
+  const antes = new Map(((await ler(consulta, 'ler os agendados') ?? []) as { tenant_id: string; plan_id: string | null; agendado: Record<string, unknown> | null }[])
+    .map(l => [l.tenant_id, l]))
+  const linhas = await gravar(admin.rpc('assinaturas_aplicar_agendadas', {
+    p_tenant: p.tenantId ?? null, p_antecipar: p.antecipar ?? false,
+  }), 'aplicar os agendados') as { tenant_id: string; de: string | null; para: string | null; erro: string | null }[] | null
+
+  const feitas = []
+  for (const l of linhas ?? []) {
+    feitas.push({ tenantId: l.tenant_id, de: l.de, para: l.para, erro: l.erro })
+    try { await expirar(tagDaRede(l.tenant_id)) } catch (e) { console.error('[assinatura] cache da rede:', (e as Error).message) }
+    try {
+      const ag = antes.get(l.tenant_id)
+      if (l.erro) {
+        console.error('[assinatura] agendado com erro:', l.tenant_id, l.erro)
+        await registrarAutomatico('assinatura.agendado_com_erro', l.tenant_id, { erro: l.erro, aplicado: l.para !== null, agendado: ag?.agendado ?? null, origem })
+        await avisarQuemAdministraARede(l.tenant_id, { title: 'Mudança na assinatura', body: l.erro })
+      }
+      if (l.para === null) continue
+      await registrarAutomatico('assinatura.agendado_aplicado', l.tenant_id, { de: l.de, para: l.para, agendado: ag?.agendado ?? null, origem })
+      if (l.de !== l.para) await depoisDaMudanca(l.tenant_id, l.de, l.para, origem, expirar)
+      if (l.para === 'canceled' && l.de !== 'canceled') {
+        await avisarQuemAdministraARede(l.tenant_id, { title: 'Assinatura cancelada', body: 'A assinatura do BellarisOS chegou ao fim.' })
+      }
+      const planoNovo = typeof ag?.agendado?.plan_id === 'string' ? ag.agendado.plan_id : null
+      if (planoNovo && planoNovo !== ag?.plan_id) {
+        const t = await ler(admin.from('tenants').select('plan_name').eq('id', l.tenant_id).maybeSingle(), 'ler o plano da rede') as { plan_name: string | null } | null
+        if (t?.plan_name) await avisarQuemAdministraARede(l.tenant_id, { title: 'Plano alterado', body: `Seu plano agora é o ${t.plan_name}.` })
+      }
+    } catch (e) {
+      // Acessório: o agendado já está aplicado no banco.
+      console.error('[assinatura] depois do agendado:', l.tenant_id, (e as Error).message)
+    }
+  }
+  return feitas
 }
 
 /** A assinatura foi encerrada/inativada NO Asaas (pelo painel de lá). */

@@ -32,3 +32,4 @@ export {
   LIMITES_PADRAO, PROFUNDIDADE_MAXIMA,
   PASSO_DO_CRON_MIN, INTERVALO_MINIMO_MIN,
 } from './automacoes'
+export type { PedidoDaRede, SimulacaoDoPedido } from './assinatura'

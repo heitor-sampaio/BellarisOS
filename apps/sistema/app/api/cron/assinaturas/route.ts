@@ -4,13 +4,20 @@ import { revalidateTag } from 'next/cache'
 import { expirarNoAppDaRede } from '@estetica-os/nucleo/lib/plataforma/expirar-no-app-da-rede'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { depoisDaMudanca, registrarAutomatico } from '@estetica-os/nucleo/lib/redes/assinatura'
-import { aplicarCobranca, assinaturaEncerradaNoAsaas, sincronizarCobranca, levarValoresPendentes } from '@/lib/redes/cobranca'
+import {
+  aplicarCobranca, aplicarAgendadas, assinaturaEncerradaNoAsaas, sincronizarCobranca, levarValoresPendentes,
+  encerrarCobrancasDeCanceladas,
+} from '@/lib/redes/cobranca'
+import { levarProporcionaisPendentes } from '@/lib/redes/assinatura-pela-rede'
 import { EVENTOS_DE_ASSINATURA } from '@/lib/asaas/webhook'
 import { configDoAsaas } from '@/lib/asaas/cliente'
 import { mensagemDoErro, tentar } from '@estetica-os/nucleo/lib/db'
 
 /**
  * As regras de TEMPO da assinatura (Notification Cron, de hora em hora):
+ *  0. a mudança agendada pela rede que chegou à data (desenho de 2026-12-09):
+ *     a descida, o cancelamento, o plano escolhido no teste. ANTES das
+ *     regras: o cancelamento no fim do teste vira `canceled`, não em atraso;
  *  1. teste vencido sem pagamento → em atraso;
  *  2. em atraso além da carência → suspensa.
  * As duas moram numa função do banco que REIVINDICA a linha (o `where` do
@@ -20,8 +27,10 @@ import { mensagemDoErro, tentar } from '@estetica-os/nucleo/lib/db'
  * De reserva, reprocessa os eventos do Asaas parados há mais de 15 minutos
  * (o `after()` do webhook que não chegou ao fim) e reconcilia, uma vez por
  * dia, as faturas de cada assinatura ligada (um webhook perdido não deixa a
- * clínica sem fatura). E leva ao Asaas o valor que mudou e não chegou lá (o
- * adicional contratado pela clínica quando o pedido ao sistema falhou).
+ * clínica sem fatura). E leva ao Asaas o que mudou e não chegou lá: o valor
+ * (o adicional contratado pela clínica quando o pedido ao sistema falhou), o
+ * encerramento da cobrança da rede que cancelou em atraso e a fatura
+ * proporcional da troca no mês pago.
  */
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -39,6 +48,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const admin = createAdminClient()
+
+  // A mudança agendada que chegou à data. Falhar aqui não trava as regras: fica no log e na resposta.
+  let agendadas = 0
+  let erroDosAgendados: string | null = null
+  try {
+    agendadas = (await aplicarAgendadas({}, 'regra', expirar)).length
+  } catch (e) {
+    erroDosAgendados = mensagemDoErro(e)
+    console.error('[cron/assinaturas] agendados:', erroDosAgendados)
+  }
 
   const { data, error } = await admin.rpc('assinaturas_aplicar_regras', {})
   if (error) {
@@ -103,10 +122,18 @@ export async function GET(req: NextRequest) {
     } catch (e) { console.error('[cron/assinaturas] registrar condição vencida:', v.tenant_id, mensagemDoErro(e)) }
   }
 
-  // Valor mudado que não chegou ao Asaas (adicional, preço): leva o total.
-  const valoresLevados = configDoAsaas().temChave ? await levarValoresPendentes() : 0
+  // Valor mudado que não chegou ao Asaas (adicional, preço, descida): leva o
+  // total da próxima fatura. Depois, o cancelamento em atraso que não chegou
+  // lá e as faturas proporcionais gravadas e não criadas.
+  const temChave = configDoAsaas().temChave
+  const valoresLevados = temChave ? await levarValoresPendentes() : 0
+  const encerradas = temChave ? await encerrarCobrancasDeCanceladas() : 0
+  const proporcionaisLevados = temChave ? await levarProporcionaisPendentes() : 0
 
-  return NextResponse.json({ ok: true, mudancas: mudancas.length, reprocessados, sincronizadas, valoresLevados, condicoesVencidas: (vencidas ?? []).length })
+  return NextResponse.json({
+    ok: true, agendadas, ...(erroDosAgendados ? { erroDosAgendados } : {}), mudancas: mudancas.length, reprocessados,
+    sincronizadas, valoresLevados, encerradas, proporcionaisLevados, condicoesVencidas: (vencidas ?? []).length,
+  })
 }
 
 /** Compara em tempo constante: o tempo da recusa não diz quanto do segredo bateu. */

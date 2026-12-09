@@ -10,8 +10,14 @@ import type { AddressInfo } from 'node:net'
  *  - GET  /customers?externalReference=… → os clientes criados com ela
  *  - POST /customers                     → `{ id: 'cus_falso_N' }`
  *  - POST /subscriptions                 → `{ id: 'sub_falsa_N', status: 'ACTIVE' }`
- *  - PUT/DELETE /subscriptions/{id}      → `{ id, deleted }`
+ *  - PUT/DELETE /subscriptions/{id}      → `{ id, deleted }`; o PUT guarda o corpo
  *  - GET  /subscriptions/{id}/payments   → as cobranças que o teste registrou
+ *  - POST /payments                      → a cobrança avulsa `pay_falsa_N`, guardada pela referência
+ *  - GET  /payments?externalReference=…  → as avulsas com ela (as removidas, não)
+ *  - DELETE /payments/{id}               → `{ id, deleted: true }`
+ *
+ * O CPF `00000000000` é recusado ao criar o cliente (o Asaas recusando o
+ * documento), e `falhas` faz um caminho responder 500 (o Asaas fora do ar).
  */
 export interface ChamadaAoAsaas { metodo: string; caminho: string; corpo: Record<string, unknown>; chave: string | null }
 
@@ -20,6 +26,12 @@ export interface AsaasFalso {
   chamadas: ChamadaAoAsaas[]
   /** As cobranças que `GET /subscriptions/{id}/payments` devolve. */
   cobrancas: Map<string, Record<string, unknown>[]>
+  /** As avulsas criadas por `POST /payments`, pela referência (externalReference). */
+  avulsas: Map<string, Record<string, unknown>[]>
+  /** O corpo acumulado dos `PUT /subscriptions/{id}`, por assinatura. */
+  assinaturas: Map<string, Record<string, unknown>>
+  /** "MÉTODO /caminho" que responde 500, como o Asaas fora do ar (ex.: `PUT /subscriptions/sub_falsa_1`). */
+  falhas: Set<string>
   fechar(): Promise<void>
 }
 
@@ -27,7 +39,7 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
   let n = 0
   const clientes: { id: string; externalReference: string }[] = []
   const estado: AsaasFalso = {
-    url: '', chamadas: [], cobrancas: new Map(),
+    url: '', chamadas: [], cobrancas: new Map(), avulsas: new Map(), assinaturas: new Map(), falhas: new Set(),
     fechar: () => new Promise(resolve => servidor.close(() => resolve())),
   }
   const servidor = http.createServer((req, res) => {
@@ -42,6 +54,7 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
       estado.chamadas.push({ metodo: req.method ?? '', caminho, corpo, chave })
       const responder = (status: number, json: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(json)) }
       if (!chave) return responder(401, { errors: [{ description: 'sem chave' }] })
+      if (estado.falhas.has(`${req.method} ${caminho}`)) return responder(500, { errors: [{ description: 'O Asaas falso está fora do ar.' }] })
 
       if (req.method === 'GET' && caminho === '/customers') {
         const ref = u.searchParams.get('externalReference')
@@ -49,6 +62,7 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
       }
       if (req.method === 'POST' && caminho === '/customers') {
         if (!corpo.cpfCnpj) return responder(400, { errors: [{ description: 'cpfCnpj obrigatório' }] })
+        if (corpo.cpfCnpj === '00000000000') return responder(400, { errors: [{ description: 'O CPF/CNPJ informado é inválido.' }] })
         const c = { id: `cus_falso_${++n}`, externalReference: String(corpo.externalReference ?? '') }
         clientes.push(c)
         return responder(200, c)
@@ -56,8 +70,27 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
       if (req.method === 'POST' && caminho === '/subscriptions') return responder(200, { id: `sub_falsa_${++n}`, status: 'ACTIVE' })
       const sub = caminho.match(/^\/subscriptions\/([^/]+)(\/payments)?$/)
       if (sub && req.method === 'GET' && sub[2]) return responder(200, { data: estado.cobrancas.get(sub[1]!) ?? [] })
-      if (sub && req.method === 'PUT') return responder(200, { id: sub[1], status: 'ACTIVE' })
+      if (sub && req.method === 'PUT') {
+        estado.assinaturas.set(sub[1]!, { ...(estado.assinaturas.get(sub[1]!) ?? {}), ...corpo })
+        return responder(200, { id: sub[1], status: 'ACTIVE' })
+      }
       if (sub && req.method === 'DELETE') return responder(200, { id: sub[1], deleted: true })
+      if (req.method === 'POST' && caminho === '/payments') {
+        const id = `pay_falsa_${++n}`
+        const ref = String(corpo.externalReference ?? '')
+        const c = { ...corpo, id, status: 'PENDING', invoiceUrl: `https://asaas.invalid/i/${id}`, deleted: false }
+        estado.avulsas.set(ref, [...(estado.avulsas.get(ref) ?? []), c])
+        return responder(200, c)
+      }
+      if (req.method === 'GET' && caminho === '/payments') {
+        const ref = u.searchParams.get('externalReference') ?? ''
+        return responder(200, { data: (estado.avulsas.get(ref) ?? []).filter(c => !c.deleted) })
+      }
+      const pay = caminho.match(/^\/payments\/([^/]+)$/)
+      if (pay && req.method === 'DELETE') {
+        for (const lista of estado.avulsas.values()) for (const c of lista) if (c.id === pay[1]) c.deleted = true
+        return responder(200, { id: pay[1], deleted: true })
+      }
       responder(404, { errors: [{ description: `não conheço ${req.method} ${caminho}` }] })
     })
   })

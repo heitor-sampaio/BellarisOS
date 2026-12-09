@@ -11,6 +11,8 @@ export async function proxy(request: NextRequest) {
     || caminho === '/api/interno/expirar'
     // A clínica pede que o total novo (adicional contratado) vá ao Asaas.
     || caminho === '/api/interno/levar-valor'
+    // A rede pede uma mudança na assinatura (assinar, trocar, cancelar).
+    || caminho === '/api/interno/assinatura'
     // Cada uma se defende sozinha: o webhook pelo token do Asaas, o cron pelo CRON_SECRET.
     || caminho === '/api/webhooks/asaas'
     || caminho.startsWith('/api/cron/'))

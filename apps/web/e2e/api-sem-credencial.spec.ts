@@ -165,6 +165,16 @@ test('levar o valor ao Asaas (a rede pede ao sistema) exige o segredo', async ({
   expect((await request.post('/api/interno/levar-valor', { data: { tenantId: rede } })).status()).toBe(404)
 })
 
+test('o pedido de assinatura da rede ao sistema exige o segredo', async ({ request }) => {
+  test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build')
+  const rota = `${urlDaPlataforma('sistema')}/api/interno/assinatura`
+  const data = { tenantId: '2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091', pedido: { acao: 'desfazer' }, ator: { id: '2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091', nome: 'x' } }
+  expect((await request.post(rota, { data })).status()).toBe(401)
+  expect((await request.post(rota, { data, headers: { authorization: `Bearer ${'x'.repeat(40)}` } })).status()).toBe(401)
+  // Na clínica, a rota não existe.
+  expect((await request.post('/api/interno/assinatura', { data })).status()).toBe(404)
+})
+
 test('o token do Realtime no suporte exige a sessão de lá', async ({ request }) => {
   test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build')
   const r = await request.get(`${urlDaPlataforma('suporte')}/api/auth/token`, { maxRedirects: 0 })
