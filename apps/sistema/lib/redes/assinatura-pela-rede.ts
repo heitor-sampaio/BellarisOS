@@ -148,7 +148,10 @@ export async function atenderPedidoDaRede(
 async function registrar(tenantId: string, d: {
   pedido: unknown; ator: { id: string; nome: string }; r: RespostaDoBanco; erroNoAsaas: string | null; desfeito?: boolean
 }) {
-  await registrarAutomatico('assinatura.pela_rede', tenantId, {
+  // O adicional segue no registro de sempre (`assinatura.adicional`, origem `clinica`): o
+  // desenho de 2026-12-09 pede "como `assinatura.adicional` já vai". O resto é `assinatura.pela_rede`.
+  const kind = (d.pedido as { acao?: string }).acao === 'adicional' ? 'assinatura.adicional' : 'assinatura.pela_rede'
+  await registrarAutomatico(kind, tenantId, {
     origem: 'clinica', pedido: d.pedido, ator: d.ator, tipo: d.r.tipo, asaas: d.r.asaas,
     antes: d.r.antes, depois: d.r.depois, totalNovo: d.r.total_novo, valeEm: d.r.vale_em,
     proporcional: d.r.proporcional?.valor_centavos ?? null,

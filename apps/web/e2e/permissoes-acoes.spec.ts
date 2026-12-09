@@ -3,6 +3,9 @@ import { banco, tenantId, unidadesAtivas, PREFIXO } from './apoio/banco'
 import { criarMembro, type MembroDeTeste, type Permissao } from './apoio/sessao'
 import { chamarAcao } from './apoio/acao-direta'
 import { apagarClientes } from './apoio/limpeza'
+import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
+import { subirAsaasFalso, type AsaasFalso } from './apoio/asaas-falso'
+import { plataformaNoAr } from './apoio/plataforma'
 
 /**
  * Cada action barra quem não tem o módulo — CHAMADA DIRETAMENTE, sem a tela.
@@ -199,4 +202,132 @@ test.describe.serial('permissões nas actions, chamadas direto', () => {
       await expect.poll(() => caso.estado(f!), { message: `${caso.nome}: o admin grava` }).not.toEqual(antes)
     })
   }
+})
+
+/**
+ * A assinatura pela própria rede (desenho de 2026-12-09, Tarefa 6): assinar,
+ * trocar de plano, cancelar, desfazer e simular. Cada action tem as quatro
+ * travas de `contratarAdicional` (só a Admin da rede, Configurações em
+ * Gerenciar, fora da sessão de suporte, fora do app) e pede ao SISTEMA, que
+ * fala com o Asaas. Numa rede [e2e] própria, com o Asaas falso na porta fixa:
+ * o membro sem nada e o que tem Configurações em Gerenciar sem ser a Admin da
+ * rede são recusados e o banco fica como estava; o pedido com a marca do app
+ * devolve "Só pela versão para computador."; a Admin da rede (o controle)
+ * faz cada uma e grava.
+ */
+test.describe.serial('permissões da assinatura pela rede, chamadas direto', () => {
+  test.skip(!process.env.ASAAS_BASE_URL_TESTE || !plataformaNoAr(), 'só contra o build: o sistema precisa subir com ASAAS_BASE_URL_TESTE')
+  const ROTA = '/admin/settings?tab=assinatura'
+  const RECUSADA = /BELLARIS_SEM_ACESSO|Forbidden|Você não tem acesso a esta ação|Esta configuração é só da Admin da rede/
+  const UA_DO_APP = 'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 BellarisOSApp'
+  const ARQ = 'actions/assinatura.ts'
+  const DOC = '52998224725'
+  const m2 = Date.now().toString(36)
+  let asaas: AsaasFalso | null = null
+  let rede: OutraRede | null = null
+  let essencial = ''
+  let pro = ''
+  let dono: MembroDeTeste | null = null
+  let semNada: MembroDeTeste | null = null
+  let comConfig: MembroDeTeste | null = null
+
+  const estadoDaRede = async () => JSON.stringify({
+    sub: (await db().from('tenant_subscriptions').select('*').eq('tenant_id', rede!.tenantId).maybeSingle()).data,
+    ten: (await db().from('tenants').select('document, plan_name, plan_status').eq('id', rede!.tenantId).single()).data,
+  })
+  const planoDaRede = async () => ((await db().from('tenant_subscriptions').select('plan_id').eq('tenant_id', rede!.tenantId).maybeSingle()).data as { plan_id: string | null } | null)?.plan_id ?? null
+
+  const PEDIDOS: { nome: string; funcao: string; args: () => unknown[] }[] = [
+    { nome: 'simular', funcao: 'simularPedido', args: () => [{ acao: 'plano', planoId: pro }] },
+    { nome: 'assinar', funcao: 'assinarPlano', args: () => [essencial, DOC] },
+    { nome: 'trocar', funcao: 'trocarPlano', args: () => [pro] },
+    { nome: 'cancelar', funcao: 'cancelarAssinaturaPelaRede', args: () => ['e2e: teste de permissão'] },
+    { nome: 'desfazer', funcao: 'desfazerAgendado', args: () => [] },
+  ]
+
+  async function como(browser: Browser, m: MembroDeTeste, fn: (p: import('@playwright/test').Page) => Promise<void>, ua?: string) {
+    const ctx = await browser.newContext({ storageState: m.estado, ...(ua ? { userAgent: ua, extraHTTPHeaders: { 'user-agent': ua } } : {}) })
+    try { await fn(await ctx.newPage()) } finally { await ctx.close() }
+  }
+
+  test.beforeAll(async () => {
+    test.setTimeout(240_000)
+    asaas = await subirAsaasFalso(3198)
+    rede = await criarOutraRede(`asp${m2}`)
+    expect((await db().from('tenants').update({ onboarding_completed_at: new Date().toISOString(), plan_status: 'active' }).eq('id', rede.tenantId)).error).toBeNull()
+    const plano = async (nome: string, valor: number) => {
+      const { data, error } = await db().from('platform_plans').insert({ nome: `[e2e] ${nome} ${m2}`, valor_centavos: valor, ativo: true }).select('id').single<{ id: string }>()
+      expect(error, `criar o plano ${nome}`).toBeNull()
+      return data!.id
+    }
+    essencial = await plano('Essencial', 10000)
+    pro = await plano('Pro', 20000)
+    dono = await criarMembro(`aspdono${m2}`, { tenant: rede.tenantId, donoDaRede: true, permissoes: [] })
+    semNada = await criarMembro(`aspnada${m2}`, { tenant: rede.tenantId, rotulo: 'Sem nada', permissoes: [] })
+    comConfig = await criarMembro(`aspcfg${m2}`, { tenant: rede.tenantId, rotulo: 'Configurações sem ser a Admin', permissoes: [{ modulo: 'settings', nivel: 'MANAGE' }] })
+  })
+
+  test.afterAll(async () => {
+    const falhas: string[] = []
+    for (const m of [dono, semNada, comConfig]) if (m) await m.limpar()
+    if (rede) {
+      for (const t of ['subscription_invoices', 'platform_audit_log', 'tenant_subscriptions'] as const) {
+        const { error } = await db().from(t).delete().eq('tenant_id', rede.tenantId)
+        if (error) falhas.push(`${t}: ${error.message}`)
+      }
+      await rede.limpar()
+    }
+    const { error } = await db().from('platform_plans').delete().like('nome', `[e2e]%${m2}`)
+    if (error) falhas.push(`planos: ${error.message}`)
+    if (asaas) await asaas.fechar()
+    expect(falhas).toEqual([])
+  })
+
+  for (const quem of ['sem nada', 'com Configurações em Gerenciar, sem ser a Admin da rede'] as const) {
+    test(`recusadas — ${quem}`, async ({ browser }) => {
+      for (const c of PEDIDOS) {
+        const antes = await estadoDaRede()
+        let texto = ''
+        await como(browser, quem === 'sem nada' ? semNada! : comConfig!, async p => {
+          await p.goto(ROTA)
+          texto = (await chamarAcao(p, ARQ, c.funcao, ROTA, c.args())).texto
+        })
+        expect.soft(texto, `${c.nome}: recusada`).toMatch(RECUSADA)
+        expect.soft(texto, `${c.nome}: nada de ok`).not.toContain('"ok":true')
+        expect.soft(await estadoDaRede(), `${c.nome}: o banco fica como estava`).toEqual(antes)
+      }
+      expect(asaas!.chamadas, 'o Asaas nem foi chamado').toHaveLength(0)
+    })
+  }
+
+  test('pelo app (a marca no user-agent): "Só pela versão para computador." e nada muda', async ({ browser }) => {
+    for (const c of PEDIDOS) {
+      const antes = await estadoDaRede()
+      let texto = ''
+      await como(browser, dono!, async p => {
+        await p.goto(ROTA)
+        texto = (await chamarAcao(p, ARQ, c.funcao, ROTA, c.args())).texto
+      }, UA_DO_APP)
+      expect.soft(texto, `${c.nome}: pelo app`).toContain('Só pela versão para computador.')
+      expect.soft(await estadoDaRede(), `${c.nome}: o banco fica como estava`).toEqual(antes)
+    }
+    expect(asaas!.chamadas, 'o Asaas nem foi chamado').toHaveLength(0)
+  })
+
+  test('o controle: a Admin da rede simula, assina, troca, desfaz e cancela', async ({ browser }) => {
+    await como(browser, dono!, async p => {
+      await p.goto(ROTA)
+      const chama = async (funcao: string, args: unknown[]) => (await chamarAcao(p, ARQ, funcao, ROTA, args)).texto
+      expect(await chama('simularPedido', [{ acao: 'plano', planoId: pro }]), 'simular').toContain('"tipo"')
+      expect(await chama('assinarPlano', [essencial, DOC]), 'assinar').toContain('"ok":true')
+      expect(await planoDaRede()).toBe(essencial)
+      expect(await chama('trocarPlano', [pro]), 'trocar').toContain('"ok":true')
+      expect(await planoDaRede()).toBe(pro)
+      // Sem nada agendado, desfazer é "nada a mudar", mas passa pelas travas e pelo sistema.
+      expect(await chama('desfazerAgendado', []), 'desfazer').toContain('"ok":true')
+      // Sem mês pago ainda, cancelar vale já: a rede vai à tela de conta cancelada, por isso por último.
+      await chama('cancelarAssinaturaPelaRede', ['e2e: teste de permissão'])
+      expect((await db().from('tenants').select('plan_status').eq('id', rede!.tenantId).single()).data?.plan_status, 'cancelar').toBe('canceled')
+    })
+  })
 })

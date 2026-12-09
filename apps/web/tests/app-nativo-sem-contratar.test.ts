@@ -17,6 +17,7 @@ const UA_DO_COMPUTADOR = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 
 let userAgent: string | null = null
 const rpcs: string[] = []
+const pedidos: unknown[][] = []
 
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(userAgent === null ? {} : { 'user-agent': userAgent }),
@@ -38,10 +39,13 @@ vi.mock('@estetica-os/nucleo/lib/redes/cache', () => ({
   getCachedRede: async () => ({ planStatus: 'active' }),
   tagDaRede: (id: string) => `rede:${id}`,
 }))
-vi.mock('@estetica-os/nucleo/lib/redes/assinatura', () => ({ registrarAutomatico: async () => {} }))
-vi.mock('@/lib/assinatura/levar-valor', () => ({ pedirAoSistemaLevarValor: async () => true }))
+// Desde 2026-12-09 o adicional vai ao sistema (`pedirAoSistema`), que grava pelo banco:
+// o app da rede não chama mais a função do banco.
+vi.mock('@/lib/assinatura/pedir-ao-sistema', () => ({
+  pedirAoSistema: async (...args: unknown[]) => { pedidos.push(args); return { ok: true } },
+}))
 
-beforeEach(() => { userAgent = null; rpcs.length = 0 })
+beforeEach(() => { userAgent = null; rpcs.length = 0; pedidos.length = 0 })
 
 const raiz = path.join(__dirname, '..')
 const fonte = (f: string) => readFileSync(path.join(raiz, f), 'utf8')
@@ -79,6 +83,7 @@ describe('contratarAdicional pelo app', () => {
     const r = await contratarAdicional('whatsapp', 1)
     expect('error' in r && r.error).toBeTruthy()
     expect(rpcs).toEqual([])
+    expect(pedidos).toEqual([])
   })
 
   it('pelo computador, segue contratando', async () => {
@@ -86,7 +91,7 @@ describe('contratarAdicional pelo app', () => {
     const { contratarAdicional } = await import('@/actions/assinatura')
     const r = await contratarAdicional('whatsapp', 1)
     expect(r).toEqual({ ok: true })
-    expect(rpcs).toEqual(['assinatura_adicional_definir'])
+    expect(pedidos).toEqual([['t1', { acao: 'adicional', chave: 'whatsapp', quantidade: 1 }, { id: 'u1', nome: 'Admin' }]])
   })
 })
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { MessageCircle, Sparkles, X } from 'lucide-react'
 import { contratarAdicional } from '@/actions/assinatura'
+import { ACOES_DA_ASSINATURA } from '@/components/admin/assinatura-acoes'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { Dica } from '@/components/shared/dica'
 import { reaisDe } from '@/lib/redes/valor'
@@ -135,6 +136,8 @@ function Confirmacao({ pedido, adicional, totalCentavos, cobranca, onFechar }: {
   function confirmar() {
     setErro(null)
     iniciar(async () => {
+      // Até a Tarefa 7: mantém as actions da assinatura no manifesto do navegador (ver assinatura-acoes.ts).
+      void ACOES_DA_ASSINATURA
       const r = await contratarAdicional(pedido.chave, pedido.quantidade)
       if ('error' in r) { setErro(r.error); return }
       toast.success(FEITO[pedido.chave][pedido.contratar ? 0 : 1], r.aviso ? { description: r.aviso } : undefined)
