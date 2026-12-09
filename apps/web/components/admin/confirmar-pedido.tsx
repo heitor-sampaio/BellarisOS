@@ -9,6 +9,7 @@ import {
   simularNaContaSuspensa, simularPedido, trocarPlano,
 } from '@/actions/assinatura'
 import { JanelaModal } from '@/components/shared/janela-modal'
+import { SegSelect } from '@/components/shared/seg-select'
 import { useNoApp } from '@/lib/app-nativo/no-app'
 import { linhaDaSimulacao } from '@/lib/assinatura/texto-da-simulacao'
 import type { SimulacaoDoPedido } from '@estetica-os/types'
@@ -26,7 +27,7 @@ export type PedidoNaJanela =
   | { acao: 'plano'; planoId: string; assinar: boolean }
   | { acao: 'cancelar' }
 
-const MOTIVOS = ['O preço', 'Falta um recurso', 'Vou parar de usar', 'Outro'] as const
+const MOTIVOS = ['O preço', 'Falta um recurso', 'Vou parar de usar', 'Outro'].map(m => ({ key: m, label: m }))
 
 export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naContaSuspensa = false, onFechar }: {
   titulo: string
@@ -64,10 +65,11 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
   const linha = simulacao ? linhaDaSimulacao(simulacao, nomes) : null
   const assinando = pedido.acao === 'plano' && pedido.assinar
   const precisaDocumento = assinando && pedirDocumento
-  const motivoCompleto = motivo === 'Outro' ? conteMais.trim() : [motivo, conteMais.trim()].filter(Boolean).join(': ')
+  // "Motivo: o que a pessoa contou"; com "Outro", contar é obrigatório.
+  const motivoCompleto = [motivo, conteMais.trim()].filter(Boolean).join(': ')
   const falta = !simulacao || !!simulacao.recusa
     || (precisaDocumento && documento.replace(/\D/g, '').length < 11)
-    || (pedido.acao === 'cancelar' && (!motivo || !motivoCompleto))
+    || (pedido.acao === 'cancelar' && (!motivo || (motivo === 'Outro' && !conteMais.trim())))
 
   function fechar() {
     if (fatura) router.refresh()
@@ -123,13 +125,11 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
 
         {!fatura && pedido.acao === 'cancelar' && simulacao && !simulacao.recusa && (
           <>
-            <label className="confirmar-pedido-campo">
-              <span className="field-label">Motivo</span>
-              <select className="filtro-select" value={motivo} onChange={e => setMotivo(e.target.value)} disabled={pendente}>
-                <option value="">Selecione…</option>
-                {MOTIVOS.map(m => <option key={m} value={m}>{m}</option>)}
-              </select>
-            </label>
+            {/* Quatro motivos fixos: o segmentado (docs/regras/design.md), que vira lista no celular. */}
+            <div className="confirmar-pedido-campo" role="group" aria-labelledby="confirmar-pedido-motivo">
+              <span className="field-label" id="confirmar-pedido-motivo">Motivo</span>
+              <SegSelect options={MOTIVOS} value={motivo} onSelect={setMotivo} ariaLabel="Motivo" placeholder="Selecione…" />
+            </div>
             <label className="confirmar-pedido-campo">
               <span className="field-label">Conte mais</span>
               <input className="field" maxLength={300} value={conteMais} onChange={e => setConteMais(e.target.value)} disabled={pendente} />

@@ -2446,6 +2446,25 @@ a.suporte-link-forte:hover { color: var(--brand); }
 .confirmar-pedido-cancelar { display: flex; justify-content: flex-end; }
 .escolher-plano-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 8px; }
 .escolher-plano-botoes td { padding: 10px 8px; }
+/* No app da rede a barra do topo é a --topbar-h (a do sistema, 56px, é a do comparativo de lá). */
+@media (min-width: 1024px) {
+  .escolher-plano .comparativo-planos thead th { top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)); }
+}
+/* Os cartões dos planos e o "Comparar os planos" são só do celular: no computador, a tabela inteira. */
+.escolher-plano-cartoes { display: none; }
+@media (max-width: 767px) {
+  .escolher-plano-cartoes { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
+  .escolher-plano-cartao { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; border: 1px solid var(--border); border-radius: var(--radius-row); padding: 12px 14px; }
+  .escolher-plano-cartao[data-seu="true"] { border-color: var(--brand-soft-border); background: var(--brand-soft); }
+  .escolher-plano-cartao > button { grid-column: 2; grid-row: 1 / span 2; }
+  .escolher-plano-nome { font-size: var(--text-sm-sz); font-weight: var(--weight-bold); color: var(--text); min-width: 0; }
+  .escolher-plano-preco { font-size: var(--text-card-title); font-weight: var(--weight-extrabold); letter-spacing: var(--tracking-tight); color: var(--text); }
+  .escolher-plano-preco small { font-size: var(--text-xs-sz); font-weight: var(--weight-semibold); letter-spacing: 0; color: var(--text-muted); }
+  .escolher-plano-comparar { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+  .escolher-plano-comparar svg[data-aberto="true"] { transform: rotate(180deg); }
+  .escolher-plano-matriz:not([data-aberta="true"]) { display: none; }
+  .escolher-plano .escolher-plano-botoes { display: none !important; }
+}
 .conta-suspensa-coluna { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
 .conta-suspensa-planos { width: min(960px, 100%); }
 @media (max-width: 640px) {

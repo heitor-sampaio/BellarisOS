@@ -293,7 +293,10 @@ export async function Configuracoes({
   ]) : null
   // Os planos para a Admin da rede escolher (só ela muda a assinatura: o Heitor, 18/11).
   const planosDaAba = assinatura && ctx.isNetworkAdmin && !ctx.suporte
-    ? await planosParaEscolher(assinatura.assinatura?.planoId ?? null) : null
+    ? await planosParaEscolher(assinatura.assinatura?.planoId
+      ? { planoId: assinatura.assinatura.planoId, recursos: assinatura.assinatura.recursos, valorCentavos: assinatura.assinatura.valorCentavos }
+      : null)
+    : null
   // O uso de cada limite do plano (os ATIVOS), para o "2 de 3" da aba.
   const usoDosLimites = assinatura ? Object.fromEntries(await Promise.all(
     ([['unidades', 'branches'], ['membros', 'users'], ['whatsapp', 'whatsapp_numbers']] as const).map(async ([chave, tabela]) => {

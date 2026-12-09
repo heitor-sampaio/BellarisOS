@@ -19,6 +19,8 @@ interface Props {
   paramName?:   string
   extraParams?: Record<string, string>
   ariaLabel?:   string
+  /** Sem opção escolhida (valor fora das opções), o botão do celular diz isto em vez da primeira opção. */
+  placeholder?: string
 }
 
 /**
@@ -36,13 +38,13 @@ interface Props {
 export function SegSelect({
   options, value, onSelect,
   basePath, paramName = 'period', extraParams,
-  ariaLabel,
+  ariaLabel, placeholder,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [alignRight, setAlignRight] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
-  const current = options.find(o => o.key === value) ?? options[0]
+  const current = options.find(o => o.key === value) ?? (placeholder ? { key: '', label: placeholder } : options[0])
 
   const toggle = () => {
     if (!open) {

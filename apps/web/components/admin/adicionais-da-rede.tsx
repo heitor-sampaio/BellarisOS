@@ -35,9 +35,6 @@ export interface AdicionalNaTela {
   quantidade: number
   /** Condição especial combinada com o BellarisOS (preço, cortesia, desconto): a clínica cancela, mas não aumenta. */
   especial: boolean
-  /** A mensalidade com uma unidade a mais / a menos — já com as condições (o servidor calcula). */
-  totalSeMais: number | null
-  totalSeMenos: number | null
 }
 
 type Pedido = { chave: ChaveDeAdicional; quantidade: number; contratar: boolean }
@@ -53,7 +50,6 @@ const FEITO: Record<ChaveDeAdicional, [string, string]> = {
 
 export function AdicionaisDaRede({ adicionais, cobranca, semContratar, noApp: doServidor = false }: {
   adicionais: AdicionalNaTela[]
-  totalCentavos: number
   /** O estado da cobrança: ligada (há fatura a mudar), pausada pela cortesia (volta ao haver valor), ou nenhuma. */
   cobranca: 'sem_cobranca' | 'ativa' | 'cancelada' | 'cortesia'
   /** Por que esta pessoa não contrata (null = contrata): o recado certo para cada caso. */

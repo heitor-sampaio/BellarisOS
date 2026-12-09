@@ -176,6 +176,9 @@ test('no teste, assinar o Pro mostra "Plano Pro a partir de" e o Pagar', async (
     await expect(janela.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', /^https:\/\/asaas\.invalid\/i\/pay_falsa_/, { timeout: 60_000 })
     await janela.getByRole('button', { name: 'Fechar' }).click()
     await expect(p.locator('[data-agendado]')).toHaveText(linha, { timeout: 20_000 })
+    // Com o plano escolhido, a tabela recolhe: abre de novo pelo "Trocar de plano".
+    await expect(p.getByRole('button', { name: 'Trocar de plano' })).toHaveAttribute('aria-expanded', 'false')
+    await expect(p.getByRole('button', { name: /^(Assinar|Mudar para este):/ })).toHaveCount(0)
   })
   expect(await assinatura(r.tenantId)).toMatchObject({ plan_id: pro, cobranca: 'ativa' })
 })
@@ -240,7 +243,9 @@ test('cancelar pede o motivo', async ({ browser }) => {
     await expect(janela.getByText(linha, { exact: true })).toBeVisible({ timeout: 20_000 })
     const confirmar = janela.getByRole('button', { name: 'Confirmar' })
     await expect(confirmar).toBeDisabled()
-    await janela.getByLabel('Motivo').selectOption('Falta um recurso')
+    // Quatro motivos fixos: o segmentado (docs/regras/design.md). Com "Outro", o texto é obrigatório.
+    await janela.getByRole('group', { name: 'Motivo' }).getByRole('button', { name: 'Outro' }).click()
+    await expect(confirmar).toBeDisabled()
     await janela.getByLabel('Conte mais').fill('A agenda online')
     await expect(confirmar).toBeEnabled()
     await confirmar.click()
@@ -248,7 +253,7 @@ test('cancelar pede o motivo', async ({ browser }) => {
     await expect(p.locator('[data-agendado]')).toHaveText(linha, { timeout: 20_000 })
     await expect(p.getByRole('button', { name: 'Desfazer' })).toBeVisible()
   })
-  expect((await assinatura(r.tenantId))!.agendado).toMatchObject({ cancelar: true, motivo: 'Falta um recurso: A agenda online' })
+  expect((await assinatura(r.tenantId))!.agendado).toMatchObject({ cancelar: true, motivo: 'Outro: A agenda online' })
 })
 
 test('rede suspensa sem cobrança assina em /conta-suspensa', async ({ browser }) => {
@@ -278,8 +283,41 @@ test('rede suspensa sem cobrança assina em /conta-suspensa', async ({ browser }
     await expect(janela.getByText(`Plano ${nome('Pro')} a partir de ${ddmm(dia())}`, { exact: true })).toBeVisible({ timeout: 20_000 })
     await janela.getByRole('button', { name: 'Confirmar' }).click()
     await expect(janela.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', /^https:\/\/asaas\.invalid\/i\/pay_falsa_/, { timeout: 60_000 })
+
+    // Fechou antes de o Asaas avisar a fatura: a página não some com o "Pagar" para sempre.
+    await janela.getByRole('button', { name: 'Fechar' }).click()
+    await expect(p.getByText('A fatura está sendo gerada.')).toBeVisible({ timeout: 20_000 })
+    const sub = (await db().from('tenant_subscriptions').select('asaas_subscription_id').eq('tenant_id', r.tenantId).single<{ asaas_subscription_id: string }>()).data!
+    expect((await db().from('subscription_invoices').insert({
+      tenant_id: r.tenantId, asaas_payment_id: `pay_${marca}_te`, asaas_subscription_id: sub.asaas_subscription_id,
+      valor_centavos: 20000, vencimento: dia(3), situacao: 'PENDING', invoice_url: `https://asaas.invalid/i/pay_${marca}_te`,
+    })).error, 'gravar a fatura como o webhook').toBeNull()
+    await p.getByRole('link', { name: 'Atualizar' }).click()
+    await expect(p.getByRole('link', { name: /^Pagar agora/ })).toHaveAttribute('href', `https://asaas.invalid/i/pay_${marca}_te`, { timeout: 20_000 })
   })
   expect(await assinatura(r.tenantId)).toMatchObject({ plan_id: pro, cobranca: 'ativa' })
+})
+
+test('no celular, os planos são cartões e a comparação fica recolhida', async ({ browser }) => {
+  test.setTimeout(180_000)
+  const r = await novaRede('th', { plan_status: 'trial', trial_ends_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), document: documento(8) })
+  const dono = await donoDa(r, 'th')
+  await comSessao(browser, dono, { viewport: { width: 390, height: 844 } }, async p => {
+    await p.goto(ROTA)
+    const planos = p.getByRole('region', { name: 'Planos' })
+    // O cartão do plano: o nome, o preço e o botão, à vista.
+    const cartao = planos.getByRole('article', { name: nome('Pro') })
+    await expect(cartao).toContainText(reais(20000), { timeout: 30_000 })
+    await expect(cartao.getByRole('button', { name: `Assinar: ${nome('Pro')}` })).toBeVisible()
+    // A matriz (uma linha por recurso) fica recolhida até pedir.
+    const comparar = planos.getByRole('button', { name: 'Comparar os planos' })
+    await expect(comparar).toHaveAttribute('aria-expanded', 'false')
+    await expect(planos.getByRole('rowheader', { name: 'Agenda' })).toBeHidden()
+    // Recolhida, a seção dos planos cabe em pouco mais de uma tela (a matriz aberta passava de 7 mil px).
+    expect((await planos.boundingBox())!.height).toBeLessThan(1200)
+    await comparar.click()
+    await expect(planos.getByRole('rowheader', { name: 'Agenda' })).toBeVisible()
+  })
 })
 
 test('no app (com a marca) a aba não oferece assinar nem trocar', async ({ browser }) => {

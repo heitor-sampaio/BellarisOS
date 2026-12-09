@@ -9,10 +9,10 @@ import { ForaDoApp } from '@/components/shared/fora-do-app'
 import { EscolherPlano } from '@/components/admin/escolher-plano'
 import { BotaoCancelarAssinatura, BotaoDesfazer } from '@/components/admin/confirmar-pedido'
 import { linhaDoAgendado } from '@/lib/assinatura/texto-da-simulacao'
-import type { Comparativo } from '@estetica-os/nucleo/lib/planos/comparativo'
+import type { PlanosParaEscolher } from '@/lib/assinatura/planos-para-escolher'
 import { ADICIONAIS, textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos'
 import { recursosEfetivos } from '@estetica-os/nucleo/lib/planos/adicionais'
-import { brutoDosItens, descreverCondicao, totalComCondicoes, valorComCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
+import { brutoDosItens, descreverCondicao, valorComCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
 
 /**
  * A assinatura do BellarisOS, do lado da REDE (Configurações → Assinatura):
@@ -34,29 +34,10 @@ const dia = (v: string | null) => v
 
 const ROTULO_DO_ITEM = { plano: 'Plano', whatsapp: 'Conexões de WhatsApp', copilot: 'Copilot avulso' } as const
 
-/** A mensalidade com uma unidade a mais e a menos do adicional — com as condições, como o banco conta. */
-function mensalidadeComMaisOuMenos(
-  a: NonNullable<AssinaturaLida['assinatura']>, chave: 'whatsapp' | 'copilot', maximo: number | null,
-): { totalSeMais: number | null; totalSeMenos: number | null } {
-  const atual = a.adicionais[chave]
-  const q = atual?.quantidade ?? 0
-  const preco = atual?.valor_centavos ?? a.oferta[chave]?.valor_centavos ?? null
-  const com = (n: number) => {
-    const adicionais = { ...a.adicionais }
-    if (n <= 0) delete adicionais[chave]
-    else adicionais[chave] = { quantidade: n, valor_centavos: preco ?? 0 }
-    return totalComCondicoes(a.valorCentavos, adicionais, a.condicoes)
-  }
-  return {
-    totalSeMais: preco != null && (maximo === null || q < maximo) ? com(q + 1) : null,
-    totalSeMenos: q > 0 ? com(q - 1) : null,
-  }
-}
-
 export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso, semContratar, copilot = null, noApp = false, planos = null }: {
   dados: AssinaturaLida; planoNome: string | null; carencia: number; podePagar: boolean
-  /** Os planos para escolher (o comparativo); null = a tabela não aparece. */
-  planos?: Comparativo | null
+  /** Os planos para escolher (o comparativo e os preços); null = a tabela não aparece. */
+  planos?: PlanosParaEscolher | null
   /** Por que esta pessoa não contrata adicional (null = contrata): unidade fixa, sem configurações, suporte. */
   semContratar: string | null
   /** Quantos de cada limite a rede usa hoje (os ATIVOS). */
@@ -125,7 +106,7 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
       </div>
 
       {planos && podeMexer && !agendado?.cancelar && (
-        <EscolherPlano comparativo={planos} planoAtual={assinatura?.planoId ?? null}
+        <EscolherPlano planos={planos} planoAtual={assinatura?.planoId ?? null}
           pedirDocumento={!rede.documento} noApp={noApp} />
       )}
 
@@ -177,14 +158,12 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
         <AdicionaisDaRede
           noApp={noApp}
           semContratar={rede.planStatus === 'canceled' ? 'A assinatura está cancelada. Para voltar a contratar, fale com o BellarisOS pela Ajuda.' : semContratar}
-          totalCentavos={assinatura.totalCentavos}
           cobranca={assinatura.cobranca}
           adicionais={ADICIONAIS.map(a => ({
             chave: a.chave, rotulo: a.rotulo, maximo: a.maximo, emBreve: 'emBreve' in a && !!a.emBreve,
             quantidade: assinatura.adicionais[a.chave]?.quantidade ?? 0,
             // Preço do sistema, cortesia ou desconto: condição especial.
             especial: !!assinatura.adicionais[a.chave]?.especial || !!assinatura.condicoes[a.chave],
-            ...mensalidadeComMaisOuMenos(assinatura, a.chave, a.maximo),
             // A próxima unidade: o preço contratado (retrato), ou o que o plano oferece hoje.
             precoCentavos: assinatura.adicionais[a.chave]?.valor_centavos ?? assinatura.oferta[a.chave]?.valor_centavos ?? null,
           }))}

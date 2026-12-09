@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { lerClaims, marcaDaPlataforma } from '@/lib/plataforma/contexto'
 import { getCachedMember, getCachedRede, getCachedRedeDoCliente } from '@/lib/cached-queries'
 import { motivoDoBloqueio } from '@/lib/redes/situacao'
@@ -28,6 +29,8 @@ export const dynamic = 'force-dynamic'
 
 const dia = (ymd: string) =>
   new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(`${ymd.slice(0, 10)}T12:00:00`))
+
+const hojeEmBrasilia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 
 export default async function ContaSuspensaPage() {
   const claims = await lerClaims()
@@ -60,6 +63,9 @@ export default async function ContaSuspensaPage() {
   const cobranca = assinatura?.assinatura?.cobranca ?? 'sem_cobranca'
   const planos = assinatura && !fatura && !noApp && cobranca !== 'ativa' && cobranca !== 'cortesia'
     ? await planosParaEscolher(null) : null
+  // Assinou e fechou a janela antes de o Asaas avisar a fatura (o webhook a grava): sem o
+  // link ainda, a linha curta e o "Atualizar"; quando ela chega, é o "Pagar agora" de sempre.
+  const faturaAChegar = !!assinatura && !fatura && cobranca === 'ativa'
 
   const titulo = ehCliente ? 'Portal indisponível'
     : motivo === 'suspensa' ? 'Acesso suspenso por falta de pagamento'
@@ -70,7 +76,7 @@ export default async function ContaSuspensaPage() {
     : motivo === 'suspensa'
       ? (administra && fatura
           ? 'A assinatura do BellarisOS ficou em atraso além do prazo. Assim que a fatura for paga, o acesso volta sozinho — em alguns minutos.'
-          : administra && (planos?.planos.length || cobranca === 'ativa')
+          : administra && (planos?.comparativo.planos.length || cobranca === 'ativa')
             ? 'O período de teste ou a assinatura do BellarisOS terminou sem pagamento.'
           : administra
             ? 'O período de teste ou a assinatura do BellarisOS terminou sem pagamento. Fale com o BellarisOS para regularizar.'
@@ -88,10 +94,16 @@ export default async function ContaSuspensaPage() {
         <p className="suporte-texto">{texto}</p>
         {fatura && (
           <div className="suporte-pilha">
-            <p className="suporte-texto">Fatura em aberto: <strong>{reaisDe(fatura.valorCentavos)}</strong>, vencida em {dia(fatura.vencimento)}.</p>
+            <p className="suporte-texto">Fatura em aberto: <strong>{reaisDe(fatura.valorCentavos)}</strong>, {fatura.vencimento.slice(0, 10) < hojeEmBrasilia() ? 'vencida' : 'vence'} em {dia(fatura.vencimento)}.</p>
             <ForaDoApp noApp={noApp}>
               {fatura.url && <a href={fatura.url} target="_blank" rel="noreferrer" className="btn-primary" style={{ justifyContent: 'center' }}>Pagar agora (Pix, boleto ou cartão)</a>}
             </ForaDoApp>
+          </div>
+        )}
+        {faturaAChegar && (
+          <div className="suporte-pilha">
+            <p className="suporte-texto">A fatura está sendo gerada.</p>
+            <Link href="/conta-suspensa" prefetch={false} className="btn-secondary" style={{ justifyContent: 'center' }}>Atualizar</Link>
           </div>
         )}
         <form action={logoutAction}>
@@ -100,7 +112,7 @@ export default async function ContaSuspensaPage() {
       </div>
       {planos && assinatura && (
         <div className="conta-suspensa-planos">
-          <EscolherPlano comparativo={planos} planoAtual={null} pedirDocumento={!assinatura.rede.documento} naContaSuspensa noApp={noApp} />
+          <EscolherPlano planos={planos} planoAtual={null} pedirDocumento={!assinatura.rede.documento} naContaSuspensa noApp={noApp} />
         </div>
       )}
       </div>

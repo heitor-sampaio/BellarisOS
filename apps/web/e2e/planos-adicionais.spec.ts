@@ -390,6 +390,9 @@ test.describe.serial('a rede: ver e contratar o adicional pela aba Assinatura', 
       // Desde o desenho de 2026-12-09 a janela simula antes de confirmar: a recusa já aparece, e o Confirmar fica desligado.
       await expect(janela.getByText(/Desative um número antes/)).toBeVisible({ timeout: 15_000 })
       await expect(janela.getByRole('button', { name: 'Confirmar cancelamento' })).toBeDisabled()
+      // E a trava da action segue recusando, chamada direto (o botão desligado não prova nada sozinho).
+      const resposta = await chamarAcao(p, 'actions/assinatura.ts', 'contratarAdicional', '/admin/settings?tab=assinatura', ['whatsapp', 0])
+      expect(resposta.texto).toContain('Desative um número antes')
     })
     expect((await assinatura()).adicionais.whatsapp?.quantidade).toBe(1)
     await db().from('whatsapp_numbers').delete().eq('tenant_id', outra.tenantId)

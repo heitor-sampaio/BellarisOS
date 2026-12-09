@@ -8,9 +8,8 @@ import { urlDoHost } from '@estetica-os/nucleo/lib/plataforma/destino'
  * com o Asaas é o SISTEMA (`/api/interno/assinatura`, com o segredo entre os
  * apps); o pedido nunca leva valor, o valor sai do banco.
  *
- * Irmão de `pedirAoSistemaLevarValor`, mas aqui a falha VOLTA PARA A TELA: a
- * pessoa está esperando a resposta do pedido, e "feito" sem o sistema ter
- * atendido seria mentira. Um `{ error }` do sistema (a recusa do banco, o erro
+ * A falha VOLTA PARA A TELA: a pessoa está esperando a resposta do pedido, e
+ * "feito" sem o sistema ter atendido seria mentira. Um `{ error }` do sistema (a recusa do banco, o erro
  * do Asaas) passa como veio. Nunca lança.
  */
 export type ResultadoDoPedido = { ok: true; faturaUrl?: string; aviso?: string } | { error: string }
