@@ -10,6 +10,7 @@ import { paramDeTags } from '@/lib/metrics/tags-do-relatorio'
 import { adminsDaRede } from '@/lib/equipe/admin-da-rede'
 import { maquininhasDaRede } from '@/lib/financeiro/vezes-da-rede'
 import { formaSemTaxaCadastrada, type PagamentoDaLinha } from '@/lib/comissoes/taxa-sem-cadastro'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 
 /** A configuração de comissões da rede (os padrões, se ela nunca salvou). */
 export async function configDeComissaoDaRede(tenantId: string): Promise<ConfigDeComissao> {
@@ -392,6 +393,8 @@ export async function extratoDasComissoes(r: Recorte): Promise<LancamentoDoExtra
     'ler o extrato das comissões',
   )
   const pagoEm = await diasDosFechamentos(r.tenantId, linhas.map(l => (l.payout_id as string | null) ?? null))
+  // D4 da 78ª (fidelidade:PG-02): com a fidelidade desligada, a base não fala de pontos nem de voucher.
+  const fidelidadeLigada = (await configDaRede(r.tenantId, admin)).enabled
   const [transacoes, { itens, vendas }, semTaxa] = await Promise.all([transacoesDasLinhas(linhas), itensDosProdutosDasLinhas(linhas), formasSemTaxaDasLinhas(r.tenantId, linhas)])
   return linhas.map(l => ({
     id: String(l.id), professionalId: String(l.professional_id), branchId: String(l.branch_id),
@@ -404,7 +407,7 @@ export async function extratoDasComissoes(r: Recorte): Promise<LancamentoDoExtra
     pacote: (l.pacote as string | null) ?? null,
     descontaTaxa: l.desconta_taxa === true, descontaInsumos: l.desconta_insumos === true,
     previsto: l.previsto == null ? null : Number(l.previsto),
-    baseComPontos: l.base_com_pontos === 'VALOR_PAGO' ? 'VALOR_PAGO' : l.base_com_pontos === 'PRECO' ? 'PRECO' : null,
+    baseComPontos: !fidelidadeLigada ? null : l.base_com_pontos === 'VALOR_PAGO' ? 'VALOR_PAGO' : l.base_com_pontos === 'PRECO' ? 'PRECO' : null,
     plano: (l.plano as string | null) ?? null,
     base: l.base == null ? null : Number(l.base),
     baseDesconto: Number(l.base_desconto ?? 0), baseTaxa: Number(l.base_taxa ?? 0), baseInsumos: Number(l.base_insumos ?? 0),

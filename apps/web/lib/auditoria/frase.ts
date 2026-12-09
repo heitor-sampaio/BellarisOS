@@ -9,6 +9,7 @@ import { MODULE_LABELS, REPORT_TAB_LABELS } from '@/lib/permissions'
 import type { ReportTab } from '@estetica-os/types'
 import { oQueOPedidoLeva } from '@/lib/lgpd/situacao-do-prontuario'
 import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
+import { nomeDadoAoPlano } from '@/lib/plano-de-tratamento/nome'
 import type { LinhaDaAuditoria, NomesDaAuditoria, RegistroDaAuditoria } from './tipos'
 
 /**
@@ -317,6 +318,8 @@ function texto(v: unknown): string | null {
 function nomeDoRegistro(r: RegistroDaAuditoria, nomes: NomesDaAuditoria): string | null {
   const guardado = texto(r.depois.name) ?? texto(r.depois.nome) ?? texto(r.depois.title) ?? texto(r.depois.label)
     ?? texto(r.antes.name) ?? texto(r.antes.nome) ?? texto(r.antes.title) ?? texto(r.antes.label)
+  // D3 da 78ª (PL-19): o "Plano de tratamento" com que o plano sem nome nasce não é o nome dele.
+  if (r.tabela === 'treatment_plans') return nomeDadoAoPlano(guardado)
   if (guardado) return guardado
   if (r.tabela === 'users' && r.registro_id) return nomes.membros[r.registro_id] ?? null
   if (r.tabela === 'branches' && r.registro_id) return nomes.unidades[r.registro_id] ?? null
@@ -1974,17 +1977,22 @@ function formasComValor(rs: readonly Recebimento[]): string {
  * vista) e os em aberto (as parcelas do crediário, o a receber). A parcela vem
  * do lançamento lido (`nomes.lancamentos`): a auditoria não a guarda.
  */
-function pagamentoDaVenda(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria, pagos: readonly Recebimento[]): string {
+function pagamentoDaVenda(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria, pagos: readonly Recebimento[], abatimentos = ''): string {
+  // D2 da 78ª (AD-13): a venda com fidelidade cria o lançamento em aberto e o baixa na MESMA gravação
+  // (o voucher); o baixado ali é recebido, não "ficou a receber".
+  const baixados = new Set(linhas.filter(l => l.tabela === 'financial_transactions' && l.operacao === 'editou'
+    && l.registro_id && l.depois.paid_at).map(l => l.registro_id!))
   const abertos = linhas.filter(l => l.tabela === 'financial_transactions' && l.operacao === 'criou'
     && (texto(l.depois.type) ?? (l.registro_id ? nomes.lancamentos?.[l.registro_id]?.tipo : null)) === 'INCOME'
-    && !l.depois.paid_at && texto(l.depois.category) !== 'Estorno')
+    && !l.depois.paid_at && texto(l.depois.category) !== 'Estorno' && !(l.registro_id && baixados.has(l.registro_id)))
     .map(l => ({ valor: numero(l.depois.amount) ?? (l.registro_id ? nomes.lancamentos?.[l.registro_id]?.valor : null) ?? 0,
                  parcela: l.registro_id ? nomes.lancamentos?.[l.registro_id]?.parcela ?? null : null }))
     .filter(x => x.valor > 0)
   const pago = pagos.reduce((t, x) => t + x.valor, 0)
   const formas = formasDe(pagos)
   const pagoEmTexto = `${brl(pago)}${formas ? ` (${formas})` : ''}`
-  if (!abertos.length) return '' // paga à vista: a frase do preço já basta
+  // Paga à vista: a frase do preço já basta, menos quando o voucher, os pontos ou o desconto abateram (AD-16, D2 da 78ª).
+  if (!abertos.length) return abatimentos ? `, recebeu ${pagoEmTexto}${abatimentos}` : ''
   const emAberto = brl(abertos.reduce((t, x) => t + x.valor, 0))
   const parcelas = abertos.filter(x => x.parcela != null).length
   if (parcelas > 0) {
@@ -2135,7 +2143,7 @@ function fatoDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAu
     }
     return {
       principal: pacote,
-      frase: `Vendeu ${nome ? `o ${nomeDePacote(nome, 'pacote')}` : 'um pacote'}${preco !== null ? ` (${brl(preco)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas)}${clienteDaGravacao(linhas, nomes, pacote)}`,
+      frase: `Vendeu ${nome ? `o ${nomeDePacote(nome, 'pacote')}` : 'um pacote'}${preco !== null ? ` (${brl(preco)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas, abatimentos)}${clienteDaGravacao(linhas, nomes, pacote)}`,
     }
   }
   const prePago = criada('procedure_sales')
@@ -2145,7 +2153,7 @@ function fatoDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAu
     const sessoes = q !== null ? ` de ${q.toLocaleString('pt-BR')} ${q === 1 ? 'sessão' : 'sessões'}` : ''
     return {
       principal: prePago,
-      frase: `Vendeu o pré-pago${sessoes}${preco !== null ? ` (${brl(preco)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas)}${clienteDaGravacao(linhas, nomes, prePago)}`,
+      frase: `Vendeu o pré-pago${sessoes}${preco !== null ? ` (${brl(preco)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas, abatimentos)}${clienteDaGravacao(linhas, nomes, prePago)}`,
     }
   }
   const credito = criada('creditos_vendidos')
@@ -2153,7 +2161,7 @@ function fatoDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAu
     const valor = numero(credito.depois.valor)
     return {
       principal: credito,
-      frase: `Vendeu crédito interno${valor !== null ? ` (${brl(valor)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas)}${clienteDaGravacao(linhas, nomes, credito)}`,
+      frase: `Vendeu crédito interno${valor !== null ? ` (${brl(valor)})` : ''}${pagamentoDaVenda(linhas, nomes, entradas, abatimentos)}${clienteDaGravacao(linhas, nomes, credito)}`,
     }
   }
 

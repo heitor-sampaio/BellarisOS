@@ -1771,3 +1771,27 @@ O que você precisa saber:
 - **Testes:** os 2 do teste unitário novo e o E2E novo falharam antes e passam; os 1.924 testes unitários dos arquivos mexidos
   e 48 E2E da área passaram contra o build. A migration foi a produção depois dos E2E. Nenhum arquivo compartilhado mudou,
   então a completa não rodou.
+
+## 60. A 78ª simulação (09/12)
+
+Três times, cada um com um dia cheio numa rede nova do teste grátis, com a equipe criada pela tela:
+- o pacote, o pré-pago e o crédito vendido em Fernando de Noronha/PE, com a fidelidade ligada;
+- os documentos, as tags, a busca e as campanhas em Formosa/GO;
+- os injetáveis, as salas, o plano entre as unidades e o estoque em Boa Vista/RR e Macapá/AP.
+
+Desta vez as 16 pessoas da equipe entraram: espalhei pelos três times as missões que só uma pessoa prova, e nenhum agente
+recusou o login. O dinheiro fechou nas três e ninguém gravou pela ação direta. Nenhuma pergunta nova para você.
+
+O que você precisa saber:
+- **O aviso de quem está sem cargo voltou a faltar no painel da unidade.** A correção da 75ª só tinha pegado o painel da rede, e
+  o teste dela só abria aquele painel. Agora vale nos dois, e um teste novo abre o da unidade.
+- **A Auditoria da venda paga com voucher dizia "ficou R$ 300,00 a receber"** quando a cliente tinha pago tudo. Agora diz
+  "recebeu R$ 280,00 (Pix), com o Voucher R$ 20".
+- **O plano sem nome saía na Auditoria como "Plano de tratamento Plano de tratamento".**
+- **O extrato das comissões falava de pontos e voucher numa rede sem fidelidade.**
+- **O cartão dos planos propostos dizia "agora" para um plano de 40 minutos atrás.** Agora diz "há 39 min".
+- Uma recusa de permissão (conceder crédito) voltava como erro do servidor em vez da frase; nada gravava.
+- Duas ideias novas nas sugestões (364 e 365).
+- **Testes alterados:** nenhum.
+- **Testes:** os 6 do teste unitário novo e o E2E novo falharam antes e passam; os 1.249 testes unitários dos arquivos mexidos e
+  62 E2E da área passaram contra o build. Sem migration. Nenhum arquivo compartilhado mudou, então a completa não rodou.

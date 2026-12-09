@@ -555,7 +555,8 @@ export async function grantInternalCredit(
   formData: FormData,
 ): Promise<{ error?: string }> {
   const ctx = await getTenantContext()
-  assertPermission(ctx, 'financial', 'MANAGE')
+  // D5 da 78ª (CLAUDE.md §14): chamada pelo useActionState, a falta de permissão volta como { error }.
+  if (!can(ctx, 'financial', 'MANAGE')) return { error: 'Você não tem permissão para conceder crédito.' }
   // C35: o Financeiro em "só os meus" não dá crédito.
   // O mesmo envio (a chave da tela) concede UMA vez (D10, lib/envio-unico.ts).
   return umaVez(ctx.tenantId!, 'grantInternalCredit', chaveDoEnvio(formData), () => concederCredito(ctx, formData))

@@ -22,6 +22,7 @@ import { PeriodSelector, type Period } from './period-selector'
 import type { ResolvedPermissions, AppModule } from '@estetica-os/types'
 import { ALL_MODULES, MODULE_LABELS } from '@/lib/permissions'
 import { DashboardEmptyState } from '@/components/shared/dashboard-empty-state'
+import { haQuantoTempo } from '@/lib/tempo-desde'
 import { LotesVencendo, type LoteNoDashboard } from '@/components/shared/lotes-vencendo'
 import { useFuso } from '@/components/shared/fuso'
 import { haAvisosNoDashboard } from '@/lib/dashboard/avisos'
@@ -263,14 +264,6 @@ function AnimatedBar({
   )
 }
 
-function timeSince(dateStr: string) {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const h = Math.floor(diff / 3600000)
-  const d = Math.floor(h / 24)
-  if (d > 0) return `há ${d}d`
-  if (h > 0) return `há ${h}h`
-  return 'agora'
-}
 
 // --- Section Header ----------------------------------------------------------
 
@@ -930,7 +923,7 @@ export function AdminDashboardView({
                         {p.clientName}
                       </p>
                       <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', margin: '2px 0 0' }}>
-                        {p.branchName} · {timeSince(p.createdAt)}
+                        {p.branchName} · {haQuantoTempo(p.createdAt)}
                       </p>
                     </div>
                     {/* D12 da 39ª: a página do plano é do Atendimento em Ver (PL-01). */}

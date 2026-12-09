@@ -456,7 +456,8 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
         </p>
       </div>
 
-      {!hasAnyWidget && <DashboardEmptyState userName={ctx.userName} shortcuts={shortcuts}
+      {/* D1 da 78ª (CG-26, a D6 da 75ª): quem está sem cargo vê o aviso também ao lado dos números da vista pessoal. */}
+      {(!hasAnyWidget || ctx.semCargo) && <DashboardEmptyState userName={ctx.userName} shortcuts={shortcuts}
         semCargo={!!ctx.semCargo} semAcesso={ALL_MODULES.every(m => perm[m] === 'NONE')} />}
 
       <AbertosDeAntes base={`/${slug}/agenda`} abertos={abertos.abertos} semChegada={abertos.semChegada} relogioDaTela={fuso} abreNaAgenda={!can(ctx, 'atendimento', 'VIEW')} />

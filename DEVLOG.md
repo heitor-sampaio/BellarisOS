@@ -1777,6 +1777,44 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-09 — A 78ª simulação e as correções dela
+
+A 78ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
+- **Rede Jequitibá, em Fernando de Noronha/PE (UTC−2), com a fidelidade ligada:** o pacote, o pré-pago e o crédito interno
+  vendido, com voucher e pontos;
+- **Rede Sumaúma, em Formosa/GO (relógio de Brasília), com a fidelidade desligada:** os documentos, as tags como filtro, a
+  busca, a campanha salva sem ativar e as conferências das correções da 77ª;
+- **Rede Guatambu, em Boa Vista/RR (horário de Boa Vista) e Macapá/AP, com a fidelidade desligada:** os injetáveis, as salas,
+  o plano com sessões nas duas unidades, o insumo pelo lote e a transferência.
+
+As missões que só uma pessoa da equipe prova foram espalhadas pelos três times, e desta vez as 16 pessoas entraram com a
+própria sessão. O dinheiro fechou nas três (R$ 1.950; R$ 980; R$ 2.340 nas duas unidades), as 22 ações diretas de quem não pode
+foram recusadas sem gravar e a resposta crua veio sem marca nem nome. As correções da 77ª seguiram certas. Foram 5 defeitos e
+1 atrito, todos tratados.
+
+**O que mudou no sistema (a 78ª).**
+- **O aviso de sem cargo também no painel da unidade (D1, plataforma:CG-26; regressão da D6 da 75ª):** quem está no "Não
+  definido", tem uma unidade e atende vê os números da vista pessoal no painel da unidade sem o aviso; a correção da 75ª tinha
+  ficado só no painel da rede, e o E2E dela só abria o `/admin`. O painel da unidade mostra o aviso com `ctx.semCargo`, e o
+  E2E `painel-da-unidade-sem-cargo-da-78` prova pelo portal da unidade.
+- **A venda paga com voucher não diz "ficou a receber" (D2, AD-13 e AD-16):** a venda com fidelidade cria o lançamento em
+  aberto e o baixa na mesma gravação, e a Auditoria dizia "recebeu R$ 280,00 (Pix) e ficou R$ 300,00 a receber". O lançamento
+  baixado na mesma gravação conta como recebido, e o voucher, os pontos e o desconto entram na frase da venda à vista.
+- **O plano sem nome na Auditoria (D3, PL-19):** "Criou o plano de tratamento Plano de tratamento" virou "Criou o plano de
+  tratamento"; o genérico com que o plano nasce não é o nome dele (`nomeDadoAoPlano`).
+- **O extrato da comissão sem pontos com a fidelidade desligada (D4, fidelidade:PG-02):** a base dizia "os pontos e o voucher
+  usados não saem dele". A leitura do extrato só passa a regra dos pontos com a fidelidade ligada.
+- **O conceder crédito devolve `{ error }` (D5, CLAUDE.md §14):** sem o Financeiro em Gerenciar, a action lançava dentro do
+  `useActionState` (500); agora devolve a recusa.
+- **O cartão dos planos propostos diz os minutos (A1, princípio 3):** "agora" para tudo abaixo de uma hora virou "há N min"
+  (`lib/tempo-desde.ts`).
+
+**Não eram defeito:** 22 enganos no relatório, entre eles a linha Fidelidade na matriz de Cargos com o programa desligado
+(Decisão 8), as respostas 500 da trava nas actions chamadas fora do `useActionState`, o contrato em "Faltam dados" sem o
+endereço (DD-05) e o fundo de troco que torna o dinheiro obrigatório no fechamento. Duas ideias foram às sugestões (364 e 365).
+
+**Testes alterados:** nenhum.
+
 ### 2026-12-09 — A 77ª simulação e as correções dela
 
 A 77ª teve três times, cada um com um dia cheio numa rede nova do teste grátis e a equipe criada pela tela:
