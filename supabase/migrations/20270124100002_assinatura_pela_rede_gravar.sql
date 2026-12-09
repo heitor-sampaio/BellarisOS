@@ -92,7 +92,10 @@ begin
     return private.assinatura_rede_recusa(v_atual, 'Pague a fatura em aberto antes de mudar a assinatura.');
   end if;
   v_atraso := v_vencida or p_ten.plan_status in ('past_due', 'suspended');
-  v_no_teste := p_ten.plan_status = 'trial' and p_ten.trial_ends_at is not null and p_ten.trial_ends_at > now();
+  -- Tudo pelo dia do pedido (p_hoje), nunca pelo relógio: o teste vale até o
+  -- fim do último dia (trial_ends_at é 23:59:59 de São Paulo).
+  v_no_teste := p_ten.plan_status = 'trial' and p_ten.trial_ends_at is not null
+                and (p_ten.trial_ends_at at time zone 'America/Sao_Paulo')::date >= p_hoje;
 
   select * into v_ciclo from private.ciclo_pago(p_ten.id, p_hoje);
 
@@ -121,14 +124,15 @@ begin
     -- o fim dele; no teste, até o fim do teste; sem nenhum dos dois, já.
     if v_atraso then
       v_vale := now();
+      v_imediato := true;
     elsif v_ciclo.fim is not null then
       v_vale := (v_ciclo.fim::timestamp at time zone 'America/Sao_Paulo');
     elsif v_no_teste then
       v_vale := p_ten.trial_ends_at;
     else
       v_vale := now();
+      v_imediato := true;
     end if;
-    v_imediato := v_vale <= now();
     return jsonb_build_object('tipo', 'cancela', 'total_atual', v_atual, 'total_novo', 0,
       'proporcional_centavos', 0, 'vale_em', v_vale, 'perde', '[]'::jsonb, 'recusa', null,
       'interno', jsonb_build_object('imediato', v_imediato, 'atraso', v_atraso, 'de_escolha', v_de_escolha));
@@ -250,6 +254,14 @@ begin
     v_novo := private.total_do_retrato(p_sub.valor_centavos, v_adic, v_cond);
   end if;
 
+  -- O Asaas não cobra entre R$ 0,01 e R$ 4,99: a mesma recusa do gatilho
+  -- private.total_da_assinatura, já na simulação (princípio 3).
+  if v_muda and v_novo between 1 and 499 then
+    return private.assinatura_rede_recusa(v_atual, format(
+      'A mensalidade ficaria em R$ %s, abaixo do mínimo de R$ 5,00 que o Asaas cobra. Use cortesia (R$ 0,00) ou um desconto menor.',
+      replace(to_char(v_novo / 100.0, 'FM0D00'), '.', ',')));
+  end if;
+
   -- O tipo: sem mês pago é escolha; com ele, o total novo contra o de agora.
   -- Outro plano com o mesmo total é subida (vale já, sem proporcional).
   if not v_muda then
@@ -352,6 +364,12 @@ begin
     select * into v_sub from public.tenant_subscriptions where tenant_id = p_tenant for update;
   end if;
 
+  -- Tirar conexão conta os números ativos: sob a MESMA trava do gatilho do
+  -- limite (ninguém liga um número no meio da conta).
+  if v_acao = 'adicional' and p_pedido ->> 'chave' = 'whatsapp' then
+    perform pg_advisory_xact_lock(hashtext('limite:' || p_tenant::text || ':whatsapp'));
+  end if;
+
   v_d := private.assinatura_rede_decidir(v_sub, v_ten, p_pedido, p_hoje);
   if v_d ->> 'recusa' is not null then
     raise exception using errcode = 'P0001', message = v_d ->> 'recusa';
@@ -442,7 +460,10 @@ begin
     if (v_i ->> 'imediato')::boolean then
       update public.tenants set plan_status = 'canceled', em_atraso_desde = null, updated_at = now() where id = p_tenant;
       update public.tenant_subscriptions set
-        cancelada_em = now(), agendado = null, agendado_vale_em = null, proporcional_pendente = null, updated_at = now()
+        cancelada_em = now(), agendado = null, agendado_vale_em = null,
+        -- O proporcional que já está no Asaas fica (é dívida); o que não chegou lá, sai.
+        proporcional_pendente = case when proporcional_pendente ->> 'asaas_payment_id' is not null then proporcional_pendente end,
+        updated_at = now()
        where tenant_id = p_tenant;
       v_depois := 'canceled';
       if v_ligada then
@@ -489,10 +510,14 @@ end $$;
 -- que a primeira já aplicou. O plano entra no MESMO update que o retrato dele
 -- (private.retrato_sem_plano vê os dois juntos). p_antecipar (só com p_tenant)
 -- aplica o plano escolhido antes da data; um cancelamento nunca se antecipa.
--- Devolve a situação da rede antes e depois.
-create or replace function public.assinaturas_aplicar_agendadas(
+-- Devolve uma linha por rede: a situação antes e depois e, se algo não se
+-- aplicou, o erro (o cron registra). Com erro e para nulo, nada se aplicou e o
+-- agendado fica; com erro e para preenchido, aplicou-se o resto e a conexão de
+-- WhatsApp que os números ativos ainda usam ficou.
+drop function if exists public.assinaturas_aplicar_agendadas(timestamptz, uuid, boolean);
+create function public.assinaturas_aplicar_agendadas(
   p_agora timestamptz default now(), p_tenant uuid default null, p_antecipar boolean default false)
-returns table (tenant_id uuid, de text, para text)
+returns table (tenant_id uuid, de text, para text, erro text)
 language plpgsql
 security definer
 set search_path = ''
@@ -501,8 +526,14 @@ as $$
 declare
   v_id       uuid;
   v_ag       jsonb;
+  v_atual    jsonb;
+  v_rec      jsonb;
+  v_adic     jsonb;
   v_status   text;
   v_para     text;
+  v_erro     text;
+  v_limite   int;
+  v_ativos   int;
 begin
   if p_antecipar and p_tenant is null then
     raise exception using errcode = 'P0001', message = 'Antecipar é só para uma rede.';
@@ -514,8 +545,12 @@ begin
        and (s.agendado_vale_em <= p_agora
             or (p_antecipar and not coalesce((s.agendado ->> 'cancelar')::boolean, false)))
   loop
+    v_status := null;
+    v_erro := null;
     begin
-      select s.agendado into v_ag from public.tenant_subscriptions s
+      select s.agendado, s.adicionais, coalesce(s.agendado -> 'recursos', s.recursos)
+        into v_ag, v_atual, v_rec
+        from public.tenant_subscriptions s
        where s.tenant_id = v_id and s.agendado is not null
          and (s.agendado_vale_em <= p_agora
               or (p_antecipar and not coalesce((s.agendado ->> 'cancelar')::boolean, false)))
@@ -523,16 +558,32 @@ begin
       continue when not found;
       select t.plan_status into v_status from public.tenants t where t.id = v_id for update;
 
+      -- A conexão de WhatsApp que sai: os números ativos ainda cabem? (sob a
+      -- trava do gatilho do limite). Não cabem: a de agora fica, e o erro volta.
+      if v_ag ? 'adicionais' and (v_rec -> 'limites' ->> 'whatsapp') is not null then
+        perform pg_advisory_xact_lock(hashtext('limite:' || v_id::text || ':whatsapp'));
+        v_adic := v_ag -> 'adicionais';
+        v_limite := (v_rec -> 'limites' ->> 'whatsapp')::int + coalesce((v_adic -> 'whatsapp' ->> 'quantidade')::int, 0);
+        select count(*) into v_ativos from public.whatsapp_numbers w where w.tenant_id = v_id and w.is_active;
+        if v_ativos > v_limite then
+          v_adic := v_adic - 'whatsapp'
+            || case when v_atual ? 'whatsapp' then jsonb_build_object('whatsapp', v_atual -> 'whatsapp') else '{}'::jsonb end;
+          v_ag := jsonb_set(v_ag, '{adicionais}', v_adic);
+          v_erro := format('A rede tem %s números de WhatsApp ativos e ficaria com até %s: a conexão adicional de agora foi mantida.',
+            v_ativos, v_limite);
+        end if;
+      end if;
+
       update public.tenant_subscriptions s set
-        plan_id        = case when s.agendado ? 'plan_id' then (s.agendado ->> 'plan_id')::uuid else s.plan_id end,
-        valor_centavos = coalesce((s.agendado ->> 'valor_centavos')::int, s.valor_centavos),
-        recursos       = case when s.agendado ? 'recursos' then s.agendado -> 'recursos' else s.recursos end,
-        adicionais     = case when s.agendado ? 'adicionais' then s.agendado -> 'adicionais' else s.adicionais end,
+        plan_id        = case when v_ag ? 'plan_id' then (v_ag ->> 'plan_id')::uuid else s.plan_id end,
+        valor_centavos = coalesce((v_ag ->> 'valor_centavos')::int, s.valor_centavos),
+        recursos       = case when v_ag ? 'recursos' then v_ag -> 'recursos' else s.recursos end,
+        adicionais     = case when v_ag ? 'adicionais' then v_ag -> 'adicionais' else s.adicionais end,
         -- A condição de um adicional que saiu vai junto com ele.
         condicoes      = s.condicoes - array(
                            select k from unnest(array['whatsapp', 'copilot']) k
-                            where not (coalesce(s.agendado -> 'adicionais', s.adicionais) ? k)),
-        cancelada_em   = case when coalesce((s.agendado ->> 'cancelar')::boolean, false)
+                            where not (coalesce(v_ag -> 'adicionais', s.adicionais) ? k)),
+        cancelada_em   = case when coalesce((v_ag ->> 'cancelar')::boolean, false)
                               then coalesce(s.cancelada_em, now()) else s.cancelada_em end,
         agendado = null, agendado_vale_em = null, updated_at = now()
        where s.tenant_id = v_id and s.agendado is not null
@@ -554,12 +605,78 @@ begin
       tenant_id := v_id;
       de := v_status;
       para := v_para;
+      erro := v_erro;
       return next;
     exception when others then
-      -- Uma rede com problema não trava as outras; fica para a próxima passagem.
-      raise warning 'assinaturas_aplicar_agendadas: rede %: %', v_id, sqlerrm;
+      -- Uma rede com problema não trava as outras: o agendado fica, e a falha
+      -- volta na linha para o cron registrar.
+      tenant_id := v_id;
+      de := v_status;
+      para := null;
+      erro := sqlerrm;
+      return next;
     end;
   end loop;
+end $$;
+
+-- 5.1 O limite do plano com uma descida agendada ------------------------------
+-- Até a data, vale o MENOR entre o limite de agora e o do agendado: a rede não
+-- liga um número (unidade, membro) que a descida já pedida não comporta. O
+-- plano escolhido no teste e o cancelamento não contam. O resto é a função
+-- como está no banco.
+create or replace function private.limite_do_plano()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_chave    text;
+  v_limite   int;
+  v_ativos   int;
+  v_um       text;
+  v_varios   text;
+  v_unidades int;
+begin
+  if not new.is_active then return new; end if;
+  if tg_op = 'UPDATE' and old.is_active then return new; end if;
+
+  v_chave := case tg_table_name when 'branches' then 'unidades' when 'users' then 'membros' else 'whatsapp' end;
+  -- Uma por rede e por limite: a segunda transação espera a primeira e conta
+  -- o que ela gravou.
+  perform pg_advisory_xact_lock(hashtext('limite:' || new.tenant_id::text || ':' || v_chave));
+  select least(
+           (s.recursos -> 'limites' ->> v_chave)::int + coalesce((s.adicionais -> v_chave ->> 'quantidade')::int, 0),
+           case when s.agendado is not null
+                 and not coalesce((s.agendado ->> 'de_escolha')::boolean, false)
+                 and not coalesce((s.agendado ->> 'cancelar')::boolean, false)
+                then (coalesce(s.agendado -> 'recursos', s.recursos) -> 'limites' ->> v_chave)::int
+                   + coalesce((coalesce(s.agendado -> 'adicionais', s.adicionais) -> v_chave ->> 'quantidade')::int, 0) end)
+    into v_limite
+    from public.tenant_subscriptions s where s.tenant_id = new.tenant_id;
+  if v_limite is null then return new; end if;
+
+  execute format('select count(*) from public.%I where tenant_id = $1 and is_active and id <> $2', tg_table_name)
+    into v_ativos using new.tenant_id, new.id;
+
+  if v_ativos + 1 > v_limite then
+    v_um     := case v_chave when 'unidades' then 'unidade' when 'membros' then 'membro na equipe' else 'número de WhatsApp' end;
+    v_varios := case v_chave when 'unidades' then 'unidades' when 'membros' then 'membros na equipe' else 'números de WhatsApp' end;
+    -- As unidades ATIVAS de agora (a que está entrando ainda não conta).
+    select count(*) into v_unidades from public.branches b
+     where b.tenant_id = new.tenant_id and b.is_active
+       and (tg_table_name <> 'branches' or b.id <> new.id);
+    raise exception using
+      errcode = 'P0001',
+      message = format('O plano da sua %s permite até %s %s. Para ampliar, %s',
+                       'rede',
+                       v_limite, case when v_limite = 1 then v_um else v_varios end,
+                       case when v_chave = 'whatsapp'
+                         then 'contrate uma conexão adicional em Configurações → Assinatura ou fale com o BellarisOS.'
+                         else 'fale com o BellarisOS.' end),
+      hint    = 'BELLARIS_LIMITE_DO_PLANO';
+  end if;
+  return new;
 end $$;
 
 -- 6. A exclusão de uma cobrança não tira a rede do atraso sozinha ---------------

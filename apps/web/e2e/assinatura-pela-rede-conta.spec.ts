@@ -28,6 +28,7 @@ type Simulacao = {
 
 let proBis = ''      // 20000, outro plano com o mesmo total do Pro
 let zap = ''         // 20000, com 1 WhatsApp e a conexão adicional a 5000
+let mini = ''        // 300, abaixo do mínimo do Asaas
 
 /** O retrato do plano Zap: o que o catálogo grava e a rede recebe. */
 const RECURSOS_ZAP = {
@@ -52,6 +53,7 @@ test.beforeAll(async () => {
   escala = await plano('Escala', 30000)
   proBis = await plano('Pro bis', 20000)
   zap = await plano('Zap', 20000, RECURSOS_ZAP)
+  mini = await plano('Mini', 300)
 })
 
 test.afterAll(async () => {
@@ -241,7 +243,7 @@ async function lerSituacao(): Promise<{ plan_status: string; plan_name: string |
 async function aplicarAgendadas(agora: string, antecipar = false) {
   const { data, error } = await db().rpc('assinaturas_aplicar_agendadas', { p_agora: agora, p_tenant: outra.tenantId, p_antecipar: antecipar })
   expect(error, 'assinaturas_aplicar_agendadas').toBeNull()
-  return data as { tenant_id: string; de: string; para: string }[]
+  return data as Aplicada[]
 }
 
 async function recursosDoPlano(id: string) {
@@ -260,6 +262,28 @@ async function redeNoZap(conexoes: number) {
 }
 
 /** Uma cobrança do Asaas como o webhook a manda (o mínimo que a função lê). */
+/** 'AAAA-MM-DD' em São Paulo, N dias a partir de hoje. */
+function dia(n: number) {
+  return new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
+/** Números de WhatsApp ativos da rede (o gatilho do limite confere cada um). */
+async function ligarNumeros(n: number) {
+  const erros: string[] = []
+  for (let i = 0; i < n; i++) {
+    const { error } = await db().from('whatsapp_numbers')
+      .insert({ tenant_id: outra.tenantId, provider: 'uazapi', label: `[e2e] número ${marca} ${i}`, is_active: true })
+    if (error) erros.push(error.message)
+  }
+  return erros
+}
+
+async function desligarNumeros() {
+  expect((await db().from('whatsapp_numbers').delete().eq('tenant_id', outra.tenantId)).error).toBeNull()
+}
+
+type Aplicada = { tenant_id: string; de: string | null; para: string | null; erro: string | null }
+
 function cobrancaDoAsaas(vencimento: string, situacao_: string, mensalidade = true) {
   return {
     id: `pay_${marca}_${vencimento}_${situacao_}_${mensalidade}`, subscription: mensalidade ? `sub_${marca}` : null,
@@ -335,7 +359,7 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
     expect(await aplicarAgendadas('2026-12-31T23:00:00Z')).toEqual([])
     expect((await linha()).plan_id).toBe(pro)
     const aplicadas = await aplicarAgendadas('2027-01-01T03:00:00Z')
-    expect(aplicadas).toEqual([{ tenant_id: outra.tenantId, de: 'active', para: 'active' }])
+    expect(aplicadas).toEqual([{ tenant_id: outra.tenantId, de: 'active', para: 'active', erro: null }])
     const l = await linha()
     expect(l.plan_id).toBe(essencial)
     expect(l.valor_centavos).toBe(10000)
@@ -392,7 +416,7 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
 
     expect(await aplicarAgendadas(new Date().toISOString())).toEqual([])
     const aplicadas = await aplicarAgendadas(new Date().toISOString(), true)
-    expect(aplicadas).toEqual([{ tenant_id: outra.tenantId, de: 'trial', para: 'trial' }])
+    expect(aplicadas).toEqual([{ tenant_id: outra.tenantId, de: 'trial', para: 'trial', erro: null }])
     const depois = await linha()
     expect(depois.plan_id).toBe(escala)
     expect(depois.recursos).toEqual(await recursosDoPlano(escala))
@@ -448,7 +472,7 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
       .eq('tenant_id', outra.tenantId)).error).toBeNull()
     await pedir({ acao: 'cancelar', motivo: 'Fechando a rede' }, '2026-12-31')
     const aplicadas = await aplicarAgendadas('2027-01-01T03:00:00Z')
-    expect(aplicadas).toEqual([{ tenant_id: outra.tenantId, de: 'active', para: 'canceled' }])
+    expect(aplicadas).toEqual([{ tenant_id: outra.tenantId, de: 'active', para: 'canceled', erro: null }])
     expect((await lerSituacao()).plan_status).toBe('canceled')
     const l = await linha()
     expect(l.agendado).toBeNull()
@@ -456,11 +480,14 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
   })
 
   test('cancelar em atraso vira canceled e o PAYMENT_DELETED de outra cobrança não reativa', async () => {
+    // Datas relativas a hoje: a função do webhook decide "vencida" pelo relógio.
+    const vencida = dia(-15)
+    const outraCobranca = dia(30)
     await redeNoPro()
-    await fatura('2026-12-01', 'OVERDUE')
-    await fatura('2027-01-01', 'PENDING')
-    await situacao('past_due', { em_atraso_desde: '2026-12-01' })
-    const r = await pedir({ acao: 'cancelar', motivo: 'Sem dinheiro' }, '2026-12-16')
+    await fatura(vencida, 'OVERDUE')
+    await fatura(outraCobranca, 'PENDING')
+    await situacao('past_due', { em_atraso_desde: vencida })
+    const r = await pedir({ acao: 'cancelar', motivo: 'Sem dinheiro' }, dia(0))
     expect(r.tipo).toBe('cancela')
     expect(r.asaas).toBe('encerrar_mantendo_vencidas')
     expect(r.antes).toBe('past_due')
@@ -471,28 +498,38 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
     expect(l.agendado).toBeNull()
 
     const { data, error } = await db().rpc('assinatura_aplicar_cobranca', {
-      p_payment: { ...cobrancaDoAsaas('2027-01-01', 'PENDING'), deleted: true }, p_evento: 'PAYMENT_DELETED',
+      p_payment: { ...cobrancaDoAsaas(outraCobranca, 'PENDING'), deleted: true }, p_evento: 'PAYMENT_DELETED',
     })
     expect(error).toBeNull()
     expect((data as { depois: string }).depois).toBe('canceled')
     expect((await lerSituacao()).plan_status).toBe('canceled')
   })
 
+  test('cancelar em atraso não apaga o proporcional que já está no Asaas', async () => {
+    await redeNoPro({ proporcional_pendente: { chave: '00000000-0000-4000-8000-000000000001', valor_centavos: 5161, descricao: 'x', asaas_payment_id: `pay_prop_${marca}` } })
+    await fatura(dia(-15), 'OVERDUE')
+    await situacao('past_due', { em_atraso_desde: dia(-15) })
+    await pedir({ acao: 'cancelar', motivo: 'Sem dinheiro' }, dia(0))
+    expect((await linha()).proporcional_pendente?.asaas_payment_id).toBe(`pay_prop_${marca}`)
+  })
+
   test('o PAYMENT_DELETED de uma cobrança que não venceu não tira a rede do atraso', async () => {
     // Em atraso pelo fim do teste, sem fatura vencida: só pagar (ou a equipe) tira.
+    const noPrazo = dia(30)
+    const vencida = dia(-15)
     await redeNoPro()
-    await fatura('2027-02-01', 'PENDING')
-    await situacao('past_due', { em_atraso_desde: '2026-12-01' })
+    await fatura(noPrazo, 'PENDING')
+    await situacao('past_due', { em_atraso_desde: vencida })
     const { data, error } = await db().rpc('assinatura_aplicar_cobranca', {
-      p_payment: { ...cobrancaDoAsaas('2027-02-01', 'PENDING'), deleted: true }, p_evento: 'PAYMENT_DELETED',
+      p_payment: { ...cobrancaDoAsaas(noPrazo, 'PENDING'), deleted: true }, p_evento: 'PAYMENT_DELETED',
     })
     expect(error).toBeNull()
     expect((data as { depois: string }).depois).toBe('past_due')
 
     // A exclusão da própria fatura vencida (a dívida apagada) segue reativando.
-    await fatura('2026-12-01', 'OVERDUE')
+    await fatura(vencida, 'OVERDUE')
     const apagada = await db().rpc('assinatura_aplicar_cobranca', {
-      p_payment: { ...cobrancaDoAsaas('2026-12-01', 'OVERDUE'), deleted: true }, p_evento: 'PAYMENT_DELETED',
+      p_payment: { ...cobrancaDoAsaas(vencida, 'OVERDUE'), deleted: true }, p_evento: 'PAYMENT_DELETED',
     })
     expect(apagada.error).toBeNull()
     expect((apagada.data as { depois: string }).depois).toBe('active')
@@ -550,5 +587,70 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
     expect(depois.plan_id).toBe(zap)
     expect(depois.valor_total_centavos).toBe(25000)
     expect(depois.agendado).toBeNull()
+  })
+
+  test('com a descida de conexão agendada, ligar um número além do novo limite é recusado', async () => {
+    await desligarNumeros()
+    await redeNoZap(2)   // 1 do plano + 2 = 3 números; a descida para 1 deixa 2
+    expect((await pedir({ acao: 'adicional', chave: 'whatsapp', quantidade: 1 }, '2026-12-16')).tipo).toBe('desce')
+    expect(await ligarNumeros(2)).toEqual([])
+    const erros = await ligarNumeros(1)
+    expect(erros).toEqual(['O plano da sua rede permite até 2 números de WhatsApp. Para ampliar, contrate uma conexão adicional em Configurações → Assinatura ou fale com o BellarisOS.'])
+    await desligarNumeros()
+  })
+
+  test('o cron não tira a conexão que os números ativos ainda usam e devolve o erro', async () => {
+    await desligarNumeros()
+    await redeNoZap(1)   // 2 números
+    expect(await ligarNumeros(2)).toEqual([])
+    // Um agendado que tira a conexão com os 2 números ligados (o pedido recusaria).
+    expect((await db().from('tenant_subscriptions').update({
+      agendado: { adicionais: {}, valor_centavos: 20000, origem: 'rede' }, agendado_vale_em: '2027-01-01T03:00:00Z',
+    }).eq('tenant_id', outra.tenantId)).error).toBeNull()
+    const aplicadas = await aplicarAgendadas('2027-01-01T03:00:00Z')
+    expect(aplicadas).toHaveLength(1)
+    expect(aplicadas[0].para).toBe('active')
+    expect(aplicadas[0].erro).toMatch(/números de WhatsApp ativos/)
+    const l = await linha()
+    expect(l.adicionais).toEqual({ whatsapp: { quantidade: 1, valor_centavos: 5000 } })
+    expect(l.agendado).toBeNull()
+    await desligarNumeros()
+  })
+
+  test('total abaixo de R$ 5,00 é recusado na simulação, e o cron devolve o erro da rede que estoura', async () => {
+    await redeNoPro()
+    await fatura('2026-12-01', 'RECEIVED')
+    await situacao('active')
+    const s = await simular({ acao: 'plano', plano_id: mini }, '2026-12-16')
+    expect(s.recusa).toBe('A mensalidade ficaria em R$ 3,00, abaixo do mínimo de R$ 5,00 que o Asaas cobra. Use cortesia (R$ 0,00) ou um desconto menor.')
+
+    // Um agendado que estoura o mínimo ao aplicar: a falha volta numa linha, e o agendado fica.
+    expect((await db().from('tenant_subscriptions').update({
+      agendado: { plan_id: mini, valor_centavos: 300, origem: 'rede' }, agendado_vale_em: '2027-01-01T03:00:00Z',
+    }).eq('tenant_id', outra.tenantId)).error).toBeNull()
+    const aplicadas = await aplicarAgendadas('2027-01-01T03:00:00Z')
+    expect(aplicadas).toHaveLength(1)
+    expect(aplicadas[0].para).toBeNull()
+    expect(aplicadas[0].erro).toMatch(/abaixo do mínimo/)
+    expect((await linha()).agendado).not.toBeNull()
+    expect((await db().from('tenant_subscriptions').update({ agendado: null, agendado_vale_em: null }).eq('tenant_id', outra.tenantId)).error).toBeNull()
+  })
+
+  test('a decisão usa o dia do pedido, não o relógio', async () => {
+    // Um ciclo e um teste que, pelo relógio, já acabaram; pelo dia do pedido, não.
+    await redeNoPro()
+    await fatura('2026-10-01', 'RECEIVED')
+    await situacao('active')
+    const r = await pedir({ acao: 'cancelar', motivo: 'x' }, '2026-10-15')
+    expect(r.depois).toBe('active')
+    expect(new Date((await linha()).agendado_vale_em!).toISOString()).toBe('2026-11-01T03:00:00.000Z')
+
+    const b = db()
+    expect((await b.from('subscription_invoices').delete().eq('tenant_id', outra.tenantId)).error).toBeNull()
+    expect((await b.from('tenant_subscriptions').delete().eq('tenant_id', outra.tenantId)).error).toBeNull()
+    await situacao('trial', { trial_ends_at: '2026-10-20T23:59:59-03:00' })
+    const escolha = await simular({ acao: 'plano', plano_id: pro }, '2026-10-10')
+    expect(escolha.tipo).toBe('escolha')
+    expect(new Date(escolha.vale_em!).toISOString()).toBe(new Date('2026-10-20T23:59:59-03:00').toISOString())
   })
 })
