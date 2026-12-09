@@ -6,7 +6,7 @@ import { gravar, ler, mensagemDoErro } from '@estetica-os/nucleo/lib/db'
 import { tagDaRede } from '@estetica-os/nucleo/lib/redes/cache'
 import { depoisDaMudanca, registrarAutomatico } from '@estetica-os/nucleo/lib/redes/assinatura'
 import { expirarNoAppDaRede } from '@estetica-os/nucleo/lib/plataforma/expirar-no-app-da-rede'
-import { cobrancaPelaReferencia, cobrancasDaAssinatura, criarCobrancaAvulsa } from '@/lib/asaas/cliente'
+import { cobrancaPelaReferencia, cobrancasDaAssinatura, criarCobrancaAvulsa, removerCobranca } from '@/lib/asaas/cliente'
 import {
   ativarCobranca, encerrarMantendoVencidas, hojeEmSP, levarValorAoAsaas, removerAssinaturaDaRede,
 } from '@/lib/redes/cobranca'
@@ -163,24 +163,21 @@ async function registrar(tenantId: string, d: {
 }
 
 /**
- * Criar a assinatura falhou: o pedido sai do banco (o retrato de antes volta).
+ * Criar a assinatura falhou: o pedido sai do banco (o retrato de antes volta,
+ * com a condição do plano, numa transação: `assinatura_rede_desfazer_pedido`).
  * Só se a cobrança não ficou ativa nem está sendo ligada (`ativando_em`) por
  * outro pedido no meio: desfazer por cima dele apagaria a assinatura que ele
  * acabou de criar no Asaas.
  */
 async function desfazerOPedido(tenantId: string, antes: Record<string, unknown> | null, planNameAntes: string | null) {
-  const admin = createAdminClient()
+  let retrato: Record<string, unknown> | null = null
   if (antes) {
     const { cobranca: _c, ...colunas } = antes
     void _c
-    await gravar(admin.from('tenant_subscriptions').update({ ...colunas, updated_at: new Date().toISOString() })
-      .eq('tenant_id', tenantId).neq('cobranca', 'ativa').is('ativando_em', null).select('tenant_id'), 'desfazer o pedido da rede')
-  } else {
-    await gravar(admin.from('tenant_subscriptions').delete().eq('tenant_id', tenantId).neq('cobranca', 'ativa').is('ativando_em', null).select('tenant_id'),
-      'desfazer o pedido da rede')
+    retrato = colunas
   }
-  await gravar(admin.from('tenants').update({ plan_name: planNameAntes, updated_at: new Date().toISOString() }).eq('id', tenantId).select('id'),
-    'devolver o nome do plano')
+  await gravar(createAdminClient().rpc('assinatura_rede_desfazer_pedido', { p_tenant: tenantId, p_antes: retrato, p_plan_name: planNameAntes }),
+    'desfazer o pedido da rede')
 }
 
 /** O documento que ESTE pedido gravou volta a nulo; o que outro gravou depois fica. */
@@ -248,7 +245,20 @@ export async function levarProporcional(tenantId: string): Promise<string | null
     const gravado = await gravar(admin.from('tenant_subscriptions')
       .update({ proporcional_pendente: { ...semReserva, asaas_payment_id: cobranca.id, invoice_url: cobranca.invoiceUrl ?? null } })
       .eq('tenant_id', tenantId).eq('proporcional_pendente->>chave', p.chave).select('tenant_id'), 'guardar a cobrança proporcional') as unknown[] | null
-    if (!gravado?.length) console.error('[assinatura-pela-rede] a troca mudou antes de guardar o proporcional:', tenantId, cobranca.id)
+    if (!gravado?.length) {
+      // A troca mudou no meio (a equipe refez a assinatura, outro pedido): esta
+      // cobrança não é de proporcional nenhum. Sai do Asaas, e fica registrado.
+      console.error('[assinatura-pela-rede] a troca mudou antes de guardar o proporcional:', tenantId, cobranca.id)
+      let removida = true
+      try { await removerCobranca(cobranca.id) } catch (e) {
+        removida = false
+        console.error('[assinatura-pela-rede] remover a cobrança órfã:', tenantId, cobranca.id, mensagemDoErro(e))
+      }
+      await registrarAutomatico('assinatura.proporcional_orfao_removido', tenantId, {
+        cobranca: cobranca.id, chave: p.chave, valor: p.valor_centavos, removida,
+      }).catch(e => console.error('[assinatura-pela-rede] registro do órfão:', mensagemDoErro(e)))
+      return null
+    }
     return cobranca.invoiceUrl ?? null
   } catch (e) {
     // Solta a reserva: o cron tenta de novo.

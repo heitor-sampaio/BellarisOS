@@ -654,3 +654,119 @@ test.describe.serial('o banco: gravar o pedido e aplicar o agendado', () => {
     expect(new Date(escolha.vale_em!).toISOString()).toBe(new Date('2026-10-20T23:59:59-03:00').toISOString())
   })
 })
+
+/*
+ * A revisão final (09/12): o que a gravação ainda deixava passar. Cada caso é
+ * um achado da revisão (o relatório está em
+ * .superpowers/sdd/2026-12-09-assinatura-pela-rede/final-fix-report.md).
+ */
+test.describe.serial('o banco: a revisão final', () => {
+  let zapMais = ''      // 30000, o mesmo retrato do Zap (oferece a conexão adicional)
+  let umZap = ''        // 10000, 1 número de WhatsApp
+  let semUnidade = ''   // 10000, nenhuma unidade
+  let semMembro = ''    // 10000, nenhum membro
+
+  test.beforeAll(async () => {
+    zapMais = await plano('Zap mais', 30000, RECURSOS_ZAP)
+    umZap = await plano('Um zap', 10000, { funcionalidades: ['agenda', 'inbox'], limites: { unidades: null, membros: null, whatsapp: 1 } })
+    semUnidade = await plano('Sem unidade', 10000, { funcionalidades: ['agenda'], limites: { unidades: 0, membros: null, whatsapp: null } })
+    semMembro = await plano('Sem membro', 10000, { funcionalidades: ['agenda'], limites: { unidades: null, membros: 0, whatsapp: null } })
+  })
+
+  test('subir sem assinatura no Asaas, com o mês pago, cria a assinatura no fim do ciclo e cobra só a diferença', async () => {
+    await redeNoPro({ cobranca: 'sem_cobranca', asaas_subscription_id: null })
+    await fatura('2026-12-01', 'RECEIVED')
+    await situacao('active', { trial_ends_at: '2026-11-01T23:59:59-03:00' })
+    const r = await pedir({ acao: 'plano', plano_id: escala }, '2026-12-16')
+    expect(r.tipo).toBe('sobe')
+    expect(r.asaas).toBe('criar_assinatura')
+    // O mês pago vai até 01/01: a primeira fatura da assinatura nova vence lá, não hoje.
+    expect(r.vencimento).toBe('2027-01-01')
+    // Os 16 dias que faltam já pagos a 20000: só a diferença deles.
+    expect(r.proporcional?.valor_centavos).toBe(5161)
+  })
+
+  test('descer sem assinatura no Asaas, com o mês pago, também cria a assinatura no fim do ciclo', async () => {
+    await redeNoPro({ cobranca: 'sem_cobranca', asaas_subscription_id: null })
+    await fatura('2026-12-01', 'RECEIVED')
+    await situacao('active', { trial_ends_at: '2026-11-01T23:59:59-03:00' })
+    const r = await pedir({ acao: 'plano', plano_id: essencial }, '2026-12-16')
+    expect(r.tipo).toBe('desce')
+    expect(r.asaas).toBe('criar_assinatura')
+    expect(r.vencimento).toBe('2027-01-01')
+    expect((await linha()).valor_proximo_centavos).toBe(10000)
+  })
+
+  test('trocar para um plano com menos números de WhatsApp do que os ligados é recusado', async () => {
+    await desligarNumeros()
+    await redeNoPro()
+    await fatura('2026-12-01', 'RECEIVED')
+    await situacao('active')
+    expect(await ligarNumeros(2)).toEqual([])
+    const texto = 'A rede tem 2 números de WhatsApp ativos e ficaria com até 1. Desative um número antes de trocar de plano.'
+    expect((await simular({ acao: 'plano', plano_id: umZap }, '2026-12-16')).recusa).toBe(texto)
+    const { error } = await db().rpc('assinatura_rede_pedir', { p_tenant: outra.tenantId, p_pedido: { acao: 'plano', plano_id: umZap }, p_hoje: '2026-12-16' })
+    expect(error?.message).toBe(texto)
+    expect((await linha()).agendado).toBeNull()
+    await desligarNumeros()
+  })
+
+  test('trocar para um plano com menos unidades ou membros do que os ativos é recusado', async () => {
+    await redeNoPro()
+    await fatura('2026-12-01', 'RECEIVED')
+    await situacao('active')
+    const { count: unidades } = await db().from('branches').select('id', { count: 'exact', head: true }).eq('tenant_id', outra.tenantId).eq('is_active', true)
+    const { count: membros } = await db().from('users').select('id', { count: 'exact', head: true }).eq('tenant_id', outra.tenantId).eq('is_active', true)
+    expect(unidades).toBe(1)
+    expect(membros).toBe(1)
+    expect((await simular({ acao: 'plano', plano_id: semUnidade }, '2026-12-16')).recusa)
+      .toBe('A rede tem 1 unidade ativa e ficaria com até 0. Desative uma unidade antes de trocar de plano.')
+    expect((await simular({ acao: 'plano', plano_id: semMembro }, '2026-12-16')).recusa)
+      .toBe('A rede tem 1 membro ativo na equipe e ficaria com até 0. Desative um membro antes de trocar de plano.')
+  })
+
+  test('no teste, escolher um plano não dá a recusa falsa pelos adicionais que o sistema deu', async () => {
+    await redeNoPro({
+      plan_id: zap, recursos: RECURSOS_ZAP, adicionais: { whatsapp: { quantidade: 1, valor_centavos: 5000 } },
+      cobranca: 'sem_cobranca', asaas_subscription_id: null,
+    })
+    await situacao('trial', { trial_ends_at: '2026-12-20T23:59:59-03:00' })
+    // O teste segue com tudo e o escolhido começa limpo: o total é o do plano.
+    const s = await simular({ acao: 'plano', plano_id: zapMais }, '2026-12-16')
+    expect(s.tipo).toBe('escolha')
+    expect(s.total_novo).toBe(30000)
+    const { data, error } = await db().rpc('assinatura_rede_pedir', { p_tenant: outra.tenantId, p_pedido: { acao: 'plano', plano_id: zapMais }, p_hoje: '2026-12-16' })
+    expect(error).toBeNull()
+    expect((data as Pedido).tipo).toBe('escolha')
+    const l = await linha()
+    expect(l.plan_id).toBe(zapMais)
+    expect(l.adicionais).toEqual({})
+    expect(l.valor_total_centavos).toBe(30000)
+  })
+
+  test('cancelar com a troca agendada diz que ela deixa de valer', async () => {
+    await redeNoPro()
+    await fatura('2026-12-01', 'RECEIVED')
+    await situacao('active')
+    expect((await pedir({ acao: 'plano', plano_id: essencial }, '2026-12-16')).tipo).toBe('desce')
+    const s = await simular({ acao: 'cancelar' }, '2026-12-16')
+    expect(s.perde).toEqual([`A troca agendada para o [e2e] Essencial ${marca} deixa de valer.`])
+  })
+
+  test('o pagamento da fatura proporcional a tira de pendente; a criação dela não', async () => {
+    const chave = '00000000-0000-4000-8000-0000000000aa'
+    const pagamento = `pay_prop_pago_${marca}`
+    await redeNoPro({
+      asaas_customer_id: `cus_${marca}`,
+      proporcional_pendente: { chave, valor_centavos: 5161, descricao: 'x', asaas_payment_id: pagamento, invoice_url: 'https://asaas.invalid/i/x' },
+    })
+    await situacao('active')
+    const avulsa = { id: pagamento, customer: `cus_${marca}`, subscription: null, externalReference: chave, value: 51.61, dueDate: dia(0) }
+    const criada = await db().rpc('assinatura_aplicar_cobranca', { p_payment: { ...avulsa, status: 'PENDING' }, p_evento: 'PAYMENT_CREATED' })
+    expect(criada.error).toBeNull()
+    expect((await linha()).proporcional_pendente?.asaas_payment_id).toBe(pagamento)
+    const paga = await db().rpc('assinatura_aplicar_cobranca', { p_payment: { ...avulsa, status: 'RECEIVED', paymentDate: dia(0) }, p_evento: 'PAYMENT_RECEIVED' })
+    expect(paga.error).toBeNull()
+    expect((await linha()).proporcional_pendente).toBeNull()
+  })
+})

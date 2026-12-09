@@ -111,7 +111,7 @@ export async function removerAssinatura(id: string): Promise<void> {
 export interface CobrancaDoAsaas {
   id: string; subscription?: string | null; customer?: string; value: number; dueDate: string
   status: string; paymentDate?: string | null; clientPaymentDate?: string | null
-  invoiceUrl?: string | null; deleted?: boolean
+  invoiceUrl?: string | null; deleted?: boolean; billingType?: string; externalReference?: string | null
 }
 
 /** As cobranças já geradas de uma assinatura (a reconciliação). */
@@ -157,9 +157,25 @@ export async function encerrarAssinaturaEm(id: string, ultimoDia: string): Promi
 }
 
 /**
- * O teste foi estendido: o primeiro vencimento da assinatura anda junto.
- * `updatePendingPayments` leva a data às cobranças já geradas e em aberto.
+ * O teste foi estendido: o primeiro vencimento da assinatura anda junto. O
+ * `nextDueDate` vale para a próxima cobrança que AINDA será gerada; a já
+ * gerada anda pelo `atualizarVencimentoDaCobranca`.
  */
 export async function atualizarVencimentoDaAssinatura(id: string, vencimento: string): Promise<void> {
   await chamar('PUT', `/subscriptions/${encodeURIComponent(id)}`, { nextDueDate: vencimento, updatePendingPayments: true })
+}
+
+/**
+ * Muda o vencimento de uma cobrança JÁ GERADA (a fatura do fim do teste,
+ * quando a equipe estende o teste). O `nextDueDate` da assinatura só "define
+ * o vencimento da próxima cobrança que ainda será gerada", e o
+ * `updatePendingPayments` leva às pendentes as outras propriedades, não a
+ * data: a fatura gerada precisa do PUT dela. O Asaas exige `billingType`,
+ * `value` e `dueDate` no corpo (docs.asaas.com/reference/atualizar-cobranca-existente,
+ * PUT /v3/payments/{id}; só a cobrança aguardando pagamento ou vencida).
+ */
+export async function atualizarVencimentoDaCobranca(c: CobrancaDoAsaas, vencimento: string): Promise<void> {
+  await chamar('PUT', `/payments/${encodeURIComponent(c.id)}`, {
+    billingType: c.billingType ?? 'UNDEFINED', value: c.value, dueDate: vencimento,
+  })
 }

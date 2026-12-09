@@ -171,7 +171,7 @@ test('no teste, assinar o Pro mostra "Plano Pro a partir de" e o Pagar', async (
     await p.goto(ROTA)
     await p.getByRole('button', { name: `Assinar: ${nome('Pro')}` }).click({ timeout: 30_000 })
     const janela = p.getByRole('alertdialog', { name: `Assinar o plano ${nome('Pro')}` })
-    await expect(janela.getByText(linha, { exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(janela.getByText(`${linha}: ${reais(20000)}/mês.`, { exact: true })).toBeVisible({ timeout: 20_000 })
     await janela.getByRole('button', { name: 'Confirmar' }).click()
     await expect(janela.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', /^https:\/\/asaas\.invalid\/i\/pay_falsa_/, { timeout: 60_000 })
     await janela.getByRole('button', { name: 'Fechar' }).click()
@@ -280,7 +280,7 @@ test('rede suspensa sem cobrança assina em /conta-suspensa', async ({ browser }
     await expect(p.getByRole('heading', { name: 'Acesso suspenso por falta de pagamento' })).toBeVisible({ timeout: 30_000 })
     await p.getByRole('button', { name: `Assinar: ${nome('Pro')}` }).click()
     const janela = p.getByRole('alertdialog', { name: `Assinar o plano ${nome('Pro')}` })
-    await expect(janela.getByText(`Plano ${nome('Pro')} a partir de ${ddmm(dia())}`, { exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(janela.getByText(`Plano ${nome('Pro')} a partir de ${ddmm(dia())}: ${reais(20000)}/mês.`, { exact: true })).toBeVisible({ timeout: 20_000 })
     await janela.getByRole('button', { name: 'Confirmar' }).click()
     await expect(janela.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', /^https:\/\/asaas\.invalid\/i\/pay_falsa_/, { timeout: 60_000 })
 

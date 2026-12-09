@@ -3,13 +3,14 @@ import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { gravar, ler, lerTodas, tentar } from '@estetica-os/nucleo/lib/db'
 import {
   garantirCliente, criarAssinatura, atualizarValorDaAssinatura, removerAssinatura, cobrancasDaAssinatura, atualizarCliente,
-  encerrarAssinaturaEm, removerCobranca,
+  encerrarAssinaturaEm, removerCobranca, cobrancaPelaReferencia,
   type CobrancaDoAsaas,
 } from '@/lib/asaas/cliente'
 import { depoisDaMudanca, lerAssinatura, registrarAutomatico, type AssinaturaLida, type Expirar } from '@estetica-os/nucleo/lib/redes/assinatura'
 import { lerAdicionais, pendentesNoAsaas, type AdicionaisContratados } from '@estetica-os/nucleo/lib/planos/adicionais'
 import { tagDaRede } from '@estetica-os/nucleo/lib/redes/cache'
 import { avisarQuemAdministraARede } from '@estetica-os/nucleo/lib/suporte/avisos'
+import { oQueMudouNosAdicionais } from '@/lib/redes/texto-do-agendado'
 
 /**
  * A COBRANÇA da assinatura de uma rede — o que fala com o Asaas. Só a
@@ -29,7 +30,12 @@ function descricaoDaAssinatura(planoNome: string | null, adicionais: AdicionaisC
 
 /** O dia de hoje em São Paulo (AAAA-MM-DD): o dia das faturas. */
 export function hojeEmSP(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  return diaEmSP(new Date())
+}
+
+/** O dia (AAAA-MM-DD) de um instante no fuso de São Paulo. */
+export function diaEmSP(instante: string | Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(instante))
 }
 
 /**
@@ -244,12 +250,13 @@ async function pausarPorCortesia(tenantId: string, asaasSubscriptionId: string):
 
 /**
  * A cortesia acabou (ou a clínica contratou algo pago): liga a cobrança de
- * novo, com o primeiro vencimento daqui a 3 dias. Não deu (sem CPF/CNPJ, o
- * Asaas recusou): a cobrança vira "sem cobrança" — o painel conta — e fica
- * registrado; o erro sobe para quem pediu ver.
+ * novo, com o primeiro vencimento daqui a 3 dias; com um mês pago que vai
+ * além disso, no fim dele (os dias pagos não se cobram outra vez). Não deu
+ * (sem CPF/CNPJ, o Asaas recusou): a cobrança vira "sem cobrança" — o painel
+ * conta — e fica registrado; o erro sobe para quem pediu ver.
  */
 async function religarDepoisDaCortesia(tenantId: string): Promise<void> {
-  const vencimento = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + 3 * 86_400_000))
+  const vencimento = await primeiroVencimentoSemDobra(tenantId, diaEmSP(new Date(Date.now() + 3 * 86_400_000)))
   try {
     await ativarCobranca(tenantId, vencimento)
     await registrarAutomatico('assinatura.cortesia_religada', tenantId, { primeiroVencimento: vencimento })
@@ -260,6 +267,48 @@ async function religarDepoisDaCortesia(tenantId: string): Promise<void> {
     await registrarAutomatico('assinatura.cortesia_sem_cobranca', tenantId, { motivo })
     throw new Error(`A cortesia acabou, mas a cobrança não religou: ${motivo}`)
   }
+}
+
+/**
+ * O primeiro vencimento de uma cobrança que religa: o `minimo` pedido, ou o
+ * fim do mês já pago, o que vier depois (`assinatura_fim_do_ciclo_pago`).
+ */
+async function primeiroVencimentoSemDobra(tenantId: string, minimo: string): Promise<string> {
+  const fim = await ler(createAdminClient().rpc('assinatura_fim_do_ciclo_pago', { p_tenant: tenantId, p_hoje: hojeEmSP() }),
+    'ler o fim do mês pago') as string | null
+  return fim && fim > minimo ? fim : minimo
+}
+
+/**
+ * A equipe do sistema refez a assinatura (`definirAssinatura`) de uma rede
+ * com o cancelamento agendado: o agendado saiu, então a rede segue, e a
+ * cobrança que o cancelamento tinha tirado do Asaas volta. O primeiro
+ * vencimento é a data em que o cancelamento valeria (o fim do mês pago), como
+ * no desfazer da rede. Sem nada a cobrar (cortesia), a cobrança só deixa de
+ * estar cancelada. Devolve se religou.
+ */
+export async function religarSeOCancelamentoSaiu(
+  tenantId: string,
+  antes: { agendado: unknown; agendado_vale_em: string | null; cobranca: string } | null,
+): Promise<boolean> {
+  const cancelava = !!antes?.agendado && typeof antes.agendado === 'object' && (antes.agendado as { cancelar?: unknown }).cancelar === true
+  if (!cancelava || antes!.cobranca !== 'cancelada') return false
+  const admin = createAdminClient()
+  const agora = await ler(admin.from('tenant_subscriptions').select('cobranca, agendado, tenants!inner(plan_status)').eq('tenant_id', tenantId).maybeSingle(),
+    'ler a assinatura') as { cobranca: string; agendado: unknown; tenants: { plan_status: string } } | null
+  if (!agora || agora.cobranca !== 'cancelada' || agora.agendado || agora.tenants.plan_status === 'canceled') return false
+  const proxima = await lerProximaFatura(tenantId)
+  if (!proxima || proxima.valorCentavos <= 0) {
+    await gravar(admin.from('tenant_subscriptions').update({ cobranca: 'sem_cobranca', cancelada_em: null, updated_at: new Date().toISOString() })
+      .eq('tenant_id', tenantId).eq('cobranca', 'cancelada').select('tenant_id'), 'tirar a cobrança de cancelada')
+    return true
+  }
+  const hoje = hojeEmSP()
+  const valeEm = antes!.agendado_vale_em ? diaEmSP(antes!.agendado_vale_em) : hoje
+  const vencimento = await primeiroVencimentoSemDobra(tenantId, valeEm > hoje ? valeEm : hoje)
+  await ativarCobranca(tenantId, vencimento)
+  await registrarAutomatico('assinatura.cobranca_religada', tenantId, { primeiroVencimento: vencimento, motivo: 'o cancelamento agendado saiu' })
+  return true
 }
 
 /**
@@ -364,10 +413,10 @@ export async function aplicarAgendadas(
   // 5 minutos de folga para o relógio do banco), em páginas.
   const folga = new Date(Date.now() + 5 * 60_000).toISOString()
   const antes = new Map((await lerTodas((de, ate) => {
-    let c = admin.from('tenant_subscriptions').select('tenant_id, plan_id, agendado').not('agendado', 'is', null)
+    let c = admin.from('tenant_subscriptions').select('tenant_id, plan_id, adicionais, agendado').not('agendado', 'is', null)
     c = p.tenantId ? c.eq('tenant_id', p.tenantId) : c.lte('agendado_vale_em', folga)
     return c.order('tenant_id').range(de, ate)
-  }, 'ler os agendados') as { tenant_id: string; plan_id: string | null; agendado: Record<string, unknown> | null }[])
+  }, 'ler os agendados') as { tenant_id: string; plan_id: string | null; adicionais: unknown; agendado: Record<string, unknown> | null }[])
     .map(l => [l.tenant_id, l]))
   const linhas = await gravar(admin.rpc('assinaturas_aplicar_agendadas', {
     p_tenant: p.tenantId ?? null, p_antecipar: p.antecipar ?? false,
@@ -393,9 +442,15 @@ export async function aplicarAgendadas(
         await avisarQuemAdministraARede(l.tenant_id, { title: 'Assinatura cancelada', body: 'A assinatura do BellarisOS terminou.' })
       }
       const planoNovo = typeof ag?.agendado?.plan_id === 'string' ? ag.agendado.plan_id : null
-      if (planoNovo && planoNovo !== ag?.plan_id) {
+      // A escolha do teste já gravou o plano: ele passa a valer agora, e avisa igual.
+      const daEscolha = ag?.agendado?.de_escolha === true && !ag.agendado.cancelar
+      if ((planoNovo && planoNovo !== ag?.plan_id) || daEscolha) {
         const t = await ler(admin.from('tenants').select('plan_name').eq('id', l.tenant_id).maybeSingle(), 'ler o plano da rede') as { plan_name: string | null } | null
         if (t?.plan_name) await avisarQuemAdministraARede(l.tenant_id, { title: 'Plano alterado', body: `Seu plano agora é o ${t.plan_name}.` })
+      } else if (ag?.agendado && 'adicionais' in ag.agendado && !planoNovo && !ag.agendado.cancelar) {
+        const d = await ler(admin.from('tenant_subscriptions').select('adicionais').eq('tenant_id', l.tenant_id).maybeSingle(), 'ler os adicionais') as { adicionais: unknown } | null
+        const texto = oQueMudouNosAdicionais(ag.adicionais as never, d?.adicionais as never)
+        if (texto) await avisarQuemAdministraARede(l.tenant_id, { title: 'Assinatura alterada', body: texto })
       }
     } catch (e) {
       // Acessório: o agendado já está aplicado no banco.
@@ -432,13 +487,27 @@ export async function encerrarCobranca(tenantId: string, junto: Record<string, u
   }).eq('tenant_id', tenantId).select('tenant_id'), 'marcar a cobrança como cancelada')
 }
 
-/** Reconcilia as faturas com o Asaas (o botão do admin e a reserva do cron). */
+/**
+ * Reconcilia as faturas com o Asaas (o botão do admin e a reserva do cron):
+ * as da assinatura e a avulsa do proporcional pendente (procurada pela
+ * referência, a chave da troca), que sai de pendente quando paga.
+ */
 export async function sincronizarCobranca(tenantId: string, expirar: Expirar): Promise<number> {
   const a = await lerAssinatura(tenantId)
-  if (!a?.assinatura?.asaasSubscriptionId) throw new Error('A rede não tem cobrança no Asaas.')
-  const cobrancas = await cobrancasDaAssinatura(a.assinatura.asaasSubscriptionId)
-  for (const c of cobrancas) {
-    await aplicarCobranca({ ...c, subscription: c.subscription ?? a.assinatura.asaasSubscriptionId }, 'SINCRONIZACAO', expirar)
+  const s = await ler(createAdminClient().from('tenant_subscriptions').select('proporcional_pendente').eq('tenant_id', tenantId).maybeSingle(),
+    'ler o proporcional') as { proporcional_pendente: { chave?: string; asaas_payment_id?: string | null } | null } | null
+  const chave = s?.proporcional_pendente?.asaas_payment_id ? s.proporcional_pendente.chave : undefined
+  if (!a?.assinatura?.asaasSubscriptionId && !chave) throw new Error('A rede não tem cobrança no Asaas.')
+  let n = 0
+  if (a?.assinatura?.asaasSubscriptionId) {
+    const id = a.assinatura.asaasSubscriptionId
+    const cobrancas = await cobrancasDaAssinatura(id)
+    for (const c of cobrancas) await aplicarCobranca({ ...c, subscription: c.subscription ?? id }, 'SINCRONIZACAO', expirar)
+    n += cobrancas.length
   }
-  return cobrancas.length
+  if (chave) {
+    const avulsa = await cobrancaPelaReferencia(chave)
+    if (avulsa) { await aplicarCobranca({ ...avulsa, externalReference: avulsa.externalReference ?? chave }, 'SINCRONIZACAO', expirar); n++ }
+  }
+  return n
 }

@@ -16,9 +16,9 @@ const base: SimulacaoDoPedido = {
 const limpo = (t: string | null) => t?.replace(/ /g, ' ') ?? null
 
 describe('a linha da simulação', () => {
-  it('assinar no teste: o plano a partir do fim do teste', () => {
-    const s = { ...base, tipo: 'escolha' as const, valeEm: '2026-12-19T02:59:59+00:00' }
-    expect(linhaDaSimulacao(s, { atual: null, novo: 'Pro' })).toBe('Plano Pro a partir de 18/12')
+  it('assinar no teste: o plano a partir do fim do teste, e quanto custa', () => {
+    const s = { ...base, tipo: 'escolha' as const, totalNovo: 30000, valeEm: '2026-12-19T02:59:59+00:00' }
+    expect(limpo(linhaDaSimulacao(s, { atual: null, novo: 'Pro' }))).toBe('Plano Pro a partir de 18/12: R$ 300,00/mês.')
   })
 
   it('subir no mês pago: o proporcional de hoje e a mensalidade do próximo ciclo', () => {

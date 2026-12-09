@@ -92,14 +92,22 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // Reconciliação diária (as que não mexeram há 24 h), em lotes pequenos.
+  // Reconciliação diária (as que não mexeram há 24 h), em lotes pequenos; a
+  // do proporcional em aberto, de hora em hora.
   let sincronizadas = 0
   if (configDoAsaas().temChave) {
     const umDia = new Date(Date.now() - 86_400_000).toISOString()
     const { data: subs, error: eSubs } = await admin.from('tenant_subscriptions').select('tenant_id')
       .eq('cobranca', 'ativa').not('asaas_subscription_id', 'is', null).lt('updated_at', umDia).limit(20)
     if (eSubs) console.error('[cron/assinaturas] assinaturas a reconciliar:', eSubs.message)
-    for (const s of (subs ?? []) as { tenant_id: string }[]) {
+    // E a fatura proporcional em aberto cujo pagamento não chegou pelo webhook
+    // (de hora em hora: ela vence no dia, e paga sai de pendente).
+    const umaHora = new Date(Date.now() - 3_600_000).toISOString()
+    const { data: props, error: eProps } = await admin.from('tenant_subscriptions').select('tenant_id')
+      .not('proporcional_pendente->>asaas_payment_id', 'is', null).lt('updated_at', umaHora).limit(20)
+    if (eProps) console.error('[cron/assinaturas] proporcionais a reconciliar:', eProps.message)
+    const aReconciliar = [...new Map([...(subs ?? []), ...(props ?? [])].map(x => [(x as { tenant_id: string }).tenant_id, x])).values()]
+    for (const s of aReconciliar as { tenant_id: string }[]) {
       try {
         await sincronizarCobranca(s.tenant_id, expirar)
         // Marca a passagem mesmo sem cobrança nova, para não voltar na hora seguinte.

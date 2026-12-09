@@ -26,6 +26,48 @@ as $$
     'proporcional_centavos', 0, 'vale_em', null, 'perde', '[]'::jsonb, 'recusa', p_texto)
 $$;
 
+-- 1b. O que a rede já usa cabe no plano? -------------------------------------------
+-- Unidades, membros e números de WhatsApp ATIVOS contra o limite do retrato
+-- novo (o do plano mais os adicionais que ficam), com a MESMA contagem do
+-- gatilho private.limite_do_plano. Devolve a recusa, ou nulo se cabe. Quem
+-- grava chama sob as travas do gatilho (assinatura_rede_pedir).
+create or replace function private.assinatura_rede_cabe_no_plano(p_tenant uuid, p_recursos jsonb, p_adicionais jsonb)
+returns text
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_limite int;
+  v_ativos int;
+begin
+  v_limite := (p_recursos -> 'limites' ->> 'unidades')::int + coalesce((p_adicionais -> 'unidades' ->> 'quantidade')::int, 0);
+  if v_limite is not null then
+    select count(*) into v_ativos from public.branches b where b.tenant_id = p_tenant and b.is_active;
+    if v_ativos > v_limite then
+      return format('A rede tem %s e ficaria com até %s. Desative uma unidade antes de trocar de plano.',
+        case when v_ativos = 1 then '1 unidade ativa' else v_ativos || ' unidades ativas' end, v_limite);
+    end if;
+  end if;
+  v_limite := (p_recursos -> 'limites' ->> 'membros')::int + coalesce((p_adicionais -> 'membros' ->> 'quantidade')::int, 0);
+  if v_limite is not null then
+    select count(*) into v_ativos from public.users u where u.tenant_id = p_tenant and u.is_active;
+    if v_ativos > v_limite then
+      return format('A rede tem %s na equipe e ficaria com até %s. Desative um membro antes de trocar de plano.',
+        case when v_ativos = 1 then '1 membro ativo' else v_ativos || ' membros ativos' end, v_limite);
+    end if;
+  end if;
+  v_limite := (p_recursos -> 'limites' ->> 'whatsapp')::int + coalesce((p_adicionais -> 'whatsapp' ->> 'quantidade')::int, 0);
+  if v_limite is not null then
+    select count(*) into v_ativos from public.whatsapp_numbers w where w.tenant_id = p_tenant and w.is_active;
+    if v_ativos > v_limite then
+      return format('A rede tem %s e ficaria com até %s. Desative um número antes de trocar de plano.',
+        case when v_ativos = 1 then '1 número de WhatsApp ativo' else v_ativos || ' números de WhatsApp ativos' end, v_limite);
+    end if;
+  end if;
+  return null;
+end $$;
+
 -- 2. A decisão ---------------------------------------------------------------------
 -- Recebe a linha da assinatura (nula, se a rede nunca teve) e a da rede, já
 -- lidas por quem chama (o pedido as lê travadas). Devolve o que a simulação
@@ -72,6 +114,7 @@ declare
   v_limite     int;
   v_ativos     int;
   v_nome_ant   text;
+  v_recusa     text;
 begin
   if v_acao is null or v_acao not in ('plano', 'adicional', 'cancelar', 'desfazer') then
     raise exception using errcode = 'P0001', message = 'Pedido desconhecido.';
@@ -133,8 +176,16 @@ begin
       v_vale := now();
       v_imediato := true;
     end if;
+    -- A descida agendada sai com o cancelamento (e desfazer o cancelamento não a devolve).
+    if v_ag is not null and not v_de_escolha then
+      v_perde := array_append(v_perde, case when v_ag ? 'plan_id'
+        then format('A troca agendada para o %s deixa de valer.',
+               coalesce((select p.nome from public.platform_plans p where p.id = (v_ag ->> 'plan_id')::uuid), 'outro plano'))
+        else format('A mudança agendada para %s deixa de valer.',
+               to_char(p_sub.agendado_vale_em at time zone 'America/Sao_Paulo', 'DD/MM')) end);
+    end if;
     return jsonb_build_object('tipo', 'cancela', 'total_atual', v_atual, 'total_novo', 0,
-      'proporcional_centavos', 0, 'vale_em', v_vale, 'perde', '[]'::jsonb, 'recusa', null,
+      'proporcional_centavos', 0, 'vale_em', v_vale, 'perde', to_jsonb(v_perde), 'recusa', null,
       'interno', jsonb_build_object('imediato', v_imediato, 'atraso', v_atraso, 'de_escolha', v_de_escolha));
   end if;
 
@@ -158,6 +209,13 @@ begin
       -- A condição do plano acaba com a troca; os adicionais que o plano novo
       -- oferece e comporta ficam (pelo preço dele), os outros saem.
       v_cond := v_cond - 'plano';
+      -- No teste, o escolhido começa limpo: até o fim dele vale o teste (tudo
+      -- liberado), e o pedido grava o plano sem adicionais. Os que a equipe deu
+      -- antes entravam na conta e não na gravação ("A assinatura mudou…").
+      if v_no_teste then
+        v_adic := '{}'::jsonb;
+        v_cond := v_cond - 'whatsapp' - 'copilot';
+      end if;
       for v_chave in select unnest(array['whatsapp', 'copilot']) loop
         continue when not (v_adic ? v_chave);
         v_oferta := v_plano.recursos -> 'adicionais' -> v_chave -> 'valor_centavos';
@@ -172,6 +230,14 @@ begin
           v_cond := v_cond - v_chave;
         end if;
       end loop;
+      -- Unidades, membros e números ativos cabem no plano novo? No teste não se
+      -- confere: até o fim dele vale tudo, e o limite só barra o que se liga depois.
+      if not v_no_teste then
+        v_recusa := private.assinatura_rede_cabe_no_plano(p_ten.id, v_plano.recursos, v_adic);
+        if v_recusa is not null then
+          return private.assinatura_rede_recusa(v_atual, v_recusa);
+        end if;
+      end if;
       v_novo := private.total_do_retrato(v_plano.valor_centavos, v_adic, v_cond);
       v_plan_novo := v_plano.id;
       v_valor_novo := v_plano.valor_centavos;
@@ -368,6 +434,11 @@ begin
   -- limite (ninguém liga um número no meio da conta).
   if v_acao = 'adicional' and p_pedido ->> 'chave' = 'whatsapp' then
     perform pg_advisory_xact_lock(hashtext('limite:' || p_tenant::text || ':whatsapp'));
+  elsif v_acao = 'plano' then
+    -- Trocar de plano confere unidades, membros e números (assinatura_rede_cabe_no_plano).
+    perform pg_advisory_xact_lock(hashtext('limite:' || p_tenant::text || ':unidades'));
+    perform pg_advisory_xact_lock(hashtext('limite:' || p_tenant::text || ':membros'));
+    perform pg_advisory_xact_lock(hashtext('limite:' || p_tenant::text || ':whatsapp'));
   end if;
 
   v_d := private.assinatura_rede_decidir(v_sub, v_ten, p_pedido, p_hoje);
@@ -439,10 +510,11 @@ begin
       v_asaas := 'levar_valor';
     elsif v_acao = 'plano' then
       -- A primeira fatura vence no último dia do teste; passado o teste, hoje.
+      -- Com um mês pago (a rede sem assinatura no Asaas pede de novo), no fim
+      -- dele: os dias pagos não se cobram outra vez, e a diferença deles é o
+      -- proporcional acima. Cada dia, uma cobrança só (greatest ignora o nulo).
       v_asaas := 'criar_assinatura';
-      v_venc := case when v_ten.trial_ends_at is not null
-                     then greatest((v_ten.trial_ends_at at time zone 'America/Sao_Paulo')::date, p_hoje)
-                     else p_hoje end;
+      v_venc := greatest((v_i ->> 'ciclo_fim')::date, (v_ten.trial_ends_at at time zone 'America/Sao_Paulo')::date, p_hoje);
     end if;
 
   elsif v_tipo = 'desce' then
@@ -454,7 +526,13 @@ begin
         else jsonb_build_object('adicionais', v_e -> 'adicionais', 'origem', 'rede') end,
       agendado_vale_em = v_vale, updated_at = now()
      where tenant_id = p_tenant;
-    if v_ligada then v_asaas := 'levar_valor'; end if;
+    if v_ligada then
+      v_asaas := 'levar_valor';
+    elsif v_acao = 'plano' and v_sub.cobranca <> 'cortesia' then
+      -- Sem assinatura no Asaas: ela nasce no fim do mês pago, já com o valor menor.
+      v_asaas := 'criar_assinatura';
+      v_venc := greatest((v_i ->> 'ciclo_fim')::date, (v_ten.trial_ends_at at time zone 'America/Sao_Paulo')::date, p_hoje);
+    end if;
 
   elsif v_tipo = 'cancela' then
     if (v_i ->> 'imediato')::boolean then
@@ -505,8 +583,8 @@ begin
 end $$;
 
 -- 5. Aplicar o agendado (o cron, de hora em hora; e o pagamento adiantado no teste) --
--- Cada linha é reivindicada pela condição do próprio update (e travada antes,
--- com skip locked): a segunda passagem, ou o cron e o webhook juntos, não acha o
+-- Cada linha é reivindicada pela condição do próprio update (e travada antes:
+-- o cron pula a travada, a chamada de uma rede espera): a segunda passagem, ou o cron e o webhook juntos, não acha o
 -- que a primeira já aplicou. O plano entra no MESMO update que o retrato dele
 -- (private.retrato_sem_plano vê os dois juntos). p_antecipar (só com p_tenant)
 -- aplica o plano escolhido antes da data; um cancelamento nunca se antecipa.
@@ -550,13 +628,26 @@ begin
     v_status := null;
     v_erro := null;
     begin
-      select s.agendado, s.adicionais, coalesce(s.agendado -> 'recursos', s.recursos)
-        into v_ag, v_atual, v_rec
-        from public.tenant_subscriptions s
-       where s.tenant_id = v_id and s.agendado is not null
-         and (s.agendado_vale_em <= p_agora
-              or (p_antecipar and not coalesce((s.agendado ->> 'cancelar')::boolean, false)))
-       for update skip locked;
+      if p_tenant is not null then
+        -- Uma rede só (o pagamento adiantado no teste): ESPERA a trava. Com
+        -- skip locked, o pedido da rede em curso levava a antecipação embora,
+        -- e o plano pago só valeria no fim do teste.
+        select s.agendado, s.adicionais, coalesce(s.agendado -> 'recursos', s.recursos)
+          into v_ag, v_atual, v_rec
+          from public.tenant_subscriptions s
+         where s.tenant_id = v_id and s.agendado is not null
+           and (s.agendado_vale_em <= p_agora
+                or (p_antecipar and not coalesce((s.agendado ->> 'cancelar')::boolean, false)))
+         for update;
+      else
+        select s.agendado, s.adicionais, coalesce(s.agendado -> 'recursos', s.recursos)
+          into v_ag, v_atual, v_rec
+          from public.tenant_subscriptions s
+         where s.tenant_id = v_id and s.agendado is not null
+           and (s.agendado_vale_em <= p_agora
+                or (p_antecipar and not coalesce((s.agendado ->> 'cancelar')::boolean, false)))
+         for update skip locked;
+      end if;
       continue when not found;
       select t.plan_status into v_status from public.tenants t where t.id = v_id for update;
 
@@ -629,6 +720,7 @@ end $$;
 -- (sem fatura nenhuma vencida) voltava a active quando a primeira fatura, ainda
 -- no prazo, era apagada. Agora só a exclusão da própria fatura vencida (a
 -- dívida apagada) reativa, e só se não sobrar outra; o pagamento segue como era.
+-- E a fatura proporcional paga sai de proporcional_pendente (revisão final).
 -- O resto é a função como está no banco (20261003000012).
 create or replace function public.assinatura_aplicar_cobranca(p_payment jsonb, p_evento text)
 returns jsonb
@@ -696,6 +788,15 @@ begin
   v_pago := p_evento in ('PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED')
          or coalesce(p_payment ->> 'status', '') in ('CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH');
 
+  -- A fatura PROPORCIONAL paga deixa de estar pendente (a cobrança da troca
+  -- foi quitada): pelo id que o sistema guardou ou pela referência (a chave).
+  if v_pago and v_sub.proporcional_pendente is not null
+     and (v_sub.proporcional_pendente ->> 'asaas_payment_id' = p_payment ->> 'id'
+          or v_sub.proporcional_pendente ->> 'chave' = p_payment ->> 'externalReference') then
+    update public.tenant_subscriptions set proporcional_pendente = null, updated_at = now()
+     where tenant_id = v_sub.tenant_id;
+  end if;
+
   select min(i.vencimento) into v_atraso
     from public.subscription_invoices i
    where i.tenant_id = v_sub.tenant_id and not i.removida
@@ -731,6 +832,66 @@ begin
   return jsonb_build_object('tenant_id', v_sub.tenant_id, 'antes', v_tenant.plan_status, 'depois', v_novo);
 end $$;
 
+-- 7. Desfazer o pedido cuja assinatura o Asaas recusou (revisão final) -----------
+-- O retrato de antes volta numa transação, com a condição do PLANO: o gatilho
+-- private.retrato_sem_plano tira a condição do plano quando o plano muda, e o
+-- plano de antes volta ao mesmo tempo. Por isso a condição entra num segundo
+-- update, que não muda o plano. Só se a cobrança não ficou ativa nem está
+-- sendo ligada por outro pedido (o desfazer por cima dele apagaria a
+-- assinatura que ele criou). p_antes nulo: a linha não existia, e sai.
+-- Devolve se desfez.
+create or replace function public.assinatura_rede_desfazer_pedido(p_tenant uuid, p_antes jsonb, p_plan_name text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_antes is null or jsonb_typeof(p_antes) <> 'object' then
+    delete from public.tenant_subscriptions s
+     where s.tenant_id = p_tenant and s.cobranca <> 'ativa' and s.ativando_em is null;
+  else
+    update public.tenant_subscriptions s set
+      plan_id               = (p_antes ->> 'plan_id')::uuid,
+      valor_centavos        = coalesce((p_antes ->> 'valor_centavos')::int, 0),
+      recursos              = nullif(p_antes -> 'recursos', 'null'::jsonb),
+      adicionais            = coalesce(nullif(p_antes -> 'adicionais', 'null'::jsonb), '{}'::jsonb),
+      condicoes             = coalesce(nullif(p_antes -> 'condicoes', 'null'::jsonb), '{}'::jsonb),
+      agendado              = nullif(p_antes -> 'agendado', 'null'::jsonb),
+      agendado_vale_em      = (p_antes ->> 'agendado_vale_em')::timestamptz,
+      proporcional_pendente = nullif(p_antes -> 'proporcional_pendente', 'null'::jsonb),
+      updated_at            = now()
+     where s.tenant_id = p_tenant and s.cobranca <> 'ativa' and s.ativando_em is null;
+    if found then
+      update public.tenant_subscriptions s
+         set condicoes = coalesce(nullif(p_antes -> 'condicoes', 'null'::jsonb), '{}'::jsonb)
+       where s.tenant_id = p_tenant;
+    end if;
+  end if;
+  if not found then return false; end if;
+  update public.tenants set plan_name = p_plan_name, updated_at = now() where id = p_tenant;
+  return true;
+end $$;
+
+-- 8. O fim do mês pago, para o sistema (revisão final) ------------------------------
+-- A cobrança que religa (a cortesia que acabou) vence no fim do mês pago, não
+-- antes: os dias pagos não se cobram de novo. Nulo sem mês pago.
+create or replace function public.assinatura_fim_do_ciclo_pago(
+  p_tenant uuid, p_hoje date default (now() at time zone 'America/Sao_Paulo')::date)
+returns date
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.fim from private.ciclo_pago(p_tenant, p_hoje) c
+$$;
+
+revoke execute on function private.assinatura_rede_cabe_no_plano(uuid, jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function public.assinatura_rede_desfazer_pedido(uuid, jsonb, text) from public, anon, authenticated;
+grant execute on function public.assinatura_rede_desfazer_pedido(uuid, jsonb, text) to service_role;
+revoke execute on function public.assinatura_fim_do_ciclo_pago(uuid, date) from public, anon, authenticated;
+grant execute on function public.assinatura_fim_do_ciclo_pago(uuid, date) to service_role;
 revoke execute on function private.assinatura_rede_recusa(int, text) from public, anon, authenticated;
 revoke execute on function private.assinatura_rede_decidir(public.tenant_subscriptions, public.tenants, jsonb, date) from public, anon, authenticated;
 revoke execute on function public.assinatura_rede_simular(uuid, jsonb, date) from public, anon, authenticated;

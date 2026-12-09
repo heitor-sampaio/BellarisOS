@@ -14,6 +14,7 @@ import type { AddressInfo } from 'node:net'
  *  - GET  /subscriptions/{id}/payments   → as cobranças que o teste registrou
  *  - POST /payments                      → a cobrança avulsa `pay_falsa_N`, guardada pela referência
  *  - GET  /payments?externalReference=…  → as avulsas com ela (as removidas, não)
+ *  - PUT /payments/{id}                  → muda a cobrança (o vencimento), na assinatura ou avulsa
  *  - DELETE /payments/{id}               → `{ id, deleted: true }`
  *
  * O CPF `00000000000` é recusado ao criar o cliente (o Asaas recusando o
@@ -34,6 +35,8 @@ export interface AsaasFalso {
   assinaturas: Map<string, Record<string, unknown>>
   /** "MÉTODO /caminho" que responde 500, como o Asaas fora do ar (ex.: `PUT /subscriptions/sub_falsa_1`). */
   falhas: Set<string>
+  /** "MÉTODO /caminho" que responde depois de N ms, como o Asaas lento (a chamada já fica registrada ao chegar). */
+  atrasos: Map<string, number>
   /** A assinatura criada já devolve a primeira cobrança (PENDING, com o link) em `GET /subscriptions/{id}/payments`. */
   faturaAoAssinar: boolean
   fechar(): Promise<void>
@@ -43,7 +46,7 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
   let n = 0
   const clientes: { id: string; externalReference: string }[] = []
   const estado: AsaasFalso = {
-    url: '', chamadas: [], cobrancas: new Map(), avulsas: new Map(), assinaturas: new Map(), falhas: new Set(), faturaAoAssinar: false,
+    url: '', chamadas: [], cobrancas: new Map(), avulsas: new Map(), assinaturas: new Map(), falhas: new Set(), atrasos: new Map(), faturaAoAssinar: false,
     fechar: () => new Promise(resolve => servidor.close(() => resolve())),
   }
   const servidor = http.createServer((req, res) => {
@@ -56,7 +59,12 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
       const caminho = u.pathname.replace(/^\/v3/, '')
       const chave = (req.headers['access_token'] as string | undefined) ?? null
       estado.chamadas.push({ metodo: req.method ?? '', caminho, corpo, chave })
-      const responder = (status: number, json: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(json)) }
+      const atraso = estado.atrasos.get(`${req.method} ${caminho}`) ?? 0
+      const responder = (status: number, json: unknown) => {
+        const enviar = () => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(json)) }
+        if (atraso) setTimeout(enviar, atraso)
+        else enviar()
+      }
       if (!chave) return responder(401, { errors: [{ description: 'sem chave' }] })
       if (estado.falhas.has(`${req.method} ${caminho}`)) return responder(500, { errors: [{ description: 'O Asaas falso está fora do ar.' }] })
 
@@ -76,7 +84,7 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
         if (estado.faturaAoAssinar) {
           const pagamento = `pay_falsa_${++n}`
           estado.cobrancas.set(id, [{
-            id: pagamento, subscription: id, customer: corpo.customer, value: corpo.value, dueDate: corpo.nextDueDate,
+            id: pagamento, subscription: id, customer: corpo.customer, billingType: corpo.billingType, value: corpo.value, dueDate: corpo.nextDueDate,
             status: 'PENDING', invoiceUrl: `https://asaas.invalid/i/${pagamento}`,
           }])
         }
@@ -101,6 +109,14 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
         return responder(200, { data: (estado.avulsas.get(ref) ?? []).filter(c => !c.deleted) })
       }
       const pay = caminho.match(/^\/payments\/([^/]+)$/)
+      if (pay && req.method === 'PUT') {
+        const todas = [...estado.cobrancas.values(), ...estado.avulsas.values()].flat()
+        const c = todas.find(x => x.id === pay[1])
+        if (!c) return responder(404, { errors: [{ description: `não conheço a cobrança ${pay[1]}` }] })
+        if (!corpo.dueDate) return responder(400, { errors: [{ description: 'dueDate obrigatório' }] })
+        Object.assign(c, corpo)
+        return responder(200, c)
+      }
       if (pay && req.method === 'DELETE') {
         for (const lista of estado.avulsas.values()) for (const c of lista) if (c.id === pay[1]) c.deleted = true
         return responder(200, { id: pay[1], deleted: true })

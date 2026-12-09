@@ -562,3 +562,171 @@ test.describe.serial('a equipe vê e vence o agendado', () => {
     } finally { await ctx.close() }
   })
 })
+
+/*
+ * A revisão final (09/12): cobrar cada dia uma vez só, a equipe não deixar a
+ * rede sem cobrança, o teste estendido mover só a fatura do teste, os avisos
+ * que faltavam e a fatura proporcional paga sair de pendente.
+ */
+test.describe('a revisão final', () => {
+  test('a equipe redefine o plano com cancelamento agendado e a cobrança religa no fim do ciclo', async ({ browser }) => {
+    const { r: rn, sub } = await redeNoMesPago('rn')
+    expect((await pedir(rn.tenantId, { acao: 'cancelar', motivo: 'Preço' })).json).toMatchObject({ ok: true })
+    expect(chamadasDe('DELETE', `/subscriptions/${sub}`)).toHaveLength(1)
+    expect((await assinatura(rn.tenantId))!.cobranca).toBe('cancelada')
+
+    await comSessao(browser, async p => {
+      expect((await agir(p, rn.tenantId, 'definirAssinatura', [{ planoId: pro, valorCentavos: 20000 }])).texto).toContain('"ok":true')
+    })
+    // O cancelamento saiu: a rede segue pagando, a partir do fim do mês que já pagou.
+    const nova = chamadasDe('POST', '/subscriptions').filter(c => c.corpo.externalReference === rn.tenantId)
+    expect(nova).toHaveLength(1)
+    expect(nova[0]!.corpo).toMatchObject({ customer: `cus_${marca}_rn`, value: 200, nextDueDate: mesDepois(dia(-5)) })
+    const s = (await assinatura(rn.tenantId))!
+    expect(s).toMatchObject({ cobranca: 'ativa', agendado: null, cancelada_em: null, valor_no_asaas_centavos: 20000 })
+    expect(s.asaas_subscription_id).toMatch(/^sub_falsa_/)
+    expect((await rede(rn.tenantId)).plan_status).toBe('active')
+  })
+
+  test('subir sem assinatura com ciclo pago não vence hoje e não cobra em dobro', async () => {
+    const { r: ro } = await redeNoMesPago('ro')
+    expect((await db().from('tenant_subscriptions').update({ cobranca: 'sem_cobranca', asaas_subscription_id: null, valor_no_asaas_centavos: null })
+      .eq('tenant_id', ro.tenantId)).error).toBeNull()
+    expect((await pedir(ro.tenantId, { acao: 'plano', planoId: escala })).json).toMatchObject({ ok: true })
+    // A mensalidade nova começa no fim do mês pago, não hoje.
+    const criada = chamadasDe('POST', '/subscriptions').filter(c => c.corpo.externalReference === ro.tenantId)
+    expect(criada).toHaveLength(1)
+    expect(criada[0]!.corpo).toMatchObject({ value: 300, nextDueDate: mesDepois(dia(-5)) })
+    // Os dias que faltam no mês pago: só a diferença, numa avulsa.
+    const s = (await assinatura(ro.tenantId))!
+    expect(s.cobranca).toBe('ativa')
+    const avulsas = chamadasDe('POST', '/payments').filter(c => c.corpo.customer === `cus_${marca}_ro`)
+    expect(avulsas).toHaveLength(1)
+    expect(avulsas[0]!.corpo).toMatchObject({ value: s.proporcional_pendente!.valor_centavos / 100, dueDate: dia() })
+    expect(s.proporcional_pendente!.valor_centavos).toBeLessThan(10000)
+  })
+
+  test('a cortesia que acaba no mês pago religa a cobrança no fim do ciclo, não em 3 dias', async ({ browser }) => {
+    const { r: rp } = await redeNoMesPago('rp')
+    expect((await db().from('tenant_subscriptions').update({
+      cobranca: 'cortesia', asaas_subscription_id: null, valor_no_asaas_centavos: null, condicoes: { plano: { tipo: 'cortesia' } },
+    }).eq('tenant_id', rp.tenantId)).error).toBeNull()
+    await comSessao(browser, async p => {
+      expect((await agir(p, rp.tenantId, 'definirCondicao', [{ item: 'plano', condicao: null }])).texto).toContain('"ok":true')
+    })
+    const criada = chamadasDe('POST', '/subscriptions').filter(c => c.corpo.externalReference === rp.tenantId)
+    expect(criada).toHaveLength(1)
+    expect(criada[0]!.corpo).toMatchObject({ value: 200, nextDueDate: mesDepois(dia(-5)) })
+  })
+
+  test('estender o teste move a fatura em aberto (PUT /payments) e não mexe no Asaas da rede ativa', async ({ browser }) => {
+    asaas.faturaAoAssinar = true
+    let rq: OutraRede
+    try {
+      rq = await novaRede('rq', { plan_status: 'trial', trial_ends_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), document: documento(9) })
+      expect((await pedir(rq.tenantId, { acao: 'plano', planoId: pro })).json).toMatchObject({ ok: true })
+    } finally { asaas.faturaAoAssinar = false }
+    const sub = (await assinatura(rq.tenantId))!.asaas_subscription_id!
+    const fatura = asaas.cobrancas.get(sub)![0]!
+    const { r: rr, sub: subAtiva } = await redeNoMesPago('rr')
+    const novoFim = dia(20)
+
+    await comSessao(browser, async p => {
+      expect((await agir(p, rq.tenantId, 'estenderTeste', [novoFim])).texto).toContain('"ok":true')
+      expect((await agir(p, rr.tenantId, 'estenderTeste', [novoFim])).texto).toContain('"ok":true')
+    })
+    // A fatura do teste já gerada anda junto: o Asaas não a move pelo nextDueDate.
+    expect(chamadasDe('PUT', `/payments/${fatura.id}`).map(c => c.corpo)).toEqual([{ billingType: 'UNDEFINED', value: 200, dueDate: novoFim }])
+    expect(asaas.cobrancas.get(sub)![0]).toMatchObject({ dueDate: novoFim })
+    // A rede ativa paga o mês: o vencimento dela no Asaas fica onde está.
+    expect(chamadasDe('PUT', `/subscriptions/${subAtiva}`)).toHaveLength(0)
+  })
+
+  test('a descida só de adicionais avisa a Admin da rede quando vale', async () => {
+    const { r: rs } = await redeNoMesPago('rs')
+    const dono = await criarMembro(`rsdono${marca}`, { tenant: rs.tenantId, donoDaRede: true, permissoes: [] })
+    membros.push(dono)
+    expect((await db().from('tenant_subscriptions').update({
+      adicionais: { copilot: { quantidade: 1, valor_centavos: 5000 } }, valor_no_asaas_centavos: 25000,
+      agendado: { adicionais: {}, origem: 'rede' }, agendado_vale_em: new Date(Date.now() - 60_000).toISOString(),
+    }).eq('tenant_id', rs.tenantId)).error).toBeNull()
+    await cron()
+    expect((await assinatura(rs.tenantId))!.agendado).toBeNull()
+    const { data: avisos } = await db().from('user_notifications').select('title, body').eq('user_id', dono.userId).eq('type', 'assinatura')
+    expect(avisos).toEqual([{ title: 'Assinatura alterada', body: 'Sua assinatura mudou: sem o Copilot avulso.' }])
+  })
+
+  test('o plano escolhido no teste avisa a Admin da rede quando passa a valer', async () => {
+    const rt = await novaRede('rt', { plan_status: 'trial', trial_ends_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), document: documento(1) })
+    const dono = await criarMembro(`rtdono${marca}`, { tenant: rt.tenantId, donoDaRede: true, permissoes: [] })
+    membros.push(dono)
+    expect((await pedir(rt.tenantId, { acao: 'plano', planoId: pro })).json).toMatchObject({ ok: true })
+    // O fim do teste chega para o agendado.
+    expect((await db().from('tenant_subscriptions').update({ agendado_vale_em: new Date(Date.now() - 60_000).toISOString() })
+      .eq('tenant_id', rt.tenantId)).error).toBeNull()
+    await cron()
+    expect((await assinatura(rt.tenantId))!.agendado).toBeNull()
+    const { data: avisos } = await db().from('user_notifications').select('title, body').eq('user_id', dono.userId).eq('type', 'assinatura')
+    expect(avisos).toEqual([{ title: 'Plano alterado', body: `Seu plano agora é o [e2e] Pro ${marca}.` }])
+  })
+
+  test('a fatura proporcional paga sai de pendente pelo webhook e, perdido ele, pela reconciliação', async ({ browser }) => {
+    const { r: ru } = await redeNoMesPago('ru')
+    expect((await pedir(ru.tenantId, { acao: 'plano', planoId: escala })).json).toMatchObject({ ok: true })
+    const p1 = (await assinatura(ru.tenantId))!.proporcional_pendente!
+    const avulsa1 = asaas.avulsas.get(p1.chave)![0]!
+    const recebido = await webhook({ id: `evt_${marca}_ru1`, event: 'PAYMENT_RECEIVED', payment: { ...avulsa1, status: 'RECEIVED', paymentDate: dia() } })
+    expect(recebido.status).toBe(200)
+    await expect.poll(async () => (await assinatura(ru.tenantId))?.proporcional_pendente, { timeout: 20_000 }).toBeNull()
+
+    // O webhook se perdeu: a reconciliação busca a avulsa pela referência.
+    const { r: rv } = await redeNoMesPago('rv')
+    expect((await pedir(rv.tenantId, { acao: 'plano', planoId: escala })).json).toMatchObject({ ok: true })
+    const p2 = (await assinatura(rv.tenantId))!.proporcional_pendente!
+    Object.assign(asaas.avulsas.get(p2.chave)![0]!, { status: 'RECEIVED', paymentDate: dia() })
+    await comSessao(browser, async p => {
+      expect((await agir(p, rv.tenantId, 'sincronizarComOAsaas', [])).texto).toContain('"ok":true')
+    })
+    expect((await assinatura(rv.tenantId))!.proporcional_pendente).toBeNull()
+    const { data: faturas } = await db().from('subscription_invoices').select('situacao, valor_centavos').eq('asaas_payment_id', p2.asaas_payment_id!)
+    expect(faturas).toEqual([{ situacao: 'RECEIVED', valor_centavos: p2.valor_centavos }])
+  })
+
+  test('a troca que muda enquanto a avulsa é criada remove a cobrança órfã e registra', async () => {
+    const { r: rw } = await redeNoMesPago('rw')
+    const daRede = () => chamadasDe('POST', '/payments').filter(c => c.corpo.customer === `cus_${marca}_rw`)
+    asaas.atrasos.set('POST /payments', 3000)
+    let resposta: Resposta
+    try {
+      [resposta] = await Promise.all([
+        pedir(rw.tenantId, { acao: 'plano', planoId: escala }),
+        (async () => {
+          await expect.poll(() => daRede().length, { timeout: 20_000 }).toBe(1)
+          // No meio da criação, a equipe refaz o plano: o proporcional sem cobrança sai.
+          expect((await db().from('tenant_subscriptions').update({ proporcional_pendente: null }).eq('tenant_id', rw.tenantId)).error).toBeNull()
+        })(),
+      ])
+    } finally { asaas.atrasos.clear() }
+    expect(resposta!.json).toMatchObject({ ok: true })
+    expect(resposta!.json.faturaUrl).toBeUndefined()
+    const orfa = [...asaas.avulsas.values()].flat().find(c => c.customer === `cus_${marca}_rw`)!
+    expect(chamadasDe('DELETE', `/payments/${orfa.id}`)).toHaveLength(1)
+    const { data: log } = await db().from('platform_audit_log').select('dados').eq('tenant_id', rw.tenantId).eq('kind', 'assinatura.proporcional_orfao_removido')
+    expect(log).toHaveLength(1)
+    expect(log![0]!.dados).toMatchObject({ cobranca: orfa.id })
+  })
+
+  test('o Asaas recusa o CPF ao trocar no teste: o desconto do plano de antes volta', async () => {
+    const rx = await novaRede('rx', { plan_status: 'trial', trial_ends_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), document: null })
+    expect((await db().from('tenant_subscriptions').insert({
+      tenant_id: rx.tenantId, plan_id: pro, valor_centavos: 20000,
+      recursos: { funcionalidades: ['agenda'], limites: { unidades: null, membros: null, whatsapp: null } },
+      condicoes: { plano: { tipo: 'percentual', percentual: 20 } },
+    })).error).toBeNull()
+    const r = await pedir(rx.tenantId, { acao: 'plano', planoId: escala, documento: '00000000000' })
+    expect(r.json.error).toBe('O CPF/CNPJ informado é inválido.')
+    const { data } = await db().from('tenant_subscriptions').select('plan_id, condicoes, valor_total_centavos').eq('tenant_id', rx.tenantId)
+      .single<{ plan_id: string; condicoes: Record<string, unknown>; valor_total_centavos: number }>()
+    expect(data).toEqual({ plan_id: pro, condicoes: { plano: { tipo: 'percentual', percentual: 20 } }, valor_total_centavos: 16000 })
+  })
+})

@@ -34,7 +34,7 @@ export function linhaDaSimulacao(s: SimulacaoDoPedido, nomes: { atual: string | 
   if (s.recusa) return null
   switch (s.tipo) {
     case 'escolha':
-      return nomes.novo ? `Plano ${nomes.novo} a partir de ${quando(s.valeEm)}` : null
+      return nomes.novo ? `Plano ${nomes.novo} a partir de ${quando(s.valeEm)}: ${reaisDe(s.totalNovo)}/mês.` : null
     case 'sobe': {
       const hoje = s.proporcionalCentavos > 0 && s.dias
         ? `Hoje: ${reaisDe(s.proporcionalCentavos)} (proporcional de ${s.dias} ${s.dias === 1 ? 'dia' : 'dias'}).`
