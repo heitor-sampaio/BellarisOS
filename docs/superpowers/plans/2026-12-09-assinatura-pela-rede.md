@@ -34,7 +34,7 @@
 
 ---
 
-### Tarefa 1: Estrutura e conta no banco (simular)
+### Task 1: Estrutura e conta no banco (simular)
 
 **Arquivos:**
 - Criar: `supabase/migrations/20270124100001_assinatura_pela_rede_conta.sql`
@@ -68,7 +68,7 @@
 - [ ] **Passo 4:** rodar de novo. Esperado: PASSA.
 - [ ] **Passo 5:** commit (migration e spec), com a falha do Passo 2 na mensagem.
 
-### Tarefa 2: Gravar o pedido e aplicar o agendado (banco)
+### Task 2: Gravar o pedido e aplicar o agendado (banco)
 
 **Arquivos:**
 - Criar: `supabase/migrations/20270124100002_assinatura_pela_rede_gravar.sql`
@@ -103,7 +103,7 @@
 - [ ] **Passo 4:** rodar. Esperado: PASSA. Depois `node scripts/banco-local.mjs conferir`.
 - [ ] **Passo 5:** commit.
 
-### Tarefa 3: Cliente do Asaas e Asaas falso
+### Task 3: Cliente do Asaas e Asaas falso
 
 **Arquivos:**
 - Modificar: `apps/sistema/lib/asaas/cliente.ts`
@@ -119,7 +119,7 @@
 
 O teste destes fica nos E2E da Tarefa 4, que fazem a chamada de verdade ao falso. Esta tarefa não tem commit próprio: entra no commit da Tarefa 4.
 
-### Tarefa 4: O sistema atende o pedido (rota interna e cron)
+### Task 4: O sistema atende o pedido (rota interna e cron)
 
 **Arquivos:**
 - Criar: `apps/sistema/lib/redes/assinatura-pela-rede.ts`
@@ -163,7 +163,7 @@ O teste destes fica nos E2E da Tarefa 4, que fazem a chamada de verdade ao falso
 - [ ] **Passo 4:** rodar. Esperado: PASSA, junto com `e2e/assinaturas-asaas.spec.ts` (vizinho direto).
 - [ ] **Passo 5:** commit.
 
-### Tarefa 5: A equipe vê e vence o agendado
+### Task 5: A equipe vê e vence o agendado
 
 **Arquivos:**
 - Modificar: `apps/sistema/actions/sistema.ts` (`definirAssinatura`, `cancelarAssinatura` e `reabrirAssinatura` gravam `agendado = null` e `proporcional_pendente = null` junto; `estenderTeste` move `agendado_vale_em` para o fim novo e, com a cobrança ligada, chama `atualizarVencimentoDaAssinatura(id: string, vencimento: string): Promise<void>`, um PUT `/subscriptions/{id}` com `nextDueDate` e `updatePendingPayments: true`, que entra no `cliente.ts`)
@@ -180,7 +180,7 @@ O teste destes fica nos E2E da Tarefa 4, que fazem a chamada de verdade ao falso
 - [ ] **Passo 4:** rodar. Esperado: PASSA, junto com `e2e/sistema-redes.spec.ts`.
 - [ ] **Passo 5:** commit.
 
-### Tarefa 6: As actions do app da rede
+### Task 6: As actions do app da rede
 
 **Arquivos:**
 - Criar: `apps/web/lib/assinatura/pedir-ao-sistema.ts`
@@ -205,7 +205,7 @@ O teste destes fica nos E2E da Tarefa 4, que fazem a chamada de verdade ao falso
 - [ ] **Passo 4:** rodar `permissoes-acoes`, `planos-adicionais` e `planos-adicionais-pelo-app`. Esperado: PASSA. Os testes de `planos-adicionais` que esperavam descontratar na hora mudam para "vale no próximo ciclo", citando a regra.
 - [ ] **Passo 5:** commit, listando os testes alterados.
 
-### Tarefa 7: As telas (aba Assinatura e conta suspensa)
+### Task 7: As telas (aba Assinatura e conta suspensa)
 
 **Arquivos:**
 - Criar: `apps/web/components/admin/escolher-plano.tsx` (os planos lado a lado, a partir de `comparativoDosPlanos` do núcleo, com um botão por coluna: "Assinar", "Mudar para este" ou "Seu plano")
@@ -236,7 +236,7 @@ Os textos que a tela mostra são estes, e não vão além disso (princípio 7):
 - [ ] **Passo 4:** rodar o spec, `assinaturas-asaas`, `planos-adicionais-pelo-app` e `configuracoes-assinatura-so-da-admin` (vitest). Esperado: PASSA.
 - [ ] **Passo 5:** commit.
 
-### Tarefa 8: Regras, registro e produção
+### Task 8: Regras, registro e produção
 
 **Arquivos:**
 - Modificar: `docs/regras/plataforma.md` (um bloco "A rede assina sozinha" com as regras do desenho e as provas; troca a linha "Para mudar de plano, fale com o BellarisOS"; entra o "❌ Mudar plano, adicional ou cancelamento da rede fora de assinatura_rede_pedir" no fim)
