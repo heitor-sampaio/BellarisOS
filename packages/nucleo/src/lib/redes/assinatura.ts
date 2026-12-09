@@ -45,6 +45,16 @@ export interface AssinaturaLida {
     totalCentavos: number
     /** O que foi levado ao Asaas por último; diferente do total = pendente (o cron do sistema leva). */
     valorNoAsaasCentavos: number | null
+    /** A próxima fatura: o total de agora, ou o do agendado (a descida) quando há um. */
+    valorProximoCentavos: number
+    /**
+     * O que a REDE agendou para si (descida, adicional a menos, cancelamento ou o
+     * plano escolhido no teste), com a data em que vale. `planoNome` é o plano que
+     * passa a valer (null: só os adicionais mudam).
+     */
+    agendado: { planoNome: string | null; cancelar: boolean; motivo: string | null; valeEm: string } | null
+    /** A cobrança de dias já usados (subida no mês pago); `url` é a fatura, quando o Asaas já a criou. */
+    proporcionalPendente: { valorCentavos: number; url: string | null } | null
     /**
      * O que o plano oferece HOJE à parte (o do catálogo, não o do retrato:
      * oferecer num plano vale para quem já o assina), só o que cabe no retrato.
@@ -64,7 +74,7 @@ export async function lerAssinatura(tenantId: string): Promise<AssinaturaLida | 
       .select('id, name, document, email, phone, is_active, desligada_motivo, plan_status, plan_name, trial_ends_at, em_atraso_desde, created_at')
       .eq('id', tenantId).maybeSingle(), 'buscar a rede'),
     ler(admin.from('tenant_subscriptions')
-      .select('plan_id, valor_centavos, cobranca, asaas_customer_id, asaas_subscription_id, proximo_vencimento, recursos, adicionais, condicoes, valor_total_centavos, valor_no_asaas_centavos')
+      .select('plan_id, valor_centavos, cobranca, asaas_customer_id, asaas_subscription_id, proximo_vencimento, recursos, adicionais, condicoes, valor_total_centavos, valor_no_asaas_centavos, valor_proximo_centavos, agendado, agendado_vale_em, proporcional_pendente')
       .eq('tenant_id', tenantId).maybeSingle(), 'buscar a assinatura'),
     ler(admin.from('subscription_invoices')
       .select('id, valor_centavos, vencimento, situacao, pago_em, invoice_url, removida')
@@ -75,6 +85,13 @@ export async function lerAssinatura(tenantId: string): Promise<AssinaturaLida | 
   const doCatalogo = s?.plan_id
     ? await ler(admin.from('platform_plans').select('recursos').eq('id', s.plan_id).maybeSingle(), 'ler a oferta do plano') as { recursos: unknown } | null
     : null
+  // O agendado: o plano que vale na data (o da própria linha, quando é a escolha do teste).
+  const ag = (s?.agendado ?? null) as { plan_id?: string | null; cancelar?: boolean; motivo?: string | null; de_escolha?: boolean } | null
+  const idDoPlanoAgendado = ag?.plan_id ?? (ag?.de_escolha && !ag.cancelar ? s?.plan_id : null) ?? null
+  const planoAgendado = idDoPlanoAgendado
+    ? await ler(admin.from('platform_plans').select('nome').eq('id', idDoPlanoAgendado).maybeSingle(), 'ler o plano agendado') as { nome: string } | null
+    : null
+  const pp = (s?.proporcional_pendente ?? null) as { valor_centavos?: number; invoice_url?: string | null } | null
   const retrato = s ? lerRecursos(s.recursos) : null
   const ofertado = lerRecursos(doCatalogo?.recursos ?? null)?.adicionais ?? {}
   const oferta: OfertaDosAdicionais = {}
@@ -91,6 +108,13 @@ export async function lerAssinatura(tenantId: string): Promise<AssinaturaLida | 
       proximoVencimento: s.proximo_vencimento, recursos: retrato, oferta,
       adicionais: lerAdicionais(s.adicionais), condicoes: lerCondicoes(s.condicoes), totalCentavos: s.valor_total_centavos ?? s.valor_centavos,
       valorNoAsaasCentavos: s.valor_no_asaas_centavos ?? null,
+      valorProximoCentavos: s.valor_proximo_centavos ?? s.valor_total_centavos ?? s.valor_centavos,
+      agendado: ag && s.agendado_vale_em
+        ? { planoNome: planoAgendado?.nome ?? null, cancelar: ag.cancelar === true, motivo: ag.motivo ?? null, valeEm: s.agendado_vale_em }
+        : null,
+      proporcionalPendente: pp && typeof pp.valor_centavos === 'number'
+        ? { valorCentavos: pp.valor_centavos, url: pp.invoice_url ?? null }
+        : null,
     } : null,
     faturas: ((f ?? []) as { id: string; valor_centavos: number; vencimento: string; situacao: string; pago_em: string | null; invoice_url: string | null; removida: boolean }[])
       .map(x => ({ id: x.id, valorCentavos: x.valor_centavos, vencimento: x.vencimento, situacao: x.situacao,

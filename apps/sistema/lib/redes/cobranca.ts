@@ -422,13 +422,13 @@ export async function levarDadosAoAsaas(tenantId: string): Promise<void> {
 }
 
 /** Encerra a cobrança no Asaas (as cobranças em aberto somem lá). */
-export async function encerrarCobranca(tenantId: string): Promise<void> {
+export async function encerrarCobranca(tenantId: string, junto: Record<string, unknown> = {}): Promise<void> {
   const a = await lerAssinatura(tenantId)
   if (a?.assinatura?.asaasSubscriptionId && a.assinatura.cobranca === 'ativa') {
     await removerAssinatura(a.assinatura.asaasSubscriptionId)
   }
   await gravar(createAdminClient().from('tenant_subscriptions').update({
-    cobranca: 'cancelada', cancelada_em: new Date().toISOString(), updated_at: new Date().toISOString(),
+    cobranca: 'cancelada', cancelada_em: new Date().toISOString(), updated_at: new Date().toISOString(), ...junto,
   }).eq('tenant_id', tenantId).select('tenant_id'), 'marcar a cobrança como cancelada')
 }
 

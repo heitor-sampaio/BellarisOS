@@ -34,6 +34,9 @@ export interface AssinaturaParaBlocos {
   planoId: string | null; valorCentavos: number; cobranca: Cobranca; asaasSubscriptionId: string | null
   proximoVencimento: string | null; recursos: RecursosDoPlano | null; oferta: OfertaDosAdicionais
   adicionais: AdicionaisContratados; condicoes: Condicoes; totalCentavos: number
+  valorProximoCentavos: number
+  agendado: { planoNome: string | null; cancelar: boolean; motivo: string | null; valeEm: string } | null
+  proporcionalPendente: { valorCentavos: number; url: string | null } | null
 }
 export interface Fatura { id: string; valorCentavos: number; vencimento: string; situacao: string; pagoEm: string | null; url: string | null; removida: boolean }
 
@@ -46,6 +49,8 @@ const ROTULO_DO_ITEM = { plano: 'Plano', whatsapp: 'Conexões de WhatsApp', copi
 const dia = (ymd: string | null) => ymd
   ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(`${ymd.slice(0, 10)}T12:00:00`))
   : '—'
+/** dd/mm em São Paulo (o dia em que o agendado passa a valer). */
+const diaMes = (iso: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
 const hojeMais = (dias: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + dias * 86_400_000))
 /** O primeiro vencimento sugerido: o fim do teste, se ainda não passou; senão daqui a 3 dias. */
 const vencimentoSugerido = (fimDoTeste: string | null) =>
@@ -176,6 +181,22 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
             </p>
           </div>
         </div>
+        {assinatura?.agendado && (
+          <p className="suporte-texto">
+            {assinatura.agendado.cancelar
+              ? <>Cancelamento em {diaMes(assinatura.agendado.valeEm)} — motivo: {assinatura.agendado.motivo ?? 'sem motivo'}</>
+              : <>Agendado pela rede: {assinatura.agendado.planoNome ? `Plano ${assinatura.agendado.planoNome}` : 'mudança nos adicionais'} a partir de {diaMes(assinatura.agendado.valeEm)}</>}
+          </p>
+        )}
+        {assinatura && assinatura.valorProximoCentavos !== assinatura.totalCentavos && (
+          <p className="suporte-texto-fraco">Próxima mensalidade: {reaisDe(assinatura.valorProximoCentavos)}</p>
+        )}
+        {assinatura?.proporcionalPendente && (
+          <p className="suporte-texto-fraco">
+            Cobrança proporcional pendente: {reaisDe(assinatura.proporcionalPendente.valorCentavos)}
+            {assinatura.proporcionalPendente.url && <> · <a href={assinatura.proporcionalPendente.url} target="_blank" rel="noreferrer" className="suporte-voltar">Fatura ↗</a></>}
+          </p>
+        )}
         <p className="suporte-texto-fraco">O que pode usar: {resumirRecursos(assinatura?.recursos ?? null)}</p>
         {copilot && <p className="suporte-texto-fraco">Copilot este mês: {copilot}</p>}
       </Bloco>

@@ -15,7 +15,7 @@ import { depoisDaMudanca } from '@estetica-os/nucleo/lib/redes/assinatura'
 import {
   ativarCobranca, levarValorAoAsaas, levarDadosAoAsaas, encerrarCobranca, sincronizarCobranca, hojeEmSP,
 } from '@/lib/redes/cobranca'
-import { configDoAsaas } from '@/lib/asaas/cliente'
+import { configDoAsaas, atualizarVencimentoDaAssinatura } from '@/lib/asaas/cliente'
 import { normalizarRecursos, TUDO_LIBERADO, ADICIONAIS } from '@estetica-os/nucleo/lib/planos/recursos'
 import { normalizarCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
 
@@ -265,6 +265,23 @@ async function mudarSituacao(tenantId: string, para: string, extra: Record<strin
   return de
 }
 
+/**
+ * A decisão da equipe VENCE o pedido da rede: o agendado e o proporcional que
+ * ainda não foi cobrado saem na MESMA gravação do resto (nunca duas gravações
+ * que podem se separar). O proporcional que já tem cobrança no Asaas fica: é
+ * dinheiro de dias já usados, e a rede precisa achar o link dele.
+ */
+function semOPedidoDaRede(proporcional: unknown): Record<string, unknown> {
+  const jaCobrado = !!(proporcional as { asaas_payment_id?: string | null } | null)?.asaas_payment_id
+  return { agendado: null, agendado_vale_em: null, ...(jaCobrado ? {} : { proporcional_pendente: null }) }
+}
+
+async function proporcionalDaRede(tenantId: string): Promise<unknown> {
+  const s = await ler(createAdminClient().from('tenant_subscriptions').select('proporcional_pendente').eq('tenant_id', tenantId).maybeSingle(), 'ler o proporcional da rede') as
+    { proporcional_pendente: unknown } | null
+  return s?.proporcional_pendente ?? null
+}
+
 /** Plano e valor (o valor pode ser especial). Com a cobrança ligada, o Asaas acompanha. */
 export async function definirAssinatura(tenantId: string, d: { planoId: string | null; valorCentavos: number }): Promise<Resultado> {
   const ctx = await getPlatformContext({ papel: 'ADMIN' })
@@ -277,8 +294,8 @@ export async function definirAssinatura(tenantId: string, d: { planoId: string |
       ? await ler(admin.from('platform_plans').select('id, nome, recursos').eq('id', d.planoId).maybeSingle(), 'buscar o plano') as { id: string; nome: string; recursos: unknown } | null
       : null
     if (d.planoId && !plano) return { ok: false, error: 'Plano não encontrado.' }
-    const antes = await ler(admin.from('tenant_subscriptions').select('plan_id, valor_centavos, recursos, adicionais').eq('tenant_id', tenantId).maybeSingle(), 'ler a assinatura') as
-      { plan_id: string | null; valor_centavos: number; recursos: unknown; adicionais: unknown } | null
+    const antes = await ler(admin.from('tenant_subscriptions').select('plan_id, valor_centavos, recursos, adicionais, proporcional_pendente').eq('tenant_id', tenantId).maybeSingle(), 'ler a assinatura') as
+      { plan_id: string | null; valor_centavos: number; recursos: unknown; adicionais: unknown; proporcional_pendente: unknown } | null
     // O RETRATO dos recursos só muda quando o PLANO muda (ou a rede ainda não
     // tinha retrato): trocar só o valor não traz, de carona, a versão nova do
     // plano — isso é o "Aplicar a versão atual do plano". Sem plano: nenhum
@@ -290,6 +307,7 @@ export async function definirAssinatura(tenantId: string, d: { planoId: string |
     // é regravada daqui: o que a clínica contratou no meio não some.
     await gravar(admin.from('tenant_subscriptions').upsert({
       tenant_id: tenantId, plan_id: plano?.id ?? null, valor_centavos: valor, recursos, updated_at: new Date().toISOString(),
+      ...semOPedidoDaRede(antes?.proporcional_pendente),
     }, { onConflict: 'tenant_id' }), 'gravar a assinatura')
     const depois = await ler(admin.from('tenant_subscriptions').select('adicionais').eq('tenant_id', tenantId).single(), 'ler os adicionais') as { adicionais: unknown }
     await gravar(admin.from('tenants').update({ plan_name: plano?.nome ?? null }).eq('id', tenantId).select('id').single(), 'gravar o nome do plano')
@@ -412,6 +430,27 @@ export async function estenderTeste(tenantId: string, ate: string): Promise<Resu
   const fim = `${ate}T23:59:59-03:00`
   if (Date.parse(fim) <= Date.now()) return { ok: false, error: 'A data precisa estar no futuro.' }
   try {
+    // A cobrança acompanha o teste: o vencimento da assinatura no Asaas é o novo
+    // fim, e a escolha de plano que a rede fez no teste (vale no fim dele) anda
+    // junto. Asaas primeiro: se ele recusar, nenhuma data se move.
+    const admin = createAdminClient()
+    const [rede, sub] = await Promise.all([
+      ler(admin.from('tenants').select('trial_ends_at').eq('id', tenantId).maybeSingle(), 'ler o teste da rede') as Promise<{ trial_ends_at: string | null } | null>,
+      ler(admin.from('tenant_subscriptions').select('cobranca, asaas_subscription_id, agendado, agendado_vale_em').eq('tenant_id', tenantId).maybeSingle(), 'ler a assinatura') as
+        Promise<{ cobranca: string; asaas_subscription_id: string | null; agendado: unknown; agendado_vale_em: string | null } | null>,
+    ])
+    if (sub?.cobranca === 'ativa' && sub.asaas_subscription_id) {
+      try { await atualizarVencimentoDaAssinatura(sub.asaas_subscription_id, ate) } catch (e) {
+        return { ok: false, error: `O Asaas não moveu o vencimento: ${mensagemDoErro(e)}` }
+      }
+    }
+    // O agendado é a escolha do teste só quando vale no fim dele (o de uma descida tem a data do ciclo).
+    const eraDoTeste = !!sub?.agendado && !!sub.agendado_vale_em && !!rede?.trial_ends_at
+      && Date.parse(sub.agendado_vale_em) === Date.parse(rede.trial_ends_at)
+    if (eraDoTeste) {
+      await gravar(admin.from('tenant_subscriptions').update({ agendado_vale_em: fim, updated_at: new Date().toISOString() })
+        .eq('tenant_id', tenantId).eq('agendado_vale_em', sub!.agendado_vale_em!).select('tenant_id'), 'mover o agendado para o fim do teste')
+    }
     // Perdoa as faturas vencidas até hoje: sem isso, o próximo evento do Asaas
     // recalcularia o atraso antigo (e o cron suspenderia na hora seguinte).
     const de = await mudarSituacao(tenantId, 'trial', { trial_ends_at: fim, em_atraso_desde: null, atraso_perdoado_ate: hojeEmSP() })
@@ -446,7 +485,8 @@ export async function cancelarAssinatura(tenantId: string, motivo: string): Prom
   if (!ehUuid(tenantId)) return { ok: false, error: 'Pedido inválido.' }
   if (m.length < 3) return { ok: false, error: 'Diga o motivo.' }
   try {
-    try { await encerrarCobranca(tenantId) } catch (e) {
+    const junto = semOPedidoDaRede(await proporcionalDaRede(tenantId))
+    try { await encerrarCobranca(tenantId, junto) } catch (e) {
       return { ok: false, error: `O Asaas não encerrou a cobrança: ${mensagemDoErro(e)}` }
     }
     const de = await mudarSituacao(tenantId, 'canceled')
@@ -466,6 +506,7 @@ export async function reabrirAssinatura(tenantId: string): Promise<Resultado> {
     if (await situacaoAtual(tenantId) !== 'canceled') return { ok: false, error: 'A assinatura não está cancelada.' }
     await gravar(createAdminClient().from('tenant_subscriptions').update({
       cobranca: 'sem_cobranca', asaas_subscription_id: null, cancelada_em: null, updated_at: new Date().toISOString(),
+      ...semOPedidoDaRede(await proporcionalDaRede(tenantId)),
     }).eq('tenant_id', tenantId).select('tenant_id'), 'reabrir a assinatura')
     await mudarSituacao(tenantId, 'active', { em_atraso_desde: null })
     await registrarNaPlataforma(ctx, 'assinatura.reaberta', { tenantId })

@@ -1,9 +1,10 @@
-import { test, expect, request } from '@playwright/test'
+import { test, expect, request, type Browser, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { banco } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
-import { plataformaNoAr, urlDaPlataforma } from './apoio/plataforma'
+import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste } from './apoio/plataforma'
+import { chamarAcao } from './apoio/acao-direta'
 import { subirAsaasFalso, type AsaasFalso } from './apoio/asaas-falso'
 
 /**
@@ -26,6 +27,7 @@ const TOKEN = process.env.ASAAS_WEBHOOK_TOKEN ?? ''
 const documento = (n: number) => `${n}${String(Date.now()).slice(-10)}`
 
 let asaas: AsaasFalso
+let equipe: AtendenteDeTeste
 let essencial = ''  // 10000
 let pro = ''        // 20000
 let escala = ''     // 30000
@@ -60,6 +62,7 @@ async function novaRede(rotulo: string, dados: Record<string, unknown>) {
 test.beforeAll(async () => {
   test.setTimeout(300_000)
   asaas = await subirAsaasFalso(PORTA)
+  equipe = await criarAtendente(`pradm${marca}`, { papel: 'ADMIN' })
   essencial = await plano('Essencial', 10000)
   pro = await plano('Pro', 20000)
   escala = await plano('Escala', 30000)
@@ -81,6 +84,7 @@ test.afterAll(async () => {
     await r.limpar()
   }
   anote('planos', (await b.from('platform_plans').delete().like('nome', `[e2e]%${marca}`)).error)
+  if (equipe) await equipe.limpar()
   if (asaas) await asaas.fechar()
   expect(falhas).toEqual([])
 })
@@ -120,11 +124,12 @@ type Assinatura = {
   plan_id: string | null; cobranca: string; asaas_customer_id: string | null; asaas_subscription_id: string | null
   recursos: unknown; agendado: Record<string, unknown> | null; agendado_vale_em: string | null
   valor_no_asaas_centavos: number | null; cancelada_em: string | null
-  proporcional_pendente: { chave: string; valor_centavos: number; asaas_payment_id: string | null } | null
+  proporcional_pendente: { chave: string; valor_centavos: number; asaas_payment_id: string | null; invoice_url?: string | null } | null
+  valor_proximo_centavos: number; valor_total_centavos: number
 }
 async function assinatura(tenantId: string) {
   const { data } = await db().from('tenant_subscriptions')
-    .select('plan_id, cobranca, asaas_customer_id, asaas_subscription_id, recursos, agendado, agendado_vale_em, valor_no_asaas_centavos, cancelada_em, proporcional_pendente')
+    .select('plan_id, cobranca, asaas_customer_id, asaas_subscription_id, recursos, agendado, agendado_vale_em, valor_no_asaas_centavos, cancelada_em, proporcional_pendente, valor_proximo_centavos, valor_total_centavos')
     .eq('tenant_id', tenantId).maybeSingle<Assinatura>()
   return data
 }
@@ -426,5 +431,134 @@ test.describe.serial('as reservas do cron', () => {
     const { data: log } = await db().from('platform_audit_log').select('dados').eq('tenant_id', rh.tenantId).eq('kind', 'assinatura.agendado_com_erro')
     expect(log).toHaveLength(1)
     expect(String((log![0]!.dados as { erro?: string }).erro)).toContain('R$ 3,00')
+  })
+})
+
+/** A equipe do sistema (ADMIN) mexendo na assinatura da rede, pelas actions da tela. */
+async function comSessao(browser: Browser, fn: (p: Page) => Promise<void>) {
+  const ctx = await browser.newContext({ storageState: equipe.estado })
+  try { await fn(await ctx.newPage()) } finally { await ctx.close() }
+}
+const rotaDaRede = (tenantId: string) => `${urlDaPlataforma('sistema')}/redes/${tenantId}`
+const agir = (p: Page, tenantId: string, funcao: string, args: unknown[]) =>
+  chamarAcao(p, 'actions/sistema.ts', funcao, rotaDaRede(tenantId), [tenantId, ...args])
+/** dd/mm em São Paulo, como o bloco da rede mostra. */
+const ddmm = (iso: string) => diaEmSP(iso).split('-').reverse().slice(0, 2).join('/')
+
+test.describe.serial('a equipe vê e vence o agendado', () => {
+  test('definirAssinatura do sistema apaga a descida agendada e o valor próximo volta ao atual', async ({ browser }) => {
+    const { r: ri, sub } = await redeNoMesPago('ri')
+    expect((await pedir(ri.tenantId, { acao: 'plano', planoId: essencial })).json).toMatchObject({ ok: true })
+    let s = (await assinatura(ri.tenantId))!
+    expect(s.agendado).toMatchObject({ plan_id: essencial })
+    expect(s.valor_proximo_centavos).toBe(10000)
+    expect(s.valor_total_centavos).toBe(20000)
+    expect(asaas.assinaturas.get(sub)).toMatchObject({ value: 100 })
+
+    await comSessao(browser, async p => {
+      expect((await agir(p, ri.tenantId, 'definirAssinatura', [{ planoId: pro, valorCentavos: 20000 }])).texto).toContain('"ok":true')
+    })
+    s = (await assinatura(ri.tenantId))!
+    expect(s.agendado).toBeNull()
+    expect(s.agendado_vale_em).toBeNull()
+    expect(s.valor_proximo_centavos).toBe(20000)
+    // A próxima fatura volta ao valor atual no Asaas (o fluxo de sempre).
+    expect(asaas.assinaturas.get(sub)).toMatchObject({ value: 200 })
+    expect(s.valor_no_asaas_centavos).toBe(20000)
+  })
+
+  test('definirAssinatura apaga o proporcional que ainda não foi cobrado e mantém o que já tem cobrança no Asaas', async ({ browser }) => {
+    const { r: rj } = await redeNoMesPago('rj')
+    expect((await pedir(rj.tenantId, { acao: 'plano', planoId: escala })).json).toMatchObject({ ok: true })
+    let s = (await assinatura(rj.tenantId))!
+    const cobrado = s.proporcional_pendente!
+    expect(cobrado.asaas_payment_id).toMatch(/^pay_falsa_/)
+
+    await comSessao(browser, async p => {
+      expect((await agir(p, rj.tenantId, 'definirAssinatura', [{ planoId: escala, valorCentavos: 30000 }])).texto).toContain('"ok":true')
+      s = (await assinatura(rj.tenantId))!
+      // A cobrança de dias já usados existe no Asaas: a coluna fica, para a rede achar o link.
+      expect(s.proporcional_pendente).toMatchObject({ chave: cobrado.chave, asaas_payment_id: cobrado.asaas_payment_id })
+
+      expect((await db().from('tenant_subscriptions').update({
+        proporcional_pendente: { chave: `${marca}-sem-cobranca`, valor_centavos: 500, descricao: 'x', asaas_payment_id: null },
+        agendado: { plan_id: essencial, valor_centavos: 10000, origem: 'rede' }, agendado_vale_em: new Date(Date.now() + 86_400_000).toISOString(),
+      }).eq('tenant_id', rj.tenantId)).error).toBeNull()
+      expect((await agir(p, rj.tenantId, 'definirAssinatura', [{ planoId: escala, valorCentavos: 30000 }])).texto).toContain('"ok":true')
+    })
+    s = (await assinatura(rj.tenantId))!
+    expect(s.proporcional_pendente).toBeNull()
+    expect(s.agendado).toBeNull()
+  })
+
+  test('cancelar e reabrir pela equipe apagam o agendado', async ({ browser }) => {
+    const { r: rk } = await redeNoMesPago('rk')
+    expect((await pedir(rk.tenantId, { acao: 'plano', planoId: essencial })).json).toMatchObject({ ok: true })
+    expect((await assinatura(rk.tenantId))!.agendado).not.toBeNull()
+    await comSessao(browser, async p => {
+      expect((await agir(p, rk.tenantId, 'cancelarAssinatura', ['Cancelado pela equipe'])).texto).toContain('"ok":true')
+      const s = (await assinatura(rk.tenantId))!
+      expect(s).toMatchObject({ cobranca: 'cancelada', agendado: null, agendado_vale_em: null })
+      expect((await rede(rk.tenantId)).plan_status).toBe('canceled')
+
+      expect((await db().from('tenant_subscriptions').update({
+        agendado: { cancelar: true, motivo: 'x', origem: 'rede' }, agendado_vale_em: new Date(Date.now() + 86_400_000).toISOString(),
+        proporcional_pendente: { chave: `${marca}-rk`, valor_centavos: 500, descricao: 'x', asaas_payment_id: null },
+      }).eq('tenant_id', rk.tenantId)).error).toBeNull()
+      expect((await agir(p, rk.tenantId, 'reabrirAssinatura', [])).texto).toContain('"ok":true')
+    })
+    expect(await assinatura(rk.tenantId)).toMatchObject({ agendado: null, agendado_vale_em: null, proporcional_pendente: null })
+    expect((await rede(rk.tenantId)).plan_status).toBe('active')
+  })
+
+  test('estender o teste leva o vale_em e o vencimento no Asaas (PUT com nextDueDate)', async ({ browser }) => {
+    const rl = await novaRede('rl', { plan_status: 'trial', trial_ends_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), document: documento(8) })
+    expect((await pedir(rl.tenantId, { acao: 'plano', planoId: pro })).json).toMatchObject({ ok: true })
+    const s0 = (await assinatura(rl.tenantId))!
+    const sub = s0.asaas_subscription_id!
+    expect(s0.agendado).toMatchObject({ de_escolha: true })
+    const novoFim = dia(20)
+
+    await comSessao(browser, async p => {
+      // O Asaas fora do ar: o erro volta e nenhuma data se move.
+      asaas.falhas.add(`PUT /subscriptions/${sub}`)
+      try {
+        const r = await agir(p, rl.tenantId, 'estenderTeste', [novoFim])
+        expect(r.texto).toContain('"ok":false')
+      } finally { asaas.falhas.clear() }
+      let s = (await assinatura(rl.tenantId))!
+      expect(s.agendado_vale_em).toBe(s0.agendado_vale_em)
+      expect(Date.parse((await db().from('tenants').select('trial_ends_at').eq('id', rl.tenantId).single<{ trial_ends_at: string }>()).data!.trial_ends_at))
+        .toBe(Date.parse(s0.agendado_vale_em!))
+
+      expect((await agir(p, rl.tenantId, 'estenderTeste', [novoFim])).texto).toContain('"ok":true')
+      s = (await assinatura(rl.tenantId))!
+      expect(diaEmSP(s.agendado_vale_em!)).toBe(novoFim)
+      expect(s.agendado).toMatchObject({ de_escolha: true })
+      expect(asaas.assinaturas.get(sub)).toMatchObject({ nextDueDate: novoFim, updatePendingPayments: true })
+    })
+    const t = (await db().from('tenants').select('trial_ends_at').eq('id', rl.tenantId).single<{ trial_ends_at: string }>()).data!
+    expect(diaEmSP(t.trial_ends_at)).toBe(novoFim)
+  })
+
+  test('a ficha da rede mostra o agendado', async ({ browser }) => {
+    const { r: rm } = await redeNoMesPago('rm')
+    expect((await pedir(rm.tenantId, { acao: 'plano', planoId: essencial })).json).toMatchObject({ ok: true })
+    const s = (await assinatura(rm.tenantId))!
+    const ctx = await browser.newContext({ storageState: equipe.estado })
+    try {
+      const p = await ctx.newPage()
+      await p.goto(rotaDaRede(rm.tenantId))
+      const bloco = p.getByRole('region', { name: 'Assinatura' })
+      await expect(bloco.getByText(`Agendado pela rede: Plano [e2e] Essencial ${marca} a partir de ${ddmm(s.agendado_vale_em!)}`)).toBeVisible({ timeout: 30_000 })
+      await expect(bloco.getByText('Próxima mensalidade')).toBeVisible()
+
+      // O cancelamento agendado, com o motivo.
+      expect((await pedir(rm.tenantId, { acao: 'cancelar', motivo: 'Vou fechar a clínica' })).json).toMatchObject({ ok: true })
+      const c = (await assinatura(rm.tenantId))!
+      await p.reload()
+      await expect(p.getByRole('region', { name: 'Assinatura' })
+        .getByText(`Cancelamento em ${ddmm(c.agendado_vale_em!)} — motivo: Vou fechar a clínica`)).toBeVisible({ timeout: 30_000 })
+    } finally { await ctx.close() }
   })
 })

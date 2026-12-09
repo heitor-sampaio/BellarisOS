@@ -155,3 +155,11 @@ export async function removerCobranca(id: string): Promise<void> {
 export async function encerrarAssinaturaEm(id: string, ultimoDia: string): Promise<void> {
   await chamar('PUT', `/subscriptions/${encodeURIComponent(id)}`, { endDate: ultimoDia })
 }
+
+/**
+ * O teste foi estendido: o primeiro vencimento da assinatura anda junto.
+ * `updatePendingPayments` leva a data às cobranças já geradas e em aberto.
+ */
+export async function atualizarVencimentoDaAssinatura(id: string, vencimento: string): Promise<void> {
+  await chamar('PUT', `/subscriptions/${encodeURIComponent(id)}`, { nextDueDate: vencimento, updatePendingPayments: true })
+}
