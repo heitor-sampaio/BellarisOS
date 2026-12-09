@@ -33,11 +33,13 @@ export async function pedirAoSistema(
     })
     const corpo = await r.json().catch(() => null) as
       { ok?: boolean; error?: string; faturaUrl?: string; aviso?: string } | null
-    if (corpo && typeof corpo.error === 'string') return { error: corpo.error }
+    // 200 com { error } é decisão para a tela (recusa do banco, erro do Asaas). Outro status
+    // (401 do segredo, 400, 502) não é: a Admin leria "Sem acesso." como falta de permissão dela.
+    if (r.ok && corpo && typeof corpo.error === 'string') return { error: corpo.error }
     if (r.ok && corpo?.ok) {
       return { ok: true, ...(corpo.faturaUrl ? { faturaUrl: corpo.faturaUrl } : {}), ...(corpo.aviso ? { aviso: corpo.aviso } : {}) }
     }
-    console.error('[pedir-ao-sistema] o sistema respondeu', r.status)
+    console.error('[pedir-ao-sistema] o sistema respondeu', r.status, typeof corpo?.error === 'string' ? corpo.error : '')
     return { error: SEM_RESPOSTA }
   } catch (e) {
     console.error('[pedir-ao-sistema]', (e as Error).message)

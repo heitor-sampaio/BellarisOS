@@ -83,12 +83,8 @@ async function fazerOPedido(pedido: PedidoDaRede): Promise<ResultadoDoPedido> {
   return r
 }
 
-export async function contratarAdicional(chave: string, quantidade: number): Promise<{ ok: true; faturaUrl?: string; aviso?: string } | { error: string }> {
-  const ctx = await getTenantContext()
-  const recusa = await travasDaAssinatura(ctx)
-  if (recusa) return { error: recusa }
-  if (!ADICIONAIS.some(a => a.chave === chave) || !Number.isInteger(quantidade)) return { error: 'Pedido inválido.' }
-  return fazerOPedido({ acao: 'adicional', chave, quantidade })
+export async function contratarAdicional(chave: string, quantidade: number): Promise<ResultadoDoPedido> {
+  return pedir({ acao: 'adicional', chave, quantidade })
 }
 
 /** O que a tela mostra antes de a rede confirmar (só leitura, as mesmas travas). */

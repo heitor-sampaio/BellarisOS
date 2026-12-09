@@ -390,7 +390,7 @@ export async function aplicarAgendadas(
       await registrarAutomatico('assinatura.agendado_aplicado', l.tenant_id, { de: l.de, para: l.para, agendado: ag?.agendado ?? null, origem })
       if (l.de !== l.para) await depoisDaMudanca(l.tenant_id, l.de, l.para, origem, expirar)
       if (l.para === 'canceled' && l.de !== 'canceled') {
-        await avisarQuemAdministraARede(l.tenant_id, { title: 'Assinatura cancelada', body: 'A assinatura do BellarisOS chegou ao fim.' })
+        await avisarQuemAdministraARede(l.tenant_id, { title: 'Assinatura cancelada', body: 'A assinatura do BellarisOS terminou.' })
       }
       const planoNovo = typeof ag?.agendado?.plan_id === 'string' ? ag.agendado.plan_id : null
       if (planoNovo && planoNovo !== ag?.plan_id) {
