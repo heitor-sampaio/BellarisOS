@@ -387,8 +387,9 @@ test.describe.serial('a rede: ver e contratar o adicional pela aba Assinatura', 
       await p.goto('/admin/settings?tab=assinatura')
       await p.getByRole('region', { name: 'Adicionais' }).getByRole('button', { name: 'Cancelar uma conexão' }).click()
       const janela = p.getByRole('alertdialog', { name: 'Cancelar conexão de WhatsApp' })
-      await janela.getByRole('button', { name: 'Confirmar cancelamento' }).click()
+      // Desde o desenho de 2026-12-09 a janela simula antes de confirmar: a recusa já aparece, e o Confirmar fica desligado.
       await expect(janela.getByText(/Desative um número antes/)).toBeVisible({ timeout: 15_000 })
+      await expect(janela.getByRole('button', { name: 'Confirmar cancelamento' })).toBeDisabled()
     })
     expect((await assinatura()).adicionais.whatsapp?.quantidade).toBe(1)
     await db().from('whatsapp_numbers').delete().eq('tenant_id', outra.tenantId)

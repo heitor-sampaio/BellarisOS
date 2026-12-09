@@ -22,4 +22,8 @@ export interface SimulacaoDoPedido {
   perde: string[]
   /** O motivo da recusa; null = pode. */
   recusa: string | null
+  /** O fim do ciclo pago (AAAA-MM-DD): o dia da próxima mensalidade. null = sem mês pago. */
+  cicloFim: string | null
+  /** Os dias que o proporcional cobra (os que faltam no ciclo pago); null = sem mês pago. */
+  dias: number | null
 }

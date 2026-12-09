@@ -2436,6 +2436,18 @@ a.suporte-link-forte:hover { color: var(--brand); }
 .adicionais-da-rede-janela-topo h2 { flex: 1; font-size: var(--text-card-title); font-weight: var(--weight-extrabold); color: var(--text); }
 .adicionais-da-rede-janela-acoes { display: flex; gap: 8px; justify-content: flex-end; }
 .adicionais-da-rede-erro { font-size: var(--text-sm-sz); font-weight: var(--weight-semibold); color: var(--danger); background: var(--danger-soft); border: 1px solid var(--danger-border); border-radius: var(--radius-row); padding: 8px 10px; }
+/* A assinatura pela rede (desenho de 2026-12-09): o agendado com o "Desfazer",
+   a janela de confirmar (o que a rede perde, os campos) e os planos para escolher. */
+.assinatura-agendado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: var(--text-sm-sz); font-weight: var(--weight-semibold); color: var(--text); background: var(--brand-soft); border: 1px solid var(--brand-soft-border); border-radius: var(--radius-row); padding: 8px 12px; }
+.assinatura-agendado p { flex: 1 1 auto; min-width: 0; }
+.confirmar-pedido-calculando { color: var(--text-muted); }
+.confirmar-pedido-perde { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); }
+.confirmar-pedido-campo { display: flex; flex-direction: column; gap: 4px; }
+.confirmar-pedido-cancelar { display: flex; justify-content: flex-end; }
+.escolher-plano-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 8px; }
+.escolher-plano-botoes td { padding: 10px 8px; }
+.conta-suspensa-coluna { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+.conta-suspensa-planos { width: min(960px, 100%); }
 @media (max-width: 640px) {
   .adicionais-da-rede-lista li { grid-template-columns: 32px 1fr; }
   .adicionais-da-rede-acoes { grid-column: 1 / -1; justify-content: flex-start; }

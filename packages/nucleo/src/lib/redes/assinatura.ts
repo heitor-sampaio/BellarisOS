@@ -52,7 +52,11 @@ export interface AssinaturaLida {
      * plano escolhido no teste), com a data em que vale. `planoNome` é o plano que
      * passa a valer (null: só os adicionais mudam).
      */
-    agendado: { planoNome: string | null; cancelar: boolean; motivo: string | null; valeEm: string } | null
+    agendado: {
+      planoNome: string | null; cancelar: boolean; motivo: string | null; valeEm: string
+      /** É o plano escolhido no teste (ainda não vale): não se desfaz, e a tela diz só "Plano Pro a partir de 18/12". */
+      escolha: boolean
+    } | null
     /** A cobrança de dias já usados (subida no mês pago); `url` é a fatura, quando o Asaas já a criou. */
     proporcionalPendente: { valorCentavos: number; url: string | null } | null
     /**
@@ -110,7 +114,10 @@ export async function lerAssinatura(tenantId: string): Promise<AssinaturaLida | 
       valorNoAsaasCentavos: s.valor_no_asaas_centavos ?? null,
       valorProximoCentavos: s.valor_proximo_centavos ?? s.valor_total_centavos ?? s.valor_centavos,
       agendado: ag && s.agendado_vale_em
-        ? { planoNome: planoAgendado?.nome ?? null, cancelar: ag.cancelar === true, motivo: ag.motivo ?? null, valeEm: s.agendado_vale_em }
+        ? {
+            planoNome: planoAgendado?.nome ?? null, cancelar: ag.cancelar === true, motivo: ag.motivo ?? null,
+            valeEm: s.agendado_vale_em, escolha: ag.de_escolha === true,
+          }
         : null,
       proporcionalPendente: pp && typeof pp.valor_centavos === 'number'
         ? { valorCentavos: pp.valor_centavos, url: pp.invoice_url ?? null }

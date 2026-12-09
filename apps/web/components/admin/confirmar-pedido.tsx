@@ -1,0 +1,197 @@
+'use client'
+
+import { useEffect, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { X } from 'lucide-react'
+import {
+  assinarNaContaSuspensa, assinarPlano, cancelarAssinaturaPelaRede, desfazerAgendado,
+  simularNaContaSuspensa, simularPedido, trocarPlano,
+} from '@/actions/assinatura'
+import { JanelaModal } from '@/components/shared/janela-modal'
+import { useNoApp } from '@/lib/app-nativo/no-app'
+import { linhaDaSimulacao } from '@/lib/assinatura/texto-da-simulacao'
+import type { SimulacaoDoPedido } from '@estetica-os/types'
+
+/**
+ * A confirmação de um pedido da rede sobre a própria assinatura (desenho de
+ * 2026-12-09): assinar, mudar de plano ou cancelar. Antes de confirmar, a
+ * janela mostra o que muda e quanto, pela simulação do banco (princípio 3), o
+ * que a rede perde e, se o banco recusa, o motivo, com o "Confirmar" desligado.
+ * Assinar sem o CPF/CNPJ da rede pede o documento; cancelar pede o motivo.
+ * Depois, com uma fatura para pagar agora, a janela fica aberta com o "Pagar".
+ */
+
+export type PedidoNaJanela =
+  | { acao: 'plano'; planoId: string; assinar: boolean }
+  | { acao: 'cancelar' }
+
+const MOTIVOS = ['O preço', 'Falta um recurso', 'Vou parar de usar', 'Outro'] as const
+
+export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naContaSuspensa = false, onFechar }: {
+  titulo: string
+  pedido: PedidoNaJanela
+  /** O plano de agora e o pedido (null quando é cancelar). */
+  nomes: { atual: string | null; novo: string | null }
+  /** A rede ainda não tem CPF/CNPJ: assinar pede o documento. */
+  pedirDocumento: boolean
+  /** Na `/conta-suspensa`, as actions que não passam pelo portão. */
+  naContaSuspensa?: boolean
+  onFechar: () => void
+}) {
+  const router = useRouter()
+  const [simulacao, setSimulacao] = useState<SimulacaoDoPedido | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [documento, setDocumento] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [conteMais, setConteMais] = useState('')
+  const [fatura, setFatura] = useState<string | null>(null)
+  const [pendente, iniciar] = useTransition()
+
+  useEffect(() => {
+    let vale = true
+    const simular = pedido.acao === 'cancelar'
+      ? simularPedido({ acao: 'cancelar', motivo: '' })
+      : naContaSuspensa ? simularNaContaSuspensa(pedido.planoId) : simularPedido({ acao: 'plano', planoId: pedido.planoId })
+    simular.then(r => {
+      if (!vale) return
+      if ('error' in r) setErro(r.error)
+      else setSimulacao(r)
+    }, () => { if (vale) setErro('Não deu para calcular agora. Tente de novo em instantes.') })
+    return () => { vale = false }
+  }, [pedido, naContaSuspensa])
+
+  const linha = simulacao ? linhaDaSimulacao(simulacao, nomes) : null
+  const assinando = pedido.acao === 'plano' && pedido.assinar
+  const precisaDocumento = assinando && pedirDocumento
+  const motivoCompleto = motivo === 'Outro' ? conteMais.trim() : [motivo, conteMais.trim()].filter(Boolean).join(': ')
+  const falta = !simulacao || !!simulacao.recusa
+    || (precisaDocumento && documento.replace(/\D/g, '').length < 11)
+    || (pedido.acao === 'cancelar' && (!motivo || !motivoCompleto))
+
+  function fechar() {
+    if (fatura) router.refresh()
+    onFechar()
+  }
+
+  function confirmar() {
+    setErro(null)
+    iniciar(async () => {
+      const doc = precisaDocumento ? documento.replace(/\D/g, '') : undefined
+      const r = pedido.acao === 'cancelar'
+        ? await cancelarAssinaturaPelaRede(motivoCompleto)
+        : naContaSuspensa
+          ? await assinarNaContaSuspensa(pedido.planoId, doc)
+          : pedido.assinar ? await assinarPlano(pedido.planoId, doc) : await trocarPlano(pedido.planoId)
+      if ('error' in r) { setErro(r.error); return }
+      if (r.faturaUrl) {
+        setFatura(r.faturaUrl)
+        if (r.aviso) toast.message(r.aviso)
+        return
+      }
+      toast.success(linha ?? 'Feito.', r.aviso ? { description: r.aviso } : undefined)
+      onFechar()
+      router.refresh()
+    })
+  }
+
+  return (
+    <JanelaModal onFechar={fechar} rotulo={titulo} largura={480} travado={pendente} papel="alertdialog">
+      <div className="adicionais-da-rede-janela">
+        <div className="adicionais-da-rede-janela-topo">
+          <h2>{titulo}</h2>
+          {!fatura && (
+            <button type="button" onClick={fechar} className="btn-ghost" aria-label="Fechar" disabled={pendente}><X size={15} /></button>
+          )}
+        </div>
+
+        {!simulacao && !erro && <p className="confirmar-pedido-calculando">Calculando…</p>}
+        {linha && <p data-simulacao>{linha}</p>}
+        {simulacao && simulacao.perde.length > 0 && (
+          <ul className="confirmar-pedido-perde">
+            {simulacao.perde.map(p => <li key={p}>{p}</li>)}
+          </ul>
+        )}
+
+        {!fatura && precisaDocumento && simulacao && !simulacao.recusa && (
+          <label className="confirmar-pedido-campo">
+            <span className="field-label">CPF ou CNPJ da rede</span>
+            <input className="field" inputMode="numeric" autoComplete="off" maxLength={18}
+              value={documento} onChange={e => setDocumento(e.target.value)} disabled={pendente} />
+          </label>
+        )}
+
+        {!fatura && pedido.acao === 'cancelar' && simulacao && !simulacao.recusa && (
+          <>
+            <label className="confirmar-pedido-campo">
+              <span className="field-label">Motivo</span>
+              <select className="filtro-select" value={motivo} onChange={e => setMotivo(e.target.value)} disabled={pendente}>
+                <option value="">Selecione…</option>
+                {MOTIVOS.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </label>
+            <label className="confirmar-pedido-campo">
+              <span className="field-label">Conte mais</span>
+              <input className="field" maxLength={300} value={conteMais} onChange={e => setConteMais(e.target.value)} disabled={pendente} />
+            </label>
+          </>
+        )}
+
+        {simulacao?.recusa && <p className="adicionais-da-rede-erro" role="alert">{simulacao.recusa}</p>}
+        {erro && <p className="adicionais-da-rede-erro" role="alert">{erro}</p>}
+
+        <div className="adicionais-da-rede-janela-acoes">
+          {fatura ? (
+            <>
+              <button type="button" className="btn-ghost" onClick={fechar}>Fechar</button>
+              <a href={fatura} target="_blank" rel="noreferrer" className="btn-primary">Pagar</a>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn-ghost" onClick={fechar} disabled={pendente}>Voltar</button>
+              <button type="button" className="btn-primary" onClick={confirmar} disabled={pendente || falta}>
+                {pendente ? 'Salvando…' : 'Confirmar'}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </JanelaModal>
+  )
+}
+
+/** "Desfazer" o que a rede agendou (a descida, os adicionais a menos, o cancelamento). Fora do app. */
+export function BotaoDesfazer({ noApp: doServidor }: { noApp: boolean }) {
+  const router = useRouter()
+  const noApp = useNoApp(doServidor)
+  const [pendente, iniciar] = useTransition()
+  if (noApp) return null
+  return (
+    <button type="button" className="btn-secondary" disabled={pendente} onClick={() => iniciar(async () => {
+      const r = await desfazerAgendado()
+      if ('error' in r) { toast.error(r.error); return }
+      router.refresh()
+    })}>
+      {pendente ? 'Desfazendo…' : 'Desfazer'}
+    </button>
+  )
+}
+
+/** "Cancelar assinatura", no fim da aba. Fora do app. */
+export function BotaoCancelarAssinatura({ planoAtual, noApp: doServidor }: { planoAtual: string | null; noApp: boolean }) {
+  const noApp = useNoApp(doServidor)
+  const [aberta, setAberta] = useState(false)
+  if (noApp) return null
+  return (
+    <>
+      <div className="confirmar-pedido-cancelar">
+        <button type="button" className="btn-ghost" onClick={() => setAberta(true)}>Cancelar assinatura</button>
+      </div>
+      {aberta && (
+        <ConfirmarPedido titulo="Cancelar assinatura" pedido={CANCELAR} nomes={{ atual: planoAtual, novo: null }}
+          pedirDocumento={false} onFechar={() => setAberta(false)} />
+      )}
+    </>
+  )
+}
+const CANCELAR: PedidoNaJanela = { acao: 'cancelar' }

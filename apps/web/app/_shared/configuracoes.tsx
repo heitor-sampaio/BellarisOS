@@ -48,6 +48,7 @@ import { SettingsSuporte } from '@/components/admin/settings-suporte'
 import { SettingsAssinatura } from '@/components/admin/settings-assinatura'
 import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 import { lerAssinatura } from '@/lib/redes/assinatura'
+import { planosParaEscolher } from '@/lib/assinatura/planos-para-escolher'
 import { falaDaTela, redeTemUmaUnidade } from '@/lib/unidades/uma-so'
 import { FidelidadeConfig } from '@/components/admin/fidelidade-config'
 import { FidelidadeCatalogo } from '@/components/admin/fidelidade-catalogo'
@@ -290,6 +291,9 @@ export async function Configuracoes({
       : null,
     ler(admin.from('platform_settings').select('dias_de_carencia').eq('id', 1).maybeSingle(), 'ler a carência'),
   ]) : null
+  // Os planos para a Admin da rede escolher (só ela muda a assinatura: o Heitor, 18/11).
+  const planosDaAba = assinatura && ctx.isNetworkAdmin && !ctx.suporte
+    ? await planosParaEscolher(assinatura.assinatura?.planoId ?? null) : null
   // O uso de cada limite do plano (os ATIVOS), para o "2 de 3" da aba.
   const usoDosLimites = assinatura ? Object.fromEntries(await Promise.all(
     ([['unidades', 'branches'], ['membros', 'users'], ['whatsapp', 'whatsapp_numbers']] as const).map(async ([chave, tabela]) => {
@@ -573,6 +577,7 @@ export async function Configuracoes({
           podePagar={!ctx.suporte}
           uso={usoDosLimites ?? { unidades: 0, membros: 0, whatsapp: 0 }}
           copilot={usoDoCopilotNaAba}
+          planos={planosDaAba}
           // Pelo app, só se lê (o Heitor, 2026-12-03: "pelo app, não dá pra contrar adicional e nem mudar plano").
           noApp={await pedidoVemDoApp()}
           // A mensalidade é da REDE: contrata quem é dela, com configurações; o suporte não.

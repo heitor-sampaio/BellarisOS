@@ -127,7 +127,12 @@ describe('as telas sabem que estão no app', () => {
 
   it('a aba Assinatura: as frases do Asaas e do "mudar de plano" ficam fora do app', () => {
     const f = fonte('components/admin/settings-assinatura.tsx')
-    expect(f).toMatch(/<ForaDoApp noApp=\{noApp\}>[^<]*Para mudar de plano, fale com o BellarisOS pela Ajuda/)
+    // Desde o desenho de 2026-12-09 a rede muda de plano pela própria aba (sem a frase da Ajuda): a tabela, o
+    // cancelar e o desfazer recebem o noApp e somem no app.
+    expect(f).not.toMatch(/Para mudar de plano, fale com o BellarisOS pela Ajuda/)
+    expect(f).toMatch(/<EscolherPlano[^>]*noApp=\{noApp\}/)
+    expect(f).toMatch(/<BotaoCancelarAssinatura[^>]*noApp=\{noApp\}/)
+    expect(f).toMatch(/<BotaoDesfazer noApp=\{noApp\}/)
     expect(f).toMatch(/<ForaDoApp noApp=\{noApp\}>\s*(<p[^>]*>)?\s*A cobrança é feita pelo Asaas/)
     expect(f).toMatch(/<AdicionaisDaRede[^>]*noApp=\{noApp\}/)
     expect(f).toMatch(/<PlanoDaRede[^>]*noApp=\{noApp\}/)

@@ -6,18 +6,23 @@ import { nomeDoPlanoNaTela } from '@/lib/redes/texto-do-plano'
 import { diasDoTeste, textoDoFimDoTeste } from '@/lib/redes/dias-do-teste'
 import { AdicionaisDaRede } from '@/components/admin/adicionais-da-rede'
 import { ForaDoApp } from '@/components/shared/fora-do-app'
+import { EscolherPlano } from '@/components/admin/escolher-plano'
+import { BotaoCancelarAssinatura, BotaoDesfazer } from '@/components/admin/confirmar-pedido'
+import { linhaDoAgendado } from '@/lib/assinatura/texto-da-simulacao'
+import type { Comparativo } from '@estetica-os/nucleo/lib/planos/comparativo'
 import { ADICIONAIS, textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos'
 import { recursosEfetivos } from '@estetica-os/nucleo/lib/planos/adicionais'
 import { brutoDosItens, descreverCondicao, totalComCondicoes, valorComCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
 
 /**
- * A assinatura do BellarisOS, do lado da CLÍNICA (Configurações → Assinatura):
+ * A assinatura do BellarisOS, do lado da REDE (Configurações → Assinatura):
  * o plano, o valor, a situação, o próximo vencimento e as faturas, cada uma
- * com o link do Asaas (Pix, boleto ou cartão — a clínica escolhe). Mudar de
- * plano é com o BellarisOS; os ADICIONAIS (WhatsApp extra, Copilot avulso) a
- * própria rede contrata aqui (2026-10-07). Pelo app, só se lê: nem contratar,
- * nem mudar de plano, nem onde se paga (o Heitor, 2026-12-03: "pelo app, não
- * dá pra contrar adicional e nem mudar plano, apenas pela versão desktop").
+ * com o link do Asaas (Pix, boleto ou cartão: a rede escolhe). A própria rede
+ * assina, troca de plano, contrata adicionais, cancela e desfaz o que agendou
+ * (desenho de 2026-12-09; os adicionais desde 2026-10-07). Pelo app, só se lê:
+ * nem assinar, nem trocar, nem cancelar, nem onde se paga (o Heitor,
+ * 2026-12-03: "pelo app, não dá pra contrar adicional e nem mudar plano,
+ * apenas pela versão desktop").
  */
 const ROTULO_DA_FATURA: Record<string, string> = {
   PENDING: 'Em aberto', OVERDUE: 'Vencida', CONFIRMED: 'Paga', RECEIVED: 'Paga', RECEIVED_IN_CASH: 'Paga',
@@ -48,8 +53,10 @@ function mensalidadeComMaisOuMenos(
   }
 }
 
-export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso, semContratar, copilot = null, noApp = false }: {
+export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso, semContratar, copilot = null, noApp = false, planos = null }: {
   dados: AssinaturaLida; planoNome: string | null; carencia: number; podePagar: boolean
+  /** Os planos para escolher (o comparativo); null = a tabela não aparece. */
+  planos?: Comparativo | null
   /** Por que esta pessoa não contrata adicional (null = contrata): unidade fixa, sem configurações, suporte. */
   semContratar: string | null
   /** Quantos de cada limite a rede usa hoje (os ATIVOS). */
@@ -66,6 +73,12 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
   const visiveis = faturas.filter(f => !f.removida)
   // A30 da 25ª (o Heitor: "Mostra"): quantos dias faltam, na mesma conta do aviso do topo.
   const faltam = rede.planStatus === 'trial' ? diasDoTeste(rede.trialEndsAt, new Date()) : null
+  const agendado = assinatura?.agendado ?? null
+  // Mexer na assinatura: quem contrata (a Admin da rede, fora do suporte), com a rede não cancelada.
+  const podeMexer = semContratar === null && rede.planStatus !== 'canceled'
+  // O proporcional da subida ainda sem fatura na lista: o "Pagar" dele.
+  const proporcional = assinatura?.proporcionalPendente?.url
+    && !faturas.some(f => f.url === assinatura.proporcionalPendente!.url) ? assinatura.proporcionalPendente : null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -82,20 +95,39 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
           {rede.planStatus === 'active' && assinatura?.proximoVencimento && <>Próximo vencimento: {dia(assinatura.proximoVencimento)}.</>}
           {rede.planStatus === 'past_due' && <>Pagamento em atraso desde {dia(rede.emAtrasoDesde)}. Regularize até {dia(suspendeEm)} para o acesso não ser suspenso.</>}
         </p>
-        {/* Pelo app, nem onde se paga nem como se muda de plano (o Heitor, 2026-12-03). */}
+        {agendado && (
+          <div className="assinatura-agendado">
+            <p data-agendado>{linhaDoAgendado(agendado, planoNome, assinatura!.valorProximoCentavos)}</p>
+            {/* A escolha do teste não se desfaz; a descida e o cancelamento, sim. */}
+            {podeMexer && (!agendado.escolha || agendado.cancelar) && <BotaoDesfazer noApp={noApp} />}
+          </div>
+        )}
+        {/* Pelo app, nem onde se paga (o Heitor, 2026-12-03). */}
+        {proporcional && (
+          <ForaDoApp noApp={noApp}>
+            <div className="assinatura-agendado">
+              <p>Proporcional: {reaisDe(proporcional.valorCentavos)}</p>
+              {podePagar && <a href={proporcional.url!} target="_blank" rel="noreferrer" className="btn-primary">Pagar</a>}
+            </div>
+          </ForaDoApp>
+        )}
         {assinatura?.planoId && assinatura.totalCentavos === 0 ? (
           <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
             Cortesia do BellarisOS: sem mensalidade.
-            <ForaDoApp noApp={noApp}> Para mudar de plano, fale com o BellarisOS pela Ajuda.</ForaDoApp>
           </p>
         ) : (
           <ForaDoApp noApp={noApp}>
             <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
-              A cobrança é feita pelo Asaas, por Pix, boleto ou cartão. Para mudar de plano, fale com o BellarisOS pela Ajuda.
+              A cobrança é feita pelo Asaas, por Pix, boleto ou cartão.
             </p>
           </ForaDoApp>
         )}
       </div>
+
+      {planos && podeMexer && !agendado?.cancelar && (
+        <EscolherPlano comparativo={planos} planoAtual={assinatura?.planoId ?? null}
+          pedirDocumento={!rede.documento} noApp={noApp} />
+      )}
 
       {assinatura && ITENS_DA_ASSINATURA.some(i => assinatura.condicoes[i]) && (
         <section className="card" aria-label="Condições do BellarisOS" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -189,6 +221,10 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
           </table>
         )}
       </div>
+
+      {podeMexer && assinatura?.planoId && !agendado?.cancelar && (
+        <BotaoCancelarAssinatura planoAtual={planoNome} noApp={noApp} />
+      )}
     </div>
   )
 }

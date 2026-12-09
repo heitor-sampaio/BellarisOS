@@ -6,34 +6,38 @@ import type { PedidoDaRede, SimulacaoDoPedido } from '@estetica-os/types'
 import { getTenantContext, assertPermission } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler, mensagemDoErro } from '@/lib/db'
-import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { CONFIG_DA_REDE, recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { ADICIONAIS } from '@estetica-os/nucleo/lib/planos/recursos'
 import { getCachedRede, tagDaRede } from '@estetica-os/nucleo/lib/redes/cache'
 import { pedirAoSistema, type ResultadoDoPedido } from '@/lib/assinatura/pedir-ao-sistema'
 import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
+import { lerClaims, marcaDaPlataforma } from '@/lib/plataforma/contexto'
+import { getCachedMember } from '@/lib/cached-queries'
+import { sessaoDeSuporteAtual } from '@/lib/suporte/requisicao'
+import { motivoDoBloqueio } from '@/lib/redes/situacao'
 
 /**
- * A CLÍNICA contrata, muda ou tira um adicional do plano (2026-10-07, decisão
- * do Heitor: a clínica e o sistema contratam). Configurações → Assinatura.
+ * A REDE mexe na própria assinatura do BellarisOS (Configurações → Assinatura):
+ * assina, troca de plano, contrata ou tira um adicional, cancela e desfaz o que
+ * agendou (desenho de 2026-12-09; os adicionais desde 2026-10-07, quando o
+ * Heitor decidiu que a rede e o sistema contratam).
  *
- * - Contrata só a Admin da rede (o cargo de sistema; o Heitor, 18/11: "só
- *   pela conta admin" — antes, quem tinha "A rede inteira" com Configurações
- *   em Gerenciar): é a mensalidade da rede inteira. A sessão de suporte não
- *   contrata.
+ * - Só a Admin da rede (o cargo de sistema; o Heitor, 18/11: "só pela conta
+ *   admin"): é a mensalidade da rede inteira. A sessão de suporte não mexe.
  * - Pelo app (a marca `BellarisOSApp` no user-agent), não: só pela versão para
  *   computador (o Heitor, 2026-12-03).
- * - O preço é sempre o do plano (ou o já contratado): a clínica não dá preço.
- * - A regra inteira (cabe no plano, a quantidade, tirar com números em uso)
- *   mora em `assinatura_adicional_definir`, a mesma do sistema.
- * - Desde 2026-12-09 o pedido vai ao SISTEMA (`pedirAoSistema`), que decide
+ * - O pedido nunca leva valor: vai ao SISTEMA (`pedirAoSistema`), que decide
  *   pelo banco (`assinatura_rede_pedir`), grava, fala com o Asaas e registra.
- *   Tirar adicional de quem já pagou o mês vale no próximo ciclo (o Heitor,
- *   2026-12-09: "Se ela desce de plano, passa a valer no proximo ciclo e até lá
- *   ela continua com o plano que tava").
- * - As actions de baixo (simular, assinar, trocar, cancelar, desfazer) têm as
- *   mesmas quatro travas e o mesmo retorno: `{ ok, faturaUrl?, aviso? }` ou
- *   `{ error }`, nunca lançam dentro do `useActionState`.
+ *   Tirar adicional ou descer de plano de quem já pagou o mês vale no próximo
+ *   ciclo (o Heitor, 2026-12-09: "Se ela desce de plano, passa a valer no
+ *   proximo ciclo e até lá ela continua com o plano que tava").
+ * - Todas têm as mesmas quatro travas e o mesmo retorno: `{ ok, faturaUrl?,
+ *   aviso? }` ou `{ error }`, nunca lançam dentro do `useActionState`.
+ * - A rede SUSPENSA não chega à aba (o portão a manda para `/conta-suspensa`):
+ *   lá, a Admin da rede sem cobrança ligada assina pelas duas do fim
+ *   (`simularNaContaSuspensa`, `assinarNaContaSuspensa`), que conferem a sessão
+ *   e o cargo gravado sem passar pelo portão, como a própria página.
  */
 
 type Ctx = Awaited<ReturnType<typeof getTenantContext>>
@@ -92,19 +96,27 @@ export async function simularPedido(pedido: PedidoDaRede): Promise<SimulacaoDoPe
   const ctx = await getTenantContext()
   const recusa = await travasDaAssinatura(ctx)
   if (recusa) return { error: recusa }
-  const valido = validarPedido(pedido)
-  if (!valido) return { error: 'Pedido inválido.' }
   const tenantId = ctx.tenantId!
   const cancelada = await redeAberta(tenantId)
   if (cancelada) return { error: cancelada }
+  return simular(tenantId, pedido)
+}
+
+/**
+ * A simulação do banco, em camelCase. O motivo do cancelamento não muda a
+ * conta: a tela mostra a data antes de a pessoa escolher o motivo.
+ */
+async function simular(tenantId: string, pedido: PedidoDaRede): Promise<SimulacaoDoPedido | { error: string }> {
+  const valido = pedido?.acao === 'cancelar' ? { acao: 'cancelar' as const, motivo: '' } : validarPedido(pedido)
+  if (!valido) return { error: 'Pedido inválido.' }
   try {
     const j = await ler(createAdminClient().rpc('assinatura_rede_simular', { p_tenant: tenantId, p_pedido: paraOBanco(valido) }), 'simular o pedido') as {
       tipo: SimulacaoDoPedido['tipo']; total_atual: number; total_novo: number; proporcional_centavos: number
-      vale_em: string | null; perde: string[] | null; recusa: string | null
+      vale_em: string | null; perde: string[] | null; recusa: string | null; ciclo_fim?: string | null; dias?: number | null
     }
     return {
       tipo: j.tipo, totalAtual: j.total_atual, totalNovo: j.total_novo, proporcionalCentavos: j.proporcional_centavos,
-      valeEm: j.vale_em, perde: j.perde ?? [], recusa: j.recusa,
+      valeEm: j.vale_em, perde: j.perde ?? [], recusa: j.recusa, cicloFim: j.ciclo_fim ?? null, dias: j.dias ?? null,
     }
   } catch (e) {
     return { error: mensagemDoErro(e) }
@@ -165,4 +177,46 @@ export async function cancelarAssinaturaPelaRede(motivo: string): Promise<Result
 /** A rede desfaz o que ficou agendado (a descida ou o cancelamento). */
 export async function desfazerAgendado(): Promise<ResultadoDoPedido> {
   return pedir({ acao: 'desfazer' })
+}
+
+/**
+ * As travas de quem assina em `/conta-suspensa`, sem o portão (`buildContext`
+ * mandaria de volta para lá): a sessão pelos claims, nunca da plataforma; a
+ * Admin da rede pelo cargo GRAVADO (`ehAdminDaRede`, como a página); fora do
+ * suporte e do app; a rede suspensa e sem cobrança ligada (com ela, o caminho é
+ * pagar a fatura). Devolve a rede e quem pede, ou a recusa.
+ */
+async function travasDaContaSuspensa(): Promise<{ tenantId: string; ator: { id: string; nome: string } } | { error: string }> {
+  const claims = await lerClaims()
+  if (!claims || marcaDaPlataforma(claims)) return { error: 'Sem acesso.' }
+  const tenantId = (claims.app_metadata as { tenant_id?: string | null } | undefined)?.tenant_id ?? null
+  if (!tenantId) return { error: 'Sem acesso.' }
+  const membro = await getCachedMember(claims.sub)
+  if (!membro?.isActive || !membro.ehAdminDaRede) return { error: CONFIG_DA_REDE }
+  if (await sessaoDeSuporteAtual()) return { error: 'No modo suporte não dá para mudar a assinatura. Isto é feito pela própria rede.' }
+  if (await pedidoVemDoApp()) return { error: 'Só pela versão para computador.' }
+  const rede = await getCachedRede(tenantId)
+  if (!rede || motivoDoBloqueio(rede) !== 'suspensa') return { error: 'Pedido inválido.' }
+  const s = await ler(createAdminClient().from('tenant_subscriptions').select('cobranca').eq('tenant_id', tenantId).maybeSingle(),
+    'ler a cobrança da rede') as { cobranca: string } | null
+  if (s?.cobranca === 'ativa' || s?.cobranca === 'cortesia') return { error: 'Pague a fatura em aberto para voltar.' }
+  return { tenantId, ator: { id: membro.id, nome: membro.name } }
+}
+
+/** A simulação de assinar, na `/conta-suspensa`. */
+export async function simularNaContaSuspensa(planoId: string): Promise<SimulacaoDoPedido | { error: string }> {
+  const t = await travasDaContaSuspensa()
+  if ('error' in t) return t
+  return simular(t.tenantId, { acao: 'plano', planoId })
+}
+
+/** A rede suspensa sem cobrança assina um plano, na `/conta-suspensa`. */
+export async function assinarNaContaSuspensa(planoId: string, documento?: string): Promise<ResultadoDoPedido> {
+  const t = await travasDaContaSuspensa()
+  if ('error' in t) return t
+  const valido = validarPedido({ acao: 'plano', planoId, ...(documento ? { documento } : {}) })
+  if (!valido) return { error: 'Pedido inválido.' }
+  // Sem revalidar aqui: o sistema já expira o cache da rede no app, e a página
+  // refeita agora tiraria a tabela (e a janela com o "Pagar") da tela.
+  return pedirAoSistema(t.tenantId, valido, t.ator)
 }

@@ -9,6 +9,8 @@ import { sessaoDeSuporteAtual } from '@/lib/suporte/requisicao'
 import { temFuncionalidade } from '@estetica-os/nucleo/lib/planos/recursos'
 import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 import { ForaDoApp } from '@/components/shared/fora-do-app'
+import { EscolherPlano } from '@/components/admin/escolher-plano'
+import { planosParaEscolher } from '@/lib/assinatura/planos-para-escolher'
 
 /**
  * A tela de quem é de uma rede BLOQUEADA (desligada, assinatura suspensa ou
@@ -16,8 +18,9 @@ import { ForaDoApp } from '@/components/shared/fora-do-app'
  * cá). Fora dos layouts das redes, e sem `getTenantContext` (que mandaria de
  * volta para cá): lê a pessoa pelos claims, no servidor.
  *
- * A Admin da rede vê a fatura em aberto e o "Pagar"; os outros, o
- * aviso. O paciente vê que a clínica está indisponível. Rede que voltou a
+ * A Admin da rede vê a fatura em aberto e o "Pagar"; sem cobrança ligada
+ * (o teste acabou sem plano), escolhe o plano e assina aqui mesmo (desenho de
+ * 2026-12-09); os outros, o aviso. O paciente vê que a clínica está indisponível. Rede que voltou a
  * ficar em dia sai daqui sozinha. No app, a fatura fica à vista, sem o
  * "Pagar" (o Heitor, 2026-12-03: "No app, os links de pagar somem").
  */
@@ -49,8 +52,14 @@ export default async function ContaSuspensaPage() {
   const administra = !ehCliente && (await getCachedMember(claims.sub))?.ehAdminDaRede === true
   // O atendente do suporte entrando na conta não paga pela clínica.
   const doSuporte = !!(await sessaoDeSuporteAtual())
-  const fatura = administra && !doSuporte && motivo === 'suspensa' ? faturaEmAberto(await lerAssinatura(rede.id)) : null
+  const assinatura = administra && !doSuporte && motivo === 'suspensa' ? await lerAssinatura(rede.id) : null
+  const fatura = assinatura ? faturaEmAberto(assinatura) : null
   const noApp = await pedidoVemDoApp()
+  // Sem fatura e sem cobrança ligada: a Admin da rede assina por aqui (as actions
+  // `simularNaContaSuspensa`/`assinarNaContaSuspensa` conferem o mesmo). Pelo app, não.
+  const cobranca = assinatura?.assinatura?.cobranca ?? 'sem_cobranca'
+  const planos = assinatura && !fatura && !noApp && cobranca !== 'ativa' && cobranca !== 'cortesia'
+    ? await planosParaEscolher(null) : null
 
   const titulo = ehCliente ? 'Portal indisponível'
     : motivo === 'suspensa' ? 'Acesso suspenso por falta de pagamento'
@@ -61,6 +70,8 @@ export default async function ContaSuspensaPage() {
     : motivo === 'suspensa'
       ? (administra && fatura
           ? 'A assinatura do BellarisOS ficou em atraso além do prazo. Assim que a fatura for paga, o acesso volta sozinho — em alguns minutos.'
+          : administra && (planos?.planos.length || cobranca === 'ativa')
+            ? 'O período de teste ou a assinatura do BellarisOS terminou sem pagamento.'
           : administra
             ? 'O período de teste ou a assinatura do BellarisOS terminou sem pagamento. Fale com o BellarisOS para regularizar.'
             : 'A assinatura do BellarisOS está em atraso. Avise quem administra a rede: assim que for paga, o acesso volta sozinho.')
@@ -70,6 +81,7 @@ export default async function ContaSuspensaPage() {
 
   return (
     <main className="suporte-centro" style={{ minHeight: '100dvh', background: 'var(--bg-app)', padding: 'var(--content-pad-x)' }}>
+      <div className="conta-suspensa-coluna">
       <div className="card suporte-cartao-estreito">
         <p className="overline">{rede.nome}</p>
         <h1 className="suporte-titulo">{titulo}</h1>
@@ -85,6 +97,12 @@ export default async function ContaSuspensaPage() {
         <form action={logoutAction}>
           <button type="submit" className="btn-ghost">Sair</button>
         </form>
+      </div>
+      {planos && assinatura && (
+        <div className="conta-suspensa-planos">
+          <EscolherPlano comparativo={planos} planoAtual={null} pedirDocumento={!assinatura.rede.documento} naContaSuspensa noApp={noApp} />
+        </div>
+      )}
       </div>
     </main>
   )

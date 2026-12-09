@@ -1,23 +1,26 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { MessageCircle, Sparkles, X } from 'lucide-react'
-import { contratarAdicional } from '@/actions/assinatura'
-import { ACOES_DA_ASSINATURA } from '@/components/admin/assinatura-acoes'
+import { contratarAdicional, simularPedido } from '@/actions/assinatura'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { Dica } from '@/components/shared/dica'
 import { reaisDe } from '@/lib/redes/valor'
 import { useNoApp } from '@/lib/app-nativo/no-app'
 import { adicionaisNaTela } from '@/lib/assinatura/adicionais-na-tela'
+import { linhaDaSimulacao, quando } from '@/lib/assinatura/texto-da-simulacao'
+import type { SimulacaoDoPedido } from '@estetica-os/types'
 import type { ChaveDeAdicional } from '@estetica-os/nucleo/lib/planos/recursos'
 
 /**
- * Os ADICIONAIS do plano, do lado da clínica (Configurações → Assinatura,
+ * Os ADICIONAIS do plano, do lado da rede (Configurações → Assinatura,
  * 2026-10-07): a conexão de WhatsApp além do limite e o Copilot avulso, com o
- * preço do plano. Contratar e cancelar pedem confirmação, mostrando a
- * mensalidade de antes e a de depois. Quem não pode contratar (unidade fixa,
+ * preço do plano. Contratar e cancelar pedem confirmação, com a simulação do
+ * banco (desenho de 2026-12-09): a mensalidade de antes e a de depois, o
+ * proporcional de hoje quando sobe no mês pago, a data quando a saída fica
+ * para o próximo ciclo, e a recusa. Quem não pode contratar (unidade fixa,
  * sem configurações, suporte) vê o que existe, sem os botões. No app, só o
  * que a rede tem, para ler (o Heitor, 2026-12-03).
  */
@@ -48,7 +51,7 @@ const FEITO: Record<ChaveDeAdicional, [string, string]> = {
   copilot:  ['Copilot contratado.', 'Copilot cancelado.'],
 }
 
-export function AdicionaisDaRede({ adicionais, totalCentavos, cobranca, semContratar, noApp: doServidor = false }: {
+export function AdicionaisDaRede({ adicionais, cobranca, semContratar, noApp: doServidor = false }: {
   adicionais: AdicionalNaTela[]
   totalCentavos: number
   /** O estado da cobrança: ligada (há fatura a mudar), pausada pela cortesia (volta ao haver valor), ou nenhuma. */
@@ -118,60 +121,103 @@ export function AdicionaisDaRede({ adicionais, totalCentavos, cobranca, semContr
       {semContratar && !noApp && <p className="adicionais-da-rede-ajuda">{semContratar}</p>}
       {pedido && (
         <Confirmacao pedido={pedido} adicional={adicionais.find(a => a.chave === pedido.chave)!}
-          totalCentavos={totalCentavos} cobranca={cobranca} onFechar={() => setPedido(null)} />
+          cobranca={cobranca} onFechar={() => setPedido(null)} />
       )}
     </section>
   )
 }
 
-function Confirmacao({ pedido, adicional, totalCentavos, cobranca, onFechar }: {
-  pedido: Pedido; adicional: AdicionalNaTela; totalCentavos: number; cobranca: 'sem_cobranca' | 'ativa' | 'cancelada' | 'cortesia'; onFechar: () => void
+function Confirmacao({ pedido, adicional, cobranca, onFechar }: {
+  pedido: Pedido; adicional: AdicionalNaTela; cobranca: 'sem_cobranca' | 'ativa' | 'cancelada' | 'cortesia'; onFechar: () => void
 }) {
   const router = useRouter()
+  const [simulacao, setSimulacao] = useState<SimulacaoDoPedido | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [fatura, setFatura] = useState<string | null>(null)
   const [pendente, iniciar] = useTransition()
   const titulo = TITULO[pedido.chave][pedido.contratar ? 0 : 1]
-  const depois = (pedido.contratar ? adicional.totalSeMais : adicional.totalSeMenos) ?? totalCentavos
+
+  useEffect(() => {
+    let vale = true
+    simularPedido({ acao: 'adicional', chave: pedido.chave, quantidade: pedido.quantidade }).then(r => {
+      if (!vale) return
+      if ('error' in r) setErro(r.error)
+      else setSimulacao(r)
+    }, () => { if (vale) setErro('Não deu para calcular agora. Tente de novo em instantes.') })
+    return () => { vale = false }
+  }, [pedido])
+
+  function fechar() {
+    if (fatura) router.refresh()
+    onFechar()
+  }
 
   function confirmar() {
     setErro(null)
     iniciar(async () => {
-      // Até a Tarefa 7: mantém as actions da assinatura no manifesto do navegador (ver assinatura-acoes.ts).
-      void ACOES_DA_ASSINATURA
       const r = await contratarAdicional(pedido.chave, pedido.quantidade)
       if ('error' in r) { setErro(r.error); return }
-      toast.success(FEITO[pedido.chave][pedido.contratar ? 0 : 1], r.aviso ? { description: r.aviso } : undefined)
+      if (r.faturaUrl) {
+        setFatura(r.faturaUrl)
+        if (r.aviso) toast.message(r.aviso)
+        return
+      }
+      // A saída no mês pago fica para o próximo ciclo: o toast diz quando.
+      const feito = simulacao?.tipo === 'desce'
+        ? linhaDaSimulacao(simulacao, { atual: null, novo: null })!
+        : FEITO[pedido.chave][pedido.contratar ? 0 : 1]
+      toast.success(feito, r.aviso ? { description: r.aviso } : undefined)
       onFechar()
       router.refresh()
     })
   }
 
   return (
-    <JanelaModal onFechar={onFechar} rotulo={titulo} largura={460} travado={pendente} papel="alertdialog">
+    <JanelaModal onFechar={fechar} rotulo={titulo} largura={460} travado={pendente} papel="alertdialog">
       <div className="adicionais-da-rede-janela">
         <div className="adicionais-da-rede-janela-topo">
           <h2>{titulo}</h2>
-          <button type="button" onClick={onFechar} className="btn-ghost" aria-label="Fechar" disabled={pendente}><X size={15} /></button>
+          {!fatura && <button type="button" onClick={fechar} className="btn-ghost" aria-label="Fechar" disabled={pendente}><X size={15} /></button>}
         </div>
-        <p>
-          A mensalidade passa de <strong>{reaisDe(totalCentavos)}</strong> para <strong>{reaisDe(depois)}</strong>.{' '}
-          {cobranca === 'ativa'
-            ? 'O valor novo vale para a fatura em aberto e as próximas.'
-            : cobranca === 'cortesia' && depois > 0
-              ? 'Hoje a assinatura é cortesia do BellarisOS: com isto, a cobrança volta, com a primeira fatura em 3 dias.'
-              : 'O valor entra na mensalidade quando a cobrança começar.'}
-        </p>
-        {pedido.contratar && pedido.chave === 'copilot' && adicional.emBreve && (
+        {!simulacao && !erro && <p className="confirmar-pedido-calculando">Calculando…</p>}
+        {simulacao && !simulacao.recusa && (
+          <p>
+            A mensalidade passa de <strong>{reaisDe(simulacao.totalAtual)}</strong> para <strong>{reaisDe(simulacao.totalNovo)}</strong>.{' '}
+            {simulacao.tipo === 'sobe'
+              ? linhaDaSimulacao(simulacao, { atual: null, novo: null })
+              : simulacao.tipo === 'desce'
+                ? `Vale a partir de ${quando(simulacao.valeEm)}.`
+                : cobranca === 'ativa'
+                  ? 'O valor novo vale para a fatura em aberto e as próximas.'
+                  : cobranca === 'cortesia' && simulacao.totalNovo > 0
+                    ? 'Hoje a assinatura é cortesia do BellarisOS: com isto, a cobrança volta, com a primeira fatura em 3 dias.'
+                    : 'O valor entra na mensalidade quando a cobrança começar.'}
+          </p>
+        )}
+        {simulacao && simulacao.perde.length > 0 && (
+          <ul className="confirmar-pedido-perde">{simulacao.perde.map(p => <li key={p}>{p}</li>)}</ul>
+        )}
+        {pedido.contratar && pedido.chave === 'copilot' && adicional.emBreve && !fatura && (
           <p className="adicionais-da-rede-ajuda">
             O Copilot ainda está em desenvolvimento, e a cobrança começa já, antes de ele entrar no ar.
           </p>
         )}
+        {simulacao?.recusa && <p className="adicionais-da-rede-erro" role="alert">{simulacao.recusa}</p>}
         {erro && <p className="adicionais-da-rede-erro" role="alert">{erro}</p>}
         <div className="adicionais-da-rede-janela-acoes">
-          <button type="button" className="btn-ghost" onClick={onFechar} disabled={pendente}>Voltar</button>
-          <button type="button" className="btn-primary" onClick={confirmar} disabled={pendente}>
-            {pendente ? 'Salvando…' : pedido.contratar ? 'Confirmar contratação' : 'Confirmar cancelamento'}
-          </button>
+          {fatura ? (
+            <>
+              <button type="button" className="btn-ghost" onClick={fechar}>Fechar</button>
+              <a href={fatura} target="_blank" rel="noreferrer" className="btn-primary">Pagar</a>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn-ghost" onClick={fechar} disabled={pendente}>Voltar</button>
+              <button type="button" className="btn-primary" onClick={confirmar} disabled={pendente || !simulacao || !!simulacao.recusa}>
+                {pendente ? 'Salvando…' : pedido.contratar ? 'Confirmar contratação' : 'Confirmar cancelamento'}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </JanelaModal>

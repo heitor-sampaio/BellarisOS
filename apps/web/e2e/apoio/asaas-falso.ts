@@ -18,6 +18,8 @@ import type { AddressInfo } from 'node:net'
  *
  * O CPF `00000000000` é recusado ao criar o cliente (o Asaas recusando o
  * documento), e `falhas` faz um caminho responder 500 (o Asaas fora do ar).
+ * Com `faturaAoAssinar`, a assinatura nova já nasce com a primeira cobrança em
+ * aberto (como o Asaas de verdade faz), e o "Pagar" da tela tem o que abrir.
  */
 export interface ChamadaAoAsaas { metodo: string; caminho: string; corpo: Record<string, unknown>; chave: string | null }
 
@@ -32,6 +34,8 @@ export interface AsaasFalso {
   assinaturas: Map<string, Record<string, unknown>>
   /** "MÉTODO /caminho" que responde 500, como o Asaas fora do ar (ex.: `PUT /subscriptions/sub_falsa_1`). */
   falhas: Set<string>
+  /** A assinatura criada já devolve a primeira cobrança (PENDING, com o link) em `GET /subscriptions/{id}/payments`. */
+  faturaAoAssinar: boolean
   fechar(): Promise<void>
 }
 
@@ -39,7 +43,7 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
   let n = 0
   const clientes: { id: string; externalReference: string }[] = []
   const estado: AsaasFalso = {
-    url: '', chamadas: [], cobrancas: new Map(), avulsas: new Map(), assinaturas: new Map(), falhas: new Set(),
+    url: '', chamadas: [], cobrancas: new Map(), avulsas: new Map(), assinaturas: new Map(), falhas: new Set(), faturaAoAssinar: false,
     fechar: () => new Promise(resolve => servidor.close(() => resolve())),
   }
   const servidor = http.createServer((req, res) => {
@@ -67,7 +71,17 @@ export async function subirAsaasFalso(porta = 0): Promise<AsaasFalso> {
         clientes.push(c)
         return responder(200, c)
       }
-      if (req.method === 'POST' && caminho === '/subscriptions') return responder(200, { id: `sub_falsa_${++n}`, status: 'ACTIVE' })
+      if (req.method === 'POST' && caminho === '/subscriptions') {
+        const id = `sub_falsa_${++n}`
+        if (estado.faturaAoAssinar) {
+          const pagamento = `pay_falsa_${++n}`
+          estado.cobrancas.set(id, [{
+            id: pagamento, subscription: id, customer: corpo.customer, value: corpo.value, dueDate: corpo.nextDueDate,
+            status: 'PENDING', invoiceUrl: `https://asaas.invalid/i/${pagamento}`,
+          }])
+        }
+        return responder(200, { id, status: 'ACTIVE' })
+      }
       const sub = caminho.match(/^\/subscriptions\/([^/]+)(\/payments)?$/)
       if (sub && req.method === 'GET' && sub[2]) return responder(200, { data: estado.cobrancas.get(sub[1]!) ?? [] })
       if (sub && req.method === 'PUT') {
