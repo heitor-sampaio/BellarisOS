@@ -1823,12 +1823,13 @@ conferir só as linhas do próprio caso; nenhum confere menos e nenhum foi apaga
 - `e2e/sistema-webhooks-banco.spec.ts`: `envios()` filtra também pelos webhooks do spec; o caso "reivindicar não entrega a
   mesma linha a duas chamadas" cria as linhas com `proxima_em` antigo, para saírem na frente da fila global.
 - `e2e/sistema-webhooks-envio.spec.ts`: toda asserção do receptor passa por `recebidosDeste()` (cargas das redes deste spec).
-- `e2e/sistema-webhooks.spec.ts`: o receptor por `recebidosCom(name)`, o "Fora da fila" restrito à rede e à carga do caso, e
+- `e2e/sistema-webhooks.spec.ts`: o receptor por `recebidosCom(name)`, o "Fora da fila" restrito ao webhook e à carga de teste do caso, e
   o "nada chegou" do GERENTE olhando as duas cargas do spec.
 
 **Em aberto:**
-- **Migration `20270125100001` na produção** e **cadastrar o webhook da Escala SaaS pela aba** (URL e token só na aba, nunca no
-  repositório): os dois com o sim do Heitor. Até lá nada é enviado.
+- **Cadastrar o webhook da Escala SaaS pela aba** (URL e token só na aba, nunca no repositório), com o Heitor. Até lá nada é
+  enviado. A migration `20270125100001` entrou na produção em 09/12 à noite, numa transação, e os apps subiram no `8a760c29`
+  (a rota do cron responde 401 sem o segredo, e a aba pede login).
 - **Cron de 5 minutos:** as esperas de 5 e 30 min só valem se o serviço de 5 minutos do Railway ganhar `webhooks` em
   `CRON_JOBS` (com o Heitor). Sem isso a nova tentativa sai na passagem horária.
 - **Uma completa vale a pena**, só quando o Heitor pedir: mexi na rota do Asaas, no `scripts/cron.mjs`, na config do Playwright
