@@ -2,7 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
-import { pagamentoNormalizado, frasesDoPagamento, pagamentoDoRetrato, descontoDoRetrato, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
+import { pagamentoNormalizado, frasesDoPagamento, pagamentoDoRetrato, descontoDoRetrato, type PagamentoDoPlano, type FidelidadeDoContrato } from '@/lib/checkout/pagamento'
 import { garantirRenderizado, COLUNAS_DO_DOCUMENTO, type DocumentoEmitido } from './renderizar'
 import { situacaoDoContratoDaVenda, trocaSoPeloPagamento } from './contrato-da-venda'
 import { rotuloDoQueFalta } from './leitura'
@@ -25,6 +25,8 @@ export async function prepararDocumentosDoPacote(
   tenantId: string, pacoteVendido: string, pagamento: PagamentoDoPlano | null,
   /** O desconto da venda, em reais — parte do combinado que o contrato cita. */
   desconto = 0,
+  /** R97: o voucher e os pontos da venda, que o contrato cita. */
+  fidelidade: FidelidadeDoContrato | null = null,
 ): Promise<DocumentoEmitido[]> {
   if (!(await redeTemRecurso(tenantId, 'documentos'))) return []
   const admin = createAdminClient()
@@ -37,7 +39,7 @@ export async function prepararDocumentosDoPacote(
   const abertos = ['A_GERAR', 'INCOMPLETO', 'PENDENTE']
   return Promise.all(((docs ?? []) as unknown as DocumentoEmitido[]).map(async d =>
     abertos.includes(d.status)
-      ? (await garantirRenderizado(tenantId, d.id, { forcar: true, pagamento: { valor: pagamento, desconto } })) ?? d
+      ? (await garantirRenderizado(tenantId, d.id, { forcar: true, pagamento: { valor: pagamento, desconto, fidelidade } })) ?? d
       : d,
   ))
 }
@@ -77,6 +79,8 @@ export interface ContratoParaAssinar {
 export async function contratoDaVendaDoPacote(args: {
   tenantId: string; clienteId: string; pacoteId: string; unidadeId: string; ator: string | null
   pagamento: PagamentoDoPlano | null; desconto: number
+  /** R97: o voucher e os pontos da venda: parte do combinado que o contrato cita. */
+  fidelidade?: FidelidadeDoContrato | null
   /** A resposta à pergunta de substituir: só troca o assinado que diverge do combinado. */
   substituir: boolean
 }): Promise<null | { assinar: ContratoParaAssinar } | { substituir: {
@@ -102,7 +106,7 @@ export async function contratoDaVendaDoPacote(args: {
     ? await ler(admin.from('document_template_versions').select('uses_payment').eq('id', doc.template_version_id as string).maybeSingle(),
         'conferir se o contrato cita o pagamento')
     : null
-  const combinado = pagamentoNormalizado(args.pagamento, args.desconto)
+  const combinado = pagamentoNormalizado(args.pagamento, args.desconto, args.fidelidade)
   const situacao = situacaoDoContratoDaVenda({
     status: doc.status as string, payment_snapshot: doc.payment_snapshot,
     branch_id: (doc.branch_id as string | null) ?? null, citaPagamento: versao?.uses_payment === true,
@@ -126,7 +130,7 @@ export async function contratoDaVendaDoPacote(args: {
     if (!doc) return null
   }
   // Aberto: monta com o combinado DESTA venda (o que a cliente assina é o que se cobra — princípio 3).
-  const montado = await garantirRenderizado(args.tenantId, id, { forcar: true, pagamento: { valor: args.pagamento, desconto: args.desconto } })
+  const montado = await garantirRenderizado(args.tenantId, id, { forcar: true, pagamento: { valor: args.pagamento, desconto: args.desconto, fidelidade: args.fidelidade ?? null } })
   const [link, portal, cliente, pedido] = await Promise.all([
     ler(admin.from('document_sign_links').select('expires_at')
       .eq('issued_document_id', id).is('used_at', null).is('revoked_at', null)

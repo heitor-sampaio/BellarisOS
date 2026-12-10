@@ -15,7 +15,8 @@ import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { gerarCodigoDeVerificacao } from './codigo'
 import { montagemMudou } from './montagem-mudou'
 import {
-  valoresDoPagamento, pagamentoNormalizado, pagamentoDoRetrato, descontoDoRetrato, type PagamentoDoPlano,
+  valoresDoPagamento, pagamentoNormalizado, pagamentoDoRetrato, descontoDoRetrato, fidelidadeDoRetrato,
+  type PagamentoDoPlano, type FidelidadeDoContrato,
 } from '@/lib/checkout/pagamento'
 
 /**
@@ -188,7 +189,11 @@ async function dadosDoPacoteAVender(doc: DocumentoEmitido, fuso: string) {
 }
 
 /** Tudo que as variáveis de um documento podem pedir. `desconto` em reais. */
-async function dadosDoDocumento(doc: DocumentoEmitido, pagamento: PagamentoDoPlano | null, definido: boolean, desconto: number): Promise<DadosDoDocumento> {
+async function dadosDoDocumento(
+  doc: DocumentoEmitido, pagamento: PagamentoDoPlano | null, definido: boolean, desconto: number,
+  /** R97: o voucher e os pontos da venda, que o contrato cita na forma de pagamento. */
+  fidelidade: FidelidadeDoContrato | null = null,
+): Promise<DadosDoDocumento> {
   const admin = createAdminClient()
   const [cliente, rede, unidade, procedimento, agendamento] = await Promise.all([
     ler(admin.from('clients')
@@ -236,15 +241,15 @@ async function dadosDoDocumento(doc: DocumentoEmitido, pagamento: PagamentoDoPla
     ...(doPlano ?? {}),
     ...(doPacote ? { pacote: doPacote.pacote, procedimentosDoTermo: doPacote.procedimentosDoTermo } : {}),
     pagamento:    doPlano && doc.kind === 'CONTRATO_PLANO'
-      ? valoresDoPagamento(pagamento, subtotal, desconto)
+      ? valoresDoPagamento(pagamento, subtotal, desconto, fidelidade)
       // O contrato de pacote: o pagamento da venda (PC2), sobre o preço de tabela.
       : doPacote && doc.kind === 'CONTRATO_PACOTE'
-        ? (definido ? valoresDoPagamento(pagamento, doPacote.subtotal, desconto) : {})
+        ? (definido ? valoresDoPagamento(pagamento, doPacote.subtotal, desconto, fidelidade) : {})
       // Contrato do procedimento: sobre o valor do atendimento, e só depois de
       // a recepção definir. Sem isso as variáveis ficam vazias — e a
       // obrigatória (`pagamento.forma`) deixa o documento INCOMPLETO.
       : doc.kind === 'CONTRATO' && agendamento
-        ? (definido ? valoresDoPagamento(pagamento, Number(agendamento.price), desconto) : {})
+        ? (definido ? valoresDoPagamento(pagamento, Number(agendamento.price), desconto, fidelidade) : {})
         : null,
     agora:        new Date(),
     fuso,
@@ -284,7 +289,7 @@ export async function garantirRenderizado(
   opcoes: {
     forcar?: boolean
     /** O pagamento escolhido no checkout (e o desconto, em reais). Sem ele, vale o retrato já guardado. */
-    pagamento?: { valor: PagamentoDoPlano | null; desconto?: number }
+    pagamento?: { valor: PagamentoDoPlano | null; desconto?: number; fidelidade?: FidelidadeDoContrato | null }
   } = {},
 ): Promise<DocumentoEmitido | null> {
   const doc = await lerDocumento(tenantId, docId)
@@ -310,7 +315,8 @@ export async function garantirRenderizado(
     // retrato nenhum o pagamento ainda não foi combinado e o documento espera.
     const definido = !!opcoes.pagamento || doc.payment_snapshot != null
     const desconto = opcoes.pagamento ? (opcoes.pagamento.desconto ?? 0) : descontoDoRetrato(doc.payment_snapshot)
-    const dados = await dadosDoDocumento(doc, pagamento, definido, desconto)
+    const fidelidade = opcoes.pagamento ? (opcoes.pagamento.fidelidade ?? null) : fidelidadeDoRetrato(doc.payment_snapshot)
+    const dados = await dadosDoDocumento(doc, pagamento, definido, desconto, fidelidade)
     const valores = valoresDoDocumento(dados)
     // "fui informada(o)" na forma do sexo da ficha (A50); sem o dado, como está.
     // A menor sem responsável NÃO trava o documento (decisão 2 do Heitor,
@@ -336,7 +342,7 @@ export async function garantirRenderizado(
   // A35 da 16ª: montado igual ao guardado, nada se grava (nem um código novo).
   const status = faltando.length ? 'INCOMPLETO' : 'PENDENTE'
   // O retrato do pagamento vai junto do texto que o cita (A20c da 25ª: igual ao gravado, não é mudança).
-  const retrato = opcoes.pagamento ? pagamentoNormalizado(opcoes.pagamento.valor, opcoes.pagamento.desconto ?? 0) : null
+  const retrato = opcoes.pagamento ? pagamentoNormalizado(opcoes.pagamento.valor, opcoes.pagamento.desconto ?? 0, opcoes.pagamento.fidelidade) : null
   if (!montagemMudou(doc, { status, hash, faltando, pagamento: retrato })) return { ...doc, vazias }
 
   await gravar(admin.rpc('documento_registrar_texto', {

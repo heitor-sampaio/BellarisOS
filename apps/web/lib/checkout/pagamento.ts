@@ -199,9 +199,13 @@ function fraseSemDesconto(p: PagamentoDoPlano | null): string {
  * `total` é o valor ANTES do desconto; a frase fala do que o cliente paga (o
  * total menos o desconto) e, havendo desconto, diz de quanto foi e sobre quê.
  */
-export function valoresDoPagamento(p: PagamentoDoPlano | null, total: number, desconto = 0): Record<string, string | null> {
+export function valoresDoPagamento(
+  p: PagamentoDoPlano | null, total: number, desconto = 0,
+  /** R97: o que o voucher e os pontos pagaram, em reais (só à vista). */
+  fidelidade?: FidelidadeDoContrato | null,
+): Record<string, string | null> {
   const d = centavos(Math.max(0, Math.min(desconto, total)))
-  const valores = valoresSemDesconto(p, centavos(total - d))
+  const valores = comFidelidade(valoresSemDesconto(p, centavos(total - d), fidelidade), p, centavos(total - d), fidelidade)
   return {
     ...valores,
     'pagamento.subtotal': formatBRL(total),
@@ -210,6 +214,50 @@ export function valoresDoPagamento(p: PagamentoDoPlano | null, total: number, de
       ? `${valores['pagamento.forma']}, com desconto de ${formatBRL(d)} sobre ${formatBRL(total)}`
       : valores['pagamento.forma']!,
   }
+}
+
+/** R97: o que o voucher e os pontos pagaram da venda, em reais. */
+export type FidelidadeDoContrato = { voucher: number; pontos: number }
+
+const temFidelidade = (f: FidelidadeDoContrato | null | undefined): f is FidelidadeDoContrato =>
+  !!f && (Number(f.voucher) > 0 || Number(f.pontos) > 0)
+
+/** Os pontos e o voucher da venda (`fidelidadeDaVenda`) como o contrato os cita. */
+export function fidelidadeDoContrato(dados: { desconto: number; desconto_voucher: number } | null | undefined): FidelidadeDoContrato | null {
+  if (!dados) return null
+  const f = { voucher: centavos(Number(dados.desconto_voucher) || 0), pontos: centavos(Number(dados.desconto) || 0) }
+  return temFidelidade(f) ? f : null
+}
+
+/** "R$ 20,00 com o voucher", "R$ 20,00 em pontos": o que a fidelidade pagou, na ordem. */
+function partesDaFidelidade(f: FidelidadeDoContrato): string[] {
+  return [
+    ...(f.voucher > 0 ? [`${formatBRL(f.voucher)} com o voucher`] : []),
+    ...(f.pontos > 0 ? [`${formatBRL(f.pontos)} em pontos`] : []),
+  ]
+}
+
+const emLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}` : xs[0] ?? '')
+
+/**
+ * R97 (o Heitor, 10/12: "O contrato diz o voucher e os pontos"): no à vista
+ * pago em parte com o voucher e os pontos, a forma diz quanto entrou em cada
+ * meio ("R$ 400,00 à vista: R$ 360,00 em dinheiro, R$ 20,00 com o voucher e
+ * R$ 20,00 em pontos"). Dividido, as formas já chegam sem a fidelidade
+ * (`comFidelidadeNaPrimeira` a devolve só no lançamento), e ela vai no fim.
+ */
+function comFidelidade(
+  valores: Record<string, string | null>, p: PagamentoDoPlano | null, total: number, f: FidelidadeDoContrato | null | undefined,
+): Record<string, string | null> {
+  if (!p || p.forma !== 'AVISTA' || !temFidelidade(f)) return valores
+  const fid = partesDaFidelidade(f)
+  if (temOutrasFormas(p)) return { ...valores, 'pagamento.forma': `${valores['pagamento.forma']} + ${fid.join(' + ')}` }
+  const noMeio = centavos(total - f.voucher - f.pontos)
+  const vezes = vezesNoCartao(p)
+  const meio = noMeio <= 0 ? [] : [vezes > 1
+    ? `${formatBRL(noMeio)} ${metodo(p.metodo)} ${emVezesComAParcela(noMeio, vezes)}`
+    : `${formatBRL(noMeio)} ${metodo(p.metodo)}`]
+  return { ...valores, 'pagamento.forma': `${formatBRL(total)}${vezes > 1 && noMeio > 0 ? '' : ' à vista'}: ${emLista([...meio, ...fid])}` }
 }
 
 /**
@@ -224,7 +272,7 @@ function formasPorExtenso(p: PagamentoDoPlano, noContrato = false): string {
   }).join(' + ')
 }
 
-function valoresSemDesconto(p: PagamentoDoPlano | null, total: number): Record<string, string | null> {
+function valoresSemDesconto(p: PagamentoDoPlano | null, total: number, fidelidade?: FidelidadeDoContrato | null): Record<string, string | null> {
   const vazio = {
     'pagamento.metodo': null, 'pagamento.entrada': null, 'pagamento.parcelas': null,
     'pagamento.valor_parcela': null, 'pagamento.primeiro_vencimento': null,
@@ -242,7 +290,9 @@ function valoresSemDesconto(p: PagamentoDoPlano | null, total: number): Record<s
   if (p.forma === 'AVISTA') {
     const vezes = vezesNoCartao(p)
     if (vezes > 1) {
-      const valores = dividirEmParcelas(total, vezes, '2026-01-01').map(x => x.amount)
+      // R97: as vezes são sobre o que foi no cartão (sem o voucher e os pontos).
+      const noCartao = temFidelidade(fidelidade) ? centavos(total - fidelidade.voucher - fidelidade.pontos) : total
+      const valores = dividirEmParcelas(noCartao, vezes, '2026-01-01').map(x => x.amount)
       return {
         ...vazio, 'pagamento.metodo': metodo(p.metodo), 'pagamento.parcelas': String(vezes),
         'pagamento.valor_parcela': valorDaParcela(valores),
@@ -297,9 +347,26 @@ function valoresSemDesconto(p: PagamentoDoPlano | null, total: number): Record<s
  * substitui o contrato, como trocar a forma. Só entra quando existe — os
  * retratos de antes do desconto seguem iguais aos de agora sem desconto.
  */
-export function pagamentoNormalizado(p: PagamentoDoPlano | null, desconto = 0): Record<string, string | number | null> {
+export function pagamentoNormalizado(
+  p: PagamentoDoPlano | null, desconto = 0,
+  /** R97: o voucher e os pontos fazem parte do combinado que o contrato cita; só entram quando existem. */
+  fidelidade?: FidelidadeDoContrato | null,
+): Record<string, string | number | null> {
   const base = normalizadoSemDesconto(p)
-  return desconto > 0 ? { ...base, desconto: centavos(desconto) } : base
+  const comDesconto = desconto > 0 ? { ...base, desconto: centavos(desconto) } : base
+  if (!temFidelidade(fidelidade)) return comDesconto
+  return {
+    ...comDesconto,
+    ...(fidelidade.voucher > 0 ? { voucher: centavos(fidelidade.voucher) } : {}),
+    ...(fidelidade.pontos > 0 ? { pontos: centavos(fidelidade.pontos) } : {}),
+  }
+}
+
+/** R97: o voucher e os pontos guardados no retrato (zero quando não há). */
+export function fidelidadeDoRetrato(retrato: unknown): FidelidadeDoContrato {
+  const r = (retrato ?? {}) as Record<string, unknown>
+  const v = (x: unknown) => { const n = Number(x); return Number.isFinite(n) && n > 0 ? n : 0 }
+  return { voucher: v(r.voucher), pontos: v(r.pontos) }
 }
 
 function normalizadoSemDesconto(p: PagamentoDoPlano | null): Record<string, string | number | null> {

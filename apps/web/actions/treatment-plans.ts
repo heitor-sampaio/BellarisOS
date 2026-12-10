@@ -1920,7 +1920,7 @@ export type SessionScheduleInput = {
 // O pagamento do plano mora em lib/checkout/pagamento.ts: o contrato de plano
 // (lib/documentos) também o lê, e aqui todo export é endpoint público.
 export type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
-import { rotuloDoPagamento, vezesNoCartao, maquininhaDoPagamento, partesQuePagamAgora, temOutrasFormas, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
+import { rotuloDoPagamento, vezesNoCartao, maquininhaDoPagamento, partesQuePagamAgora, temOutrasFormas, fidelidadeDoContrato, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { recusaDosDocumentosDoPlano, emitirDocumentosDoPlano } from '@/lib/documentos/plano'
 import { precosDoPlano, descontoDoPlano, precosComDesconto } from '@/lib/checkout/desconto-do-plano'
 import { EntradaDoDesconto, motivoDoDesconto } from '@/lib/vendas/desconto'
@@ -2065,9 +2065,6 @@ async function checkoutTreatmentPlanInterno(
   const recusaDaEntrada = temOutrasFormas(pagamento) ? null : recusaDaEntradaDoPagamento(pagamento, Math.round((precos.subtotal - doDesconto.reais) * 100) / 100, 'do plano')
   if (recusaDaEntrada) return { error: recusaDaEntrada }
 
-  const recusaDosDocumentos = await recusaDosDocumentosDoPlano(ctx.tenantId!, planId, pagamento, doDesconto.reais)
-  if (recusaDosDocumentos) return { error: recusaDosDocumentos }
-
   // Busca sessões com procedimentos (D3 da 25ª: sem a trava do Atendimento —
   // quem recebe é `podeReceber`, conferido acima, e o plano já é da rede e do alcance).
   const sessions = await sessoesDoPlanoParaCheckout(ctx.tenantId!, planId)
@@ -2085,6 +2082,10 @@ async function checkoutTreatmentPlanInterno(
     escolha: fidelidade, aVista: pagamento.forma === 'AVISTA', admin,
   })
   if ('error' in daFidelidade) return { error: daFidelidade.error }
+  // O contrato assinado cita o pagamento, o desconto e (R97) os pontos e o voucher:
+  // por isso se confere depois da fidelidade.
+  const recusaDosDocumentos = await recusaDosDocumentosDoPlano(ctx.tenantId!, planId, pagamento, doDesconto.reais, fidelidadeDoContrato(daFidelidade.dados))
+  if (recusaDosDocumentos) return { error: recusaDosDocumentos }
   // D1 da 18ª: o plano dividido em mais de uma forma — a soma fecha o total (com a fidelidade na primeira).
   const pagamentoDoPlano = comFidelidadeNaPrimeira(pagamento, daFidelidade.dados)
   const recusaDasFormas = recusaDaEntradaDoPagamento(pagamentoDoPlano, total, 'do plano')

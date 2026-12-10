@@ -47,7 +47,7 @@ import { EVENTOS } from '@estetica-os/types'
 import { pontosDoConjunto, pontosDaDevolucaoDoConjunto } from '@/lib/pacotes/pontos-do-cancelamento'
 import { temComissaoDeVenda } from '@/lib/pacotes/comissao-de-venda-do-cancelamento'
 import { prepararDocumentosDoPacote, contratoDaVendaDoPacote, type ContratoParaAssinar } from '@/lib/documentos/pacote'
-import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
+import { fidelidadeDoContrato, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { rotuloDoQueFalta } from '@/lib/documentos/leitura'
 import { oQueFalta } from '@/lib/documentos/o-que-falta'
 import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
@@ -267,6 +267,8 @@ async function venderPacoteUmaVez(
     const contrato = await contratoDaVendaDoPacote({
       tenantId: ctx.tenantId!, clienteId, pacoteId, unidadeId: branchId, ator: ctx.internalUserId ?? null,
       pagamento: lido.data, desconto: reais, substituir: equipe?.substituirContrato === true,
+      // R97 (o Heitor, 10/12): o contrato diz o que o voucher e os pontos pagaram.
+      fidelidade: fidelidadeDoContrato(fid.dados),
     })
     if (contrato && 'substituir' in contrato) {
       return { combinadoDoContrato: contrato.substituir.combinado, confirmarSubstituirContrato: `O contrato “${contrato.substituir.titulo}” já foi assinado para outro pagamento (${contrato.substituir.pagamento}). Vender com este pagamento substitui o contrato: o assinado fica guardado como substituído, e a cliente assina o novo antes do pagamento. Substituir?` }
@@ -311,7 +313,7 @@ async function venderPacoteUmaVez(
     // abrir (a ficha, o link), e a tela diz que não deu.
     let documentos: DocumentoDaVenda[] = []
     try {
-      documentos = (await prepararDocumentosDoPacote(ctx.tenantId!, clientPackageId, lido.data, reais))
+      documentos = (await prepararDocumentosDoPacote(ctx.tenantId!, clientPackageId, lido.data, reais, fidelidadeDoContrato(fid.dados)))
         .filter(d => d.status === 'PENDENTE' || d.status === 'INCOMPLETO' || d.status === 'A_GERAR')
         .map(d => ({ id: d.id, titulo: d.title, status: d.status, faltando: oQueFalta((d.missing_fields ?? []).map(rotuloDoQueFalta)) }))
     } catch (e) {

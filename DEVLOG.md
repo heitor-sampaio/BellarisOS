@@ -1778,6 +1778,24 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — As respostas R97, R98 e R99
+
+- **R97 (o Heitor, 10/12: "O contrato diz o voucher e os pontos (a proposta)"):** no à vista pago em parte com a
+  fidelidade, `pagamento.forma` diz quanto entrou em cada meio ("R$ 400,00 à vista: R$ 360,00 em dinheiro, R$ 20,00
+  com o voucher e R$ 20,00 em pontos"; dividido, a fidelidade no fim, com " + "; no cartão em N vezes, as vezes sobre o
+  que foi no cartão). Vale para o contrato do pacote e o do plano; o pré-pago não tem contrato. O retrato guarda
+  `voucher` e `pontos` quando há (`pagamentoNormalizado`, `fidelidadeDoRetrato`): a venda com outros pontos pede para
+  substituir o assinado, como outro pagamento. No plano, a documentação (`prepararDocumentosDoCheckout`) recebe a
+  escolha da tela e confere os pontos como o fechamento, e o fechamento confere o contrato depois da fidelidade.
+  Efeito colateral: um contrato assinado ANTES deste deploy para uma venda com pontos que ainda não fechou pede para
+  ser substituído na hora de vender. TDD: `tests/contrato-diz-a-fidelidade.test.ts` (10 vistos falhando) e
+  `e2e/contrato-do-pacote-diz-a-fidelidade.spec.ts` (isolado), visto falhando contra o build anterior.
+- **R98 (o Heitor, 10/12: "Fica a PG-02; os dois testes ligam a fidelidade"):** `e2e/comissoes-pacote.spec.ts` e
+  `e2e/financeiro-uso-da-10.spec.ts` ligam a fidelidade na rede deles (commit d6b3eefc). **Testes alterados** pela
+  fala dele.
+- **R99 (o Heitor, 10/12: "A /register sai do teste"):** `e2e/sdk-da-meta-so-onde-usa.spec.ts` não confere mais a
+  /register, que tem o GTM dele (commit d6b3eefc). **Teste alterado** pela fala dele.
+
 ### 2026-12-10 — A 84ª simulação e as correções dela
 
 Três redes novas do teste grátis, em produção: a agenda e o atendimento em Senador Guiomard/AC (relógio de Rio Branco,

@@ -398,7 +398,7 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
     setPerguntaDoVendedor(null)
     setSubstitui(null)
     startPreparar(async () => {
-      const r = await prepararDocumentosDoCheckout(plan.id, montarPagamento(), descontoDoEstado(desconto), { substituirContrato, ...(temQuemVendeu ? { vendedorId: vendedorId || null } : {}) })
+      const r = await prepararDocumentosDoCheckout(plan.id, montarPagamento(), descontoDoEstado(desconto), { substituirContrato, fidelidade: fid.paraEnviar, ...(temQuemVendeu ? { vendedorId: vendedorId || null } : {}) })
       if (r.error) { setError(r.error); return }
       if (r.substituiContrato) { setSubstitui(r.substituiContrato); return }
       setDocs(r.itens ?? [])

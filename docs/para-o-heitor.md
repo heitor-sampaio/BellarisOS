@@ -1859,6 +1859,16 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 68. As respostas R97, R98 e R99 (10/12)
+
+- **R97, feita:** o contrato do pacote e o do plano dizem quanto entrou em cada meio ("R$ 400,00 à vista: R$ 360,00 em
+  dinheiro, R$ 20,00 com o voucher e R$ 20,00 em pontos"). O pré-pago não tem contrato no sistema, então não há o que
+  mudar nele. Um efeito: o contrato assinado antes de hoje para uma venda com pontos que ainda não fechou pede para ser
+  substituído na hora de vender.
+- **R98 e R99, feitas:** testes alterados pela sua fala: `e2e/comissoes-pacote.spec.ts` e
+  `e2e/financeiro-uso-da-10.spec.ts` ligam a fidelidade na rede deles; `e2e/sdk-da-meta-so-onde-usa.spec.ts` não confere
+  mais a /register.
+
 ## 67. A 84ª simulação (10/12)
 
 Três redes novas, as 15 pessoas da equipe entraram, o dinheiro bateu nas três, nenhum vazamento nem gravação indevida.

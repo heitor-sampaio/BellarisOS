@@ -44,7 +44,8 @@ import {
 import { documentosDoMomento, abertosNaTela } from '@/lib/documentos/momento'
 import { notifyClient } from '@/lib/notifications/notify'
 import { documentoParaExibir, resumirDocumentos, type ResumoDeDocumento } from '@/lib/documentos/leitura'
-import { vezesNoCartao, maquininhaDoPagamento, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
+import { vezesNoCartao, maquininhaDoPagamento, fidelidadeDoContrato, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
+import { fidelidadeDaVenda } from '@/lib/fidelidade/na-venda'
 import { recusaDasVezesDaRede } from '@/lib/financeiro/vezes-da-rede'
 import { ROTULO_DO_CANAL } from '@/lib/documentos/situacao'
 import { rotuloDoEventoDaTrilha } from '@/lib/documentos/evento-da-trilha'
@@ -247,6 +248,8 @@ export async function prepararDocumentosDoCheckout(
      * `plano_checkout`, que regrava o mesmo campo).
      */
     vendedorId?: string | null
+    /** R97: os pontos e o voucher escolhidos na tela (o contrato diz o que eles pagam). */
+    fidelidade?: unknown
   },
 ): Promise<{ itens?: ResumoDeDocumento[]; error?: string; substituiContrato?: { titulo: string; pagamento: string; combinado?: { pagamento: PagamentoDoPlano | null; desconto: number } } }> {
   try {
@@ -263,7 +266,7 @@ export async function prepararDocumentosDoCheckout(
     if (!d.success) return { error: 'Desconto inválido.' }
     const admin = createAdminClient()
     const plano = await ler(admin.from('treatment_plans')
-      .select('id, status, branch_id, branches!branch_id(tenant_id)')
+      .select('id, status, branch_id, client_id, branches!branch_id(tenant_id)')
       .eq('id', planId).maybeSingle(), 'buscar o plano')
     const rede = (plano?.branches as unknown as { tenant_id: string } | null)?.tenant_id
     if (!plano || rede !== ctx.tenantId || !alcancaUnidade(ctx, plano.branch_id as string)) return { error: 'Plano não encontrado.' }
@@ -279,10 +282,19 @@ export async function prepararDocumentosDoCheckout(
     const recusaDaEntrada = pagamento?.forma === 'AVISTA' && pagamento.outras?.length ? null
       : recusaDaEntradaDoPagamento(pagamento, Math.round((precos.subtotal - doDesconto.reais) * 100) / 100, 'do plano')
     if (recusaDaEntrada) return { error: recusaDaEntrada }
+    // R97 (o Heitor, 10/12: "O contrato diz o voucher e os pontos"): os pontos e
+    // o voucher escolhidos, conferidos como no fechamento (FD2a), entram no texto.
+    const daFidelidade = await fidelidadeDaVenda({
+      tenantId: ctx.tenantId!, clienteId: plano.client_id as string,
+      vendido: Math.round((precos.subtotal - doDesconto.reais) * 100) / 100,
+      escolha: (opcoes?.fidelidade ?? null) as Parameters<typeof fidelidadeDaVenda>[0]['escolha'], aVista: pagamento?.forma === 'AVISTA', admin,
+    })
+    if ('error' in daFidelidade) return { error: daFidelidade.error }
+    const fidelidade = fidelidadeDoContrato(daFidelidade.dados)
     // O contrato já assinado para OUTRO pagamento: pergunta antes de substituir
     // (A45 da 5ª simulação). Sem a confirmação explícita, nada muda.
     if (opcoes?.substituirContrato !== true) {
-      const troca = await contratoQueSeriaSubstituido(ctx.tenantId!, planId, pagamento, doDesconto.reais)
+      const troca = await contratoQueSeriaSubstituido(ctx.tenantId!, planId, pagamento, doDesconto.reais, fidelidade)
       if (troca) return { substituiContrato: troca }
     }
     if (opcoes && 'vendedorId' in opcoes) {
@@ -291,7 +303,7 @@ export async function prepararDocumentosDoCheckout(
       if ('vendedor' in vendeu) await gravar(admin.from('treatment_plans').update({ vendido_por: vendeu.vendedor })
         .eq('id', planId).eq('status', 'ACCEPTED').select('id'), 'guardar quem vendeu o plano')
     }
-    const docs = await prepararDocumentosDoPlano(ctx.tenantId!, planId, pagamento, ctx.internalUserId ?? null, doDesconto.reais)
+    const docs = await prepararDocumentosDoPlano(ctx.tenantId!, planId, pagamento, ctx.internalUserId ?? null, doDesconto.reais, fidelidade)
     return { itens: await resumirDocumentos(ctx.tenantId!, docs) }
   } catch (e) {
     return { error: mensagemDoErro(e) }

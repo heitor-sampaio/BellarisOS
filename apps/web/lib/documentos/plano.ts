@@ -2,7 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, tentar } from '@/lib/db'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
-import { pagamentoNormalizado, mesmoPagamento, frasesDoPagamento, pagamentoDoRetrato, descontoDoRetrato, type PagamentoDoPlano } from '@/lib/checkout/pagamento'
+import { pagamentoNormalizado, mesmoPagamento, frasesDoPagamento, pagamentoDoRetrato, descontoDoRetrato, type PagamentoDoPlano, type FidelidadeDoContrato } from '@/lib/checkout/pagamento'
 import { garantirRenderizado, COLUNAS_DO_DOCUMENTO, type DocumentoEmitido } from './renderizar'
 
 /**
@@ -50,9 +50,11 @@ export async function contratosAssinadosComPagamento(
  */
 export async function contratoQueSeriaSubstituido(
   tenantId: string, planId: string, pagamento: PagamentoDoPlano | null, desconto = 0,
+  /** R97: o voucher e os pontos do recebimento, parte do combinado. */
+  fidelidade: FidelidadeDoContrato | null = null,
 ): Promise<{ titulo: string; pagamento: string; combinado: { pagamento: PagamentoDoPlano | null; desconto: number } } | null> {
   if (!(await redeTemRecurso(tenantId, 'documentos'))) return null
-  const normalizado = pagamentoNormalizado(pagamento, desconto)
+  const normalizado = pagamentoNormalizado(pagamento, desconto, fidelidade)
   const c = (await contratosAssinadosComPagamento(tenantId, { planoId: planId })).find(x => !mesmoPagamento(x.payment_snapshot, normalizado))
   if (!c) return null
   const assinado = pagamentoDoRetrato(c.payment_snapshot)
@@ -130,13 +132,15 @@ export async function prepararDocumentosDoPlano(
   tenantId: string, planId: string, pagamento: PagamentoDoPlano | null, ator: string | null,
   /** O desconto do checkout, em reais — parte do combinado que o contrato cita. */
   desconto = 0,
+  /** R97: o voucher e os pontos do recebimento, que o contrato cita. */
+  fidelidade: FidelidadeDoContrato | null = null,
 ): Promise<DocumentoEmitido[]> {
   // Termos e contratos fora do plano da rede: o fechamento segue sem documento.
   if (!(await redeTemRecurso(tenantId, 'documentos'))) return []
   const admin = createAdminClient()
   await gravar(admin.rpc('documentos_emitir_do_plano', { p_plano: planId }), 'emitir os documentos do plano')
 
-  const normalizado = pagamentoNormalizado(pagamento, desconto)
+  const normalizado = pagamentoNormalizado(pagamento, desconto, fidelidade)
   for (const c of await contratosAssinadosComPagamento(tenantId, { planoId: planId })) {
     if (!mesmoPagamento(c.payment_snapshot, normalizado)) {
       await gravar(admin.rpc('documento_substituir', { p_doc: c.id, p_tenant: tenantId, p_ator: ator }),
@@ -152,7 +156,7 @@ export async function prepararDocumentosDoPlano(
   const abertos = ['A_GERAR', 'INCOMPLETO', 'PENDENTE']
   return Promise.all(((docs ?? []) as unknown as DocumentoEmitido[]).map(async d =>
     abertos.includes(d.status)
-      ? (await garantirRenderizado(tenantId, d.id, { forcar: true, pagamento: { valor: pagamento, desconto } })) ?? d
+      ? (await garantirRenderizado(tenantId, d.id, { forcar: true, pagamento: { valor: pagamento, desconto, fidelidade } })) ?? d
       : d,
   ))
 }
@@ -164,6 +168,8 @@ export async function prepararDocumentosDoPlano(
  */
 export async function recusaDosDocumentosDoPlano(
   tenantId: string, planId: string, pagamento: PagamentoDoPlano | null, desconto = 0,
+  /** R97: o voucher e os pontos do recebimento: o contrato assinado os cita. */
+  fidelidade: FidelidadeDoContrato | null = null,
 ): Promise<string | null> {
   // Sem o módulo, ninguém assinaria nem dispensaria: não trava o checkout.
   if (!(await redeTemRecurso(tenantId, 'documentos'))) return null
@@ -176,7 +182,7 @@ export async function recusaDosDocumentosDoPlano(
   const travam = ((pendentes ?? []) as { title: string; kind: string }[]).filter(p => p.kind === 'CONTRATO_PLANO')
   if (travam.length) return `Falta assinar: ${travam.map(t => t.title).join(', ')}.`
 
-  const normalizado = pagamentoNormalizado(pagamento, desconto)
+  const normalizado = pagamentoNormalizado(pagamento, desconto, fidelidade)
   const divergente = (await contratosAssinadosComPagamento(tenantId, { planoId: planId }))
     .find(c => !mesmoPagamento(c.payment_snapshot, normalizado))
   if (divergente) {

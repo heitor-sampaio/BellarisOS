@@ -714,6 +714,18 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     entrada (sem entrada, vazio). O retrato guarda as vezes da entrada quando
     passam de 1. Prova: `e2e/checkout-entrada-no-cartao.spec.ts`,
     `e2e/documentos-contrato-pagamento.spec.ts`.
+  - **O voucher e os pontos aparecem na forma** (R97, o Heitor, 10/12: "O
+    contrato diz o voucher e os pontos (a proposta)"): no à vista pago em parte
+    com a fidelidade, `pagamento.forma` diz quanto entrou em cada meio ("R$ 400,00
+    à vista: R$ 360,00 em dinheiro, R$ 20,00 com o voucher e R$ 20,00 em pontos";
+    dividido, as formas e a fidelidade no fim, com " + "; no cartão em N vezes,
+    as vezes sobre o que foi no cartão). Vale para o contrato do pacote e o do
+    plano (o pré-pago não tem contrato). O retrato guarda `voucher` e `pontos`
+    quando há: a venda com outros pontos pede para substituir o assinado, como
+    outro pagamento. No plano, a documentação recebe a escolha da tela, e o
+    fechamento confere o contrato depois da fidelidade. Prova:
+    `tests/contrato-diz-a-fidelidade.test.ts`,
+    `e2e/contrato-do-pacote-diz-a-fidelidade.spec.ts`.
   - **As parcelas do contrato são as GRAVADAS, cada uma com a data** (D2 e
     A42 da 7ª simulação, 2026-11-05; princípio 3): o contrato da Larissa
     dizia "3 parcelas de R$ 890,67" — a média, que soma R$ 2.672,01 — e o
