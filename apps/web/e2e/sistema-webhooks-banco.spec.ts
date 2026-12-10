@@ -13,7 +13,6 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
  */
 const marca = Date.now().toString(36)
 const db = () => banco()
-const PAGAS = ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH']
 
 let outra: OutraRede
 let membro: MembroDeTeste | null = null
@@ -230,7 +229,7 @@ test('reivindicar não entrega a mesma linha a duas chamadas', async () => {
   ]).select('id, enviando_em, proxima_em, situacao, webhook_id')
   expect(error, 'gravar a fila').toBeNull()
   const ids = data!.map(l => l.id as string)
-  const devem = new Set([data![0].id, data![1].id, data![2].id, data![3].id])
+  const devem = new Set(ids.slice(0, 4))
 
   const [a, b] = await Promise.all([
     db().rpc('webhooks_reivindicar', { p_limite: 2 }),
@@ -242,9 +241,9 @@ test('reivindicar não entrega a mesma linha a duas chamadas', async () => {
   const idsB = (b.data as { id: string }[]).map(l => l.id).filter(i => ids.includes(i))
   expect(idsA.filter(i => idsB.includes(i))).toEqual([])
   expect(new Set([...idsA, ...idsB])).toEqual(devem)
-  const linhaA = (a.data as Record<string, unknown>[])[0]
+  const linhaA = ((a.data as Record<string, unknown>[])[0] ?? (b.data as Record<string, unknown>[])[0])!
   expect(Object.keys(linhaA).sort()).toEqual(['carga', 'enviando_em', 'id', 'tentativas', 'url'])
-  expect(linhaA.url).toContain('https://exemplo.invalid/')
+  expect(String(linhaA.url)).toContain('https://exemplo.invalid/')
 
   const { data: depois } = await db().from('platform_webhook_envios').select('id, enviando_em').in('id', [...devem])
   for (const l of depois ?? []) expect(l.enviando_em, 'marcada como em envio').not.toBeNull()
