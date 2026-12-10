@@ -1839,9 +1839,8 @@ Nenhum teste apagado.
 - **Precisa do Heitor, no sandbox real do Asaas:** se ele aceita `endDate` = hoje (cancelar em atraso; a alternativa é
   `status: 'INACTIVE'`) e se mover a data de uma fatura já gerada (`estenderTeste`, `PUT /payments/{id}`) funciona como a
   documentação diz. O Asaas falso não prova nenhum dos dois, e a chave de sandbox está só no Railway.
-- **`tests/planos-adicionais.test.ts` está vermelho** ("o catálogo de adicionais é o que o banco conhece"): a soma dos
-  adicionais saiu de `private.total_da_assinatura` para `private.total_do_retrato`, e o teste lê o nome da função. A regra
-  não mudou, então o teste não foi mexido. Falta o Heitor dizer se ele pode passar a ler `total_do_retrato`.
+- **`tests/planos-adicionais.test.ts` passou a ler `private.total_do_retrato`** (commit `e8cdb456`), para onde a soma
+  dos adicionais foi. A regra não mudou; o Heitor liberou a alteração em 09/12 ("pode alterar o teste").
 - **Menores adiados:** `religarDepoisDaCortesia` com a RPC do fim do ciclo fora do `try`; corrida de milissegundos entre o
   webhook e o gravar da fatura avulsa; a escolha do plano no teste não confere unidades e membros; o lançador do Copilot
   cobre um botão no celular; entre 768 e 1023 px o cabeçalho da tabela de planos não gruda sob a topbar; resíduo de
