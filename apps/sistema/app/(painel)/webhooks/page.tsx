@@ -10,6 +10,7 @@ type EnvioDoBanco = {
   id: string; webhook_id: string | null; webhook_nome: string; tenant_id: string; situacao: EnvioDaTela['situacao']
   tentativas: number; ultimo_status: number | null; ultimo_erro: string | null; enviado_em: string | null; created_at: string
   tenants: { name: string } | null
+  platform_webhooks: { ativo: boolean } | null
 }
 
 /**
@@ -23,7 +24,7 @@ export default async function WebhooksPage() {
   const [webhooks, envios] = await Promise.all([
     ler(admin.from('platform_webhooks').select('id, nome, url, ativo').order('created_at').order('id'), 'carregar os webhooks'),
     ler(admin.from('platform_webhook_envios')
-      .select('id, webhook_id, webhook_nome, tenant_id, situacao, tentativas, ultimo_status, ultimo_erro, enviado_em, created_at, tenants(name)')
+      .select('id, webhook_id, webhook_nome, tenant_id, situacao, tentativas, ultimo_status, ultimo_erro, enviado_em, created_at, tenants(name), platform_webhooks(ativo)')
       .order('created_at', { ascending: false }).order('id').limit(ENVIOS_NA_TELA), 'carregar os envios'),
   ])
   const lista = (webhooks ?? []) as { id: string; nome: string; url: string; ativo: boolean }[]
@@ -39,6 +40,7 @@ export default async function WebhooksPage() {
   })
   const enviosDaTela: EnvioDaTela[] = ((envios ?? []) as unknown as EnvioDoBanco[]).map(e => ({
     id: e.id, rede: e.tenants?.name ?? '—', tenantId: e.tenant_id, webhookNome: e.webhook_nome, webhookApagado: e.webhook_id == null,
+    webhookDesligado: e.platform_webhooks?.ativo === false,
     quando: e.enviado_em ?? e.created_at, situacao: e.situacao, tentativas: e.tentativas,
     ultimoStatus: e.ultimo_status, ultimoErro: e.ultimo_erro,
   }))
@@ -50,10 +52,7 @@ export default async function WebhooksPage() {
           {/* A apresentação mora na dica (2026-11-16); fora do h1, o título não muda de nome. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <h1 className="suporte-titulo">Webhooks</h1>
-            <Dica rotulo="Sobre os webhooks">
-              Quando uma rede paga a primeira fatura, cada webhook ligado recebe os dados dela. O envio que falha tenta de novo
-              sozinho; depois da sexta vez, fica aqui para reenviar.
-            </Dica>
+            <Dica rotulo="Sobre os webhooks">Recebem os dados de cada rede que assina.</Dica>
           </div>
         </div>
         {/* Na linha do título, à direita. O Gerente vê travado. */}

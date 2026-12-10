@@ -57,6 +57,11 @@ test.beforeEach(() => {
   if (receptor) { receptor.recebidos.length = 0; receptor.status = 200; receptor.atrasoMs = 0 }
 })
 
+/** O que chegou ao receptor com esta carga (o webhook [e2e] recebe toda rede [e2e] que paga ao lado). */
+const recebidosCom = (name: string) => receptor.recebidos.filter(r => (r.corpo as { name?: string } | null)?.name === name)
+const NOME_DO_TESTE = 'Teste do BellarisOS'
+const nomeDoReenvio = `Rede reenvio ${marca}`
+
 async function com(browser: Browser, estado: string, fn: (p: Page) => Promise<void>) {
   const ctx = await browser.newContext({ storageState: estado })
   try { await fn(await ctx.newPage()) } finally { await ctx.close() }
@@ -127,17 +132,17 @@ test('Enviar teste manda a carga de teste e mostra o código', async ({ browser 
     await linha.getByRole('button', { name: 'Enviar teste' }).click({ timeout: 20_000 })
     await expect(linha).toContainText('200', { timeout: 15_000 })
   })
-  expect(receptor.recebidos).toHaveLength(1)
-  expect(receptor.recebidos[0]!.corpo).toEqual({
+  expect(recebidosCom(NOME_DO_TESTE)).toHaveLength(1)
+  expect(recebidosCom(NOME_DO_TESTE)[0]!.corpo).toEqual({
     name: 'Teste do BellarisOS', email: 'teste@bellarisos.com', phone: '11999998888', custom_fields: { 'Plano escolhido': 'Teste' },
   })
   // Fora da fila: nenhuma linha nova deste webhook.
-  expect((await db().from('platform_webhook_envios').select('id').eq('webhook_id', webhookId)).data ?? []).toHaveLength(0)
+  expect((await db().from('platform_webhook_envios').select('id').eq('webhook_id', webhookId).eq('tenant_id', outra.tenantId)).data ?? []).toHaveLength(0)
   expect((await registros('webhook.teste')).map(r => r.dados)).toContainEqual(expect.objectContaining({ status: 200 }))
 })
 
 test('Reenviar devolve o falhou à fila e ele chega', async ({ browser }) => {
-  const carga = { name: `Rede reenvio ${marca}`, email: '', phone: '', custom_fields: { 'Plano escolhido': 'Pro' } }
+  const carga = { name: nomeDoReenvio, email: '', phone: '', custom_fields: { 'Plano escolhido': 'Pro' } }
   const { data, error } = await db().from('platform_webhook_envios').insert({
     webhook_id: webhookId, webhook_nome: nome, tenant_id: outra.tenantId, evento: 'rede.assinou', carga,
     situacao: 'falhou', tentativas: 6, ultimo_status: 500, ultimo_erro: 'O receptor respondeu 500.',
@@ -151,9 +156,9 @@ test('Reenviar devolve o falhou à fila e ele chega', async ({ browser }) => {
     await expect(linha).toContainText('Falhou', { timeout: 20_000 })
     await expect(linha).toContainText(nome)
     await linha.getByRole('button', { name: 'Reenviar' }).click()
-    await expect.poll(() => receptor.recebidos.length, { timeout: 20_000 }).toBe(1)
+    await expect.poll(() => recebidosCom(nomeDoReenvio).length, { timeout: 20_000 }).toBe(1)
   })
-  expect(receptor.recebidos[0]!.corpo).toEqual(carga)
+  expect(recebidosCom(nomeDoReenvio)[0]!.corpo).toEqual(carga)
   await expect.poll(async () => (await envio())?.situacao, { timeout: 20_000 }).toBe('enviado')
   expect(await envio()).toMatchObject({ tentativas: 0, enviando_em: null, ultimo_status: 200 })
   expect((await registros('webhook.reenviado')).length).toBeGreaterThan(0)
@@ -187,7 +192,7 @@ test('o GERENTE vê a aba sem editar', async ({ browser }) => {
   })
   expect((await db().from('platform_webhooks').select('nome, url, ativo').eq('id', webhookId).single()).data).toEqual(antes.data)
   expect(await envio()).toMatchObject({ situacao: 'falhou', tentativas: 6 })
-  expect(receptor.recebidos).toHaveLength(0)
+  expect([...recebidosCom(NOME_DO_TESTE), ...recebidosCom(nomeDoReenvio)]).toHaveLength(0)
 
   // O controle: o ADMIN, pela mesma action, muda o nome.
   const novoNome = `[e2e] Escala editado ${marca}`
@@ -198,6 +203,30 @@ test('o GERENTE vê a aba sem editar', async ({ browser }) => {
   expect((await db().from('platform_webhooks').select('nome').eq('id', webhookId).single()).data).toEqual({ nome: novoNome })
   nome = novoNome
   expect((await registros('webhook.editado')).map(r => r.dados)).toContainEqual(expect.objectContaining({ nome: novoNome }))
+})
+
+test('webhook desligado: o Reenviar recusa, e o envio na fila mostra "Webhook desligado"', async ({ browser }) => {
+  expect((await db().from('platform_webhooks').update({ ativo: false }).eq('id', webhookId)).error).toBeNull()
+  expect((await db().from('platform_webhook_envios').update({ situacao: 'falhou', tentativas: 6 }).eq('id', envioId)).error).toBeNull()
+  await com(browser, admin.estado, async p => {
+    const r = await chamarAcao(p, 'actions/webhooks.ts', 'reenviarEnvio', ROTA(), [envioId])
+    expect(r.texto).toContain('O webhook está desligado.')
+  })
+  expect(await envio()).toMatchObject({ situacao: 'falhou', tentativas: 6 })
+
+  // Na fila, com o webhook desligado, nada o manda: a tela diz por quê.
+  expect((await db().from('platform_webhook_envios').update({ situacao: 'pendente', tentativas: 0 }).eq('id', envioId)).error).toBeNull()
+  await com(browser, admin.estado, async p => {
+    await p.goto(ROTA())
+    const doEnvio = linhaDoEnvio(p)
+    await expect(doEnvio).toContainText('Webhook desligado', { timeout: 20_000 })
+    await expect(doEnvio).not.toContainText('Na fila')
+  })
+  expect([...recebidosCom(nomeDoReenvio)]).toHaveLength(0)
+
+  // Volta ao estado do caso seguinte: o envio que falhou e o webhook ligado.
+  expect((await db().from('platform_webhook_envios').update({ situacao: 'falhou', tentativas: 6 }).eq('id', envioId)).error).toBeNull()
+  expect((await db().from('platform_webhooks').update({ ativo: true }).eq('id', webhookId)).error).toBeNull()
 })
 
 test('apagar o webhook mantém os envios dele na lista', async ({ browser }) => {

@@ -82,17 +82,19 @@ export async function apagarWebhook(id: string): Promise<Resultado> {
 /**
  * Devolve o envio que falhou à fila, com as tentativas zeradas, e manda já
  * (no `after()`, como o webhook do Asaas). Só o `falhou`; o de webhook apagado
- * não tem para onde ir.
+ * não tem para onde ir, e o de webhook desligado ficaria parado na fila.
  */
 export async function reenviarEnvio(id: string): Promise<Resultado> {
   const ctx = await getPlatformContext({ papel: 'ADMIN' })
   if (!ehUuid(id)) return { ok: false, error: 'Pedido inválido.' }
   try {
     const admin = createAdminClient()
-    const atual = await ler(admin.from('platform_webhook_envios').select('id, webhook_id, webhook_nome, tenant_id, situacao').eq('id', id)
-      .maybeSingle<{ id: string; webhook_id: string | null; webhook_nome: string; tenant_id: string; situacao: string }>(), 'conferir o envio')
+    const atual = await ler(admin.from('platform_webhook_envios')
+      .select('id, webhook_id, webhook_nome, tenant_id, situacao, platform_webhooks(ativo)').eq('id', id)
+      .maybeSingle<{ id: string; webhook_id: string | null; webhook_nome: string; tenant_id: string; situacao: string; platform_webhooks: { ativo: boolean } | null }>(), 'conferir o envio')
     if (!atual) return { ok: false, error: 'Envio não encontrado.' }
-    if (!atual.webhook_id) return { ok: false, error: 'O webhook deste envio foi apagado.' }
+    if (!atual.webhook_id || !atual.platform_webhooks) return { ok: false, error: 'O webhook deste envio foi apagado.' }
+    if (!atual.platform_webhooks.ativo) return { ok: false, error: 'O webhook está desligado.' }
     if (atual.situacao !== 'falhou') return { ok: false, error: 'Só o envio que falhou se reenvia.' }
     const voltou = (await gravar(admin.from('platform_webhook_envios').update({
       situacao: 'pendente', tentativas: 0, proxima_em: new Date().toISOString(), enviando_em: null,

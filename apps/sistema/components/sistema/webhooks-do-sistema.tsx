@@ -15,7 +15,7 @@ export interface WebhookDaTela {
 }
 
 export interface EnvioDaTela {
-  id: string; rede: string; tenantId: string; webhookNome: string; webhookApagado: boolean
+  id: string; rede: string; tenantId: string; webhookNome: string; webhookApagado: boolean; webhookDesligado: boolean
   quando: string; situacao: 'pendente' | 'enviado' | 'falhou'; tentativas: number
   ultimoStatus: number | null; ultimoErro: string | null
 }
@@ -26,12 +26,14 @@ const quando = (iso: string) =>
 
 /**
  * A situação do envio na tela. O de webhook apagado que não saiu não tem quem
- * o mande: "Webhook apagado", sem "Reenviar".
+ * o mande: "Webhook apagado", sem "Reenviar". O que está na fila de um webhook
+ * desligado não sai enquanto ele estiver assim: "Webhook desligado".
  */
-function situacaoDoEnvio(e: Pick<EnvioDaTela, 'situacao' | 'webhookApagado'>): { rotulo: string; cor: string } {
+function situacaoDoEnvio(e: Pick<EnvioDaTela, 'situacao' | 'webhookApagado' | 'webhookDesligado'>): { rotulo: string; cor: string } {
   if (e.situacao === 'enviado') return { rotulo: 'Enviado', cor: 'active' }
   if (e.webhookApagado) return { rotulo: 'Webhook apagado', cor: 'canceled' }
   if (e.situacao === 'falhou') return { rotulo: 'Falhou', cor: 'suspended' }
+  if (e.webhookDesligado) return { rotulo: 'Webhook desligado', cor: 'canceled' }
   return { rotulo: 'Na fila', cor: 'trial' }
 }
 
