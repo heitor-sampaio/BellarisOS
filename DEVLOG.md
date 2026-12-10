@@ -1836,9 +1836,10 @@ com uma falha antiga (abaixo). Typecheck e eslint limpos.
 Nenhum teste apagado.
 
 **Em aberto:**
-- **Precisa do Heitor, no sandbox real do Asaas:** se ele aceita `endDate` = hoje (cancelar em atraso; a alternativa é
-  `status: 'INACTIVE'`) e se mover a data de uma fatura já gerada (`estenderTeste`, `PUT /payments/{id}`) funciona como a
-  documentação diz. O Asaas falso não prova nenhum dos dois, e a chave de sandbox está só no Railway.
+- **Conferido no sandbox do Asaas (o Heitor rodou, 09/12):** com a primeira fatura gerada ao assinar, o PUT
+  `/payments/{id}` com `dueDate` move a fatura e o `nextDueDate` um mês depois deixa uma fatura só; o `endDate` = hoje é
+  aceito, a assinatura segue ACTIVE e a fatura do dia fica. Na primeira rodada o mesmo PUT da fatura voltou 500 uma vez
+  (na segunda passou): o estenderTeste devolve o erro e nada se move, e repetir resolve.
 - **`tests/planos-adicionais.test.ts` passou a ler `private.total_do_retrato`** (commit `e8cdb456`), para onde a soma
   dos adicionais foi. A regra não mudou; o Heitor liberou a alteração em 09/12 ("pode alterar o teste").
 - **Menores adiados:** `religarDepoisDaCortesia` com a RPC do fim do ciclo fora do `try`; corrida de milissegundos entre o
