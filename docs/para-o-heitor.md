@@ -1868,6 +1868,8 @@ O que você precisa saber:
 - **R98 e R99, feitas:** testes alterados pela sua fala: `e2e/comissoes-pacote.spec.ts` e
   `e2e/financeiro-uso-da-10.spec.ts` ligam a fidelidade na rede deles; `e2e/sdk-da-meta-so-onde-usa.spec.ts` não confere
   mais a /register.
+- **A completa depois da R97:** 3.022 passaram e 2 caíram (o destaque do Relatórios na tela de Cargos e a varredura
+  de webhooks do sistema, por tempo). Nenhuma das duas é do contrato; sozinhas, contra o mesmo build, passaram.
 
 ## 67. A 84ª simulação (10/12)
 

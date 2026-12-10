@@ -1795,6 +1795,10 @@ Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
   fala dele.
 - **R99 (o Heitor, 10/12: "A /register sai do teste"):** `e2e/sdk-da-meta-so-onde-usa.spec.ts` não confere mais a
   /register, que tem o GTM dele (commit d6b3eefc). **Teste alterado** pela fala dele.
+- **A completa depois da R97 (10/12):** 3.022 passaram e 2 caíram, nenhuma em área que a R97 tocou. A A14 de
+  `configuracoes-atritos-da-15` (o Relatórios destacado não ficou na tela) e a varredura de `sistema-webhooks-banco`
+  (estourou os 120 s). Rodadas sozinhas contra o mesmo build, as duas passaram (1 e 14 testes): intermitentes, sem
+  código mexido.
 
 ### 2026-12-10 — A 84ª simulação e as correções dela
 
