@@ -1870,6 +1870,10 @@ Triada pelo critério que você pediu: só entrou código o que não funcionava.
 - **Para você decidir, sem código:** o contrato do pacote pago em parte com voucher e pontos diz "R$ 400,00 à vista, em
   dinheiro", e em dinheiro entraram R$ 360,00 (o resto foi voucher e pontos). É a R97 na página de perguntas.
 - Nenhum teste alterado.
+- **A completa depois das correções (local, contra o build dos três apps):** 3.022 passaram, 3 caíram, nenhum por coisa
+  que não funciona. Dois caíram por duas correções minhas da 78ª e da 82ª (tirar a menção a pontos com a fidelidade
+  desligada), que eu não rodei contra os testes vizinhos: é a R98. O terceiro caiu porque o seu GTM na /register chama a
+  Meta, e um teste antigo exige que ela não chame: é a R99. Não mexi em teste nenhum. A Railway subiu os quatro serviços.
 
 ## 66. As respostas R95 e R96 (10/12)
 

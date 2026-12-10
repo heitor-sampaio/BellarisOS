@@ -1810,6 +1810,13 @@ recusa "Escolha a forma de pagamento." no R$ 0,00 e o pagamento sem meio recusad
 desligado. Os testes que já existiam não mudaram: a primeira versão pôs a marca dentro da linha e quebrou sete deles, e o
 código foi refeito até passarem.
 
+**A completa local depois das correções (contra o build dos três apps):** 1.942 + 1.080 passaram, 3 caíram, nenhum por
+fluxo, número ou acesso. `e2e/comissoes-pacote.spec.ts:285` e `e2e/financeiro-uso-da-10.spec.ts:145` exigem a frase dos
+pontos no extrato e a coluna "Pago com pontos/voucher" na planilha numa rede sem a fidelidade, que a D4 da 78ª e a D2 da
+82ª (PG-02, decisão do Claude) tiraram sem rodar esses vizinhos: R98. `e2e/sdk-da-meta-so-onde-usa.spec.ts` (/register)
+cai porque o contêiner do GTM do Heitor (07/12) chama a Meta: R99. Nenhum teste mexido até ele responder. A Railway
+subiu os quatro serviços do a9643dda.
+
 ### 2026-12-10 — As respostas R95 e R96
 
 - **R95 (o Heitor, 10/12: "A venda diz a forma (a proposta)"):** na Auditoria, a venda paga à vista diz como foi paga:
