@@ -2680,6 +2680,56 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   migration `20270117100002`). A gravação de antes não se altera (AD-09).
   Prova: `tests/auditoria-a-exclusao-o-plano-e-o-estoque-da-68.test.ts`.
 
+### Webhooks do sistema (2026-12-09)
+
+Desenho em `docs/superpowers/specs/2026-12-09-webhooks-do-sistema-design.md`. A plataforma avisa uma URL de fora quando
+uma rede assina. O primeiro uso é a Escala SaaS (marketing do BellarisOS). A URL e o token dela moram só na aba, nunca no
+repositório.
+
+- **O evento "a rede assinou"** é a primeira fatura paga da rede (`CONFIRMED`, `RECEIVED` ou `RECEIVED_IN_CASH` em
+  `subscription_invoices`, fora as removidas), uma vez por rede, para sempre. Nasce no gatilho
+  `private.webhooks_rede_assinou`, na mesma transação que grava a fatura (só `assinatura_aplicar_cobranca` grava a
+  situação: webhook do Asaas, reprocesso do cron e reconciliação passam pelo gatilho). Não dispara na segunda fatura em
+  diante, na rede que cancelou e voltou, na cortesia (não tem fatura), na rede `[sim]`, nem para o webhook desligado ou
+  criado depois do pagamento. Quem paga e depois cancela conta; estorno não manda nada (decisões do Claude, pela fala do
+  Heitor "quem realmente contratou").
+- **Rede `[e2e]`** só casa com webhook de nome `[e2e]…`, e webhook real nunca recebe rede `[e2e]` (decisão do Claude,
+  09/12, a partir de "quem realmente contratou": o E2E roda no banco da produção).
+- **A carga** (`name`, `email`, `phone`, `custom_fields`) é montada no gatilho e guardada: o reenvio manda o mesmo que a
+  primeira tentativa. `name` e `email` vêm do primeiro membro com o cargo de sistema Admin da rede (`created_at, id`; sem
+  ele, o nome da rede); `phone` é o `users.phone` dele ou o `tenants.phone`, só dígitos, sem o 55 (vazio se não houver);
+  `custom_fields."Plano escolhido"` é o nome do plano do `agendado` da assinatura ou, sem ele, do `plan_id` (quem assina no
+  teste tem o plano no `agendado` até o cron aplicar). Um `plan_id` do `agendado` que não seja uuid é ignorado, e o
+  pagamento nunca falha por isso.
+- **A fila** é `platform_webhook_envios` (uma linha por webhook, rede e evento; `webhook_id` vira nulo se o webhook é
+  apagado, e o nome fica em `webhook_nome`). RLS sem política, mais as restritivas do suporte. O envio pega a linha por
+  `webhooks_reivindicar(p_limite, p_http_local)` (`skip locked`; reivindicação com mais de 5 min vale como abandonada).
+  Só o build do E2E (`WEBHOOKS_HTTP_LOCAL_TESTE=1`) reivindica `http://127.0.0.1`; em produção só `https://`.
+- **O POST** (`apps/sistema/lib/webhooks/enviar.ts`) espera até 10 s. 2xx é `enviado`. Qualquer outra coisa soma uma
+  tentativa e espera 5 min, 30 min, 2 h, 6 h, 24 h; na sexta falha a linha vira `falhou`. A entrega é "pelo menos uma
+  vez": uma gravação de resultado perdida, ou um tempo esgotado em que o receptor chegou a gravar, pode repetir o lead
+  (decisão do Claude, aceitável para lead).
+- **`urlPermitida`:** só `https`. Recusa `localhost`, `*.localhost`, `*.internal`, `*.local` e IP literal de loopback,
+  privado ou link-local, sem resolver DNS. Endereço recusado na hora de enviar vai direto a `falhou`, sem POST.
+- **Quando roda:** no `after()` da rota do webhook do Asaas (a Escala recebe em segundos) e no job `webhooks`
+  (`/api/cron/webhooks`) de `scripts/cron.mjs`, de hora em hora no `PADRAO`. As esperas de 5 e 30 min só valem se o
+  serviço de cron de 5 minutos do Railway ganhar `webhooks` em `CRON_JOBS` (pendente, com o Heitor); até lá a nova
+  tentativa sai na próxima passagem horária.
+- **A aba** `/webhooks` do sistema: o ADMIN cadastra, edita, liga, desliga, envia teste e apaga; o GERENTE só vê. O
+  "Enviar teste" posta uma carga de exemplo (`name` "Teste do BellarisOS"), fora da fila. Os 50 envios mais recentes
+  mostram "Webhook apagado" (envio de webhook que não existe mais) e "Webhook desligado" (pendente de webhook desligado,
+  que não sai). O Reenviar só aparece no `falhou` de webhook que existe e está ligado, e a action recusa os outros
+  ("apagado", "desligado"); o reenvio volta à fila com as tentativas zeradas. Tudo grava na Auditoria da plataforma
+  (`webhook.criado`, `.editado`, `.apagado`, `.teste` e `.reenviado`, este só da plataforma).
+- **A URL fica como foi digitada e aparece inteira** (o Heitor, 09/12: "o token é só pra eles identificarem que nós que
+  enviamos, não tem necessidade de guardar coisa em variavel de ambiente").
+- **Limpeza do E2E:** `varrerSobras` apaga os webhooks `[e2e]` com mais de 1 h e os envios deles.
+- **A fila é global:** o spec que a lê filtra pelo que é do próprio caso (webhook e rede), senão pega linha de outro spec.
+- **Provas:** `e2e/sistema-webhooks-banco.spec.ts` (gatilho, carga, `[sim]`, `[e2e]`, reivindicação, varredura),
+  `e2e/sistema-webhooks-envio.spec.ts` (o POST, as novas tentativas, `falhou`, rota do Asaas e cron contra o build),
+  `e2e/sistema-webhooks.spec.ts` (a aba, as permissões, o Reenviar) e `apps/sistema/tests/webhooks-envio.test.ts`
+  (esperas, `urlPermitida`, `enviarPendentes`).
+
 ---
 
 ## O que nunca fazer aqui
@@ -2740,4 +2790,5 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
 ❌ Ler pela SESSÃO a unidade do membro que vem do banco (ctx.branchId) com .single(): com a claim velha a RLS a esconde e a tela dá 500 (D9 da 9ª) — é pelo servidor, com a rede
 ❌ Abrir a leitura da auditoria pela sessão, gravar nela fora do gatilho/da função, ou pôr nela o TEXTO de um registro clínico ou de credencial (só os nomes das colunas)
 ❌ Escrever pelo servidor com um cliente de serviço que não seja o createAdminClient (sem o x-bellaris-ator, a auditoria diz "O sistema" no lugar da pessoa)
+❌ Mandar o webhook de "a rede assinou" por fora da fila (`platform_webhook_envios`), ou gravar webhook com URL que `urlPermitida` recusa (só https, sem host interno; o `http://127.0.0.1` é só do build do E2E)
 ```

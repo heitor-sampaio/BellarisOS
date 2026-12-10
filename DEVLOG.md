@@ -1778,6 +1778,65 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-09 — Os webhooks do sistema (a rede assinou avisa a Escala SaaS)
+
+A Escala SaaS cuida do marketing do BellarisOS e quer os dados de cada rede que contratou. O Heitor definiu o que conta
+("quem realmente contratou, durante ou ao final do periodo de testes") e pediu uma ferramenta para configurar esse e
+outros webhooks. Desenho em `docs/superpowers/specs/2026-12-09-webhooks-do-sistema-design.md`; as regras ficaram em
+`docs/regras/plataforma.md` ("Webhooks do sistema").
+
+**O que a plataforma faz agora:**
+- a primeira fatura paga de uma rede gera, no banco e na mesma transação, um envio para cada webhook ligado, com a carga
+  `{"name","email","phone","custom_fields":{"Plano escolhido"}}` guardada na fila;
+- o app `sistema` faz o POST (até 10 s) logo depois do webhook do Asaas e no job `webhooks` do cron (de hora em hora);
+  falhou, tenta de novo em 5 min, 30 min, 2 h, 6 h e 24 h, e na sexta vira `falhou`;
+- a aba Webhooks do sistema cadastra, edita, liga, desliga, testa e apaga (ADMIN; o GERENTE vê), lista os 50 envios mais
+  recentes e reenvia o que falhou;
+- rede `[sim]` e cortesia nunca disparam; rede `[e2e]` só casa com webhook `[e2e]`, e webhook real nunca recebe rede `[e2e]`.
+
+**Commits (na main, sem push):** `5137bf3e` (a fila e o gatilho), `c9e7bbd4` (o envio), `e1d58565` (tipos do spec do banco),
+`f36f2be7` (a aba), `66493d1b` (a onda final no banco, no envio e na limpeza), `39b9bb90` (webhook desligado na aba e a
+dica em uma frase) e o ajuste final do Reenviar. Uma migration nova: `20270125100001`.
+
+**Testes:** E2E novos `sistema-webhooks-banco`, `sistema-webhooks-envio` (o receptor falso, a rota do Asaas e o cron contra
+o build) e `sistema-webhooks`; unitário novo `apps/sistema/tests/webhooks-envio.test.ts` (esperas, `urlPermitida`,
+`enviarPendentes`). Último resultado: 92 E2E passando contra o build do sistema (os três specs mais
+`assinatura-pela-rede`, `assinaturas-asaas` e `api-sem-credencial`), unitários do sistema 74/74, typecheck e eslint limpos.
+
+**Decisões do Claude (o Heitor pode mudar):**
+- evento no gatilho do banco, para não haver como pagar sem gerar o envio; quem paga e depois cancela conta, e estorno não
+  manda nada;
+- `[e2e]` só com `[e2e]`: o E2E roda no banco da produção, e uma rede de teste não pode virar lead real;
+- `webhooks_reivindicar(p_limite, p_http_local)`: só o build do E2E reivindica `http://127.0.0.1`;
+- `urlPermitida` só aceita https e recusa `localhost`, `*.localhost`, `*.internal`, `*.local` e IP literal de loopback,
+  privado ou link-local, sem DNS; URL recusada vai direto a `falhou`;
+- entrega "pelo menos uma vez": gravação de resultado perdida ou tempo esgotado em que o receptor gravou pode repetir o
+  lead;
+- "Webhook apagado" e "Webhook desligado" no lugar da situação do envio que não tem quem o mande; o Reenviar só no `falhou`
+  de webhook existente e ligado, e a action recusa o resto;
+- `varrerSobras` apaga os webhooks `[e2e]` com mais de 1 h e os envios deles;
+- a URL fica como foi digitada e aparece inteira (o Heitor, 09/12: "o token é só pra eles identificarem que nós que
+  enviamos, não tem necessidade de guardar coisa em variavel de ambiente").
+
+**Testes alterados, com a regra:** a fila é global (regra que apareceu na revisão final), então os specs passaram a
+conferir só as linhas do próprio caso; nenhum confere menos e nenhum foi apagado.
+- `e2e/sistema-webhooks-banco.spec.ts`: `envios()` filtra também pelos webhooks do spec; o caso "reivindicar não entrega a
+  mesma linha a duas chamadas" cria as linhas com `proxima_em` antigo, para saírem na frente da fila global.
+- `e2e/sistema-webhooks-envio.spec.ts`: toda asserção do receptor passa por `recebidosDeste()` (cargas das redes deste spec).
+- `e2e/sistema-webhooks.spec.ts`: o receptor por `recebidosCom(name)`, o "Fora da fila" restrito à rede e à carga do caso, e
+  o "nada chegou" do GERENTE olhando as duas cargas do spec.
+
+**Em aberto:**
+- **Migration `20270125100001` na produção** e **cadastrar o webhook da Escala SaaS pela aba** (URL e token só na aba, nunca no
+  repositório): os dois com o sim do Heitor. Até lá nada é enviado.
+- **Cron de 5 minutos:** as esperas de 5 e 30 min só valem se o serviço de 5 minutos do Railway ganhar `webhooks` em
+  `CRON_JOBS` (com o Heitor). Sem isso a nova tentativa sai na passagem horária.
+- **Uma completa vale a pena**, só quando o Heitor pedir: mexi na rota do Asaas, no `scripts/cron.mjs`, na config do Playwright
+  e no `limpeza.ts`.
+- **Menores adiados:** o lado "webhook `[e2e]` não recebe rede sem `[e2e]`" não tem teste; o caso do webhook real no spec do
+  banco cria um webhook ligado por menos de um segundo; `webhooks_reivindicar` chamada pelos specs do banco ainda pode pegar
+  por 5 min linha https de outro spec ou real quando o CI roda contra a produção.
+
 ### 2026-12-09 — A rede assina, troca de plano e cancela sozinha
 
 Até aqui a rede nascia no teste grátis, sem plano, e só a equipe do BellarisOS ligava a cobrança (botão "Ativar cobrança" na
