@@ -135,11 +135,13 @@ describe('verificação de 2026-10-07', () => {
   it('o catálogo de adicionais é o que o banco conhece (a coluna gerada e a função de escrita)', () => {
     const dir = path.resolve(__dirname, '..', '..', '..', 'supabase', 'migrations')
     const textos = fs.readdirSync(dir).filter(n => n >= '20261007').sort().map(n => fs.readFileSync(path.join(dir, n), 'utf8'))
-    // O total deixou de ser coluna gerada (2026-10-07): é o gatilho private.total_da_assinatura.
-    const coluna = textos.filter(t => t.includes('create or replace function private.total_da_assinatura')).at(-1) ?? ''
+    // O total deixou de ser coluna gerada (2026-10-07): é o gatilho private.total_da_assinatura,
+    // que desde 2026-12-09 soma pela private.total_do_retrato (a mesma conta serve ao total
+    // da próxima fatura, o da troca agendada).
+    const coluna = textos.filter(t => t.includes('create or replace function private.total_do_retrato')).at(-1) ?? ''
     const funcao = textos.filter(t => t.includes('function public.assinatura_adicional_definir')).at(-1) ?? ''
     for (const a of ADICIONAIS) {
-      expect(coluna, `gatilho do total: ${a.chave}`).toContain(`new.adicionais -> '${a.chave}'`)
+      expect(coluna, `gatilho do total: ${a.chave}`).toContain(`p_adicionais -> '${a.chave}'`)
       expect(funcao, `função de escrita: ${a.chave}`).toContain(`when '${a.chave}' then`)
     }
   })
