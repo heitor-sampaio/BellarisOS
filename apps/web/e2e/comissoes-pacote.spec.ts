@@ -98,6 +98,9 @@ test.beforeAll(async () => {
   expect((await db().from('commission_configs').upsert({
     tenant_id: rede.tenantId, desconta_insumos: false, desconta_taxa: false, base_com_pontos: 'PRECO', periodo: 'MENSAL',
   }, { onConflict: 'tenant_id' })).error).toBeNull()
+  // R98 (o Heitor, 10/12: "Fica a PG-02; os dois testes ligam a fidelidade"): com a fidelidade
+  // desligada o extrato não fala de pontos, e este teste confere a frase dos pontos.
+  expect((await db().from('loyalty_configs').upsert({ tenant_id: rede.tenantId, enabled: true }, { onConflict: 'tenant_id' })).error).toBeNull()
   gestor = await criarMembro(`cpkg${marca}`, {
     tenant: rede.tenantId, rotulo: 'Gestão',
     permissoes: [

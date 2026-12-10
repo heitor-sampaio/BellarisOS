@@ -45,6 +45,9 @@ test.beforeAll(async () => {
   slug = (await b.from('branches').select('slug').eq('id', rede.branchId).single<{ slug: string }>()).data!.slug
   dona = await criarMembro(`fu10d${marca}`, { tenant: rede.tenantId, donoDaRede: true, rotulo: 'Dona', permissoes: [] })
   ana = await rede.criarCliente('Ana Clara')
+  // R98 (o Heitor, 10/12: "Fica a PG-02; os dois testes ligam a fidelidade"): com a fidelidade
+  // desligada a planilha sai sem a coluna dos pontos, e este teste confere a coluna.
+  expect((await b.from('loyalty_configs').upsert({ tenant_id: rede.tenantId, enabled: true }, { onConflict: 'tenant_id' })).error).toBeNull()
   // A taxa do Pix: 2% (a linha do CSV diz a taxa e o líquido).
   expect((await b.from('payment_fees').insert({ tenant_id: rede.tenantId, metodo: 'PIX', parcelas: 1, taxa_pct: 2 })).error).toBeNull()
   const agora = new Date().toISOString()

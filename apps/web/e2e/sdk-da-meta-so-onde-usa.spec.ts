@@ -34,7 +34,8 @@ async function pedidosAMeta(page: Page, caminho: string): Promise<string[]> {
 test.describe('sem sessão', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  for (const caminho of ['/login', '/register', '/privacidade']) {
+  // R99 (o Heitor, 10/12: "A /register sai do teste"): a /register tem o GTM dele (07/12), que chama a Meta.
+  for (const caminho of ['/login', '/privacidade']) {
     test(`${caminho} não fala com a Meta`, async ({ page }) => {
       expect(await pedidosAMeta(page, caminho)).toEqual([])
       expect(await page.locator('script[src*="connect.facebook.net"]').count()).toBe(0)
