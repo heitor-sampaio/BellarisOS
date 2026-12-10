@@ -378,3 +378,10 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 365 | A janela do crédito interno, a quem não abre a ficha, dizer quem dá o acesso ao app em vez de mandar à aba Dados | 78ª simulação, Time A (a Celeste; texto fixo da CI-09) |
 | 366 | O rodapé da busca dizer "→ para as ações" só quando a linha escolhida tem alguma ação para quem busca | 80ª simulação, Time C (a Quirina, que só vê as Clientes) |
 | 367 | O filtro de situação das Movimentações ter "Cancelada", para achar a conta cancelada fora do período do vencimento dela | 80ª simulação, Time B (a Petronilha, a 3/3 da cadeira) |
+| 368 | O "Sim, é ela" da oportunidade preencher o Nome com o da ficha | 81ª simulação, Time B (a Irani, B01) |
+| 369 | O interesse da oportunidade aceitar um pacote, além dos procedimentos | 81ª simulação, Time B (a Irani, B01) |
+| 370 | A linha do tempo da ficha registrar o arquivar e o reativar (vizinha da nº 300) | 81ª simulação, Time B (a Analice, B09) |
+| 371 | A linha do tempo da ficha registrar o cancelamento da sessão do pré-pago, como já registra o do pacote | 81ª simulação, Time B (a Valdelice, B03) |
+| 372 | A janela do "Marcar recebida" da parcela da operadora dizer o líquido e que é antecipação | 81ª simulação, Time B (a Valdelice, B04) |
+| 373 | O "A receber da operadora" mostrar a forma (bandeira e vezes) de cada parcela, como as Movimentações | 81ª simulação, Time B (a Valdelice, B04) |
+| 374 | A aba Dados da ficha ter o campo Profissão | 81ª simulação, Time B (a Analice, B09) |

@@ -295,3 +295,50 @@ test('a venda que espera o contrato volta como estava depois de recarregar', asy
     expect(await vendidosDe(cliente), 'nada se vendeu').toEqual([])
   })
 })
+
+// A2 da 81ª (princípio 3): depois da venda do pacote com o contrato colhido na tela, o "Hoje: R$ … recebidos" do
+// PDV ficou no valor de antes, até recarregar (a Analice, a B04 no crédito 3x). O cabeçalho anda sozinho.
+for (const [forma, comAgenda] of [['Pix', false], ['Crédito 3x', false], ['Crédito 3x', true]] as const) {
+  test(`colhido o contrato na tela (${forma}${comAgenda ? ', quem tem a Agenda' : ''}), o "Hoje" do PDV anda sem recarregar`, async ({ browser }) => {
+    test.setTimeout(120_000)
+    const cliente = await novaCliente(`Hoje ${forma}${comAgenda ? ' ag' : ''}`)
+    // Quem tem a Agenda vê, depois da venda, o agendar da primeira sessão (a Analice, na 81ª).
+    const quem = comAgenda ? await criarMembro(`aah${marca}`, {
+      tenant: rede!.tenantId, branchId: null, rotulo: 'Caixa com a Agenda',
+      permissoes: [{ modulo: 'cashier', nivel: 'MANAGE' }, { modulo: 'clients', nivel: 'MANAGE' }, { modulo: 'documents', nivel: 'MANAGE' },
+        { modulo: 'medical_records', nivel: 'VIEW' }, { modulo: 'agenda', nivel: 'MANAGE' }],
+    }) : null
+    try { await como(browser, (quem ?? caixa)!.estado, async p => {
+      const dlg = await abrirVendaNoPdv(p, `/${slug}`, cliente)
+      const hoje = p.getByText(/recebidos ·/).first()
+      const antes = (await hoje.textContent()) ?? ''
+      const valorDe = (t: string) => Number((t.match(/R\$\s*([\d.]+,\d{2})\s*recebidos/)?.[1] ?? '0').replace(/\./g, '').replace(',', '.'))
+      const aba = dlg.getByRole('button', { name: 'Pacote', exact: true })
+      if (await aba.count()) await aba.click()
+      await dlg.getByLabel('Pacote', { exact: true }).selectOption(pacote)
+      if (forma === 'Pix') await pagoNoPix(dlg)
+      else {
+        await dlg.getByRole('radiogroup', { name: /Forma de pagamento/ }).getByRole('radio', { name: 'Crédito', exact: true }).click()
+        await dlg.getByLabel('Vezes no cartão', { exact: true }).selectOption('3')
+      }
+      await euVendi(dlg)
+      await dlg.getByRole('button', { name: /^Vender por/ }).click()
+      await dlg.locator('[data-contrato-antes-de-vender]').getByRole('button', { name: 'Colher assinatura' }).click()
+      await p.getByText(/Conferi o documento de identidade/).click()
+      await p.getByRole('button', { name: 'Entregar ao cliente' }).click()
+      const tela = p.locator('dialog[data-tela-da-cliente]')
+      await tela.getByText(/li e concordo com este documento/).click()
+      const quadro = tela.locator('canvas').last()
+      const caixaDoQuadro = (await quadro.boundingBox())!
+      await p.mouse.move(caixaDoQuadro.x + 40, caixaDoQuadro.y + 60); await p.mouse.down()
+      for (const [x, y] of [[140, 40], [240, 110], [360, 50]]) await p.mouse.move(caixaDoQuadro.x + x!, caixaDoQuadro.y + y!, { steps: 5 })
+      await p.mouse.up()
+      await tela.getByRole('button', { name: 'Assinar documento' }).click()
+      await expect(tela.getByRole('heading', { name: 'Documento assinado' })).toBeVisible({ timeout: 20_000 })
+      await tela.getByRole('button', { name: 'Continuar' }).click()
+      await expect.poll(() => vendidosDe(cliente), { timeout: 20_000 }).toHaveLength(1)
+      await expect.poll(async () => valorDe((await p.getByText(/recebidos ·/).first().textContent()) ?? ''),
+        { timeout: 15_000, message: 'o "Hoje" soma os R$ 600,00 sem recarregar' }).toBe(Math.round((valorDe(antes) + 600) * 100) / 100)
+    }) } finally { await quem?.limpar() }
+  })
+}

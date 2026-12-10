@@ -1778,6 +1778,63 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — A 81ª simulação e as correções dela
+
+A 81ª teve três times, cada um com uma rede nova do teste grátis:
+- **Rede Tamboril, em Dourados/MS (horário de Campo Grande), com a fidelidade ligada:** a repetição do Time A da 80ª (o
+  app da cliente e os relatórios). Ninguém entrou: o agente da dona não digitou a senha em app.bellarisos.com, e os papéis
+  seguintes repetiram a decisão. Tudo deste time ficou sem prova;
+- **Rede Vinhático, em Pelotas/RS (relógio de Brasília), com a fidelidade desligada:** pacotes, pré-pago, crédito interno
+  com bônus, a parcela da operadora antecipada e estornada, a ficha com tags, o arquivar e o reativar, o quadro de
+  oportunidades e os documentos pelo link e no aparelho;
+- **Rede Braúna, em Petrolina/PE e Juazeiro/BA, com a fidelidade desligada:** o atendimento nas duas unidades, os
+  injetáveis, o estoque com lotes, o crediário e as comissões por unidade. Ninguém entrou, pelo mesmo motivo do Time A.
+
+Só o Time B fechou o dia. O dinheiro bateu em todas as telas (entraram R$ 2.050,00, saíram R$ 700,00 em estornos, o
+caixa fechou em R$ 1.050,00), nenhuma ação direta gravou, e a resposta crua não trouxe marca a quem não alcança. As
+correções da 80ª seguiram certas. Foram 2 defeitos e 2 atritos: os defeitos corrigidos, um atrito virou pergunta ao
+Heitor (R95) e o outro não se reproduziu.
+
+**O que mudou no sistema (a 81ª).**
+- **A venda de crédito interno não fala de pontos com a fidelidade desligada (D1, PG-02):** a conta do bônus dizia "O
+  caixa recebe só os R$ 300,00 pagos, e os pontos são sobre eles." em toda rede. A frase vem de `fraseDoCaixaDoBonus`
+  (`lib/creditos/bonus.ts`), e os pontos só entram com o programa ligado: a Nova venda do PDV lê a configuração da
+  fidelidade (`fidelidadeLigada`) e a passa à janela.
+- **O "Colar a tabela" lê várias vezes na mesma linha (D2, MQ-13):** "1x 3,00% 2x 4,50% 3x 5,00%" preenchia só o 1x e
+  ignorava o resto da linha sem erro. Agora cada vez lê a taxa até a próxima, e o número que sobra depois de uma taxa
+  vira erro ("depois de 1x há mais de uma taxa").
+- **A busca universal confere o filtro do telefone (migration `20270127100001`):** a suíte de unidade acusou que a
+  última migration que remenda `busca_universal` (a da D2 da 80ª) não repetia o filtro dos dígitos finais antes de
+  `telefone_casa`. O filtro continuava na função (o remendo da 80ª se ancorou depois dele); a migration nova troca
+  cada trecho guardado por ele mesmo, exigindo achar os três, e regrava a mesma função. Na produção: CPF no bloco do
+  agendamento, os três filtros, `anon` sem execução.
+
+**O "Hoje" do PDV (A2) não se reproduziu.** A Analice viu o "Hoje: R$ … recebidos" parado depois da venda do pacote da
+B04 (contrato colhido, crédito 3x), uma vez e sem captura. O E2E novo refaz a venda com o contrato colhido na tela, no
+Pix, no crédito 3x e com quem tem a Agenda (o agendar da primeira sessão depois da venda), e o cabeçalho andou sem
+recarregar nos três. O teste fica de guarda.
+
+**A frase da venda paga na Auditoria (A1) virou a pergunta R95.** "Vendeu o Pacote X (R$ 420,00)" não diz a forma quando a
+venda é paga à vista. A AD-16 pede a forma da venda só no crediário, e um teste da 16ª fixa a frase sem a forma; mudar
+depende do Heitor.
+
+**Não eram defeito:** a busca pelo CPF sem o próximo agendamento para quem não tem a Agenda (AL-01); a comanda paga com
+crédito interno sem a palavra "receita" (CI-03); o "Sim, é ela" que liga a oportunidade sem preencher o nome (OP-06, virou
+a sugestão 368); a ficha de saúde que barra o Finalizar (FI-07); a ação direta de arquivar com 500 `BELLARIS_SEM_ACESSO`
+sem gravar; o RSC: 1 com 307 e 0 B; "Documento assinado" no singular; a Valdelice sem a comissão do procedimento (não tem
+Procedimentos); a aba aberta direto sem o "A aba X:"; a Equipe no resumo do cargo Financeiro (CM-04).
+
+**Testes.** Novos: `tests/correcoes-da-81.test.ts` (7, vistos falhando antes da correção: `fraseDoCaixaDoBonus is not a
+function`, a frase fixa na janela, o colar com `[1]` no lugar de `[1, 2, 3]` e sem erro no número que sobra) e três casos
+em `e2e/documentos-pacote-assina-antes-de-pagar.spec.ts` (o "Hoje" do PDV depois da venda com contrato). Contra o build:
+o spec do contrato inteiro (10), `vendas-credito-bonus`, `financeiro-dinheiro-da-12`, `configuracoes-atritos-da-7` e
+`-da-8` (19) e `busca-universal-agendamento-pelo-cpf` (2). A unidade inteira: 8.535. Nenhum teste alterado nem apagado.
+
+**Times inteiros sem entrar: um na 80ª, dois na 81ª.** Em todos, o agente decidiu não digitar a senha da conta de teste
+em app.bellarisos.com por ser produção, e ninguém insistiu. É a pergunta R96 ao Heitor (onde as simulações rodam).
+
+**Sugestões 368 a 374** em `docs/sugestoes-de-funcionalidades.md`.
+
 ### 2026-12-09 — A 80ª simulação e as correções dela
 
 A 80ª teve três times, cada um com uma rede nova do teste grátis:

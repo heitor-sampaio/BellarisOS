@@ -12,7 +12,7 @@ import type { AtendimentoAReceber } from '@/lib/metrics/a-receber'
 import { formatBRL, parseDinheiro, DINHEIRO_INVALIDO } from '@estetica-os/utils'
 import { venderProcedimento, agendarUnidadePrePaga } from '@/actions/pre-pago'
 import { venderCredito, acessoDaClienteAoApp } from '@/actions/credito-interno'
-import { textoDoBonus } from '@/lib/creditos/bonus'
+import { textoDoBonus, fraseDoCaixaDoBonus } from '@/lib/creditos/bonus'
 import { rotaCliente, rotaDaComanda, rotaNoPortal } from '@/lib/rotas'
 import { faltaDeEstoqueNaVenda, fimDoResumoDoProduto, motivoDaFaltaNoBotao } from '@/lib/vendas/falta-de-estoque'
 import { venderProduto } from '@/actions/produtos'
@@ -85,7 +85,7 @@ const ABA_DO_CREDITO = { key: 'CREDITO', label: 'Crédito interno' }
  * sem a janela, numa unidade só (a do PDV). Toda venda vira a comanda dela no
  * banco (o gatilho `comanda_da_venda`).
  */
-export function VendaNaTela({ clienteId, branchId, pacotes, procedimentos, produtos, equipe, podeAgendar = false, podeDarEntradaNoEstoque = false, aReceber = [], fidelidade = null, contratoDoPacote = null, onFim }: {
+export function VendaNaTela({ clienteId, branchId, pacotes, procedimentos, produtos, equipe, podeAgendar = false, podeDarEntradaNoEstoque = false, aReceber = [], fidelidade = null, fidelidadeLigada = false, contratoDoPacote = null, onFim }: {
   clienteId:     string
   branchId:      string
   pacotes:       PacoteAVenda[]
@@ -98,6 +98,8 @@ export function VendaNaTela({ clienteId, branchId, pacotes, procedimentos, produ
   aReceber?:     AtendimentoAReceber[]
   /** FD2a: os pontos e os vouchers de desconto da cliente, para a venda à vista. */
   fidelidade?:   FidelidadeDaVenda | null
+  /** D1 da 81ª (PG-02): o programa da rede ligado — desligado, a venda não fala de pontos. */
+  fidelidadeLigada?: boolean
   /** A6 da 18ª: o contrato de pacote que pede do cadastro o que falta. */
   contratoDoPacote?: ContratoQuePedeCadastro | null
   onFim:         () => void
@@ -122,7 +124,7 @@ export function VendaNaTela({ clienteId, branchId, pacotes, procedimentos, produ
         <SegSelect ariaLabel="O que vender" options={abas} value={aba} onSelect={k => setAba(k as Aba)} />
       )}
       {aba === 'CREDITO'
-        ? <FormularioDoCredito key={aba} clienteId={clienteId} branchId={branchId} onFim={onFim} />
+        ? <FormularioDoCredito key={aba} clienteId={clienteId} branchId={branchId} onFim={onFim} fidelidadeLigada={fidelidadeLigada} />
         : aba === 'PRODUTO' && produtos.length > 0
         ? <FormularioDoProduto key={aba} clienteId={clienteId} branchId={branchId} produtos={produtos} onFim={onFim} equipe={equipe} fidelidade={fidelidade} podeDarEntradaNoEstoque={podeDarEntradaNoEstoque} />
         : aba === 'PROCEDIMENTO' && procedimentos.length > 0
@@ -324,7 +326,7 @@ function FormularioDoProduto({ clienteId, branchId, produtos, onFim, equipe, fid
  * no caixa hoje, na forma escolhida; o uso depois não conta como receita de
  * novo. Sem "Quem vendeu": não tem comissão de venda.
  */
-function FormularioDoCredito({ clienteId, branchId, onFim }: { clienteId: string; branchId: string; onFim: () => void }) {
+function FormularioDoCredito({ clienteId, branchId, onFim, fidelidadeLigada }: { clienteId: string; branchId: string; onFim: () => void; fidelidadeLigada: boolean }) {
   const fuso = useFuso()
   const router = useRouter()
   const pathname = usePathname()
@@ -402,7 +404,7 @@ function FormularioDoCredito({ clienteId, branchId, onFim }: { clienteId: string
       {bonusEmReais > 0 && reais > 0 && (
         <p data-conta-do-bonus style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', lineHeight: 1.45 }}>
           A cliente fica com <strong>{formatBRL(Math.round((reais + bonusEmReais) * 100) / 100)}</strong> de crédito: {textoDoBonus(reais, bonusEmReais)}.
-          {' '}O caixa recebe só os {formatBRL(reais)} pagos, e os pontos são sobre eles. Se a venda for estornada, o bônus sai junto.
+          {' '}{fraseDoCaixaDoBonus(reais, fidelidadeLigada)}
         </p>
       )}
       {/* A55 da 11ª: sem acesso ao app, ela não vê o saldo pelo celular. */}

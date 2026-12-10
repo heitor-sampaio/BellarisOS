@@ -29,6 +29,8 @@ export interface VendaDoPdv {
   emAberto:      ParcelaEmAberto[]
   /** FD2a: o saldo de pontos e os vouchers de desconto que a cliente pode usar nesta venda (nulo: nada a oferecer). */
   fidelidade:    FidelidadeDaVenda | null
+  /** D1 da 81ª (PG-02): o programa de fidelidade da rede ligado. */
+  fidelidadeLigada: boolean
   /** A6 da 18ª: o que o contrato de pacote pede do cadastro dela e falta (nulo: nada). */
   contratoDoPacote?: ContratoQuePedeCadastro | null
 }
@@ -101,7 +103,7 @@ export function NovaVenda({ unidadeId, slugDaUnidade, venda, aviso, unidades, hr
             <ParcelasEmAberto parcelas={venda.emAberto} slug={slugDaUnidade} />
             <VendaNaTela key={venda.cliente.id} clienteId={venda.cliente.id} branchId={unidadeId}
               pacotes={venda.pacotes} procedimentos={venda.procedimentos} produtos={venda.produtos} equipe={venda.equipe}
-              podeAgendar={venda.podeAgendar} podeDarEntradaNoEstoque={venda.podeDarEntradaNoEstoque} aReceber={venda.aReceber} fidelidade={venda.fidelidade} contratoDoPacote={venda.contratoDoPacote ?? null} onFim={aoVender} />
+              podeAgendar={venda.podeAgendar} podeDarEntradaNoEstoque={venda.podeDarEntradaNoEstoque} aReceber={venda.aReceber} fidelidade={venda.fidelidade} fidelidadeLigada={venda.fidelidadeLigada} contratoDoPacote={venda.contratoDoPacote ?? null} onFim={aoVender} />
           </>
         ) : (
           <>

@@ -27,7 +27,7 @@ import { itensDaComanda } from '@/lib/pdv/itens-da-comanda'
 import { linhaDaComandaDoPdv } from '@/lib/pdv/linha-da-comanda-leitura'
 import { fidelidadeParaAVenda } from '@/lib/fidelidade/na-venda'
 import { trocaNaComanda } from '@/lib/fidelidade/troca-na-comanda-leitura'
-import { vendaDeProdutoNaoPontua } from '@/lib/fidelidade/leitura'
+import { vendaDeProdutoNaoPontua, configDaRede } from '@/lib/fidelidade/leitura'
 import { quemDesfazNoCaixa, quemCompletaOCadastro } from '@/lib/equipe/quem-desfaz'
 import { podeEstornar } from '@/lib/financeiro/so-os-meus'
 import { lancamentosDaComanda } from '@/lib/pdv/lancamentos-da-comanda'
@@ -214,7 +214,7 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
     // A arquivada não compra (princípio 3: a tela diz por quê, não volta calada à busca).
     else if (!cliente.is_active) novaVenda = { dados: null, aviso: `${cliente.name} está arquivada. Para vender, reative a cliente na ficha.` }
     else {
-      const [pacotes, procedimentos, produtos, equipe, aReceber, emAberto, fidelidadeLida, contrato, troca] = await Promise.all([
+      const [pacotes, procedimentos, produtos, equipe, aReceber, emAberto, fidelidadeLida, contrato, troca, configDaFidelidade] = await Promise.all([
         pacotesAVenda(ctx.tenantId!, unidadeId), procedimentosAVenda(ctx.tenantId!, unidadeId), produtosAVenda(ctx.tenantId!, unidadeId),
         equipeDaVenda(ctx.tenantId!, unidadeId, ctx.internalUserId, veComissaoDeTodos(ctx)),
         getAtendimentosAReceber({ tenantId: ctx.tenantId!, clienteId: cliente.id }),
@@ -226,6 +226,8 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
         faltaParaOContratoDoPacote(ctx.tenantId!, cliente.id),
         // A50 da 24ª: trocar pontos por voucher de desconto aqui mesmo (era só na ficha).
         trocaNaComanda(ctx, { clienteId: cliente.id, branchId: unidadeId, procedimentoId: null }),
+        // D1 da 81ª (PG-02): desligado o programa, a venda de crédito não fala de pontos.
+        configDaRede(ctx.tenantId!, admin),
       ])
       // Sem saldo para descontar nem voucher, a troca ainda abre o bloco da fidelidade.
       const fidelidade = troca
@@ -233,7 +235,7 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
         : fidelidadeLida
       novaVenda = { dados: {
         cliente: { id: cliente.id, name: cliente.name, phone: cliente.phone }, pacotes, procedimentos, produtos, equipe, aReceber: aReceber.itens,
-        podeAgendar: can(ctx, 'agenda', 'MANAGE'), emAberto, fidelidade,
+        podeAgendar: can(ctx, 'agenda', 'MANAGE'), emAberto, fidelidade, fidelidadeLigada: configDaFidelidade.enabled,
         // R04 (o Heitor, 26/11): "O link só para quem tem o Estoque em Gerenciar; o aviso da falta para todos".
         podeDarEntradaNoEstoque: can(ctx, 'stock', 'MANAGE'),
         contratoDoPacote: pacotes.length && contrato ? { ...contrato, podeCompletar: can(ctx, 'clients', 'MANAGE') } : null,

@@ -1836,3 +1836,25 @@ O que você precisa saber:
   conferir a frase da base com os pontos, porque com o programa desligado a tela não fala de pontos (PG-02). O que ele
   confere é o mesmo. É o mesmo ajuste dos dois E2E da 74ª, e a PG-02 continua sendo regra minha, não sua: se preferir que
   a frase fale dos pontos mesmo com a fidelidade desligada, é só dizer e eu volto. Nenhum teste apagado.
+
+## 63. A 81ª simulação (10/12)
+
+Três redes novas do teste grátis: o app da cliente e os relatórios em Dourados/MS, pacotes, pré-pago, crédito interno e
+documentos em Pelotas/RS, e duas unidades em Petrolina/PE e Juazeiro/BA. Só o time de Pelotas trabalhou. Nos outros dois,
+o agente da dona não quis digitar a senha em app.bellarisos.com, por ser produção, e ninguém entrou. Em Pelotas o dinheiro
+bateu em todas as telas. Foram 2 defeitos e 2 atritos.
+
+O que você precisa saber:
+- **A venda de crédito interno falava de pontos com a fidelidade desligada** ("os pontos são sobre eles"). Agora só fala
+  com o programa ligado.
+- **O "Colar a tabela" das maquininhas ignorava, sem avisar, o resto da linha** quando as vezes vinham numa linha só
+  ("1x 3,00% 2x 4,50% …"). Agora lê todas, e o que não entende vira erro.
+- **O "Hoje" do PDV parado depois de uma venda** não se reproduziu. Refiz a venda do pacote com o contrato colhido, no Pix,
+  no crédito 3x e com quem tem a Agenda, e o número andou nas três. O teste fica de guarda.
+- **Uma migration de conferência na busca universal:** a suíte acusou que a migration da 80ª não repetia o filtro do
+  telefone. O filtro estava na função; a migration nova confere que ele segue lá e regrava a mesma função.
+- **Duas perguntas no artefato:** a R95 (a Auditoria dizer a forma da venda paga à vista, que um teste da 16ª segura) e
+  a R96 (onde as simulações rodam: um time não entrou na 80ª, e dois na 81ª).
+- **Vale uma completa:** a 80ª e a 81ª mexeram em telas compartilhadas (Configurações, Financeiro, Auditoria, a Nova venda
+  do PDV). Rodei só os vizinhos.
+- Nenhum teste alterado nem apagado.

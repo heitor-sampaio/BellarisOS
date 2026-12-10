@@ -202,13 +202,19 @@ export function taxasDaTabelaColada(texto: string): {
     if (/d[ée]bito|\bpix\b/i.test(linha)) { ignoradas.push(linha); continue }
     // Até quatro dígitos: o 18x e o 120x também (o Heitor, 25/11 — acima de 12 é
     // o comum de antes, não o impossível).
-    const comVezes = linha.match(/(?<!\d)(\d{1,4})\s*(?:x|vezes|vez|parcelas?)(?![a-z])(.*)$/i)
-    if (comVezes) {
-      const vezes = Number(comVezes[1])
-      const taxa = comVezes[2]!.match(/-?\d[\d.,]*/)
-      if (!taxa) { erros.push(`Não entendi a linha "${linha}": falta a taxa.`); continue }
-      guardar(vezes, numero(taxa[0]), linha)
-      proxima = vezes + 1
+    // D2 da 81ª (MQ-13): a linha pode ter várias vezes ("1x 3,00% 2x 4,50% …"); cada uma lê a taxa até a
+    // próxima. Era só a primeira, e o resto da linha sumia calado. Número que sobra depois da taxa é erro.
+    const marcas = [...linha.matchAll(/(?<!\d)(\d{1,4})\s*(?:x|vezes|vez|parcelas?)(?![a-z])/gi)]
+    if (marcas.length) {
+      marcas.forEach((m, i) => {
+        const vezes = Number(m[1])
+        const resto = linha.slice(m.index! + m[0].length, i + 1 < marcas.length ? marcas[i + 1]!.index : undefined)
+        const numeros = resto.match(/-?\d+(?:[.,]\d+)*/g) ?? []
+        if (!numeros.length) { erros.push(`Não entendi a linha "${linha}": falta a taxa de ${vezes}x.`); return }
+        if (numeros.length > 1) { erros.push(`Não entendi a linha "${linha}": depois de ${vezes}x há mais de uma taxa.`); return }
+        guardar(vezes, numero(numeros[0]!), linha)
+        proxima = vezes + 1
+      })
       continue
     }
     for (const parte of linha.split(/[\s;|]+/).filter(Boolean)) {
