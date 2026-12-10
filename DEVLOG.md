@@ -1836,6 +1836,9 @@ com uma falha antiga (abaixo). Typecheck e eslint limpos.
 Nenhum teste apagado.
 
 **Em aberto:**
+- **Na produção em 09/12:** as migrations `20270124100001..3` aplicadas numa transação (antes, nenhuma rede nas duas
+  consultas de risco e os 21 totais iguais pela conta nova); os apps no ar do commit `1bff8f18`. Falta uma completa,
+  quando o Heitor pedir.
 - **Conferido no sandbox do Asaas (o Heitor rodou, 09/12):** com a primeira fatura gerada ao assinar, o PUT
   `/payments/{id}` com `dueDate` move a fatura e o `nextDueDate` um mês depois deixa uma fatura só; o `endDate` = hoje é
   aceito, a assinatura segue ACTIVE e a fatura do dia fica. Na primeira rodada o mesmo PUT da fatura voltou 500 uma vez
@@ -1846,11 +1849,6 @@ Nenhum teste apagado.
   webhook e o gravar da fatura avulsa; a escolha do plano no teste não confere unidades e membros; o lançador do Copilot
   cobre um botão no celular; entre 768 e 1023 px o cabeçalho da tabela de planos não gruda sob a topbar; resíduo de
   `totalSeMais` em `tests/app-nativo-sem-contratar.test.ts`.
-- **Produção (as três migrations ainda não foram aplicadas).** Ordem do deploy: (1) as migrations `20270124100001` a
-  `20270124100003`; (2) duas consultas só de leitura, antes de subir o código: as redes com plano e total 0 em
-  `trial`, `past_due` ou `suspended`, que o update da `100001` transformaria em `active`, e as redes `canceled` com cobrança
-  `ativa` e `cancelada_em`, que o cron encerraria na primeira hora; (3) os três apps do mesmo commit. Uma completa vale a
-  pena, porque cron, webhook e actions mudaram, e só roda quando o Heitor pedir.
 - **Próximo:** o webhook da Escala SaaS (aba "Webhooks" no sistema, evento "a rede assinou" = a primeira fatura paga, payload
   `{name, email, phone, custom_fields}`), com desenho próprio.
 
