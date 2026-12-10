@@ -112,6 +112,91 @@ test('C34: a baixa da parcela sem meio exige a forma', async ({ browser }) => {
   expect((await db().from('financial_transactions').select('is_paid').eq('id', parcela).single()).data?.is_paid).toBe(false)
 })
 
+// FN-06: "O 'Pagar' da conta fica no Financeiro, para quem o abre (o Financeiro em Ver) e tem o PDV ou o
+// Financeiro em Gerenciar: quem só tem o PDV dá baixa no que passa pelo balcão (PV-04) e não paga conta da rede."
+test('FN-06: quem só tem o PDV não paga a conta pela action (e segue recebendo); quem tem o Financeiro paga', async ({ browser }) => {
+  const conta = await ins('financial_transactions', {
+    branch_id: rede!.branchId, type: 'EXPENSE', category: 'Manutenção', description: `${PREFIXO} Conserto da cadeira ${marca}`,
+    amount: 37, is_paid: false, due_date: new Date().toISOString(), created_by: 'e2e',
+  })
+  const pagaDe = async () => (await db().from('financial_transactions').select('is_paid').eq('id', conta).single()).data?.is_paid
+  const negado = await como(browser, caixa!, p => chamarAcao(p, 'actions/financial.ts', 'markTransactionPaid', '/admin/financeiro',
+    [conta, '', null, null, 'BOLETO']))
+  expect(negado.texto).toContain('Pagar uma conta é de quem abre o Financeiro.')
+  expect(await pagaDe(), 'a conta segue em aberto').toBe(false)
+
+  const receita = await ins('financial_transactions', {
+    branch_id: rede!.branchId, type: 'INCOME', category: 'Outro', description: `${PREFIXO} Transferência ${marca}`,
+    amount: 40, is_paid: false, due_date: new Date().toISOString(), created_by: 'e2e',
+  })
+  const recebe = await como(browser, caixa!, p => chamarAcao(p, 'actions/financial.ts', 'markTransactionPaid', '/admin/financeiro',
+    [receita, '', null, null, 'PIX']))
+  expect(recebe.texto, 'o PDV segue recebendo').toContain('"success":true')
+
+  const paga = await como(browser, financeiro!, p => chamarAcao(p, 'actions/financial.ts', 'markTransactionPaid', '/admin/financeiro',
+    [conta, '', null, null, 'BOLETO']))
+  expect(paga.texto).toContain('"success":true')
+  expect(await pagaDe(), 'quem tem o Financeiro paga').toBe(true)
+})
+
+// FP-02 (o Heitor, 13/11: "não existe pagamento sem forma de pagamento"): a receita paga do "Novo lançamento"
+// não se confirma sem a forma; o botão espera e o servidor recusa. A receita a receber nasce sem forma.
+test('FP-02: a receita paga do Novo lançamento sem a forma: o botão espera e o servidor recusa', async ({ browser }) => {
+  const desc = `${PREFIXO} Receita sem forma ${marca}`
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  await como(browser, dona!, async p => {
+    const r = await chamarAcaoComFormulario(p, 'actions/financial.ts', 'createTransactionAdvanced', '/admin/financeiro', [null], {
+      _branchId: rede!.branchId, _slug: '', type: 'INCOME', category: 'Outro', description: desc, amount: '7',
+      payment_method: '', is_paid: 'true', paid_on: hoje, schedule_mode: 'single',
+    })
+    expect(r.texto).toContain('Escolha a forma de pagamento.')
+    await p.goto('/admin/financeiro')
+    await p.getByRole('button', { name: 'Novo lançamento' }).click()
+    const dialogo = p.locator('dialog[open]').filter({ hasText: 'Novo lançamento' })
+    await dialogo.getByRole('button', { name: 'Receita' }).click()
+    await dialogo.getByRole('button', { name: 'Pago', exact: true }).click()
+    await expect(dialogo.getByRole('button', { name: 'Lançar' }), 'sem a forma, espera').toBeDisabled()
+    await dialogo.getByLabel('Forma de pagamento').selectOption('PIX')
+    await expect(dialogo.getByRole('button', { name: 'Lançar' })).toBeEnabled()
+    await dialogo.getByRole('button', { name: 'Pendente' }).click()
+    await dialogo.getByLabel('Forma de pagamento').selectOption('')
+    await expect(dialogo.getByRole('button', { name: 'Lançar' }), 'a receber nasce sem forma').toBeEnabled()
+  })
+  expect((await db().from('financial_transactions').select('id').eq('description', desc)).data ?? [], 'nada gravado').toEqual([])
+})
+
+// CR-07: as formas de uma mesma parcela aparecem numa linha só, com o total; o estorno segue por forma; na
+// planilha, uma linha por forma, marcada "(forma 1 de 2)" — nos dois Financeiros.
+test('CR-07: a parcela em duas formas é uma linha com o total nos dois Financeiros, e o CSV da rede marca a forma', async ({ browser }) => {
+  const desc = `${PREFIXO} Drenagem ${marca} — parcela 1/2`
+  const agora = new Date().toISOString()
+  const comum = {
+    branch_id: rede!.branchId, type: 'INCOME', category: 'Serviços', description: desc, is_paid: true, paid_at: agora,
+    created_at: agora, parcela_numero: 1, parcela_total: 2, parcela_grupo: crypto.randomUUID(), created_by: 'e2e',
+  }
+  await ins('financial_transactions', { ...comum, amount: 50, payment_method: 'PIX' })
+  await ins('financial_transactions', { ...comum, amount: 25, payment_method: 'CASH' })
+  await como(browser, dona!, async p => {
+    for (const rota of ['/admin/financeiro?aba=movimentacoes', `/e2e-un-f67f${marca}/financeiro?aba=movimentacoes`]) {
+      await p.goto(rota)
+      const linhas = p.locator('tr[data-lancamento]', { hasText: desc })
+      await expect(linhas, rota).toHaveCount(1)
+      await expect(linhas.locator('[data-formas-da-parcela]'), rota).toHaveText(/Pix R\$\s50,00 \+ Dinheiro R\$\s25,00/)
+      await expect(linhas, `${rota}: o total`).toContainText(/\+\s?R\$\s75,00/)
+      await expect(linhas.getByRole('button', { name: 'Estornar (Pix)' }), rota).toBeVisible()
+      await expect(linhas.getByRole('button', { name: 'Estornar (Dinheiro)' }), rota).toBeVisible()
+    }
+    await p.goto('/admin/financeiro?aba=movimentacoes')
+    const [baixado] = await Promise.all([
+      p.waitForEvent('download'),
+      p.getByRole('button', { name: 'Exportar CSV' }).first().click(),
+    ])
+    const csv = await (await import('node:fs/promises')).readFile(await baixado.path(), 'utf8')
+    expect(csv).toContain(`${desc} (forma 1 de 2)`)
+    expect(csv).toContain(`${desc} (forma 2 de 2)`)
+  })
+})
+
 test('C35: quem atende sem o Financeiro (a vista pessoal) não estorna pela action', async ({ browser }) => {
   const { pago } = await planoPago('SoOsMeus')
   const r = await como(browser, pessoal!, p => chamarAcao(p, 'actions/financial.ts', 'reverseTransaction', '/admin/financeiro/comissoes',

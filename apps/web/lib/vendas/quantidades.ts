@@ -45,6 +45,15 @@ const SESSOES_INVALIDAS = 'Quantidade inválida: um número inteiro de sessões,
 const QUANTAS_VOLTAM = 'Diga quantas unidades de cada produto voltam.'
 const ACIMA_DO_REGISTRO_DE_CADA = acimaDoRegistro(LIMITE_DA_QUANTIDADE, 'unidades de cada produto')
 
+/**
+ * A quantidade digitada no campo, como está (PP-02, PR-04: o fracionário se recusa, não se trunca). Vazio ou
+ * o que não é número, zero.
+ */
+export function quantidadeDoCampo(texto: string): number {
+  const n = Number(texto)
+  return Number.isFinite(n) ? Math.max(0, n) : 0
+}
+
 /** Nulo = a quantidade de um produto se grava (a venda e a comanda). */
 export function recusaDaQuantidadeDoProduto(q: number): string | null {
   if (!Number.isInteger(q) || q < 1) return QUANTIDADE_INVALIDA

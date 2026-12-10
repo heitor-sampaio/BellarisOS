@@ -144,7 +144,10 @@ comanda (PDV-P1).
     `descontosDaComanda`), cada lançamento contado uma vez: os produtos da
     comanda são UMA venda, e os lançamentos dela se leem pela venda, não um
     por item (D2 da 55ª: dois produtos davam "Desconto −R$ 61,00" para
-    R$ 40,50 — migration `20270103200001`); a lista "Fechadas hoje" mostra o cobrado da
+    R$ 40,50 — migration `20270103200001`). No crediário, o desconto do produto
+    que ficou numa parcela em aberto também conta (a Conferência 1, 10/12:
+    "−R$ 12,50" para R$ 20,00 dados; migration `20270129100001`, prova
+    `tests/pdv-comanda-mista-no-crediario.test.ts`); a lista "Fechadas hoje" mostra o cobrado da
     comanda do atendimento, não o preço (`valorNaLista`; com o em aberto do
     crediário, D6 da 27ª);
   - a quem estorna (`podeEstornar`), os pagamentos da comanda, cada um com o
@@ -442,7 +445,11 @@ comanda (PDV-P1).
     R$ 50,00 de entrada (Pix)” (a proposta)"): "Recebido R$ 50,00 de entrada
     (Pix). Ficou R$ 200,00 em aberto (2 parcelas, a 1ª em 31/12)." — era
     "Recebido R$ 50,00 (Crediário (Pix))", parêntese dentro de parêntese.
-    Prova: `tests/receber-diz-os-pontos-as-vezes-e-o-em-aberto.test.ts`.
+    O número é o de parcelas da venda: na comanda mista, a 2/2 tem um
+    lançamento do atendimento e um do produto, e conta uma vez (dizia "3
+    parcelas" numa venda de 2; migration `20270129100001`).
+    Prova: `tests/receber-diz-os-pontos-as-vezes-e-o-em-aberto.test.ts`,
+    `tests/pdv-comanda-mista-no-crediario.test.ts`.
   - O PDV sem comanda escolhida diz "Escolha uma comanda na lista" (A4: no
     celular a lista fica em cima); o telefone da cliente na Nova venda vai
     com a máscara (A5).
@@ -755,7 +762,10 @@ comanda (PDV-P1).
   a mesma descrição, parcela, criação e pagamento, paga e viva). O recibo e o
   estorno seguem POR FORMA, na própria linha ("Estornar (Pix)"). No CSV, uma
   linha por forma (a contadora concilia assim), com "(forma 1 de 2)" na
-  descrição (`posicaoNaParcela`). **E o Financeiro e o Histórico → Pagamentos
+  descrição (`posicaoNaParcela`). O valor da linha é o total das formas
+  (também o `valor_na_lista`, R69). Prova:
+  `tests/financeiro-formas-da-parcela-nas-duas-listas.test.ts`,
+  `e2e/financeiro-f67.spec.ts` ("CR-07"). **E o Financeiro e o Histórico → Pagamentos
   do app também** (D8 da 36ª: liam só `formaDoLancamento`, e a parcela vinha em
   duas linhas): a mesma junção, com um recibo por forma ("Recibo (Pix)",
   "Recibo (Dinheiro)"; a linha de uma forma só segue "Recibo") —
@@ -1441,7 +1451,10 @@ o procedimento avulso pago antes.
   cada sessão é UMA LINHA em `procedure_sale_units`, o limite do crediário
   (`recusaDasSessoesDoPrePago`, `lib/vendas/quantidades.ts`; no banco,
   `procedimento_vender*` e o CHECK `procedure_sales_quantity_check`, migration
-  `20261207200001`). O "Pré-pago · 5 de N" da agenda lê o N da venda
+  `20261207200001`). A tela confere a quantidade como foi digitada
+  (`quantidadeDoCampo`): 1.5 se recusa e desliga o "Vender", não vira 1 (a
+  Conferência 1, 10/12; prova `tests/venda-quantidade-fracionaria-recusa.test.ts`).
+  O "Pré-pago · 5 de N" da agenda lê o N da venda
   (`procedure_sales.quantity`), não conta as linhas (que cortavam em 1000).
 - A sessão só LÊ (equipe que alcança a unidade; o cliente, o que é dele).
 - **No atendimento**: o agendamento liga a unidade (`appointment_id`, único);
@@ -1614,7 +1627,9 @@ faturamento." Até aqui a única saída era o ajuste, sem receita nem caixa.
   `lib/vendas/quantidades.ts`, na tela e nas actions (`venderProduto`,
   `acrescentarProdutoNaComanda`, `venderProcedimento`, a devolução); no banco,
   `produto_vender_itens`, `comanda_acrescentar_item`, `procedimento_vender*` e
-  os CHECKs (migration `20261207200001`). Prova:
+  os CHECKs (migration `20261207200001`). A tela confere a quantidade como foi
+  digitada (`quantidadeDoCampo`): 1.5 se recusa, não vira 1 (a Conferência 1,
+  10/12; `tests/venda-quantidade-fracionaria-recusa.test.ts`). Prova:
   `tests/quantidades-da-venda-acima-do-comum.test.ts`.
 - O dinheiro segue a regra única de receita (`metrics_receitas_pagas`): caixa,
   faturamento e ticket médio. O relatório de vendas ganha o tipo **Produto**
@@ -1712,6 +1727,14 @@ faturamento." Até aqui a única saída era o ajuste, sem receita nem caixa.
   com o vendido e o devolvido / o ajuste à parte. O que ainda está com a
   cliente se devolve de novo (em parte, ou o estorno da venda inteira, que
   devolve só o que restou — `produto_estornar_venda` desconta o já devolvido).
+  O já devolvido em CRÉDITO INTERNO também se desconta (Conferência 1, 10/12;
+  migration `20270129300001`): o pago que virou crédito fica no pagamento e não
+  volta de novo em dinheiro, nem conta como pago na devolução de parte
+  seguinte (`private.produto_credito_da_venda`). O estorno da venda leva o pago
+  menos esse crédito, do pagamento mais recente para trás; o pagamento pego em
+  parte passa por um "Estorno parcial" (no cartão, a recusa do EX-06), e a
+  janela diz esse valor (`vendaDoEstornoEmTexto` com o crédito, lido por
+  `creditoJaDevolvidoDaVenda`).
   Devolver tudo o que resta é o estorno da venda ("É a venda inteira…"); a
   venda de antes de 01/11 (sem itens) só se estorna inteira. Prova:
   `e2e/vendas-produto-devolver-parte.spec.ts`. **A janela só fala em pontos
@@ -1984,7 +2007,13 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     PDV (o texto do C33 dizia "em todo caminho"), contra o CX2. A quem não dá
     baixa, a lista diz "Receber é de quem tem o PDV ou o Financeiro em
     Gerenciar." Prova: `tests/financeiro-baixa-cx2.test.ts`,
-    `e2e/financeiro-f67.spec.ts` ("CX2").
+    `e2e/financeiro-f67.spec.ts` ("CX2"). **O "Pagar" da conta (a despesa)
+    pede também o Financeiro em Ver** (FN-06: "quem só tem o PDV dá baixa no
+    que passa pelo balcão (PV-04) e não paga conta da rede"): `podePagarConta`,
+    conferido no `marcarPagoCore` (a tela e o Copilot), que recusa "Pagar uma
+    conta é de quem abre o Financeiro." O PDV sem o Financeiro segue recebendo.
+    Prova: `tests/financeiro-receita-paga-e-pagar-conta.test.ts`,
+    `e2e/financeiro-f67.spec.ts` ("FN-06").
   - **A baixa do lançamento sem meio exige a forma** (C34), no
     `marcarPagoCore` e no `marcar_pago` do Copilot: "Escolha a forma de
     pagamento." (ficava "Não informado").
@@ -2847,7 +2876,9 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   (o "Vender" de pacote, pré-pago e produto, e o pagamento do contrato); o
   "Pagar" de uma receita no Financeiro também. O que se recebe
   agora (à vista, a entrada) não confirma sem ela — o botão espera, e o
-  servidor recusa ("Escolha a forma de pagamento."). O "a receber" e o
+  servidor recusa ("Escolha a forma de pagamento."). A receita lançada como
+  Pago no "Novo lançamento" também (FP-02; `lancarCore`, o mesmo do Copilot;
+  prova `tests/financeiro-receita-paga-e-pagar-conta.test.ts`). O "a receber" e o
   crediário sem entrada não têm forma agora: ela se escolhe quando o dinheiro
   entra (PDV8, 2026-11-14 — saiu o "Meio de pagamento (opcional)"). Só o meio
   COMBINADO vem escolhido — no contrato, e na baixa da receita que nasceu com
@@ -4152,6 +4183,7 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
 ❌ Devolver parte de uma venda de produto estornando a venda inteira e vendendo de novo, ou fora de produto_devolver_itens — e ler o valor, as unidades ou o custo de uma venda de produto sem tirar o devolvido (price − valor_devolvido, custo − custo_devolvido)
 ❌ Preencher sozinho a "Forma do pagamento do usado" no estorno inteiro (com a do pagamento estornado ou qualquer outra): nasce vazia, quem cancela escolhe (comOPagamentoInteiro — item 13 da auditoria, decisão do Claude pelo princípio 4)
 ❌ Devolver em dinheiro, no estorno da venda de crédito, o crédito CONCEDIDO (o "Conceder crédito", o bônus de outra venda): ele fica com a cliente (credito_estornar_venda — item 6 da auditoria)
+❌ Contar como pago da venda de produto, no estorno dela ou na devolução de parte seguinte, o que já voltou em crédito interno numa devolução de parte (é private.produto_credito_da_venda — PR-08, Conferência 1)
 ❌ Recusar, no app, o aceite do plano com a proposta vencida: avisa (avisoDaPropostaVencida) e aceita (item 7 da auditoria, decisão do Claude pelo princípio 2)
 ❌ Dar o produto acrescentado na comanda a quem atendeu como quem vendeu: é o "Quem vendeu os produtos", que nasce vazio (com-06, r2-ven-12)
 ❌ Aplicar o voucher antes do desconto comercial, ou numa ordem diferente em algum caminho: é desconto → voucher → pontos em todo lugar (o Heitor, 2026-11-18)

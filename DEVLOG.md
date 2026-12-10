@@ -1778,6 +1778,39 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — A Conferência 1 (Vendas e Financeiro) e as correções dela
+
+O método novo, aprovado pelo Heitor (10/12: "Blz, vamos tentar assim. As suas regras entram."): cada regra do catálogo
+(`docs/catalogo/vendas-financeiro.md`, 183) executada em produção por 8 agentes em 8 redes "[sim] Conferência A..H",
+com cumpre, não cumpre ou não testada e a prova; cada "não cumpre" refeito por um agente cético. Resultado em
+`docs/conferencias/01-vendas-e-financeiro.md`: 157 cumprem, 18 não cumprem, 8 não testadas.
+
+- **Corrigidas (TDD, o teste visto falhando antes):**
+  - PV-15 e PV-16 (`20270129100001`, troca no `pdv_comandas`): o desconto da comanda mista soma todo lançamento vivo,
+    pago ou em aberto; as parcelas em aberto contam o número da parcela, uma vez. Falhas vistas:
+    `tests/pdv-comanda-mista-no-crediario.test.ts`.
+  - PP-02 e PR-04 (`quantidadeDoCampo`, `lib/vendas/quantidades.ts`): a quantidade fracionária é recusada, não cortada.
+    Falha vista: `tests/venda-quantidade-fracionaria-recusa.test.ts`.
+  - FP-02: `lancarCore` recusa a receita paga sem forma ("Escolha a forma de pagamento."), e o modal desliga o Lançar.
+    Falha vista: "TypeError: Cannot read properties of null (reading 'id')".
+  - CR-07: `marcarPagoCore` recusa pagar despesa sem o Financeiro em Ver mais o PDV ou o Financeiro em Gerenciar
+    (`podePagarConta`). Falha vista: "expected { ok: true } to deeply equal { Object (error) }".
+  - FN-06: a lista da rede junta as formas da parcela (`juntarAsFormasDaParcela`). Falha vista: "expected 50 to be 75".
+  - PR-08 (`20270129300001`): `produto_estornar_venda` estorna o pago menos o crédito interno já devolvido
+    (`private.produto_credito_da_venda`), do pagamento mais recente para trás, com "Estorno parcial" no pagamento pego em
+    parte (no cartão, recusa pela EX-06); `produto_devolver_itens` desconta o mesmo crédito do pago; a janela
+    (`vendaDoEstorno`) diz o mesmo valor. Falhas vistas: "expected 190 to be 90", "expected 280 to be 180".
+- **Catálogo acertado** (o sistema seguia a fala mais nova): VD-10 (R37), EX-02 (PV-04), MQ-05 (FN-11).
+- **Perguntas:** R100 (DP-06 × CR-06), R101 (contrato do pacote sem a forma depois do modelo editado), R102 (estorno da
+  venda no cartão com crédito já devolvido), R103 (o teste da Agenda que depende do relógio).
+- **Teste alterado:** `e2e/fase1-dinheiro.spec.ts` escolhe o Pix antes de lançar a receita paga (o Heitor, 13/11: "não
+  existe pagamento sem forma de pagamento").
+- **E2E contra o build:** 91 isolados e 49 compartilhados dos vizinhos (PDV, Financeiro, venda de produto, pré-pago,
+  crédito interno), todos passaram. Lição: migration nova só entra no banco local com `banco-local.mjs preparar`; sem
+  isso, o E2E do PR-08 caiu com o corpo antigo da função.
+- **Fica de fora:** `tests/choque-com-agendamento-de-qualquer-duracao.test.ts` cai desde a noite de 10/12 (data fixa e
+  livres cortados em agora); é a R103.
+
 ### 2026-12-10 — As respostas R97, R98 e R99
 
 - **R97 (o Heitor, 10/12: "O contrato diz o voucher e os pontos (a proposta)"):** no à vista pago em parte com a

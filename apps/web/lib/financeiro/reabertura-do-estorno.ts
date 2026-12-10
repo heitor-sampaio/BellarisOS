@@ -3,24 +3,48 @@ import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { diaDoVencimento } from '@/lib/financeiro/vencimentos'
 
 /** Um lançamento em aberto ou pago da venda de produto (o estorno é da venda inteira). */
-export interface LancamentoDaVendaDoEstorno { valor: number; pago: boolean; metodo: string | null; vezes: number | null }
+export interface LancamentoDaVendaDoEstorno {
+  valor: number; pago: boolean; metodo: string | null; vezes: number | null
+  /** A ordem do estorno (o mais recente primeiro), quando parte do pago já voltou em crédito interno. */
+  id?: string; pagoEm?: string | null; criadoEm?: string
+}
 
 /**
  * A13 da 23ª simulação (princípio 3): a janela dizia "2× Sérum facial · R$
  * 100,00" — o valor da linha clicada — e "Estorna a venda inteira", que era de
  * R$ 300. O valor é o da VENDA, com as formas do pago e o que estava a receber.
+ *
+ * PR-08 ("o estorno da venda, que devolve só o que restou"; Conferência 1,
+ * 10/12): o pago que já voltou em CRÉDITO INTERNO numa devolução de parte
+ * (`creditoJaDevolvido`; o pagamento ficou como estava) não volta de novo. Volta
+ * o pago menos ele, do pagamento mais recente para trás — a conta de
+ * `produto_estornar_venda`.
  */
-export function vendaDoEstornoEmTexto(linhas: readonly LancamentoDaVendaDoEstorno[]): { total: number; texto: string } {
+export function vendaDoEstornoEmTexto(
+  linhas: readonly LancamentoDaVendaDoEstorno[], creditoJaDevolvido = 0,
+): { total: number; texto: string } {
   const centavos = (v: number) => Math.round(v * 100)
-  const total = linhas.reduce((s, l) => s + centavos(l.valor), 0) / 100
+  const pagas = linhas.filter(x => x.pago).sort((a, b) =>
+    (b.pagoEm ?? b.criadoEm ?? '').localeCompare(a.pagoEm ?? a.criadoEm ?? '')
+    || (b.criadoEm ?? '').localeCompare(a.criadoEm ?? '') || (b.id ?? '').localeCompare(a.id ?? ''))
+  let resto = Math.max(0, pagas.reduce((s, l) => s + centavos(l.valor), 0) - centavos(creditoJaDevolvido))
+  const volta = new Map<LancamentoDaVendaDoEstorno, number>()
+  for (const l of pagas) {
+    const aqui = Math.min(resto, centavos(l.valor))
+    volta.set(l, aqui)
+    resto -= aqui
+  }
+  const total = linhas.reduce((s, l) => s + (l.pago ? volta.get(l) ?? 0 : centavos(l.valor)), 0) / 100
   const porForma = new Map<string, number>()
   for (const l of linhas.filter(x => x.pago)) {
+    const aqui = volta.get(l) ?? 0
+    if (aqui <= 0 && creditoJaDevolvido > 0) continue
     const forma = rotuloDaForma(l.metodo, l.vezes)
-    porForma.set(forma, (porForma.get(forma) ?? 0) + centavos(l.valor))
+    porForma.set(forma, (porForma.get(forma) ?? 0) + aqui)
   }
   const aReceber = linhas.filter(l => !l.pago).reduce((s, l) => s + centavos(l.valor), 0) / 100
-  const pagas = [...porForma.entries()].map(([f, c]) => `${f} ${formatBRL(c / 100)}`)
-  const partes = [pagas.length ? emLista(pagas) : null, aReceber > 0 ? `${formatBRL(aReceber)} a receber` : null].filter(Boolean)
+  const formas = [...porForma.entries()].map(([f, c]) => `${f} ${formatBRL(c / 100)}`)
+  const partes = [formas.length ? emLista(formas) : null, aReceber > 0 ? `${formatBRL(aReceber)} a receber` : null].filter(Boolean)
   return { total, texto: `A venda inteira: ${formatBRL(total)}${partes.length ? ` (${partes.join('; ')})` : ''}.` }
 }
 

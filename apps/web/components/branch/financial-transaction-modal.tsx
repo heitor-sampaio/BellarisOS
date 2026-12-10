@@ -87,6 +87,8 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
   const opcoesDeVezes = useOpcoesDeVezes(maquininha)
   const creditoPago = type === 'INCOME' && isPaid && formaDePagamento === 'CREDIT_CARD'
   const faltaAMaquininha = useFaltaAMaquininha(type === 'INCOME' && isPaid ? formaDePagamento : null, maquininha)
+  // FP-02 (o Heitor, 13/11: "não existe pagamento sem forma de pagamento"): a receita paga espera a forma.
+  const faltaAForma = type === 'INCOME' && isPaid && !formaDePagamento
 
   const [state, formAction, pending] = useActionState(createTransactionAdvanced, undefined)
   // A chave do envio (D10): o duplo clique lança uma vez só.
@@ -583,7 +585,7 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
               <button type="button" onClick={close} className="btn-secondary" disabled={pending}>
                 Cancelar
               </button>
-              <button type="submit" disabled={pending || !!faltaAMaquininha} title={faltaAMaquininha ?? undefined} className="btn-primary">
+              <button type="submit" disabled={pending || !!faltaAMaquininha || faltaAForma} title={faltaAForma ? 'Escolha a forma de pagamento.' : faltaAMaquininha ?? undefined} className="btn-primary">
                 {pending ? 'Salvando…' : 'Lançar'}
               </button>
             </div>

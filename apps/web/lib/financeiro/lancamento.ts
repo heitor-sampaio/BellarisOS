@@ -11,6 +11,7 @@ import { recusaDasVezesDaRede } from '@/lib/financeiro/vezes-da-rede'
 import { recusaDasVezesNoCartao } from '@/lib/financeiro/vezes-do-cartao'
 import { recusaDasFormasDaBaixa, type ParteDaBaixa } from '@/lib/financeiro/baixa-em-formas'
 import { recusaDoDinheiroAcimaDoRegistro } from '@/lib/financeiro/limites-do-registro'
+import { podePagarConta } from '@/lib/financeiro/so-os-meus'
 
 /**
  * LANÇAR (receita ou despesa, à vista ou com vencimento) e DAR BAIXA — os
@@ -83,6 +84,10 @@ export async function lancarCore(admin: Admin, ctx: TenantContext, l: NovoLancam
   if (!l.categoria) return { error: 'Categoria é obrigatória.' }
   if (!l.descricao) return { error: 'Descrição é obrigatória.' }
   if (!l.valor || l.valor <= 0) return { error: 'Valor deve ser maior que zero.' }
+  // FP-02 (o Heitor, 13/11: "não existe pagamento sem forma de pagamento"): a
+  // receita paga é dinheiro que entrou agora, e não se confirma sem a forma. A
+  // receita a receber nasce sem ela (a forma se escolhe quando o dinheiro entra).
+  if (l.pago && l.tipo === 'INCOME' && !l.formaDePagamento) return { error: 'Escolha a forma de pagamento.' }
   // O que `financial_transactions.amount` (numeric(10,2)) não guarda é o impossível
   // (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito.";
   // decisão do Claude, 25/11): recusado aqui, em português — ia ao banco e voltava
@@ -159,6 +164,10 @@ export async function marcarPagoCore(
 ): Promise<{ ok: true } | { error: string }> {
   const tx = await lancamentoAoAlcance(admin, ctx, transactionId)
   if (!tx) return { error: 'Lançamento não encontrado.' }
+  // FN-06: o "Pagar" da conta é de quem abre o Financeiro (o Financeiro em Ver)
+  // e tem o PDV ou o Financeiro em Gerenciar; quem só tem o PDV recebe no balcão
+  // e não paga conta da rede. A tela esconde; aqui é a trava (a tela e o Copilot).
+  if (tx.type === 'EXPENSE' && !podePagarConta(ctx)) return { error: 'Pagar uma conta é de quem abre o Financeiro.' }
   if (bandeira && !ehBandeira(bandeira)) return { error: 'Bandeira do cartão desconhecida: use Visa, Mastercard, Elo, Amex, Hipercard ou Outras.' }
   // C34 (F67): o lançamento sem meio (a parcela do crediário, a despesa sem
   // forma) só se baixa dizendo a forma — ficava pago como "Não informado".

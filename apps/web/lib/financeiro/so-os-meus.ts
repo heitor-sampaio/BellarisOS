@@ -22,3 +22,13 @@ export function podeEstornar(ctx: TenantContext): boolean {
 export function podeDarBaixa(ctx: TenantContext): boolean {
   return can(ctx, 'cashier', 'MANAGE') || can(ctx, 'financial', 'MANAGE')
 }
+
+/**
+ * Quem PAGA uma conta (a despesa) — FN-06: "O 'Pagar' da conta fica no
+ * Financeiro, para quem o abre (o Financeiro em Ver) e tem o PDV ou o
+ * Financeiro em Gerenciar: quem só tem o PDV dá baixa no que passa pelo balcão
+ * (PV-04) e não paga conta da rede."
+ */
+export function podePagarConta(ctx: TenantContext): boolean {
+  return can(ctx, 'financial', 'VIEW') && podeDarBaixa(ctx)
+}

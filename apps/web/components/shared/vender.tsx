@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { toast } from 'sonner'
 import { avisoDaVenda } from '@/lib/vendas/aviso-da-venda'
 import { avisoDaValidadeEmDias } from '@/lib/vendas/validade'
-import { recusaDosItensDaVenda, avisoDaQuantidadeDoProduto, avisosDosItensDaVenda, recusaDasSessoesDoPrePago, avisoDasSessoesDoPrePago } from '@/lib/vendas/quantidades'
+import { recusaDosItensDaVenda, avisoDaQuantidadeDoProduto, avisosDosItensDaVenda, recusaDasSessoesDoPrePago, avisoDasSessoesDoPrePago, quantidadeDoCampo } from '@/lib/vendas/quantidades'
 import Link from 'next/link'
 import { X, AlertTriangle, Plus } from 'lucide-react'
 import type { AtendimentoAReceber } from '@/lib/metrics/a-receber'
@@ -159,7 +159,7 @@ function FormularioDoProduto({ clienteId, branchId, produtos, onFim, equipe, fid
   const [pendente, iniciar] = useTransition()
   const linhas = itens.map(i => {
     const prod = produtos.find(p => p.id === i.prodId) ?? produtos[0]!
-    const qtd = Math.max(0, Math.trunc(Number(i.quantidade) || 0))
+    const qtd = quantidadeDoCampo(i.quantidade)
     return { prod, qtd, subtotal: Math.round(prod.price * 100) * qtd / 100 }
   })
   const tabela = Math.round(linhas.reduce((s, l) => s + Math.round(l.subtotal * 100), 0)) / 100
@@ -459,7 +459,7 @@ function FormularioDoProcedimento({ clienteId, branchId, procedimentos, onFim, p
   const [erro, setErro] = useState<string | null>(null)
   const [pendente, iniciar] = useTransition()
   const proc = procedimentos.find(p => p.id === procId) ?? procedimentos[0]!
-  const qtd = Math.max(0, Math.trunc(Number(quantidade) || 0))
+  const qtd = quantidadeDoCampo(quantidade)
   const tabela = Math.round(proc.price * 100) * qtd / 100
   const conta = contaDoDesconto(tabela, desconto)
   // FD2a: o voucher e os pontos, à vista; o pagamento é o que sobra.
@@ -527,7 +527,7 @@ function FormularioDoProcedimento({ clienteId, branchId, procedimentos, onFim, p
               {avisoDasSessoesDoPrePago(qtd)}
             </span>
           )}
-          {qtd >= 1 && recusaDasSessoesDoPrePago(qtd) && (
+          {qtd > 0 && recusaDasSessoesDoPrePago(qtd) && (
             <span role="alert" data-recusa-da-quantidade style={{ fontSize: 'var(--text-2xs)', color: 'var(--danger)', fontWeight: 'var(--weight-semibold)' }}>
               {recusaDasSessoesDoPrePago(qtd)}
             </span>

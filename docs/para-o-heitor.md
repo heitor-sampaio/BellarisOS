@@ -1859,6 +1859,43 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 69. A Conferência 1: Vendas e Financeiro (10/12)
+
+O primeiro teste do método novo. As 183 regras do catálogo foram executadas uma a uma em produção, em 8 redes de teste,
+e cada "não cumpre" foi refeito por outro agente. A tabela inteira, regra por regra, está em
+`docs/conferencias/01-vendas-e-financeiro.md`.
+
+- **Placar:** 157 cumprem, 18 não cumprem, 8 não foram testadas (o inbox sem WhatsApp, por exemplo).
+- **Corrigidas (8), todas de dinheiro ou gravação:**
+  - a comanda mista no crediário dizia o desconto pela metade (PV-15) e "3 parcelas" numa venda de 2 (PV-16);
+  - a quantidade fracionária era cortada em silêncio na Nova venda (PP-02, PR-04);
+  - a receita lançada como paga gravava sem forma de pagamento (FP-02);
+  - quem não abre o Financeiro pagava uma conta (CR-07);
+  - a parcela paga em duas formas aparecia pela metade na lista da rede (FN-06);
+  - o estorno da venda de produto devolvia de novo, no Pix, o que já tinha voltado em crédito interno (PR-08: R$ 380
+    devolvidos de R$ 280 pagos).
+
+  Duas migrations, já na produção: `20270129100001` e `20270129300001`.
+- **O catálogo estava atrasado em 3:** a regra mais nova é a sua, e o sistema a seguia. Acertei o texto: VD-10 (R37),
+  EX-02 (PV-04) e MQ-05 (FN-11).
+- **Perguntas na página:**
+  - R100: a DP-06, regra minha, choca com a CR-06, que é sua;
+  - R101: o contrato do pacote no crediário saiu sem a forma de pagamento depois que o modelo foi editado;
+  - R102, nova: no estorno da venda no cartão, com parte já devolvida em crédito interno, o sistema hoje recusa e não
+    devolve nada a mais; a proposta é a janela pedir a forma do que fica, como a devolução de parte já pede.
+- **Texto ou aviso que falta, pedido só por regra minha (sem código, para você ler):** CR-08, DP-01, PA-09, PA-21,
+  FC-02 e FC-04, descritas na seção "Fora da lista" do arquivo da conferência.
+- **Teste alterado:** `e2e/fase1-dinheiro.spec.ts` escolhe o Pix antes de lançar a receita paga. A regra é a sua fala de
+  13/11, "não existe pagamento sem forma de pagamento".
+- **Um teste da Agenda passou a cair sempre:** `tests/choque-com-agendamento-de-qualquer-duracao.test.ts` pede os
+  horários livres de 10/12, uma data fixa, e os livres cortam todo horário anterior a agora. Desde a noite de 10/12 não
+  sobra nenhum, e ele cai. O defeito é do teste, que depende do relógio, e não das correções. Não mexi nele: é a R103
+  (a proposta é o teste fixar o relógio em 10/12 de manhã, sem mudar o que ele confere).
+- **Vale uma completa:** as correções tocaram o PDV, o Financeiro e a venda de produto. Rodei os 140 vizinhos contra o
+  build, todos passaram.
+
+O formato serviu? Se sim, a próxima área entra do mesmo jeito.
+
 ## 68. As respostas R97, R98 e R99 (10/12)
 
 - **R97, feita:** o contrato do pacote e o do plano dizem quanto entrou em cada meio ("R$ 400,00 à vista: R$ 360,00 em

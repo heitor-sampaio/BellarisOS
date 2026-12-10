@@ -40,6 +40,7 @@ import type { PontoDaSerie } from '@/lib/financeiro/barras'
 import type { ComposicaoFinanceira } from '@/lib/metrics'
 import { ContaDoResultado } from '@/components/shared/conta-do-resultado'
 import { csvDosLancamentos, linhaDoLancamento, baixarCsv } from '@/lib/financeiro/csv-dos-lancamentos'
+import { juntarAsFormasDaParcela, formasDaParcelaEmTexto, posicaoNaParcela, type FormaDaParcela } from '@/lib/financeiro/formas-da-parcela'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { AvisosDasTaxas, CsvDoFechamentoDoDia } from '@/components/shared/caixa-no-financeiro'
 import type { TaxasDoPeriodo } from '@/lib/metrics/queries'
@@ -101,6 +102,9 @@ interface AdminTx {
   created_at:     string
   /** O pago, no dia do pagamento; o em aberto, no vencimento (ou na criação). */
   data_de_referencia?: string | null
+  /** CR-07: a parcela (as formas de uma parcela viram uma linha). */
+  parcela_numero?: number | null
+  parcela_total?:  number | null
   branch_id:      string
   branchName:     string
   /** De quem é o lançamento (2026-10-21): o cliente, quando há. */
@@ -422,6 +426,17 @@ export function AdminFinancialView({
     ? transactions
     : transactions.filter(t => t.branch_id === filterBranch)
   const caixaDaLista = resultadoDaLista(visibleTxs as Parameters<typeof resultadoDaLista>[0])
+  // CR-07: a parcela recebida em várias formas é UMA linha, com o total e as formas ("Pix R$ 400,00 +
+  // Dinheiro R$ 200,00"); o recibo e o estorno seguem por forma. No CSV, uma linha por forma, com "(forma 1 de 2)".
+  const linhas = juntarAsFormasDaParcela(visibleTxs)
+  const linhasDoCsv = () => {
+    const pos = posicaoNaParcela(visibleTxs)
+    return visibleTxs.map(t => {
+      const l = linhaDoLancamento(t, branches.find(b => b.id === t.branch_id)?.name ?? null)
+      const p = pos.get(t.id)
+      return p ? { ...l, descricao: `${l.descricao} (${p})` } : l
+    })
+  }
 
   // Com uma unidade recortada, os números do topo são os DELA — senão a tela
   // diria "receita total" mostrando a rede inteira enquanto a lista embaixo já
@@ -459,7 +474,7 @@ export function AdminFinancialView({
   const sortedStats = [...branchStats].sort((a, b) => b.revenue - a.revenue)
 
   /** Uma linha da lista (receber e estornar sem sair do portal da rede). */
-  function linhaDaTabela(t: AdminTx, ultima: boolean) {
+  function linhaDaTabela(t: AdminTx & { formasDaParcela: FormaDaParcela[] | null }, ultima: boolean) {
     const isIncome  = t.type === 'INCOME'
     const estornada = t.notes === 'Estornada'
     const slugDaTx  = branchSlugMap[t.branch_id] ?? ''
@@ -512,16 +527,17 @@ export function AdminFinancialView({
         </td>}
         <td data-label="Método" data-par style={{ padding: '11px 16px', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
           {/* A1 da 80ª (MQ-16 com a MQ-14): sem o seletor da bandeira (a parcela antecipada), a bandeira vai na forma. */}
-          {t.payment_method ? rotuloDaForma(t.payment_method, t.cartao_vezes, { maquininha: t.maquininha_nome, bandeira: t.bandeira_editavel && canWrite ? null : t.cartao_bandeira })
+          {t.formasDaParcela ? <span data-formas-da-parcela>{formasDaParcelaEmTexto(t.formasDaParcela)}</span>
+            : t.payment_method ? rotuloDaForma(t.payment_method, t.cartao_vezes, { maquininha: t.maquininha_nome, bandeira: t.bandeira_editavel && canWrite ? null : t.cartao_bandeira })
             // A23 da 10ª: o R$ 0 pago todo com o voucher ou os pontos diz isso.
             : t.pago_sem_dinheiro ? <span data-pago-sem-dinheiro>{t.pago_sem_dinheiro}</span> : '—'}
           {/* R49 (o Heitor, 28/11): a bandeira informada depois, na linha do recebimento no cartão. */}
-          {t.bandeira_editavel && canWrite && (
+          {!t.formasDaParcela && t.bandeira_editavel && canWrite && (
             <span style={{ display: 'block', marginTop: 6 }}>
               <BandeiraDoRecebimento lancamentoId={t.id} bandeira={t.cartao_bandeira} />
             </span>
           )}
-          {t.payment_method && t.pago_com_fidelidade && (
+          {!t.formasDaParcela && t.payment_method && t.pago_com_fidelidade && (
             <span data-pago-com-fidelidade style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-overline)', color: 'var(--text-muted)' }}>
               {t.pago_com_fidelidade}
             </span>
@@ -602,8 +618,40 @@ export function AdminFinancialView({
             {!t.is_paid && !estornada && canWrite && t.type === 'EXPENSE' && t.category !== 'Estorno' && (
               <CancelarContaAPagar conta={{ id: t.id, descricao: t.description, valor: Number(t.amount) }} />
             )}
+            {/* CR-07: a parcela em várias formas — o recibo e o estorno de cada forma. */}
+            {t.formasDaParcela && (
+              <div data-acoes-das-formas style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
+                {t.formasDaParcela.map(f => {
+                  const rotulo = rotuloDaForma(f.forma, f.vezes)
+                  return (
+                    <div key={f.id} data-forma-da-parcela={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{rotulo}</span>
+                      <a href={`/api/recibos/${f.id}`} target="_blank" rel="noopener" aria-label={`Recibo (${rotulo})`} title="Recibo (PDF): imprimir ou baixar" style={{
+                        width: 30, height: 30, borderRadius: 7, border: '1px solid var(--border)', background: 'var(--surface)',
+                        color: 'var(--text-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        <FileText size={12} />
+                      </a>
+                      {canReverse && (
+                        <button type="button" data-estornar aria-label={`Estornar (${rotulo})`} title={`Estornar o ${rotulo}`}
+                          onClick={() => t.credito_vendido_id
+                            ? setCreditoAEstornar({ id: f.id, descricao: t.description })
+                            : setAEstornar({ id: f.id, slug: slugDaTx, descricao: t.description, valor: f.valor, vendaDeProduto: !!t.product_sale_id, doAtendimento: !!t.appointment_id })} style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 5,
+                          fontSize: 'var(--text-xs-sz)', fontWeight: 700, padding: '5px 10px', borderRadius: 7,
+                          border: '1px solid var(--border)', background: 'var(--surface)',
+                          color: 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap',
+                        }}>
+                          <RotateCcw size={12} aria-hidden /> Estornar
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
             {/* ven-06: o recibo do que foi pago (PDF — imprimir ou baixar). */}
-            {isIncome && t.is_paid && !estornada && t.category !== 'Estorno' && (
+            {!t.formasDaParcela && isIncome && t.is_paid && !estornada && t.category !== 'Estorno' && (
               <a href={`/api/recibos/${t.id}`} target="_blank" rel="noopener" aria-label="Recibo" title="Recibo (PDF): imprimir ou baixar" style={{
                 width: 30, height: 30, borderRadius: 7,
                 border: '1px solid var(--border)', background: 'var(--surface)',
@@ -615,7 +663,7 @@ export function AdminFinancialView({
             )}
             {/* Estorno não se estorna (o banco também recusa): desfazer é
                 coisa do financeiro, não um segundo clique. */}
-            {t.is_paid && !estornada && t.category !== 'Estorno' && !t.do_fechamento_das_comissoes && canReverse && (
+            {!t.formasDaParcela && t.is_paid && !estornada && t.category !== 'Estorno' && !t.do_fechamento_das_comissoes && canReverse && (
               // A32 da 9ª: o "Estornar" com texto (era só o ícone de 30 px).
               <button type="button" data-estornar title={t.pago_sem_dinheiro ? 'Desfazer o pagamento' : 'Estornar'} onClick={() => t.credito_vendido_id
                 ? setCreditoAEstornar({ id: t.id, descricao: t.description })
@@ -738,8 +786,7 @@ export function AdminFinancialView({
 
         {/* A44 da 8ª: o CSV de todas as movimentações do recorte (a tela mostra as 100 primeiras). */}
         <button type="button" className="btn-secondary" disabled={visibleTxs.length === 0}
-          onClick={() => baixarCsv(nomeDoCsv, csvDosLancamentos(
-            visibleTxs.map(t => linhaDoLancamento(t, branches.find(b => b.id === t.branch_id)?.name ?? null)), fuso, { fidelidadeLigada }))}>
+          onClick={() => baixarCsv(nomeDoCsv, csvDosLancamentos(linhasDoCsv(), fuso, { fidelidadeLigada }))}>
           <Download size={14} aria-hidden /> Exportar CSV
         </button>
         {/* CX6: a planilha do Fechamento do dia (era o "Exportar CSV" do Fechamento) — é do extrato. */}
@@ -765,7 +812,7 @@ export function AdminFinancialView({
           ))}
         </select>}
         {/* D10 da 39ª (FN-13): a mesma linha da unidade — quantos e o caixa da lista (lib/metrics). */}
-        <CaixaDaLista lancamentos={visibleTxs.length} caixa={caixaDaLista} />
+        <CaixaDaLista lancamentos={linhas.length} caixa={caixaDaLista} />
       </div>
 
       {visibleTxs.length === 0 ? (
@@ -792,14 +839,14 @@ export function AdminFinancialView({
             </tr>
           </thead>
           <tbody>
-            {visibleTxs.slice(0, 100).map((t, i) => linhaDaTabela(t, i >= Math.min(visibleTxs.length, 100) - 1))}
+            {linhas.slice(0, 100).map((t, i) => linhaDaTabela(t, i >= Math.min(linhas.length, 100) - 1))}
           </tbody>
         </table>
         </div>
       )}
-      {visibleTxs.length > 100 && (
+      {linhas.length > 100 && (
         <div style={{ padding: '12px 20px', borderTop: '1px solid var(--hairline)', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Exibindo 100 de {visibleTxs.length} registros. Use o filtro de unidade para refinar.
+          Exibindo 100 de {linhas.length} registros. Use o filtro de unidade para refinar.
         </div>
       )}
     </div>

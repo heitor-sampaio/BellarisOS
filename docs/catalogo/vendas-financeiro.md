@@ -145,8 +145,8 @@ Este é o catálogo das regras de Vendas e financeiro que valem HOJE: o PDV e as
 - Onde: `docs/regras/vendas-financeiro.md:269-273`, `:482-483`, `:2923`, `:3244`
 - Antes: KA-19, KF-39
 
-**VD-10.** Toda venda com desconto tem o campo "Motivo do desconto (opcional)". O motivo aparece na linha do tempo e embaixo do valor na lista do Financeiro ("Desconto R$ 20,00 · cliente antiga"), uma vez por venda; com o motivo em branco, a janela lembra que "Sem motivo, a lista do Financeiro mostra só o valor do desconto…". O desconto faz parte do combinado no contrato: o contrato diz o valor com desconto e o desconto, e trocar o desconto depois de assinado substitui o contrato, como trocar a forma.
-- Fonte: o Heitor, 2026-11-02: "adicionar campo de texto livre para informar motivo…"
+**VD-10.** Toda venda com desconto tem o campo "Motivo do desconto (opcional)". O motivo aparece na linha do tempo e embaixo do valor na lista do Financeiro ("Desconto R$ 20,00 · cliente antiga"), uma vez por venda. Com o motivo em branco, a janela não diz nada além do rótulo. O desconto faz parte do combinado no contrato: o contrato diz o valor com desconto e o desconto, e trocar o desconto depois de assinado substitui o contrato, como trocar a forma.
+- Fonte: o Heitor, 2026-11-02: "adicionar campo de texto livre para informar motivo…"; sem a frase do motivo em branco: o Heitor, 27/11 (R37): "Pode tirar a frase (a proposta)" (o catálogo ainda a pedia; acertado na Conferência 1, 10/12)
 - Onde: `docs/regras/vendas-financeiro.md:2936`, `:2942`, `:2956`, `:2962`
 - Antes: KF-40, KF-41, KF-42
 
@@ -600,8 +600,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:84-85`, `:1488`, `:3002`; `docs/revisao.md:1293`
 - Antes: KD-17, KF-67, KA-35
 
-**EX-02.** O "Estornar" aparece nas listas do Financeiro, na aba Financeiro da ficha (os dois portais) e na página do atendimento pago, a quem estorna, sempre com a mesma janela. A quem não pode desfazer, a comanda, a ficha (aba Financeiro), o cartão do pacote e o atendimento pago dizem quem pode, pelo nome (ativos, ao alcance da unidade, e a Admin da rede); o atendimento concluído esperando o PDV diz, a quem não recebe, quem recebe (quem tem o PDV ou o Financeiro em Gerenciar), pelo nome.
-- Fonte: decisão do Claude
+**EX-02.** O "Estornar" aparece nas listas do Financeiro, na aba Financeiro da ficha (os dois portais) e na página do atendimento pago, a quem estorna, sempre com a mesma janela. A quem não pode desfazer, a comanda, a ficha (aba Financeiro), o cartão do pacote e o atendimento pago dizem quem pode, pelo nome (ativos, ao alcance da unidade, e a Admin da rede); o atendimento concluído esperando o PDV diz, a quem não recebe, quem recebe (quem tem o PDV em Gerenciar, como na PV-04), pelo nome.
+- Fonte: decisão do Claude; quem recebe é só quem tem o PDV: a PV-04 (o Heitor, 23/11) (o texto ainda dizia "ou o Financeiro"; acertado na Conferência 1, 10/12)
 - Onde: `docs/regras/vendas-financeiro.md:102-104`, `:3002`, `:3012`, `:3015`, `:3025`
 - Antes: KF-68, KF-69, KA-35
 
@@ -674,8 +674,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:2504`, `:2509`
 - Antes: KE-32, KE-33
 
-**MQ-05.** As parcelas da operadora não aparecem para a cliente (nem na ficha, nem no app, nem no Fechamento): ela não deve nada. O Financeiro mostra os dois a receber, cada um com o seu nome, "A receber da cliente" e "A receber da operadora". A lista da operadora tem todo o em aberto, de qualquer vencimento, mais o que vence no período, agrupada pelo mês do depósito, e o cartão tem "Ver as parcelas". O "A receber da operadora" e o fluxo de caixa contam o líquido (o que a operadora deposita), com o bruto ao lado; no cartão da operadora, o número grande é o que ela ainda vai depositar, e o total do período fica embaixo.
-- Fonte: decisão do Claude; o líquido no número (é o que entra na conta) e o bruto embaixo, no fluxo e no cartão da operadora: confirmado, decisão do Claude, 26/11 (34ª, Decisão D), pelos princípios 3 e 5; de novo na 50ª simulação (Time D: líquido R$ 1.462,32, bruto R$ 1.520), decisão do Claude, 29/11, com a MQ-02 (cada parcela com a sua taxa)
+**MQ-05.** As parcelas da operadora não aparecem para a cliente (nem na ficha, nem no app, nem no Fechamento): ela não deve nada. O Financeiro mostra os dois a receber, cada um com o seu nome, "A receber · em aberto" (FN-11) e "A receber da operadora". A lista da operadora tem todo o em aberto, de qualquer vencimento, mais o que vence no período, agrupada pelo mês do depósito, e o cartão tem "Ver as parcelas". O "A receber da operadora" e o fluxo de caixa contam o líquido (o que a operadora deposita), com o bruto ao lado; no cartão da operadora, o número grande é o que ela ainda vai depositar, e o total do período fica embaixo.
+- Fonte: decisão do Claude; o líquido no número (é o que entra na conta) e o bruto embaixo, no fluxo e no cartão da operadora: confirmado, decisão do Claude, 26/11 (34ª, Decisão D), pelos princípios 3 e 5; de novo na 50ª simulação (Time D: líquido R$ 1.462,32, bruto R$ 1.520), decisão do Claude, 29/11, com a MQ-02 (cada parcela com a sua taxa); o nome do cartão da cliente: o Heitor, 25/11, na FN-11 (o texto ainda dizia "A receber da cliente"; acertado na Conferência 1, 10/12)
 - Onde: `docs/regras/vendas-financeiro.md:2047`, `:2516`, `:2528`
 - Antes: KE-34, KE-35
 

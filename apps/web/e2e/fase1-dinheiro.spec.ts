@@ -40,6 +40,8 @@ test('lançar receita na unidade escolhida e dar baixa — tudo pelo /admin', as
   await dialogo.locator('select[name="category"]').selectOption({ index: 1 })
   await dialogo.getByPlaceholder('0,00').first().fill('10')
   await dialogo.getByRole('button', { name: 'Pago', exact: true }).click()
+  // FP-02 (o Heitor, 13/11: "não existe pagamento sem forma de pagamento"): a receita paga diz a forma.
+  await dialogo.getByLabel('Forma de pagamento').selectOption('PIX')
   await dialogo.getByRole('button', { name: 'Lançar' }).click()
   await expect(dialogo).toBeHidden()
 

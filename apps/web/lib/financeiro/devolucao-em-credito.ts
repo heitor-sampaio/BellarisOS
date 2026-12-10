@@ -83,3 +83,16 @@ export async function creditoDasDevolucoesDosLancamentos(
     .order('created_at').order('id').range(de, ate), 'ler os pagamentos das vendas devolvidas')))).flat() as unknown as PagamentoDaVenda[]
   return creditoPorLancamento(pagamentos, porVenda)
 }
+
+/**
+ * O crédito interno que as devoluções de parte já deram de UMA venda de produto, da rede (PR-08: o estorno da
+ * venda "devolve só o que restou" — esse crédito não volta de novo em dinheiro; a conta de
+ * `private.produto_credito_da_venda`, que `produto_estornar_venda` usa).
+ */
+export async function creditoJaDevolvidoDaVenda(tenantId: string, vendaId: string): Promise<number> {
+  const admin = createAdminClient()
+  const devolucoes = await lerTodas((de, ate) => admin.from('product_sale_returns')
+    .select('sale_id, created_at, retrato').eq('tenant_id', tenantId).eq('sale_id', vendaId)
+    .order('created_at').order('id').range(de, ate), 'ler as devoluções da venda') as unknown as DevolucaoLida[]
+  return creditoDasDevolucoesPorVenda(devolucoes).get(vendaId) ?? 0
+}

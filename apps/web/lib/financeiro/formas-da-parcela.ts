@@ -25,6 +25,8 @@ export interface LinhaParaJuntar {
   description?:    string | null
   parcela_numero?: number | null
   parcela_total?:  number | null
+  /** O valor que a linha do Financeiro mostra (R69: o de antes do estorno parcial). */
+  valor_na_lista?: number | null
 }
 
 export interface FormaDaParcela { id: string; forma: string | null; vezes: number | null; valor: number }
@@ -67,7 +69,11 @@ export function juntarAsFormasDaParcela<T extends LinhaParaJuntar>(linhas: reado
     const formas = g.map(x => ({ id: x.id, forma: x.payment_method, vezes: x.cartao_vezes ?? null, valor: Number(x.amount) }))
       .sort((x, y) => y.valor - x.valor || (x.forma ?? '').localeCompare(y.forma ?? '') || x.id.localeCompare(y.id))
     const centavos = formas.reduce((t, f) => t + Math.round(f.valor * 100), 0)
-    saida.push({ ...l, amount: centavos / 100, formasDaParcela: formas })
+    // CR-07 ("com o total"): a linha do Financeiro mostra o `valor_na_lista`, e ficava o da primeira forma.
+    const naLista = g.some(x => x.valor_na_lista != null)
+      ? { valor_na_lista: g.reduce((t, x) => t + Math.round(Number(x.valor_na_lista ?? x.amount) * 100), 0) / 100 }
+      : {}
+    saida.push({ ...l, amount: centavos / 100, ...naLista, formasDaParcela: formas })
   }
   return saida
 }

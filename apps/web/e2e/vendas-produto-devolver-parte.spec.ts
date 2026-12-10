@@ -249,3 +249,43 @@ test('ES-02: devolver parte da venda diz os pontos que saem e o saldo de antes e
     expect(r.texto).toMatch(/"INTEIRO":"Saem 200 pontos de [^"]+, e o que fica, lançado de novo, dá 100 pontos: o saldo dela vai de 200 a 100 pontos\."/)
   })
 })
+
+// PR-08 ("o estorno da venda, que devolve só o que restou"; Conferência 1, 10/12): 2 Protetor + 1 Sérum, R$ 280
+// no Pix; 1 Protetor volta em estorno parcial (R$ 90) e 1 Sérum em crédito interno (R$ 100, o pagamento fica).
+// O estorno da venda dizia e gravava R$ 190 no Pix — a cliente recebia R$ 380 contra R$ 280. Volta só o Protetor
+// que restou (R$ 90); o pagamento fica com os R$ 100 que viraram crédito.
+test('PR-08: o estorno da venda depois de uma devolução em crédito interno devolve só o que restou', async ({ browser }) => {
+  test.setTimeout(120_000)
+  await como(browser, async p => {
+    const venda = await vender(p, [{ produtoId: protetor, quantidade: 2 }, { produtoId: serum, quantidade: 1 }], { forma: 'AVISTA', metodo: 'PIX' })
+    const { data: itens } = await db().from('product_sale_items').select('id, product_id').eq('sale_id', venda)
+    const item = (produtoId: string) => (itens ?? []).find(i => i.product_id === produtoId)!.id as string
+    await p.goto(`/${slug}/financeiro`)
+    const devolver = async (produtoId: string, destino: 'ESTORNO' | 'CREDITO', esperado: number) => {
+      const r = await chamarAcao(p, 'actions/devolucao-de-produto.ts', 'devolverParteDaVenda', `/${slug}/financeiro`, [venda, {
+        itens: [{ item: item(produtoId), quantidade: 1 }], voltou: true, motivo: 'PR-08', destino, esperado,
+        estorno: destino === 'ESTORNO' ? 'PARCIAL' : null,
+      }])
+      expect(r.texto, `devolver em ${destino}`).toContain(`"devolver":${esperado}`)
+    }
+    await devolver(protetor, 'ESTORNO', 90)
+    await devolver(serum, 'CREDITO', 100)
+
+    const { data: tx } = await db().from('financial_transactions').select('id')
+      .eq('product_sale_id', venda).eq('type', 'INCOME').neq('category', 'Estorno').single<{ id: string }>()
+    const janela = await chamarAcao(p, 'actions/financial.ts', 'vendaDoEstorno', `/${slug}/financeiro`, [tx!.id])
+    expect(janela.texto.replace(/[\u00a0\u202f]/g, ' '), 'a janela diz o que restou').toContain('A venda inteira: R$ 90,00 (Pix R$ 90,00).')
+    const r = await chamarAcao(p, 'actions/financial.ts', 'reverseTransaction', `/${slug}/financeiro`, [tx!.id, slug, 'Devolveu o resto', true])
+    expect(r.texto).toContain('"success":true')
+
+    const { data: txs } = await db().from('financial_transactions').select('type, category, amount, notes, payment_method')
+      .eq('branch_id', rede!.branchId).or(`product_sale_id.eq.${venda},estorno_de.eq.${tx!.id}`)
+    const estornos = (txs ?? []).filter(t => t.category === 'Estorno').reduce((s, t) => s + n(t.amount), 0)
+    expect(estornos, 'no Pix voltaram R$ 90 + R$ 90, nunca mais que o pago').toBe(180)
+    const pix = (txs ?? []).find(t => t.type === 'INCOME' && t.category !== 'Estorno')
+    expect(n(pix!.amount), 'o pagamento fica com o que virou crédito').toBe(100)
+    expect(pix!.notes).not.toBe('Estornada')
+    const { data: venda2 } = await db().from('product_sales').select('estornada_em').eq('id', venda).single()
+    expect(venda2!.estornada_em, 'a venda foi estornada').not.toBeNull()
+  })
+})
