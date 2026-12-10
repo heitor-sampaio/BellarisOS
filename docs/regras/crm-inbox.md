@@ -95,7 +95,10 @@
   `CLAUDE.md`). Cada ficha continua da sua rede: a LGPD (pedido, exportação)
   é por ficha, e cada rede responde pelos dados dela.
 - **A cliente de balcão** (2026-10-21, decisão do Heitor): "Novo cliente"
-  pede só nome e telefone; e-mail e CPF são opcionais (preenchidos, válidos).
+  pede só nome e telefone (no Novo agendamento, os dois botões "Novo cliente"
+  só aparecem a quem tem as Clientes em Gerenciar: D3 da 83ª, CL-24 e
+  CLAUDE.md §14: a tela mostrava os botões e a gravação recusava;
+  `podeCadastrarCliente`); e-mail e CPF são opcionais (preenchidos, válidos).
   O endereço também é opcional, recolhido em "Endereço (opcional)" (A29 da
   22ª = A39 da 23ª, 2026-11-17: o contrato do pacote precisa dele), com o
   MESMO componente de CEP da aba Dados (`CamposDeEndereco`,

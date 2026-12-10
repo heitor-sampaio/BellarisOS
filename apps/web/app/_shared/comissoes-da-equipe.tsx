@@ -65,7 +65,7 @@ export async function ComissoesDaEquipe({ ctx, unidades, unidadeAtual, basePath,
     // A tag é da cliente da comissão (a do atendimento ou da venda), filtrada no banco.
     tags: tagsDaUrl(tagsPedidas),
   }
-  const [resumoLido, extrato, fechamentos, tagsDaRede] = await Promise.all([
+  const [resumoLido, extrato, fechamentosLidos, tagsDaRede] = await Promise.all([
     resumoDasComissoes(recorte),
     extratoDasComissoes(recorte),
     fechamentosRecentes(ctx.tenantId!, doFiltro, soAsProprias),
@@ -74,13 +74,15 @@ export async function ComissoesDaEquipe({ ctx, unidades, unidadeAtual, basePath,
   // Quem foi desativado segue com a comissão dele, MARCADO (A43 da 6ª
   // simulação: a Nina desativada aparecia como qualquer outra) — "(inativo)",
   // a marca do filtro "Responsável" do quadro (H6).
-  const ids = [...new Set(resumoLido.map(r => r.professionalId))]
+  // D2 da 83ª (CF-19): e os "Últimos fechamentos", com a mesma marca.
+  const ids = [...new Set([...resumoLido.map(r => r.professionalId), ...fechamentosLidos.map(f => f.professionalId).filter((id): id is string => !!id)])]
   const inativos = new Set(ids.length
     ? ((await ler(createAdminClient().from('users').select('id').eq('tenant_id', ctx.tenantId!).eq('is_active', false).in('id', ids),
         'ver quem foi desativado')) ?? []).map(u => u.id as string)
     : [])
-  const marcar = (id: string, nome: string) => (inativos.has(id) ? `${nome} (inativo)` : nome)
+  const marcar = (id: string | undefined, nome: string) => (id && inativos.has(id) ? `${nome} (inativo)` : nome)
   const resumo = resumoLido.map(r => ({ ...r, professionalName: marcar(r.professionalId, r.professionalName) }))
+  const fechamentos = fechamentosLidos.map(f => ({ ...f, professionalName: marcar(f.professionalId, f.professionalName) }))
 
   // Os totais somam as LINHAS do resumo, que já vêm agregadas no banco (uma
   // por profissional e unidade) — a soma é a de lib/metrics (C46/C-17 da F68).

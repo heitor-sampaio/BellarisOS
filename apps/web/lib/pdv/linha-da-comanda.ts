@@ -73,6 +73,11 @@ export interface LinhaDaComanda {
    * D3 da 61ª: e o que saiu do pré-pago, do crédito, do pacote e do plano.
    */
   devolvido?: DevolvidoDaVenda
+  /**
+   * D1 da 83ª (PD-03, princípio 3): o que a fidelidade pagou na venda e no plano — o todo (`loyalty_discount` dos
+   * pagamentos vivos), o voucher e a parte dos pontos. A comanda mostra o item cheio e as linhas à parte (só quando há).
+   */
+  fidelidade?: { valor: number; voucher: string | null; pontos: number }
 }
 
 const centavos = (v: number) => Math.round(v * 100)

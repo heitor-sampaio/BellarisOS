@@ -5,6 +5,13 @@ import { lerRegrasDoPacote, recusaDaSessaoNaoLiberada, recusaDaSessaoNaoLiberada
 import { creditoValeHoje, diaDaValidade, recusaDaValidadeDoCredito } from '@/lib/creditos/validade'
 import { dayKeyTZ } from '@/lib/datetime'
 import { fusoValido } from '@/lib/unidades/fuso'
+import { nomeDadoAoPlano } from '@/lib/plano-de-tratamento/nome'
+
+/** A origem da sessão do plano no agendar (D4 da 83ª, PL-19): "Plano de tratamento “X”" com o nome dado; sem ele, "Plano de tratamento". */
+export function origemDoPlano(nome: string | null | undefined): string {
+  const dado = nomeDadoAoPlano(nome)
+  return dado ? `Plano de tratamento “${dado}”` : 'Plano de tratamento'
+}
 
 /**
  * Agendar usando o que o cliente JÁ PAGOU (fase 3 de "Vender", 2026-09-30):
@@ -259,7 +266,7 @@ export async function creditosDoCliente(
       .eq('client_id', clientId).eq('branches.tenant_id', tenantId).order('purchased_at'), 'buscar os pacotes do cliente'),
     // A18 da 9ª: as sessões livres dos planos FECHADOS (o "+ Agendar" da ficha as oferecia só pelo cartão do tratamento).
     ler(admin.from('treatment_plans')
-      .select('id, created_at, branches!inner(tenant_id), treatment_plan_sessions(id, sort_order, appointment_id, treatment_plan_session_procedures(procedure_id, price, sort_order, procedures(name, duration_min)))')
+      .select('id, created_at, name, branches!inner(tenant_id), treatment_plan_sessions(id, sort_order, appointment_id, treatment_plan_session_procedures(procedure_id, price, sort_order, procedures(name, duration_min)))')
       .eq('client_id', clientId).eq('status', 'ACCEPTED').eq('branches.tenant_id', tenantId).order('created_at'), 'buscar os planos do cliente'),
   ])
   // D3 da 37ª (PP-07; decisão do Claude, 27/11 — A1): o pacote e o pré-pago em
@@ -321,7 +328,7 @@ export async function creditosDoCliente(
   // Os planos: por procedimento principal, a próxima sessão livre (a ordem do plano).
   type SP = { procedure_id: string; price: number; sort_order: number; procedures: { name: string; duration_min: number | null } | null }
   type SS = { id: string; sort_order: number; appointment_id: string | null; treatment_plan_session_procedures: SP[] }
-  for (const pl of (planos ?? []) as unknown as { id: string; treatment_plan_sessions: SS[] }[]) {
+  for (const pl of (planos ?? []) as unknown as { id: string; name: string | null; treatment_plan_sessions: SS[] }[]) {
     const todas = [...(pl.treatment_plan_sessions ?? [])].sort((a, b) => a.sort_order - b.sort_order)
     const porProcedimento = new Map<string, { s: SS; numero: number; v: ValoresDaSessaoDoPlano; nome: string }[]>()
     todas.forEach((s, i) => {
@@ -336,7 +343,8 @@ export async function creditosDoCliente(
       const primeira = livres[0]!
       saida.push({
         tipo: 'PLANO', id: primeira.s.id, procedureId, procedimento: primeira.nome,
-        origem: 'Plano de tratamento', preco: primeira.v.preco, restantes: livres.length, venceEm: null,
+        // D4 da 83ª (PL-19, princípio 3): o plano com nome dado pela rede diz o nome ("Plano de tratamento “X”").
+        origem: origemDoPlano(pl.name), preco: primeira.v.preco, restantes: livres.length, venceEm: null,
         numero: primeira.numero, total: todas.length, duracaoMin: primeira.v.duracaoMin,
       })
     }

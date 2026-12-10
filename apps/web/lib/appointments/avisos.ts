@@ -7,7 +7,7 @@ import { ler, tentar } from '@/lib/db'
 import { notificadorDoCliente, notifyUser } from '@/lib/notifications/notify'
 import { notificarInteressados } from '@/lib/notifications/interessados'
 import { avisarDoPreAtendimento } from '@/lib/pre-atendimento/ficha'
-import { quandoNoAviso, textoDoHorarioMarcado, textoDoRemarcado, textoDoCancelado, textoDoCanceladoParaAEquipe, textoDoConcluido, textoDoPagamento } from '@/lib/appointments/texto-do-aviso'
+import { quandoNoAviso, tituloComAUnidade, textoDoHorarioMarcado, textoDoRemarcado, textoDoCancelado, textoDoCanceladoParaAEquipe, textoDoConcluido, textoDoPagamento } from '@/lib/appointments/texto-do-aviso'
 import { unidadeParaOAviso } from '@/lib/appointments/unidade-do-aviso'
 
 /**
@@ -105,17 +105,18 @@ export function notifyNewAppointment(appointmentId: string, ator?: string | null
     if (!c) return
     const when = quandoNoAviso(c.scheduledAt, c.fuso)
     const data = { appointment_id: appointmentId }
+    const unidade = await unidadeParaOAviso(admin, c.branchId)
     await avisarCliente(admin, c.clientId, {
       // "Marcado", não "confirmado": a clínica ainda não confirmou (simulação de 2026-10-20).
       // Com mais de uma unidade, diz onde (A28).
       type: 'appointment_confirmed', title: 'Horário marcado',
-      body: textoDoHorarioMarcado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), await unidadeParaOAviso(admin, c.branchId)), data,
+      body: textoDoHorarioMarcado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), unidade), data,
     })
     await avisarDoPreAtendimento(admin, avisarCliente, appointmentId)
     await notificarInteressados(admin,
       { modulo: 'agenda', branchId: c.branchId, envolvidos: [c.professionalId], ator },
       {
-        type: 'appointment_new', title: 'Novo agendamento',
+        type: 'appointment_new', title: tituloComAUnidade('Novo agendamento', unidade),
         body: `${c.clientName} — ${c.procedureName} em ${when}.`, data,
       })
   })
@@ -130,14 +131,15 @@ export function notifyCancelledAppointment(appointmentId: string, reason?: strin
     if (!c) return
     const when = quandoNoAviso(c.scheduledAt, c.fuso)
     const data = { appointment_id: appointmentId }
+    const unidade = await unidadeParaOAviso(admin, c.branchId)
     await avisarCliente(admin, c.clientId, {
       type: 'appointment_cancelled', title: 'Agendamento cancelado',
-      body: textoDoCancelado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), await unidadeParaOAviso(admin, c.branchId), reason ?? null), data,
+      body: textoDoCancelado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), unidade, reason ?? null), data,
     })
     await notificarInteressados(admin,
       { modulo: 'agenda', branchId: c.branchId, envolvidos: [c.professionalId], ator },
       {
-        type: 'appointment_cancelled', title: 'Agendamento cancelado',
+        type: 'appointment_cancelled', title: tituloComAUnidade('Agendamento cancelado', unidade),
         // A13 da 41ª: o texto não repete o título.
         body: textoDoCanceladoParaAEquipe(c.clientName, c.procedureName, when, reason ?? null), data,
       })
@@ -153,14 +155,15 @@ export function notifyRescheduledAppointment(appointmentId: string, ator?: strin
     if (!c) return
     const when = quandoNoAviso(c.scheduledAt, c.fuso)
     const data = { appointment_id: appointmentId }
+    const unidade = await unidadeParaOAviso(admin, c.branchId)
     await avisarCliente(admin, c.clientId, {
       type: 'appointment_rescheduled', title: 'Agendamento remarcado',
-      body: textoDoRemarcado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), await unidadeParaOAviso(admin, c.branchId)), data,
+      body: textoDoRemarcado(c.procedureName, quandoNoAviso(c.scheduledAt, c.fuso), unidade), data,
     })
     await notificarInteressados(admin,
       { modulo: 'agenda', branchId: c.branchId, envolvidos: [c.professionalId], ator },
       {
-        type: 'appointment_rescheduled', title: 'Agendamento remarcado',
+        type: 'appointment_rescheduled', title: tituloComAUnidade('Agendamento remarcado', unidade),
         body: `${c.clientName} — novo horário: ${when}.`, data,
       })
   })
@@ -178,8 +181,9 @@ export function notifyCheckin(appointmentId: string): void {
     const admin = createAdminClient()
     const c = await loadApptCtx(admin, appointmentId)
     if (!c?.professionalId) return
+    const unidade = await unidadeParaOAviso(admin, c.branchId)
     await notifyUser(admin, c.professionalId, {
-      type: 'client_checkin', title: 'Check-in feito',
+      type: 'client_checkin', title: tituloComAUnidade('Check-in feito', unidade),
       body: `${c.clientName} fez check-in para ${c.procedureName}.`,
       data: { appointment_id: appointmentId },
     })

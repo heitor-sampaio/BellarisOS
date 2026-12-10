@@ -6,6 +6,7 @@ import { notificarInteressados } from '@/lib/notifications/interessados'
 import { venceAte, validadeNaTela, loteVencido } from './validade'
 import { medidaNoPlural } from './medidas'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
+import { tituloDoAvisoDoLote } from './titulo-do-aviso-de-lote'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -27,10 +28,11 @@ export async function avisarLotesVencendo(admin: Admin, opcoes: { tenantId?: str
   type Linha = {
     id: string; branch_id: string; product_id: string; batch_number: string | null; expires_at: string | null; quantity: number | string
     products: { name: string; unit: string; tenant_id: string } | null
+    branches: { name: string | null } | null
   }
   const linhas = await lerTodas<Linha>((de, a) => {
     let q = admin.from('product_batches')
-      .select('id, branch_id, product_id, batch_number, expires_at, quantity, products!inner(name, unit, tenant_id, is_active)')
+      .select('id, branch_id, product_id, batch_number, expires_at, quantity, products!inner(name, unit, tenant_id, is_active), branches(name)')
       .gt('quantity', 0)
       .is('vencimento_avisado_em', null)
       .not('expires_at', 'is', null)
@@ -64,7 +66,7 @@ export async function avisarLotesVencendo(admin: Admin, opcoes: { tenantId?: str
     const venceu = loteVencido(l.expires_at, agora, l.fuso)
     await notificarInteressados(admin, { modulo: 'stock', branchId: l.branch_id }, {
       type:  'batch_expiring',
-      title: venceu ? 'Lote vencido' : 'Lote vencendo',
+      title: tituloDoAvisoDoLote(venceu, l.branches?.name ?? null),
       body:  `${l.products?.name ?? 'Produto'} — ${lote} ${venceu ? 'venceu em' : 'vence em'} ${validadeNaTela(l.expires_at)} (${qtd} ${medida} na unidade).`,
       data:  { lote_id: l.id, branch_id: l.branch_id, produto_id: l.product_id },
     })

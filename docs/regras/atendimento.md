@@ -1902,7 +1902,10 @@
   ver e agendar as sessões" (`[data-tratamento-que-abre]`). O plano nele se
   chama pelo nome que a rede deu e, sem nome, pelos procedimentos (D3 da 82ª,
   PL-19: dizia os procedimentos com o plano renomeado); renomear expira a
-  ficha na hora. Prova: o mesmo spec
+  ficha na hora. O "Incluído" do agendar também (D4 da 83ª): a sessão do plano
+  se oferece como "Microagulhamento — Plano de tratamento “Plano Renova” · 2
+  restantes"; sem nome, "Plano de tratamento" (`origemDoPlano`,
+  `nomeDadoAoPlano`). Prova: o mesmo spec
   ("A18"). **O cartão do PLANO só abre a quem tem o Atendimento em Ver** (D12
   da 39ª; CLAUDE.md §14, "a tela esconde"; PL-01; decisão do Claude, 27/11):
   a ficha de tratamento do plano lê pelo `getTreatmentPlanDetails`, que é do
@@ -4110,6 +4113,13 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     Prova: `e2e/estoque-defeitos-da-12.spec.ts`.
   - **Salvar o mínimo tem nome e confirma** (A41 da 10ª): "Salvar mínimo" e
     "Mínimo salvo" (`[data-minimo-salvo]`) — era um ícone. Prova: ("A41").
+  - **O sino diz a unidade** (atrito da 83ª; ES-30, princípio 3; o padrão da
+    A2 da 80ª): "Lote vencendo em Timbaúva Porto União" e "Lote vencido em …"
+    (`tituloDoAvisoDoLote`), como o do mínimo. Os avisos da agenda à equipe
+    também, na rede com mais de uma unidade: "Novo agendamento em …",
+    "Agendamento cancelado em …", "Agendamento remarcado em …" e "Check-in feito
+    em …" (`tituloComAUnidade`, a unidade de `unidadeParaOAviso`). Prova:
+    `tests/correcoes-da-83.test.ts`.
   - **O mínimo e o lote vencendo avisam** (A39 da 10ª): o dashboard da
     UNIDADE ganhou o quadro "Estoque no mínimo ou abaixo"
     (`[data-estoque-abaixo-do-minimo]`, `itensAbaixoDoMinimo`,

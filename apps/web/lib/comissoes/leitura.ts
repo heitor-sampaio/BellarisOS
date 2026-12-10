@@ -352,6 +352,8 @@ export interface ItemDoProdutoDaLinha {
 export interface Fechamento {
   /** A unidade do fechamento: as datas saem no fuso dela (R17, o Heitor, 26/11). */
   id: string; professionalName: string; branchId?: string; branchName: string
+  /** De quem é o fechamento: a tela marca quem foi desativado (D2 da 83ª, CF-19). */
+  professionalId?: string
   inicio: string; fim: string; total: number; paidAt: string
   /** Estornado: a despesa voltou e os lançamentos, para "a pagar". */
   estornadoAt: string | null; estornoMotivo: string | null
@@ -578,17 +580,17 @@ async function diasDosFechamentos(tenantId: string, ids: (string | null)[]): Pro
 /** Os últimos fechamentos no recorte. */
 export async function fechamentosRecentes(tenantId: string, branchIds: string[], profissionalId: string | null): Promise<Fechamento[]> {
   let q = createAdminClient().from('commission_payouts')
-    .select('id, branch_id, inicio, fim, total, paid_at, estornado_at, estorno_motivo, users!commission_payouts_professional_id_fkey(name), branches(name)')
+    .select('id, professional_id, branch_id, inicio, fim, total, paid_at, estornado_at, estorno_motivo, users!commission_payouts_professional_id_fkey(name), branches(name)')
     .eq('tenant_id', tenantId).in('branch_id', branchIds)
     .order('paid_at', { ascending: false }).limit(20)
   if (profissionalId) q = q.eq('professional_id', profissionalId)
   const linhas = await ler(q, 'ler os fechamentos de comissão')
   return ((linhas ?? []) as unknown as {
-    id: string; branch_id: string; inicio: string; fim: string; total: number; paid_at: string
+    id: string; professional_id: string; branch_id: string; inicio: string; fim: string; total: number; paid_at: string
     estornado_at: string | null; estorno_motivo: string | null
     users: { name: string } | null; branches: { name: string } | null
   }[]).map(l => ({
-    id: l.id, professionalName: l.users?.name ?? 'Profissional', branchId: l.branch_id, branchName: l.branches?.name ?? '—',
+    id: l.id, professionalId: l.professional_id, professionalName: l.users?.name ?? 'Profissional', branchId: l.branch_id, branchName: l.branches?.name ?? '—',
     inicio: l.inicio, fim: l.fim, total: Number(l.total), paidAt: l.paid_at,
     estornadoAt: l.estornado_at, estornoMotivo: l.estorno_motivo,
   }))

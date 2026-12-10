@@ -234,6 +234,11 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
   Pago com pontos: R$ 30,00" na linha do lançamento (lista e ficha), e "Voucher “X”" e "Pontos" em linhas
   separadas na comanda paga do PDV (`pontosDosPagamentos`, `ComandaDoPdv.pontos`). Decisão do Claude, 29/11.
   Prova: `tests/fidelidade-voucher-e-pontos-a-parte.test.ts`.
+  **A comanda da VENDA e a do PLANO também** (D1 da 83ª; PD-03, princípio 3): o pré-pago de 3 × R$ 180,00 pago
+  com R$ 30 de voucher e R$ 510 de Pix dizia "R$ 510,00" na linha e no Total, sem o voucher. A linha diz o item
+  cheio (R$ 540,00), o voucher e os pontos em linhas à parte (a régua `linhasDaFidelidade`, a mesma da comanda do
+  atendimento) e o Total, o cobrado. O que a fidelidade pagou sai dos pagamentos vivos da venda
+  (`linhaDaComandaDoPdv`). Prova: `tests/correcoes-da-83.test.ts`.
 - Estorno devolve os pontos usados (ESTORNO_RESGATE) e tira os ganhos.
 - **FD2 no PDV** (fase 5b, 2026-11-14 — regra do PDV em
   `vendas-financeiro.md`):

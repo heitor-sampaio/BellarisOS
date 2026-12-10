@@ -966,7 +966,10 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   da 6ª simulação, 2026-11-04): a comissão dele continua (a pagar, lançada,
   paga), com a marca do filtro "Responsável" do quadro (H6) — era igual à de
   quem está ativo (`ComissoesDaEquipe`). Prova:
-  `e2e/comissoes-minhas-no-menu.spec.ts` ("A43").
+  `e2e/comissoes-minhas-no-menu.spec.ts` ("A43"). Os "Últimos fechamentos"
+  têm a mesma marca (D2 da 83ª, CF-19: o cartão dizia "Ladjane (inativo)" e a
+  lista dos fechamentos, "Ladjane"; `fechamentosRecentes` traz o
+  `professionalId`). Prova: `tests/correcoes-da-83.test.ts`.
 
 - **A 31ª simulação (decisão do Claude, 26/11):**
   - **O estorno diz a comissão já PAGA** (D5, CF-16): a janela não diz que ela

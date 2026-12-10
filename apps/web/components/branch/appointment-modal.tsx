@@ -69,6 +69,8 @@ interface AppointmentModalProps {
   /** O procedimento e a profissional que já vêm escolhidos (o "Reagendar" da falta — A27 da 7ª; o clique na coluna — A29). */
   procedimentoInicialId?: string | null
   profissionalInicialId?: string | null
+  /** D3 da 83ª (CLAUDE.md §14, CL-24): o "Novo cliente" só para quem tem as Clientes em Gerenciar (a action recusa o resto). */
+  podeCadastrarCliente: boolean
   onClose:       () => void
   onSuccess:     () => void
 }
@@ -106,7 +108,7 @@ function Field({ label, htmlFor, dica, nota, children }: {
 }
 
 export function AppointmentModal({
-  branchId, slug, procedures, professionals, rooms,
+  branchId, slug, procedures, professionals, rooms, podeCadastrarCliente,
   unidades, defaultDate, diaInicial = null, clienteInicialId = null, procedimentoInicialId = null, profissionalInicialId = null, onClose, onSuccess,
 }: AppointmentModalProps) {
   const [state, formAction, pending] = useActionState(addAppointment, undefined)
@@ -760,13 +762,15 @@ export function AppointmentModal({
                           <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>
                             Nenhum resultado para “{clientSearch}”.
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => abrirNovoContato(clientSearch)}
-                            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'var(--text-xs-sz)', color: 'var(--brand)', fontWeight: 700, whiteSpace: 'nowrap' }}
-                          >
-                            + Novo cliente
-                          </button>
+                          {podeCadastrarCliente && (
+                            <button
+                              type="button"
+                              onClick={() => abrirNovoContato(clientSearch)}
+                              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'var(--text-xs-sz)', color: 'var(--brand)', fontWeight: 700, whiteSpace: 'nowrap' }}
+                            >
+                              + Novo cliente
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -777,7 +781,7 @@ export function AppointmentModal({
 
             {/* A saída não é "vá cadastrar primeiro": quem está com a pessoa na
                 linha resolve aqui, com o que ela deu. */}
-            {!novoContato && !selectedClient && (
+            {podeCadastrarCliente && !novoContato && !selectedClient && (
               <button type="button" onClick={() => abrirNovoContato(clientSearch)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 6, marginTop: 6,

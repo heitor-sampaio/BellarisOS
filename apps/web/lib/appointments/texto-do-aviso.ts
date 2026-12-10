@@ -60,6 +60,15 @@ export function textoDoCancelado(procedimento: string, quando: string, unidade: 
  * "Agendamento cancelado", e o texto não o repete — quem, o quê e quando, como
  * o "Novo agendamento", com o motivo.
  */
+/**
+ * O título do aviso da agenda à EQUIPE com a unidade (atrito da 83ª simulação; princípio 3; o padrão da A2 da 80ª):
+ * numa rede de duas unidades, "Agendamento cancelado" não dizia onde. `unidade` vem de `unidadeParaOAviso` (nula
+ * na rede de uma unidade só).
+ */
+export function tituloComAUnidade(titulo: string, unidade: string | null): string {
+  return `${titulo}${unidade ? ` em ${unidade}` : ''}`
+}
+
 export function textoDoCanceladoParaAEquipe(cliente: string, procedimento: string, quando: string, motivo: string | null): string {
   return `${cliente} — ${procedimento} de ${quando}.${motivo?.trim() ? ` Motivo: ${motivo.trim()}.` : ''}`
 }

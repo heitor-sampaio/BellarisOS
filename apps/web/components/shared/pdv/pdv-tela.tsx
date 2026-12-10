@@ -15,7 +15,7 @@ import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { rotaCliente, rotaNoPortal } from '@/lib/rotas'
 import { ReceberOPlano } from '@/components/shared/pdv/receber-o-plano'
 import {
-  SITUACOES_DO_PDV, seloDaComanda, emAbertoDaComanda, detalheDaComanda, formasDaComandaEmTexto, partesDoRecebidoDaComanda, descontosDaComanda, pagoSoComFidelidadeEmTexto,
+  SITUACOES_DO_PDV, seloDaComanda, emAbertoDaComanda, detalheDaComanda, formasDaComandaEmTexto, partesDoRecebidoDaComanda, descontosDaComanda, linhasDaFidelidade, pagoSoComFidelidadeEmTexto,
   estornoAnteriorEmTexto, escolhaDeNovoDoEstornoEmTexto, tituloDoEmAbertoDaComanda, valorNaLista, produtosEstornadosEmTexto, pagoJuntoEmTexto, rotuloDoPagamentoDaComanda,
   estornoDaVendaEmTexto, recebidaAgoraEmTexto, voucherDoProdutoEstornadoEmTexto, vendaEstornadaEmTexto, rotuloDoDiaNoPdv, textoDasComValorEmAberto,
   abertasNasOutrasEmTexto, vazioDasAbertas, vazioComTags, hrefDasComValorEmAberto, comandasDoFiltro, FILTRO_COM_VALOR_EM_ABERTO,
@@ -400,7 +400,10 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
   const saiNoReceber = aReceber && c.agendamentoId && !c.planoId && noReceber?.comanda === c.id && noReceber.linhas.length ? noReceber : null
   const emAberto = emAbertoDaComanda(c, useFuso())
   // A1 da 17ª (princípio 3): a comanda paga diz o desconto e o voucher, e o total é o cobrado (D6 da 27ª: com o em aberto).
-  const descontos = c.origem === 'ATENDIMENTO' ? descontosDaComanda(c) : []
+  // D1 da 83ª (PD-03): a da venda e a do plano também dizem o que o voucher e os pontos pagaram, com o item cheio.
+  const descontos = c.origem === 'ATENDIMENTO' ? descontosDaComanda(c)
+    : e.linha?.fidelidade ? linhasDaFidelidade(e.linha.fidelidade.valor, e.linha.fidelidade.voucher, e.linha.fidelidade.pontos) : []
+  const pagoComFidelidade = c.origem === 'ATENDIMENTO' ? 0 : Math.round(descontos.reduce((s, d) => s + d.valor * 100, 0)) / 100
   // A15 da 24ª (princípio 3): a venda com desconto mostra o item cheio e a linha do desconto.
   const descontoDaVenda = c.origem === 'VENDA' ? e.linha?.desconto ?? 0 : 0
   // D9 da 29ª (PR-08): a venda devolvida em parte vale o vendido menos o devolvido
@@ -459,7 +462,7 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
               )}
             </div>
             <span data-quantidade-da-linha style={{ color: 'var(--text-muted)', textAlign: 'center', fontWeight: 600 }}>{e.linha?.quantidade ?? 1}</span>
-            <span style={{ textAlign: 'right', fontWeight: 800, color: 'var(--text)' }}>{brl((e.valorDoAtendimento ?? c.valor) + descontoDaVenda + devolvidoDaVenda)}</span>
+            <span style={{ textAlign: 'right', fontWeight: 800, color: 'var(--text)' }}>{brl((e.valorDoAtendimento ?? c.valor) + descontoDaVenda + devolvidoDaVenda + pagoComFidelidade)}</span>
           </div>
           {c.origem === 'ATENDIMENTO' && (
             <ProdutosDaComanda comandaId={c.id} slug={slugDaUnidade} itens={e.itens} aReceber={aReceber} naoPontua={!!e.produtoNaoPontua} vende={vende}

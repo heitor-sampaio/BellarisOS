@@ -256,14 +256,23 @@ export function descontosDaComanda(c: ComandaDoPdv): { chave: 'desconto' | 'vouc
   if (!c.paga) return []
   const linhas: { chave: 'desconto' | 'voucher' | 'pontos'; rotulo: string; valor: number }[] = []
   if (c.desconto > 0) linhas.push({ chave: 'desconto', rotulo: 'Desconto', valor: c.desconto })
-  if (!(c.fidelidade > 0)) return linhas
-  if (!c.voucher) return [...linhas, { chave: 'pontos', rotulo: 'Pontos', valor: c.fidelidade }]
-  // D3 da 49ª (PD-03): o voucher e os pontos do mesmo pagamento, cada um com o seu valor.
-  const pontos = Math.round((c.pontos ?? 0) * 100) / 100
-  if (!(pontos > 0) || pontos >= c.fidelidade) return [...linhas, { chave: 'voucher', rotulo: `Voucher “${c.voucher}”`, valor: c.fidelidade }]
-  linhas.push({ chave: 'voucher', rotulo: `Voucher “${c.voucher}”`, valor: Math.round((c.fidelidade - pontos) * 100) / 100 })
-  linhas.push({ chave: 'pontos', rotulo: 'Pontos', valor: pontos })
-  return linhas
+  return [...linhas, ...linhasDaFidelidade(c.fidelidade, c.voucher, c.pontos ?? 0)]
+}
+
+/**
+ * O que a fidelidade pagou, em linhas (PD-03: "o que foi pago com pontos ou voucher aparece à parte"): o voucher
+ * pelo nome, ou os pontos. D3 da 49ª: o voucher e os pontos do mesmo pagamento, cada um com o seu valor (`valor` é
+ * o todo, `loyalty_discount`; `pontos`, a parte do resgate). D1 da 83ª: a mesma régua na comanda da venda e do plano.
+ */
+export function linhasDaFidelidade(valor: number, voucher: string | null, pontosDoResgate: number): { chave: 'voucher' | 'pontos'; rotulo: string; valor: number }[] {
+  if (!(valor > 0)) return []
+  if (!voucher) return [{ chave: 'pontos', rotulo: 'Pontos', valor }]
+  const pontos = Math.round(pontosDoResgate * 100) / 100
+  if (!(pontos > 0) || pontos >= valor) return [{ chave: 'voucher', rotulo: `Voucher “${voucher}”`, valor }]
+  return [
+    { chave: 'voucher', rotulo: `Voucher “${voucher}”`, valor: Math.round((valor - pontos) * 100) / 100 },
+    { chave: 'pontos', rotulo: 'Pontos', valor: pontos },
+  ]
 }
 
 /**

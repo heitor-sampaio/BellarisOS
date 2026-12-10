@@ -1778,6 +1778,63 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — A 83ª simulação e as correções dela
+
+A 83ª teve três times, cada um com uma rede nova do teste grátis:
+- **Rede Massaranduba, em Fernando de Noronha/PE (uma hora à frente de Brasília), com a fidelidade ligada:** o quadro de
+  oportunidades, pacote e pré-pago, os vouchers, a indicação, os pagamentos com pontos e voucher, e o app da cliente;
+- **Rede Guapuruvu, em Juiz de Fora/MG, com a fidelidade desligada:** despesas e contas a pagar, o crédito 2x antecipado e
+  estornado, o CSV das Movimentações, o "Fechar de novo", as comissões estornadas e pagas de novo, desativar e reativar com
+  o repasse, a LGPD da ficha arquivada e a Auditoria;
+- **Rede Timbaúva, em União da Vitória/PR e Porto União/SC:** o plano de tratamento do começo ao fim (nome dado e
+  renomeado, sessões nas duas unidades, crediário, cancelamento com crédito interno), lotes e transferência de estoque, e
+  as comissões por unidade.
+
+As 18 pessoas da equipe entraram com a própria sessão. O dinheiro bateu ao centavo nas três redes, nenhuma ação direta
+gravou, e a resposta crua não trouxe marca nem nome a quem não alcança (no A, o Financeiro ficou sem prova: o parâmetro
+usado foi `?tab=`). As correções da 82ª seguiram certas, menos o lado desligado da D1, que ninguém testou. Foram 4 defeitos
+e 1 atrito, todos corrigidos.
+
+**O que mudou no sistema (a 83ª).**
+- **A comanda da venda e do plano diz o que o voucher e os pontos pagaram (D1; PD-03, princípio 3):** o pré-pago de
+  3 × R$ 180,00 pago com R$ 30 de voucher dizia "R$ 510,00" na linha e no Total, sem o voucher. `pdv_comandas` só traz a
+  fidelidade da comanda do atendimento; a da venda e a do plano saem dos pagamentos vivos dela
+  (`linhaDaComandaDoPdv`), e a tela mostra o item cheio, o voucher e os pontos à parte (`linhasDaFidelidade`, a régua que
+  a comanda do atendimento já usava) e o Total cobrado.
+- **Os "Últimos fechamentos" das Comissões marcam quem foi desativado (D2, CF-19):** o cartão dizia "Ladjane (inativo)" e
+  a lista dos fechamentos, "Ladjane". O fechamento traz o `professionalId`, e a tela usa a mesma marca do resumo.
+- **O "Novo cliente" do Novo agendamento só para quem tem as Clientes em Gerenciar (D3; CLAUDE.md §14, CL-24):** quem só
+  tinha a Agenda via os dois botões e recebia a recusa ao gravar. As duas agendas passam `podeCadastrarCliente`.
+- **O "Incluído" do agendar chama o plano pelo nome dado (D4, PL-19):** dizia "Microagulhamento — Plano de tratamento" com
+  o plano renomeado. A origem do crédito do plano diz o nome dado: "Plano de tratamento “X”" (`origemDoPlano`). O
+  "Plano de tratamento" fica na frente porque `e2e/plano-atritos-da-9.spec.ts` (A18) o confere na opção.
+- **O sino diz a unidade (atrito; ES-30, princípio 3):** "Lote vencendo em Timbaúva Porto União", como o aviso do mínimo
+  (A2 da 80ª). E os avisos da agenda à equipe na rede com mais de uma unidade: "Novo agendamento em …", "Agendamento
+  cancelado em …", "Agendamento remarcado em …" e "Check-in feito em …" (`tituloComAUnidade`).
+
+**Decisões do Claude (da 83ª).** O ticket médio não conta quem pagou tudo com pontos ou voucher (TM-01: R$ 0 não é
+"pagou"). O estorno do fechamento da comissão de quem foi desativado volta a "a pagar" com a marca (CF-17, CF-19). O
+agendamento não repassado fica com a pessoa desativada (AG-66). A conta que vence hoje paga pela aba A pagar entra nas
+despesas do dia (RE-09, FN-04). O crédito interno do cancelamento do plano nasce na unidade em que o plano foi recebido
+(DP-09, CI-03). A sessão do plano feita em outra unidade conta na receita dos atendimentos daquela unidade, com a comissão
+esperando a última parcela (DI-03, CN-02). E, nas correções: a comanda da venda lê a fidelidade dos pagamentos vivos (a
+venda estornada inteira segue como antes, sem as linhas); o título do lote diz a unidade sempre, como o do mínimo; o da
+agenda, só na rede com mais de uma unidade, como o aviso à cliente.
+
+**Não eram defeito:** o "Fechar de novo" com o estorno do fechamento da comissão nas entradas e o pagamento de novo nas
+saídas (FC-08, E1); "Acessos salvos." no rodapé e o toast "Cargo “X” salvo." juntos (E2); o "Novo produto" sem custo (vai
+com o estoque inicial); o "No mínimo" no "Estoque crítico" (ES-30); a Auditoria do plano sem nome sem os procedimentos
+(D3 da 78ª); a tag fora do menu "Ações" do quadro e os filtros do quadro fora da URL (sugestões 377 e 378); o 404 de
+`/admin/audit` (rota errada); a grade de 30 minutos do app; a Equipe da rede de uma unidade sem o campo das unidades
+(EQ-07); a Aucilene vendo os nomes da agenda das duas unidades (é a Agenda dela); o lucro menor que o caixa pelos insumos
+(LU-01).
+
+**Testes.** Novo: `tests/correcoes-da-83.test.ts` (11, todos vistos falhando antes da correção: sem `linhasDaFidelidade`,
+a leitura da linha sem `loyalty_discount`, a tela sem as linhas na venda, o fechamento sem `professional_id`, a tela sem
+marcar os fechamentos, o modal sem `podeCadastrarCliente`, as agendas sem passá-lo, o crédito do plano sem o `name`, o
+aviso do lote e os da agenda sem a unidade). A unidade inteira: 8.560. Nenhum teste alterado nem
+apagado. Sem migration.
+
 ### 2026-12-10 — A 82ª simulação e as correções dela
 
 A 82ª teve três times, cada um com uma rede nova do teste grátis:

@@ -2,6 +2,7 @@ import 'server-only'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { linhaDaComanda, type LinhaDaComanda, type VendaDaLinha } from './linha-da-comanda'
+import { pontosDosPagamentos } from '@/lib/financeiro/pago-sem-dinheiro'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -89,5 +90,38 @@ export async function linhaDaComandaDoPdv(admin: Admin, tenantId: string, comand
       devolvido: { valor: Number(plano?.valor_cancelado ?? 0), itens: null, rotulo: 'Cancelado' },
     }
   }
-  return linhaDaComanda(venda)
+  const linha = linhaDaComanda(venda)
+  const fidelidade = await fidelidadeDaVenda(admin, tenantId, c)
+  return fidelidade ? { ...linha, fidelidade } : linha
+}
+
+/**
+ * D1 da 83ª simulação (fidelidade:PD-03, "o preço vendido não muda… o que foi pago com pontos ou voucher aparece à
+ * parte"; princípio 3): a comanda do pré-pago pago em parte com o voucher dizia "3 × R$ 180,00 = R$ 510,00", sem a
+ * linha do voucher de R$ 30. `pdv_comandas` só traz a fidelidade da comanda do atendimento; a da venda e a do plano
+ * saem dos pagamentos vivos dela (a mesma régua de `pdv_comandas`: pago, não estorno, não "Estornada").
+ */
+async function fidelidadeDaVenda(
+  admin: Admin, tenantId: string,
+  c: { product_sale_id: string | null; procedure_sale_id: string | null; treatment_plan_id: string | null; client_package_id: string | null; credito_vendido_id: string | null },
+): Promise<LinhaDaComanda['fidelidade'] | null> {
+  const chave = c.product_sale_id ? ['product_sale_id', c.product_sale_id] as const
+    : c.procedure_sale_id ? ['procedure_sale_id', c.procedure_sale_id] as const
+    : c.client_package_id ? ['client_package_id', c.client_package_id] as const
+    : c.credito_vendido_id ? ['credito_vendido_id', c.credito_vendido_id] as const
+    : c.treatment_plan_id ? ['treatment_plan_id', c.treatment_plan_id] as const
+    : null
+  if (!chave) return null
+  const pagos = ((await ler(admin.from('financial_transactions').select('id, loyalty_discount, branches!inner(tenant_id)')
+    .eq('branches.tenant_id', tenantId).eq(chave[0], chave[1])
+    .eq('type', 'INCOME').eq('is_paid', true).is('estorno_de', null).gt('loyalty_discount', 0)
+    .or('notes.is.null,notes.neq.Estornada'), 'ler o que a fidelidade pagou na venda')) ?? []) as
+    { id: string; loyalty_discount: number | string | null }[]
+  if (!pagos.length) return null
+  const ids = pagos.map(p => p.id)
+  const valor = Math.round(pagos.reduce((s, p) => s + Number(p.loyalty_discount ?? 0) * 100, 0)) / 100
+  const vouchers = ((await ler(admin.from('loyalty_vouchers').select('name')
+    .eq('tenant_id', tenantId).in('used_transaction_id', ids).order('name').limit(1), 'ler o voucher da venda')) ?? []) as { name: string }[]
+  const pontos = [...(await pontosDosPagamentos(admin, ids)).values()].reduce((s, v) => Math.round((s + v) * 100) / 100, 0)
+  return { valor, voucher: vouchers[0]?.name ?? null, pontos }
 }

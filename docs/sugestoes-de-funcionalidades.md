@@ -386,3 +386,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 373 | O "A receber da operadora" mostrar a forma (bandeira e vezes) de cada parcela, como as Movimentações | 81ª simulação, Time B (a Valdelice, B04) |
 | 374 | A aba Dados da ficha ter o campo Profissão | 81ª simulação, Time B (a Analice, B09) |
 | 375 | O rascunho do plano guardar a queixa e o desconto, como já guarda as sessões | 82ª simulação, Time C (a Dra. Natalina, C03) |
+| 376 | O "Fechamentos anteriores deste dia" dizer cada forma conferida (o Pix, o cartão), não só o dinheiro | 83ª simulação, Time A (a Gessilda e a Wilmara) |
+| 377 | A tag da oportunidade no menu "Ações" do quadro | 83ª simulação, Time A (a Dalcídia) |
+| 378 | Os filtros do quadro de oportunidades ficarem na URL | 83ª simulação, Time A (a Dalcídia) |

@@ -1859,6 +1859,28 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 65. A 83ª simulação (10/12)
+
+Três redes novas do teste grátis: o comercial e a fidelidade em Fernando de Noronha/PE, com a fidelidade ligada; o
+financeiro e a equipe em Juiz de Fora/MG; e o plano de tratamento em duas unidades, União da Vitória/PR e Porto União/SC.
+As 18 pessoas da equipe entraram, e as três redes fecharam o dia com o dinheiro batendo. Foram 4 defeitos e 1 atrito, todos
+corrigidos.
+
+O que você precisa saber:
+- **A comanda da venda paga com voucher não mostrava o voucher.** O pré-pago de R$ 540 com R$ 30 de voucher aparecia como
+  R$ 510. Agora a comanda da venda e a do plano mostram o item cheio, o voucher e os pontos à parte, como a do atendimento.
+- **Os "Últimos fechamentos" das Comissões não diziam "(inativo)"** para quem foi desativado. Agora dizem.
+- **Quem só tem a Agenda via o "Novo cliente" no agendar** e recebia a recusa ao gravar. O botão sumiu para quem não tem
+  as Clientes em Gerenciar.
+- **O agendar oferecia a sessão do plano como "Plano de tratamento"** mesmo com o plano renomeado. Agora diz "Plano de
+  tratamento “nome dado”".
+- **Atrito:** o sino do lote vencendo não dizia a unidade. Agora diz, e os avisos da agenda à equipe também, na rede com
+  mais de uma unidade.
+- **Sugestões novas:** 376 a 378 (o fechamento anterior com cada forma, a tag no menu do quadro, os filtros do quadro na
+  URL).
+- **Vale uma completa:** mexi na comanda do PDV, nos avisos da agenda e no agendar. Rodei só os vizinhos.
+- Nenhum teste alterado nem apagado.
+
 ## 64. A 82ª simulação (10/12)
 
 Três redes novas do teste grátis: o app da cliente e os relatórios em Cantá/RR, com a fidelidade ligada; agenda,
