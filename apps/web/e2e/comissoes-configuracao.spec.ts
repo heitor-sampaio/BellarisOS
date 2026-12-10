@@ -30,6 +30,10 @@ test.beforeAll(async () => {
   // O profissional da rede atende: sem comissão, a tela tem de avisar.
   const { error } = await db().from('users').update({ provides_services: true, is_active: true }).eq('id', rede.professionalId)
   expect(error).toBeNull()
+  // A frase da base fala dos pontos e do voucher (A10 da 7ª): com a fidelidade LIGADA. Desligada, a tela não fala de
+  // pontos (PG-02, docs/regras/fidelidade.md; D3 da 80ª). Só o preparo mudou: o que a tela confere é o mesmo.
+  const fid = await db().from('loyalty_configs').upsert({ tenant_id: rede.tenantId, enabled: true }, { onConflict: 'tenant_id' })
+  expect(fid.error).toBeNull()
   // Configurações → Comissões e taxas é configuração da rede toda: só a Admin
   // da rede (o Heitor, 18/11: "Configuração da rede toda só pela conta
   // admin"). A comissão de cada um, na Equipe, fica com o Financeiro em
@@ -49,6 +53,7 @@ test.afterAll(async () => {
   if (soVe) await soVe.limpar()
   if (gestor) await gestor.limpar()
   if (dona) await dona.limpar()
+  if (rede) await db().from('loyalty_configs').delete().eq('tenant_id', rede.tenantId)
   if (rede) await rede.limpar()
 })
 

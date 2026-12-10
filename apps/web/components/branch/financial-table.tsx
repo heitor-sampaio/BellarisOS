@@ -426,7 +426,8 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
                               background: pmStyle.bg, color: pmStyle.color,
                               border: `1px solid ${pmStyle.color}30`,
                             }}>
-                              {rotuloDaForma(tx.payment_method, tx.cartao_vezes, { maquininha: tx.maquininha_nome })}
+                              {/* A1 da 80ª (MQ-16 com a MQ-14): sem o seletor da bandeira (a parcela antecipada), a bandeira vai na forma. */}
+                              {rotuloDaForma(tx.payment_method, tx.cartao_vezes, { maquininha: tx.maquininha_nome, bandeira: tx.bandeira_editavel && podeRemarcar ? null : tx.cartao_bandeira })}
                             </span>
                             {/* R49 (o Heitor, 28/11): a bandeira informada depois, na linha do recebimento no cartão. */}
                             {tx.bandeira_editavel && podeRemarcar && (

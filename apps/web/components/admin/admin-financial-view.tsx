@@ -509,7 +509,8 @@ export function AdminFinancialView({
           </span>
         </td>}
         <td data-label="Método" data-par style={{ padding: '11px 16px', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
-          {t.payment_method ? rotuloDaForma(t.payment_method, t.cartao_vezes, { maquininha: t.maquininha_nome })
+          {/* A1 da 80ª (MQ-16 com a MQ-14): sem o seletor da bandeira (a parcela antecipada), a bandeira vai na forma. */}
+          {t.payment_method ? rotuloDaForma(t.payment_method, t.cartao_vezes, { maquininha: t.maquininha_nome, bandeira: t.bandeira_editavel && canWrite ? null : t.cartao_bandeira })
             // A23 da 10ª: o R$ 0 pago todo com o voucher ou os pontos diz isso.
             : t.pago_sem_dinheiro ? <span data-pago-sem-dinheiro>{t.pago_sem_dinheiro}</span> : '—'}
           {/* R49 (o Heitor, 28/11): a bandeira informada depois, na linha do recebimento no cartão. */}

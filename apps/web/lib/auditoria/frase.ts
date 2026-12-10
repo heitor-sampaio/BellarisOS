@@ -1761,15 +1761,29 @@ function resumoDasTabelas(linhas: readonly RegistroDaAuditoria[]): string {
  * o número da parcela (o rótulo) e o que mudou; o valor, sem mudar, vem do
  * retrato lido agora (`nomes.recebiveis`). A cliente vem do pagamento.
  */
+/**
+ * O valor da parcela da operadora na Auditoria (D1 da 80ª): o `valor` lido agora com o `estornado` somado de volta.
+ * O estorno tira da parcela o que estornou (`valor - corte`, `estornado + corte`); a linha de antes dele ("Marcou como
+ * recebida") dizia R$ 0,00 depois do estorno, e o registro não se altera (AD-09).
+ */
+export function valorDaParcelaNaAuditoria(p: { valor: number | string | null; estornado?: number | string | null }): number | null {
+  if (p.valor === null || p.valor === undefined) return null
+  return Math.round((Number(p.valor) + Number(p.estornado ?? 0)) * 100) / 100
+}
+
 function fraseDaParcelaDaOperadora(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, cliente: string | null): string | null {
   if (r.tabela !== 'recebiveis_do_cartao' || r.operacao !== 'editou') return null
   const n = numero(r.depois.parcela_numero ?? r.antes.parcela_numero)
   const t = numero(r.depois.parcela_total ?? r.antes.parcela_total)
   const parcela = `a parcela${n !== null && t !== null ? ` ${n}/${t}` : ''} da operadora`
-  const valor = numero(r.depois.valor) ?? numero(r.antes.valor) ?? (r.registro_id ? nomes.recebiveis?.[r.registro_id]?.valor ?? null : null)
+  // D1 da 80ª (AD-16, AD-09): o estorno zera o `valor` da parcela. O cancelamento diz o que foi cancelado
+  // (o valor de ANTES); as outras linhas, o lido agora com o estornado somado de volta (`valorDaParcelaNaAuditoria`).
+  const cancelou = r.colunas.includes('cancelada_em') || r.colunas.includes('estornada_em')
+  const valor = (cancelou ? numero(r.antes.valor) ?? numero(r.depois.valor) : numero(r.depois.valor) ?? numero(r.antes.valor))
+    ?? (r.registro_id ? nomes.recebiveis?.[r.registro_id]?.valor ?? null : null)
   const quanto = valor !== null ? ` (${brl(valor)})` : ''
   const deQuem = cliente ? ` — ${cliente}` : ''
-  if (r.colunas.includes('cancelada_em') || r.colunas.includes('estornada_em')) return `Cancelou ${parcela} no estorno${quanto}${deQuem}`
+  if (cancelou) return `Cancelou ${parcela} no estorno${quanto}${deQuem}`
   if (r.colunas.includes('recebida_em')) {
     return `${texto(r.depois.recebida_em) ? 'Marcou como recebida' : 'Voltou para a receber'} ${parcela}${quanto}${deQuem}`
   }

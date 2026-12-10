@@ -376,3 +376,5 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 363 | O painel de quem só tem o PDV ter o atalho para o PDV, nos dois portais | 76ª simulação, Time C (a Lucinéia; perto do D1) |
 | 364 | Relatórios → Estoque mostrar o saldo de cada lote em cada unidade, como a tela de Estoque | 78ª simulação, Time C (a Neusa) |
 | 365 | A janela do crédito interno, a quem não abre a ficha, dizer quem dá o acesso ao app em vez de mandar à aba Dados | 78ª simulação, Time A (a Celeste; texto fixo da CI-09) |
+| 366 | O rodapé da busca dizer "→ para as ações" só quando a linha escolhida tem alguma ação para quem busca | 80ª simulação, Time C (a Quirina, que só vê as Clientes) |
+| 367 | O filtro de situação das Movimentações ter "Cancelada", para achar a conta cancelada fora do período do vencimento dela | 80ª simulação, Time B (a Petronilha, a 3/3 da cadeira) |

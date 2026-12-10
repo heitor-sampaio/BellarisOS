@@ -228,6 +228,8 @@ export function csvDoExtrato(
    * Heitor, 26/11: "No fuso da unidade").
    */
   fusos?: ReadonlyMap<string, string>,
+  /** D3 da 80ª (PG-02): com a fidelidade desligada, o CSV não tem a coluna dos pontos e do voucher. */
+  opcoes: { fidelidadeLigada?: boolean } = {},
 ): string {
   // A8 da 21ª (princípio 3): a ligação do estorno com a liberação que ele desfaz
   // (a da tela, `vinculosDoExtrato`) e as linhas na ordem do tempo, com a hora —
@@ -263,6 +265,10 @@ export function csvDoExtrato(
       l.pagoEm ? dia(l.pagoEm, fusoDe(l)) : '',
     ]),
   ]
+  if (opcoes.fidelidadeLigada === false) {
+    const i = tabela[0]!.indexOf('Pontos e voucher que saíram da base')
+    for (const linha of tabela) linha.splice(i, 1)
+  }
   // A17 da 22ª (princípio 3): o pagamento estornado e pago de novo aparece — cada
   // fechamento com quando foi pago e, estornado, quando e por quê.
   const fusoDoFechamento = (f: Pick<Fechamento, 'branchId'>) => (f.branchId && fusos?.get(f.branchId)) || fuso

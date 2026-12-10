@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { lerTodas } from '@/lib/db'
 import { notificarInteressados } from '@/lib/notifications/interessados'
 import {
-  situacaoDoEstoque, saldoParaMostrar, minimoParaMostrar, formatarQuantidadeComUnidade, ROTULO_DA_SITUACAO,
+  situacaoDoEstoque, saldoParaMostrar, minimoParaMostrar, formatarQuantidadeComUnidade, ROTULO_DA_SITUACAO, type SituacaoDoEstoque,
   minimoEhDoCadastro, rotuloDoMinimo,
 } from './situacao'
 
@@ -42,6 +42,14 @@ type Num = number | string
  *
  * `tenantId` recorta uma rede (a action e o teste passam a dela); o cron passa nulo.
  */
+/**
+ * "Estoque abaixo do mínimo em Cáceres" (A2 da 80ª; ES-30, princípio 3): o sino avisa por unidade, e o aviso diz
+ * qual — dois avisos do mesmo produto, um de cada unidade, eram iguais no título.
+ */
+export function tituloDoAvisoDoMinimo(situacao: SituacaoDoEstoque, unidade: string | null): string {
+  return `Estoque ${ROTULO_DA_SITUACAO[situacao].toLowerCase()}${unidade ? ` em ${unidade}` : ''}`
+}
+
 export async function avisarEstoqueMinimo(admin: Admin, opcoes: { tenantId?: string | null } = {}): Promise<{ pendentes: number; avisados: number }> {
   type Cruzamento = {
     id: string; branch_id: string; product_id: string; cruzou_em: string
@@ -50,12 +58,13 @@ export async function avisarEstoqueMinimo(admin: Admin, opcoes: { tenantId?: str
     autor_id?: string | null
     branch_product_stock: {
       minimo_avisado_em: string | null
+      branches?: { name: string | null } | null
       products: { name: string; unit: string; consumption_unit: string | null; units_per_package: Num | null; is_active: boolean; min_stock: Num | null } | null
     } | null
   }
   const fila = await lerTodas<Cruzamento>((de, ate) => {
     let q = admin.from('estoque_cruzamentos_do_minimo')
-      .select('id, branch_id, product_id, cruzou_em, current_stock, current_rendimento, min_stock, autor_id, branch_product_stock!inner(minimo_avisado_em, products!inner(name, unit, consumption_unit, units_per_package, is_active, min_stock))')
+      .select('id, branch_id, product_id, cruzou_em, current_stock, current_rendimento, min_stock, autor_id, branch_product_stock!inner(minimo_avisado_em, branches(name), products!inner(name, unit, consumption_unit, units_per_package, is_active, min_stock))')
       .is('avisado_em', null)
     if (opcoes.tenantId) q = q.eq('tenant_id', opcoes.tenantId)
     return q.order('cruzou_em').order('id').range(de, ate) as unknown as PromiseLike<{ data: Cruzamento[] | null; error: { message: string } | null }>
@@ -91,7 +100,7 @@ export async function avisarEstoqueMinimo(admin: Admin, opcoes: { tenantId?: str
       { modulo: 'stock', branchId: c.branch_id, ...(c.autor_id ? { ator: c.autor_id } : {}) },
       {
         type:  'stock_below_minimum',
-        title: `Estoque ${ROTULO_DA_SITUACAO[situacao].toLowerCase()}`,
+        title: tituloDoAvisoDoMinimo(situacao, c.branch_product_stock?.branches?.name ?? null),
         body:  `${p.name ?? 'Produto'}: ${textoDoSaldo} em estoque, mínimo ${textoDoMinimo}.`,
         data:  { produto_id: c.product_id, branch_id: c.branch_id },
       })

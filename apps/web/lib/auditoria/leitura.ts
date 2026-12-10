@@ -5,7 +5,7 @@ import { unidadesDoContexto, assertAuditoria } from '@/lib/auth'
 import type { TenantContext } from '@estetica-os/types'
 import { resolvePeriod } from '@/lib/metrics'
 import { OPERACOES, type FiltrosDaAuditoria, type NomesDaAuditoria, type RegistroDaAuditoria } from './tipos'
-import { conferidoDoFechamento, gravacoesDaUnidade } from './frase'
+import { conferidoDoFechamento, gravacoesDaUnidade, valorDaParcelaNaAuditoria } from './frase'
 import { unidadeDoInsumo, type UnidadesDoProduto } from '@/lib/estoque/unidade-de-consumo'
 import { fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
 import { nomesDosAnexosEDevolucoes } from './nomes-dos-anexos-e-devolucoes'
@@ -284,11 +284,11 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     lerEmLotes(lancamentos, lote => admin.from('financial_transactions')
       .select('id, type, amount, payment_method, parcela_numero, parcela_total, appointment_id, cartao_vezes, description, category, estorno_motivo, branches!inner(tenant_id)')
       .eq('branches.tenant_id', ctx.tenantId!).in('id', lote), 'ler os lançamentos da auditoria'),
-    lerEmLotes(recebiveis, lote => admin.from('recebiveis_do_cartao').select('id, valor')
+    lerEmLotes(recebiveis, lote => admin.from('recebiveis_do_cartao').select('id, valor, estornado')
       .eq('tenant_id', ctx.tenantId!).in('id', lote), 'ler as parcelas da operadora da auditoria'),
   ])
-  const recebiveisLidos = Object.fromEntries((rc as { id: string; valor: number | string | null }[])
-    .map(x => [x.id, { valor: x.valor === null ? null : Number(x.valor) }]))
+  const recebiveisLidos = Object.fromEntries((rc as { id: string; valor: number | string | null; estornado: number | string | null }[])
+    .map(x => [x.id, { valor: valorDaParcelaNaAuditoria(x) }]))
   const lancamentosLidos = Object.fromEntries(((ft ?? []) as {
     id: string; type: string | null; amount: number | string | null; payment_method: string | null
     parcela_numero: number | null; parcela_total: number | null; appointment_id: string | null; cartao_vezes: number | null

@@ -1778,6 +1778,58 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-09 — A 80ª simulação e as correções dela
+
+A 80ª teve três times, cada um com uma rede nova do teste grátis:
+- **Rede Garapeira, em Vilhena/RO (horário de Porto Velho), com a fidelidade ligada:** o app da cliente e os relatórios.
+  Parou no /setup: o agente da dona não digitou a senha gerada, por achar que o formulário era de produção, e tudo deste
+  time ficou sem prova;
+- **Rede Araribá, em Campos dos Goytacazes/RJ (relógio de Brasília), com a fidelidade desligada:** o financeiro inteiro
+  (taxas, bandeira, antecipação da parcela, estorno, despesas, comissões pagas) e a equipe (desativar, repassar, reativar,
+  cargo "Não definido" e depois a Recepção);
+- **Rede Guarantã, em Cáceres/MT (horário de Cuiabá) e Mineiros/GO (relógio de Brasília), com a fidelidade desligada:** as
+  duas unidades em fusos diferentes, a agenda, o atendimento, o PDV, o fechamento de cada unidade e a busca.
+
+O dinheiro bateu nos dois times que fecharam o dia, nenhuma ação direta gravou, e a resposta crua não trouxe marca nem
+nome a quem não alcança. As correções da 79ª seguiram certas. Foram 3 defeitos e 3 atritos, todos corrigidos.
+
+**O que mudou no sistema (a 80ª).**
+- **A Auditoria diz o valor da parcela da operadora depois do estorno (D1, AD-16 e AD-09):** a parcela antecipada e depois
+  estornada aparecia como "Marcou como recebida a parcela 1/2 da operadora (R$ 0,00)" e "Cancelou … no estorno (R$ 0,00)",
+  porque o estorno zera o `valor` da parcela. O cancelamento diz o valor de antes (o que foi cancelado), e as outras linhas
+  leem o valor com o `estornado` somado de volta (`valorDaParcelaNaAuditoria`).
+- **A busca do topo traz o próximo agendamento pelo CPF (D2, BA-01, BA-03, TE-01):** o CPF, com ou sem máscara, achava a
+  cliente e não o agendamento dela. O bloco do agendamento de `busca_universal` passa a comparar o documento, só para quem
+  tem as Clientes (AL-01). Migration `20270126100001`.
+- **Comissões sem pontos com a fidelidade desligada (D3, PG-02):** a frase da base na configuração dizia "os pontos e o
+  voucher usados não saem dele", e o CSV do extrato trazia a coluna "Pontos e voucher que saíram da base". Com o programa
+  desligado, a frase diz só a base, e a coluna sai do CSV. O bloco "Quando a cliente usa pontos ou voucher" continua na
+  configuração (Decisão 7 da 80ª: é a escolha para quando o programa ligar).
+- **A bandeira não some da linha do Financeiro (A1, MQ-16 com a MQ-14):** com a parcela antecipada, o seletor da bandeira
+  sai da linha e o Visa sumia junto. Sem o seletor, a forma diz a bandeira ("Crédito Visa 3x · Stone"), nas duas telas.
+- **O aviso do estoque mínimo diz a unidade (A2, ES-30):** "Estoque abaixo do mínimo em Cáceres". Dois avisos do mesmo
+  produto, um de cada unidade, eram iguais no título.
+- **A dica da receita dos atendimentos não parece cortada (A3, DI-03):** terminava em "de pré-pago ou de plano no vendido.";
+  agora diz "e o valor de cada sessão de pacote, de pré-pago ou de plano.", dentro do limite de tamanho das dicas.
+
+**Não eram defeito:** a remarcação pelo app conta um agendamento só; a comissão de quem foi desativada entra no fechamento;
+a antecipação desfeita não deixa taxa no Fechamento; a sala desativada segue no cartão do que aconteceu nela; a despesa paga e
+estornada não volta ao A pagar (vira a sugestão 367); "O dia na rede" mostra a hora de cada unidade no relógio dela.
+
+**Testes:** novos `tests/correcoes-da-80.test.ts` (9, vistos falhando antes da correção) e
+`e2e/busca-universal-agendamento-pelo-cpf.spec.ts` (falhou pelo CPF sem o agendamento antes da migration). Os cinco vizinhos unitários que conferem o
+texto das telas (a frase da base, a chamada do CSV com o fuso, o tamanho da dica, a maquininha no rótulo da forma) seguiram
+como estavam, e o código se ajustou a eles. **Teste alterado, só no preparo:** `e2e/comissoes-configuracao.spec.ts` liga a
+fidelidade da rede do teste antes de conferir a frase da base com os pontos (A10 da 7ª), porque com o programa desligado a
+tela não fala de pontos (PG-02, `docs/regras/fidelidade.md`, desde 28/09). O que ele confere não mudou. É o mesmo ajuste
+dos dois E2E da 74ª (§56 do para-o-heitor). Nenhum teste apagado.
+
+**Ambiente:** o build caiu quatro vezes com "Node.js subprocess crashed while evaluating loaders [postcss] … deadline has
+elapsed" no `globals.css`. Passou depois de apagar `apps/web/.next/cache/turbopack` (456 MB).
+
+**Sugestões novas:** 366 (o rodapé da busca dizer "→ para as ações" só quando a linha tem ação) e 367 (o filtro de
+situação das Movimentações ter "Cancelada").
+
 ### 2026-12-09 — Os webhooks do sistema (a rede assinou avisa a Escala SaaS)
 
 A Escala SaaS cuida do marketing do BellarisOS e quer os dados de cada rede que contratou. O Heitor definiu o que conta

@@ -1817,3 +1817,22 @@ O que você precisa saber:
 - **Teste alterado:** um, `tests/auditoria-da-parcela-da-operadora-e-a-aba-da-rede.test.ts`, o texto esperado das duas frases
   da aba da rede toda, pela R91 (a sua fala de 04/12: "A mesma frase das outras"). Ele tinha ficado de fora dos nove que a R91
   mudou.
+
+## 62. A 80ª simulação (09/12)
+
+Três times numa rede nova do teste grátis cada: o app da cliente e os relatórios em Vilhena/RO, o financeiro e a equipe em
+Campos dos Goytacazes/RJ, e duas unidades em fusos diferentes em Cáceres/MT e Mineiros/GO. O primeiro time parou no /setup
+(o agente da dona não digitou a senha gerada, por achar que era produção); os outros dois fecharam o dia, com o dinheiro
+batendo. Foram 3 defeitos e 3 atritos, todos corrigidos. Nenhuma pergunta nova para você.
+
+O que você precisa saber:
+- **A Auditoria dizia "(R$ 0,00)" na parcela da operadora antecipada e depois estornada.** Agora diz o valor da parcela.
+- **A busca pelo CPF achava a cliente e não o próximo agendamento dela.** Agora acha os dois, para quem tem as Clientes.
+- **Com a fidelidade desligada, as Comissões ainda falavam de pontos** (a frase da base e uma coluna do CSV). Não falam mais.
+- **A bandeira do cartão sumia da linha quando a parcela era antecipada.** Agora vai junto da forma ("Crédito Visa 3x").
+- **O aviso do estoque mínimo diz a unidade** ("Estoque abaixo do mínimo em Cáceres").
+- **A dica da receita dos atendimentos parecia cortada.** Ficou "e o valor de cada sessão de pacote, de pré-pago ou de plano."
+- **Teste alterado, só no preparo:** `e2e/comissoes-configuracao.spec.ts` agora liga a fidelidade da rede do teste antes de
+  conferir a frase da base com os pontos, porque com o programa desligado a tela não fala de pontos (PG-02). O que ele
+  confere é o mesmo. É o mesmo ajuste dos dois E2E da 74ª, e a PG-02 continua sendo regra minha, não sua: se preferir que
+  a frase fale dos pontos mesmo com a fidelidade desligada, é só dizer e eu volto. Nenhum teste apagado.

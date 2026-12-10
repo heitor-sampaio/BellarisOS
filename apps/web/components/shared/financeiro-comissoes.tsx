@@ -77,6 +77,8 @@ export interface PropsDaTela {
    * cada lançamento — na tela e no CSV — saem no relógio da unidade DELE.
    */
   fusosDasUnidades?: Record<string, string>
+  /** D3 da 80ª (PG-02): com a fidelidade desligada, o CSV não tem a coluna dos pontos e do voucher. */
+  fidelidadeLigada?: boolean
   /**
    * O filtro de Tags (Q04 do catálogo das Comissões, revisão de 24/11): o
    * vocabulário da rede, lido no servidor, e as marcadas na URL (`?tags=`).
@@ -114,7 +116,10 @@ export function FinanceiroComissoes(p: PropsDaTela) {
     // D3 da 10ª, A17 e A44 da 11ª: o CSV mora em lib/comissoes/extrato-texto (a base efetiva,
     // a regra com a origem e o que não sai da base vazio).
     // D7 da 26ª: cada linha no fuso da unidade dela (`fusos`); os pagamentos no da rede, como a tela (D12).
-    const csv = csvDoExtrato(p.extrato, nome, unidade, p.fusoDaRede ?? fuso, p.fechamentos, fusos)
+    // D3 da 80ª (PG-02): com a fidelidade desligada, sem a coluna dos pontos e do voucher.
+    const csv = p.fidelidadeLigada === false
+      ? csvDoExtrato(p.extrato, nome, unidade, p.fusoDaRede ?? fuso, p.fechamentos, fusos, { fidelidadeLigada: false })
+      : csvDoExtrato(p.extrato, nome, unidade, p.fusoDaRede ?? fuso, p.fechamentos, fusos)
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url

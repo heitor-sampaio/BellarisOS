@@ -185,6 +185,15 @@ export function comissaoSobreABase(c: Parameters<typeof rotuloDaBase>[0]): strin
   return rotulo.startsWith('sobre ') ? rotulo : `sobre a ${rotulo}`
 }
 
+/**
+ * A base que vale na frase da configuração das comissões (D3 da 80ª, fidelidade:PG-02): com a fidelidade desligada,
+ * nada de pontos nem de voucher — a escolha do bloco "Quando a cliente usa pontos ou voucher" fica guardada para quando
+ * o programa ligar (Decisão 7 da 80ª), e a frase diz o que vale hoje.
+ */
+export function baseQueValeNaConfiguracao(c: Parameters<typeof rotuloDaBase>[0], fidelidadeLigada: boolean): Parameters<typeof rotuloDaBase>[0] {
+  return fidelidadeLigada ? c : { ...c, base_com_pontos: null }
+}
+
 // ─── Taxas da maquininha ─────────────────────────────────────────────────────
 
 export const METODOS_COM_TAXA = ['PIX', 'DEBIT_CARD', 'CREDIT_CARD'] as const

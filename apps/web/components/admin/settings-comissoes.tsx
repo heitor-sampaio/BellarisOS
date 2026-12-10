@@ -14,7 +14,7 @@ import { BANDEIRAS, chaveDaTaxa, creditoPelaTaxaPorParcela, taxasDaTabelaColada,
 import { taxaQueVale } from '@/lib/financeiro/formas'
 import { LIMITE_DE_VEZES_NO_CARTAO } from '@/lib/acima-do-comum'
 import { maximoDeVezes, opcoesDeVezes, VEZES_COMUNS_NO_CARTAO, avisoDasVezesNoCartao, recusaDasVezesNoCartao, PRAZO_PADRAO_DA_OPERADORA, PRAZO_MAXIMO_DA_OPERADORA, recusaDoPrazoDaOperadora, avisoDoPrazoDaOperadora, recusaDaTaxaDaMaquininha } from '@/lib/financeiro/vezes-do-cartao'
-import { comissaoSobreABase, OPCOES_DA_BASE_COM_PONTOS, type ConfigDeComissao, type MetodoComTaxa, type ComissaoDoProduto } from '@/lib/comissoes/config'
+import { comissaoSobreABase, baseQueValeNaConfiguracao, OPCOES_DA_BASE_COM_PONTOS, type ConfigDeComissao, type MetodoComTaxa, type ComissaoDoProduto } from '@/lib/comissoes/config'
 import { parseDecimal, NUMERO_INVALIDO, formatBRL } from '@estetica-os/utils'
 import { Fala } from '@/components/shared/uma-unidade'
 import { Dica } from '@/components/shared/dica'
@@ -54,7 +54,14 @@ const DIGITOS_DAS_VEZES = String(LIMITE_DE_VEZES_NO_CARTAO).length
 /** Os campos de taxa são curtos: em grade, quantos couberem na linha. */
 const grade = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 10 } as const
 
-export function SettingsComissoes({ inicial, maquininhas, taxaDoPix = 0, semRegra, quantosAtendem, podeEditar, produtos = [], crediarioMax = CREDIARIO_PADRAO }: {
+/** A frase da base (D7 da 49ª), com a base que vale hoje (D3 da 80ª: sem a fidelidade, sem pontos). */
+function fraseDaBase(c: Parameters<typeof comissaoSobreABase>[0]): string {
+  return c.desconta_insumos || c.desconta_taxa || c.base_com_pontos === 'VALOR_PAGO'
+    ? `A comissão é calculada ${comissaoSobreABase(c)}.`
+    : `Nada é descontado: a comissão é ${comissaoSobreABase(c)}.`
+}
+
+export function SettingsComissoes({ inicial, maquininhas, taxaDoPix = 0, semRegra, quantosAtendem, podeEditar, produtos = [], crediarioMax = CREDIARIO_PADRAO, fidelidadeLigada = true }: {
   inicial:    ConfigDeComissao
   /** As maquininhas da rede, as ativas primeiro (C75 da F67). */
   maquininhas: Maquininha[]
@@ -69,6 +76,8 @@ export function SettingsComissoes({ inicial, maquininhas, taxaDoPix = 0, semRegr
   /** Quantos atendem (A12): sem ninguém, a tela não diz "todos têm comissão". */
   quantosAtendem?: number
   podeEditar: boolean
+  /** D3 da 80ª (PG-02): com a fidelidade desligada, a frase da base não fala de pontos. */
+  fidelidadeLigada?: boolean
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -100,7 +109,7 @@ export function SettingsComissoes({ inicial, maquininhas, taxaDoPix = 0, semRegr
         )}
         <Link href="/admin/team" className="btn-secondary" style={{ alignSelf: 'flex-start' }}>Abrir a equipe</Link>
       </div>
-      <ComoAcontece inicial={inicial} podeEditar={podeEditar} produtos={produtos} />
+      <ComoAcontece inicial={inicial} podeEditar={podeEditar} produtos={produtos} fidelidadeLigada={fidelidadeLigada} />
       <CrediarioDaRede gravado={crediarioMax} podeEditar={podeEditar} />
     </div>
   )
@@ -166,7 +175,7 @@ function RotuloComDica({ texto, sobre, estilo, children }: {
 const regraDoProduto = (p: ComissaoDoProduto) => p.valor == null || !p.tipo ? null : p.tipo === 'FIXED_AMOUNT'
   ? `${formatBRL(p.valor)} por unidade` : `${String(p.valor).replace('.', ',')}% do vendido`
 
-function ComoAcontece({ inicial, podeEditar, produtos }: { inicial: ConfigDeComissao; podeEditar: boolean; produtos: ComissaoDoProduto[] }) {
+function ComoAcontece({ inicial, podeEditar, produtos, fidelidadeLigada }: { inicial: ConfigDeComissao; podeEditar: boolean; produtos: ComissaoDoProduto[]; fidelidadeLigada: boolean }) {
   const router = useRouter()
   // O Estoque do portal em que a pessoa está (lib/rotas).
   const pathname = usePathname()
@@ -237,9 +246,7 @@ function ComoAcontece({ inicial, podeEditar, produtos }: { inicial: ConfigDeComi
           </label>
         ))}
         <p style={texto}>
-          {c.desconta_insumos || c.desconta_taxa || c.base_com_pontos === 'VALOR_PAGO'
-            ? `A comissão é calculada ${comissaoSobreABase(c)}.`
-            : `Nada é descontado: a comissão é ${comissaoSobreABase(c)}.`}
+          {fraseDaBase(baseQueValeNaConfiguracao(c, fidelidadeLigada))}
         </p>
       </Bloco>
 

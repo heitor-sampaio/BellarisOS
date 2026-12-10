@@ -330,7 +330,7 @@ export async function Configuracoes({
   const catalogo = conteudo === 'fidelidade' ? await catalogoDeRecompensas() : null
   // As comissões também são da rede (a aba não está em ABAS_DA_UNIDADE).
   const comissoes = conteudo === 'comissoes'
-    ? await Promise.all([configDeComissaoDaRede(ctx.tenantId!), maquininhasDaRede(ctx.tenantId!), profissionaisSemComissao(ctx.tenantId!), taxaDoPixDaRede(ctx.tenantId!), comissoesDosProdutos(ctx.tenantId!), maximoDeParcelasDaRede(ctx.tenantId!)])
+    ? await Promise.all([configDeComissaoDaRede(ctx.tenantId!), maquininhasDaRede(ctx.tenantId!), profissionaisSemComissao(ctx.tenantId!), taxaDoPixDaRede(ctx.tenantId!), comissoesDosProdutos(ctx.tenantId!), maximoDeParcelasDaRede(ctx.tenantId!), configDaRede(ctx.tenantId!)])
     : null
 
   const lotes = conteudo === 'lotes' ? await acoesEmLote(ctx.tenantId!) : null
@@ -630,7 +630,7 @@ export async function Configuracoes({
       )}
 
       {conteudo === 'comissoes' && comissoes && (
-        <SettingsComissoes inicial={comissoes[0]} maquininhas={comissoes[1]} taxaDoPix={comissoes[3]} semRegra={comissoes[2]} quantosAtendem={comissoes[2].quantosAtendem} produtos={comissoes[4]} crediarioMax={comissoes[5]}
+        <SettingsComissoes inicial={comissoes[0]} maquininhas={comissoes[1]} taxaDoPix={comissoes[3]} semRegra={comissoes[2]} quantosAtendem={comissoes[2].quantosAtendem} produtos={comissoes[4]} crediarioMax={comissoes[5]} fidelidadeLigada={comissoes[6].enabled}
           podeEditar={can(ctx, 'financial', 'MANAGE') && mexeNaConfigDaRede(ctx)} />
       )}
 

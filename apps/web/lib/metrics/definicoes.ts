@@ -119,13 +119,14 @@ export const DEFINICOES = {
   receitaDosAtendimentos: {
     rotulo: 'O que a receita dos atendimentos conta',
     texto: 'O que as clientes pagaram pelos atendimentos feitos, para quem atendeu, no dia do atendimento (no fuso da unidade): '
-      + 'o avulso, líquido do voucher e dos pontos (no Total vendido eles contam), e a parte da sessão de pacote, de pré-pago ou de plano no vendido.',
+      + 'o avulso, líquido do voucher e dos pontos (no Total vendido eles contam), e o valor de cada sessão de pacote, de pré-pago ou de plano.',
   },
+  // A3 da 80ª (DI-03, princípio 7): "…de plano no vendido." parecia cortada; é o valor de cada sessão.
   /** D2 da 76ª (PG-02): a mesma conta, sem voucher e pontos, para a rede com a fidelidade desligada. */
   receitaDosAtendimentosSemFidelidade: {
     rotulo: 'O que a receita dos atendimentos conta',
     texto: 'O que as clientes pagaram pelos atendimentos feitos, para quem atendeu, no dia do atendimento (no fuso da unidade): '
-      + 'o avulso e a parte da sessão de pacote, de pré-pago ou de plano no vendido.',
+      + 'o avulso e o valor de cada sessão de pacote, de pré-pago ou de plano.',
   },
   /**
    * A30 da 24ª (princípio 3): a base de cada aba dos Relatórios. O voucher de

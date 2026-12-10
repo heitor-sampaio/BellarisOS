@@ -15,6 +15,7 @@ import {
 } from '@/lib/comissoes/leitura'
 import { tagsDaUrl, tagsParaAUrl } from '@/lib/tags/filtro-na-url'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 
 /**
  * Financeiro → Comissões, o corpo dos dois portais. A página da rede passa as
@@ -123,6 +124,7 @@ export async function ComissoesDaEquipe({ ctx, unidades, unidadeAtual, basePath,
         tagsEscolhidas={recorte.tags}
         // D7 da 26ª: cada lançamento (tela e CSV) no relógio da unidade dele.
         fusosDasUnidades={await fusosDasUnidades(ctx.tenantId)}
+        fidelidadeLigada={(await configDaRede(ctx.tenantId!)).enabled}
       />
     </>
   )
