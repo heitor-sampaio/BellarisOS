@@ -13,6 +13,7 @@ const ITENS = [
   { href: '/copilot',       rotulo: 'Copilot' },
   { href: '/equipe',        rotulo: 'Equipe' },
   { href: '/auditoria',     rotulo: 'Auditoria' },
+  { href: '/webhooks',      rotulo: 'Webhooks' },
   { href: '/configuracoes', rotulo: 'Configurações' },
 ]
 

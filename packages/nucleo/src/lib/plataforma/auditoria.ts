@@ -53,6 +53,11 @@ export type TipoDeRegistroDaPlataforma =
   | 'teste.anotado'
   | 'teste.anotacao_editada'
   | 'teste.anotacao_apagada'
+  | 'webhook.criado'
+  | 'webhook.editado'
+  | 'webhook.apagado'
+  | 'webhook.reenviado'
+  | 'webhook.teste'
 
 /**
  * Os registros que ficam SÓ no sistema: a rede não os vê em Configurações →
@@ -61,6 +66,8 @@ export type TipoDeRegistroDaPlataforma =
  */
 export const REGISTROS_SO_DA_PLATAFORMA: readonly TipoDeRegistroDaPlataforma[] = [
   'teste.anotado', 'teste.anotacao_editada', 'teste.anotacao_apagada',
+  // Os webhooks do sistema (09/12/2026) avisam o marketing da plataforma: a rede não vê.
+  'webhook.reenviado',
 ]
 
 export async function registrarNaPlataforma(
@@ -134,4 +141,9 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'teste.anotado':      'Anotou o acompanhamento do período de teste',
   'teste.anotacao_editada': 'Editou uma anotação do acompanhamento do período de teste',
   'teste.anotacao_apagada': 'Apagou uma anotação do acompanhamento do período de teste',
+  'webhook.criado':     'Criou um webhook do sistema',
+  'webhook.editado':    'Editou um webhook do sistema',
+  'webhook.apagado':    'Apagou um webhook do sistema',
+  'webhook.reenviado':  'Reenviou um envio de webhook que falhou',
+  'webhook.teste':      'Enviou um teste de webhook',
 }
