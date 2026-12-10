@@ -136,8 +136,8 @@ test('Enviar teste manda a carga de teste e mostra o código', async ({ browser 
   expect(recebidosCom(NOME_DO_TESTE)[0]!.corpo).toEqual({
     name: 'Teste do BellarisOS', email: 'teste@bellarisos.com', phone: '11999998888', custom_fields: { 'Plano escolhido': 'Teste' },
   })
-  // Fora da fila: nenhuma linha nova deste webhook.
-  expect((await db().from('platform_webhook_envios').select('id').eq('webhook_id', webhookId).eq('tenant_id', outra.tenantId)).data ?? []).toHaveLength(0)
+  // Fora da fila: nenhuma linha deste webhook com a carga de teste (a fila é global: outras redes [e2e] podem enfileirar para ele).
+  expect((await db().from('platform_webhook_envios').select('id').eq('webhook_id', webhookId).eq('carga->>name', NOME_DO_TESTE)).data ?? []).toHaveLength(0)
   expect((await registros('webhook.teste')).map(r => r.dados)).toContainEqual(expect.objectContaining({ status: 200 }))
 })
 
@@ -213,6 +213,13 @@ test('webhook desligado: o Reenviar recusa, e o envio na fila mostra "Webhook de
     expect(r.texto).toContain('O webhook está desligado.')
   })
   expect(await envio()).toMatchObject({ situacao: 'falhou', tentativas: 6 })
+  // A tela não oferece o Reenviar que só seria recusado.
+  await com(browser, admin.estado, async p => {
+    await p.goto(ROTA())
+    const doEnvio = linhaDoEnvio(p)
+    await expect(doEnvio).toContainText('Falhou', { timeout: 20_000 })
+    await expect(doEnvio.getByRole('button', { name: 'Reenviar' })).toHaveCount(0)
+  })
 
   // Na fila, com o webhook desligado, nada o manda: a tela diz por quê.
   expect((await db().from('platform_webhook_envios').update({ situacao: 'pendente', tentativas: 0 }).eq('id', envioId)).error).toBeNull()

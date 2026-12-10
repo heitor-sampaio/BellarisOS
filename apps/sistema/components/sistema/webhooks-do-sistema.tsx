@@ -161,7 +161,7 @@ function LinhaDoWebhook({ webhook: w, editar }: { webhook: WebhookDaTela; editar
   )
 }
 
-/** Uma linha dos envios recentes, com "Reenviar" no que falhou. */
+/** Uma linha dos envios recentes, com "Reenviar" no que falhou de um webhook ligado. */
 function LinhaDoEnvio({ envio: e }: { envio: EnvioDaTela }) {
   const router = useRouter()
   const [erro, setErro] = useState<string | null>(null)
@@ -189,7 +189,7 @@ function LinhaDoEnvio({ envio: e }: { envio: EnvioDaTela }) {
         <span style={{ overflowWrap: 'anywhere' }}>{e.ultimoStatus != null ? e.ultimoStatus : (e.ultimoErro ?? '—')}</span>
       </td>
       <td data-label="">
-        {e.situacao === 'falhou' && !e.webhookApagado && (
+        {e.situacao === 'falhou' && !e.webhookApagado && !e.webhookDesligado && (
           <button type="button" className="btn-ghost" onClick={reenviar} disabled={pendente}>{pendente ? 'Reenviando…' : 'Reenviar'}</button>
         )}
         {erro && <p className="suporte-erro" role="alert">{erro}</p>}
