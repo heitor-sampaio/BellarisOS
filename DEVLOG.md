@@ -1778,6 +1778,17 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — As respostas R95 e R96
+
+- **R95 (o Heitor, 10/12: "A venda diz a forma (a proposta)"):** na Auditoria, a venda paga à vista diz como foi paga:
+  "Vendeu o pacote Pele Nova (R$ 420,00), pago no Crédito 3x"; com duas formas, "pago em Dinheiro R$ 120,00 e Pix
+  R$ 300,00". Vale para o pacote, o pré-pago e o crédito interno (`pagamentoDaVenda`, `lib/auditoria/frase.ts`). Só a
+  frase muda. AD-16 no catálogo e `docs/regras/plataforma.md` dizem isso. Teste novo:
+  `tests/auditoria-forma-da-venda-a-vista.test.ts` (4, vistos falhando com a frase sem a forma). **Teste alterado:**
+  `tests/auditoria-defeitos-da-16.test.ts`, os casos do pacote e do pré-pago passaram a esperar "pago no Crédito" e
+  "pago no Pix", pela R95.
+- **R96 (o Heitor, 10/12: "Seguir na produção como está"):** as simulações seguem em app.bellarisos.com.
+
 ### 2026-12-10 — A 83ª simulação e as correções dela
 
 A 83ª teve três times, cada um com uma rede nova do teste grátis:

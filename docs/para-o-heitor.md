@@ -1859,6 +1859,12 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 66. As respostas R95 e R96 (10/12)
+
+- **R95:** feita. A venda paga à vista diz a forma na Auditoria, no pacote, no pré-pago e no crédito interno. Teste
+  alterado pela sua fala: `tests/auditoria-defeitos-da-16.test.ts` (o pacote e o pré-pago).
+- **R96:** as simulações seguem na produção.
+
 ## 65. A 83ª simulação (10/12)
 
 Três redes novas do teste grátis: o comercial e a fidelidade em Fernando de Noronha/PE, com a fidelidade ligada; o

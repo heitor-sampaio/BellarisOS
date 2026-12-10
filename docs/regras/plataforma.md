@@ -2259,7 +2259,11 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
     diz o crediário ("Vendeu o pacote X (R$ 650,00), no crediário: entrada
     de R$ 150,00 (Pix) e 3 parcelas (R$ 500,00)") e o recebimento as vezes
     ("Crédito 8x"); a parcela e as vezes vêm do lançamento lido agora
-    (`nomes.lancamentos`, também do criado). Venda paga à vista: sem acréscimo.
+    (`nomes.lancamentos`, também do criado). Venda paga à vista: diz a forma
+    ("Vendeu o pacote X (R$ 420,00), pago no Crédito 3x"; com duas, "pago em
+    Dinheiro R$ 120,00 e Pix R$ 300,00"), no pacote, no pré-pago e no crédito
+    interno (R95, o Heitor, 10/12: "A venda diz a forma (a proposta)");
+    `tests/auditoria-forma-da-venda-a-vista.test.ts`.
   - **A 23ª simulação** (D2, A31; `tests/fuso-da-auditoria-e-comissoes.test.ts`,
     `tests/atritos-da-23-financeiro.test.ts`):
     - **a hora é a do fuso** (D2, F62b): a coluna "Quando" da tela e do CSV

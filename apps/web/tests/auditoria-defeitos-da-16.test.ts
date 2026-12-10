@@ -135,7 +135,7 @@ describe('D7 da 16ª: o recebimento e a venda têm frase própria', () => {
       r({ tabela: 'client_packages', branch_id: 'bD', client_id: 'cB', depois: { price: 1650, package_id: 'pk1', status: 'ACTIVE' } }),
       r({ tabela: 'issued_documents', branch_id: 'bD', client_id: 'cB', depois: { title: 'Contrato de pacote' } }),
     ])
-    expect(sp(g[0]!.oQue)).toBe('Vendeu o pacote 5 radiofrequências (R$ 1.650,00) — Bárbara Lima')
+    expect(sp(g[0]!.oQue)).toBe('Vendeu o pacote 5 radiofrequências (R$ 1.650,00), pago no Crédito — Bárbara Lima') // R95 (o Heitor, 10/12): a venda à vista diz a forma
     expect(g[0]!.unidade).toBe('Menino Deus')
   })
 
@@ -147,6 +147,6 @@ describe('D7 da 16ª: o recebimento e a venda têm frase própria', () => {
       r({ tabela: 'procedure_sale_units', branch_id: 'bM', client_id: 'cB' }),
       r({ tabela: 'procedure_sales', branch_id: 'bM', client_id: 'cB', depois: { price: 250, quantity: 1 } }),
     ])
-    expect(sp(g[0]!.oQue)).toBe('Vendeu o pré-pago de 1 sessão (R$ 250,00) — Bárbara Lima')
+    expect(sp(g[0]!.oQue)).toBe('Vendeu o pré-pago de 1 sessão (R$ 250,00), pago no Pix — Bárbara Lima') // R95 (o Heitor, 10/12)
   })
 })

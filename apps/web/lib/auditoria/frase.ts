@@ -2006,8 +2006,14 @@ function pagamentoDaVenda(linhas: readonly RegistroDaAuditoria[], nomes: NomesDa
   const pago = pagos.reduce((t, x) => t + x.valor, 0)
   const formas = formasDe(pagos)
   const pagoEmTexto = `${brl(pago)}${formas ? ` (${formas})` : ''}`
-  // Paga à vista: a frase do preço já basta, menos quando o voucher, os pontos ou o desconto abateram (AD-16, D2 da 78ª).
-  if (!abertos.length) return abatimentos ? `, recebeu ${pagoEmTexto}${abatimentos}` : ''
+  // Paga à vista: diz a forma (R95, o Heitor, 10/12: "A venda diz a forma"); com duas, quanto em cada uma.
+  // Com o voucher, os pontos ou o desconto abatendo, diz o recebido e o abatimento (AD-16, D2 da 78ª).
+  if (!abertos.length) {
+    if (abatimentos) return `, recebeu ${pagoEmTexto}${abatimentos}`
+    const comValor = formasComValor(pagos)
+    if (!comValor) return ''
+    return new Set(pagos.filter(x => !!x.forma).map(x => rotuloDaForma(x.forma, x.vezes))).size > 1 ? `, pago em ${comValor}` : `, pago no ${comValor}`
+  }
   const emAberto = brl(abertos.reduce((t, x) => t + x.valor, 0))
   const parcelas = abertos.filter(x => x.parcela != null).length
   if (parcelas > 0) {
