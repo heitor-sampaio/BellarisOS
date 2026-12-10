@@ -24,7 +24,7 @@ const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000'
 
 const CRONS = ['copilot-retencao', 'automacoes', 'documentos-pdf', 'estoque-minimo', 'eventos-expirados', 'fidelidade', 'lgpd-exports', 'meta-capi', 'notification-campaigns', 'suporte-sessoes', 'importacoes', 'crm-lembretes']
 /** Os do SISTEMA (apps/sistema, outro host desde 2026-10-06): só contra o build. */
-const CRONS_DO_SISTEMA = ['assinaturas']
+const CRONS_DO_SISTEMA = ['assinaturas', 'webhooks']
 
 // Sem sessão nenhuma: o `storageState` padrão do projeto é o do admin.
 test.use({ storageState: { cookies: [], origins: [] } })

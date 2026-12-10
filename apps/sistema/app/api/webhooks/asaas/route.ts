@@ -5,6 +5,7 @@ import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { tentar, mensagemDoErro } from '@estetica-os/nucleo/lib/db'
 import { tokenDoWebhookConfere, EVENTOS_DE_COBRANCA, EVENTOS_DE_ASSINATURA } from '@/lib/asaas/webhook'
 import { aplicarCobranca, assinaturaEncerradaNoAsaas } from '@/lib/redes/cobranca'
+import { enviarPendentes } from '@/lib/webhooks/enviar'
 
 /**
  * O webhook do ASAAS (cobrança das assinaturas das redes). Rota de `/api/*`:
@@ -54,6 +55,13 @@ export async function POST(req: NextRequest) {
       }
       await tentar(admin.from('asaas_events').update({ processado_em: new Date().toISOString(), tentativas: 1 }).eq('id', id),
         'marcar o evento como processado')
+      // A primeira fatura paga põe o aviso da rede na fila (gatilho do banco): sai já,
+      // sem esperar o cron. Falha no envio não suja o evento do Asaas, que já foi aplicado.
+      try {
+        await enviarPendentes()
+      } catch (e) {
+        console.error('[webhook/asaas] enviar os webhooks:', mensagemDoErro(e))
+      }
     } catch (e) {
       console.error('[webhook/asaas] processar:', mensagemDoErro(e))
       await tentar(admin.from('asaas_events').update({ erro: mensagemDoErro(e).slice(0, 500), tentativas: 1 }).eq('id', id),

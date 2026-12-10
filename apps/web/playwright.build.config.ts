@@ -25,6 +25,10 @@ process.env.META_GRAPH_BASE_TESTE ??= 'http://127.0.0.1:3199'
 process.env.ASAAS_BASE_URL_TESTE ??= 'http://127.0.0.1:3198'
 process.env.ASAAS_API_KEY ??= '$aact_hmlg_e2e-falsa'
 process.env.ASAAS_WEBHOOK_TOKEN ??= 'e2e-token-do-webhook-do-asaas-0123456789abcdef'
+// Os webhooks do sistema (apps/sistema, lib/webhooks/enviar.ts) só chamam https; o receptor
+// falso do E2E (e2e/apoio/receptor-de-webhook.ts) fala http em 127.0.0.1, e este é o único
+// lugar que o libera. Lida pelo servidor ao rodar, e produção nunca a define.
+process.env.WEBHOOKS_HTTP_LOCAL_TESTE ??= '1'
 // A uazapi FALSA (e2e/apoio/uazapi-falsa.ts, porta fixa) no lugar da real, À
 // FORÇA — não `??=`: o `.env.local` traz a conta de verdade, e cada instância
 // criada nela é cobrada. É o que a conexão gerenciada usa para criar instâncias.

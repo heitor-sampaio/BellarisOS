@@ -26,7 +26,7 @@
  * notificação e a exportação de LGPD varrem a base inteira. De hora em hora é
  * de propósito.
  */
-const PADRAO = ['notification-campaigns', 'lgpd-exports', 'meta-capi', 'eventos-expirados', 'estoque-minimo', 'fidelidade', 'documentos-pdf', 'suporte-sessoes', 'copilot-retencao', 'importacoes', 'crm-lembretes', 'assinaturas']
+const PADRAO = ['notification-campaigns', 'lgpd-exports', 'meta-capi', 'eventos-expirados', 'estoque-minimo', 'fidelidade', 'documentos-pdf', 'suporte-sessoes', 'copilot-retencao', 'importacoes', 'crm-lembretes', 'assinaturas', 'webhooks']
 
 /**
  * Os jobs que moram no SISTEMA (apps/sistema, admin.*, 2026-10-06): a cobrança
@@ -34,7 +34,7 @@ const PADRAO = ['notification-campaigns', 'lgpd-exports', 'meta-capi', 'eventos-
  * (`APP_URL`). O serviço de cron leva as duas variáveis: `APP_URL` e
  * `SISTEMA_URL`.
  */
-const DO_SISTEMA = new Set(['assinaturas'])
+const DO_SISTEMA = new Set(['assinaturas', 'webhooks'])
 
 /**
  * Para onde vai cada job — ou null, se o endereço do dono não está definido.
