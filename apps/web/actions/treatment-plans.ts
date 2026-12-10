@@ -726,7 +726,11 @@ export async function renomearPlano(planId: string, nome: string): Promise<{ err
     .from('treatment_plans')
     .update({ name: nome.trim(), updated_at: new Date().toISOString() })
     .eq('id', planId)
-  return error ? { error: error.message } : {}
+  if (error) return { error: error.message }
+  // D3 da 82ª (PL-19): o cartão "Tratamento em andamento" da ficha lê o nome (cache de 60 s); expira na hora.
+  if (plan.client_id) revalidateTag(`client:${plan.client_id}`, { expire: 0 })
+  revalidateTag(`clients:${ctx.tenantId!}`, { expire: 0 })
+  return {}
 }
 
 /**

@@ -1807,7 +1807,10 @@
   mesmo texto da equipe e do recibo ("Desconto R$ 18,00 · aniversário",
   `descontosDosLancamentos`; D7 da 39ª, decisão do Claude, 27/11, por AG-56;
   o do plano segue na linha do plano). Prova:
-  `tests/app-da-cliente-desconto-no-pagamento.test.ts` e o mesmo spec ("AG-56"). No crediário, o cobrado é
+  `tests/app-da-cliente-desconto-no-pagamento.test.ts` e o mesmo spec ("AG-56"). O pago com pontos ou voucher
+  também diz a forma embaixo do lançamento, no Financeiro e no Histórico → Pagamentos ("Pago com pontos:
+  R$ 30,00", "Pago com o voucher “Drenagem”: R$ 120,00"), o texto da equipe (`pagosComFidelidade`), só com a
+  fidelidade ligada (D1 da 82ª; AG-56, PD-03; prova `tests/correcoes-da-82.test.ts`). No crediário, o cobrado é
   a entrada MAIS as parcelas em aberto (D4 da 34ª; princípio 3: o cartão dizia
   R$ 90 de R$ 190): os lançamentos vivos do atendimento, pagos ou com nota — a
   régua do "já cobrado" de `confirmar_pagamento_do_atendimento`; a reserva sem
@@ -1896,7 +1899,10 @@
   escolher a unidade, não corta. A grade de horários é a do modal. O avulso já
   marcado não se liga a uma sessão de plano (`agendamento_usar_credito` é do
   pacote e do pré-pago). E o cartão "Tratamento em andamento" diz "Abrir para
-  ver e agendar as sessões" (`[data-tratamento-que-abre]`). Prova: o mesmo spec
+  ver e agendar as sessões" (`[data-tratamento-que-abre]`). O plano nele se
+  chama pelo nome que a rede deu e, sem nome, pelos procedimentos (D3 da 82ª,
+  PL-19: dizia os procedimentos com o plano renomeado); renomear expira a
+  ficha na hora. Prova: o mesmo spec
   ("A18"). **O cartão do PLANO só abre a quem tem o Atendimento em Ver** (D12
   da 39ª; CLAUDE.md §14, "a tela esconde"; PL-01; decisão do Claude, 27/11):
   a ficha de tratamento do plano lê pelo `getTreatmentPlanDetails`, que é do

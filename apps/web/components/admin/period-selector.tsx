@@ -25,9 +25,15 @@ interface Props {
    * dos Relatórios): eles dividem a transição e esperam juntos (A9 da 54ª).
    */
   navegar?:  (url: string) => void
+  /**
+   * O id do formulário de filtros da tela (atrito da 82ª, a Auditoria; AD-02, princípio 7): o "Filtrar" dele
+   * leva o período e as datas escritas no Personalizado. Sem isto, o Filtrar mandava o período da URL e as
+   * datas escritas e não aplicadas se perdiam.
+   */
+  formulario?: string
 }
 
-export function PeriodSelector({ current, fromDate, toDate, navegar }: Props) {
+export function PeriodSelector({ current, fromDate, toDate, navegar, formulario }: Props) {
   const router = useRouter()
   // A9 da 54ª: até a troca chegar, o `useSearchParams` ainda é o de antes, e o
   // clique seguinte montaria a URL sem ela. O seletor trava enquanto ela corre.
@@ -61,11 +67,14 @@ export function PeriodSelector({ current, fromDate, toDate, navegar }: Props) {
         onSelect={(k) => select(k as Period)}
         ariaLabel="Selecionar período"
       />
+      {formulario && <input type="hidden" name="period" form={formulario} value={showCustom && canApply ? 'custom' : current === 'custom' ? 'month' : current} />}
       {showCustom && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <input
             type="date"
             value={from}
+            name={formulario ? 'from' : undefined}
+            form={formulario}
             max={to || undefined}
             onChange={e => setFrom(e.target.value)}
             className="field"
@@ -75,6 +84,8 @@ export function PeriodSelector({ current, fromDate, toDate, navegar }: Props) {
           <input
             type="date"
             value={to}
+            name={formulario ? 'to' : undefined}
+            form={formulario}
             min={from || undefined}
             onChange={e => setTo(e.target.value)}
             className="field"

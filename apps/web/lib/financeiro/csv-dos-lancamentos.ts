@@ -80,7 +80,9 @@ const dia = (iso: string | null | undefined, fuso = 'America/Sao_Paulo') => iso
 // fornecedor e a nota dizem no cabeçalho que são opcionais (saíam vazios sem dizer).
 // F62b: a Data e o Pago em no dia da unidade (`fuso`, o da tela); o Vencimento
 // é um DIA (âncora ao meio-dia de Brasília) e fica no padrão.
-export function csvDosLancamentos(linhas: LinhaDoCsv[], fuso?: string): string {
+// D2 da 82ª (PG-02: desligada, nenhum sinal de pontos): com a fidelidade da rede desligada, a coluna
+// "Pago com pontos/voucher" sai, como no extrato das Comissões (D3 da 80ª). Sem a opção, ela fica (CS-03).
+export function csvDosLancamentos(linhas: LinhaDoCsv[], fuso?: string, opcoes: { fidelidadeLigada?: boolean } = {}): string {
   const cabecalho = ['Data', 'Descrição', 'Cliente', 'Unidade', 'Profissional', 'Quem vendeu', 'Categoria', 'Tipo', 'Forma', 'Bandeira', 'Situação', 'Valor', 'Conta no caixa',
     'Desconto', 'Pago com pontos/voucher', 'Taxa da maquininha', 'Líquido', 'Vencimento', 'Pago em', 'Fornecedor (se informado)', 'Nota fiscal (se informada)']
   const corpo = linhas.map(l => {
@@ -100,7 +102,12 @@ export function csvDosLancamentos(linhas: LinhaDoCsv[], fuso?: string): string {
       l.fornecedor ?? '', l.nota ?? '',
     ].map(v => campo(String(v)))
   })
-  return '﻿' + [cabecalho, ...corpo].map(l => l.join(';')).join('\r\n')
+  const tabela = [cabecalho, ...corpo]
+  if (opcoes.fidelidadeLigada === false) {
+    const i = cabecalho.indexOf('Pago com pontos/voucher')
+    for (const l of tabela) l.splice(i, 1)
+  }
+  return '﻿' + tabela.map(l => l.join(';')).join('\r\n')
 }
 
 /** "lancamentos-2026-11-01-a-2026-11-30.csv"; sem período (todo o em aberto), "lancamentos-em-aberto.csv". */

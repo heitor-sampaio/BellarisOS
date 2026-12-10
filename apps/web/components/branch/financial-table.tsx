@@ -109,6 +109,8 @@ interface Props {
   filtroDeTags?: React.ReactNode
   /** A12 da 27ª: tem o "Novo lançamento" (o Financeiro em Gerenciar) — a lista vazia só sugere lançar a ele. */
   podeLancar?:  boolean
+  /** D2 da 82ª (PG-02): com a fidelidade da rede desligada, o CSV sai sem a coluna dos pontos. */
+  fidelidadeLigada?: boolean
 }
 
 const PM_COLORS: Record<string, { bg: string; color: string }> = {
@@ -135,7 +137,7 @@ function fmtDatetime(iso: string, fuso = 'America/Sao_Paulo') {
 type FilterType = 'all' | 'INCOME' | 'EXPENSE'
 type SortDir    = 'asc' | 'desc'
 
-export function FinancialTable({ transactions, slug, canReverse, canPay, podeRemarcar = false, nomeDoCsv = 'lancamentos.csv', ordemInicial = 'desc', filtroDeTags, podeLancar = false }: Props) {
+export function FinancialTable({ transactions, slug, canReverse, canPay, podeRemarcar = false, nomeDoCsv = 'lancamentos.csv', ordemInicial = 'desc', filtroDeTags, podeLancar = false, fidelidadeLigada = true }: Props) {
   const fuso = useFuso()
   const [search,     setSearch]     = useState('')
   const [filterType, setFilterType] = useState<FilterType>('all')
@@ -206,7 +208,7 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
       const l = linhaDoLancamento(t)
       const p = pos.get(t.id)
       return p ? { ...l, descricao: `${l.descricao} (${p})` } : l
-    }), fuso)
+    }), fuso, { fidelidadeLigada })
   }
 
   const thStyle: React.CSSProperties = {

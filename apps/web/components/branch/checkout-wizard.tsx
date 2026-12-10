@@ -29,6 +29,7 @@ import { rotaCliente, rotaAtendimento } from '@/lib/rotas'
 import Link from 'next/link'
 import { lerEntrada, erroDaEntrada, recusaDaEntradaAcimaDoTotal } from '@/lib/checkout/entrada'
 import { parcelasEmTexto } from '@/lib/checkout/resumo-do-pagamento'
+import { ResumoDasParcelas } from '@/components/shared/resumo-das-vezes'
 import { CampoDoDesconto, SEM_DESCONTO, contaDoDesconto, descontoDoEstado, estadoDoDesconto, type EstadoDoDesconto } from '@/components/shared/campo-do-desconto'
 import { estadoDoCombinado } from '@/lib/plano-de-tratamento/desconto-combinado'
 import { AvisoDaTaxa } from '@/components/shared/aviso-da-taxa'
@@ -919,8 +920,10 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
               <label style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)' }}>Vencimento da 1ª parcela</label>
               <input type="date" value={primeiroVenc} onChange={e => setPrimeiroVenc(e.target.value)} className="field" style={{ marginTop: 5 }} />
             </div>
+            {/* Atrito da 82ª (CR-04, princípio 7): o resumo é a mesma frase do PDV ("Entrada R$ 100,00 + 3× R$ 100,00"),
+                e embaixo as parcelas como serão gravadas, com o 1º vencimento. */}
+            <ResumoDasParcelas total={liquido} entrada={entradaNum} parcelas={parcelas} />
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', fontWeight: 600 }}>
-              {entradaNum > 0 && <>Entrada de {fmtBRL(entradaNum)} agora · </>}
               <span data-parcelas-do-saldo>{textoDasParcelas ?? `${parcelas}x de ${fmtBRL(0)}`}</span> a partir de {primeiroVenc.split('-').reverse().join('/')}
             </p>
           </div>

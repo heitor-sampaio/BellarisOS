@@ -1976,7 +1976,10 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   lotes de 150 (`lerEmLotes`, `lib/auditoria/em-lotes.ts`): a lista vai na URL
   do PostgREST, e com ~1.000 ids (as clientes de uma página do CSV) ela passava
   do limite e o "Baixar CSV" respondia 500 (D1 da 62ª, decisão do Claude,
-  02/12; AD-02, AD-29). O filtro "Cliente" se faz no banco, com todas as
+  02/12; AD-02, AD-29). O "Filtrar" leva o período do seletor, também as
+  datas escritas no Personalizado e ainda não aplicadas (atrito da 82ª, AD-02:
+  voltava ao "Mês"): o `PeriodSelector` põe o período e as datas no formulário
+  pelo `formulario`. O filtro "Cliente" se faz no banco, com todas as
   fichas da rede cujo nome casa (`auditoria_das_clientes_do_nome`, migration
   `20270111100003`, só o service_role executa): ler as fichas com um teto e
   levar os ids a um `.in` cortava as outras em silêncio. A gravação do fim da

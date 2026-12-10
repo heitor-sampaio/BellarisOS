@@ -1778,6 +1778,61 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — A 82ª simulação e as correções dela
+
+A 82ª teve três times, cada um com uma rede nova do teste grátis:
+- **Rede Tatajuba, em Cantá/RR (horário de Boa Vista), com a fidelidade ligada:** a repetição do Time A da 81ª, o app da
+  cliente inteiro e os Relatórios em todas as abas, e a venda de crédito interno com bônus;
+- **Rede Cabreúva, em Tubarão/SC (relógio de Brasília), com a fidelidade desligada:** a agenda no dia a dia, a importação
+  com linhas recusadas, a LGPD na ficha, as fichas de saúde, os filtros da Auditoria e o "Colar a tabela";
+- **Rede Umburana, em Teresina/PI e Timon/MA, com a fidelidade desligada:** a repetição do Time C da 81ª (atendimento nas
+  duas unidades, injetáveis, estoque com lotes, crediário e comissões por unidade).
+
+Desta vez as 15 pessoas da equipe entraram com a própria sessão e trocaram a senha provisória. As três redes fecharam o dia
+com o dinheiro batendo ao centavo, nenhuma ação direta gravou, e a resposta crua não trouxe a marca a quem não alcança
+(no A, o Financeiro ficou sem prova: o HTML cru da dona também não a trouxe). As correções da 81ª seguiram certas nos dois
+lados da fidelidade. Foram 3 defeitos e 2 atritos, todos corrigidos.
+
+**O que mudou no sistema (a 82ª).**
+- **O app da cliente diz o que os pontos e o voucher pagaram (D1; AG-56, PD-03):** o Financeiro e o Histórico →
+  Pagamentos mostravam "R$ 250,00 · Pago" e "R$ 0,00 · Pago" sem a forma. Agora a linha diz, embaixo, "Pago com pontos:
+  R$ 30,00" ou "Pago com o voucher “Drenagem”: R$ 120,00", o texto da equipe (`pagosComFidelidade`), só com a fidelidade
+  ligada.
+- **O CSV das Movimentações sem a coluna dos pontos com a fidelidade desligada (D2, PG-02):** `csvDosLancamentos` recebe
+  `{ fidelidadeLigada }`, que as duas páginas do Financeiro leem da configuração e passam à lista; desligada, a coluna
+  "Pago com pontos/voucher" sai, como no extrato das Comissões (D3 da 80ª).
+- **O cartão "Tratamento em andamento" chama o plano pelo nome dado (D3, PL-19):** dizia os procedimentos com o plano
+  renomeado. A ficha lê o `name` do plano aceito (`nomeDadoAoPlano` antes dos procedimentos), e `renomearPlano` expira o
+  cache da ficha na hora.
+- **O "Filtrar" da Auditoria usa as datas do Personalizado (atrito; AD-02, princípio 7):** voltava ao "Mês" quando as
+  datas não tinham passado pelo "Aplicar". O `PeriodSelector` ganhou `formulario`: o período e as datas vão no
+  formulário dos filtros, que perdeu os campos escondidos com o período velho da URL.
+- **O resumo do crediário do plano é a frase do PDV (atrito, CR-04):** o "Receber o plano" dizia "Entrada de R$ 100,00
+  agora · 3x de R$ 100,00 a partir de …", e o PDV avulso "Entrada R$ 50,00 + 2× R$ 50,00". O plano usa o mesmo
+  `ResumoDasParcelas` e, embaixo, as parcelas como serão gravadas com o 1º vencimento.
+
+**Decisões do Claude (da 82ª).** O ticket médio e o ranking de Clientes contam o crédito interno vendido (é dinheiro que
+entrou, CI-03; só o pago com crédito concedido fica fora, RE-03). A exportação LGPD segue na ficha arquivada (arquivar não
+é eliminar, LG-15). O placar da importação não muda com o CPF corrigido depois (IM-18). O encaixe aparece na Auditoria como
+agendamento comum. A sessão aberta antes da troca da senha provisória volta a pedir a troca até o token renovar (LO-02).
+
+**Não eram defeito:** a volta a /update-password nos scripts que reusavam a sessão salva antes da troca (E1); o 500 com
+digest da Olegária no Novo cliente, com a captura feita em /admin, que ela não alcança, sem gravar (E2, sem prova pelo
+portal de Timon); as taxas só com a frase para a Firmiana (CU-01); "Plano de tratamento proposto" no histórico (sugestão
+320); o recibo sem os pontos (sugestão 361); o ajuste de pontos sem o motivo no app; a receita dos atendimentos sem a
+entrada do plano (princípio 5).
+
+**Testes.** Novo: `tests/correcoes-da-82.test.ts` (14; 13 vistos falhando antes da correção: o Financeiro e o Histórico
+do app sem `loyalty_discount` nem `pagosComFidelidade`, o CSV com "Pago com pontos/voucher" desligado, a ficha sem o
+`name` do plano, o `renomearPlano` sem expirar, o seletor sem `formulario`, o wizard com "Entrada de … agora"). Contra o
+build: `portal-cliente-pagamentos`, `checkout-entrada-no-cartao`, `financeiro-atritos-da-8` e `-da-12`,
+`plano-atritos-da-9`, `fidelidade-desconto-no-pagamento`, `vendas-resumo-do-pagamento` e `auditoria` (58),
+`auditoria-pessoas-do-filtro` e `auditoria-atritos-da-17` (3). A unidade inteira: 8.549. Nenhum teste alterado nem
+apagado (o `name` do plano vai no fim do select da ficha porque `tests/plano-de-tratamento-entre-unidades.test.ts` fixa o
+começo). Sem migration.
+
+**Sugestão 375** em `docs/sugestoes-de-funcionalidades.md`.
+
 ### 2026-12-10 — A 81ª simulação e as correções dela
 
 A 81ª teve três times, cada um com uma rede nova do teste grátis:

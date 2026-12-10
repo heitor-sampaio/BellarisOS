@@ -225,6 +225,8 @@ interface Props {
   soAsVencidas?:    boolean
   /** A44 da 8ª: o nome do CSV das movimentações. */
   nomeDoCsv?:       string
+  /** D2 da 82ª (PG-02): com a fidelidade da rede desligada, o CSV sai sem a coluna dos pontos. */
+  fidelidadeLigada?: boolean
   branchSlugMap:    Record<string, string>
   /** As unidades de leitura (F72): `ativa: false` é a desativada com o que ficou — aparece, mas não recebe lançamento novo. */
   branches:         { id: string; name: string; slug: string; ativa?: boolean; fuso?: string | null }[]
@@ -348,7 +350,7 @@ export function AdminFinancialView({
   aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, debitoNoPeriodo = 0, debitoPorUnidade = {}, taxasDoPeriodo, quemCadastraATaxa = null,
   totalProximoAReceber = null, totalProximoAPagar = null,
   prevRevenue, prevExpenses,
-  branchStats, umaUnidade = false, transactions, soAsVencidas = false, nomeDoCsv = 'lancamentos.csv', branchSlugMap, branches, unidadeInicial = '',
+  branchStats, umaUnidade = false, transactions, soAsVencidas = false, nomeDoCsv = 'lancamentos.csv', fidelidadeLigada = true, branchSlugMap, branches, unidadeInicial = '',
   canWrite = false, canPay = false, canReverse = false, aba, comComissoes, tagsDaRede = [], tags = [],
 }: Props) {
   const fuso = useFuso()
@@ -737,7 +739,7 @@ export function AdminFinancialView({
         {/* A44 da 8ª: o CSV de todas as movimentações do recorte (a tela mostra as 100 primeiras). */}
         <button type="button" className="btn-secondary" disabled={visibleTxs.length === 0}
           onClick={() => baixarCsv(nomeDoCsv, csvDosLancamentos(
-            visibleTxs.map(t => linhaDoLancamento(t, branches.find(b => b.id === t.branch_id)?.name ?? null)), fuso))}>
+            visibleTxs.map(t => linhaDoLancamento(t, branches.find(b => b.id === t.branch_id)?.name ?? null)), fuso, { fidelidadeLigada }))}>
           <Download size={14} aria-hidden /> Exportar CSV
         </button>
         {/* CX6: a planilha do Fechamento do dia (era o "Exportar CSV" do Fechamento) — é do extrato. */}

@@ -18,6 +18,8 @@ import { ordemDosPagamentosDoApp } from '@/lib/clientes/ordem-dos-pagamentos'
 import { abaDoHistoricoNoApp, textoDoHorarioNoHistorico } from '@/lib/clientes/textos-do-app'
 import { textoDoConcluido } from '@/lib/agenda/hora-real'
 import { descontosDosLancamentos } from '@/lib/financeiro/desconto-do-lancamento'
+import { pagosComFidelidade, type LancamentoSemDinheiro } from '@/lib/financeiro/pago-sem-dinheiro'
+import { configDaRede } from '@/lib/fidelidade/leitura'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import { notaDoPagamentoQueVoltouParaACliente } from '@/lib/financeiro/notas-do-lancamento'
 import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
@@ -77,6 +79,8 @@ export type PagamentoItem = {
   pacoteCancelado?: string | null
   /** D7 da 39ª (AG-56): o desconto do que ela pagou, com o motivo — "Desconto R$ 18,00 · aniversário" (o do recibo). */
   desconto?:      string | null
+  /** D1 da 82ª (AG-56, PD-03): o que os pontos e o voucher pagaram — o texto da equipe ("Pago com pontos: R$ 30,00"). */
+  fidelidade?:    string | null
   /** O atendimento avulso concluído e não pago (A64): não é um lançamento, é `atendimentos_a_receber`. */
   aPagarNaUnidade?: boolean
   /** O atendimento do lançamento: a dívida que já está no "a receber" aparece uma vez só. */
@@ -117,6 +121,7 @@ type PagamentoLido = {
   type: string; category: string | null; valor_antes_do_estorno: number | string | null
   sale_discount: number | string | null; desconto_motivo: string | null
   product_sale_id: string | null; client_package_id: string | null; procedure_sale_id: string | null; treatment_plan_id: string | null
+  loyalty_discount: number | string | null
   client_packages: { cancelado_em: string | null } | null
   appointment_id: string | null
   appointments: { procedures: { name: string } | null } | null
@@ -152,7 +157,7 @@ export default async function HistoricoPage({ params, searchParams }: {
       .select(`
         id, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, notes, created_at,
         due_date, data_de_referencia, parcela_numero, parcela_total, type, category, valor_antes_do_estorno,
-        sale_discount, desconto_motivo, product_sale_id, client_package_id, procedure_sale_id, treatment_plan_id,
+        sale_discount, desconto_motivo, product_sale_id, client_package_id, procedure_sale_id, treatment_plan_id, loyalty_discount,
         client_packages(cancelado_em),
         appointment_id, appointments(procedures(name))
       `)
@@ -215,6 +220,9 @@ export default async function HistoricoPage({ params, searchParams }: {
   // D7 da 39ª (AG-56, princípio 3): o pago com desconto diz o desconto — o mesmo texto da equipe e do recibo.
   const descontos = await descontosDosLancamentos((pagamentosRes ?? []) as unknown as PagamentoLido[])
   const ficha = await ler(admin.from('clients').select('tenant_id, ultima_visita_antes').eq('id', ctx.clientId!).maybeSingle(), 'buscar a ficha') as { tenant_id: string; ultima_visita_antes: string | null } | null
+  // D1 da 82ª (AG-56, PD-03, princípio 3): o pago com pontos ou voucher diz a forma, como na equipe; desligada, nada.
+  const comFidelidade: Record<string, string> = ficha && (await configDaRede(ficha.tenant_id, admin)).enabled
+    ? await pagosComFidelidade((pagamentosRes ?? []) as unknown as LancamentoSemDinheiro[]) : {}
   // D6 da 41ª (EX-11, PR-08): a parte da venda devolvida que virou crédito diz que virou — como no Financeiro do app.
   const emCredito = ficha
     ? await creditoDasDevolucoesDosLancamentos(ficha.tenant_id, (pagamentosRes ?? []) as { product_sale_id?: string | null }[])
@@ -243,6 +251,7 @@ export default async function HistoricoPage({ params, searchParams }: {
     estorno:        r.type === 'EXPENSE' && r.category === 'Estorno',
     pacoteCancelado: r.client_packages?.cancelado_em ?? null,
     desconto:       r.notes === 'Estornada' || r.category === 'Estorno' ? null : descontos[r.id] ?? null,
+    fidelidade:     comFidelidade[r.id] ?? null,
     devolvidoEmParte: r.type === 'INCOME' && r.category !== 'Estorno'
       ? notaDoPagamentoQueVoltouParaACliente({ type: r.type, amount: r.amount, is_paid: Boolean(r.is_paid), notes: r.notes, valor_antes_do_estorno: r.valor_antes_do_estorno }, emCredito[r.id] ?? 0, creditoNaRede)
       : null,

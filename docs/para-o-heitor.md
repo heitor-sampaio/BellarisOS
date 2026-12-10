@@ -1858,3 +1858,23 @@ O que você precisa saber:
 - **Vale uma completa:** a 80ª e a 81ª mexeram em telas compartilhadas (Configurações, Financeiro, Auditoria, a Nova venda
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
+
+## 64. A 82ª simulação (10/12)
+
+Três redes novas do teste grátis: o app da cliente e os relatórios em Cantá/RR, com a fidelidade ligada; agenda,
+importação, LGPD, fichas de saúde e Auditoria em Tubarão/SC; e duas unidades em Teresina/PI e Timon/MA. Desta vez as 15
+pessoas da equipe entraram, e as três redes fecharam o dia com o dinheiro batendo. Foram 3 defeitos e 2 atritos, todos
+corrigidos.
+
+O que você precisa saber:
+- **O app da cliente não dizia o que os pontos e o voucher pagaram.** Agora o Financeiro e o Histórico dizem "Pago com
+  pontos: R$ 30,00" embaixo do pagamento, como a equipe vê.
+- **O CSV das Movimentações tinha a coluna dos pontos com a fidelidade desligada.** Saiu, como no extrato das Comissões.
+- **O cartão "Tratamento em andamento" da ficha ignorava o nome dado ao plano.** Agora usa o nome.
+- **Atritos:** o "Filtrar" da Auditoria voltava ao "Mês" com datas no Personalizado; o resumo do crediário do plano era
+  outra frase que a do PDV. Os dois corrigidos.
+- **A R96 não teve caso novo:** todos entraram. A R95 segue aberta.
+- **Vale uma completa:** mexi no seletor de período (usado em várias telas), no Financeiro e na ficha da cliente. Rodei só
+  os vizinhos.
+- Nenhum teste alterado nem apagado.
+

@@ -9,7 +9,8 @@ import { bonusDosCreditosDaCliente } from '@/lib/creditos/bonus-da-cliente'
 import { formatBRL, formatDia } from '@estetica-os/utils'
 import { formaDoLancamento } from '@/lib/financeiro/formas'
 import { juntarAsFormasDaParcela, formaERecibosDaLinha } from '@/lib/financeiro/formas-da-parcela'
-import { vendaDeProdutoNaoPontua } from '@/lib/fidelidade/leitura'
+import { vendaDeProdutoNaoPontua, configDaRede } from '@/lib/fidelidade/leitura'
+import { pagosComFidelidade, type LancamentoSemDinheiro } from '@/lib/financeiro/pago-sem-dinheiro'
 import { ordemDosPagamentosDoApp } from '@/lib/clientes/ordem-dos-pagamentos'
 import { notaDoPagamentoQueVoltouParaACliente } from '@/lib/financeiro/notas-do-lancamento'
 import { creditoDasDevolucoesDosLancamentos } from '@/lib/financeiro/devolucao-em-credito'
@@ -57,6 +58,8 @@ type TxRow = {
   plano:          string | null
   /** D7 da 39ª (AG-56): o desconto do que ela pagou, com o motivo — "Desconto R$ 18,00 · aniversário" (o do recibo). */
   desconto:       string | null
+  /** D1 da 82ª (AG-56, PD-03): o que os pontos e o voucher pagaram — o texto da equipe ("Pago com pontos: R$ 30,00"). */
+  fidelidade:     string | null
   /** D7 da 54ª (AC-01): a comanda do atendimento fechada em "A receber", sem data — "A pagar na unidade". */
   aPagarNaUnidade: boolean
   /** O atendimento do lançamento (a dívida que já está no "a receber" aparece uma vez só). */
@@ -75,6 +78,7 @@ type LancamentoLido = {
   cartao_bandeira: string | null; product_sale_id: string | null
   sale_discount: number | string | null; desconto_motivo: string | null
   client_package_id: string | null; procedure_sale_id: string | null
+  loyalty_discount: number | string | null
   type: string; category: string | null; client_packages: { cancelado_em: string | null } | null
   treatment_plans: { cancelado_em: string | null; name: string | null; desconto: number | string | null } | null
   valor_antes_do_estorno: number | string | null
@@ -97,7 +101,7 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
     .from('financial_transactions')
     .select(`
       id, description, amount, payment_method, cartao_vezes, cartao_bandeira, is_paid, paid_at, created_at, notes, parcela_numero, parcela_total, product_sale_id, treatment_plan_id,
-      sale_discount, desconto_motivo, client_package_id, procedure_sale_id,
+      sale_discount, desconto_motivo, client_package_id, procedure_sale_id, loyalty_discount,
       due_date, data_de_referencia, valor_antes_do_estorno,
       type, category, client_packages(cancelado_em), treatment_plans(cancelado_em, name, desconto),
       appointment_id, appointments(scheduled_at, completed_at, procedures(name))
@@ -116,6 +120,9 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
   const dosPlanos = await procedimentosDosPlanos((data ?? []).map(r => (r as { treatment_plan_id: string | null }).treatment_plan_id))
   // D7 da 39ª (AG-56, princípio 3): o pago com desconto diz o desconto — o mesmo texto da equipe e do recibo.
   const descontos = await descontosDosLancamentos((data ?? []) as unknown as LancamentoLido[])
+  // D1 da 82ª (AG-56, PD-03, princípio 3): o pago com pontos ou voucher diz a forma, como na equipe; desligada, nada.
+  const comFidelidade: Record<string, string> = fichaDaRede && (await configDaRede(fichaDaRede.tenant_id as string, admin)).enabled
+    ? await pagosComFidelidade((data ?? []) as unknown as LancamentoSemDinheiro[]) : {}
   // D6 da 41ª (EX-11, PR-08): a parte da venda devolvida que virou crédito diz que virou.
   const emCredito = fichaDaRede
     ? await creditoDasDevolucoesDosLancamentos(fichaDaRede.tenant_id as string, (data ?? []) as { product_sale_id?: string | null }[])
@@ -151,6 +158,7 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
       : null,
     // O do plano já diz o desconto na linha do plano ("com desconto de R$ 70,00 no total").
     desconto: r.treatment_plans || r.notes === 'Estornada' || r.category === 'Estorno' ? null : descontos[r.id] ?? null,
+    fidelidade: comFidelidade[r.id] ?? null,
     devolvidoEmParte: r.type === 'INCOME' && r.category !== 'Estorno'
       ? notaDoPagamentoQueVoltouParaACliente({ type: r.type, amount: r.amount, is_paid: Boolean(r.is_paid), notes: r.notes, valor_antes_do_estorno: r.valor_antes_do_estorno }, emCredito[r.id] ?? 0, creditoNaRede)
       : null,
@@ -274,6 +282,9 @@ export default async function ClientFinancialPage({ params }: { params: Promise<
               )}
               {r.desconto && (
                 <p data-desconto-do-lancamento style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 2 }}>{r.desconto}</p>
+              )}
+              {r.fidelidade && (
+                <p data-pago-com-fidelidade style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', marginTop: 2 }}>{r.fidelidade}</p>
               )}
               {r.pacoteCancelado && (
                 <p data-pacote-cancelado style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)', marginTop: 2 }}>

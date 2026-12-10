@@ -533,7 +533,10 @@ comanda (PDV-P1).
   - A gaveta negativa diz "Saiu R$ X a mais do que entrou em dinheiro:
     confira a saída em dinheiro, ou informe o fundo de troco." (A4).
   - O CSV das movimentações tem a coluna "Pago com pontos/voucher"
-    (`loyalty_discount`), depois do Desconto (A6): não é desconto.
+    (`loyalty_discount`), depois do Desconto (A6): não é desconto. Com a
+    fidelidade da rede desligada, a coluna sai (D2 da 82ª, PG-02; como o
+    extrato das Comissões, D3 da 80ª): `csvDosLancamentos(…, { fidelidadeLigada })`.
+    Prova: `tests/correcoes-da-82.test.ts`.
   - Prova: `tests/atritos-da-21-caixa.test.ts`.
 - **O PDV e o caixa da 22ª simulação** (2026-11-17; princípios 3 e 7):
   - A aba é "Fechadas hoje" (A8): a comanda no crediário fecha sem ter sido
@@ -3452,7 +3455,9 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     `dividirEmParcelas`). E a venda em "Entrada + parcelas" mostra o resumo
     antes do "Vender por…" (A46): "Entrada R$ 300,00 + 3× R$ 1.000,00"
     (`ResumoDasParcelas`, `lib/checkout/resumo-do-pagamento.ts`; as
-    parcelas iguais se juntam). Prova: `e2e/vendas-resumo-do-pagamento.spec.ts`,
+    parcelas iguais se juntam). O "Receber o plano" usa o mesmo resumo, e
+    embaixo as parcelas como serão gravadas com o 1º vencimento (atrito da
+    82ª, CR-04: dizia "Entrada de R$ 100,00 agora · 3x de …"). Prova: `e2e/vendas-resumo-do-pagamento.spec.ts`,
     `tests/resumo-do-pagamento.test.ts`. **E a taxa e o líquido aparecem ao
     escolher** (A40 da 8ª simulação, 2026-11-06; só apareciam no Financeiro):
     com a taxa daquelas vezes (e bandeira) cadastrada, "Taxa da maquininha no

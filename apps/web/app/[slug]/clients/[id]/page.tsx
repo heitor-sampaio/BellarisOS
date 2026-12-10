@@ -227,7 +227,7 @@ export default async function ClientProfilePage({
   if (!activePackage && activePlansRaw && activePlansRaw.length > 0) {
     type RawSessProc = { procedure_id: string; price: string; procedures: { name: string; duration_min: number } | null }
     type RawSess     = { id: string; treatment_plan_session_procedures: RawSessProc[] }
-    const plan       = activePlansRaw[0] as unknown as { id: string; status: string; treatment_plan_sessions: RawSess[] }
+    const plan       = activePlansRaw[0] as unknown as { id: string; status: string; name: string | null; treatment_plan_sessions: RawSess[] }
     const sessions   = plan.treatment_plan_sessions ?? []
     // D1 da 48ª (AT-21, princípio 3): as sessões pela fonte única (`metrics_financeiro_do_plano`):
     // a feita é a concluída OU a iniciada e interrompida; era só a concluída (0/3 com uma gasta).
@@ -236,8 +236,9 @@ export default async function ClientProfilePage({
     const allProcNames = [...new Set(sessions.flatMap(s =>
       s.treatment_plan_session_procedures.map(p => p.procedures?.name ?? '—')
     ))]
-    // Pelos procedimentos (A36): era "Botox + 1 mais".
-    const planName = nomeDosProcedimentos(allProcNames) ?? 'Tratamento'
+    // Pelos procedimentos (A36): era "Botox + 1 mais". D3 da 82ª (PL-19, princípio 3): o nome que a rede deu
+    // vem antes; o cartão dizia "Limpeza de pele + Drenagem linfática" com o plano renomeado.
+    const planName = nomeDadoAoPlano(plan.name) ?? nomeDosProcedimentos(allProcNames) ?? 'Tratamento'
     activePackage = {
       id:            plan.id,
       name:          planName,

@@ -385,3 +385,4 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 372 | A janela do "Marcar recebida" da parcela da operadora dizer o líquido e que é antecipação | 81ª simulação, Time B (a Valdelice, B04) |
 | 373 | O "A receber da operadora" mostrar a forma (bandeira e vezes) de cada parcela, como as Movimentações | 81ª simulação, Time B (a Valdelice, B04) |
 | 374 | A aba Dados da ficha ter o campo Profissão | 81ª simulação, Time B (a Analice, B09) |
+| 375 | O rascunho do plano guardar a queixa e o desconto, como já guarda as sessões | 82ª simulação, Time C (a Dra. Natalina, C03) |

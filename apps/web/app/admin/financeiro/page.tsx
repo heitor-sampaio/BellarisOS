@@ -293,7 +293,8 @@ export default async function AdminFinanceiroPage({
     : new Set<string>()
   // PD-03: o pago com pontos ou voucher embaixo da forma também com dinheiro junto (como na ficha, D10 da 42ª);
   // o R$ 0 segue no `pagosSemDinheiro`, que decide o "Desfazer o pagamento". Desligado, nada (fidelidade.md).
-  const comFidelidade: Record<string, string> = (await configDaRede(ctx.tenantId!, admin)).enabled
+  const fidelidadeLigada = (await configDaRede(ctx.tenantId!, admin)).enabled
+  const comFidelidade: Record<string, string> = fidelidadeLigada
     ? await pagosComFidelidade(txs as unknown as LancamentoSemDinheiro[]) : {}
   // As opções do filtro de Tags: o vocabulário da rede, lido aqui (quem só tem
   // o Financeiro também as vê); o Resumo não tem o filtro.
@@ -380,6 +381,7 @@ export default async function AdminFinanceiroPage({
         umaUnidade={umaUnidadeSo(branches.length)}
         transactions={transactions}
         soAsVencidas={soAsVencidas}
+        fidelidadeLigada={fidelidadeLigada}
         nomeDoCsv={soOEmAberto ? nomeDoCsvDosLancamentos(null, null) : nomeDoCsvDosLancamentos(dayKeyTZ(start, fuso), dayKeyTZ(fimDoPeriodo, fuso))}
         branchSlugMap={branchSlugMap}
         branches={branches}

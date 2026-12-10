@@ -76,13 +76,11 @@ export async function TelaDaAuditoria({
       </div>
 
       <div className="filtros-bar" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16 }}>
-        <PeriodSelector current={periodoAtual} fromDate={filtros.from} toDate={filtros.to} />
+        <PeriodSelector current={periodoAtual} fromDate={filtros.from} toDate={filtros.to} formulario="filtros-da-auditoria" />
       </div>
-      <form method="get" action={basePath} data-filtros-da-auditoria
+      {/* Atrito da 82ª (AD-02): o período e as datas vêm do seletor acima (`formulario`), também as do Personalizado ainda não aplicadas. */}
+      <form method="get" action={basePath} id="filtros-da-auditoria" data-filtros-da-auditoria
         style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 20 }}>
-        {filtros.period && <input type="hidden" name="period" value={filtros.period} />}
-        {filtros.from && <input type="hidden" name="from" value={filtros.from} />}
-        {filtros.to && <input type="hidden" name="to" value={filtros.to} />}
         <select name="pessoa" defaultValue={filtros.pessoa ?? ''} className="filtro-select" aria-label="Quem">
           <option value="">Qualquer pessoa</option>
           <option value="copilot">Só o que foi pelo Copilot</option>

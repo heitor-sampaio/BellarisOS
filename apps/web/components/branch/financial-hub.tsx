@@ -122,6 +122,8 @@ interface Props {
   vencidas?:        AReceberVencido
   /** A44 da 8ª: o nome do CSV das movimentações (o recorte da lista). */
   nomeDoCsv?:       string
+  /** D2 da 82ª (PG-02): com a fidelidade da rede desligada, o CSV sai sem a coluna dos pontos. */
+  fidelidadeLigada?: boolean
   /** A série de receita × despesa do período (metrics_series). */
   serie:            PontoDaSerie[]
   /** A despesa a pagar do período e do anterior (metrics_a_pagar). */
@@ -364,7 +366,7 @@ export function FinancialHub({
   branchId, branchName, slug,
   period, periodLabel, comparadoCom = null, fusoDoRecorte, periodStart,
   customFrom, customTo,
-  transactions, soAsVencidas = false, aPagarEmAberto = 0, vencidas, nomeDoCsv, serie, emAberto, emAbertoAnterior,
+  transactions, soAsVencidas = false, aPagarEmAberto = 0, vencidas, nomeDoCsv, fidelidadeLigada = true, serie, emAberto, emAbertoAnterior,
   commissions,
   canReverse,
   canWrite,
@@ -492,6 +494,7 @@ export function FinancialHub({
   const tabela = (ordemInicial: 'asc' | 'desc') => (
     <FinancialTable
       nomeDoCsv={nomeDoCsv}
+      fidelidadeLigada={fidelidadeLigada}
       transactions={transactions}
       branchId={branchId}
       slug={slug}
