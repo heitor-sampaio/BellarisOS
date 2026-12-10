@@ -1864,6 +1864,11 @@ O que você precisa saber:
 - **R95:** feita. A venda paga à vista diz a forma na Auditoria, no pacote, no pré-pago e no crédito interno. Teste
   alterado pela sua fala: `tests/auditoria-defeitos-da-16.test.ts` (o pacote e o pré-pago).
 - **R96:** as simulações seguem na produção.
+- **Errei na D3 da 83ª e desfiz.** Escondi o "Novo cliente" do agendar de quem não tem as Clientes em Gerenciar, porque a
+  simulação disse que a gravação recusava. A recusa era da action de Clientes chamada direto; a ficha rápida do agendar
+  não pede as Clientes (AG-15). Ficou umas horas em produção. O botão voltou, com um E2E de quem só tem a Agenda
+  (`e2e/agenda-novo-cliente-so-com-agenda.spec.ts`). Teste trocado: os dois casos D3 de `tests/correcoes-da-83.test.ts`,
+  que eu tinha escrito hoje e contrariavam a AG-15, viraram os da AG-15.
 
 ## 65. A 83ª simulação (10/12)
 
@@ -1876,8 +1881,8 @@ O que você precisa saber:
 - **A comanda da venda paga com voucher não mostrava o voucher.** O pré-pago de R$ 540 com R$ 30 de voucher aparecia como
   R$ 510. Agora a comanda da venda e a do plano mostram o item cheio, o voucher e os pontos à parte, como a do atendimento.
 - **Os "Últimos fechamentos" das Comissões não diziam "(inativo)"** para quem foi desativado. Agora dizem.
-- **Quem só tem a Agenda via o "Novo cliente" no agendar** e recebia a recusa ao gravar. O botão sumiu para quem não tem
-  as Clientes em Gerenciar.
+- **O "Novo cliente" do agendar:** escondi o botão de quem não tem as Clientes em Gerenciar e desfiz no mesmo dia (§66):
+  pela AG-15, quem só tem a Agenda cadastra a cliente nova ao agendar, e o servidor aceita.
 - **O agendar oferecia a sessão do plano como "Plano de tratamento"** mesmo com o plano renomeado. Agora diz "Plano de
   tratamento “nome dado”".
 - **Atrito:** o sino do lote vencendo não dizia a unidade. Agora diz, e os avisos da agenda à equipe também, na rede com

@@ -1788,6 +1788,12 @@ Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
   `tests/auditoria-defeitos-da-16.test.ts`, os casos do pacote e do pré-pago passaram a esperar "pago no Crédito" e
   "pago no Pix", pela R95.
 - **R96 (o Heitor, 10/12: "Seguir na produção como está"):** as simulações seguem em app.bellarisos.com.
+- **A D3 da 83ª desfeita (AG-15):** o "Novo cliente" do agendar volta para quem agenda, com ou sem as Clientes. A ficha
+  rápida grava por `garantirClienteRapido`, que não pede as Clientes; a recusa que a 83ª viu foi a da action de Clientes
+  chamada direto. Os cinco arquivos voltaram ao que eram antes de dd2e6abc. Prova nova:
+  `e2e/agenda-novo-cliente-so-com-agenda.spec.ts` (quem tem só a Agenda, sem as Clientes nem em Ver, vê o botão e a ficha
+  nasce), vista falhando no build com a D3 (o modal sem o botão). **Teste trocado:** os dois casos D3 de
+  `tests/correcoes-da-83.test.ts`, escritos hoje e contrários à AG-15, viraram três da AG-15.
 
 ### 2026-12-10 — A 83ª simulação e as correções dela
 
@@ -1814,8 +1820,10 @@ e 1 atrito, todos corrigidos.
   a comanda do atendimento já usava) e o Total cobrado.
 - **Os "Últimos fechamentos" das Comissões marcam quem foi desativado (D2, CF-19):** o cartão dizia "Ladjane (inativo)" e
   a lista dos fechamentos, "Ladjane". O fechamento traz o `professionalId`, e a tela usa a mesma marca do resumo.
-- **O "Novo cliente" do Novo agendamento só para quem tem as Clientes em Gerenciar (D3; CLAUDE.md §14, CL-24):** quem só
-  tinha a Agenda via os dois botões e recebia a recusa ao gravar. As duas agendas passam `podeCadastrarCliente`.
+- **D3, desfeita no mesmo dia:** a simulação disse que quem só tinha a Agenda via o "Novo cliente" do agendar e recebia a
+  recusa ao gravar, e o botão foi escondido de quem não tem as Clientes em Gerenciar. Estava errado: a ficha rápida do
+  agendar grava por `garantirClienteRapido`, que não pede as Clientes (AG-15), e a recusa vista era a da action de Clientes
+  chamada direto. O botão voltou (ver "As respostas R95 e R96").
 - **O "Incluído" do agendar chama o plano pelo nome dado (D4, PL-19):** dizia "Microagulhamento — Plano de tratamento" com
   o plano renomeado. A origem do crédito do plano diz o nome dado: "Plano de tratamento “X”" (`origemDoPlano`). O
   "Plano de tratamento" fica na frente porque `e2e/plano-atritos-da-9.spec.ts` (A18) o confere na opção.

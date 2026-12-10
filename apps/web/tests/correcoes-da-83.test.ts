@@ -57,19 +57,21 @@ describe('D2: os fechamentos dizem "(inativo)"', () => {
   })
 })
 
-// ── D3: o "Novo cliente" do agendar só para quem tem Clientes em Gerenciar (CLAUDE.md §14, crm-inbox:CL-24) ──
-describe('D3: o Novo cliente do Novo agendamento', () => {
-  it('o modal esconde os dois botões sem a permissão', () => {
+// ── AG-15: o "Novo cliente" do agendar é de quem agenda (a D3 da 83ª o escondeu sem a regra) ──
+// A ficha rápida grava por garantirClienteRapido, que não pede Clientes (atendimento:AG-15). A recusa
+// que a 83ª viu foi a da action de Clientes chamada direto, não a do agendar.
+describe('AG-15: o Novo cliente do Novo agendamento não depende das Clientes', () => {
+  it('o modal mostra os dois botões a quem agenda', () => {
     const src = ler('components/branch/appointment-modal.tsx')
-    expect(src).toMatch(/podeCadastrarCliente:\s+boolean/)
-    expect(src).toMatch(/\{podeCadastrarCliente && \(\s*<button\s+type="button"\s+onClick=\{\(\) => abrirNovoContato\(clientSearch\)\}/)
-    expect(src).toMatch(/\{podeCadastrarCliente && !novoContato && !selectedClient && \(/)
+    expect(src).not.toMatch(/podeCadastrarCliente/)
+    expect(src).toMatch(/\{!novoContato && !selectedClient && \(/)
   })
-  it('as duas agendas passam a permissão do servidor', () => {
-    expect(ler('app/[slug]/agenda/page.tsx')).toMatch(/podeCadastrarCliente=\{can\(ctx, 'clients', 'MANAGE'\)\}/)
-    expect(ler('app/admin/agenda/page.tsx')).toMatch(/podeCadastrarCliente=\{can\(ctx, 'clients', 'MANAGE'\)\}/)
-    expect(ler('components/branch/agenda-calendar.tsx')).toMatch(/podeCadastrarCliente=\{podeCadastrarCliente\}/)
-    expect(ler('components/admin/admin-agenda-view.tsx')).toMatch(/podeCadastrarCliente=\{podeCadastrarCliente\}/)
+  it('as agendas não passam permissão de Clientes ao modal', () => {
+    for (const f of ['app/[slug]/agenda/page.tsx', 'app/admin/agenda/page.tsx', 'components/branch/agenda-calendar.tsx', 'components/admin/admin-agenda-view.tsx'])
+      expect(ler(f)).not.toMatch(/podeCadastrarCliente/)
+  })
+  it('a ficha rápida não pede Clientes em Gerenciar', () => {
+    expect(ler('lib/clients/cliente-rapido.ts')).not.toMatch(/can\(ctx, 'clients', 'MANAGE'\)/)
   })
 })
 

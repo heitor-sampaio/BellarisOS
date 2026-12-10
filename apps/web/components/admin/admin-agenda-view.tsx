@@ -87,8 +87,6 @@ interface Props {
   meuId?: string | null
   /** Conclui o atendimento (o Prontuário em Gerenciar) — sem ele, a janela diz quem conclui antes do Iniciar (A20 da 10ª). */
   podeConcluir?: boolean
-  /** D3 da 83ª (CL-24): o "Novo cliente" do agendar é de quem tem as Clientes em Gerenciar. */
-  podeCadastrarCliente?: boolean
   /** Abre a tela do atendimento: o Atendimento em Ver (UM1, 23/11) — a Agenda em Ver não a abre. */
   abreOAtendimento?: boolean
   /** A9 da 20ª: sem iniciar e concluir, quem conclui — o Atendimento em Gerenciar, pelo nome (quemConcluiOAtendimento). */
@@ -685,7 +683,7 @@ function StatusLegend() {
 
 // -- Componente principal ------------------------------------------------------
 export function AdminAgendaView({
-  view, selectedDate, todayStr, branches, todasUnidades, unidadeId, appointments, janela, podeAgendar, vistaDela, meuId = null, podeConcluir = true, podeCadastrarCliente = false, abreOAtendimento = false, quemConclui = null, bloqueios = [], paraBloquear = null,
+  view, selectedDate, todayStr, branches, todasUnidades, unidadeId, appointments, janela, podeAgendar, vistaDela, meuId = null, podeConcluir = true, abreOAtendimento = false, quemConclui = null, bloqueios = [], paraBloquear = null,
   filtros = SEM_FILTRO, opcoesDosFiltros = { profissionais: null, salas: null, tags: [] }, emAndamento = null,
 }: Props) {
   const router = useRouter()
@@ -992,7 +990,6 @@ export function AdminAgendaView({
           procedures={[]}
           professionals={[]}
           rooms={[]}
-          podeCadastrarCliente={podeCadastrarCliente}
           unidades={todasUnidades.filter(b => b.ativa !== false)}
           clienteInicialId={clienteInicial}
           procedimentoInicialId={pedidoInicial.procedimento}

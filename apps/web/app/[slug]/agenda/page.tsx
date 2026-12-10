@@ -357,7 +357,6 @@ export default async function AgendaPage({ params, searchParams }: {
         ocupadoForaDosProfissionais={ocupadoFora}
         rooms={rooms ?? []}
         canWrite={canManageAgenda}
-        podeCadastrarCliente={can(ctx, 'clients', 'MANAGE')}
         vistaDela={professionalOnly}
         meuId={ctx.internalUserId ?? null}
         podeConcluir={can(ctx, 'atendimento', 'MANAGE')}

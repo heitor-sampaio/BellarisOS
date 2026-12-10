@@ -63,8 +63,6 @@ interface AgendaCalendarProps {
   meuId?: string | null
   /** Conclui o atendimento (o Prontuário em Gerenciar) — sem ele, a janela diz quem conclui antes do Iniciar (A20 da 10ª). */
   podeConcluir?: boolean
-  /** D3 da 83ª (CL-24): o "Novo cliente" do agendar é de quem tem as Clientes em Gerenciar. */
-  podeCadastrarCliente?: boolean
   /** Abre a tela do atendimento: o Atendimento em Ver (UM1, 23/11) — a Agenda em Ver não a abre. */
   abreOAtendimento?: boolean
   /** A9 da 20ª: sem iniciar e concluir, quem conclui — o Atendimento em Gerenciar, pelo nome (quemConcluiOAtendimento). */
@@ -208,7 +206,7 @@ function todayDate(fuso: string): Date {
 // -- Component ----------------------------------------------------------------
 
 export function AgendaCalendar({
-  branchId, slug, events, procedures, professionals, rooms, canWrite, vistaDela = false, meuId = null, podeConcluir = true, podeCadastrarCliente = false, abreOAtendimento = false, quemConclui = null,
+  branchId, slug, events, procedures, professionals, rooms, canWrite, vistaDela = false, meuId = null, podeConcluir = true, abreOAtendimento = false, quemConclui = null,
   horarioDaUnidade = null, horariosDosProfissionais = {}, ocupadoForaDosProfissionais = {}, dataInicial = null, comCancelados = false,
   bloqueios = [], colunasDeQuemNaoAtende = [], filtros = SEM_FILTRO, tagsDaRede = [], emAndamento = null,
 }: AgendaCalendarProps) {
@@ -549,7 +547,6 @@ export function AgendaCalendar({
           procedures={procedures}
           professionals={professionals}
           rooms={rooms}
-          podeCadastrarCliente={podeCadastrarCliente}
           defaultDate={defaultDate}
           diaInicial={format(currentDate, 'yyyy-MM-dd')}
           clienteInicialId={clienteInicial}
