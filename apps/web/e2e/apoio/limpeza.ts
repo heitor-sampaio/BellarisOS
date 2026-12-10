@@ -287,6 +287,15 @@ export async function varrerSobras(): Promise<{ apagou: Record<string, number>; 
     apagou.planos = planos.length
   }
 
+  // 4b''. Webhooks de teste do sistema: ligados, recebem toda rede [e2e] que
+  //       paga. Os envios deles saem antes (a FK só zera o webhook_id).
+  const hooks = await ids(db.from('platform_webhooks').select('id').like('nome', like).lt('created_at', antes))
+  if (hooks.length) {
+    await passo(falhas, 'envios dos webhooks de teste', db.from('platform_webhook_envios').delete().in('webhook_id', hooks))
+    await passo(falhas, 'webhooks de teste', db.from('platform_webhooks').delete().in('id', hooks))
+    apagou.webhooks = hooks.length
+  }
+
   // 4c. Prints dos chamados de suporte de redes que já não existem: a rede
   //     `[e2e]` leva os chamados em cascata, mas o storage não acompanha.
   //     (Só pastas que são id de rede e cuja rede sumiu — nada de rede viva.)

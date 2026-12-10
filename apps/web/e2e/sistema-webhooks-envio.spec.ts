@@ -26,6 +26,10 @@ let receptor: ReceptorDeWebhook
 let planoId = ''
 const webhooks: string[] = []
 let seq = 0
+/** O `name` das cargas deste spec: o da outra rede (sem Admin da rede, o pagamento leva o nome dela) e o da linha pronta. */
+const NOMES_DA_CARGA = [`[e2e] Outra rede whe${marca}`, `Rede de teste ${marca}`]
+/** O que chegou ao receptor vindo deste spec (o webhook [e2e] recebe toda rede [e2e] que paga ao lado). */
+const recebidosDeste = () => receptor.recebidos.filter(r => NOMES_DA_CARGA.includes((r.corpo as { name?: string } | null)?.name ?? ''))
 
 test.beforeAll(async () => {
   test.setTimeout(120_000)
@@ -132,7 +136,7 @@ async function envioDe(webhookId: string) {
 async function linhaPronta(webhookId: string, extra: Record<string, unknown> = {}) {
   const { data, error } = await db().from('platform_webhook_envios').insert({
     webhook_id: webhookId, webhook_nome: '[e2e] envio', tenant_id: outra.tenantId, evento: 'rede.assinou',
-    carga: { name: 'Rede de teste', email: '', phone: '', custom_fields: { 'Plano escolhido': 'x' } },
+    carga: { name: `Rede de teste ${marca}`, email: '', phone: '', custom_fields: { 'Plano escolhido': 'x' } },
     proxima_em: new Date(Date.now() - 1000).toISOString(), ...extra,
   }).select('id').single<{ id: string }>()
   expect(error, 'gravar a linha da fila').toBeNull()
@@ -146,11 +150,11 @@ test('o pagamento da primeira fatura chega ao receptor em segundos, com a carga 
   const id = await novoWebhook()
   await pagar(sub)
 
-  await expect.poll(() => receptor.recebidos.length, { timeout: 20_000 }).toBe(1)
+  await expect.poll(() => recebidosDeste().length, { timeout: 20_000 }).toBe(1)
   await expect.poll(async () => (await envioDe(id))?.situacao, { timeout: 20_000 }).toBe('enviado')
   const e = (await envioDe(id))!
-  expect(receptor.recebidos[0]!.tipo).toBe('application/json')
-  expect(receptor.recebidos[0]!.corpo).toEqual(e.carga)
+  expect(recebidosDeste()[0]!.tipo).toBe('application/json')
+  expect(recebidosDeste()[0]!.corpo).toEqual(e.carga)
   expect(e).toMatchObject({ ultimo_status: 200, tentativas: 0, enviando_em: null })
   expect(e.enviado_em).not.toBeNull()
 })
@@ -193,7 +197,7 @@ test('na sexta falha vira falhou', async () => {
   expect(r.ok).toBe(true)
   const e = (await envioDe(id))!
   expect(e).toMatchObject({ situacao: 'falhou', tentativas: 6, ultimo_status: 500, enviando_em: null })
-  expect(receptor.recebidos).toHaveLength(1)
+  expect(recebidosDeste()).toHaveLength(1)
 })
 
 test('webhook desligado depois de entrar na fila: o cron não envia', async () => {
@@ -203,7 +207,7 @@ test('webhook desligado depois de entrar na fila: o cron não envia', async () =
   expect((await db().from('platform_webhooks').update({ ativo: false }).eq('id', id)).error).toBeNull()
 
   await cron()
-  expect(receptor.recebidos).toHaveLength(0)
+  expect(recebidosDeste()).toHaveLength(0)
   expect(await envioDe(id)).toMatchObject({ situacao: 'pendente', tentativas: 0, enviando_em: null })
 })
 
@@ -213,6 +217,6 @@ test('duas passagens do cron ao mesmo tempo enviam uma vez só', async () => {
   await linhaPronta(id)
 
   await Promise.all([cron(), cron()])
-  expect(receptor.recebidos).toHaveLength(1)
+  expect(recebidosDeste()).toHaveLength(1)
   expect(await envioDe(id)).toMatchObject({ situacao: 'enviado', ultimo_status: 200 })
 })

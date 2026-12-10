@@ -116,8 +116,13 @@ begin
        limit 1
     ) resp on true
     left join public.tenant_subscriptions s on s.tenant_id = t.id
+    -- O plano do agendado só vale se for um uuid: um texto qualquer ali não
+    -- pode derrubar o pagamento (o gatilho roda na mesma transação).
     left join public.platform_plans p
-           on p.id = coalesce((s.agendado ->> 'plan_id')::uuid, s.plan_id)
+           on p.id = coalesce(
+                case when (s.agendado ->> 'plan_id') ~* '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$'
+                     then (s.agendado ->> 'plan_id')::uuid end,
+                s.plan_id)
     cross join lateral (
       select regexp_replace(coalesce(nullif(resp.phone, ''), t.phone, ''), '\D', '', 'g') as digitos
     ) d
@@ -125,6 +130,9 @@ begin
    where t.id = new.tenant_id
      and t.name not like '[sim]%'
      and w.ativo and w.evento = 'rede.assinou'
+     -- Rede [e2e] não contratou: só o webhook [e2e] a recebe, e o webhook
+     -- [e2e] só recebe rede [e2e] (o E2E roda no banco da produção).
+     and (w.nome like '[e2e]%') = (t.name like '[e2e]%')
   on conflict do nothing;
 
   return new;
@@ -140,8 +148,10 @@ create trigger webhooks_rede_assinou
 -- ─── 4. A reivindicação da fila ─────────────────────────────────────────────
 -- Marca `enviando_em` e devolve; duas passagens ao mesmo tempo nunca pegam a
 -- mesma linha (skip locked). Reivindicação com mais de 5 minutos vale como
--- abandonada.
-create or replace function public.webhooks_reivindicar(p_limite int default 20)
+-- abandonada. Só endereço https; o http (o receptor do E2E em 127.0.0.1) só
+-- quando o build de teste pede (`p_http_local`, de WEBHOOKS_HTTP_LOCAL_TESTE).
+drop function if exists public.webhooks_reivindicar(int);
+create or replace function public.webhooks_reivindicar(p_limite int default 20, p_http_local boolean default false)
 returns table (id uuid, url text, carga jsonb, tentativas int, enviando_em timestamptz)
 language sql
 volatile
@@ -157,6 +167,7 @@ as $$
          from public.platform_webhook_envios x
          join public.platform_webhooks wx on wx.id = x.webhook_id and wx.ativo
         where x.situacao = 'pendente'
+          and (p_http_local or wx.url like 'https://%')
           and x.proxima_em <= now()
           and (x.enviando_em is null or x.enviando_em < now() - interval '5 minutes')
         order by x.proxima_em
@@ -166,7 +177,7 @@ as $$
   returning e.id, w.url, e.carga, e.tentativas, e.enviando_em
 $$;
 
-revoke execute on function public.webhooks_reivindicar(int) from public, anon, authenticated;
-grant execute on function public.webhooks_reivindicar(int) to service_role;
+revoke execute on function public.webhooks_reivindicar(int, boolean) from public, anon, authenticated;
+grant execute on function public.webhooks_reivindicar(int, boolean) to service_role;
 
 notify pgrst, 'reload schema';

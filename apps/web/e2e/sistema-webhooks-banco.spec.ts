@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { banco } from './apoio/banco'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
+import { varrerSobras } from './apoio/limpeza'
 
 /**
  * Os webhooks do sistema, no banco (desenho de 2026-12-09, Tarefa 1): a fila
@@ -95,9 +96,10 @@ async function preparar(opcoes: { telefone?: string | null; planoId?: string | n
   }
 }
 
-async function webhook(opcoes: { ativo?: boolean } = {}) {
+async function webhook(opcoes: { ativo?: boolean; nome?: string; url?: string } = {}) {
+  ++seq
   const { data, error } = await db().from('platform_webhooks')
-    .insert({ nome: `[e2e] hook ${marca}-${++seq}`, url: `https://exemplo.invalid/${marca}/${seq}`, ativo: opcoes.ativo ?? true })
+    .insert({ nome: opcoes.nome ?? `[e2e] hook ${marca}-${seq}`, url: opcoes.url ?? `https://exemplo.invalid/${marca}/${seq}`, ativo: opcoes.ativo ?? true })
     .select('id, nome').single<{ id: string; nome: string }>()
   expect(error, 'criar o webhook').toBeNull()
   webhooks.push(data!.id)
@@ -119,8 +121,10 @@ async function pagar(id: string, situacao = 'CONFIRMED') {
   expect(error, 'pagar a fatura').toBeNull()
 }
 
+/** Os envios desta rede para os webhooks deste spec (a fila é global: outro spec pode ter webhook [e2e] ligado). */
 async function envios() {
-  const { data, error } = await db().from('platform_webhook_envios').select('*').eq('tenant_id', outra.tenantId).order('created_at')
+  const { data, error } = await db().from('platform_webhook_envios').select('*')
+    .eq('tenant_id', outra.tenantId).in('webhook_id', webhooks).order('created_at')
   expect(error, 'ler os envios').toBeNull()
   return data ?? []
 }
@@ -215,7 +219,8 @@ test('reivindicar não entrega a mesma linha a duas chamadas', async () => {
   const desligado = await webhook({ ativo: false })
   const linha = (webhookId: string, extra: Record<string, unknown>) => ({
     webhook_id: webhookId, webhook_nome: 'x', tenant_id: outra.tenantId, evento: `teste.${++seq}`, carga: { a: 1 },
-    situacao: 'pendente', proxima_em: new Date(Date.now() - 1000).toISOString(), enviando_em: null, ...extra,
+    // As deste caso na frente da fila (global): a reivindicação as pega antes das de outro spec.
+    situacao: 'pendente', proxima_em: '2000-01-01T00:00:00.000Z', enviando_em: null, ...extra,
   })
   const { data, error } = await db().from('platform_webhook_envios').insert([
     linha(w.id, {}),
@@ -247,6 +252,64 @@ test('reivindicar não entrega a mesma linha a duas chamadas', async () => {
 
   const { data: depois } = await db().from('platform_webhook_envios').select('id, enviando_em').in('id', [...devem])
   for (const l of depois ?? []) expect(l.enviando_em, 'marcada como em envio').not.toBeNull()
+})
+
+test('webhook real (sem [e2e]) não recebe rede [e2e]', async () => {
+  await preparar()
+  const real = await webhook({ nome: `Webhook real ${marca}` })
+  const deTeste = await webhook()
+  try {
+    await fatura('CONFIRMED', { pago_em: new Date().toISOString() })
+    expect((await envios()).map(e => e.webhook_id)).toEqual([deTeste.id])
+  } finally {
+    // Fora do [e2e]: não fica no ar nem o tempo do próximo caso.
+    expect((await db().from('platform_webhook_envios').delete().eq('webhook_id', real.id)).error).toBeNull()
+    expect((await db().from('platform_webhooks').delete().eq('id', real.id)).error).toBeNull()
+  }
+})
+
+test('agendado com plan_id que não é uuid: a fatura grava e o plano é o da assinatura', async () => {
+  await preparar({ planoId: pro, agendado: { plan_id: 'lixo' } })
+  await webhook()
+  await fatura('CONFIRMED', { pago_em: new Date().toISOString() })
+  const e = await envios()
+  expect(e).toHaveLength(1)
+  expect(e[0].carga.custom_fields).toEqual({ 'Plano escolhido': nomePro })
+})
+
+test('reivindicar só pega endereço http quando o build de teste pede', async () => {
+  await preparar()
+  const local = await webhook({ url: 'http://127.0.0.1:9/hook' })
+  const { data, error } = await db().from('platform_webhook_envios').insert({
+    webhook_id: local.id, webhook_nome: 'x', tenant_id: outra.tenantId, evento: `teste.${++seq}`, carga: { a: 1 },
+    proxima_em: '2000-01-01T00:00:00.000Z',
+  }).select('id').single<{ id: string }>()
+  expect(error, 'gravar a linha http').toBeNull()
+  const pegas = (r: { data: unknown }) => ((r.data ?? []) as { id: string }[]).map(l => l.id)
+
+  const sem = await db().rpc('webhooks_reivindicar', { p_limite: 1, p_http_local: false })
+  expect(sem.error).toBeNull()
+  expect(pegas(sem)).not.toContain(data!.id)
+  const com = await db().rpc('webhooks_reivindicar', { p_limite: 1, p_http_local: true })
+  expect(com.error).toBeNull()
+  expect(pegas(com)).toContain(data!.id)
+})
+
+test('a varredura leva o webhook [e2e] com mais de uma hora e os envios dele', async () => {
+  test.setTimeout(120_000)
+  await preparar()
+  const velho = await webhook({ nome: `[e2e] hook velho ${marca}` })
+  expect((await db().from('platform_webhooks').update({ created_at: new Date(Date.now() - 2 * 3600_000).toISOString() }).eq('id', velho.id)).error).toBeNull()
+  const novo = await webhook()
+  await fatura('CONFIRMED', { pago_em: new Date().toISOString() })
+  expect((await envios()).map(e => e.webhook_id).sort()).toEqual([velho.id, novo.id].sort())
+
+  await varrerSobras()
+  expect((await db().from('platform_webhooks').select('id').in('id', [velho.id, novo.id])).data?.map(w => w.id)).toEqual([novo.id])
+  expect((await db().from('platform_webhook_envios').select('webhook_id').eq('tenant_id', outra.tenantId)
+    .in('webhook_id', [velho.id, novo.id])).data?.map(e => e.webhook_id)).toEqual([novo.id])
+  expect((await db().from('platform_webhook_envios').select('id').eq('tenant_id', outra.tenantId).is('webhook_id', null)).data ?? [],
+    'nenhum envio órfão do webhook varrido').toEqual([])
 })
 
 test('a sessão não lê nem executa', async () => {

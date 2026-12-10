@@ -22,12 +22,48 @@ export function depoisDaFalha(tentativasAntes: number, agora: Date): { tentativa
   return { tentativas, situacao: 'pendente', proximaEm: new Date(agora.getTime() + espera * 60_000).toISOString() }
 }
 
-/** `https://` com host. `http://127.0.0.1:<porta>` só no build do E2E (produção nunca define a variável). */
+/**
+ * O host que não sai para a internet: `localhost`, `*.localhost`, `*.internal`,
+ * `*.local` e IP literal de loopback, privado, link-local ou 0.0.0.0. Sem
+ * resolver DNS: o que se barra é o endereço digitado (SSRF barato).
+ */
+function hostInterno(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/\.$/, '')
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local')) return true
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h)
+  if (v4) return ipv4Interno(Number(v4[1]), Number(v4[2]))
+  if (h.startsWith('[') && h.endsWith(']')) return ipv6Interno(h.slice(1, -1))
+  return false
+}
+
+function ipv4Interno(a: number, b: number): boolean {
+  return a === 0 || a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)
+}
+
+/** O `URL` já normaliza o IPv6 (minúsculo, comprimido, IPv4 embutido em hexa). */
+function ipv6Interno(h: string): boolean {
+  const lados = h.split('::')
+  if (lados.length > 2) return true
+  const esq = lados[0] ? lados[0].split(':') : []
+  const dir = lados.length === 2 && lados[1] ? lados[1].split(':') : []
+  const g = [...esq, ...Array(Math.max(0, 8 - esq.length - dir.length)).fill('0'), ...dir].map(x => parseInt(x, 16))
+  if (g.length !== 8 || g.some(n => Number.isNaN(n))) return true
+  const zeros = (ate: number) => g.slice(0, ate).every(n => n === 0)
+  if (zeros(8) || (zeros(7) && g[7] === 1)) return true                       // :: e ::1
+  if ((g[0]! & 0xfe00) === 0xfc00 || (g[0]! & 0xffc0) === 0xfe80) return true  // fc00::/7 e fe80::/10
+  if (zeros(5) && g[5] === 0xffff) return ipv4Interno(g[6]! >> 8, g[6]! & 0xff) // ::ffff:a.b.c.d
+  return false
+}
+
+/**
+ * `https://` com host que sai para a internet. `http://127.0.0.1:<porta>` só no
+ * build do E2E (produção nunca define a variável).
+ */
 export function urlPermitida(url: string): boolean {
   if (typeof url !== 'string' || url !== url.trim() || /\s/.test(url)) return false
   let u: URL
   try { u = new URL(url) } catch { return false }
-  if (u.protocol === 'https:') return u.hostname.length > 0
+  if (u.protocol === 'https:') return u.hostname.length > 0 && !hostInterno(u.hostname)
   return u.protocol === 'http:' && u.hostname === '127.0.0.1' && u.port !== '' && process.env.WEBHOOKS_HTTP_LOCAL_TESTE === '1'
 }
 
@@ -55,34 +91,50 @@ type Reivindicada = { id: string; url: string; carga: unknown; tentativas: numbe
 
 /**
  * Reivindica, posta e grava. A reivindicação é a condição da gravação: se outra
- * passagem tomou a linha (a nossa venceu os 5 min), ela não é sobrescrita.
- * Repete em lotes até a fila esgotar ou o orçamento de tempo acabar.
+ * passagem tomou a linha (a nossa venceu os 5 min), ela não é sobrescrita, e a
+ * linha não conta. O endereço que não é permitido não recebe POST: vai direto
+ * a `falhou`. Repete em lotes até a fila esgotar ou o orçamento de tempo acabar.
  */
 export async function enviarPendentes(): Promise<{ enviados: number; falhas: number }> {
   const admin = createAdminClient()
   const limite = Date.now() + ORCAMENTO_DA_PASSAGEM_MS
+  const httpLocal = process.env.WEBHOOKS_HTTP_LOCAL_TESTE === '1'
   let enviados = 0
   let falhas = 0
   for (;;) {
-    const lote = (await gravar(admin.rpc('webhooks_reivindicar', { p_limite: LOTE }), 'reivindicar os webhooks')) as Reivindicada[] | null
+    const lote = (await gravar(admin.rpc('webhooks_reivindicar', { p_limite: LOTE, p_http_local: httpLocal }), 'reivindicar os webhooks')) as Reivindicada[] | null
     const linhas = lote ?? []
     for (const l of linhas) {
-      const r = await postar(l.url, l.carga)
-      const condicao = (q: ReturnType<ReturnType<typeof admin.from>['update']>) => q.eq('id', l.id).eq('enviando_em', l.enviando_em)
-      try {
+      let valores: Record<string, unknown>
+      let ok: boolean
+      if (!urlPermitida(l.url)) {
+        ok = false
+        valores = {
+          tentativas: l.tentativas + 1, situacao: 'falhou', proxima_em: new Date().toISOString(),
+          ultimo_status: null, ultimo_erro: 'Endereço não permitido.', enviando_em: null,
+        }
+      } else {
+        const r = await postar(l.url, l.carga)
+        ok = r.ok
         if (r.ok) {
-          await gravar(condicao(admin.from('platform_webhook_envios').update({
-            situacao: 'enviado', enviado_em: new Date().toISOString(), ultimo_status: r.status, ultimo_erro: null, enviando_em: null,
-          })).select('id'), 'gravar o envio feito')
-          enviados++
+          valores = { situacao: 'enviado', enviado_em: new Date().toISOString(), ultimo_status: r.status, ultimo_erro: null, enviando_em: null }
         } else {
           const d = depoisDaFalha(l.tentativas, new Date())
-          await gravar(condicao(admin.from('platform_webhook_envios').update({
+          valores = {
             tentativas: d.tentativas, situacao: d.situacao, proxima_em: d.proximaEm,
             ultimo_status: r.status, ultimo_erro: (r.erro ?? '').slice(0, 500), enviando_em: null,
-          })).select('id'), 'gravar a falha do envio')
-          falhas++
+          }
         }
+      }
+      try {
+        const gravadas = (await gravar(admin.from('platform_webhook_envios').update(valores)
+          .eq('id', l.id).eq('enviando_em', l.enviando_em).select('id'), ok ? 'gravar o envio feito' : 'gravar a falha do envio')) as { id: string }[] | null
+        if (!gravadas?.length) {
+          console.warn('[webhooks] reivindicação perdida', l.id)
+          continue
+        }
+        if (ok) enviados++
+        else falhas++
       } catch (e) {
         // A linha fica reivindicada: volta à fila sozinha em 5 minutos.
         console.error('[webhooks] gravar o resultado:', l.id, mensagemDoErro(e))
