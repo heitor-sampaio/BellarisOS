@@ -78,12 +78,11 @@ Duas tabelas novas, com RLS ligada e nenhuma política (só o servidor lê e
 grava, como as outras `platform_*`), e as restritivas do suporte.
 
 `platform_webhooks`:
-- `nome` (2 a 60 caracteres), `evento` (`'rede.assinou'`), `url` cifrada,
-  `ativo`, `created_at`, `updated_at`.
-- A URL leva o token no caminho (o da Escala termina em `932.c5d5…`): é
-  credencial. Grava cifrada pelo cofre que já existe (`cifrarSegredos`) e
-  a tela só mostra o host e o fim mascarado. Editar sem mexer na URL mantém a
-  gravada.
+- `nome` (2 a 60 caracteres), `evento` (`'rede.assinou'`), `url`, `ativo`,
+  `created_at`, `updated_at`.
+- A URL fica gravada como está e aparece inteira na aba. O token no caminho só
+  serve para a Escala saber que o envio é nosso (o Heitor, 09/12: "não tem
+  necessidade de guardar coisa em variavel de ambiente").
 - Só `https://`.
 
 `platform_webhook_envios` (a fila):
@@ -118,8 +117,7 @@ grava, como as outras `platform_*`), e as restritivas do suporte.
 
 Nova entrada no menu do sistema, `/webhooks`.
 
-- Lista dos webhooks: nome, evento ("Quando uma rede assina"), endereço
-  mascarado, ligado ou desligado, o último envio.
+- Lista dos webhooks: nome, evento ("Quando uma rede assina"), endereço, ligado ou desligado, o último envio.
 - "Novo webhook" e editar: nome, endereço, ligado. Apagar pede confirmação.
 - "Enviar teste": manda ao endereço uma carga de exemplo com `name` "Teste do
   BellarisOS" e mostra o código que voltou. Fica fora da fila e do histórico
@@ -129,7 +127,7 @@ Nova entrada no menu do sistema, `/webhooks`.
   a fila com as tentativas zeradas.
 - Permissão como o resto do sistema: o ADMIN edita, o GERENTE só vê.
 - Tudo o que muda (criar, editar, ligar, desligar, apagar, reenviar, enviar
-  teste) entra no registro da plataforma (`registrarNaPlataforma`), sem a URL.
+  teste) entra no registro da plataforma (`registrarNaPlataforma`).
 
 ## Restrições do projeto que valem aqui
 
@@ -146,19 +144,8 @@ Nova entrada no menu do sistema, `/webhooks`.
   exata; a segunda não; a de rede `[sim]` não; o webhook desligado não.
 - O receptor fora do ar: o envio fica pendente, tenta de novo, vira `falhou`
   na sexta, e "Reenviar" o devolve à fila.
-- A URL não aparece no HTML da aba nem no registro da plataforma.
 - O GERENTE vê a aba sem editar; as actions recusam o GERENTE.
 - Duas passagens ao mesmo tempo não enviam duas vezes.
-
-## O cofre no sistema
-
-O cofre mora em `apps/web/lib/integracoes/cofre.ts` e lê `CREDENCIAIS_CHAVE`.
-Passa ao núcleo (`packages/nucleo`), com o shim no caminho antigo, porque agora
-dois apps o usam. A URL do webhook é uma coluna, não uma config de
-integração: usa o `cifrar`/`decifrar` do cofre direto, sem passar pela lista
-de chaves secretas do `cifrarSegredos`. O serviço do sistema no Railway precisa da mesma
-`CREDENCIAIS_CHAVE` do web: conferir pelo nome antes do deploy e, se faltar,
-pedir ao Heitor.
 
 ## O que fica para o construtor
 
