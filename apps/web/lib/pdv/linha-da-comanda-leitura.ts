@@ -1,7 +1,7 @@
 import 'server-only'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
-import { linhaDaComanda, type LinhaDaComanda, type VendaDaLinha } from './linha-da-comanda'
+import { linhaDaComanda, valeOVendido, type LinhaDaComanda, type VendaDaLinha } from './linha-da-comanda'
 import { pontosDosPagamentos } from '@/lib/financeiro/pago-sem-dinheiro'
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -90,7 +90,8 @@ export async function linhaDaComandaDoPdv(admin: Admin, tenantId: string, comand
       devolvido: { valor: Number(plano?.valor_cancelado ?? 0), itens: null, rotulo: 'Cancelado' },
     }
   }
-  const linha = linhaDaComanda(venda)
+  // D1 da 84ª: a marca de que o valor da comanda é o vendido (o item não soma a fidelidade de novo).
+  const linha = valeOVendido(venda) ? { ...linhaDaComanda(venda), valeOVendido: true as const } : linhaDaComanda(venda)
   const fidelidade = await fidelidadeDaVenda(admin, tenantId, c)
   return fidelidade ? { ...linha, fidelidade } : linha
 }

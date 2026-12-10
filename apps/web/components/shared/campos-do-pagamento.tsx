@@ -111,6 +111,9 @@ export function montarPagamento(e: EstadoDoPagamento, total?: number): Pagamento
     ...(temBandeira(e.metodo) && e.maquininha ? { maquininha: e.maquininha } : {}),
   }
   if (e.forma === 'AVISTA') {
+    // D2 da 84ª (PD-03): pago todo com os pontos e o voucher, nada se cobra e nenhuma forma se
+    // escolhe. O servidor pede um meio; o banco o tira do lançamento que a fidelidade zerou.
+    if (!e.metodo && total === 0 && !e.outras?.length) return { forma: 'AVISTA', metodo: 'PIX' }
     const base: PagamentoDoPlano = e.metodo === 'CREDIT_CARD' && e.vezes > 1
       ? { forma: 'AVISTA', metodo: e.metodo, vezes: e.vezes, ...bandeira }
       : { forma: 'AVISTA', metodo: e.metodo, ...bandeira }
@@ -139,7 +142,8 @@ export function montarPagamento(e: EstadoDoPagamento, total?: number): Pagamento
 export function recusaDoPagamento(e: EstadoDoPagamento, total?: number, doQue = 'da venda'): string | null {
   // PDV8: não existe pagamento sem forma. O à vista pede o meio; o crediário,
   // o da ENTRADA quando há entrada (sem ela, nada se recebe agora).
-  if (e.forma === 'AVISTA' && !e.metodo) return 'Escolha a forma de pagamento.'
+  // D2 da 84ª (PD-03): sem nada a cobrar (pago todo com os pontos e o voucher), não há forma a escolher.
+  if (e.forma === 'AVISTA' && !e.metodo && !(total === 0 && !e.outras?.length)) return 'Escolha a forma de pagamento.'
   // D1 da 18ª: cada outra forma com a forma e o valor, e a de cima ainda com o que falta.
   if (e.forma === 'AVISTA' && e.outras?.length) {
     const recusa = recusaDasOutras(e.outras, total)

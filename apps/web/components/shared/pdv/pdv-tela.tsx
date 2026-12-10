@@ -30,7 +30,7 @@ import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
 import { ParcelasEmAberto } from '@/components/shared/pdv/parcelas-em-aberto'
 import { AcoesDoLancamentoDaFicha } from '@/components/shared/acoes-do-lancamento-da-ficha'
 import type { LancamentoDaComanda } from '@/lib/pdv/lancamentos-da-comanda'
-import { devolvidoDaComanda, rotuloDoDevolvido, type LinhaDaComanda } from '@/lib/pdv/linha-da-comanda'
+import { cobradoDaComanda, devolvidoDaComanda, rotuloDoDevolvido, type LinhaDaComanda } from '@/lib/pdv/linha-da-comanda'
 import type { MembroDaVenda } from '@/components/shared/vender'
 import type { LoteParaBaixa } from '@/lib/estoque/fefo'
 
@@ -403,7 +403,11 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
   // D1 da 83ª (PD-03): a da venda e a do plano também dizem o que o voucher e os pontos pagaram, com o item cheio.
   const descontos = c.origem === 'ATENDIMENTO' ? descontosDaComanda(c)
     : e.linha?.fidelidade ? linhasDaFidelidade(e.linha.fidelidade.valor, e.linha.fidelidade.voucher, e.linha.fidelidade.pontos) : []
-  const pagoComFidelidade = c.origem === 'ATENDIMENTO' ? 0 : Math.round(descontos.reduce((s, d) => s + d.valor * 100, 0)) / 100
+  const somaDaFidelidade = c.origem === 'ATENDIMENTO' ? 0 : Math.round(descontos.reduce((s, d) => s + d.valor * 100, 0)) / 100
+  // D1 da 84ª (PD-03): a venda de produto vale o VENDIDO no banco, com a fidelidade dentro — o item não a
+  // soma de novo, e o total é o cobrado.
+  const pagoComFidelidade = e.linha?.valeOVendido ? 0 : somaDaFidelidade
+  const cobrado = cobradoDaComanda(c.valor, e.linha ?? { quantidade: 1, detalhe: null }, somaDaFidelidade)
   // A15 da 24ª (princípio 3): a venda com desconto mostra o item cheio e a linha do desconto.
   const descontoDaVenda = c.origem === 'VENDA' ? e.linha?.desconto ?? 0 : 0
   // D9 da 29ª (PR-08): a venda devolvida em parte vale o vendido menos o devolvido
@@ -504,7 +508,7 @@ function ComandaNaTela({ e, hora, slugDaUnidade, vende, fichaHref, hrefDaAssinat
           {/* D6 da 27ª (princípio 3): no crediário, o total é o da comanda (o recebido se diz ao lado, em "R$ … recebidos"). */}
           <div data-total-da-comanda style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingTop: 12, marginTop: 8 }}>
             <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>{rotuloDoTotalDaComanda(c, { temDescontos: descontos.length > 0 })}</span>
-            <b style={{ fontSize: 'var(--text-kpi)', fontWeight: 800, letterSpacing: 'var(--tracking-tight)', color: 'var(--text)', whiteSpace: 'nowrap' }}>{brl(totalPago ? valorNaLista(c) : saiNoReceber ? saiNoReceber.total : c.valor)}</b>
+            <b style={{ fontSize: 'var(--text-kpi)', fontWeight: 800, letterSpacing: 'var(--tracking-tight)', color: 'var(--text)', whiteSpace: 'nowrap' }}>{brl(totalPago ? valorNaLista(c) : saiNoReceber ? saiNoReceber.total : cobrado)}</b>
           </div>
         </div>
         <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>

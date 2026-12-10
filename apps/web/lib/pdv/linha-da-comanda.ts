@@ -78,6 +78,18 @@ export interface LinhaDaComanda {
    * pagamentos vivos), o voucher e a parte dos pontos. A comanda mostra o item cheio e as linhas à parte (só quando há).
    */
   fidelidade?: { valor: number; voucher: string | null; pontos: number }
+  /**
+   * D1 da 84ª (PD-03): o valor da comanda (`pdv_comandas`) é o VENDIDO, com o que a fidelidade pagou
+   * dentro — a venda de produto sempre; o pré-pago, o crédito e o pacote quando algo foi desfeito.
+   * Sem a marca, ele já é o cobrado (os lançamentos).
+   */
+  valeOVendido?: true
+}
+
+/** D1 da 84ª: o que a comanda cobrou — o vendido menos o que a fidelidade pagou, quando ela vale o vendido. */
+export function cobradoDaComanda(valor: number, l: LinhaDaComanda, pagoComFidelidade: number): number {
+  if (!l.valeOVendido) return valor
+  return Math.max(0, Math.round(valor * 100) - Math.round(pagoComFidelidade * 100)) / 100
 }
 
 const centavos = (v: number) => Math.round(v * 100)
@@ -97,6 +109,15 @@ function descontoDaVenda(quantidade: number, preco: number | null, total: number
 const comDesconto = (l: LinhaDaComanda, desconto: number): LinhaDaComanda => (desconto > 0 ? { ...l, desconto } : l)
 const comDevolvido = (l: LinhaDaComanda, d: DevolvidoDaVenda | undefined): LinhaDaComanda =>
   (d && centavos(d.valor) > 0 ? { ...l, devolvido: { ...d, valor: centavos(d.valor) / 100 } } : l)
+
+/**
+ * D1 da 84ª: o valor da comanda (`pdv_comandas`) é o vendido — a venda de produto sempre; o
+ * pré-pago, o crédito e o pacote quando algo foi desfeito (a régua da D3 da 61ª).
+ */
+export function valeOVendido(v: VendaDaLinha | null): boolean {
+  if (!v || v.tipo === 'PLANO') return false
+  return v.tipo === 'PRODUTO' || centavos(v.devolvido?.valor ?? 0) > 0
+}
 
 export function linhaDaComanda(v: VendaDaLinha | null): LinhaDaComanda {
   if (!v) return { quantidade: 1, detalhe: null }

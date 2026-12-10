@@ -204,6 +204,7 @@ export const ISOLADOS = [
   'pdv-crediario-e-parcela.spec.ts',
   // O PDV, fase 5b (PDV2 e FD2): o produto na comanda do atendimento e os pontos.
   'pdv-comanda-varios-itens-e-pontos.spec.ts',
+  'pdv-venda-paga-toda-com-fidelidade.spec.ts',
   // Os atritos da 15ª simulação, cada um na sua rede.
   'pdv-atritos-da-15.spec.ts',
   'configuracoes-atritos-da-15.spec.ts',

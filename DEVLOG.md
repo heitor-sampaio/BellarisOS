@@ -1778,6 +1778,38 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — A 84ª simulação e as correções dela
+
+Três redes novas do teste grátis, em produção: a agenda e o atendimento em Senador Guiomard/AC (relógio de Rio Branco,
+fidelidade desligada), a fidelidade e as vendas em Campina Grande/PB (fidelidade ligada), a equipe e as comissões em
+Ourinhos/SP e Jacarezinho/PR. As 15 pessoas da equipe entraram com a própria sessão. O dinheiro bateu ao centavo nas
+três; nenhuma ação direta de quem não pode gravou; a resposta crua não vazou nada. A D3 desfeita (AG-15), a D2 e a D4
+da 83ª seguiram certas.
+
+**Critério novo da triagem (o Heitor, 10/12):** só vira código o que não funciona (fluxo que não completa, número ou
+dinheiro errado, acesso ou gravação indevida) ou o que contraria uma fala dele. Texto que só uma regra do Claude pede
+vai para a lista dele, sem código, e não há "decisão do Claude" nova.
+
+- **D1, a comanda da venda de produto paga com voucher ou pontos (PD-03):** dizia o item em dobro e o preço cheio no
+  Total ("R$ 240,00 / voucher −R$ 20,00 / pontos −R$ 100,00 / Total R$ 120,00", o certo é 120 / −20 / −100 / R$ 0,00).
+  Regressão da D1 da 83ª: o valor da comanda da venda de produto (`pdv_comandas`) é o VENDIDO, com a fidelidade dentro,
+  e a tela a somava de novo. `valeOVendido` (`lib/pdv/linha-da-comanda.ts`) marca a linha cujo valor é o vendido (o
+  produto sempre; o pré-pago, o crédito e o pacote com algo desfeito); nela o item não soma a fidelidade, e o total é
+  `cobradoDaComanda`.
+- **D2, a Nova venda paga toda com o voucher e os pontos (PD-03, FC-03):** não deixava vender sem escolher a forma, e o
+  lançamento ficava "Pix R$ 0,00" (o Fechamento do dia sem a linha "Sem forma (pontos)", o Financeiro oferecendo
+  "Desfazer o pagamento"). Sem nada a cobrar, a tela não pede a forma; o banco tira a forma, as vezes, a bandeira e a
+  maquininha do lançamento que a fidelidade zerou (`venda_com_fidelidade`, migration `20270128100001`), qualquer que
+  seja o meio que chegou.
+- **Para a lista do Heitor, sem código:** o contrato do pacote pago em parte com voucher e pontos diz "R$ 400,00 à vista,
+  em dinheiro" (entraram R$ 360,00 em dinheiro e R$ 40,00 de fidelidade): a R97. Sugestões 379 a 381.
+
+TDD: `tests/correcoes-da-84.test.ts` (D1 vista falhando sem a função e com a tela somando; D2 vista falhando com a
+recusa "Escolha a forma de pagamento." no R$ 0,00 e o pagamento sem meio recusado pelo servidor) e
+`e2e/pdv-venda-paga-toda-com-fidelidade.spec.ts` (isolado), visto falhando no build anterior com o "Vender por R$ 0,00"
+desligado. Os testes que já existiam não mudaram: a primeira versão pôs a marca dentro da linha e quebrou sete deles, e o
+código foi refeito até passarem.
+
 ### 2026-12-10 — As respostas R95 e R96
 
 - **R95 (o Heitor, 10/12: "A venda diz a forma (a proposta)"):** na Auditoria, a venda paga à vista diz como foi paga:

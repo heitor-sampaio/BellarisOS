@@ -389,3 +389,6 @@ aqui com a origem e sai da conta dos defeitos e atritos.
 | 376 | O "Fechamentos anteriores deste dia" dizer cada forma conferida (o Pix, o cartão), não só o dinheiro | 83ª simulação, Time A (a Gessilda e a Wilmara) |
 | 377 | A tag da oportunidade no menu "Ações" do quadro | 83ª simulação, Time A (a Dalcídia) |
 | 378 | Os filtros do quadro de oportunidades ficarem na URL | 83ª simulação, Time A (a Dalcídia) |
+| 379 | A Minha agenda ter o "Mostrar cancelados e faltas", como a agenda da unidade | 84ª simulação, Time A (a Helenita, A04) |
+| 380 | O aviso do lote vencendo dizer que o saldo é o da hora do aviso, ou o de agora ao abrir | 84ª simulação, Time C (a Maurícia) |
+| 381 | A comanda com voucher ou pontos chamar o total de "Total cobrado" | 84ª simulação, Time B (a Piedade) |

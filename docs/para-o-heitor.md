@@ -1859,6 +1859,18 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 67. A 84ª simulação (10/12)
+
+Três redes novas, as 15 pessoas da equipe entraram, o dinheiro bateu nas três, nenhum vazamento nem gravação indevida.
+Triada pelo critério que você pediu: só entrou código o que não funcionava.
+
+- **Corrigido:** a comanda da venda de produto paga com voucher ou pontos dizia o item em dobro (regressão minha da 83ª);
+  a venda paga toda com pontos obrigava a escolher uma forma e gravava "Pix R$ 0,00". Uma migration
+  (`20270128100001`).
+- **Para você decidir, sem código:** o contrato do pacote pago em parte com voucher e pontos diz "R$ 400,00 à vista, em
+  dinheiro", e em dinheiro entraram R$ 360,00 (o resto foi voucher e pontos). É a R97 na página de perguntas.
+- Nenhum teste alterado.
+
 ## 66. As respostas R95 e R96 (10/12)
 
 - **R95:** feita. A venda paga à vista diz a forma na Auditoria, no pacote, no pré-pago e no crédito interno. Teste
