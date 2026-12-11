@@ -14,7 +14,7 @@ import { recusaDaVendaNaUnidade } from '@/lib/vendas/unidade-da-venda'
 import { LIMITE_DE_DIAS, acimaDeCemAnos } from '@/lib/acima-do-comum'
 import {
   SessoesDoItemDoPacote, PrecoDoPacote, recusaDasSessoesDoPacote, RECUSA_DAS_SESSOES_DO_PACOTE,
-  SessoesDoPacoteDeFora, UsadasDoPacoteDeFora, ValorDeReferenciaDoPacote,
+  SessoesDoPacoteDeFora, UsadasDoPacoteDeFora, ValorDeReferenciaDoPacote, recusaDaValidadeDoPacote,
 } from '@/lib/pacotes/tamanho-e-valor'
 import { z } from 'zod'
 import { alcancaOCaixaDoTratamento } from '@/lib/tratamento/alcance'
@@ -87,6 +87,9 @@ export async function salvarPacote(entrada: unknown): Promise<Resultado> {
     const ctx = await getTenantContext()
     assertRecurso(ctx, 'pacotes')
     assertPermission(ctx, 'procedures', 'MANAGE')
+    // R101, item 2: a validade impossível recusa em português, antes do schema.
+    const recusaDaValidade = recusaDaValidadeDoPacote((entrada as { validity_days?: unknown } | null)?.validity_days)
+    if (recusaDaValidade) return { error: recusaDaValidade }
     const lido = EntradaDoPacote.safeParse(entrada)
     if (!lido.success) return { error: lido.error.issues[0]?.message ?? 'Dados inválidos.' }
     const p = lido.data

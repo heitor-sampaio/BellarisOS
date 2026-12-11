@@ -1,12 +1,15 @@
 import { formatBRL } from '@estetica-os/utils'
 import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { diaDoVencimento } from '@/lib/financeiro/vencimentos'
+import type { PagamentoEmParte } from '@/lib/pacotes/cancelamento'
 
 /** Um lançamento em aberto ou pago da venda de produto (o estorno é da venda inteira). */
 export interface LancamentoDaVendaDoEstorno {
   valor: number; pago: boolean; metodo: string | null; vezes: number | null
   /** A ordem do estorno (o mais recente primeiro), quando parte do pago já voltou em crédito interno. */
   id?: string; pagoEm?: string | null; criadoEm?: string
+  /** O que a janela diz do cartão pego em parte (R102). */
+  descricao?: string; bandeira?: string | null
 }
 
 /**
@@ -19,20 +22,32 @@ export interface LancamentoDaVendaDoEstorno {
  * (`creditoJaDevolvido`; o pagamento ficou como estava) não volta de novo. Volta
  * o pago menos ele, do pagamento mais recente para trás — a conta de
  * `produto_estornar_venda`.
+ *
+ * R102 (o Heitor, 10/12: "A janela pede a forma do que fica (a proposta)"): o
+ * pagamento pego em parte no CARTÃO (`cartaoEmParte`) não tem estorno parcial
+ * (EX-06): volta inteiro, e o que fica se lança de novo na forma escolhida.
+ * Nos outros, nulo.
  */
 export function vendaDoEstornoEmTexto(
   linhas: readonly LancamentoDaVendaDoEstorno[], creditoJaDevolvido = 0,
-): { total: number; texto: string } {
+): { total: number; texto: string; cartaoEmParte: PagamentoEmParte | null } {
   const centavos = (v: number) => Math.round(v * 100)
   const pagas = linhas.filter(x => x.pago).sort((a, b) =>
     (b.pagoEm ?? b.criadoEm ?? '').localeCompare(a.pagoEm ?? a.criadoEm ?? '')
     || (b.criadoEm ?? '').localeCompare(a.criadoEm ?? '') || (b.id ?? '').localeCompare(a.id ?? ''))
   let resto = Math.max(0, pagas.reduce((s, l) => s + centavos(l.valor), 0) - centavos(creditoJaDevolvido))
   const volta = new Map<LancamentoDaVendaDoEstorno, number>()
+  let cartaoEmParte: PagamentoEmParte | null = null
   for (const l of pagas) {
     const aqui = Math.min(resto, centavos(l.valor))
     volta.set(l, aqui)
     resto -= aqui
+    if (aqui > 0 && aqui < centavos(l.valor) && (l.metodo === 'CREDIT_CARD' || l.metodo === 'DEBIT_CARD')) {
+      cartaoEmParte = {
+        id: l.id ?? '', descricao: l.descricao ?? '', metodo: l.metodo, vezes: l.vezes, bandeira: l.bandeira ?? null,
+        valor: l.valor, volta: aqui / 100, fica: (centavos(l.valor) - aqui) / 100, cartao: true,
+      }
+    }
   }
   const total = linhas.reduce((s, l) => s + (l.pago ? volta.get(l) ?? 0 : centavos(l.valor)), 0) / 100
   const porForma = new Map<string, number>()
@@ -45,7 +60,12 @@ export function vendaDoEstornoEmTexto(
   const aReceber = linhas.filter(l => !l.pago).reduce((s, l) => s + centavos(l.valor), 0) / 100
   const formas = [...porForma.entries()].map(([f, c]) => `${f} ${formatBRL(c / 100)}`)
   const partes = [formas.length ? emLista(formas) : null, aReceber > 0 ? `${formatBRL(aReceber)} a receber` : null].filter(Boolean)
-  return { total, texto: `A venda inteira: ${formatBRL(total)}${partes.length ? ` (${partes.join('; ')})` : ''}.` }
+  return { total, texto: `A venda inteira: ${formatBRL(total)}${partes.length ? ` (${partes.join('; ')})` : ''}.`, cartaoEmParte }
+}
+
+/** R102: o que fica pago no estorno da venda com o cartão pego em parte, e em que forma (sem ela ainda, só o valor). */
+export function textoDoQueFicaNoEstorno(fica: number, metodo: string, vezes: number): string {
+  return `Fica pago: ${formatBRL(fica)}${metodo ? ` (${rotuloDaForma(metodo, metodo === 'CREDIT_CARD' ? vezes : undefined)})` : ''}.`
 }
 
 /**

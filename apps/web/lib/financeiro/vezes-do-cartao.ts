@@ -73,8 +73,23 @@ export const RECUSA_DO_PRAZO_ZERO = 'O prazo da operadora é de pelo menos 1 dia
 export const RECUSA_DO_PRAZO_ACIMA_DO_REGISTRO = acimaDoRegistro(PRAZO_MAXIMO_DA_OPERADORA, 'dias')
 /** A recusa do prazo digitado, ou `null`. */
 export function recusaDoPrazoDaOperadora(n: number): string | null {
-  if (!Number.isInteger(n) || n < 1) return RECUSA_DO_PRAZO_ZERO
+  if (!Number.isFinite(n) || n < 1) return RECUSA_DO_PRAZO_ZERO
+  if (!Number.isInteger(n)) return RECUSA_DO_PRAZO_QUEBRADO
   return n > PRAZO_MAXIMO_DA_OPERADORA ? RECUSA_DO_PRAZO_ACIMA_DO_REGISTRO : null
+}
+export const RECUSA_DO_PRAZO_QUEBRADO = 'O prazo da operadora é em dias inteiros.'
+/**
+ * O que o campo do prazo guarda: o que foi digitado, menos letra e espaço
+ * (R101, item 5: apagar o "-" e o "." trocava -5 por 5 e 30.5 por 305 sem
+ * dizer nada). O sinal e a casa decimal ficam, e quem recusa é
+ * `recusaDoPrazoDaOperadora`.
+ */
+export function prazoDoCampo(digitado: string): string {
+  return digitado.replace(/[^\d.,-]/g, '').slice(0, 8)
+}
+/** O prazo do campo em número ("30,5" = 30.5; vazio = 0). */
+export function diasDoPrazo(campo: string): number {
+  return Number(campo.trim().replace(',', '.'))
 }
 /** O prazo acima do comum: avisa, e vale como está. */
 export function avisoDoPrazoDaOperadora(n: number): string | null {

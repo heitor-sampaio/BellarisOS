@@ -289,3 +289,59 @@ test('PR-08: o estorno da venda depois de uma devolução em crédito interno de
     expect(venda2!.estornada_em, 'a venda foi estornada').not.toBeNull()
   })
 })
+
+// R102 (o Heitor, 10/12: "A janela pede a forma do que fica (a proposta)"): o mesmo caso da PR-08 com a venda no
+// CARTÃO. 1 Máscara (R$ 90) + 1 Sérum (R$ 100), R$ 190 no crédito; o Sérum volta em crédito interno (R$ 100, o
+// pagamento fica). O estorno da venda pega o cartão em parte, e o cartão não se estorna em parte (EX-06): a função
+// recusava e a venda ficava sem estorno. Agora a janela pede a forma do que fica, o cartão volta inteiro e os R$ 100
+// entram de novo, pagos, na forma escolhida.
+test('R102: o estorno da venda no cartão, depois de uma devolução em crédito interno, pede a forma do que fica e a lança de novo', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const nomeMascara = `${PREFIXO} Máscara dev ${marca}`
+  const mascara = await produto(nomeMascara, 90)
+  await como(browser, async p => {
+    const venda = await vender(p, [{ produtoId: mascara, quantidade: 1 }, { produtoId: serum, quantidade: 1 }], { forma: 'AVISTA', metodo: 'CREDIT_CARD', vezes: 1 })
+    const { data: itens } = await db().from('product_sale_items').select('id, product_id').eq('sale_id', venda)
+    const itemSerum = (itens ?? []).find(i => i.product_id === serum)!.id as string
+    await p.goto(`/${slug}/financeiro`)
+    const dev = await chamarAcao(p, 'actions/devolucao-de-produto.ts', 'devolverParteDaVenda', `/${slug}/financeiro`, [venda, {
+      itens: [{ item: itemSerum, quantidade: 1 }], voltou: true, motivo: 'R102', destino: 'CREDITO', esperado: 100, estorno: null,
+    }])
+    expect(dev.texto, 'o Sérum volta em crédito interno').toContain('"devolver":100')
+
+    const { data: cartao } = await db().from('financial_transactions').select('id')
+      .eq('product_sale_id', venda).eq('type', 'INCOME').neq('category', 'Estorno').single<{ id: string }>()
+    // Sem a forma do que fica, a recusa de sempre (nada se grava).
+    const sem = await chamarAcao(p, 'actions/financial.ts', 'reverseTransaction', `/${slug}/financeiro`, [cartao!.id, slug, 'Sem a forma', true])
+    expect(sem.texto).toContain('No cartão, o estorno é do pagamento inteiro')
+
+    await p.goto(`/${slug}/financeiro?aba=movimentacoes`)
+    await p.locator('tr', { hasText: nomeMascara }).filter({ has: p.getByTitle('Estornar') }).first().getByTitle('Estornar').click()
+    const janela = p.getByRole('dialog', { name: 'Estornar esta venda de produto?' })
+    await expect(janela.locator('[data-venda-do-estorno]')).toContainText(/R\$\s90,00/)
+    // A escolha da devolução de parte: no cartão, só o pagamento inteiro, e a forma do que fica nasce vazia.
+    await expect(janela.getByRole('radio', { name: /Estornar o pagamento inteiro/ })).toBeChecked()
+    await expect(janela.getByRole('radio', { name: /Estorno parcial/ })).toBeDisabled()
+    await expect(janela.getByLabel('Forma do pagamento do usado')).toHaveValue('')
+    await expect(janela.locator('[data-o-que-fica]')).toContainText(/Fica pago: R\$\s100,00\./)
+    await janela.getByRole('radio', { name: /Sim, voltou ao estoque/ }).check()
+    await janela.getByLabel('Motivo do estorno *').fill('Devolveu a máscara')
+    await expect(janela.getByRole('button', { name: 'Confirmar estorno' }), 'sem a forma do que fica, não estorna').toBeDisabled()
+    await janela.getByLabel('Forma do pagamento do usado').selectOption('PIX')
+    await expect(janela.locator('[data-o-que-fica]')).toContainText(/Fica pago: R\$\s100,00 \(Pix\)\./)
+    await janela.getByRole('button', { name: 'Confirmar estorno' }).click()
+    await expect(janela).toBeHidden({ timeout: 20_000 })
+
+    const { data: txs } = await db().from('financial_transactions').select('id, type, category, amount, notes, payment_method, is_paid, estorno_de')
+      .eq('branch_id', rede!.branchId).or(`product_sale_id.eq.${venda},estorno_de.eq.${cartao!.id}`)
+    const original = (txs ?? []).find(t => t.id === cartao!.id)
+    expect(original!.notes, 'o cartão volta inteiro').toBe('Estornada')
+    expect(n(original!.amount), 'sem estorno parcial no cartão').toBe(190)
+    const estornos = (txs ?? []).filter(t => t.category === 'Estorno')
+    expect(estornos.map(t => [n(t.amount), t.payment_method])).toEqual([[190, 'CREDIT_CARD']])
+    const vivos = (txs ?? []).filter(t => t.type === 'INCOME' && t.category !== 'Estorno' && t.notes !== 'Estornada')
+    expect(vivos.map(t => [n(t.amount), t.payment_method, t.is_paid]), 'o que fica, lançado de novo no Pix').toEqual([[100, 'PIX', true]])
+    const { data: venda2 } = await db().from('product_sales').select('estornada_em').eq('id', venda).single()
+    expect(venda2!.estornada_em, 'a venda foi estornada').not.toBeNull()
+  })
+})

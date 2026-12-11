@@ -13,7 +13,7 @@ import { CREDIARIO_PADRAO, TETO_DO_CREDIARIO, avisoDoMaximoDeParcelas } from '@/
 import { BANDEIRAS, chaveDaTaxa, creditoPelaTaxaPorParcela, taxasDaTabelaColada, faixaDaOperadora, avisoDaTaxaQueBaixa, type Bandeira, type CartaoPorBandeira } from '@/lib/financeiro/bandeiras'
 import { taxaQueVale } from '@/lib/financeiro/formas'
 import { LIMITE_DE_VEZES_NO_CARTAO } from '@/lib/acima-do-comum'
-import { maximoDeVezes, opcoesDeVezes, VEZES_COMUNS_NO_CARTAO, avisoDasVezesNoCartao, recusaDasVezesNoCartao, PRAZO_PADRAO_DA_OPERADORA, PRAZO_MAXIMO_DA_OPERADORA, recusaDoPrazoDaOperadora, avisoDoPrazoDaOperadora, recusaDaTaxaDaMaquininha } from '@/lib/financeiro/vezes-do-cartao'
+import { maximoDeVezes, opcoesDeVezes, VEZES_COMUNS_NO_CARTAO, avisoDasVezesNoCartao, recusaDasVezesNoCartao, PRAZO_PADRAO_DA_OPERADORA, recusaDoPrazoDaOperadora, avisoDoPrazoDaOperadora, recusaDaTaxaDaMaquininha, prazoDoCampo, diasDoPrazo } from '@/lib/financeiro/vezes-do-cartao'
 import { comissaoSobreABase, baseQueValeNaConfiguracao, OPCOES_DA_BASE_COM_PONTOS, type ConfigDeComissao, type MetodoComTaxa, type ComissaoDoProduto } from '@/lib/comissoes/config'
 import { parseDecimal, NUMERO_INVALIDO, formatBRL } from '@estetica-os/utils'
 import { Fala } from '@/components/shared/uma-unidade'
@@ -29,8 +29,6 @@ import { Dica } from '@/components/shared/dica'
  * Quando a comissão vale não é mais escolha (H4, decisão do Heitor,
  * 2026-11-01): só com o pagamento integral. A tela diz a regra.
  */
-/** Quantos dígitos o campo do prazo aceita: os do limite do registro (eram 3, com o teto de 120). */
-const DIGITOS_DO_PRAZO = String(PRAZO_MAXIMO_DA_OPERADORA).length
 
 const QUANDO_VALE = [
   'A comissão fica a pagar quando a cliente paga tudo o que a gerou: o atendimento pago; no pacote, no plano, no pré-pago e na venda de produto, a venda inteira paga — a comissão da venda e a de cada sessão já feita.',
@@ -487,7 +485,7 @@ function entradaDaMaquininha(m: MaquininhaNaTela): EntradaDaMaquininha | { erro:
     if (recusa) return { erro: recusa }
     taxas[k.replace('/', ':')] = n
   }
-  const dias = Number(m.prazo.trim())
+  const dias = diasDoPrazo(m.prazo)
   const recusaDoPrazo = recusaDoPrazoDaOperadora(dias)
   if (recusaDoPrazo) return { erro: recusaDoPrazo }
   // As bandeiras: só o que foi preenchido; o resto é a taxa da maquininha.
@@ -505,7 +503,7 @@ function entradaDaMaquininha(m: MaquininhaNaTela): EntradaDaMaquininha | { erro:
       const [metodo, parcelas] = k.split('/') as ['DEBIT_CARD' | 'CREDIT_CARD', string]
       taxasDela[chaveDaTaxa(metodo, Number(parcelas))] = n
     }
-    const prazoDela = r.prazo.trim() ? Number(r.prazo.trim()) : null
+    const prazoDela = r.prazo.trim() ? diasDoPrazo(r.prazo) : null
     if (prazoDela !== null) {
       const recusa = recusaDoPrazoDaOperadora(prazoDela)
       if (recusa) return { erro: `${b.label}: ${recusa}` }
@@ -1056,23 +1054,23 @@ function TabelaDeTaxas({ maquininhas, pixGravado, podeEditar }: {
       {/* O "campo vazio vale quanto" mora na dica do título (ou na da bandeira). */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 360 }}>
         <RotuloComDica texto="Prazo da operadora (dias)" sobre="Sobre o prazo da operadora" estilo={rotuloPequeno}>
-          No crédito (à vista ou em várias vezes), a operadora deposita cada parcela a cada {recusaDoPrazoDaOperadora(Number(prazoMostrado)) ? 'N' : prazoMostrado} dias
-          corridos contados da venda: em 3x, nos dias {[1, 2, 3].map(k => k * (Number(prazoMostrado) || 0)).join(', ')}. Vale para as próximas
+          No crédito (à vista ou em várias vezes), a operadora deposita cada parcela a cada {recusaDoPrazoDaOperadora(diasDoPrazo(prazoMostrado)) ? 'N' : prazoMostrado} dias
+          corridos contados da venda: em 3x, nos dias {[1, 2, 3].map(k => k * (recusaDoPrazoDaOperadora(diasDoPrazo(prazoMostrado)) ? 0 : diasDoPrazo(prazoMostrado))).join(', ')}. Vale para as próximas
           vendas; de pelo menos 1 dia.
         </RotuloComDica>
         {/* Princípio 2 (o Heitor, 04/11): acima de 120 dias, avisa — não recusa. */}
         {bandeira ? (
           <input className="field" inputMode="numeric" aria-label="Prazo da operadora (dias)" disabled={!podeEditar}
             placeholder={`${prazo} (da maquininha)`} value={daBandeira.prazo} style={{ maxWidth: 160 }}
-            onChange={e => mudarNaBandeira({ prazo: e.target.value.replace(/\D/g, '').slice(0, DIGITOS_DO_PRAZO) })} />
+            onChange={e => mudarNaBandeira({ prazo: prazoDoCampo(e.target.value) })} />
         ) : (
           <input className="field" inputMode="numeric" aria-label="Prazo da operadora (dias)" disabled={!podeEditar} value={prazo}
             style={{ maxWidth: 120 }}
-            onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, DIGITOS_DO_PRAZO); mudarAtual(() => ({ prazo: v })) }} />
+            onChange={e => { const v = prazoDoCampo(e.target.value); mudarAtual(() => ({ prazo: v })) }} />
         )}
-        {prazoMostrado.trim() !== '' && avisoDoPrazoDaOperadora(Number(prazoMostrado)) && (
+        {prazoMostrado.trim() !== '' && avisoDoPrazoDaOperadora(diasDoPrazo(prazoMostrado)) && (
           <span role="status" data-aviso-do-prazo style={{ fontSize: 'var(--text-2xs)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
-            {avisoDoPrazoDaOperadora(Number(prazoMostrado))}
+            {avisoDoPrazoDaOperadora(diasDoPrazo(prazoMostrado))}
           </span>
         )}
       </div>

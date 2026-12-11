@@ -1778,6 +1778,32 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — As respostas R100 a R103 e a reprodução do fora da lista
+
+- **R100** (o Heitor: "Fica o botão, como no crediário"): a DP-06 do catálogo diz que o PDV trata a parcela do plano
+  como a do crediário (CR-06). Só o texto; o sistema já fazia assim.
+- **R103** ("Pode fixar o relógio no teste"): `tests/choque-com-agendamento-de-qualquer-duracao.test.ts` fixa o relógio
+  em 10/12 às 07:00 antes de pedir os livres. Teste alterado pela fala dele.
+- **R102** ("A janela pede a forma do que fica"): no estorno da venda de produto no cartão, com parte já devolvida em
+  crédito interno, a janela pede a forma do que fica (a escolha da devolução de parte), o cartão volta inteiro e o que
+  fica entra de novo, pago, na forma escolhida. Migration `20270129400001` (`produto_estornar_venda` ganha `p_novo`).
+- **R101** ("Os oito entram"): os oito itens do fora da lista foram reproduzidos por agentes céticos, em produção.
+  - Confirmados e corrigidos: (2) a validade 0 ou negativa do pacote recusava em inglês; agora "A validade é de pelo
+    menos 1 dia. Deixe vazio para o pacote não vencer." (`recusaDaValidadeDoPacote`). (5) o campo do prazo da
+    operadora apagava o "-" e o ".": "-5" gravava 5 e "30.5" gravava 305; agora o campo guarda o digitado e a tela
+    recusa o negativo e o dia quebrado (`prazoDoCampo`, `diasDoPrazo`). Na reprodução do (8) apareceu a lista A receber
+    da REDE mostrando a data de criação no em aberto sem vencimento; a regra (A4 da 36ª) pede "Sem vencimento" nas duas
+    listas, e agora diz.
+  - Não se reproduziram: (1) o editor não apaga o campo da forma de pagamento ao salvar; ele some quando se digita com
+    o campo selecionado (o comportamento do editor), e o modelo da rede C foi recomposto pela tela. (3) o agendamento a
+    mais veio do script do agente rodado duas vezes. (4) o texto era o innerText de um seletor de bandeira. (6) o
+    Exportar CSV fica desligado quando a lista do período está vazia. (7) o clique caiu na linha da própria pessoa.
+  - O (8) é o que a FN-09 manda (o sem vencimento conta pela criação): vai ao Heitor como R105, pelo rótulo "Vence no
+    período". Da reprodução do (3) saiu a R104: o aviso "O próximo é amanhã" some ao escolher o procedimento.
+- Testes novos: `prazo-da-operadora-nao-muda-o-digitado`, `pacote-validade-recusa-em-portugues`,
+  `a-receber-sem-vencimento-na-lista-da-rede`, `estorno-da-venda-no-cartao-lanca-o-que-fica` e o caso "R102" em
+  `e2e/vendas-produto-devolver-parte.spec.ts`. Vitest inteiro: 8632 passaram.
+
 ### 2026-12-10 — A Conferência 1 (Vendas e Financeiro) e as correções dela
 
 O método novo, aprovado pelo Heitor (10/12: "Blz, vamos tentar assim. As suas regras entram."): cada regra do catálogo

@@ -341,3 +341,19 @@ O que os agentes viram e que não é regra do catálogo. Fica só para leitura: 
 - Em ?period=today o botão Exportar CSV não gerou download em /admin (timeout); com ?period=month gerou.
 - Agenda: Paula Neves (agendamento de 11/12 08:00) ficou 'Agendado', sem o botão Iniciar atendimento, porque falta Confirmar agendamento; o plano de tratamento (FN-14) não foi exercitado.
 - Resumo da rede: o cartão 'Por unidade' mostra Despesas R$ 1.530,00 para a Paulista e a tela da rede tem 'Despesas pagas (caixa)' R$ 1.350,00 antes de duas baixas; a diferença é só o tempo entre as capturas.
+
+## A reprodução do fora da lista (R101, 10/12)
+
+O Heitor respondeu "Os oito entram: reproduz e corrige o que se confirmar". Cada item foi refeito por um agente cético,
+em produção, nas redes da conferência.
+
+| Item | Veredito | O que se fez |
+|---|---|---|
+| 1. Contrato do pacote sem a forma | não reproduziu | o editor não apaga o campo ao salvar; ele some ao digitar com o campo selecionado |
+| 2. Validade 0 do pacote em inglês | confirmado | corrigido: a recusa diz a validade mínima em português |
+| 3. Agendamento a mais | não reproduziu | o script do agente rodou duas vezes; saiu a pergunta R104 (o aviso do próximo livre some) |
+| 4. Bandeiras como texto | não reproduziu | era o innerText do seletor de bandeira |
+| 5. Prazo da operadora | confirmado (só o prazo) | corrigido: o campo guarda o digitado e recusa o negativo e o dia quebrado |
+| 6. CSV de hoje | não reproduziu | o botão fica desligado com a lista vazia |
+| 7. Comissão na pessoa errada | não reproduziu | o clique caiu na linha da própria pessoa |
+| 8. "Vence no período" | confirmado, mas é o que a FN-09 diz | pergunta R105; a lista A receber da rede sem "Sem vencimento" foi corrigida |

@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { emAbertoSemVencimento, SEM_VENCIMENTO } from '@/lib/financeiro/vencimentos'
 import { NotaDoDebito } from '@/components/shared/nota-do-debito'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,6 +14,7 @@ import { markTransactionPaid, reverseTransaction } from '@/actions/financial'
 import { ReceberNoCartao } from '@/components/shared/receber-no-cartao'
 import type { ParteDaBaixa } from '@/lib/financeiro/baixa-em-formas'
 import { ConfirmarEstorno } from '@/components/shared/confirmar-estorno'
+import type { PagamentoDoUsado } from '@/lib/financeiro/pagamento-do-usado'
 import { DevolverParteDaVenda } from '@/components/shared/devolver-parte-da-venda'
 import { EstornarVendaDeCredito } from '@/components/shared/estornar-venda-de-credito'
 import { SituacaoDoEmAberto } from '@/components/shared/situacao-do-em-aberto'
@@ -385,9 +387,9 @@ export function AdminFinancialView({
       else { setNoCartao(null); setDespesaAPagar(null); router.refresh() }
     })
   }
-  function estornar(id: string, slug: string, motivo: string, voltou?: boolean) {
+  function estornar(id: string, slug: string, motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) {
     startT(async () => {
-      const r = await reverseTransaction(id, slug, motivo, voltou)
+      const r = await reverseTransaction(id, slug, motivo, voltou, novo)
       if (r?.error) { toast.error(r.error); return }
       setAEstornar(null)
       toast.success(aEstornar?.cancelarVenda ? 'Venda cancelada.' : 'Lançamento estornado.')
@@ -491,7 +493,10 @@ export function AdminFinancialView({
         onMouseLeave={e => (e.currentTarget.style.background = '')}
       >
         <td data-label="Data" data-par style={{ padding: '11px 16px', fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-          {!t.is_paid && t.due_date
+          {/* A4 da 36ª (princípio 3), R101: o em aberto sem data diz que não tem, e não a criação. */}
+          {emAbertoSemVencimento({ pago: t.is_paid, vencimento: t.due_date, estornado: estornada })
+            ? <span data-sem-vencimento>{SEM_VENCIMENTO}</span>
+            : !t.is_paid && t.due_date
             ? `Vence ${new Date(t.due_date).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`
             : new Date(t.data_de_referencia ?? t.created_at).toLocaleDateString('pt-BR', { timeZone: fuso })}
         </td>
@@ -857,7 +862,7 @@ export function AdminFinancialView({
 
       {aEstornar && (
         <ConfirmarEstorno alvo={aEstornar} estornando={estornando}
-          onConfirmar={(motivo, voltou) => estornar(aEstornar.id, aEstornar.slug, motivo, voltou)} onVoltar={() => setAEstornar(null)}
+          onConfirmar={(motivo, voltou, novo) => estornar(aEstornar.id, aEstornar.slug, motivo, voltou, novo)} onVoltar={() => setAEstornar(null)}
           onDevolverParte={aEstornar.vendaDeProduto && !aEstornar.cancelarVenda ? () => { setADevolverParte(aEstornar.id); setAEstornar(null) } : undefined} />
       )}
       {aDevolverParte && <DevolverParteDaVenda transacaoId={aDevolverParte} onFechar={() => setADevolverParte(null)} />}

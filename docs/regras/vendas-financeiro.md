@@ -1732,9 +1732,15 @@ faturamento." Até aqui a única saída era o ajuste, sem receita nem caixa.
   volta de novo em dinheiro, nem conta como pago na devolução de parte
   seguinte (`private.produto_credito_da_venda`). O estorno da venda leva o pago
   menos esse crédito, do pagamento mais recente para trás; o pagamento pego em
-  parte passa por um "Estorno parcial" (no cartão, a recusa do EX-06), e a
-  janela diz esse valor (`vendaDoEstornoEmTexto` com o crédito, lido por
-  `creditoJaDevolvidoDaVenda`).
+  parte passa por um "Estorno parcial", e a janela diz esse valor
+  (`vendaDoEstornoEmTexto` com o crédito, lido por `creditoJaDevolvidoDaVenda`).
+  No CARTÃO pego em parte (R102, o Heitor, 10/12: "A janela pede a forma do que
+  fica (a proposta)"; migration `20270129400001`): o cartão volta inteiro e o
+  que fica entra de novo, pago, na forma escolhida (EX-06). A janela pede essa
+  forma com a escolha da devolução de parte (`EscolhaDaDevolucao`, `soEstorno`;
+  `cartaoEmParte`) e diz "Fica pago: R$ X (forma)." (`[data-o-que-fica]`);
+  `reverseTransaction` a leva como `p_novo` de `produto_estornar_venda`, e sem
+  ela a função recusa com a frase do EX-06. Nos outros casos, nada muda.
   Devolver tudo o que resta é o estorno da venda ("É a venda inteira…"); a
   venda de antes de 01/11 (sem itens) só se estorna inteira. Prova:
   `e2e/vendas-produto-devolver-parte.spec.ts`. **A janela só fala em pontos

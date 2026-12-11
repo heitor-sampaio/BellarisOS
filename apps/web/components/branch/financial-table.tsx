@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { SegSelect } from '@/components/shared/seg-select'
 import { ConfirmarEstorno } from '@/components/shared/confirmar-estorno'
+import type { PagamentoDoUsado } from '@/lib/financeiro/pagamento-do-usado'
 import { DevolverParteDaVenda } from '@/components/shared/devolver-parte-da-venda'
 import { EstornarVendaDeCredito } from '@/components/shared/estornar-venda-de-credito'
 import { SituacaoDoEmAberto } from '@/components/shared/situacao-do-em-aberto'
@@ -170,9 +171,9 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
     })
   }
 
-  function handleReverse(id: string, motivo: string, voltou?: boolean) {
+  function handleReverse(id: string, motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) {
     startTx(async () => {
-      const r = await reverseTransaction(id, slug, motivo, voltou)
+      const r = await reverseTransaction(id, slug, motivo, voltou, novo)
       if (r?.error) { toast.error(r.error); return }
       setAEstornar(null)
       toast.success(aEstornar?.cancelarVenda ? 'Venda cancelada.' : 'Lançamento estornado.')
@@ -222,7 +223,7 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
     <>
     {aEstornar && (
       <ConfirmarEstorno alvo={aEstornar} estornando={estornando}
-        onConfirmar={(motivo, voltou) => handleReverse(aEstornar.id, motivo, voltou)} onVoltar={() => setAEstornar(null)}
+        onConfirmar={(motivo, voltou, novo) => handleReverse(aEstornar.id, motivo, voltou, novo)} onVoltar={() => setAEstornar(null)}
         onDevolverParte={aEstornar.vendaDeProduto && !aEstornar.cancelarVenda ? () => { setADevolverParte(aEstornar.id); setAEstornar(null) } : undefined} />
     )}
     {aDevolverParte && <DevolverParteDaVenda transacaoId={aDevolverParte} onFechar={() => setADevolverParte(null)} />}

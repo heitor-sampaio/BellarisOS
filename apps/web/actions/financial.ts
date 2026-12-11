@@ -18,11 +18,16 @@ import { logHistory } from '@/lib/appointments/avisos'
 import { textoDosPontosDoEstorno } from '@/lib/fidelidade/pontos-do-estorno'
 import { textoDaReaberturaDoPacote, textoDaReaberturaDoPlano, textoDaReaberturaDoPrePago, textoDaComissaoETaxaDoEstorno, vendaDoEstornoEmTexto, type CancelarPeloEstorno, type TaxaDoEstorno } from '@/lib/financeiro/reabertura-do-estorno'
 import { creditoJaDevolvidoDaVenda } from '@/lib/financeiro/devolucao-em-credito'
+import type { PagamentoEmParte } from '@/lib/pacotes/cancelamento'
 import { veComissaoDeTodos } from '@/lib/comissoes/quem-ve'
 import { ehUuid } from '@/lib/id-da-rota'
 import { ehBandeira } from '@/lib/financeiro/bandeiras'
 import { recusaDaBandeiraDepois } from '@/lib/financeiro/bandeira-depois'
 import { recusaDoCancelarAConta } from '@/lib/financeiro/conta-a-pagar-cancelada'
+import { recusaDoPagamentoDoUsado, pagamentoDoUsadoParaOBanco } from '@/lib/financeiro/pagamento-do-usado'
+import { z } from 'zod'
+import { BANDEIRAS } from '@/lib/financeiro/bandeiras'
+import { LIMITE_DE_VEZES_NO_CARTAO, acimaDeCemAnos } from '@/lib/acima-do-comum'
 
 function str(fd: FormData, key: string) {
   return (fd.get(key) as string | null)?.trim() || null
@@ -268,8 +273,22 @@ export async function markTransactionPaid(
  * `voltou` é obrigatório, e `produto_estornar_venda` estorna o pago, cancela
  * o a receber e a comissão, devolve o produto aos lotes (ou o deixa como
  * perda) e tira a venda das Vendas e do custo — numa transação.
+ *
+ * R102 (o Heitor, 10/12: "A janela pede a forma do que fica (a proposta)"):
+ * quando o estorno da venda pega em parte um pagamento no CARTÃO (o crédito
+ * interno já devolvido não volta — PR-08), o cartão volta inteiro e o que
+ * fica se lança de novo na forma `novo` (EX-06), a escolha da devolução de parte.
  */
-export async function reverseTransaction(transactionId: string, slug: string, motivo?: string, voltou?: boolean) {
+const PagamentoDoQueFica = z.object({
+  metodo:     z.enum(FORMAS_DE_PAGAMENTO),
+  // O Heitor, 25/11: acima de 12 vezes avisa; só o impossível (acima de 1.200, decisão do Claude) se recusa.
+  vezes:      z.number().int().min(1).max(LIMITE_DE_VEZES_NO_CARTAO, acimaDeCemAnos(LIMITE_DE_VEZES_NO_CARTAO, 'vezes')),
+  bandeira:   z.enum(BANDEIRAS.map(b => b.value) as [string, ...string[]]).nullable().optional(),
+  /** C75: a maquininha do cartão do que fica. */
+  maquininha: z.string().uuid().nullable().optional(),
+}).nullable().optional()
+
+export async function reverseTransaction(transactionId: string, slug: string, motivo?: string, voltou?: boolean, novo?: unknown) {
   try {
     const ctx = await getTenantContext()
     assertPermission(ctx, 'financial', 'MANAGE')
@@ -293,6 +312,11 @@ export async function reverseTransaction(transactionId: string, slug: string, mo
     }
     if (tx.product_sale_id) {
       if (typeof voltou !== 'boolean') return { error: 'Diga se o produto voltou ao estoque.' }
+      const lido = PagamentoDoQueFica.safeParse(novo)
+      if (!lido.success) return { error: lido.error.issues[0]?.message ?? 'Diga a forma do pagamento do que fica.' }
+      const doQueFica = lido.data ?? null
+      // C75: no cartão do que fica, as vezes e a maquininha da rede.
+      { const recusa = await recusaDoPagamentoDoUsado(ctx.tenantId!, doQueFica); if (recusa) return { error: recusa } }
       await gravar(
         admin.rpc('produto_estornar_venda', {
           p_tenant: ctx.tenantId!,
@@ -300,6 +324,8 @@ export async function reverseTransaction(transactionId: string, slug: string, mo
           p_ator:   ctx.internalUserId,
           p_motivo: porque,
           p_voltou: voltou,
+          // Só quando há: o estorno sem o cartão pego em parte segue a chamada de sempre.
+          ...(doQueFica ? { p_novo: pagamentoDoUsadoParaOBanco(doQueFica) } : {}),
         }),
         'estornar a venda de produto',
       )
@@ -351,7 +377,7 @@ export async function reverseTransaction(transactionId: string, slug: string, mo
  * produto estorna a VENDA inteira — a janela diz o valor dela e as formas, não
  * o da linha clicada. Os lançamentos são os que `produto_estornar_venda` desfaz.
  */
-export async function vendaDoEstorno(transactionId: string): Promise<{ total: number; texto: string } | null> {
+export async function vendaDoEstorno(transactionId: string): Promise<{ total: number; texto: string; cartaoEmParte: PagamentoEmParte | null } | null> {
   try {
     const ctx = await getTenantContext()
     if (!can(ctx, 'financial', 'MANAGE') || !ehUuid(transactionId)) return null
@@ -361,9 +387,9 @@ export async function vendaDoEstorno(transactionId: string): Promise<{ total: nu
     const txTenant = (tx?.branches as unknown as { tenant_id: string } | null)?.tenant_id
     if (!tx || txTenant !== ctx.tenantId || !alcancaUnidade(ctx, tx.branch_id as string) || !tx.product_sale_id) return null
     const linhas = await ler(admin.from('financial_transactions')
-      .select('id, amount, is_paid, payment_method, cartao_vezes, notes, category, paid_at, created_at')
+      .select('id, amount, is_paid, payment_method, cartao_vezes, cartao_bandeira, description, notes, category, paid_at, created_at')
       .eq('product_sale_id', tx.product_sale_id as string).eq('branch_id', tx.branch_id as string).eq('type', 'INCOME'),
-      'ler os lançamentos da venda') as { id: string; paid_at: string | null; created_at: string | null; amount: number; is_paid: boolean; payment_method: string | null; cartao_vezes: number | null; notes: string | null; category: string | null }[] | null
+      'ler os lançamentos da venda') as { id: string; paid_at: string | null; created_at: string | null; amount: number; is_paid: boolean; payment_method: string | null; cartao_vezes: number | null; cartao_bandeira: string | null; description: string | null; notes: string | null; category: string | null }[] | null
     const daVenda = (linhas ?? []).filter(l => (l.notes ?? '') !== 'Estornada' && (l.category ?? '') !== 'Estorno')
     if (!daVenda.length) return null
     // PR-08: o que já voltou em crédito interno não volta de novo (a mesma conta de produto_estornar_venda).
@@ -371,6 +397,7 @@ export async function vendaDoEstorno(transactionId: string): Promise<{ total: nu
     return vendaDoEstornoEmTexto(daVenda.map(l => ({
       valor: Number(l.amount), pago: !!l.is_paid, metodo: l.payment_method, vezes: l.cartao_vezes,
       id: l.id, pagoEm: l.paid_at ?? undefined, criadoEm: l.created_at ?? undefined,
+      descricao: l.description ?? undefined, bandeira: l.cartao_bandeira,
     })), credito)
   } catch {
     return null

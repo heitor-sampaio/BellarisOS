@@ -69,3 +69,16 @@ export const UsadasDoPacoteDeFora = z.number({ message: 'Informe as sessões já
 /** O valor de referência do pacote inteiro (opcional — sem ele, R$ 0 de comissão de execução). */
 export const ValorDeReferenciaDoPacote = z.number({ message: 'Valor de referência inválido.' })
   .min(0, 'O valor de referência não pode ser negativo.').max(LIMITE_DO_VALOR_DO_PACOTE, RECUSA_DO_VALOR_DO_PACOTE).nullable()
+
+export const RECUSA_DA_VALIDADE_DO_PACOTE = 'A validade é de pelo menos 1 dia. Deixe vazio para o pacote não vencer.'
+export const RECUSA_DA_VALIDADE_QUEBRADA = 'A validade é em dias inteiros.'
+/**
+ * A recusa da validade do pacote em dias (vazio = sem validade), ou `null`.
+ * R101, item 2: o 0 e o negativo voltavam com a frase em inglês do zod. Acima
+ * de 3.650 dias a tela avisa; acima de 100 anos o schema da action recusa.
+ */
+export function recusaDaValidadeDoPacote(dias: unknown): string | null {
+  if (dias == null || typeof dias !== 'number' || !Number.isFinite(dias)) return null
+  if (dias < 1) return RECUSA_DA_VALIDADE_DO_PACOTE
+  return Number.isInteger(dias) ? null : RECUSA_DA_VALIDADE_QUEBRADA
+}

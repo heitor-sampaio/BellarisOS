@@ -7,7 +7,12 @@ import { JanelaModal } from '@/components/shared/janela-modal'
 import { pontosDoEstorno, reaberturaDoEstorno, comissaoETaxaDoEstorno, vendaDoEstorno } from '@/actions/financial'
 import { CancelarPacote, CancelarPlano } from '@/components/shared/cancelar-pacote'
 import { CancelarUnidadePrePaga } from '@/components/shared/cancelar-unidade-pre-paga'
-import type { CancelarPeloEstorno } from '@/lib/financeiro/reabertura-do-estorno'
+import { textoDoQueFicaNoEstorno, type CancelarPeloEstorno } from '@/lib/financeiro/reabertura-do-estorno'
+import type { PagamentoDoUsado } from '@/lib/financeiro/pagamento-do-usado'
+import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
+import {
+  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, type EscolhaDaDevolucaoEstado,
+} from '@/components/shared/escolha-da-devolucao'
 
 /**
  * A confirmação do estorno de um lançamento, nos dois financeiros (rede e
@@ -22,6 +27,12 @@ import type { CancelarPeloEstorno } from '@/lib/financeiro/reabertura-do-estorno
  * A venda de produto toda A RECEBER (nada pago) não tem o que estornar: o
  * lançamento em aberto dela abre esta mesma janela como "Cancelar esta venda
  * de produto?" (`cancelarVenda`, sobra da F3, 2026-11-01).
+ *
+ * R102 (o Heitor, 10/12: "A janela pede a forma do que fica (a proposta)"): o
+ * estorno da venda que pega em parte um pagamento no CARTÃO (o crédito interno
+ * já devolvido não volta — PR-08) estorna o cartão inteiro e lança de novo o
+ * que fica (EX-06). A janela pede a forma desse pagamento com a mesma escolha
+ * da devolução de parte (`EscolhaDaDevolucao`) e diz quanto fica e em que forma.
  */
 export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDevolverParte }: {
   /** `doAtendimento`: o lançamento é o recebimento de um atendimento (A51: a cobrança dele reabre). */
@@ -30,7 +41,7 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
     /** A23 da 10ª: o pagamento de R$ 0, todo com o voucher ou os pontos — nenhum dinheiro volta. */
     pagoSemDinheiro?: string | null }
   estornando:  boolean
-  onConfirmar: (motivo: string, voltou?: boolean) => void
+  onConfirmar: (motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) => void
   onVoltar:    () => void
   /**
    * A devolução de PARTE da venda de produto (A34 da 8ª simulação): a janela
@@ -51,7 +62,11 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
   // A7 da 20ª: a comissão que o pagamento liberou e a taxa do cartão, ditas antes.
   const [comissaoETaxa, setComissaoETaxa] = useState<string | null>(null)
   // A13 da 23ª: a venda de produto se estorna inteira — o valor e as formas são os dela.
-  const [venda, setVenda] = useState<{ total: number; texto: string } | null>(null)
+  const [venda, setVenda] = useState<Awaited<ReturnType<typeof vendaDoEstorno>>>(null)
+  // R102: a forma do que fica, quando o cartão seria pego em parte (no cartão, só o estorno inteiro).
+  const [escolha, setEscolha] = useState<EscolhaDaDevolucaoEstado>(() => comOPagamentoInteiro({ ...ESCOLHA_INICIAL, destino: 'ESTORNO' }))
+  const faltaMaquininha = useFaltaAMaquininhaDoUsado(escolha)
+  const opcoesDeVezes = useOpcoesDeVezes()
   useEffect(() => {
     if (!alvo.id) return
     let vivo = true
@@ -63,7 +78,9 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
   }, [alvo.id, alvo.vendaDeProduto])
   const produto = !!alvo.vendaDeProduto
   const cancelar = produto && !!alvo.cancelarVenda
+  const cartaoEmParte = produto && !cancelar && venda?.cartaoEmParte ? venda.cartaoEmParte : null
   const pronto = motivo.trim().length > 0 && (!produto || voltou !== null)
+    && (!cartaoEmParte || (escolhaCompleta(venda!.total, cartaoEmParte, escolha) && !faltaMaquininha))
   const semDinheiro = !produto && !!alvo.pagoSemDinheiro
   // A janela do cancelamento ocupa o lugar desta; fechar volta à lista.
   if (cancelando?.tipo === 'PACOTE') return <CancelarPacote clientPackageId={cancelando.id} onFechar={onVoltar} />
@@ -79,6 +96,15 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
         </p>
         {produto && venda && (
           <p data-venda-do-estorno style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', fontWeight: 600 }}>{venda.texto}</p>
+        )}
+        {venda && cartaoEmParte && (
+          <>
+            <EscolhaDaDevolucao prefixo="estorno-venda" soEstorno devolver={venda.total} parcial={cartaoEmParte} fidelidade={false}
+              estado={escolha} aoMudar={setEscolha} desligado={estornando} opcoesDeVezes={opcoesDeVezes} />
+            <p data-o-que-fica style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)', fontWeight: 600 }}>
+              {textoDoQueFicaNoEstorno(cartaoEmParte.fica, escolha.novoMetodo, escolha.novoVezes)}
+            </p>
+          </>
         )}
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
           {cancelar
@@ -153,7 +179,8 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="btn-secondary" disabled={estornando} onClick={onVoltar}>Voltar</button>
           <button type="button" className="btn-primary" disabled={estornando || !pronto}
-            onClick={() => onConfirmar(motivo.trim(), produto ? voltou ?? undefined : undefined)}>
+            onClick={() => onConfirmar(motivo.trim(), produto ? voltou ?? undefined : undefined,
+              venda && cartaoEmParte ? escolhaParaAAcao(venda.total, cartaoEmParte, escolha).novo : undefined)}>
             {estornando ? (cancelar ? 'Cancelando…' : 'Estornando…') : cancelar ? 'Confirmar cancelamento' : 'Confirmar estorno'}
           </button>
         </div>

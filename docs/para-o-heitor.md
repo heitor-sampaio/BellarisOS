@@ -1859,6 +1859,31 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 70. As respostas R100 a R103 e os oito itens do fora da lista (10/12)
+
+- **R100:** a DP-06 passou a dizer o que o PDV já faz (a parcela do plano tem o "Receber", como no crediário).
+- **R103:** o teste da Agenda fixa o relógio em 10/12 de manhã e voltou a passar. É teste alterado, pela sua fala.
+- **R102, feita:** no estorno da venda no cartão com parte já devolvida em crédito interno, a janela pede a forma do
+  que fica. O cartão volta inteiro e o que fica entra de novo, pago, na forma escolhida. Migration `20270129400001`.
+  A janela reaproveita a escolha da devolução de parte, e por isso o rótulo dela ainda diz "o usado". Se incomodar,
+  é só texto.
+- **R101, os oito reproduzidos por outro agente:**
+  - Confirmados e corrigidos: a validade 0 do pacote recusava em inglês (agora "A validade é de pelo menos 1 dia.
+    Deixe vazio para o pacote não vencer."); o prazo da operadora gravava 5 no lugar de -5 e 305 no lugar de 30.5 (agora
+    recusa o negativo e o dia quebrado).
+  - Junto com o item 8 apareceu outro: a lista A receber da rede mostrava a data de criação no lugar de "Sem
+    vencimento". A regra pede "Sem vencimento" nas duas listas; corrigi.
+  - Não se reproduziram: o contrato sem a forma (o editor não apaga o campo; ele some quando se digita com o campo
+    selecionado), o agendamento a mais (o script do agente rodou duas vezes), as bandeiras como texto (era o seletor),
+    o CSV de hoje (o botão fica desligado com a lista vazia) e a comissão na pessoa errada (o clique caiu na linha
+    dela).
+- **Perguntas novas na página:**
+  - R104: quando hoje não tem mais horário, o Agendar abre em amanhã e avisa, mas o aviso some ao escolher o
+    procedimento;
+  - R105: o cartão "Vence no período" soma o a receber sem vencimento.
+- **Vale uma completa:** mexi no estorno, no Financeiro, nas taxas da maquininha e nos pacotes. Rodei os vizinhos contra o
+  build, e todos passaram.
+
 ## 69. A Conferência 1: Vendas e Financeiro (10/12)
 
 O primeiro teste do método novo. As 183 regras do catálogo foram executadas uma a uma em produção, em 8 redes de teste,

@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { CheckCircle2, RotateCcw } from 'lucide-react'
 import { markTransactionPaid, reverseTransaction } from '@/actions/financial'
 import { ConfirmarEstorno } from '@/components/shared/confirmar-estorno'
+import type { PagamentoDoUsado } from '@/lib/financeiro/pagamento-do-usado'
 import { DevolverParteDaVenda } from '@/components/shared/devolver-parte-da-venda'
 import { EstornarVendaDeCredito } from '@/components/shared/estornar-venda-de-credito'
 import { ReceberNoCartao } from '@/components/shared/receber-no-cartao'
@@ -53,9 +54,9 @@ export function AcoesDoLancamentoDaFicha({ lancamento, slug, podeEstornar, podeR
   const mostraEstornar = podeEstornar && vivo && l.pago
   const mostraReceber = podeReceber && vivo && !l.pago
 
-  function estornar(motivo: string, voltou?: boolean) {
+  function estornar(motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) {
     iniciar(async () => {
-      const r = await reverseTransaction(l.id, slug, motivo, voltou)
+      const r = await reverseTransaction(l.id, slug, motivo, voltou, novo)
       if (r?.error) { toast.error(r.error); return }
       setAEstornar(false)
       toast.success('Lançamento estornado.')
