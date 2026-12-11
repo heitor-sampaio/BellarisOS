@@ -18,7 +18,7 @@ Dos 22 "não cumpre" do primeiro agente, 18 se confirmaram. Em 2 a reprodução 
 |---|---|
 | Correção de código (não funciona: número, dinheiro ou gravação errados) | PV-15, PV-16, PP-02, PR-04, FP-02, CR-07, FN-06, PR-08 |
 | O catálogo estava errado, o sistema seguia a regra mais nova; catálogo acertado | VD-10 (R37), EX-02 (PV-04), MQ-05 (FN-11) |
-| Pergunta ao Heitor | DP-06 (choca com a CR-06) |
+| Pergunta ao Heitor, respondida (R100: fica a CR-06; catálogo acertado) | DP-06 |
 | Texto ou aviso que falta, pedido só por uma regra minha: lista do Heitor | CR-08, DP-01, PA-09, PA-21, FC-02, FC-04 |
 
 ## A tabela das regras
@@ -80,7 +80,7 @@ Dos 22 "não cumpre" do primeiro agente, 18 se confirmaram. Em 2 a reprodução 
 | DP-03 | fala do Heitor | cumpre |  |
 | DP-04 | fala do Heitor | cumpre |  |
 | DP-05 | fala do Heitor | cumpre |  |
-| DP-06 | decisão do Claude | não cumpre | pergunta ao Heitor (choca com a CR-06) |
+| DP-06 | decisão do Claude | não cumpre | o Heitor decidiu pela CR-06 (R100, 10/12); catálogo acertado |
 | DP-07 | princípio | cumpre |  |
 | DP-08 | fala do Heitor | cumpre |  |
 | DP-09 | decisão do Claude | cumpre |  |

@@ -132,9 +132,16 @@ describe('os livres (computeAvailableSlots) não oferecem o horário de um atend
       branches: [UNIDADE], users: [{ id: BRUNA, horario: null }], agenda_bloqueios: [],
       appointments: [agendamento('longo', '2026-12-09T08:00:00', 30 * 60)],
     })
-    const livres = await computeAvailableSlots(admin as never, B1, BRUNA, '2026-12-10', 60)
-    expect(livres.length).toBeGreaterThan(0)
-    expect(livres.every(h => h >= '14:00')).toBe(true)
+    // R103 (o Heitor, 10/12: "Pode fixar o relógio no teste"): os livres cortam
+    // o que já passou, e o dia do teste é fixo; o relógio fica em 10/12 de manhã.
+    vi.useFakeTimers({ now: new Date(BRT('2026-12-10T07:00:00')), toFake: ['Date'] })
+    try {
+      const livres = await computeAvailableSlots(admin as never, B1, BRUNA, '2026-12-10', 60)
+      expect(livres.length).toBeGreaterThan(0)
+      expect(livres.every(h => h >= '14:00')).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

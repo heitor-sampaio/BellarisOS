@@ -275,8 +275,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:2813`
 - Antes: KF-27
 
-**DP-06.** Do plano, o PDV cobra só a parcela que já venceu (sem data, ou com vencimento até o fim de hoje); a que vence depois aparece como "a vencer", sem botão.
-- Fonte: decisão do Claude
+**DP-06.** No PDV, a parcela do plano é como a do crediário (CR-06): todas aparecem com o vencimento e o "Receber esta parcela", a vencida em destaque, e a cliente que quer adiantar paga no balcão. Na tela do atendimento e na página do plano, o que vence depois aparece como "a vencer", sem botão (o check-in não cobra nada, PV-01).
+- Fonte: decisão do Claude; o PDV igual ao crediário: o Heitor, 10/12 (R100), "Fica o botão, como no crediário (a proposta)"
 - Onde: `docs/regras/vendas-financeiro.md:2856`, `:3227`; `docs/revisao.md:2074`
 - Antes: KF-28
 
