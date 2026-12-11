@@ -454,6 +454,7 @@ export const ISOLADOS = [
   'atendimento-obrigatorias-barram.spec.ts',
   'atendimento-salvar-ficha-obrigatoria-no-servidor.spec.ts',
   'estoque-filtro-sem-estoque-igual-ao-cartao.spec.ts',
+  'equipe-repasse-do-atende-diz-o-motivo.spec.ts',
   'atendimento-rascunho-da-ficha.spec.ts',
   'atendimento-ficha-e-plano-juntos.spec.ts',
   'atendimento-plano-da-avaliacao-concluida.spec.ts',

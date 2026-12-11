@@ -1,7 +1,8 @@
 'use client'
 
 import type { PendenciasDoMembro } from '@/lib/equipe/repasse'
-import { CANCELAR, LinhaDoAgendamento } from '@/components/admin/desativar-membro'
+import { useState } from 'react'
+import { CANCELAR, LinhaDoAgendamento, motivoDeNaoRepassar } from '@/components/admin/desativar-membro'
 import { Dica } from '@/components/shared/dica'
 
 /**
@@ -20,13 +21,23 @@ export function RepasseDoAtende({ dados, escolhas, aoEscolher }: {
   const texto = { fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', lineHeight: 1.5 } as const
   const linha = { display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 0', borderTop: '1px solid var(--border)' } as const
   const n = dados.agendamentos.length
+  // R106 (o Heitor, 11/12: "A linha que fica diz o motivo, como a regra"): o "Todos para" diz, na linha que não foi
+  // para a pessoa escolhida, por quê (AG-67) — como o Desativar. Escolher de novo na linha tira o aviso dela.
+  const [avisos, setAvisos] = useState<Record<string, string>>({})
 
   function todosPara(pessoa: string) {
     const e: Record<string, string> = {}
+    const motivos: Record<string, string> = {}
+    const nomeDela = dados.quemAtende.find(p => p.id === pessoa)?.nome ?? ''
     for (const a of dados.agendamentos) {
       if (pessoa === CANCELAR) e[a.id] = CANCELAR
-      else e[a.id] = a.livres.some(p => p.id === pessoa) ? pessoa : (escolhas[a.id] ?? '')
+      else if (!pessoa || a.livres.some(p => p.id === pessoa)) e[a.id] = pessoa || (escolhas[a.id] ?? '')
+      else {
+        e[a.id] = escolhas[a.id] ?? ''
+        motivos[a.id] = motivoDeNaoRepassar(a, pessoa, nomeDela)
+      }
     }
+    setAvisos(motivos)
     aoEscolher(e)
   }
 
@@ -59,8 +70,11 @@ export function RepasseDoAtende({ dados, escolhas, aoEscolher }: {
           </label>
           <div>
             {dados.agendamentos.map(a => (
-              <LinhaDoAgendamento key={a.id} a={a} nome={dados.nome} valor={escolhas[a.id] ?? ''} estilo={linha}
-                deNovo="salve aqui de novo" onEscolher={v => aoEscolher({ ...escolhas, [a.id]: v })} />
+              <LinhaDoAgendamento key={a.id} a={a} nome={dados.nome} valor={escolhas[a.id] ?? ''} aviso={avisos[a.id]} estilo={linha}
+                deNovo="salve aqui de novo" onEscolher={v => {
+                  setAvisos(av => { const sem = { ...av }; delete sem[a.id]; return sem })
+                  aoEscolher({ ...escolhas, [a.id]: v })
+                }} />
             ))}
           </div>
         </>

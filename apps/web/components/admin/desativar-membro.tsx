@@ -87,14 +87,7 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true, c
       if (a.livres.some(p => p.id === pessoa)) para[a.id] = pessoa
       else {
         para[a.id] = ''
-        avisos[a.id] = a.ocupadas.some(p => p.id === pessoa)
-          ? `${nomeDela} já tem atendimento nesse horário: escolha outra pessoa.`
-          : (a.bloqueadas ?? []).some(p => p.id === pessoa)
-            ? `${nomeDela} está com o horário bloqueado: escolha outra pessoa.`
-            // R15 (o Heitor, 26/11: "quem está fora do horário também some das listas").
-            : (a.foraDoHorario ?? []).some(p => p.id === pessoa)
-              ? `${nomeDela} está fora do horário de atendimento nesse horário: escolha outra pessoa.`
-              : `${nomeDela} não atende nesta unidade: escolha outra pessoa.`
+        avisos[a.id] = motivoDeNaoRepassar(a, pessoa, nomeDela)
       }
     }
     setParaAg(para); setAvisoAg(avisos)
@@ -288,6 +281,21 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true, c
 }
 
 /** Uma linha do repasse (o Desativar, e o "Atende" desmarcado — D3 da 9ª). */
+/**
+ * Por que o "Repassar todos para" não levou este agendamento à pessoa escolhida (AG-67). Vale nos dois caminhos do
+ * repasse: o Desativar e o desmarcar do "Atende" (R106, o Heitor, 11/12: "A linha que fica diz o motivo, como a regra").
+ */
+export function motivoDeNaoRepassar(a: AgendamentoParaRepassar, pessoa: string, nomeDela: string): string {
+  return a.ocupadas.some(p => p.id === pessoa)
+    ? `${nomeDela} já tem atendimento nesse horário: escolha outra pessoa.`
+    : (a.bloqueadas ?? []).some(p => p.id === pessoa)
+      ? `${nomeDela} está com o horário bloqueado: escolha outra pessoa.`
+      // R15 (o Heitor, 26/11: "quem está fora do horário também some das listas").
+      : (a.foraDoHorario ?? []).some(p => p.id === pessoa)
+        ? `${nomeDela} está fora do horário de atendimento nesse horário: escolha outra pessoa.`
+        : `${nomeDela} não atende nesta unidade: escolha outra pessoa.`
+}
+
 export function LinhaDoAgendamento({ a, nome, valor, aviso, estilo, onEscolher, deNovo = 'abra o Desativar de novo', equipe, onAtualizar, atualizando }: {
   a: AgendamentoParaRepassar; nome: string; valor: string; aviso?: string
   estilo: React.CSSProperties; onEscolher: (v: string) => void
