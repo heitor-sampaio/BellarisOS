@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { LEVEL_COPY, quemVendeNoResumo, TEXTO_DA_VENDA_DO_PACOTE } from '@/lib/permissions-copy'
 import { rotuloNoMenu, avisoDasVazias } from '@/lib/documentos/variaveis'
-import { textoDoProximoLivre } from '@/lib/agenda/proximo-livre'
 import { idadeDoLead } from '@/lib/crm/idade-do-lead'
 
 // Os defeitos fora do dinheiro da 12ª simulação (2026-11-10/11), da F58.
@@ -59,27 +58,8 @@ describe('D6 da 12ª: as variáveis que saem vazias se dizem', () => {
   })
 })
 
-// D7: às 23:10, o modal abriu em 23:30 (não cabe: o último início é 23:00) e o
-// "próximo livre" trocou dia e hora calado. A troca agora se diz.
-describe('D7 da 12ª: o próximo livre diz que trocou', () => {
-  it('outro dia: "Hoje não há mais horário livre…"', () => {
-    expect(textoDoProximoLivre('2026-11-10T23:30', '2026-11-11T00:00', 'Gabi', '2026-11-10'))
-      .toBe('Hoje não há mais horário livre para Gabi. O próximo é amanhã, 00:00.')
-    expect(textoDoProximoLivre('2026-11-10T23:30', '2026-11-13T08:00', 'Gabi', '2026-11-10'))
-      .toBe('Hoje não há mais horário livre para Gabi. O próximo é 13/11, 08:00.')
-  })
-  it('o mesmo dia: a hora que não cabe e a que cabe', () => {
-    expect(textoDoProximoLivre('2026-11-10T14:00', '2026-11-10T15:30', 'Gabi', '2026-11-10'))
-      .toBe('14:00 não está livre para Gabi. O próximo horário livre é 15:30.')
-  })
-  it('um dia que não é hoje', () => {
-    expect(textoDoProximoLivre('2026-11-12T08:00', '2026-11-13T09:00', 'Gabi', '2026-11-10'))
-      .toBe('Em 12/11 não há horário livre para Gabi. O próximo é 13/11, 09:00.')
-  })
-  it('a mesma hora não é troca', () => {
-    expect(textoDoProximoLivre('2026-11-10T14:00', '2026-11-10T14:00', 'Gabi', '2026-11-10')).toBeNull()
-  })
-})
+// D7: o aviso da troca de dia saiu com a R104 (o Heitor, 10/12: "Essa troca não
+// precisa existir, nem o aviso"); o que vale agora está em agendar-nao-troca-o-dia.test.ts.
 
 // D12: o lead criado às 23:20 de 10/11 dizia "hoje" às 00:05 de 11/11 —
 // eram 24 h corridas, não o dia de Brasília.

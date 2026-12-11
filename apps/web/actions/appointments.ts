@@ -2338,6 +2338,12 @@ export async function proximoHorarioLivre(
    * ocupada ou bloqueada. A sala que não é da unidade não conta.
    */
   roomId?: string | null,
+  /**
+   * R104 (o Heitor, 10/12: "se não tiver pra hoje, não mostra nada, a pessoa
+   * que mude para outro dia"): a abertura do Agendar procura só no dia aberto.
+   * O "Usar o próximo livre" do choque segue procurando nos dias seguintes.
+   */
+  soNoDia = false,
 ): Promise<string | null> {
   const ctx = await getTenantContext()
   assertPermission(ctx, 'agenda', 'MANAGE')
@@ -2371,7 +2377,7 @@ export async function proximoHorarioLivre(
       bloqueiosDoPeriodo(ctx.tenantId!, { de: janela.dia, ate: janela.ate, profissionais: [], salas: [sala.id] }, admin),
     ])
     return livres.filter(h => !ocupanteDoHorario(instanteNoFuso(data, h, fuso), duracao, ocupam, bloqueios))
-  })
+  }, soNoDia ? 1 : 14)
   return achou ? `${achou.data}T${achou.hora}` : null
 }
 

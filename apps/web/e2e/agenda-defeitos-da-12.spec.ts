@@ -12,7 +12,11 @@ import { addDaysTZ, dayKeyTZ } from '../lib/datetime'
  *   arredondada) — e o último início da unidade era 23:00. Sem ela mexer no
  *   campo, o "próximo livre" trocou dia e hora em silêncio e gravou 11/11
  *   00:00. A hora que se vê nunca muda calada (princípio 3): o próximo livre só
- *   preenche quando a hora de abertura não cabe, e diz que trocou.
+ *   preenche quando a hora de abertura não cabe.
+ *   R104 (o Heitor, 10/12: "Essa troca não precisa existir, nem o aviso, a
+ *   agenda sempre só mostra os horários disponíveis, se não tiver pra hoje, não
+ *   mostra nada, a pessoa que mude para outro dia"): o próximo livre da abertura
+ *   é só do dia aberto; sem livre nele, o campo fica vazio, sem aviso.
  */
 
 test.setTimeout(180_000)
@@ -24,7 +28,6 @@ const ATE_AS_2330 = { dias: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d
 let rede: OutraRede
 let recepcao: MembroDeTeste
 let slug = ''
-let nomeDaProfissional = ''
 
 async function como(browser: Browser, m: MembroDeTeste, fn: (p: Page) => Promise<void>) {
   const ctx = await browser.newContext({ storageState: m.estado, viewport: { width: 1440, height: 900 }, timezoneId: 'America/Sao_Paulo' })
@@ -40,7 +43,6 @@ test.beforeAll(async () => {
   expect((await b.from('users').update({ atende_em: [rede.branchId], provides_services: true }).eq('id', rede.professionalId)).error).toBeNull()
   expect((await b.from('procedures').update({ duration_min: 30 }).eq('id', rede.procedureId)).error).toBeNull()
   slug = (await b.from('branches').select('slug').eq('id', rede.branchId).single<{ slug: string }>()).data!.slug
-  nomeDaProfissional = (await b.from('users').select('name').eq('id', rede.professionalId).single<{ name: string }>()).data!.name
   recepcao = await criarMembro(`ag12r${marca}`, {
     tenant: rede.tenantId, branchId: rede.branchId, rotulo: 'Recepcao',
     permissoes: [{ modulo: 'agenda', nivel: 'MANAGE' }, { modulo: 'clients', nivel: 'MANAGE' }],
@@ -52,19 +54,17 @@ test.afterAll(async () => {
   await rede?.limpar()
 })
 
-test('D7: às 23:30, sem horário que caiba hoje, o Agendar vai para amanhã 00:00 e DIZ que trocou', async ({ browser }) => {
+test('D7 (R104): às 23:30, sem horário que caiba hoje, o Agendar não vai para amanhã nem avisa: o campo fica vazio', async ({ browser }) => {
   const hoje = dayKeyTZ(new Date())
-  const amanha = dayKeyTZ(addDaysTZ(new Date(), 1))
   await como(browser, recepcao, async p => {
     await p.clock.setFixedTime(new Date(`${hoje}T23:30:00-03:00`))
     await p.goto(`/${slug}/agenda?date=${hoje}`)
     await p.getByRole('button', { name: 'Agendar', exact: true }).click()
     const modal = p.getByRole('dialog', { name: 'Novo agendamento' })
-    // A única profissional vem escolhida (A2 da 10ª), e o próximo livre dela é amanhã.
+    // A única profissional vem escolhida (A2 da 10ª), e hoje não tem mais livre para ela.
     await expect(modal.locator('#ag-profissional')).toHaveValue(rede.professionalId)
-    await expect(modal.locator('#ag-quando')).toHaveValue(`${amanha}T00:00`)
-    await expect(modal.locator('[data-proximo-livre]'))
-      .toHaveText(`Hoje não há mais horário livre para ${nomeDaProfissional}. O próximo é amanhã, 00:00.`)
+    await expect(modal.locator('#ag-quando')).toHaveValue('')
+    await expect(modal.locator('[data-proximo-livre]')).toHaveCount(0)
   })
 })
 

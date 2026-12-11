@@ -1859,6 +1859,19 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 71. As respostas R104 e R105 (10/12)
+
+- **R104, feita:** o Agendar procura horário livre só no dia aberto. Sem horário livre nesse dia, o campo de data e
+  hora fica vazio, sem aviso, e a pessoa escolhe outro dia. O "Usar o próximo livre" que aparece no choque, no
+  bloqueio e na sala continua, porque ali é a pessoa que clica.
+- **R105, feita:** a nota do "A receber · em aberto" separa o sem vencimento: "Vence no período: R$ 0,00 · sem
+  vencimento: R$ 250,00". Sem a receber sem vencimento, a nota fica como era. Migration `20270129500001`.
+- **Testes alterados pela sua fala na R104:**
+  - `e2e/agenda-defeitos-da-12.spec.ts`, caso D7: esperava o Agendar em amanhã 00:00 com o aviso; agora espera o campo
+    vazio e nenhum aviso;
+  - `tests/defeitos-da-12.test.ts`, o bloco D7: testava o texto do aviso, que saiu do sistema.
+- A página de perguntas está sem pergunta aberta.
+
 ## 70. As respostas R100 a R103 e os oito itens do fora da lista (10/12)
 
 - **R100:** a DP-06 passou a dizer o que o PDV já faz (a parcela do plano tem o "Receber", como no crediário).

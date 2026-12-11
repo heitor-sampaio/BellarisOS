@@ -1778,6 +1778,22 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-10 — As respostas R104 e R105
+
+- **R104** (o Heitor: "Essa troca não precisa existir, nem o aviso, a agenda sempre só mostra os horários disponíveis,
+  se não tiver pra hoje, não mostra nada, a pessoa que mude para outro dia"): o Agendar procura o horário livre só no
+  dia aberto (`proximoHorarioLivre(…, soNoDia = true)`). Sem livre nele, o campo de data e hora fica vazio, sem pular
+  para o dia seguinte e sem aviso. Saíram o `[data-proximo-livre]` da abertura e o `textoDoProximoLivre`. O "Usar o
+  próximo livre" do choque, do bloqueio e da sala segue procurando nos dias seguintes (é a pessoa que clica).
+- **R105** ("A nota separa o sem vencimento (a proposta)"): a nota do cartão "A receber · em aberto" diz "Vence no
+  período: R$ 0,00 · sem vencimento: R$ 250,00" quando há a receber sem vencimento no período; sem ele, fica como era.
+  `metrics_em_aberto` devolve `a_receber_vence` e `a_receber_sem_vencimento` (migration `20270129500001`), e
+  `a_receber` continua a soma das duas (o Copilot e o ranking das unidades não mudam).
+- Testes alterados pela R104: o caso D7 de `e2e/agenda-defeitos-da-12.spec.ts` (esperava amanhã 00:00 e o aviso; agora
+  o campo vazio e nenhum aviso) e o describe D7 de `tests/defeitos-da-12.test.ts` (testava o texto do aviso, que saiu).
+  Testes novos: `agendar-nao-troca-o-dia`, `vence-no-periodo-separa-o-sem-vencimento` e
+  `e2e/financeiro-vence-no-periodo-sem-vencimento.spec.ts`.
+
 ### 2026-12-10 — As respostas R100 a R103 e a reprodução do fora da lista
 
 - **R100** (o Heitor: "Fica o botão, como no crediário"): a DP-06 do catálogo diz que o PDV trata a parcela do plano

@@ -73,6 +73,9 @@ interface BranchStat {
   foraDoLucro?: ForaDoLucro
   commissions: number
   aReceber:    number
+  /** R105: as duas partes do `aReceber` (getEmAberto): o que vence no período e o sem vencimento. */
+  aReceberVence?: number
+  aReceberSemVencimento?: number
   /** D-14: todo o a receber em aberto da unidade, de qualquer vencimento. */
   aReceberEmAberto?: number
   /** A17 da 30ª: a parte do em aberto da unidade sem cliente (a sublocação). */
@@ -183,6 +186,9 @@ interface Props {
   totalCommissions: number
   /** A receber e a pagar no período (lib/metrics: revenuePending, metrics_a_pagar). */
   totalAReceber:    number
+  /** R105 (o Heitor, 10/12: "A nota separa o sem vencimento"): as duas partes do `totalAReceber`. */
+  totalAReceberVence?: number
+  totalAReceberSemVencimento?: number
   /** D-14: todo o a receber em aberto da rede, de qualquer vencimento (getAReceberEmAberto). */
   totalAReceberEmAberto: number
   /** A17 da 30ª: a parte do em aberto da rede sem cliente (a sublocação), que a nota diz. */
@@ -352,7 +358,7 @@ export function KpiCard({
 
 export function AdminFinancialView({
   period, periodStart, detalhesDoPeriodo, periodLabel, comparadoCom: comparadoComSemRelogio = null, fusoDoRecorte, customFrom, customTo,
-  totalRevenue, totalExpenses, totalResult, totalConta, totalForaDoLucro, totalCommissions, totalAReceber, totalAReceberEmAberto, totalAReceberSemCliente, totalVencidas, totalConcluidosSemPagamento, pdvDosConcluidos = null, totalAPagar, totalAPagarEmAberto = 0, totalMovimentacoes,
+  totalRevenue, totalExpenses, totalResult, totalConta, totalForaDoLucro, totalCommissions, totalAReceber, totalAReceberVence, totalAReceberSemVencimento = 0, totalAReceberEmAberto, totalAReceberSemCliente, totalVencidas, totalConcluidosSemPagamento, pdvDosConcluidos = null, totalAPagar, totalAPagarEmAberto = 0, totalMovimentacoes,
   aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, debitoNoPeriodo = 0, debitoPorUnidade = {}, taxasDoPeriodo, quemCadastraATaxa = null,
   totalProximoAReceber = null, totalProximoAPagar = null,
   prevRevenue, prevExpenses,
@@ -453,6 +459,8 @@ export function AdminFinancialView({
   const daDespesa   = (statDaUnidade ? statDaUnidade.foraDoLucro : totalForaDoLucro) ?? { compraDeEstoque: 0, despesaDeComissoes: 0 }
   const commissions = statDaUnidade ? statDaUnidade.commissions : totalCommissions
   const aReceber    = statDaUnidade ? statDaUnidade.aReceber    : totalAReceber
+  const aReceberVence = statDaUnidade ? statDaUnidade.aReceberVence : totalAReceberVence
+  const aReceberSemVencimento = statDaUnidade ? statDaUnidade.aReceberSemVencimento ?? 0 : totalAReceberSemVencimento
   const aReceberEmAberto = statDaUnidade ? statDaUnidade.aReceberEmAberto ?? 0 : totalAReceberEmAberto
   const aReceberSemCliente = statDaUnidade ? statDaUnidade.aReceberSemCliente ?? 0 : totalAReceberSemCliente
   const vencidas = statDaUnidade ? statDaUnidade.vencidas : totalVencidas
@@ -722,7 +730,7 @@ export function AdminFinancialView({
       label={ROTULO_DO_A_RECEBER_DA_CLIENTE}
       // A17 da 23ª: o número grande é o em aberto; o que vence no período vai na nota.
       value={fmtBRL(aReceberEmAberto)}
-      nota={<NotaDoVencimento noTopoOEmAberto valor={aReceber} proximo={proximoAReceber} emAbertoTotal={aReceberEmAberto} semCliente={aReceberSemCliente} concluidosSemPagamento={concluidosSemPagamento}
+      nota={<NotaDoVencimento noTopoOEmAberto valor={aReceber} venceNoPeriodo={aReceberVence} semVencimento={aReceberSemVencimento} proximo={proximoAReceber} emAbertoTotal={aReceberEmAberto} semCliente={aReceberSemCliente} concluidosSemPagamento={concluidosSemPagamento}
         pdvDosConcluidos={pdvDosConcluidos} unidadeDosConcluidos={filterBranch !== 'all' ? filterBranch : null}
         hrefDaBaixa={naAba ? undefined : daAba('a-receber')} podeDarBaixa={canPay}
         vencidas={vencidas} hrefDasVencidas={naAba && soAsVencidas ? undefined : daAba('a-receber', { aberto: 'vencidas' })} />}

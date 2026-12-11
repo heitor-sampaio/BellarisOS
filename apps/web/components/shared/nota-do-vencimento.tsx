@@ -16,7 +16,7 @@ const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
  * Os números vêm de `getEmAberto` e `getAReceberEmAberto` (lib/metrics); aqui
  * só se escreve.
  */
-export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, concluidosSemPagamento, pdvDosConcluidos = null, unidadeDosConcluidos = null, hrefDaBaixa, vencidas, hrefDasVencidas, podeDarBaixa = true, despesa = false, noTopoOEmAberto = false }: {
+export function NotaDoVencimento({ valor, venceNoPeriodo, semVencimento = 0, proximo, emAbertoTotal, semCliente, concluidosSemPagamento, pdvDosConcluidos = null, unidadeDosConcluidos = null, hrefDaBaixa, vencidas, hrefDasVencidas, podeDarBaixa = true, despesa = false, noTopoOEmAberto = false }: {
   valor: number
   /**
    * A17 da 30ª: a parte do em aberto SEM cliente (a sublocação, um aluguel),
@@ -29,6 +29,13 @@ export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, co
    * vence no período ("Vence no período: R$ …"), com o link da lista.
    */
   noTopoOEmAberto?: boolean
+  /**
+   * R105 (o Heitor, 10/12: "A nota separa o sem vencimento"): com o em aberto
+   * no topo, o "Vence no período" diz só o que tem vencimento no período, e o
+   * sem vencimento (pela criação, FN-09) vem ao lado. Sem eles, vale o `valor`.
+   */
+  venceNoPeriodo?: number
+  semVencimento?: number
   proximo: ProximoVencimento | null
   /** Todo o em aberto, de qualquer vencimento (só no "A receber"). */
   emAbertoTotal?: number
@@ -80,7 +87,9 @@ export function NotaDoVencimento({ valor, proximo, emAbertoTotal, semCliente, co
       {emAbertoTotal !== undefined && (
         <span data-em-aberto style={{ display: 'block', marginTop: 2 }}>
           {noTopoOEmAberto
-            ? <span data-vence-no-periodo>Vence no período: <strong>{formatBRL(valor)}</strong></span>
+            ? <span data-vence-no-periodo>Vence no período: <strong>{formatBRL(venceNoPeriodo ?? valor)}</strong>
+                {semVencimento > 0 && <span data-sem-vencimento-no-periodo> · sem vencimento: <strong>{formatBRL(semVencimento)}</strong></span>}
+              </span>
             // A6 da 28ª: o recorte dito — ao lado do "vence no período" do número grande.
             : <>Em aberto, de qualquer vencimento: <strong>{formatBRL(emAbertoTotal)}</strong></>}
           {hrefDaBaixa && emAbertoTotal > 0 && (

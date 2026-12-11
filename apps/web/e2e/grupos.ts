@@ -435,6 +435,7 @@ export const ISOLADOS = [
   'indicadores-retencao-da-rede.spec.ts',
   'indicadores-lucro-desconta-insumo.spec.ts',
   'financeiro-a-receber-todos-os-vencimentos.spec.ts',
+  'financeiro-vence-no-periodo-sem-vencimento.spec.ts',
   'prontuario-evolucao.spec.ts',
   'agenda-chegar-e-iniciar.spec.ts',
   'agenda-concluido-hora-real.spec.ts',

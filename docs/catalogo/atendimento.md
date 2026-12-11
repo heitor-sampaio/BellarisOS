@@ -54,8 +54,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:176-200`, `:1128-1152`
 - Antes: AG-31, AG-33, AG-127; antes de 01/12: a agenda da rede desenhava o bloqueio de dia inteiro da pessoa só na coluna da unidade em que ele foi feito, e ele valia nas duas (D6 da 55ª)
 
-**AG-09.** O novo agendamento sugere o próximo horário livre de quem atende quando a hora não veio de um clique na grade; se a hora da tela não cabe, o campo vai ao próximo livre e a janela diz por quê. A hora escolhida pela pessoa nunca se troca sozinha. O "Agendar" do cabeçalho abre no dia da tela quando ele é depois de hoje (e o próximo livre é desse dia em diante); hoje e o passado, a partir de agora.
-- Fonte: princípio 3
+**AG-09.** O novo agendamento sugere o próximo horário livre de quem atende quando a hora não veio de um clique na grade; se a hora da tela não cabe, o campo vai ao primeiro livre do mesmo dia. Sem livre nesse dia, o campo fica vazio, sem trocar de dia e sem aviso: a pessoa escolhe outro dia. A hora escolhida pela pessoa nunca se troca sozinha. O "Agendar" do cabeçalho abre no dia da tela quando ele é depois de hoje; hoje e o passado, a partir de agora.
+- Fonte: princípio 3; o campo vazio no lugar da troca de dia: o Heitor, 10/12 (R104): "Essa troca não precisa existir, nem o aviso, a agenda sempre só mostra os horários disponíveis, se não tiver pra hoje, não mostra nada, a pessoa que mude para outro dia"
 - Onde: `docs/regras/atendimento.md:235-240`, `:703-716`
 - Antes: AG-21, AG-22
 

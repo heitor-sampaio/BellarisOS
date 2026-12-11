@@ -1071,14 +1071,17 @@
   **E a troca nunca é calada** (D7 da 12ª simulação, 2026-11-11; princípio 3:
   às 23:10 o modal abriu em 23:30 — o último início era 23:00 — e gravou 11/11
   00:00 sem a Heloísa ver). A conta parte da hora que está NA TELA (`aPartirDe` =
-  a hora de abertura): se ela cabe, fica; se não cabe, o campo vai ao próximo
-  livre e a janela diz "Hoje não há mais horário livre para Gabi. O próximo é
-  amanhã, 00:00." (ou "14:00 não está livre para Gabi. O próximo horário livre
-  é 15:30." — `textoDoProximoLivre`, `lib/agenda/proximo-livre.ts`,
-  `[data-proximo-livre]`). O Confirmar espera essa conta ("Conferindo o
+  a hora de abertura): se ela cabe, fica; se não cabe, o campo vai ao primeiro
+  livre DO MESMO DIA. **Sem livre no dia, o campo fica vazio, sem trocar de dia
+  e sem aviso** (R104, o Heitor, 10/12: "Essa troca não precisa existir, nem o
+  aviso, a agenda sempre só mostra os horários disponíveis, se não tiver pra
+  hoje, não mostra nada, a pessoa que mude para outro dia"; era o aviso "Hoje
+  não há mais horário livre… O próximo é amanhã"). A abertura chama
+  `proximoHorarioLivre(…, soNoDia = true)`; o "Usar o próximo livre" do choque,
+  do bloqueio e da sala segue nos dias seguintes. O Confirmar espera essa conta ("Conferindo o
   horário…"), e a hora escolhida pela pessoa (o campo, a grade, o "Usar o
   próximo livre") não se troca mais. Prova: `e2e/agenda-defeitos-da-12.spec.ts`
-  ("D7", com o relógio às 23:30), `tests/defeitos-da-12.test.ts` ("D7").
+  ("D7 (R104)", com o relógio às 23:30), `tests/agendar-nao-troca-o-dia.test.ts`.
   A linha do tempo da cliente registra confirmação e chegada (A23).
 - **Os atendimentos de dias anteriores ainda ABERTOS avisam** (J-32,
   2026-10-30): a agenda e o dashboard da unidade mostram "N atendimentos de

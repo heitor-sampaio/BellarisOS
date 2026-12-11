@@ -465,6 +465,13 @@ export interface EmAberto {
   /** Em aberto no período, pelo VENCIMENTO (data de referência). */
   aReceber: number
   aPagar:   number
+  /**
+   * R105 (o Heitor, 10/12: "A nota separa o sem vencimento"): as duas partes do
+   * `aReceber` — o que vence no período (com vencimento) e o sem vencimento,
+   * que conta pelo dia em que foi criado (FN-09).
+   */
+  aReceberVence:         number
+  aReceberSemVencimento: number
   /** O primeiro vencimento DEPOIS do período, e quanto vence nele. */
   proximoAReceber: ProximoVencimento | null
   proximoAPagar:   ProximoVencimento | null
@@ -485,6 +492,7 @@ export async function getEmAberto(args: Args): Promise<EmAberto> {
   const proximo = (dia: unknown, valor: unknown) => dia ? { dia: String(dia), valor: n(valor) } : null
   return {
     aReceber: n(r.a_receber), aPagar: n(r.a_pagar),
+    aReceberVence: n(r.a_receber_vence), aReceberSemVencimento: n(r.a_receber_sem_vencimento),
     proximoAReceber: proximo(r.proximo_receber_dia, r.proximo_receber_valor),
     proximoAPagar:   proximo(r.proximo_pagar_dia, r.proximo_pagar_valor),
   }

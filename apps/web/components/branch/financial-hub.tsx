@@ -438,7 +438,7 @@ export function FinancialHub({
     <KpiCardFull
       chave="a-receber"
       // A17 da 23ª: o número grande é o em aberto; o que vence no período vai na nota (sem comparação: é um saldo).
-      nota={<NotaDoVencimento noTopoOEmAberto valor={pendingIncome} proximo={emAberto.proximoAReceber} emAbertoTotal={aReceberEmAberto} semCliente={aReceberSemCliente} concluidosSemPagamento={concluidosSemPagamento} pdvDosConcluidos={pdvDosConcluidos}
+      nota={<NotaDoVencimento noTopoOEmAberto valor={pendingIncome} venceNoPeriodo={emAberto.aReceberVence} semVencimento={emAberto.aReceberSemVencimento} proximo={emAberto.proximoAReceber} emAbertoTotal={aReceberEmAberto} semCliente={aReceberSemCliente} concluidosSemPagamento={concluidosSemPagamento} pdvDosConcluidos={pdvDosConcluidos}
         hrefDaBaixa={naAba ? undefined : daAba('a-receber')} podeDarBaixa={canPay}
         vencidas={vencidas} hrefDasVencidas={naAba && soAsVencidas ? undefined : daAba('a-receber', { aberto: 'vencidas' })} />}
       dica={<DicaDoVencimento noTopoOEmAberto valor={pendingIncome} emAbertoTotal={aReceberEmAberto} concluidos={(concluidosSemPagamento?.n ?? 0) > 0} semCliente={(aReceberSemCliente ?? 0) > 0} />}

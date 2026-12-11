@@ -257,6 +257,8 @@ export default async function AdminFinanceiroPage({
     foraDoLucro: foraDoLucro(estoquePorUnidade.porUnidade[b.branchId] ?? SEM_ESTOQUE_NO_RESULTADO),
     commissions: b.commissionsOpen + b.commissionsPaid,
     aReceber:    emAbertoDe[b.branchId]?.aReceber ?? 0,
+    aReceberVence: emAbertoDe[b.branchId]?.aReceberVence ?? 0,
+    aReceberSemVencimento: emAbertoDe[b.branchId]?.aReceberSemVencimento ?? 0,
     aReceberEmAberto: aReceberEmAberto.porUnidade[b.branchId] ?? 0,
     aReceberSemCliente: aReceberSemCliente.porUnidade[b.branchId] ?? 0,
     vencidas: vencidas.porUnidade[b.branchId],
@@ -349,6 +351,8 @@ export default async function AdminFinanceiroPage({
         totalForaDoLucro={foraDoLucro(estoqueNoResultado.total)}
         totalCommissions={totalComm}
         totalAReceber={emAbertoDaRede.aReceber}
+        totalAReceberVence={emAbertoDaRede.aReceberVence}
+        totalAReceberSemVencimento={emAbertoDaRede.aReceberSemVencimento}
         totalAReceberEmAberto={aReceberEmAberto.total}
         totalAReceberSemCliente={aReceberSemCliente.total}
         totalVencidas={vencidas.total}

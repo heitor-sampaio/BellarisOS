@@ -24,7 +24,6 @@ import { rotaNoPortal } from '@/lib/rotas'
 import { dayKeyTZ, naParede, daParede, instanteNoFuso } from '@/lib/datetime'
 import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { useAgora } from '@/lib/use-agora'
-import { textoDoProximoLivre } from '@/lib/agenda/proximo-livre'
 import { motivoDoConfirmarDesligado } from '@/lib/agenda/motivo-do-confirmar'
 import { unicaOpcao } from '@/lib/uma-opcao'
 import { CampoIndicadaPor } from '@/components/shared/campo-indicada-por'
@@ -329,13 +328,14 @@ export function AppointmentModal({
   const duracaoMin = credito
     ? (credito.duracaoMin ?? dados.procedures.find(p => p.id === credito.procedureId)?.duration_min ?? 30)
     : (dados.procedures.find(p => p.id === procId)?.duration_min ?? 30)
-  // D7 da 12ª simulação: a Heloísa abriu às 23:10, o modal veio em 23:30 (o
-  // último início era 23:00) e o próximo livre trocou dia e hora CALADO. Agora a
-  // conta parte da hora que está NA TELA: se ela cabe, fica; se não cabe, o
-  // campo vai ao próximo livre e a janela diz que trocou. O Confirmar espera a
-  // resposta (como espera os avisos, D9 da 8ª).
+  // A conta parte da hora que está NA TELA (D7 da 12ª): se ela cabe, fica; se
+  // não cabe, o campo vai ao primeiro livre DO MESMO DIA. R104 (o Heitor, 10/12:
+  // "Essa troca não precisa existir, nem o aviso, a agenda sempre só mostra os
+  // horários disponíveis, se não tiver pra hoje, não mostra nada, a pessoa que
+  // mude para outro dia"): sem livre no dia, o campo fica vazio, sem trocar de
+  // dia e sem aviso. O Confirmar espera a resposta (como espera os avisos, D9 da 8ª).
   const chaveDaAbertura = profId && unidadeId && !horaTocada ? `${unidadeId}|${profId}|${duracaoMin}|${defaultDT}` : ''
-  const [abertura, setAbertura] = useState<{ chave: string; de: string; para: string | null } | null>(null)
+  const [abertura, setAbertura] = useState<{ chave: string } | null>(null)
   const horaNaTela = useEffectEvent(() => localDT)
   useEffect(() => {
     if (!chaveDaAbertura) return
@@ -343,20 +343,17 @@ export function AppointmentModal({
     const de = horaNaTela()
     const instante = instanteDe(de)
     const desde = de.length >= 16 && !Number.isNaN(instante.getTime()) ? instante.toISOString() : null
-    proximoHorarioLivre(unidadeId, profId, duracaoMin, desde)
+    proximoHorarioLivre(unidadeId, profId, duracaoMin, desde, null, true)
       .then(r => {
         if (!vivo || horaEscolhida.current) return
-        setAbertura({ chave: chaveDaAbertura, de, para: r })
-        if (r && r !== de.slice(0, 16)) setLocalDT(r)
+        setAbertura({ chave: chaveDaAbertura })
+        if (r !== de.slice(0, 16)) setLocalDT(r ?? '')
       })
       // Sem a conta, fica a hora de antes (o servidor confere ao gravar).
-      .catch(() => { if (vivo) setAbertura({ chave: chaveDaAbertura, de, para: null }) })
+      .catch(() => { if (vivo) setAbertura({ chave: chaveDaAbertura }) })
     return () => { vivo = false }
   }, [chaveDaAbertura, unidadeId, profId, duracaoMin, instanteDe])
   const conferindoAAbertura = !!chaveDaAbertura && abertura?.chave !== chaveDaAbertura
-  const avisoDaTroca = abertura && abertura.chave === chaveDaAbertura && !horaTocada && abertura.para && localDT === abertura.para
-    ? textoDoProximoLivre(abertura.de, abertura.para, dados.professionals.find(p => p.id === profId)?.name ?? 'quem atende', dayKeyTZ(new Date(agora), fuso))
-    : null
 
   // Ao mudar o defaultDate (novo clique no calendário), reseta — ajustado
   // durante o render, guardando o padrão anterior.
@@ -951,11 +948,6 @@ export function AppointmentModal({
               min={minDT}
               onChange={e => escolherHora(e.target.value)}
             />
-            {avisoDaTroca && (
-              <p data-proximo-livre role="status" style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)', marginTop: 2 }}>
-                {avisoDaTroca}
-              </p>
-            )}
             <input type="hidden" name="scheduled_at" value={scheduledAtUTC} />
             {(avisosDoMomento.length > 0 || choque || bloqueioDoAviso || salaOcupada) && (
               <div data-aviso-do-horario role="status" style={{

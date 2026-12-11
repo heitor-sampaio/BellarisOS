@@ -622,7 +622,13 @@ comanda (PDV-P1).
     `e2e/vendas-produto.spec.ts`, `e2e/pdv-comanda-varios-itens-e-pontos.spec.ts`.
   - O cartão do Financeiro volta a "A receber da cliente · em aberto" (A17):
     o número grande é o em aberto, e a nota diz "Vence no período: R$ …"
-    (`noTopoOEmAberto`). Era o A9 da 22ª.
+    (`noTopoOEmAberto`). Era o A9 da 22ª. O a receber sem vencimento (que conta
+    pela criação, FN-09) vem à parte: "Vence no período: R$ 0,00 · sem
+    vencimento: R$ 250,00" (R105, o Heitor, 10/12: "A nota separa o sem
+    vencimento (a proposta)"; `metrics_em_aberto` devolve `a_receber_vence` e
+    `a_receber_sem_vencimento`, migration `20270129500001`). Prova:
+    `tests/vence-no-periodo-separa-o-sem-vencimento.test.ts`,
+    `e2e/financeiro-vence-no-periodo-sem-vencimento.spec.ts`.
   - **O cartão se chama "A receber · em aberto"** (o Heitor, 25/11: "O
     cartão vira 'A receber · em aberto' e soma tudo"): o número segue somando
     todo o em aberto, inclusive o que não é de cliente nenhuma (a sublocação
