@@ -699,9 +699,9 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:2112`, `:2127`, `:2162`; `apps/web/actions/injectable-map.ts` (`registrarAplicacao`)
 - Antes: PT-25, PT-26; antes de 27/11: a aplicação copiava o mapa inteiro (D2 da 37ª: o retoque gravou 60 UI, e o histórico somou 110 contra 60 de baixa)
 
-**PT-14.** O mapa se abre e se cria da tela do atendimento ("Mapa de injetáveis": abre a quem vê o clínico; criar e mexer no mapa é de quem tem o Atendimento em Gerenciar, PT-16). O campo "Planejador de injetáveis" da ficha abre o planejamento DA CLIENTE (os dela, ou um novo ligado a ela; o vazio que ela já tem se reaproveita) — não há segundo planejador; as opções do campo são os "Produtos do mapa". Sem esse campo na ficha, o mapa é o do Planejamento.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
-- Onde: `docs/regras/atendimento.md:2120`, `:2140`, `:2170`, `:2177`, `:2234`
+**PT-14.** O mapa se abre e se cria da tela do atendimento ("Mapa de injetáveis": abre a quem vê o clínico; criar e mexer no mapa é de quem tem o Atendimento em Gerenciar, PT-16). O campo "Planejador de injetáveis" da ficha abre o planejamento DA CLIENTE (os dela, ou um novo ligado a ela; o vazio que ela já tem se reaproveita) — não há segundo planejador. O campo não tem lista de produtos: o mapa usa sempre o estoque. Sem esse campo na ficha, o mapa é o do Planejamento.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele); o campo sem lista de produtos: o Heitor, 27/11: "O mapa usa sempre o estoque, e a ficha não pede mais a lista (a proposta)" (o catálogo ainda dizia "Produtos do mapa" até a Conferência 2, 11/12)
+- Onde: `docs/regras/atendimento.md:2120`, `:2140`, `:2170`, `:2177`, `:2234`, `:2978-2980`
 - Antes: PT-27, PT-28, PT-29
 
 **PT-15.** A ficha guarda o planejamento escolhido e um retrato dos pontos gravados no "Salvar ficha" ou no "Finalizar" (a edição não salva não entra, e a tela diz); na leitura, o retrato aparece "como estava em…". A aplicação registrada pela sub-aba de injetáveis chega ao campo vazio da ficha. A ficha antiga de mapa solto só se lê.

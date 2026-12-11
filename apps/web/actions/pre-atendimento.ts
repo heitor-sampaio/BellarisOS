@@ -15,7 +15,8 @@ import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { EntradaDoEnvioDaFicha } from '@/lib/configuracoes/prazos-da-rede'
 import { normalizeFormSchema, validateFormSchema, flattenFields } from '@/lib/anamnesis'
 import { TIPOS_FORA_DO_PRE_ATENDIMENTO } from '@/lib/anamnese-geral'
-import { gravarAnamneseGeral, preAtendimentoPendente, dadosDaOfertaNoApp, expirarAFichaDaCliente } from '@/lib/pre-atendimento/ficha'
+import { gravarAnamneseGeral, preAtendimentoPendente, dadosDaOfertaNoApp, expirarAFichaDaCliente, fichaDePreAtendimento } from '@/lib/pre-atendimento/ficha'
+import { faltaNaAnamnese } from '@/lib/atendimento/obrigatorias'
 import { fichaDeSaudeVencida, fichaDeSaudeValidaAte } from '@/lib/pre-atendimento/validade'
 import { obrigatoriasDaFichaDeSaudeQueFaltam } from '@/lib/atendimento/obrigatorias-no-servidor'
 import { conversaDoCliente, envioPelaConversaLigado } from '@/lib/documentos/link-pela-conversa'
@@ -101,6 +102,14 @@ export async function salvarAnamneseGeral(input: unknown): Promise<Resultado> {
   const cliente = await ler(admin.from('clients').select('id')
     .eq('id', dados.data.clientId).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'conferir a cliente da ficha de saúde')
   if (!cliente) return { error: 'Cliente não encontrada.' }
+
+  // FI-07 (o Heitor, 2026-10-29): a ficha de saúde não se envia vazia nem com
+  // obrigatória em branco, também pela equipe — no SERVIDOR, com as perguntas
+  // da ficha ATUAL da rede (a conta do link, do app e do "Finalizar"). Até a
+  // Conferência 2 (11/12) só a tela barrava.
+  const fichaAtual = await fichaDePreAtendimento(admin, ctx.tenantId!)
+  const falta = faltaNaAnamnese(fichaAtual.rows, dados.data.respostas)
+  if (falta) return { error: falta.mensagem }
 
   await gravarAnamneseGeral(admin, {
     tenantId: ctx.tenantId!, clientId: dados.data.clientId, respostas: dados.data.respostas,

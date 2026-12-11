@@ -349,7 +349,12 @@ export function AdminStockView({ products, branches, productCategories = [], mar
           // Sem linha de saldo em unidade nenhuma é "Sem estoque", como o cartão conta (D10 da 6ª).
           // A1 da 54ª: as mesmas linhas do selo da linha (linhasDaLista).
           const situacoes: SituacaoDoEstoque[] = situacoesDaLista(linhasDaLista(p, unidadeDoFiltro), b => situacaoDe(p, b))
-          if (status === 'zero'  && !situacoes.includes('SEM_ESTOQUE')) return false
+          // ES-20 (Conferência 2, 11/12): "Sem estoque" é o produto sem saldo
+          // positivo NO RECORTE — nenhuma das unidades dele com saldo, a conta do
+          // cartão (`semEstoqueNoRecorte`). Era "alguma unidade sem saldo": em
+          // "Todas as unidades", o produto com saldo em outra unidade entrava
+          // na lista e o cartão dizia 0.
+          if (status === 'zero'  && !situacoes.every(s => s === 'SEM_ESTOQUE')) return false
           if (status === 'baixo' && !situacoes.some(estoqueBaixo))       return false
           if (status === 'ok'    && !situacoes.includes('OK'))          return false
         }

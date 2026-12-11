@@ -1778,6 +1778,29 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-11 — A completa e a Conferência 2, etapa 1 (Atendimento)
+
+O Heitor, 11/12: "pode rodar a completa, e vamos fazer a conferencia em todas as areas" e "faz 1 etapa, conserta, outra
+etapa, conserta, e assim vai". Cada etapa é uma área do catálogo; o roteiro (Workflow) recebe a área em `args.areas`.
+
+- **A completa** (depois da R105): 51 falhas em 3.032, todas de ambiente (o banco local com "fetch failed"; no suporte,
+  o build feito com o `.env.local`). Os 37 arquivos repetidos passaram. Para rodar spec avulso depois da completa, os
+  builds do web, do sistema e do suporte se refazem pelo banco local.
+- **Etapa 1, Atendimento:** 198 regras em 10 redes "[sim] Conferência 2 AT1..AT10". 178 cumprem, 9 não cumprem, 10 não
+  testadas. Resultado regra por regra em `docs/conferencias/02-atendimento.md`.
+  - FI-07 (o Heitor, 29/10): `salvarFichaDoProcedimento` e `salvarAnamneseGeral` recusam a obrigatória em branco no
+    servidor, com a conta do Finalizar (`faltaNaFichaDoProcedimento`, `faltaNaAnamnese`). Falhas vistas:
+    `Expected substring: "Falta preencher"` e `Expected substring: "na ficha de saúde."`
+    (`e2e/atendimento-salvar-ficha-obrigatoria-no-servidor.spec.ts`).
+  - ES-20: o filtro "Sem estoque" do Estoque conta como o cartão (sem saldo positivo em nenhuma unidade do recorte).
+    Falha vista: "o Hidratante tem 4 no Batel: tem saldo no recorte, Expected: 0 Received: 1"
+    (`e2e/estoque-filtro-sem-estoque-igual-ao-cartao.spec.ts`).
+  - PT-14: o catálogo acertado (o mapa usa sempre o estoque, fala de 27/11).
+  - Perguntas: R106 (AG-67, o "Repassar todos para" não diz por que um agendamento ficou) e R107 (ES-30, a entrada que
+    tira de "Sem estoque" não avisa no sino). Para a lista do Heitor, sem código: AG-47, AG-56, AG-61, PL-23
+    (`docs/para-o-heitor.md` §72).
+- Nenhum teste antigo mudou. Sem migration.
+
 ### 2026-12-10 — As respostas R104 e R105
 
 - **R104** (o Heitor: "Essa troca não precisa existir, nem o aviso, a agenda sempre só mostra os horários disponíveis,

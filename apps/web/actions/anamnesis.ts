@@ -1,7 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { getTenantContext, assertPermission, alcancaOAgendamento } from '@/lib/auth'
+import { getTenantContext, assertPermission, alcancaOAgendamento, temRecurso } from '@/lib/auth'
+import { faltaNaFichaDoProcedimento } from '@/lib/atendimento/obrigatorias'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { emitirEventoClinico } from '@/lib/events/clinico'
 import { EVENTOS } from '@estetica-os/types'
@@ -179,6 +180,15 @@ export async function salvarFichaDoProcedimento(params: {
     }
 
     const rows = base.rows
+
+    // FI-07 (o Heitor, 2026-10-29: "tudo que for obrigatório é obrigatório e
+    // barra qualquer progressão"): a obrigatória em branco barra o "Salvar
+    // ficha" AQUI, não só na tela — a Conferência 2 (11/12) gravou a ficha
+    // com a obrigatória vazia chamando a ação sem a tela. A mesma conta da
+    // tela e do "Finalizar" (`oQueFaltaParaSeguir`): sem o recurso de
+    // injetáveis, o planejador não barra.
+    const falta = faltaNaFichaDoProcedimento(rows, params.answers ?? {}, { semInjetaveis: !temRecurso(ctx, 'injetaveis') })
+    if (falta) return { error: falta.mensagem }
 
     // O planejador de injetáveis guarda o planejamento da cliente usado e o
     // RETRATO dos pontos dele agora, lido do banco (2026-10-29) — nunca os

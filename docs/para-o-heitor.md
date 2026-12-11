@@ -1859,6 +1859,56 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 72. A completa e a Conferência 2, etapa 1: Atendimento (11/12)
+
+- **A completa** (depois da R105): 51 falhas em 3.032 testes. Rodei de novo os 37 arquivos que falharam e passaram
+  todos: era o banco local instável ("fetch failed") e, no suporte, o build feito com o outro ambiente. Nada a corrigir.
+- **A etapa 1** conferiu as 198 regras do Atendimento (agenda, atendimento, planos, prontuário, fichas, procedimentos,
+  estoque) em 10 redes de teste. A tabela regra por regra está em `docs/conferencias/02-atendimento.md`.
+  - **Placar:** 178 cumprem, 9 não cumprem, 10 não testadas.
+  - **Corrigidas (2):**
+    - FI-07, a sua fala de 29/10: o "Salvar" das duas fichas (a de atendimento e a de saúde, pela equipe) aceitava a
+      obrigatória em branco quando chamado sem a tela. Agora o servidor recusa.
+    - ES-20: no Estoque da rede, o cartão "Sem estoque" dizia 0 e o filtro listava produto com saldo em outra unidade.
+      O filtro passou a contar como o cartão.
+  - **Perguntas na página:** R106 (AG-67) e R107 (ES-30). As duas não funcionam, mas a parte que falha é decisão
+    minha, e pelo seu critério de 10/12 não viram código sem você.
+  - **Texto ou campo que falta, pedido só por regra minha (sem código, para você ler):**
+    - AG-47: o agendar do app não tem campo de observação. A regra diz que a cliente pode mandar observações ao agendar.
+    - AG-56: o Financeiro e o Histórico do app mostram o valor cobrado do pré-pago (R$ 180,00), mas não o desconto
+      (R$ 20,00). O atendimento recebido no PDV mostra os dois.
+    - AG-61: a Equipe não diz que "Unidade" (o acesso) e "Atende clientes" (onde agenda) são dois controles. O aviso das
+      Unidades diz "marque-a no “Atende” de quem atende", sem "Atende clientes".
+    - PL-23: no plano fechado, o aviso do agendamento avulso tem outra redação ("Cliente tem um plano fechado com …"),
+      não "Agendar pelo plano? Avulso, ele é cobrado à parte.".
+  - **O catálogo estava atrasado na PT-14:** ainda falava em "Produtos do mapa", que saíram com a sua fala de 27/11 ("O
+    mapa usa sempre o estoque"). Acertei o texto.
+- **O que os agentes viram fora da lista** (não é regra, não vira código; os que me parecem mais sérios primeiro):
+  - O preço do procedimento: digitar "-5" descarta o sinal sem avisar, e grava R$ 5,00.
+  - "Registrar aplicação" com o Aplicado vazio grava a dose do plano (40 UI) como aplicada, sem pedir o valor.
+  - Vender pacote no PDV em "A receber" cria os documentos (termo e contrato) já no clique de "Vender por", e eles
+    ficam gravados mesmo se a pessoa sai da tela.
+  - Quem não tem o Prontuário vê em Documentos "Há 1 anexo clínico desta cliente … que a sua permissão não abre." (diz
+    que o anexo existe).
+  - Na tela do atendimento cancelado, "Anexar foto" e três caixas de texto continuam ativas; "Anexar foto" também
+    funciona antes de iniciar.
+  - O plano no crediário sem nada recebido aparece "Em andamento" em Tratamentos; o aceito sem venda aparece "Falta
+    pagar". O texto da PL-20 não diz como o crediário se classifica.
+  - Teste grátis criou uma segunda unidade pela tela.
+  - O banner "Em andamento" da agenda conta quem está em Check-in, e o agendamento que passou da hora sem iniciar.
+  - Só a profissional do agendamento tem o "Check-in e iniciar" na janela da agenda; a dona e quem tem Agenda e
+    Atendimento em Gerenciar, não.
+  - O motivo de perda renomeado ("Quebrou no transporte") aparece com o nome antigo no histórico e nas Movimentações.
+  - A cliente caiu no portal da Unidade Centro no primeiro login, e não na Paulista, onde foi cadastrada (sem última
+    unidade usada, o portal abre na primeira ativa).
+  - No agendar do app, o procedimento que ninguém da unidade faz aparece, e só no passo seguinte diz "Nenhum
+    profissional disponível.".
+  - Editar o horário de quem tem pausa: os campos trocam de posição, e preencher pela ordem sobrescreve a pausa.
+  - Texto: "Unidade Unidade Paulista" na Minha agenda; o cartão do celular corta "concluído às 15:3"; o aviso do
+    bloqueio diz "perto desse período" quando se sobrepõe; "Unidade Savassi (unidade desativada)".
+  - O app ficou fora do ar por alguns minutos, das 17h00 às 17h15 (ERR_CONNECTION_TIMED_OUT, visto por um agente).
+- **Vale uma completa:** mexi no salvar das fichas e no filtro do Estoque. Rodei os vizinhos contra o build.
+
 ## 71. As respostas R104 e R105 (10/12)
 
 - **R104, feita:** o Agendar procura horário livre só no dia aberto. Sem horário livre nesse dia, o campo de data e
