@@ -5,7 +5,7 @@ import type {
 import { caminhosDoTexto } from './variaveis'
 import { caminhosDoCampo } from './condicoes'
 import { conferirExpressao, ehCaminhoSimples } from './expressao'
-import { antecessoresDe, CAMPOS_DAS_ENTIDADES } from './disponiveis'
+import { antecessoresDe, CAMPOS_DAS_ENTIDADES, rotuloDoCaminho } from './disponiveis'
 import { chaveDoPasso, nomeDoPasso } from './passos'
 import { conferirLimiteDaBusca } from './busca-do-passo'
 import { recusaDoDiaDoMes } from './dia-do-mes'
@@ -144,7 +144,7 @@ export function validarGrafo(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
         if (!semValor) continue
         problemas.push({
           grau: 'erro', noId: no.id,
-          mensagem: `Em "${rotuloCurto(no)}", a regra de "${rotuloDoCampoDaRegra(r.campo)}" está sem o valor com que comparar.`,
+          mensagem: `Em "${rotuloCurto(no)}", a regra de "${rotuloDoCampoDaRegra(r.campo, grafo)}" está sem o valor com que comparar.`,
         })
       }
     }
@@ -451,7 +451,9 @@ function acharCiclo(grafo: GrafoDeAutomacao): string | null {
 }
 
 /** O rótulo de um campo de regra, como a lista da tela o mostra; o caminho cru como último recurso. */
-function rotuloDoCampoDaRegra(campo: string): string {
+function rotuloDoCampoDaRegra(campo: string, grafo: GrafoDeAutomacao): string {
+  // ED-08: o que um passo anterior deixou, pelo nome (como o card e o seletor).
+  if (campo.startsWith('passos.')) return rotuloDoCaminho(campo, grafo)
   for (const g of CAMPOS_DAS_ENTIDADES) {
     const item = g.itens.find(i => i.caminho === campo)
     if (item) return item.rotulo

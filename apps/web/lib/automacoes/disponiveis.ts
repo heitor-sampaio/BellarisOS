@@ -335,7 +335,9 @@ export function rotulosUnicos(grupos: GrupoDeVariaveis[]): Map<string, string> {
  * catálogo; o de entidade, o nome dela; a expressão escrita à mão passa como
  * está — reescrevê-la seria mostrar outra coisa.
  */
-export function rotuloDoCaminho(caminho: string): string {
+export function rotuloDoCaminho(caminho: string, grafo?: GrafoDeAutomacao): string {
+  const doPasso = rotuloDoCampoDePasso(caminho, grafo)
+  if (doPasso) return doPasso
   for (const campos of Object.values(CAMPOS_DO_EVENTO)) {
     const achado = campos.find(c => c.caminho === caminho)
     if (achado) return achado.rotulo
@@ -347,6 +349,23 @@ export function rotuloDoCaminho(caminho: string): string {
   const doFato = CAMPOS_DO_FATO.find(c => c.caminho === caminho)
   if (doFato) return doFato.rotulo
   return caminho
+}
+
+/**
+ * O que um passo anterior deixou, pelo nome, como o seletor diz: "Quantas pessoas avisou (Avisar a equipe)" (ED-08,
+ * princípio 7 — a Conferência 2, 11/12, viu "passos.avisar_a_equipe.avisados" no card e no aviso do "Se"). Com o fluxo,
+ * o nome é o do passo; sem ele, a chave em palavras. Nulo se o caminho não é de passo ou o dado não existe.
+ */
+function rotuloDoCampoDePasso(caminho: string, grafo?: GrafoDeAutomacao): string | null {
+  const m = /^passos\.([^.]+)\.([^.]+)$/.exec(caminho)
+  if (!m) return null
+  const [, chave, campo] = m as unknown as [string, string, string]
+  const no = grafo?.nos.find(n => chaveDoPasso(n, grafo) === chave)
+  const dados = no ? (DADOS_DO_NO[no.tipo as TipoDeNo] ?? []) : Object.values(DADOS_DO_NO).flat()
+  const dado = dados.find(d => d.campo === campo)
+  if (!dado) return null
+  const passo = no ? nomeDoPasso(no, grafo!) : chave.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
+  return `${dado.rotulo} (${passo})`
 }
 
 /**

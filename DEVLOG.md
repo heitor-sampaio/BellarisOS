@@ -1778,6 +1778,28 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-11 — As respostas R106 e R107 e a Conferência 2, etapa 2 (Automações)
+
+- **R106** (o Heitor, 11/12: "A linha que fica diz o motivo, como a regra"): o "Todos para" do repasse do "Atende
+  clientes" grava, na linha cuja pessoa escolhida não está livre, o motivo (`motivoDeNaoRepassar`, o mesmo do
+  desativar). Falha vista: a linha dizia "Ninguém livre que atenda nesta unidade…"
+  (`e2e/equipe-repasse-do-atende-diz-o-motivo.spec.ts`).
+- **R107** (o Heitor, 11/12: "A entrada avisa, como a regra"): sair de "Sem estoque" para saldo positivo ainda no
+  mínimo é cruzamento (`private.estoque_registrar_cruzamento_do_minimo`, migration `20270129600001`, aplicada na
+  produção). Falha vista: "a entrada que sai de "Sem estoque" avisa, Expected: 2 Received: 1"
+  (`e2e/estoque-minimo-sai-do-sem-estoque.spec.ts`).
+- **Etapa 2, Automações:** 84 regras em 4 redes "[sim] Conferência 2 AU1..AU4". 69 cumprem, 1 corrigida, 14 não
+  testadas. Resultado em `docs/conferencias/03-automacoes.md`.
+  - ED-08 (princípio 7): o card do "Se" e o aviso do editor nomeiam o campo de passo como o seletor ("Quantas pessoas
+    avisou (Avisar a equipe)"): `rotuloDoCaminho(caminho, grafo)`, e `resumoDoNo` recebe o fluxo. Falha vista:
+    `expected 'passos.avisar_a_equipe.avisados é mai…' not to contain 'passos.'`
+    (`tests/automacoes-campo-de-passo-em-portugues.test.ts`).
+  - CP-02 não se reproduziu (o cron de hora em hora; saíram às 20:02). CP-03: o modelo de pontos só aparece com a
+    fidelidade ligada (PG-02, decisão do Claude); o texto da CP-03 diz isso agora.
+  - Fora da lista, para o Heitor decidir: o pacote vendido "a receber" dispara `lead.cliente_comprou` sem nada pago
+    (a fala de 18/11 é a fonte da GT-08). `docs/para-o-heitor.md`, seção 73.
+- **As conferências pararam aqui** (o Heitor, 11/12: "vamos pausar as conferencias"). Faltam 11 etapas.
+
 ### 2026-12-11 — A completa e a Conferência 2, etapa 1 (Atendimento)
 
 O Heitor, 11/12: "pode rodar a completa, e vamos fazer a conferencia em todas as areas" e "faz 1 etapa, conserta, outra

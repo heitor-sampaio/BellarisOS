@@ -340,8 +340,8 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:131-136`, `:553-559`; `docs/revisao.md:1069-1072`, `:1862-1864`, `:2083`
 - Antes: KA-16, KC-04, KC-05
 
-**CP-03.** O tipo de campanha "Automática" não existe: cada gatilho dela (aniversário, lembrete N horas antes do agendamento, pós-visita, vencimento de pacote, confirmação, cancelamento, pontos de fidelidade) é um modelo nas Automações, que nasce desligado, com o mesmo aviso no celular. Nada se perde. A tela da campanha diz onde eles estão (com o link a quem vê as Automações). O lembrete antes do agendamento e a confirmação só saem se a rede ligar o modelo.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "mk1 ok"
+**CP-03.** O tipo de campanha "Automática" não existe: cada gatilho dela (aniversário, lembrete N horas antes do agendamento, pós-visita, vencimento de pacote, confirmação, cancelamento, pontos de fidelidade) é um modelo nas Automações, que nasce desligado, com o mesmo aviso no celular. Nada se perde. O de pontos de fidelidade aparece com o programa de fidelidade ligado (PG-02: com o programa desligado, nenhum sinal de pontos aparece). A tela da campanha diz onde eles estão (com o link a quem vê as Automações). O lembrete antes do agendamento e a confirmação só saem se a rede ligar o modelo.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "mk1 ok"; o modelo de pontos só com a fidelidade ligada: PG-02, decisão do Claude (o catálogo não dizia até a Conferência 2, 11/12)
 - Onde: `docs/regras/automacoes.md:136-147`; `docs/revisao.md:1069-1071`, `:1864-1866`, `:2083`; `docs/regras/whatsapp-push.md:40-43`
 - Antes: KA-16, KC-06
 

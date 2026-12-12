@@ -1859,6 +1859,51 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 73. As respostas R106 e R107 e a Conferência 2, etapa 2: Automações (11/12)
+
+- **R106, feita:** no "Todos para" do repasse (ao desmarcar o "Atende clientes" e ao desativar), a linha que fica
+  com a pessoa diz o motivo: "… já tem atendimento nesse horário", "… está com o horário bloqueado", "… está fora do
+  horário de atendimento nesse horário" ou "… não atende nesta unidade", sempre com "escolha outra pessoa.".
+- **R107, feita:** a entrada que tira o produto de "Sem estoque" e o deixa ainda no mínimo ou abaixo avisa no sino.
+  Cair de "Abaixo do mínimo" para "Sem estoque" continua sem aviso. Migration `20270129600001`, já aplicada.
+- **A etapa 2** conferiu as 84 regras das Automações em 4 redes de teste. A tabela está em
+  `docs/conferencias/03-automacoes.md`.
+  - **Placar:** 69 cumprem, 1 não cumpria e foi corrigida, 14 não testadas (WhatsApp, suporte, plano, ou esperar dias).
+  - **Corrigida:** ED-08. O card do "Se" e o aviso do editor mostravam o campo de um passo anterior como caminho
+    técnico ("passos.avisar_a_equipe.avisados é maior que 0"). Agora dizem "Quantas pessoas avisou (Avisar a equipe)",
+    como o seletor.
+  - **Não se reproduziram:** CP-02 (a campanha agendada sai na passagem do cron de hora em hora; conferi depois das
+    20h e as duas saíram) e CP-03 (o modelo de pontos de fidelidade só aparece com o programa ligado, e a rede não
+    tinha ligado; acertei o texto da CP-03 no catálogo).
+- **O que os agentes viram fora da lista** (não vira código sem você; o primeiro me parece o mais sério):
+  - O pacote vendido "a receber" (nada pago) disparou "a cliente da oportunidade comprou". A sua fala de 18/11 ("Uma
+    coisa só foi vendida se foi paga.") é a fonte da GT-08, e o plano já espera o primeiro recebimento pago. O pacote
+    não espera. Se você confirmar, igualo o pacote ao plano.
+  - A descrição do modelo "Marque o ganho" diz "pacote, pré-pago ou plano aceito"; o plano só conta no primeiro
+    recebimento pago.
+  - O campo "No máximo" da busca de clientes vazio é recusado ("precisa ser maior que zero"); o catálogo fala em "200
+    sem valor".
+  - Os avisos do editor citam o tipo do passo e não o nome: com "Avisar a equipe" e "Avisar a equipe 2" sem mensagem,
+    as duas linhas dizem 'Falta a mensagem em "Avisar a equipe".'
+  - "Confirmar agendamento", "Confirmar novo horário" e "Confirmar cancelamento" ficam desligados sem dizer por quê
+    (choque de horário; motivo do cancelamento obrigatório). Um agendamento das 19:30 de 45 min numa unidade que fecha
+    às 20:00 falhou sem mensagem.
+  - A mensagem do teto diz "já falou 3× … (teto: 3)" mesmo com mais execuções contadas.
+  - Nas campanhas, quem só teve o aviso guardado no sino conta 0 em Enviadas, e a campanha fica "Concluída".
+  - A automação de relógio de 4 minutos salva como rascunho; só o Ligar recusa.
+  - Cada "Criar" repetido deixa uma automação vazia a mais na lista, com o mesmo nome.
+  - O "Esperar" nasce em dias: digitar só o número deixa "12 dias".
+  - Na lista de campanhas, a Pausada só tem Ver e Arquivar; reativar é no detalhe.
+  - A tela de Cargos mostra "Gerenciar não se aplica a esta área" em Marketing e Automações; o texto da QM-02 ainda
+    fala em Gerenciar.
+  - "Sem visita há 0 dias" vale como sem filtro.
+  - O passo "Mandar mensagem" também oferece Instagram e Messenger; a AU-02 cita só WhatsApp e o aviso no celular, e
+    não lista os passos "Escolher por" e "Marcar ganho ou perdido".
+- **As conferências estão pausadas**, como você pediu. Faltam 11 etapas: busca, comissões, Copilot, CRM e inbox,
+  documentos, fidelidade, indicadores, plataforma, sistema, site, WhatsApp e push.
+- **Vale uma completa:** mexi no repasse da Equipe, no gatilho do mínimo do estoque e no editor das Automações. Rodei
+  os vizinhos contra o build.
+
 ## 72. A completa e a Conferência 2, etapa 1: Atendimento (11/12)
 
 - **A completa** (depois da R105): 51 falhas em 3.032 testes. Rodei de novo os 37 arquivos que falharam e passaram

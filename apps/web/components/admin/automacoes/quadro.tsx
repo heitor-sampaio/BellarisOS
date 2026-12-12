@@ -191,11 +191,11 @@ function QuadroInterno({
     data: {
       tipo:   n.tipo,
       config: n.config as Record<string, unknown>,
-      resumo: resumoDoNo(n.tipo, n.config as Record<string, unknown>, fuso),
+      resumo: resumoDoNo(n.tipo, n.config as Record<string, unknown>, fuso, grafo),
       temProblema: comProblema.has(n.id),
       saidas: saidasDoNo(n.tipo, n.config as Record<string, unknown>),
     } satisfies DadosDoNo,
-  })), [grafo.nos, selecionado, comProblema, fuso])
+  })), [grafo, selecionado, comProblema, fuso])
 
   const edges: Edge[] = useMemo(() => grafo.ligacoes.map(l => ({
     id: l.id,

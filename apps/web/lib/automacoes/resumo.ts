@@ -1,5 +1,5 @@
 import { NODES, rotuloDoEvento } from '@estetica-os/types'
-import type { TipoDeNo, GrupoDeCondicao, OperadorDeCondicao } from '@estetica-os/types'
+import type { TipoDeNo, GrupoDeCondicao, OperadorDeCondicao, GrafoDeAutomacao } from '@estetica-os/types'
 import { rotuloDoCaminho } from './disponiveis'
 import { FUSO_PADRAO, nomeDoFuso } from '@/lib/unidades/fuso'
 
@@ -76,14 +76,14 @@ export const ehDesfechoDaEtapa = (campo: string) => campo === 'evento.dados.desf
 /** O campo é a situação de um agendamento (do contexto ou do fato). */
 export const ehSituacaoDoAgendamento = (campo: string) => campo === 'agendamento.status' || campo === 'evento.dados.status'
 
-function descreverGrupo(grupo?: GrupoDeCondicao): string {
+function descreverGrupo(grupo?: GrupoDeCondicao, grafo?: GrafoDeAutomacao): string {
   const regras = grupo?.regras ?? []
   if (!regras.length) return 'sem filtro'
 
   const partes = regras.map(r => {
     const op = OPERADOR_TEXTO[r.operador] ?? r.operador
     const valor = Array.isArray(r.valor) ? r.valor.map(valorNaTela).join(', ') : valorNaTela(r.valor)
-    const campo = rotuloDoCaminho(r.campo)
+    const campo = rotuloDoCaminho(r.campo, grafo)
     return r.operador === 'vazio' || r.operador === 'preenchido'
       ? `${campo} ${op}`
       : `${campo} ${op} ${valor ?? ''}`.trim()
@@ -96,7 +96,7 @@ function descreverGrupo(grupo?: GrupoDeCondicao): string {
     : partes.join(cola)
 }
 
-export function resumoDoNo(tipo: TipoDeNo, config: Record<string, unknown>, fuso?: string): string {
+export function resumoDoNo(tipo: TipoDeNo, config: Record<string, unknown>, fuso?: string, grafo?: GrafoDeAutomacao): string {
   const c = config ?? {}
 
   switch (tipo as TipoDeNo) {
@@ -139,7 +139,7 @@ export function resumoDoNo(tipo: TipoDeNo, config: Record<string, unknown>, fuso
     }
 
     case NODES.CONDICAO_SE:
-      return descreverGrupo(c.grupo as GrupoDeCondicao)
+      return descreverGrupo(c.grupo as GrupoDeCondicao, grafo)
 
     case NODES.CONDICAO_ESCOLHA: {
       const casos = (c.casos as { valor: string }[]) ?? []
@@ -153,7 +153,7 @@ export function resumoDoNo(tipo: TipoDeNo, config: Record<string, unknown>, fuso
       const min = Number(c.minutos ?? 0)
       // A18 da 11ª: o campo pelo nome ("Data e hora do agendamento") e o tempo
       // por extenso ("1 dia") — dizia "1d antes de evento.dados.agendadoPara".
-      const campo = c.campo ? `“${rotuloDoCaminho(c.campo as string)}”` : 'a data'
+      const campo = c.campo ? `“${rotuloDoCaminho(c.campo as string, grafo)}”` : 'a data'
       if (!min) return `até ${campo}`
       const abs = Math.abs(min)
       const quanto = abs % 1440 === 0 ? quantos(abs / 1440, 'dias') : abs % 60 === 0 ? quantos(abs / 60, 'horas') : quantos(abs, 'minutos')
