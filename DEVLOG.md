@@ -1787,6 +1787,11 @@ não houve o que limpar. A cobrança agora é dinheiro de verdade.
 E decidiu o fluxo: a entrega vai num branch `entrega/<assunto>` e só entra na `main` (o que está no ar) com todos os
 testes passando; o merge é livre, sem pull request (CLAUDE.md §16).
 
+Para olhar a entrega antes do merge, a homologação é LOCAL (o Heitor: "pode ser a 1 local"; um ambiente no Railway
+não alcançaria o banco da máquina, e um banco na nuvem custaria US$ 10/mês): `node scripts/homologacao.mjs` faz o
+build dos três apps e os serve como a produção, contra o banco local, com o Asaas no sandbox e sem a uazapi de verdade
+(`docs/regras/e2e.md`, "A homologação local").
+
 ### 2026-12-14 — O banco local igual ao da produção
 
 `banco-local.mjs conferir` acusava 5 funções diferentes, nenhuma de verdade:

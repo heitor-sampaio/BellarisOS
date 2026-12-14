@@ -388,6 +388,26 @@ node scripts/com-banco-local.mjs pnpm exec playwright test e2e/x.spec.ts --worke
 node scripts/com-banco-local.mjs pnpm test:e2e:completa
 ```
 
+## A homologação local (2026-12-14)
+
+O Heitor, 14/12: "pode ser a 1 local" (no lugar de um ambiente no Railway, que
+não alcança o banco da máquina). É onde a entrega se olha antes do merge na
+`main` (CLAUDE.md §16): o build dos três apps, servido como a produção serve
+(`servir-build.mjs`), contra o banco local.
+
+- `node scripts/homologacao.mjs` faz o build e sobe; `--sem-build` sobe o último
+  build. App em http://127.0.0.1:3200, sistema em http://127.0.0.2:3201, suporte
+  em http://127.0.0.3:3202 (cada app no seu host: cookie não separa porta).
+- O ambiente sai de `homologacao-ambiente.mjs`, que o teste
+  `tests/homologacao-ambiente.test.ts` trava: o Supabase é o do
+  `.env.banco-local` e tem de ser da máquina; o Asaas fica no sandbox (a chave
+  `$aact_prod_` não passa); a uazapi de verdade sai; o `DIRECT_URL` da nuvem sai.
+- Dados para clicar: `node scripts/homologacao.mjs --demonstracao <arquivo.md>`
+  cria a Clínica Aurora no banco local (`rede-de-demonstracao.mjs --local`) e
+  grava os logins no arquivo, fora do repositório.
+- O banco é o MESMO da suíte: `banco-local.mjs preparar` apaga a Aurora. O cron
+  não roda: automação e aviso agendado não saem sozinhos.
+
 ---
 
 ## O que nunca fazer aqui
