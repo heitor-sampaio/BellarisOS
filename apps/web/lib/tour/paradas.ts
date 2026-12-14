@@ -28,7 +28,7 @@ export const PARADAS: Record<string, DefinicaoDaParada> = {
     marcas: ['dashboard-periodo'],
   },
   agenda: {
-    texto: 'Os horários de cada profissional, por dia, semana ou mês. Daqui se agenda, confirma, remarca e marca a chegada; o atendimento abre pelo agendamento.',
+    texto: 'Os horários de cada profissional, por dia, semana ou mês. Daqui se agenda, confirma, remarca e faz o check-in; o atendimento abre pelo agendamento.',
     marcas: ['agenda-agendar', 'agenda-vista'],
   },
   clients: {

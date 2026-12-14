@@ -126,6 +126,26 @@ test('quem só tem a Agenda vê só as paradas dela', async ({ browser }) => {
   })
 })
 
+test('sem a marca na tela (o Estoque só em Ver, sem "Novo produto"), o cartão aparece sozinho, no centro', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const m = await criarMembro(`est${marca}`, {
+    tenant: rede.tenantId, branchId: rede.branchId, rotulo: 'Estoque em ver',
+    permissoes: [{ modulo: 'stock', nivel: 'VIEW' }], tour: 'nao_visto',
+  })
+  membros.push(m)
+  await como(browser, m, async p => {
+    await p.goto(`/${slug}/dashboard?tour=1`)
+    await percorrer(p, t => t === 'Estoque')
+    await expect(p).toHaveURL(new RegExp(`/${slug}/estoque$`))
+    await expect(p.locator('[data-tour="stock-novo"]')).toHaveCount(0)
+    // O destaque espera a marca até 3 s; depois, só o cartão, no centro.
+    await p.waitForTimeout(3_500)
+    await expect(p.locator('.tour-recorte')).toHaveCount(0)
+    await expect(cartao(p)).toHaveAttribute('data-lado', 'centro')
+    await expect(cartao(p).getByRole('button', { name: /Próximo|Pronto/ })).toBeEnabled()
+  })
+})
+
 test('"Agora não" não volta sozinho, e a Ajuda reabre', async ({ browser }) => {
   const m = await admin('Adiou')
   await como(browser, m, async p => {
