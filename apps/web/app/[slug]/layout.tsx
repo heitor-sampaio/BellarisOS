@@ -59,6 +59,8 @@ export default async function BranchLayout({
   // A pessoa de VÁRIAS unidades (PO1): o seletor "Unidade: X ▾" do topo, só
   // com as dela que estão ativas (trocar é ENTRAR no portal da outra).
   const minhas = unidadesDoContexto(ctx)
+  // O tour do sistema: a leitura corre junto das outras (é acessória; a falha vale "concluído").
+  const tourP = !ctx.suporte && !ctx.isClient && ctx.internalUserId && ctx.tenantId ? lerEstadoDoTour(ctx.internalUserId, ctx.tenantId) : Promise.resolve(null)
   const [allBranches, unreadRes, unidadesDoSeletor] = await Promise.all([
     daRede
       // Trocar de unidade é ENTRAR no portal dela: só as ativas (lib/unidades/da-tela).
@@ -90,7 +92,7 @@ export default async function BranchLayout({
   const fuso = await fusoDaUnidade(ctx.tenantId, branch.id)
 
   // O tour do sistema (o Heitor, 14/12): as paradas saem do menu que a pessoa vê; na sessão de suporte, não abre.
-  const tour = !ctx.suporte && !ctx.isClient && ctx.internalUserId ? await lerEstadoDoTour(ctx.internalUserId) : null
+  const tour = await tourP
   const paradas = tour ? paradasDoTour(
     menuDaUnidadeFor(permissions, ctx.plano ?? null, { atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }, { base: `/${branch.slug}`, daRede, adminDaRede: mexeNaConfigDaRede(ctx) }),
     { dashboard: `/${branch.slug}/dashboard`, portal: 'unidade', copilot: copilotNaTela(ctx) },

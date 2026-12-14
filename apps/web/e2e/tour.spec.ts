@@ -109,6 +109,24 @@ test('a Admin de uma rede nova: as boas-vindas, o tour inteiro, e concluído na 
   })
 })
 
+test('as boas-vindas não cobrem o menu, e duas abas não as mostram duas vezes', async ({ browser }) => {
+  const m = await admin('Abas')
+  const ctx = await browser.newContext({ storageState: m.estado })
+  try {
+    const [a, b] = [await ctx.newPage(), await ctx.newPage()]
+    await Promise.all([a.goto('/admin/dashboard'), b.goto('/admin/dashboard')])
+    await a.waitForLoadState('networkidle'); await b.waitForLoadState('networkidle')
+    // Só uma das abas reivindica o "não visto" no servidor.
+    await expect.poll(async () => (await cartao(a).count()) + (await cartao(b).count()), { timeout: 30_000 }).toBe(1)
+    const p = (await cartao(a).count()) ? a : b
+    await expect(cartao(p)).toHaveAttribute('data-modo', 'boas-vindas')
+    // O cartão de canto fica na área do conteúdo: o rodapé do menu segue à mão.
+    const menu = (await p.locator('.main-sidebar').boundingBox())!
+    const c = (await cartao(p).boundingBox())!
+    expect(c.x).toBeGreaterThanOrEqual(menu.x + menu.width)
+  } finally { await ctx.close() }
+})
+
 test('quem só tem a Agenda vê só as paradas dela', async ({ browser }) => {
   test.setTimeout(300_000)
   const m = await criarMembro(`ag${marca}`, {

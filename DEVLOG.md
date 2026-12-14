@@ -1793,6 +1793,11 @@ leva para pagina e apresenta com highlights e cartoes".
   `concluido`). Fechar ou clicar no menu no meio guarda a parada; "Conhecer o sistema", na Ajuda, retoma.
 - No portal da unidade, a tela que é só da rede vira só cartão. Na sessão de suporte o tour não abre nem grava.
 - A explicação no cartão é a exceção do princípio 7 (CLAUDE.md §1); a regra está em `docs/regras/plataforma.md`.
+- A revisão do branch achou e corrigiu: as colunas do tour gravavam na Auditoria (a migration marcaria uma linha
+  imutável por membro, e cada "Próximo" outra), e saíram da lista do gatilho antes do backfill; as boas-vindas
+  abriam duas vezes com duas abas ou no outro portal (agora o servidor reivindica o "não visto" antes de abrir);
+  a leitura do estado derrubava o portal se falhasse; a seta digitada num campo trocava de tela; o cartão de
+  boas-vindas cobria o rodapé do menu; e a marca do funil caía sobre os cards.
 
 Cinco imagens mostram a tela vazia da Aurora (Tratamentos, Templates, Notificações, PDV, Anúncios); refazer quando a
 rede de demonstração tiver esses dados.

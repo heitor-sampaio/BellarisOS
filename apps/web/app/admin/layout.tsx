@@ -38,6 +38,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const admin = createAdminClient()
 
+  // O tour do sistema: a leitura corre junto das outras (é acessória; a falha vale "concluído").
+  const tourP = !ctx.suporte && !ctx.isClient && ctx.internalUserId && ctx.tenantId ? lerEstadoDoTour(ctx.internalUserId, ctx.tenantId) : Promise.resolve(null)
   const [tenant, unreadRes] = await Promise.all([
     // A rede É lida com `ler`: com o erro descartado, uma falha na consulta
     // parecia "onboarding não concluído" e mandava o admin para /setup.
@@ -81,7 +83,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     : []
 
   // O tour do sistema (o Heitor, 14/12): as paradas saem do menu que a pessoa vê; na sessão de suporte, não abre.
-  const tour = !ctx.suporte && !ctx.isClient && ctx.internalUserId ? await lerEstadoDoTour(ctx.internalUserId) : null
+  const tour = await tourP
   const paradas = tour ? paradasDoTour(
     menuDaRedeFor(ctx.permissions, ctx.plano ?? null, { atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }, { adminDaRede: mexeNaConfigDaRede(ctx) }),
     { dashboard: '/admin/dashboard', portal: 'rede', copilot: copilotNaTela(ctx) },

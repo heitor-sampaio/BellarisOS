@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { gravarTour } from '@/actions/tour'
+import { toast } from 'sonner'
 import { normalizarHorario, type Horario } from '@/lib/agenda/horario'
 import { AvisoDoDomingoFechado } from '@/components/shared/aviso-do-domingo-fechado'
 import { Check, Loader2, AlertTriangle } from 'lucide-react'
@@ -627,7 +628,8 @@ function StepDone({ tenantName }: { tenantName: string }) {
   function handleFinish(comTour: boolean) {
     startTransition(async () => {
       await completeOnboarding()
-      if (!comTour) await gravarTour('pulado', null)
+      // O tour é acessório: a falha de guardar o "pulado" avisa, e a pessoa segue ao painel.
+      if (!comTour) { const r = await gravarTour('pulado', null); if (r.error) toast.error(r.error) }
       router.push(comTour ? '/admin/dashboard?tour=1' : '/admin/dashboard')
     })
   }

@@ -3209,7 +3209,8 @@ body:has(.copilot-botao:not([data-subir="sim"])) main {
   outline: none;
 }
 .tour-cartao::-webkit-scrollbar { display: none; }
-.tour-cartao[data-lado="canto"]    { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+/* O canto fica na área do conteúdo: o menu (e o "Sair" do rodapé) segue à mão. */
+.tour-cartao[data-lado="canto"]    { left: calc(var(--sidebar-w) + 16px); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .tour-cartao[data-lado="direita"]  { right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 .tour-cartao[data-lado="esquerda"] { left: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 .tour-cartao[data-lado="centro"]   { left: 50%; top: 50%; transform: translate(-50%, -50%); }

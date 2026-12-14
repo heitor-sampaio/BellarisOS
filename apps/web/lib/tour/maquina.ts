@@ -73,3 +73,19 @@ export function passo(
       return { tela: FECHADO, efeito: { gravar: ['em_andamento', paradas[tela.indice]!.chave] } }
   }
 }
+
+/**
+ * A tecla vira ação do tour só quando não é da tela: num campo editável, com
+ * um diálogo aberto ou com a tecla já usada pela página, o tour não reage
+ * (a seta digitada num campo trocava de tela; o Esc de um diálogo pulava o tour).
+ */
+export function teclaDoTour(
+  modo: ModoDoTour,
+  ev: { key: string; defaultPrevented: boolean; editavel: boolean; dialogoAberto: boolean },
+): AcaoDoTour | null {
+  if (modo === 'fechado' || ev.defaultPrevented || ev.editavel || ev.dialogoAberto) return null
+  if (ev.key === 'Escape') return { tipo: 'fechar' }
+  if (modo === 'guiando' && ev.key === 'ArrowRight') return { tipo: 'proximo' }
+  if (modo === 'guiando' && ev.key === 'ArrowLeft') return { tipo: 'anterior' }
+  return null
+}

@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { gravarTour } from '@/actions/tour'
+import { gravarTour, reivindicarTour } from '@/actions/tour'
 import { abreSozinho, indiceParaRetomar, type EstadoDoTour } from '@/lib/tour/estado'
-import { passo, FECHADO, type AcaoDoTour, type TelaDoTour } from '@/lib/tour/maquina'
+import { passo, teclaDoTour, FECHADO, type AcaoDoTour, type TelaDoTour } from '@/lib/tour/maquina'
 import type { ParadaDoTour } from '@/lib/tour/paradas'
 import { Destaque, useRetangulosDasMarcas } from './destaque'
 import { CartaoDoTour } from './cartao'
@@ -57,7 +57,9 @@ export function Tour({ paradas, estado, parada }: { paradas: ParadaDoTour[]; est
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
       despachar({ tipo: 'comecar' })
     } else if (abreSozinho(estado, { suporte: false, cliente: false })) {
-      despachar({ tipo: 'abrir-sozinho' })
+      // Só abre depois de o servidor reivindicar o "não visto": o estado que veio
+      // do layout pode ser velho (o outro portal por prefetch, ou outra aba).
+      reivindicarTour().then(r => { if (r.abrir && telaRef.current.modo === 'fechado') despachar({ tipo: 'abrir-sozinho' }) }, () => {})
     }
   }, [despachar, estado, paradas.length])
 
@@ -76,13 +78,18 @@ export function Tour({ paradas, estado, parada }: { paradas: ParadaDoTour[]; est
     if (telaRef.current.modo === 'guiando' && esperado.current && pathname !== esperado.current) despachar({ tipo: 'saiu-da-pagina' })
   }, [pathname, despachar])
 
-  // O teclado: Esc fecha; as setas passam.
+  // O teclado: Esc fecha; as setas passam (fora de campo e de diálogo).
   useEffect(() => {
     if (tela.modo === 'fechado') return
     const tecla = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') despachar({ tipo: 'fechar' })
-      else if (tela.modo === 'guiando' && ev.key === 'ArrowRight') despachar({ tipo: 'proximo' })
-      else if (tela.modo === 'guiando' && ev.key === 'ArrowLeft') despachar({ tipo: 'anterior' })
+      const alvo = ev.target instanceof HTMLElement ? ev.target : null
+      const acao = teclaDoTour(tela.modo, {
+        key: ev.key,
+        defaultPrevented: ev.defaultPrevented,
+        editavel: !!alvo?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'),
+        dialogoAberto: !!document.querySelector('dialog[open]'),
+      })
+      if (acao) despachar(acao)
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)

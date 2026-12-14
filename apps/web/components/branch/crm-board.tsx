@@ -1434,7 +1434,7 @@ export function CRMBoard({
         ocupa o que sobra da tela, e a rolagem vertical acontece DENTRO de cada
         coluna — que é onde os cards estão. */}
     {/* A marca do funil no tour: o seletor, ou o quadro quando a rede tem um funil só (sem seletor). */}
-    <div className="crm-board-cols" {...(funnels.length > 1 ? {} : { 'data-tour': 'oportunidades-funil' })} style={{
+    <div className="crm-board-cols" style={{
       display: 'flex', gap: 12,
       flex: 1, minHeight: 0,
       paddingBottom: 4, marginTop: 12,

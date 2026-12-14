@@ -2763,7 +2763,20 @@ highlights e cartoes". Desenho em
   só para `nao_visto`; os membros que já existiam em rede fora do teste
   nasceram `concluido` (migration `20270130100001`). Fechar no meio, ou clicar
   no menu, guarda a parada; "Conhecer o sistema", na Ajuda, retoma dela.
-  Concluído num portal, não abre no outro.
+  Concluído num portal, não abre no outro. **Abre sozinho só depois de o
+  servidor reivindicar** o `nao_visto` (`reivindicarTour`: troca por
+  `em_andamento` só se ainda estava `nao_visto`): o estado que o layout
+  passou pode ser velho (outra aba, o outro portal por prefetch), e as
+  boas-vindas não aparecem duas vezes.
+- **O andamento do tour não entra na Auditoria** (AD-04): `tour_estado` e
+  `tour_parada` estão na lista que `private.auditar()` ignora, posta na mesma
+  migration, antes de marcar os membros (`tests/tour-fora-da-auditoria.test.ts`).
+- **O tour é acessório, como o sino**: a falha de ler o estado vale
+  `concluido` (o portal abre, o tour não), e a de gravar volta como `{ error }`.
+- **O teclado não rouba tecla da tela**: Esc fecha e as setas passam, mas não
+  num campo editável, com um diálogo aberto ou com a tecla já usada pela
+  página (`teclaDoTour`). O cartão das boas-vindas fica no canto da área do
+  conteúdo, fora do menu.
 - **Na sessão de suporte o tour não abre nem grava** (`gravarTour` recusa
   `ctx.suporte`, a cliente e quem não é membro da rede). A gravação é do
   servidor, pelo cliente de serviço, só na linha da própria pessoa.
@@ -2775,7 +2788,8 @@ highlights e cartoes". Desenho em
   `scripts/capturar-tour.mjs` contra a homologação local.
 - **Provas:** `e2e/tour.spec.ts`, `e2e/setup-retoma.spec.ts`,
   `tests/tour-estado.test.ts`, `tests/tour-paradas.test.ts`,
-  `tests/tour-maquina.test.ts`.
+  `tests/tour-maquina.test.ts`, `tests/tour-reivindicar.test.ts`,
+  `tests/tour-ler-estado.test.ts`, `tests/tour-teclado-e-marcas.test.ts`.
 
 ---
 
