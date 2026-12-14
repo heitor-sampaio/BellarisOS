@@ -85,7 +85,8 @@ ele fecha.
   navegar e sem destaque; o cartão diz que ficam no portal da rede.
 - **Quem criou a conta**: o "Tudo pronto!" do `/setup` troca a lista de
   próximos passos pelo botão principal "Conhecer o sistema" (começa o tour no
-  Dashboard) e um secundário "Ir ao painel" (pula o tour). A lista
+  Dashboard) e o "Acessar o painel →" que já existe, agora secundário (pula o
+  tour; o nome fica para não mexer em teste sem regra nova). A lista
   `PROXIMOS_PASSOS` sai: ela levava às telas de configuração, e o Heitor
   disse que o assistente "para na primeira unidade, o resto é um tour". Os
   testes da lista (`e2e/setup-retoma.spec.ts` "A3/A1", o "A10" de
@@ -94,7 +95,10 @@ ele fecha.
   14/12 citada acima, e a entrega lista cada um ao Heitor.
 - **As outras pessoas**: na primeira entrada (depois da troca da senha
   provisória, se houver), o tour abre no Dashboard com o primeiro cartão,
-  "Conheça o BellarisOS", com "Começar" e "Agora não".
+  "Conheça o BellarisOS", com "Começar" e "Agora não". Esse primeiro cartão
+  não bloqueia a tela (decisão do Claude): fica num canto, e a pessoa pode
+  trabalhar com ele aberto. Só depois de "Começar" o tour escurece a tela e
+  destaca.
 - **Uma vez só** (decisão do Claude sobre os estados): o tour só abre sozinho
   para quem está em "não visto". Abriu, passa a "em andamento", e daí não abre
   sozinho nunca mais, por nenhum caminho: concluir ("Pronto"), pular ("Agora
