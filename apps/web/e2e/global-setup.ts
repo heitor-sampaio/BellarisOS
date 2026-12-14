@@ -52,6 +52,11 @@ export default async function globalSetup() {
   const admin = createClient(url!, serviceKey!, { auth: { persistSession: false } })
   const anon = createClient(url!, anonKey!, { auth: { persistSession: false } })
 
+  // O tour do sistema (14/12) abre sozinho para quem não o viu: o admin da
+  // suíte já viu, senão o cartão de boas-vindas estaria em todo spec.
+  const { error: erroTour } = await admin.from('users').update({ tour_estado: 'concluido' }).eq('email', email)
+  if (erroTour) throw new Error(`marcar o tour do admin como visto: ${erroTour.message}`)
+
   // ⚠️ As duas metades da completa rodam JUNTAS (no CI) e emitem o link do
   // MESMO admin ao mesmo tempo: o link novo invalida o que a outra metade
   // ainda ia usar ("Email link is invalid or has expired"), e a metade inteira

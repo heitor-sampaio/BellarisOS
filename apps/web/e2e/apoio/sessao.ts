@@ -181,6 +181,12 @@ export async function criarMembro(
      * `users.outras_unidades`). Só com `branchId`.
      */
     outrasUnidades?: string[]
+    /**
+     * O estado do tour do sistema (`users.tour_estado`, 14/12). Padrão
+     * `'concluido'`: o membro de teste não vê o cartão de boas-vindas, que só o
+     * spec do tour pede (`'nao_visto'`).
+     */
+    tour?: 'nao_visto' | 'em_andamento' | 'concluido' | 'pulado'
   },
 ): Promise<MembroDeTeste> {
   const db     = banco()
@@ -251,6 +257,7 @@ export async function criarMembro(
         name: `${PREFIXO} ${rotulo} ${marca}`, email, role_id: roleId,
         ...(opcoes.atendeEm?.length ? { atende_em: opcoes.atendeEm } : {}),
         ...(opcoes.outrasUnidades?.length ? { outras_unidades: opcoes.outrasUnidades } : {}),
+        tour_estado: opcoes.tour ?? 'concluido',
       })
       .select('id').single<{ id: string }>()
     if (erroMembro) throw new Error(`criar o membro: ${erroMembro.message}`)
