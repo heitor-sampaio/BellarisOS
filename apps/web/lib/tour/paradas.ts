@@ -36,7 +36,7 @@ export const PARADAS: Record<string, DefinicaoDaParada> = {
     marcas: ['clients-novo', 'clients-busca'],
   },
   documentos: {
-    texto: 'Os termos e contratos emitidos, com a situação de cada um: a enviar, enviado ou assinado.',
+    texto: 'Os documentos emitidos para as clientes, com a situação de cada um: a enviar, enviado ou assinado.',
     marcas: ['documentos-filtros'],
   },
   planejamentos: {
