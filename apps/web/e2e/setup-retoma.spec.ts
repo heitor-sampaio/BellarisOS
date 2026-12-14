@@ -72,48 +72,24 @@ test('com unidade: o setup vai ao fim, sem oferecer outra unidade', async ({ bro
 })
 
 /**
- * A3 da 6ª simulação (2026-11-04): o setup acabava sem dizer o que vem depois,
- * e a Sofia cadastrou o procedimento antes da equipe e do estoque ("Ninguém
- * atende…", "o insumo precisa existir antes"). O fim sugere os próximos
- * passos, NA ORDEM, e cada um leva à tela dele (concluindo o setup).
+ * O fim do setup leva ao tour (o Heitor, 14/12: "O assistente de configuração
+ * para na primeira unidade, o resto é um tour pelo sistema, mostrando e
+ * explicando as funcionalides, mas sem configurar nada"). Era o A3/A1: a lista
+ * de próximos passos, que levava às telas de configuração, saiu.
  */
-/**
- * A1 da 7ª simulação (2026-11-05): os passos não eram LINKS e não citavam
- * Fichas, Documentos, Fidelidade nem o Funil — e o procedimento pede a ficha e
- * o termo já existentes. A lista cresceu, na ordem em que um depende do outro.
- */
-test('A3/A1: o fim do setup sugere os próximos passos na ordem, como links — com fichas, termos, fidelidade e o funil', async ({ browser }) => {
+test('o fim do setup oferece o tour e o painel', async ({ browser }) => {
   await como(browser, donaComUnidade!, async p => {
     await p.goto('/setup')
-    const passos = p.locator('[data-proximos-passos] li')
-    // A1 da 8ª simulação: as salas antes do procedimento, que as escolhe. A2 da
-    // 10ª: a 2ª unidade é a ÚLTIMA — a clínica única não começa pelo que não tem.
-    const esperados: [RegExp, RegExp][] = [
-      [/Equipe/, /\/admin\/team$/],
-      [/Salas/, /\/admin\/settings\?tab=unidades#salas$/],
-      [/Estoque/, /\/admin\/estoque$/],
-      [/Fichas/, /\/admin\/settings\?tab=fichas$/],
-      [/Documentos/,/\/admin\/settings\?tab=documentos$/],
-      [/Procedimentos/, /\/admin\/procedures$/],
-      [/Taxas da maquininha/, /\/admin\/settings\?tab=comissoes$/],
-      [/Fidelidade/, /\/admin\/settings\?tab=fidelidade$/],
-      [/Funil/, /\/admin\/oportunidades$/],
-      [/Outra unidade/, /\/admin\/settings\?tab=unidades$/],
-    ]
-    await expect(passos).toHaveCount(esperados.length)
-    for (const [i, [nome, href]] of esperados.entries()) {
-      await expect(passos.nth(i)).toContainText(nome)
-      await expect(passos.nth(i).getByRole('link'), `o passo ${i + 1} é um link`).toHaveAttribute('href', href)
-    }
-    // A1 da 8ª: "Acessar o painel" em destaque, ANTES da lista (ficava no fim).
-    const painel = p.getByRole('button', { name: /Acessar o painel/ })
-    await expect(painel).toHaveClass(/btn-primary/)
-    expect(await painel.evaluate(b => {
-      const lista = document.querySelector('[data-proximos-passos]')
-      return !!lista && !!(b.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING)
-    }), 'o botão vem antes da lista').toBe(true)
-    await passos.nth(0).getByRole('link').click()
-    await expect(p).toHaveURL(/\/admin\/team/, { timeout: 20_000 })
+    await expect(p.locator('[data-proximos-passos]')).toHaveCount(0)
+    const tour = p.getByRole('button', { name: 'Conhecer o sistema' })
+    await expect(tour).toHaveClass(/btn-primary/)
+    await expect(p.getByRole('button', { name: /Acessar o painel/ })).toBeVisible()
+    await tour.click()
+    await expect(p).toHaveURL(/\/admin\/dashboard$/, { timeout: 20_000 })
+    const cartao = p.locator('[data-tour-cartao]')
+    await expect(cartao).toBeVisible({ timeout: 20_000 })
+    await expect(cartao.locator('[data-tour-contador]')).toHaveText(/^2 de \d+$/)
+    await expect(cartao.getByRole('heading')).toHaveText('Dashboard')
   })
 })
 

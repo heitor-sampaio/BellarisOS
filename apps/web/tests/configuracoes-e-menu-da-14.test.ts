@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import {
   ABAS_DE_CONFIGURACAO, ABAS_DA_UNIDADE, motivoDaAbaFechada, linkDaAbaNaRede, abasSoDaRede,
 } from '@/lib/configuracoes/abas'
-import { PROXIMOS_PASSOS } from '@/lib/setup/proximos-passos'
 import { ADMIN_MENU, BRANCH_MENU, menuDaUnidadeFor, SO_NO_MENU_DA_REDE } from '@/lib/menu'
 import { paginasDaBusca } from '@/lib/busca/paginas'
 import { ALL_PERMISSIONS, NO_PERMISSIONS } from '@/lib/permissions'
@@ -93,11 +92,6 @@ describe('A1: quem é da rede chega, pelo portal da unidade, ao que só a rede t
 describe('A2: as taxas moram numa aba que diz que tem taxa', () => {
   it('a aba das comissões se chama "Comissões e taxas"', () => {
     expect(ABAS_DE_CONFIGURACAO.find(a => a.key === 'comissoes')?.label).toBe('Comissões e taxas')
-  })
-  it('o próximo passo do setup diz o nome da aba a que leva', () => {
-    const passo = PROXIMOS_PASSOS.find(p => p.href === '/admin/settings?tab=comissoes')!
-    expect(passo.titulo).toBe('Taxas da maquininha')
-    expect(passo.porque).toContain('Comissões e taxas')
   })
   it('nenhum texto da tela manda a "Configurações → Comissões" sem o "e taxas"', () => {
     const achados: string[] = []

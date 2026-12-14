@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { PROXIMOS_PASSOS } from '@/lib/setup/proximos-passos'
+import { gravarTour } from '@/actions/tour'
 import { normalizarHorario, type Horario } from '@/lib/agenda/horario'
 import { AvisoDoDomingoFechado } from '@/components/shared/aviso-do-domingo-fechado'
 import { Check, Loader2, AlertTriangle } from 'lucide-react'
@@ -617,16 +617,18 @@ function StepBranch({ onNext, onBack, documentoDaRede }: {
 
 // -- Step 3 — Concluído --------------------------------------------------------
 
-function StepDone({ tenantName, foraDoPlano = [] }: { tenantName: string; foraDoPlano?: readonly string[] }) {
-  // O passo de uma funcionalidade fora do plano da rede não aparece.
-  const passosDoPlano = PROXIMOS_PASSOS.filter(p => !p.recurso || !foraDoPlano.includes(p.recurso))
+function StepDone({ tenantName }: { tenantName: string }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
 
-  function handleFinish(destino = '/admin/dashboard') {
+  // O fim do setup leva ao tour (o Heitor, 14/12: "O assistente de
+  // configuração para na primeira unidade, o resto é um tour pelo sistema").
+  // "Acessar o painel" pula o tour: grava o pulado, e ele não abre sozinho.
+  function handleFinish(comTour: boolean) {
     startTransition(async () => {
       await completeOnboarding()
-      router.push(destino)
+      if (!comTour) await gravarTour('pulado', null)
+      router.push(comTour ? '/admin/dashboard?tour=1' : '/admin/dashboard')
     })
   }
 
@@ -667,45 +669,24 @@ function StepDone({ tenantName, foraDoPlano = [] }: { tenantName: string; foraDo
         A rede <strong style={{ color: 'var(--text)' }}>{tenantName}</strong> está configurada. Você já pode começar a usar o painel completo.
       </p>
 
-      {/* A1 da 8ª simulação: o "Acessar o painel" ficava no fim, sem destaque, depois da lista. */}
-      <button
-        onClick={() => handleFinish()}
-        disabled={pending}
-        className="btn-primary"
-        style={{ justifyContent: 'center', padding: '12px 28px', fontSize: 'var(--text-base-sz)', marginBottom: 28 }}
-      >
-        {pending ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Abrindo painel…</> : 'Acessar o painel →'}
-      </button>
-
-      {/* A3 da 6ª simulação: a ordem que evita o "ninguém atende" e o "o insumo precisa existir antes". */}
-      <div data-proximos-passos style={{ textAlign: 'left', maxWidth: 380, margin: '0 auto 28px' }}>
-        <p className="overline" style={{ marginBottom: 10 }}>Ou comece pelos próximos passos, nesta ordem</p>
-        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {passosDoPlano.map((passo, i) => (
-            <li key={passo.titulo}>
-              {/* A1 da 7ª simulação: um LINK de verdade (o endereço aparece, abre
-                  em outra aba); o clique comum conclui o setup antes de ir. */}
-              <a href={passo.href} aria-disabled={pending || undefined} className="card card-hover"
-                onClick={e => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-                  e.preventDefault()
-                  if (!pending) handleFinish(passo.href)
-                }}
-                style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', textAlign: 'left', cursor: 'pointer', textDecoration: 'none' }}>
-                <span style={{ fontWeight: 'var(--weight-extrabold)', color: 'var(--brand)', minWidth: 16 }}>{i + 1}</span>
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 'var(--weight-bold)', color: 'var(--text)' }}>{passo.titulo}</span>
-                  {/* A10 da 39ª (princípio 7): só a frase de ONDE, nos passos que a têm. */}
-                  {passo.porque && (
-                    <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>{passo.porque}</span>
-                  )}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginBottom: 28 }}>
+        <button
+          onClick={() => handleFinish(true)}
+          disabled={pending}
+          className="btn-primary"
+          style={{ justifyContent: 'center', padding: '12px 28px', fontSize: 'var(--text-base-sz)' }}
+        >
+          {pending ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Abrindo painel…</> : 'Conhecer o sistema'}
+        </button>
+        <button
+          onClick={() => handleFinish(false)}
+          disabled={pending}
+          className="btn-secondary"
+          style={{ justifyContent: 'center', padding: '12px 28px', fontSize: 'var(--text-base-sz)' }}
+        >
+          Acessar o painel →
+        </button>
       </div>
-
 
       <style>{`
         @keyframes popIn {
@@ -731,10 +712,8 @@ function passoNaUrl(passo: 'unidade' | null) {
   window.history.replaceState(null, '', passo ? `/setup?passo=${passo}` : '/setup')
 }
 
-export function SetupWizard({ rede: inicial, temUnidade, noPassoDaUnidade = false, foraDoPlano = [] }: {
+export function SetupWizard({ rede: inicial, temUnidade, noPassoDaUnidade = false }: {
   rede: DadosDaRede; temUnidade: boolean
-  /** As funcionalidades que o plano da rede não tem: o passo delas não aparece. */
-  foraDoPlano?: readonly string[]
   /** A rede já foi salva neste setup (`?passo=unidade`): recarregar fica na unidade (J-3). */
   noPassoDaUnidade?: boolean
 }) {
@@ -761,7 +740,7 @@ export function SetupWizard({ rede: inicial, temUnidade, noPassoDaUnidade = fals
           onNext={() => { setStep(2); passoNaUrl(null) }} onBack={() => { setStep(0); passoNaUrl(null) }} />
       )}
       {step === 2 && (
-        <StepDone tenantName={rede.nome} foraDoPlano={foraDoPlano} />
+        <StepDone tenantName={rede.nome} />
       )}
     </div>
   )

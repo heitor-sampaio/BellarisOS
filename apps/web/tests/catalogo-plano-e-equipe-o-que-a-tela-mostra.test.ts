@@ -47,17 +47,6 @@ describe('A13: a faixa da Equipe diz o estado, sem explicar onde se marca (princ
   }
 })
 
-describe('A10: os próximos passos do setup são o nome e o link, sem o porquê (princípio 7, o Heitor, 26/11)', () => {
-  it('só guardam frase os dois passos em que ela diz ONDE (os testes da A2 da 14ª e da A2 da 10ª a pedem)', async () => {
-    const { PROXIMOS_PASSOS } = await import('@/lib/setup/proximos-passos')
-    expect(PROXIMOS_PASSOS.filter(p => p.porque).map(p => p.titulo)).toEqual(['Taxas da maquininha', 'Outra unidade (se a rede tiver)'])
-    for (const p of PROXIMOS_PASSOS.filter(p => p.porque)) expect(p.porque!.length).toBeLessThanOrEqual(40)
-  })
-  it('a tela só mostra a frase do passo que a tem', () => {
-    expect(fonte('components/setup/setup-wizard.tsx')).toMatch(/\{passo\.porque && \(/)
-  })
-})
-
 describe('A21: o procedimento inativo não diz "App: Sim" (princípio 3: ele não está no app)', () => {
   it('a coluna App da lista de Procedimentos', () => {
     const f = fonte('app/_shared/catalogo-de-procedimentos.tsx')
