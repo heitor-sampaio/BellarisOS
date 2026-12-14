@@ -3176,3 +3176,67 @@ body:has(.copilot-botao:not([data-subir="sim"])) main {
 [data-rolagem-minha-agenda]:not([data-rolagem="pronta"]) {
   pointer-events: none;
 }
+
+/* -- O tour do sistema (o Heitor, 14/12; components/shared/tour) ------------
+   Acima do Copilot e do sino: enquanto guia, o cartão é o que a pessoa lê. A
+   camada escura não pega clique (o menu continua clicável, e o tour fecha).
+   As boas-vindas ficam no canto inferior ESQUERDO (o direito é do Copilot) e
+   não escurecem. No celular, o cartão é uma folha presa no fim da tela, que
+   nunca passa da topbar (docs/regras/design.md: nunca em inset: 0). */
+:root { --z-tour: 400; --tour-escuro: rgba(34, 22, 25, .45); }
+
+.tour-camada {
+  position: fixed; left: 0; top: 0; width: 100vw; height: 100vh;
+  z-index: var(--z-tour); pointer-events: none;
+}
+.tour-camada svg { display: block; }
+.tour-escuro { fill: var(--tour-escuro); }
+.tour-recorte {
+  position: fixed; border: 2px solid var(--brand);
+  border-radius: var(--radius-field); pointer-events: none;
+}
+
+.tour-cartao {
+  position: fixed; z-index: calc(var(--z-tour) + 1);
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px) - 32px);
+  overflow-y: auto; scrollbar-width: none;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: var(--card-pad);
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+}
+.tour-cartao::-webkit-scrollbar { display: none; }
+.tour-cartao[data-lado="canto"]    { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.tour-cartao[data-lado="direita"]  { right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.tour-cartao[data-lado="esquerda"] { left: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.tour-cartao[data-lado="centro"]   { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+.tour-cartao-topo { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.tour-fechar { padding: 6px; margin-left: auto; }
+.tour-imagem {
+  width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left;
+  border: 1px solid var(--border); border-radius: var(--radius-field);
+  background: var(--bg-app);
+}
+.tour-titulo {
+  margin: 0; font-size: var(--text-base-sz); font-weight: var(--weight-extrabold);
+  letter-spacing: var(--tracking-tight); color: var(--text);
+}
+.tour-texto { margin: 0; font-size: var(--text-sm-sz); line-height: 1.55; color: var(--text); }
+.tour-caminho { margin: 0; font-size: var(--text-xs-sz); color: var(--text-muted); }
+.tour-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .tour-cartao,
+  .tour-cartao[data-lado] {
+    left: 0; right: 0; top: auto; bottom: 0; transform: none;
+    width: 100%;
+    max-height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px));
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    border-bottom: none;
+    padding-bottom: calc(var(--card-pad) + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -170,7 +170,7 @@ export function paradasDoTour(
   return [
     {
       chave: 'boas-vindas', titulo: 'Conheça o BellarisOS', texto: PARADAS['boas-vindas']!.texto,
-      caminho: null, href: o.dashboard, marcas: [], imagem: '/tour/boas-vindas.png',
+      caminho: null, href: o.dashboard, marcas: [], imagem: '',
     },
     ...doMenu,
     {
