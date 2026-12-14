@@ -1020,6 +1020,14 @@ Uma entrega só está pronta quando:
 
 1. **O commit está na `main`**, com o raciocínio na mensagem (por que, não só o
    quê). É o registro mais detalhado e o único que nunca se perde.
+   **Mas nunca direto nela** (o Heitor, 2026-12-14, com o Asaas em produção e a
+   campanha no ar: "merge liberado quando todos os testes passam"). A `main` é
+   o que está no ar: cada push nela publica os serviços no Railway. A entrega
+   nasce num branch `entrega/<assunto>`, com os commits e os testes ali (Vitest
+   inteiro, typecheck, lint, build e os E2E afetados, §15); passando tudo, o
+   merge na `main` e o push são livres, sem pull request. A migration vai à
+   produção só na hora do merge, logo antes do push: antes disso o banco
+   ficaria à frente do código no ar.
 2. **O `DEVLOG.md` reflete o estado atual.** Ele é o panorama: se a mudança
    alterou o que o sistema faz, o que uma decisão de produto passou a ser, ou o
    que está em aberto, o texto correspondente muda junto. Frente grande ganha

@@ -1778,6 +1778,15 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-14 — O Asaas em produção, e nada mais direto na main
+
+Com a campanha de marketing no ar, o Heitor trocou o Asaas do serviço do sistema para produção (`ASAAS_AMBIENTE`,
+a chave `$aact_prod_` e o webhook novo). Nenhuma rede tinha cliente, assinatura ou fatura do sandbox gravados, então
+não houve o que limpar. A cobrança agora é dinheiro de verdade.
+
+E decidiu o fluxo: a entrega vai num branch `entrega/<assunto>` e só entra na `main` (o que está no ar) com todos os
+testes passando; o merge é livre, sem pull request (CLAUDE.md §16).
+
 ### 2026-12-14 — O banco local igual ao da produção
 
 `banco-local.mjs conferir` acusava 5 funções diferentes, nenhuma de verdade:
