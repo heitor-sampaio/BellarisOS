@@ -422,6 +422,7 @@ export const ISOLADOS = [
   'rotas-com-sessao-levam-ao-destino.spec.ts',
   'crm-responsavel.spec.ts',
   'templates-por-numero.spec.ts',
+  'tour.spec.ts',
   'whatsapp-modo-oficial.spec.ts',
   'sdk-da-meta-so-onde-usa.spec.ts',
   'listas-sem-corte.spec.ts',

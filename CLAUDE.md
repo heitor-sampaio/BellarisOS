@@ -115,6 +115,9 @@ regra de negócio que não está clara ou que contraria um deles.
    que resolve é a tela ficar óbvia (o nome certo, a ordem, o que aparece e
    o que não aparece). Rótulo curto e mensagem de recusa continuam; texto
    que explica como a tela funciona, não.
+   A exceção é o tour do sistema (o Heitor, 14/12: "o resto é um tour pelo
+   sistema, mostrando e explicando as funcionalides"): a explicação mora no
+   cartão do tour, nunca na tela (`docs/regras/plataforma.md`).
 
 **Escopo fechado** (o Heitor, 2026-11-18: "Estamos construindo um sistema, de
 escopo fechado, com regras definidas, então NÃO EXISTE isso de não zerar

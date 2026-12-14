@@ -1778,6 +1778,25 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-14 — O tour do sistema
+
+O Heitor pediu um onboarding e recortou: "O assistente de configuração para na primeira unidade, o resto é um tour
+pelo sistema, mostrando e explicando as funcionalides, mas sem configurar nada." Escolheu a forma "A + B": "o guia
+leva para pagina e apresenta com highlights e cartoes".
+
+- O "Tudo pronto!" do `/setup` perdeu a lista de próximos passos e oferece "Conhecer o sistema" ou "Acessar o painel"
+  (este pula o tour).
+- O tour abre sozinho para quem ainda não viu: um cartão de canto de boas-vindas, que não trava a tela. "Começar"
+  leva de tela em tela, na ordem do menu da pessoa, e cada cartão tem a imagem da tela em uso (da Clínica Aurora), o
+  texto e o destaque nos elementos reais (`data-tour`). Termina no topo: busca, avisos, Ajuda e o Copilot.
+- O estado é por pessoa (`users.tour_estado`, migration `20270130100001`; quem já existia em rede fora do teste nasceu
+  `concluido`). Fechar ou clicar no menu no meio guarda a parada; "Conhecer o sistema", na Ajuda, retoma.
+- No portal da unidade, a tela que é só da rede vira só cartão. Na sessão de suporte o tour não abre nem grava.
+- A explicação no cartão é a exceção do princípio 7 (CLAUDE.md §1); a regra está em `docs/regras/plataforma.md`.
+
+Cinco imagens mostram a tela vazia da Aurora (Tratamentos, Templates, Notificações, PDV, Anúncios); refazer quando a
+rede de demonstração tiver esses dados.
+
 ### 2026-12-14 — O Asaas em produção, e nada mais direto na main
 
 Com a campanha de marketing no ar, o Heitor trocou o Asaas do serviço do sistema para produção (`ASAAS_AMBIENTE`,

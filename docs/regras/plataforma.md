@@ -2737,6 +2737,46 @@ repositório.
   `e2e/sistema-webhooks.spec.ts` (a aba, as permissões, o Reenviar) e `apps/sistema/tests/webhooks-envio.test.ts`
   (esperas, `urlPermitida`, `enviarPendentes`).
 
+### O tour do sistema (2026-12-14)
+
+O Heitor, 14/12: "O assistente de configuração para na primeira unidade, o
+resto é um tour pelo sistema, mostrando e explicando as funcionalides, mas sem
+configurar nada." E a forma: "o guia leva para pagina e apresenta com
+highlights e cartoes". Desenho em
+`docs/superpowers/specs/2026-12-14-tour-do-sistema-design.md`.
+
+- **O fim do setup leva ao tour.** O "Tudo pronto!" oferece "Conhecer o
+  sistema" (abre o painel com `?tour=1`) e "Acessar o painel" (pula: grava
+  `pulado`). A lista de próximos passos saiu.
+- **As paradas saem do menu que a pessoa vê** (`paradasDoTour`,
+  `lib/tour/paradas.ts`, a partir de `menuDaRedeFor` / `menuDaUnidadeFor`):
+  quem não tem o módulo não vê a parada. Ordem: as boas-vindas, as telas do
+  menu, e o topo (busca, avisos, Ajuda e, com ele, o Copilot). O texto e as
+  marcas de cada tela moram em `PARADAS`.
+- **No portal da unidade, a tela que só existe na rede vira só cartão**
+  ("Fica no portal da rede."): o tour não leva a pessoa a outro portal.
+- **O destaque se prende a `data-tour`** no elemento real da tela (o botão de
+  criar, as abas, os filtros), que existe com a tela vazia.
+  `tests/tour-marcas.test.ts` trava cada marca de `PARADAS`.
+- **O estado é por pessoa** (`users.tour_estado`: `nao_visto`,
+  `em_andamento`, `concluido`, `pulado`; e `users.tour_parada`). Abre sozinho
+  só para `nao_visto`; os membros que já existiam em rede fora do teste
+  nasceram `concluido` (migration `20270130100001`). Fechar no meio, ou clicar
+  no menu, guarda a parada; "Conhecer o sistema", na Ajuda, retoma dela.
+  Concluído num portal, não abre no outro.
+- **Na sessão de suporte o tour não abre nem grava** (`gravarTour` recusa
+  `ctx.suporte`, a cliente e quem não é membro da rede). A gravação é do
+  servidor, pelo cliente de serviço, só na linha da própria pessoa.
+- **O tour não configura nada**: os cartões só mostram e explicam. É a
+  exceção do princípio 7 ao "texto que explica como a tela funciona" (CLAUDE.md
+  §1): o texto fica no cartão do tour, nunca na tela.
+- **As imagens** (`public/tour/<chave>.png`, até 400 KB, `tests/tour-imagens.test.ts`)
+  são da Clínica Aurora, a rede de demonstração, capturadas por
+  `scripts/capturar-tour.mjs` contra a homologação local.
+- **Provas:** `e2e/tour.spec.ts`, `e2e/setup-retoma.spec.ts`,
+  `tests/tour-estado.test.ts`, `tests/tour-paradas.test.ts`,
+  `tests/tour-maquina.test.ts`.
+
 ---
 
 ## O que nunca fazer aqui

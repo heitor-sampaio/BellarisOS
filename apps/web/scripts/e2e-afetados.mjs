@@ -98,6 +98,10 @@ const AREAS = [
   { nome: 'a entrada da clínica (o /)',
     chaves: ['apps/web/app/page.tsx', 'auth-redirect', 'app/auth/redirect', 'not-found', '[...rota]'],
     specs: /^(raiz-do-app-da-rede|sessao-httponly|privacidade|autenticacao|nao-encontrada|rotas-com-sessao)/ },
+  // O tour do sistema (14/12): o componente, as paradas do menu, as marcas nas telas e o fim do setup.
+  { nome: 'tour do sistema',
+    chaves: ['lib/tour/', 'components/shared/tour/', 'actions/tour.ts', 'lib/menu.ts', 'public/tour/', 'setup-wizard', 'ajuda.tsx'],
+    specs: /^(tour|setup-retoma)/ },
   { nome: 'configurações e rede',
     chaves: ['settings', 'configurac', 'branch', 'unidade', 'tenant', 'rede', 'integrac', 'integration', 'lotes', 'historico', 'setup'],
     specs: /^(configuracoes|estrutura|equipe|anuncios|abrangencia|credenciais|acoes-entre-redes|acoes-em-lote|setup|rede-de-uma-unidade)/ },
