@@ -1778,6 +1778,19 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-14 — O banco local igual ao da produção
+
+`banco-local.mjs conferir` acusava 5 funções diferentes, nenhuma de verdade:
+- quatro (`devolver_aos_lotes`, `nome_de_pacote`, `crm_sinais_do_quadro`, `on_new_message`) só tinham o CR do CRLF.
+  Nove migrations estavam em CRLF na cópia de trabalho, apesar do `eol=lf` do `.gitattributes`, e o banco local nasce
+  delas. Voltaram a LF; o repositório já as guardava em LF;
+- `fato_do_estorno_parcial` foi aplicada na produção sem dois comentários. Regravada lá com eles.
+
+Com os arquivos em LF apareceram outras duas, `webhooks_rede_assinou` e `webhooks_reivindicar`: a produção tinha o CR,
+de um texto em CRLF aplicado em 25/01. Regravadas lá em LF. Nenhuma das sete mudou de comportamento; agora são 4.917
+objetos iguais dos dois lados. Trava nova: `tests/migrations-em-lf.test.ts` (falha vista com um arquivo em CRLF de
+propósito: `Received: ["20270129600001_estoque_saida_do_sem_estoque_e_cruzamento.sql"]`).
+
 ### 2026-12-11 — As respostas R106 e R107 e a Conferência 2, etapa 2 (Automações)
 
 - **R106** (o Heitor, 11/12: "A linha que fica diz o motivo, como a regra"): o "Todos para" do repasse do "Atende
