@@ -25,6 +25,10 @@ import { assinaturaDoMenu } from '@/lib/sessao/assinatura-do-menu'
 import { FusoProvider } from '@/components/shared/fuso'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { saudacao } from '@/lib/saudacao'
+import { menuDaRedeFor } from '@/lib/menu'
+import { Tour } from '@/components/shared/tour/tour'
+import { lerEstadoDoTour } from '@/lib/tour/ler-estado'
+import { paradasDoTour } from '@/lib/tour/paradas'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // Portal da rede: de quem tem "A rede inteira" e da Admin da rede; a cliente
@@ -76,6 +80,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ? (await unidadesParaCriar(ctx.tenantId)).filter(u => alcancaUnidade(ctx, u.id)).map(u => ({ slug: u.slug, name: u.name }))
     : []
 
+  // O tour do sistema (o Heitor, 14/12): as paradas saem do menu que a pessoa vê; na sessão de suporte, não abre.
+  const tour = !ctx.suporte && !ctx.isClient && ctx.internalUserId ? await lerEstadoDoTour(ctx.internalUserId) : null
+  const paradas = tour ? paradasDoTour(
+    menuDaRedeFor(ctx.permissions, ctx.plano ?? null, { atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }, { adminDaRede: mexeNaConfigDaRede(ctx) }),
+    { dashboard: '/admin/dashboard', portal: 'rede', copilot: copilotNaTela(ctx) },
+  ) : []
+
   return (
     <UmaUnidadeProvider valor={umaUnidade} nome={nomeDaRede}>
     <FusoProvider fuso={fuso}>
@@ -106,6 +117,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {!copilotNaTela(ctx) && copilotForaDoPlanoNaTela(ctx) && (
         <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" noApp={await pedidoVemDoApp()} />
       )}
+      {tour && <Tour paradas={paradas} estado={tour.estado} parada={tour.parada} />}
     </SidebarProvider>
     </UnidadesAoAlcanceProvider>
     </UnidadesDesativadasProvider>

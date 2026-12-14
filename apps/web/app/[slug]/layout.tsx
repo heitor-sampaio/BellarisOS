@@ -19,6 +19,10 @@ import { copilotNaTela, copilotForaDoPlanoNaTela, redeEmTeste } from '@/lib/copi
 import { getCachedRede } from '@/lib/cached-queries'
 import { AvisoDaUrl, UnidadesDesativadasProvider } from '@/components/shared/aviso-da-url'
 import { saudacao } from '@/lib/saudacao'
+import { menuDaUnidadeFor } from '@/lib/menu'
+import { Tour } from '@/components/shared/tour/tour'
+import { lerEstadoDoTour } from '@/lib/tour/ler-estado'
+import { paradasDoTour } from '@/lib/tour/paradas'
 import { FusoProvider } from '@/components/shared/fuso'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
@@ -85,6 +89,13 @@ export default async function BranchLayout({
   // As datas e horas da tela no fuso da unidade (F62).
   const fuso = await fusoDaUnidade(ctx.tenantId, branch.id)
 
+  // O tour do sistema (o Heitor, 14/12): as paradas saem do menu que a pessoa vê; na sessão de suporte, não abre.
+  const tour = !ctx.suporte && !ctx.isClient && ctx.internalUserId ? await lerEstadoDoTour(ctx.internalUserId) : null
+  const paradas = tour ? paradasDoTour(
+    menuDaUnidadeFor(permissions, ctx.plano ?? null, { atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }, { base: `/${branch.slug}`, daRede, adminDaRede: mexeNaConfigDaRede(ctx) }),
+    { dashboard: `/${branch.slug}/dashboard`, portal: 'unidade', copilot: copilotNaTela(ctx) },
+  ) : []
+
   return (
     <UmaUnidadeProvider valor={umaUnidade} nome={nomeDaRede}>
     <FusoProvider fuso={fuso}>
@@ -127,6 +138,7 @@ export default async function BranchLayout({
       {!copilotNaTela(ctx) && copilotForaDoPlanoNaTela(ctx) && (
         <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" noApp={await pedidoVemDoApp()} />
       )}
+      {tour && <Tour paradas={paradas} estado={tour.estado} parada={tour.parada} />}
     </SidebarProvider>
     </UnidadesAoAlcanceProvider>
     </UnidadesDesativadasProvider>

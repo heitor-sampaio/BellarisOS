@@ -10,6 +10,7 @@ import { ROTULO_DA_SITUACAO } from '@/lib/suporte/chamados-regras'
 import type { ChamadoResumo, ChamadoCompleto } from '@/lib/suporte/chamados'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
+import { EVENTO_DO_TOUR } from '@/components/shared/tour/tour'
 
 /**
  * O botão "Ajuda" da topbar: abre chamado com o suporte do BellarisOS e
@@ -121,7 +122,12 @@ function Lista({ onAbrir, onNovo, onFechar, onPodeClinico, onPodeAutorizar }: {
       <Cabecalho titulo="Ajuda" dica={['Sobre a Ajuda', 'Fale com o suporte do BellarisOS. A resposta chega no sino.']} onFechar={onFechar} />
       <div className="ajuda-acoes" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <p className="overline">{dados?.daRede ? 'Chamados da rede' : 'Seus chamados'}</p>
-        <button type="button" className="btn-primary" onClick={onNovo}><Plus size={14} /> Novo chamado</button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {/* O tour do sistema de novo, de onde parou (o Heitor, 14/12). */}
+          <button type="button" className="btn-secondary" data-ajuda-tour
+            onClick={() => { onFechar(); window.dispatchEvent(new CustomEvent(EVENTO_DO_TOUR)) }}>Conhecer o sistema</button>
+          <button type="button" className="btn-primary" onClick={onNovo}><Plus size={14} /> Novo chamado</button>
+        </div>
       </div>
       {dados?.minhaAutorizacao && (
         <div className="ajuda-aviso" data-tom="ok" data-minha-autorizacao style={{ marginBottom: 12 }}>
