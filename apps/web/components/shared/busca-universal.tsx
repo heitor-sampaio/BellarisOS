@@ -431,7 +431,7 @@ export function BuscaUniversal({ slug, permissions, pessoa, plano = null, agenda
           if (!raizRef.current?.contains(e.relatedTarget as Node | null)) setAbertoEm(null)
         }}
       >
-        <div className="busca-campo">
+        <div className="busca-campo" data-tour="topo-busca">
           <Search size={14} className="busca-lupa-icone" aria-hidden />
           <input
             ref={campoRef}

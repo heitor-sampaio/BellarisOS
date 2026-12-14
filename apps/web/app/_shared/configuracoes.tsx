@@ -431,7 +431,7 @@ export async function Configuracoes({
           são uma linha que rola de lado, com a aba aberta à vista — empilhados,
           tomavam três quartos da tela; num menu suspenso, escondiam o que existe. */}
       <div style={{ marginBottom: 28 }}>
-        <nav aria-label="Assunto das configurações" data-grupos-de-abas className="grupos-de-abas">
+        <nav aria-label="Assunto das configurações" data-grupos-de-abas data-tour="settings-abas" className="grupos-de-abas">
           <AtivoAVista />
           {abasEmGrupos(tabs).map(g => (
             // "A rede" fala "A clínica" na rede de uma unidade (F8), como o resto da tela.

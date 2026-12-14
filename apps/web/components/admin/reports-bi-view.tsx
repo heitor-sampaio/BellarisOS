@@ -1828,6 +1828,7 @@ export function ReportsBiView(props: ReportsBiProps) {
       {/* Tab nav + seletor de período na mesma linha */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', ...enquantoMuda }} aria-busy={mudando || undefined}>
         <SegSelect
+          data-tour="reports-abas"
           options={TABS.filter(t => props.abasPermitidas.includes(t.key))}
           value={tab}
           onSelect={(k) => switchTab(k as Tab)}

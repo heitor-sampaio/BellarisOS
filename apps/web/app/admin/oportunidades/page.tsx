@@ -210,7 +210,7 @@ export default async function AdminOportunidadesPage({
                 procedures={procedures}
                 novoDaPessoa={novoDaPessoa}
                 trigger={
-                  <button type="button" className="btn-primary">
+                  <button type="button" className="btn-primary" data-tour="oportunidades-nova">
                     <UserPlus size={15} />
                     Nova oportunidade
                   </button>

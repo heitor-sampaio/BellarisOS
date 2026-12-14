@@ -231,7 +231,7 @@ function FiltersBar({
           ele, "Vendas" pareceria mais um filtro entre outros. */}
       {funnels.length > 1 && (
         <>
-          <FunnelSelect funnels={funnels} activeId={funnelId} />
+          <span data-tour="oportunidades-funil" style={{ display: 'inline-flex' }}><FunnelSelect funnels={funnels} activeId={funnelId} /></span>
           <div style={{ width: 1, height: 20, background: 'var(--hairline)', flexShrink: 0 }} />
         </>
       )}
@@ -1433,7 +1433,8 @@ export function CRMBoard({
         página, levando embora o cabeçalho e a barra de filtros. Assim ele
         ocupa o que sobra da tela, e a rolagem vertical acontece DENTRO de cada
         coluna — que é onde os cards estão. */}
-    <div className="crm-board-cols" style={{
+    {/* A marca do funil no tour: o seletor, ou o quadro quando a rede tem um funil só (sem seletor). */}
+    <div className="crm-board-cols" {...(funnels.length > 1 ? {} : { 'data-tour': 'oportunidades-funil' })} style={{
       display: 'flex', gap: 12,
       flex: 1, minHeight: 0,
       paddingBottom: 4, marginTop: 12,

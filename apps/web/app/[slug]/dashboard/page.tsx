@@ -449,7 +449,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
         <h1 style={{ fontSize: 'var(--text-title)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text)' }}>
           Dashboard
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', marginTop: 3 }}>
+        <p data-tour="dashboard-periodo" style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', marginTop: 3 }}>
           {branch.name} · {format(naParede(now, fuso), "EEE, dd 'de' MMM yyyy", { locale: ptBR })}
           {/* A1 da 44ª (FU-04): fora de Brasília, o relógio das horas da tela. */}
           <NotaDoFuso fuso={fuso} prefixo=" · " />

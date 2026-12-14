@@ -293,7 +293,8 @@ export function TemplatesManager({
         conectar, os templates que a conta já tem na Meta vêm junto.{' '}
         {/* A-CONF3 da 25ª: as integrações são da Admin da rede — o link levava os outros a uma recusa. */}
         {podeEditar ? (
-          <Link href="/admin/settings?tab=integrations" style={{ color: 'inherit', fontWeight: 800 }}>
+          // A marca do tour: sem número oficial (a rede nova), o "Novo" não existe — o caminho para criar é este.
+          <Link href="/admin/settings?tab=integrations" data-tour="templates-novo" style={{ color: 'inherit', fontWeight: 800 }}>
             Ir para as integrações →
           </Link>
         ) : 'Para conectar, peça à Admin da rede.'}
@@ -328,7 +329,7 @@ export function TemplatesManager({
             display: 'flex', gap: 6,
           }}>
             {podeEditar && (
-              <button type="button" onClick={() => abrir('novo')} className="btn-primary"
+              <button type="button" onClick={() => abrir('novo')} className="btn-primary" data-tour="templates-novo"
                 style={{ flex: 1, height: 34, fontSize: 'var(--text-sm-sz)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                 <Plus size={14} /> Novo
               </button>

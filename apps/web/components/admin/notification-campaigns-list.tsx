@@ -124,6 +124,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
             type="button"
             onClick={() => router.push('/admin/notificacoes/nova')}
             className="btn-primary"
+            data-tour="notificacoes-nova"
             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
           >
             <Plus size={15} />

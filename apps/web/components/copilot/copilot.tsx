@@ -421,7 +421,7 @@ export function Copilot() {
 
   if (!aberto) {
     return (
-      <button type="button" className="copilot-botao" data-subir={subir}
+      <button type="button" className="copilot-botao" data-subir={subir} data-tour="topo-copilot"
         onClick={() => abrirOuFechar(true)} aria-label="Copilot" aria-expanded="false" title="Copilot (Ctrl+J)">
         <Sparkles size={18} />
         <span className="copilot-botao-rotulo">Copilot</span>

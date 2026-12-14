@@ -213,7 +213,7 @@ export default async function AdminEstoquePage({
               fornecedores={listas.fornecedores}
               branches={unidadesDoProduto}
               trigger={
-                <button type="button" className="btn-primary">
+                <button type="button" className="btn-primary" data-tour="stock-novo">
                   <Package size={15} />
                   Novo produto
                 </button>

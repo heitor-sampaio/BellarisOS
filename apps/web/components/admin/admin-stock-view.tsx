@@ -506,7 +506,7 @@ export function AdminStockView({ products, branches, productCategories = [], mar
                   branches={(unidadesDoProduto ?? (defaultBranchId ? branches.filter(x => x.id === defaultBranchId) : branches)).filter(x => x.ativa !== false)}
                   unidadeAtual={defaultBranchId}
                   trigger={
-                    <button type="button" className="btn-primary">
+                    <button type="button" className="btn-primary" data-tour="stock-novo">
                       <Plus size={15} /> Novo produto
                     </button>
                   }

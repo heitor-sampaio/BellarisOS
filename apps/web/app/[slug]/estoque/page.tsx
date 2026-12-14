@@ -207,7 +207,7 @@ export default async function BranchStockPage({
                 branches={unidadesDoProduto}
                 unidadeAtual={branchId}
                 trigger={
-                  <button type="button" className="btn-primary">
+                  <button type="button" className="btn-primary" data-tour="stock-novo">
                     <Package size={15} />
                     Novo produto
                   </button>

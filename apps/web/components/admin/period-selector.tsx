@@ -31,9 +31,11 @@ interface Props {
    * datas escritas e não aplicadas se perdiam.
    */
   formulario?: string
+  /** A marca do tour do sistema (lib/tour/paradas.ts), quando a tela o destaca. */
+  'data-tour'?: string
 }
 
-export function PeriodSelector({ current, fromDate, toDate, navegar, formulario }: Props) {
+export function PeriodSelector({ current, fromDate, toDate, navegar, formulario, 'data-tour': marcaDoTour }: Props) {
   const router = useRouter()
   // A9 da 54ª: até a troca chegar, o `useSearchParams` ainda é o de antes, e o
   // clique seguinte montaria a URL sem ela. O seletor trava enquanto ela corre.
@@ -60,7 +62,7 @@ export function PeriodSelector({ current, fromDate, toDate, navegar, formulario 
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', ...(pendente && { pointerEvents: 'none', opacity: 0.6 }) }}
-      aria-busy={pendente || undefined}>
+      aria-busy={pendente || undefined} data-tour={marcaDoTour}>
       <SegSelect
         options={PERIODS}
         value={current}

@@ -86,7 +86,7 @@ export function InjetaveisLista({
         />
       )}
 
-      <div style={{ position: 'relative' }}>
+      <div data-tour="injetaveis-busca" style={{ position: 'relative' }}>
         <Search size={14} style={{
           position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)',
           color: 'var(--text-faint)', pointerEvents: 'none',

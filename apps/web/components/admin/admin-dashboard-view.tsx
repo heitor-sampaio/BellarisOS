@@ -554,7 +554,7 @@ export function AdminDashboardView({
           )}
         </div>
         {/* A3 da 75ª (princípio 7): sem número nenhum, o período não muda nada na tela. */}
-        {hasAnyWidget && <PeriodSelector current={currentPeriod} fromDate={customFrom} toDate={customTo} />}
+        {hasAnyWidget && <PeriodSelector data-tour="dashboard-periodo" current={currentPeriod} fromDate={customFrom} toDate={customTo} />}
       </div>
 
       {/* D6 da 75ª: quem está sem cargo vê o aviso mesmo com a vista pessoal de quem atende (era assim até a 74ª). */}

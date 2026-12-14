@@ -12,7 +12,7 @@ import { ToggleProcedureBtn } from '@/components/admin/toggle-procedure-btn'
 import { ComissaoDoProcedimento, type DadosDaComissao } from '@/components/admin/comissao-do-procedimento'
 import { comissaoDosProcedimentos, configDeComissaoDaRede } from '@/lib/comissoes/leitura'
 import { podeMudarComissaoDoProcedimento } from '@/lib/comissoes/gravacao'
-import { Pencil, Smartphone } from 'lucide-react'
+import { Pencil, Smartphone, Sparkles } from 'lucide-react'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { ler } from '@/lib/db'
 import { configDaRede } from '@/lib/fidelidade/leitura'
@@ -242,7 +242,8 @@ export async function CatalogoDeProcedimentos({ termo }: { termo: string }) {
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             {/* As categorias: a mesma trava de criar procedimento (PR1). */}
             <CategoriasDeProcedimento ativas={categorias.length} />
-            <ProcedureModal podeCriar={podeCriar} salas={salasDoCadastro} profissionais={profissionaisDoCadastro} branches={branchList} products={productList} fichas={fichas} pontosDeFidelidade={pontosPorProcedimento} modelos={modelos} categorias={categorias} comissao={comissaoNova} />
+            <ProcedureModal podeCriar={podeCriar} salas={salasDoCadastro} profissionais={profissionaisDoCadastro} branches={branchList} products={productList} fichas={fichas} pontosDeFidelidade={pontosPorProcedimento} modelos={modelos} categorias={categorias} comissao={comissaoNova}
+              trigger={<button type="button" className="btn-primary" data-tour="procedures-novo"><Sparkles size={15} />Novo procedimento</button>} />
           </div>
         )}
       </div>

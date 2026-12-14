@@ -181,7 +181,7 @@ export default async function AdminMarketingPage({
       </div>
 
       {/* Tabs */}
-      <div className="tabs-bar" style={{ marginBottom: 24 }}>
+      <div className="tabs-bar" data-tour="marketing-contas" style={{ marginBottom: 24 }}>
         {VIEWS.map(v => {
           const isActive = v.key === activeView
           return (

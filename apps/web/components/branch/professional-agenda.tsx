@@ -357,6 +357,7 @@ export function ProfessionalAgendaView({
         )}
         {/* Switcher Dia / Semana / Mês */}
         <SegSelect
+          data-tour="agenda-vista"
           options={[{ key: 'dia', label: 'Dia' }, { key: 'semana', label: 'Semana' }, { key: 'mes', label: 'Mês' }]}
           value={view}
           onSelect={(k) => setView(k as ViewMode)}

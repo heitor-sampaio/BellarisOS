@@ -95,7 +95,9 @@ export function PacotesCatalogo({ pacotes, procedimentos, podeEditar, podeComiss
 
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} aria-label="Pacotes">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      {/* A marca do tour: o "Novo pacote"; sem procedimento (a rede nova), ele não aparece, e a marca fica na barra. */}
+      <div {...(podeEditar && !editando && procedimentos.length === 0 ? { 'data-tour': 'pacotes-novo' } : {})}
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
           {pacotes.length === 1 ? '1 pacote' : `${pacotes.length} pacotes`}
         </p>
@@ -121,7 +123,7 @@ export function PacotesCatalogo({ pacotes, procedimentos, podeEditar, podeComiss
           </div>
         )}
         {podeEditar && !editando && procedimentos.length > 0 && (
-          <button type="button" className="btn-secondary" onClick={() => setEditando(vazio(''))}>
+          <button type="button" className="btn-secondary" data-tour="pacotes-novo" onClick={() => setEditando(vazio(''))}>
             <Plus size={15} aria-hidden /> Novo pacote
           </button>
         )}

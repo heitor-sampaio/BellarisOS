@@ -411,6 +411,7 @@ export function AgendaCalendar({
           />
           {/* View switcher */}
           <SegSelect
+            data-tour="agenda-vista"
             options={(['dia', 'semana', 'mes'] as ViewMode[]).map(v => ({ key: v, label: viewLabel[v] }))}
             value={view}
             onSelect={(k) => setView(k as ViewMode)}
@@ -423,6 +424,7 @@ export function AgendaCalendar({
               type="button"
               onClick={() => { setDefaultDate(''); setPedidoInicial({ procedimento: null, profissional: null }); setShowCreate(true) }}
               className="btn-primary"
+              data-tour="agenda-agendar"
             >
               <Plus size={15} />
               Agendar

@@ -1731,7 +1731,7 @@ export function CRMInbox({
         }}>
           {/* Search + new */}
           <div style={{ padding: '12px 12px 0', flexShrink: 0 }}>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            <div data-tour="inbox-filtros" style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
               <div style={{ position: 'relative', flex: 1 }}>
                 <Search size={13} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-faint)', pointerEvents: 'none' }} />
                 <input

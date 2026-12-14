@@ -19,7 +19,7 @@ export function AbasDoFinanceiro({ base, atual, manter = {}, comComissoes = true
 }) {
   const abas = ABAS_DO_FINANCEIRO.filter(a => a.chave !== 'comissoes' || comComissoes)
   return (
-    <div className="tabs-bar" role="tablist" aria-label="Abas do Financeiro" data-abas-do-financeiro style={{ gap: 0 }}>
+    <div className="tabs-bar" role="tablist" aria-label="Abas do Financeiro" data-abas-do-financeiro data-tour="financial-abas" style={{ gap: 0 }}>
       {abas.map(a => {
         const escolhida = a.chave === atual
         return (

@@ -111,7 +111,7 @@ export function ListaDeAutomacoes({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <LayoutTemplate size={15} /> Usar um modelo
               </button>
-              <button type="button" className="btn-primary" onClick={() => setAbrindo(true)}>
+              <button type="button" className="btn-primary" data-tour="automations-nova" onClick={() => setAbrindo(true)}>
                 <Plus size={15} /> Nova automação
               </button>
             </div>

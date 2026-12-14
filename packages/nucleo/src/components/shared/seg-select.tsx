@@ -21,6 +21,8 @@ interface Props {
   ariaLabel?:   string
   /** Sem opção escolhida (valor fora das opções), o botão do celular diz isto em vez da primeira opção. */
   placeholder?: string
+  /** A marca do tour do sistema (apps/web/lib/tour/paradas.ts), quando a tela o destaca. */
+  'data-tour'?: string
 }
 
 /**
@@ -38,7 +40,7 @@ interface Props {
 export function SegSelect({
   options, value, onSelect,
   basePath, paramName = 'period', extraParams,
-  ariaLabel, placeholder,
+  ariaLabel, placeholder, 'data-tour': marcaDoTour,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [alignRight, setAlignRight] = useState(false)
@@ -106,7 +108,7 @@ export function SegSelect({
   }
 
   return (
-    <div ref={ref} className="seg-root" style={{ position: 'relative' }}>
+    <div ref={ref} className="seg-root" style={{ position: 'relative' }} data-tour={marcaDoTour}>
       {/* Desktop — segmentado */}
       <div className="seg-desktop">{options.map(renderChip)}</div>
 

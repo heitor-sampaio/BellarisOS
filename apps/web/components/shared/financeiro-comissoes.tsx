@@ -190,7 +190,7 @@ export function FinanceiroComissoes(p: PropsDaTela) {
           </div>
         )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <select className="filtro-select" aria-label="Período" value={p.periodoAtual} onChange={e => navegar(e.target.value)}>
+          <select className="filtro-select" aria-label="Período" data-tour="minhas-comissoes-periodo" value={p.periodoAtual} onChange={e => navegar(e.target.value)}>
             {p.periodos.map(x => <option key={x.chave} value={x.chave}>{x.rotulo}</option>)}
           </select>
           {p.unidades?.find(u => u.id === p.unidadeAtual)?.ativa === false && <SeloUnidadeDesativada />}

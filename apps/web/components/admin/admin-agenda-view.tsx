@@ -849,6 +849,7 @@ export function AdminAgendaView({
 
           {/* Toggle de view */}
           <SegSelect
+            data-tour="agenda-vista"
             options={[{ key: 'day', label: 'Dia' }, { key: 'week', label: 'Semana' }]}
             value={view}
             onSelect={(k) => navigate(selectedDate, k as AgendaView)}
@@ -862,7 +863,7 @@ export function AdminAgendaView({
               salas={paraBloquear.salas} dia={new Date(`${selectedDate}T12:00:00`)} />
           )}
           {podeAgendar && (
-            <button type="button" onClick={() => setAgendando(true)} className="btn-primary"
+            <button type="button" onClick={() => setAgendando(true)} className="btn-primary" data-tour="agenda-agendar"
               style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-base-sz)' }}>
               <Plus size={14} /> Agendar
             </button>

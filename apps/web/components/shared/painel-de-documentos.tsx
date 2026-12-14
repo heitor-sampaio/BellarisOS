@@ -266,7 +266,7 @@ export function PainelDeDocumentos(p: {
       </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '12px 16px', borderBottom: '1px solid var(--hairline)' }}>
+        <div data-tour="documentos-filtros" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '12px 16px', borderBottom: '1px solid var(--hairline)' }}>
           <BuscaNaUrl inicial={p.filtros.busca ?? ''} placeholder="Buscar cliente ou documento…" rotulo="Buscar documentos" />
           <PickerCompacto
             rotuloBotao={p.filtros.situacao ? ROTULO_DA_SITUACAO[p.filtros.situacao] : 'Situação'}

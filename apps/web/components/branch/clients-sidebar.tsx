@@ -220,6 +220,7 @@ export function ClientsSidebar({
             <button
               type="button"
               className="btn-primary"
+              data-tour="clients-novo"
               onClick={() => router.push(addHref!)}
             >
               <UserPlus size={14} /> Novo cliente
@@ -228,7 +229,7 @@ export function ClientsSidebar({
         </div>
 
         {/* Search */}
-        <div style={{ position: 'relative', marginBottom: 10 }}>
+        <div data-tour="clients-busca" style={{ position: 'relative', marginBottom: 10 }}>
           <Search size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-faint)', pointerEvents: 'none' }} />
           <input
             type="text"

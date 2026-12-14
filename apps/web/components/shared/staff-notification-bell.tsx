@@ -97,6 +97,7 @@ export function StaffNotificationBell({ initialUnread, comAjuda = true }: Props)
         className="btn-ghost"
         aria-label="Notificações"
         aria-expanded={open}
+        data-tour="topo-avisos"
         style={{ padding: 8, position: 'relative' }}
       >
         <Bell size={18} strokeWidth={badge ? 2.5 : 1.8} color={badge ? 'var(--brand)' : undefined} />

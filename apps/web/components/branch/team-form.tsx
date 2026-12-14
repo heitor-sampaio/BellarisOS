@@ -43,7 +43,7 @@ export function TeamForm(props: TeamFormProps) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="btn-primary" onClick={() => setOpen(true)}>
+      <button className="btn-primary" data-tour="team-novo" onClick={() => setOpen(true)}>
         <Plus size={15} />
         Adicionar membro
       </button>

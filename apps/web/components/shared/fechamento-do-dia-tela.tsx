@@ -219,7 +219,7 @@ export function FechamentoDoDiaTela({ basePath, dia, unidades, unidadeId, resumo
         movimentoDepois={movimentoDepois} registradoMudou={linhas.some(l => l.conferivel && l.mudouDepois)} />
 
       {/* CX4: a conferência — uma linha por forma de pagamento. */}
-      <form onSubmit={fechar} className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      <form onSubmit={fechar} className="card" data-tour="fechamento-resumo" style={{ padding: 0, overflow: 'hidden' }}>
         <div className="table-wrap">
           <table className="cards-mobile" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>

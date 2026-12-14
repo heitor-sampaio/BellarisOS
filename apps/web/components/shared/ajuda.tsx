@@ -46,7 +46,7 @@ export function Ajuda() {
 
   return (
     <>
-      <button type="button" className="btn-ghost" aria-label="Ajuda" title="Ajuda — falar com o suporte"
+      <button type="button" className="btn-ghost" aria-label="Ajuda" title="Ajuda — falar com o suporte" data-tour="topo-ajuda"
         onClick={() => { setTela({ tipo: 'lista' }); setAberta(true) }} style={{ padding: 8 }}>
         <LifeBuoy size={18} />
       </button>

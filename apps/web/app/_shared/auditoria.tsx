@@ -79,7 +79,7 @@ export async function TelaDaAuditoria({
         <PeriodSelector current={periodoAtual} fromDate={filtros.from} toDate={filtros.to} formulario="filtros-da-auditoria" />
       </div>
       {/* Atrito da 82ª (AD-02): o período e as datas vêm do seletor acima (`formulario`), também as do Personalizado ainda não aplicadas. */}
-      <form method="get" action={basePath} id="filtros-da-auditoria" data-filtros-da-auditoria
+      <form method="get" action={basePath} id="filtros-da-auditoria" data-filtros-da-auditoria data-tour="auditoria-filtros"
         style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 20 }}>
         <select name="pessoa" defaultValue={filtros.pessoa ?? ''} className="filtro-select" aria-label="Quem">
           <option value="">Qualquer pessoa</option>

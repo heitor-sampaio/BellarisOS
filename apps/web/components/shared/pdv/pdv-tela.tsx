@@ -128,7 +128,7 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
       <span style={{ flex: 1 }} />
       {children}
       {vista === 'comandas' && podeVerFechamento && (
-        <Link href={`${basePath}?fechar=1${daUnidade ? `&${daUnidade}` : ''}`} className="btn-secondary"
+        <Link href={`${basePath}?fechar=1${daUnidade ? `&${daUnidade}` : ''}`} className="btn-secondary" data-tour="pdv-fechar"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <Lock size={14} aria-hidden /> Fechar o dia
         </Link>
@@ -260,7 +260,7 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
         )}
         {/* D4 da 30ª (UN-14): a unidade desativada não vende — o botão some, e o vazio diz por quê. */}
         {vende && (
-          <Link href={href({ nova: '1' })} className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Link href={href({ nova: '1' })} className="btn-primary" data-tour="pdv-venda" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Plus size={15} aria-hidden /> Nova venda
           </Link>
         )}
