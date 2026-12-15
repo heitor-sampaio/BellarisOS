@@ -1859,6 +1859,30 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 75. A Conferência 2, etapa 4: Comissões (15/12)
+
+- **Placar:** das 96 regras, 90 cumprem, 5 não cumpriam (corrigidas) e 1 tinha o texto do catálogo velho. Nenhuma ficou sem
+  teste. A tabela está em `docs/conferencias/05-comissoes.md`.
+- **Duas correções mudam valor de comissão** (só na rede que desconta a taxa da base), daqui para a frente:
+  - **A taxa é a do dia do pagamento.** Trocar a taxa do Pix ou da maquininha mudava a comissão do que já tinha sido pago.
+  - **Os pontos e o voucher não pagam taxa.** Com a base "Sobre o preço", a taxa saía também da parte paga em pontos.
+  - O que já está gravado não foi recalculado. Se uma venda antiga for mexida (um estorno, por exemplo), a comissão dela se
+    acerta pela conta nova.
+- **O "Nova venda" do PDV da rede**, com mais de uma unidade, agora pergunta em qual unidade é a venda.
+- **Quatro textos** passaram a dizer a regra: a recusa da comissão de uma Admin da rede, a recusa do "Quem vendeu", a dica do
+  pacote e a janela de desativar.
+- **O que os agentes viram fora da lista** (não vira código sem você):
+  - A comissão que dá R$ 0,00 (taxa maior que a base) não aparece no extrato: a pessoa não vê por que não ganhou.
+  - "Nova venda" abre sempre em "Procedimento pré-pago", mesmo para vender produto.
+  - No plano, trocar o procedimento de uma sessão já preenchida substitui o anterior sem avisar.
+  - Enviar o plano pede "Registre as dores/queixas do cliente antes de enviar.", e a tela do plano não tem esse campo: ele
+    fica no atendimento.
+  - Com pré-pago e pacote do mesmo procedimento, o "Incluído" do agendar escolhe o pré-pago sozinho.
+  - O Resumo do Financeiro usa nomes diferentes na unidade ("Receita bruta", "Lucro líquido") e na rede ("Receita total",
+    "Resultado líquido").
+  - O cargo da Admin aparece como "Admin" num portal e "Admin da rede" no outro.
+- Nenhum teste antigo alterado nem apagado.
+
 ## 74. A Conferência 2, etapa 3: Busca (15/12)
 
 - **Placar:** das 31 regras, 29 cumprem e 2 não cumpriam (corrigidas). A tabela está em `docs/conferencias/04-busca.md`.

@@ -665,6 +665,19 @@ export function unidadeQueOPdvAbre<U extends { id: string; slug?: string | null 
     ?? unidades[0]!
 }
 
+/**
+ * A unidade da venda já está escolhida? (comissoes:CV-14, vendas-financeiro:VD-03:
+ * "o PDV da rede sem unidade escolhida pergunta antes de tudo".) Só a que veio no
+ * endereço conta: a que a tela abriu sozinha, não. Com uma só ativa não há o que
+ * perguntar — a não ser que a tela esteja na desativada, que não vende.
+ */
+export function unidadeDaVendaEscolhida(
+  unidades: readonly { id: string; ativa?: boolean }[], pedida: boolean, atual: { ativa?: boolean },
+): boolean {
+  if (pedida || unidades.length === 1) return true
+  return atual.ativa !== false && unidades.filter(u => u.ativa !== false).length === 1
+}
+
 /** As comandas abertas de uma OUTRA unidade, no PDV da rede (A15 da 22ª). */
 export interface AbertasNaOutraUnidade { id: string; nome: string; abertas: number }
 

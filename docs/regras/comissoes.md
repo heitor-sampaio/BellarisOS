@@ -285,6 +285,11 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   (`private.comissao_base_do_pagamento`, e o bloco do AVULSO de
   `comissao_conta_detalhe`). No modo "sobre o pago" (PAGAMENTO), o avulso
   vale na proporção do que os lançamentos vivos já cobrem do preço.
+  **Os pontos e o voucher também pesam com 0%** (15/12, Conferência 2; a
+  CT-04: "a forma sem taxa não desconta nada"): com "Sobre o preço" eles ficam
+  na base, e a taxa é só a do que passou pela maquininha ou pelo Pix — R$ 700
+  no Pix a 2% e R$ 200 em pontos tiram R$ 14, não R$ 18 (migration
+  `20270131100001`). Com "Sobre o valor pago" já estão fora da base.
   **O que está em aberto pesa na média com 0%** (D6 da 50ª; decisão do
   Claude, 29/11, pelo princípio 4 e pela CT-04): na linha INTEGRAL, o crediário
   e o a receber ainda sem forma entram no peso da taxa sem taxa nenhuma — a D13
@@ -341,8 +346,8 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
     Gerenciar, comissões no plano e a Admin da rede
     (`podeMudarComissaoDoProcedimento`: desde 18/11 só a Admin da rede, como
     toda configuração da rede toda; quem só tem o Estoque não vê a seção, e o
-    servidor recusa o campo: "Seu cargo
-    não muda a comissão dos produtos."). Com "Uma regra sobre o total", o
+    servidor recusa o campo: "Esta configuração é só da Admin da rede.", a
+    frase das outras — R91, o Heitor, 04/12). Com "Uma regra sobre o total", o
     cadastro não oferece campo: diz "Comissão na venda · Para todo produto,
     uma regra sobre o total: 5% do vendido." (ou "sem comissão hoje") e o
     link "Mudar" para Configurações → Comissões e taxas (A7 da 57ª: era um
@@ -740,6 +745,13 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
   - As linhas de ANTES seguem o modo retratado: ATENDIMENTO (devida desde a
     conclusão; o estorno do pagamento a zera) e PAGAMENTO (plano e pacote na
     proporção do que receberam).
+  - **A taxa é a que o PAGAMENTO teve**, não a cadastrada hoje (15/12,
+    Conferência 2; MQ-14 de Vendas e financeiro: "trocar a taxa da maquininha
+    não muda o passado"): `private.comissao_conta_detalhe` e
+    `private.comissao_base_do_pagamento` leem
+    `financial_transactions.taxa_pct_retrato`, e a de baixo é só a reserva do
+    que ainda não foi pago (migration `20270131100001`). Prova:
+    `e2e/comissoes-taxa-do-pagamento.spec.ts`.
   - Taxa: `private.comissao_taxa_pct` (a do meio; no crédito, a das vezes
     EXATAS do recebimento; com a BANDEIRA do pagamento, a dela das vezes
     exatas, senão a geral daquelas vezes — r3-f13-01, sem herdar faixa da
@@ -1009,6 +1021,7 @@ Decisões do Heitor; o plano inteiro está no DEVLOG ("Comissões").
 ❌ Gravar em commissions fora de comissao_acertar_linha, ou calcular valor de comissão no TypeScript (a conta é comissao_alvo)
 ❌ Mostrar o preço da linha (commission_lines.preco) como "base", ou refazer a base no TypeScript — é a de comissao_conta_detalhe (comissoes_extrato_com_base — D3 da 10ª); mudou a conta, muda nela (comissao_conta lê dela)
 ❌ Dizer no lançamento de um pagamento a base de outro (o pagamento de hoje): é a do pagamento dele (private.comissao_base_do_pagamento — D5 da 18ª)
+❌ Descontar da comissão a taxa cadastrada hoje num pagamento já feito: é a do lançamento (taxa_pct_retrato)
 ❌ Mostrar no lançamento com retrato a base de hoje: é a do base_retrato, gravado ao nascer (o estorno, o da liberação que desfaz — 26ª)
 ❌ Escrever no lançamento antigo a base de HOJE (o fator do cancelamento que veio depois dele): é a da hora do lançamento (private.comissao_fator_em — D7 da 11ª)
 ❌ Liberar comissão sobre o que a cliente ainda deve à rede (crediário, avulso sem pagamento) — só com o pagamento integral; o cartão em N vezes JÁ é pago

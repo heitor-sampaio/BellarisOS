@@ -149,11 +149,13 @@ export function CabecalhoDoPdv({ basePath, unidadeId, naRede, vista, recebidoHoj
  * e o "Receber". Não existe pagamento sem forma (PDV8): o "Receber" espera a
  * forma escolhida.
  */
-export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = SEM_A_RECEBER, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, podeAbrirAFicha, recebidaAgora = null, tagsDaRede = [], tags = [] }: {
+export function PdvTela({ basePath, unidades, unidadeId, unidadeEscolhida = true, situacao, comandas, abertas, abertasNasOutras = [], comValorEmAberto = SEM_A_RECEBER, recebidoHoje, escolhida, slugDaUnidade, novaVenda, vende = true, podeVerFechamento = true, podeAbrirAFicha, recebidaAgora = null, tagsDaRede = [], tags = [] }: {
   basePath:      string
   /** `ativa: false`: a unidade desativada (não entra no "Em qual unidade é a venda?"). */
   unidades:      { id: string; name: string; ativa?: boolean }[]
   unidadeId:     string
+  /** A unidade veio no endereço. Sem isso, os links não a escolhem pela pessoa, e a "Nova venda" pergunta (CV-14). */
+  unidadeEscolhida?: boolean
   situacao:      SituacaoDoPdv
   comandas:      ComandaDoPdv[]
   abertas:       number
@@ -191,7 +193,8 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
   const naRede = unidades.length > 1
   const href = (mais: Record<string, string>) => {
     const q = new URLSearchParams()
-    if (naRede) q.set('unidade', unidadeId)
+    // A comanda é da unidade em que ela está: o endereço dela sempre diz qual.
+    if (naRede && (unidadeEscolhida || mais.comanda || mais.recebida)) q.set('unidade', unidadeId)
     if (situacao !== 'ABERTAS') q.set('ver', situacao)
     if (so) q.set('so', so)
     if (tags.length) q.set('tags', tagsParaAUrl(tags))
@@ -226,13 +229,13 @@ export function PdvTela({ basePath, unidades, unidadeId, situacao, comandas, abe
   // Sem o filtro: o mesmo endereço, sem o `so` (e sem a comanda aberta, que pode não estar nele).
   const semOFiltro = () => {
     const q = new URLSearchParams()
-    if (naRede) q.set('unidade', unidadeId)
+    if (naRede && unidadeEscolhida) q.set('unidade', unidadeId)
     q.set('ver', situacao)
     if (tags.length) q.set('tags', tagsParaAUrl(tags))
     return `${basePath}?${q.toString()}`
   }
   // Trocar a aba (Abertas, Fechadas hoje, Todas) não perde a unidade nem as tags.
-  const daLista = { ...(naRede ? { unidade: unidadeId } : {}), ...(tags.length ? { tags: tagsParaAUrl(tags) } : {}) }
+  const daLista = { ...(naRede && unidadeEscolhida ? { unidade: unidadeId } : {}), ...(tags.length ? { tags: tagsParaAUrl(tags) } : {}) }
 
   const linhaDaLista = (c: ComandaDoPdv, foraDoRecebido: boolean) => (
     <Link key={c.id} href={href({ comanda: c.id })} data-comanda={c.id}

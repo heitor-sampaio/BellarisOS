@@ -977,7 +977,11 @@ plano").
     a Patrícia (Água Verde) via "Hidratante — sem estoque", e a venda no Batel
     só deu pelo portal do Batel; o "Quem vendeu" era a equipe da Água Verde.
     Hoje a unidade é a do PDV, e o PDV da rede sem unidade escolhida pergunta
-    "Em qual unidade é a venda?" (`[data-unidade-da-venda]`) antes de tudo;
+    "Em qual unidade é a venda?" (`[data-unidade-da-venda]`) antes de tudo,
+    também pelo botão "Nova venda" (15/12, Conferência 2: ele levava a unidade
+    em que a tela abriu sozinha, e a venda ia calada para ela). Escolhida é só
+    a que está no endereço (`unidadeDaVendaEscolhida`, `lib/pdv/situacoes.ts`;
+    prova `e2e/pdv-nova-venda-pergunta-a-unidade.spec.ts`);
     o catálogo (procedimento, pacote, produto com o estoque DELA), a equipe,
     o caixa, a baixa e a comissão são os dela. O mesmo vale para o que a
     ficha da rede grava por unidade: o crédito interno, o ajuste de pontos, a troca e a entrega do

@@ -251,6 +251,7 @@ export async function Pdv({ ctx, unidades, unidadeId, slugDaUnidade, basePath, v
           basePath={basePath}
           unidades={unidades}
           unidadeId={unidadeId}
+          unidadeEscolhida={unidadeEscolhida}
           situacao={situacao}
           comandas={lista}
           abertas={(abertas ?? lista).length}

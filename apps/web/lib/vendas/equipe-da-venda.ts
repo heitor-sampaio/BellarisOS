@@ -140,7 +140,7 @@ export async function quemVendeu(
     if (recusa) return { error: recusa }
     // A42 da 11ª: só quem vende (atende aqui, recebe ou tem Vendas no cargo).
     if (!(await vendeNaUnidade(tenantId, id, branchId))) {
-      return { error: 'Quem vendeu: escolha quem vende — quem atende aqui, quem recebe ou quem tem Vendas no cargo.' }
+      return { error: 'Quem vendeu: escolha quem vende — quem atende aqui, quem recebe ou quem tem o Comercial no cargo.' }
     }
     return { vendedor: id }
   }

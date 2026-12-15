@@ -1803,7 +1803,9 @@ de uma unidade"):**
   2026-11-23: quem atende vê as Minhas comissões sem o Financeiro); desativar
   quem não atende não diz "e sai da agenda". **E o desativar diz a comissão** (A11
   da 29ª, princípio 3): "A comissão em aberto continua no nome de X, a pagar:
-  aparece em Financeiro → Comissões." (`[data-comissao-em-aberto]`) — a
+  aparece em Financeiro → Comissões. A que aguarda o pagamento integral sai
+  quando a cliente quitar e entra no fechamento seguinte."
+  (`[data-comissao-em-aberto]`; a 2ª frase é da CF-20 de Comissões, 15/12) — a
   comissão não se repassa (o repasse dela é a sugestão 46).
   Na aba Unidades, a unidade sem cidade diz "Sem cidade: complete o endereço."
   (A19). Prova: `tests/atritos-da-17-cadastros.test.ts`. **A 34ª** (A15, A11;

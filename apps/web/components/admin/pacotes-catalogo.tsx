@@ -449,8 +449,8 @@ function CamposDaComissao({ c, mudar }: { c: ComissaoDoRascunho; mudar: (parte: 
                 {c.venda === 'NENHUMA'
                   ? 'Sem regra no pacote, vale a comissão de venda de quem vendeu (Equipe → Comissão); sem ela, ninguém recebe pela venda.'
                   : c.venda === 'PERCENTAGE'
-                    ? 'Sobre o valor vendido (com o desconto), liberada à medida que o pacote é pago; o estorno devolve. Vale no lugar da comissão de venda de cada pessoa (Equipe → Comissão).'
-                    : 'Liberada à medida que o pacote é pago; o estorno devolve. Vale no lugar da comissão de venda de cada pessoa (Equipe → Comissão).'}
+                    ? 'Sobre o valor vendido (com o desconto), liberada com o pacote pago inteiro; o estorno devolve. Vale no lugar da comissão de venda de cada pessoa (Equipe → Comissão).'
+                    : 'Liberada com o pacote pago inteiro; o estorno devolve. Vale no lugar da comissão de venda de cada pessoa (Equipe → Comissão).'}
               </span>
             </Dica>
           </span>

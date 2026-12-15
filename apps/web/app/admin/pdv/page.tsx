@@ -11,7 +11,7 @@ import { diaDoFechamento, janelaDoDia } from '@/lib/financeiro/fechamento'
 import { fusoComum, fusoValido } from '@/lib/unidades/fuso'
 import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 import { comandasDoPdv } from '@/lib/pdv/comandas'
-import { unidadeQueOPdvAbre } from '@/lib/pdv/situacoes'
+import { unidadeDaVendaEscolhida, unidadeQueOPdvAbre } from '@/lib/pdv/situacoes'
 
 /**
  * O PDV, no portal da rede: uma unidade de cada vez (`?unidade=`). Com
@@ -50,7 +50,7 @@ export default async function PdvDaRedePage({ searchParams }: {
       <Pdv ctx={ctx} unidades={unidades.map(u => ({ id: u.id, name: nomeNaTela(u), ativa: u.ativa }))}
         unidadeId={atual.id} slugDaUnidade={atual.slug} basePath="/admin/pdv"
         ver={sp.ver} comandaId={sp.comanda} nova={sp.nova} clienteId={sp.cliente} recebidaId={sp.recebida}
-        unidadeEscolhida={unidades.length === 1 || pedida}
+        unidadeEscolhida={unidadeDaVendaEscolhida(unidades, pedida, atual)}
         tags={tagsDaUrl(sp.tags)} />
     </>
   )

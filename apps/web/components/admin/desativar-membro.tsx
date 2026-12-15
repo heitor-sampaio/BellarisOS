@@ -157,7 +157,7 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true, c
             </p>
             {/* A11 (princípio 3): a comissão não se repassa — fica no nome da pessoa, a pagar, e a linha diz onde se vê. */}
             <p data-comissao-em-aberto style={texto}>
-              A comissão em aberto continua no nome de {nome}, a pagar: aparece em Financeiro → Comissões.
+              A comissão em aberto continua no nome de {nome}, a pagar: aparece em Financeiro → Comissões. A que aguarda o pagamento integral sai quando a cliente quitar e entra no fechamento seguinte.
             </p>
 
             {!dados && !erroCarga && <p style={texto}>Conferindo o que fica com {nome}…</p>}

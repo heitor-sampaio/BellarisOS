@@ -24,9 +24,10 @@ import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { recusaDeMexerNaAdmin } from '@/lib/equipe/admin-da-rede'
 import { EntradaDaConfigDeComissao, EntradaDasRegras, EntradaDaComissaoDoProcedimento, type ComissaoNoCadastroDoProduto } from '@/lib/comissoes/config'
 import { configDeComissaoDaRede } from '@/lib/comissoes/leitura'
-import { gravarComissaoDoProcedimento, recusaDaComissaoDaAdmin, podeMudarComissaoDoProcedimento } from '@/lib/comissoes/gravacao'
+import { gravarComissaoDoProcedimento, recusaDaComissaoDaAdmin, podeMudarComissaoDoProcedimento, RECUSA_DA_COMISSAO_DA_ADMIN } from '@/lib/comissoes/gravacao'
 import { periodoDaChave } from '@/lib/comissoes/periodo'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
+import { falaDaRede } from '@/lib/unidades/uma-so'
 import { CONFIG_DA_REDE, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 
 type Resultado = { error?: string; ok?: true }
@@ -136,9 +137,10 @@ export async function salvarRegrasDoProfissional(profissionalId: string, entrada
     // De outra rede, ou de uma unidade fora do alcance: como se não existisse.
     if (!membro || !alcancaUnidade(ctx, (membro.branch_id as string | null) ?? null)) return { error: 'Profissional não encontrado.' }
     // A comissão de uma Admin da rede só outra Admin muda (revisão do Heitor,
-    // 2026-10-29: "somente admin pode alterar admin").
-    const recusa = await recusaDeMexerNaAdmin(admin, ctx, membro as { id: string; role_id: string | null })
-    if (recusa) return { error: recusa }
+    // 2026-10-29: "somente admin pode alterar admin"). A frase fala da comissão (CM-06).
+    if (await recusaDeMexerNaAdmin(admin, ctx, membro as { id: string; role_id: string | null })) {
+      return { error: await falaDaRede(ctx.tenantId, RECUSA_DA_COMISSAO_DA_ADMIN) }
+    }
 
     const { padrao, excecoes, vendaPct } = lido.data
     await gravar(admin.rpc('comissao_regras_definir', {

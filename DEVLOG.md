@@ -1778,6 +1778,19 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-15 — A Conferência 2, etapa 4 (Comissões): a taxa da comissão é a do pagamento
+
+96 regras na homologação local: 90 cumprem, 5 corrigidas, 1 texto de catálogo velho (`docs/conferencias/05-comissoes.md`).
+
+- **A taxa na base da comissão** (`private.comissao_conta_detalhe`, `private.comissao_base_do_pagamento`, migration
+  `20270131100001`): lê `financial_transactions.taxa_pct_retrato`, a taxa que o pagamento teve (MQ-14), e não mais a
+  cadastrada hoje; e os pontos e o voucher pesam com 0% na média quando ficam na base (CT-04). Nada se recalculou.
+- **O "Nova venda" do PDV da rede** pergunta a unidade quando há mais de uma (VD-03; `unidadeDaVendaEscolhida`).
+- **Textos:** CM-06, CV-02, CF-20 e a dica da comissão do pacote.
+- Testes novos: `comissoes-taxa-do-pagamento`, `comissoes-periodo-fuso-e-plano` (CM-02, CF-07 e CF-08, que a tela não deixa
+  montar), `comissoes-recusa-da-admin-e-desativar`, `pdv-nova-venda-pergunta-a-unidade` e
+  `tests/comissoes-frases-da-conferencia-2.test.ts`.
+
 ### 2026-12-15 — A Conferência 2, etapa 3 (Busca), e a recusa que apagava o formulário
 
 O Heitor: "Vamos retomar as conferencias". A etapa rodou na homologação local (o build dos três apps contra o banco

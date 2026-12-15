@@ -127,7 +127,7 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:253-259`
 - Antes: KA-30
 
-**CV-09.** A comissão de cada produto se registra no cadastro dele ("Comissão na venda deste produto", no criar e no editar, só no produto marcado como Venda direta), ao lado do preço de venda. Só a Admin da rede vê e grava essa seção. Quem só tem o Estoque não a vê, e o servidor recusa: "Seu cargo não muda a comissão dos produtos."
+**CV-09.** A comissão de cada produto se registra no cadastro dele ("Comissão na venda deste produto", no criar e no editar, só no produto marcado como Venda direta), ao lado do preço de venda. Só a Admin da rede vê e grava essa seção. Quem só tem o Estoque não a vê, e o servidor recusa: "Esta configuração é só da Admin da rede." (a frase das outras: R91, o Heitor, 04/12)
 - Fonte: o Heitor, 2026-11-03: "se cada produto pode ter uma comissão diferente, o que faz sentido é que em cada produto se possa registrar uma comissão diferente"
 - Onde: `docs/regras/comissoes.md:260-272`; `docs/revisao.md:137`, `:149`, `:1918`; `docs/regras/atendimento.md:2812-2816`
 - Antes: KA-31, KC-06, KC-11
@@ -293,7 +293,7 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 
 ## A taxa da maquininha na comissão (CT)
 
-**CT-01.** Quando a rede manda descontar a taxa, a taxa que sai da base é a da MAQUININHA usada no recebimento e, se a maquininha cobra diferente por bandeira, a da bandeira. A comissão sobre o líquido nunca fica negativa, mesmo com taxa alta.
+**CT-01.** Quando a rede manda descontar a taxa, a taxa que sai da base é a da MAQUININHA usada no recebimento e, se a maquininha cobra diferente por bandeira, a da bandeira: a que valia quando o pagamento foi feito, não a cadastrada depois (MQ-14 de Vendas e financeiro). A comissão sobre o líquido nunca fica negativa, mesmo com taxa alta.
 - Fonte: o Heitor, 2026-11-11 (D8): "Quem escolhe a taxa é a operadora: stone, mercadopago, elo e por ai vai… a rede precisa configurar suas taxas, por operadora."
 - Onde: `docs/regras/comissoes.md:222-231`, `:607-614`; `docs/regras/vendas-financeiro.md:2200-2201`
 - Antes: KA-26, KB-27
@@ -308,7 +308,7 @@ Este é o catálogo das regras das Comissões que valem HOJE: onde ficam e quem 
 - Onde: `docs/regras/comissoes.md:614-620`
 - Antes: KB-30
 
-**CT-04.** O pagamento feito em várias formas é UM pagamento: a base soma os descontos e os pontos de todas as formas, e a taxa é a média das taxas de cada forma, pesada pelo valor de cada uma — a taxa de cada parte desconta da parte dela, e a base é a soma das partes (Pix + cartão: o Pix desconta a do Pix, o cartão a do cartão). A forma sem taxa não desconta nada.
+**CT-04.** O pagamento feito em várias formas é UM pagamento: a base soma os descontos e os pontos de todas as formas, e a taxa é a média das taxas de cada forma, pesada pelo valor de cada uma — a taxa de cada parte desconta da parte dela, e a base é a soma das partes (Pix + cartão: o Pix desconta a do Pix, o cartão a do cartão). A forma sem taxa não desconta nada, e os pontos e o voucher também não (com "Sobre o preço" eles ficam na base, sem taxa: R$ 700 no Pix a 2% e R$ 200 em pontos tiram R$ 14).
 - Fonte: decisão do Claude; a taxa de cada parte na parte dela: confirmado, decisão do Claude, 29/11 (50ª simulação, Time D, D05 e D10)
 - Onde: `docs/regras/comissoes.md:215-221`
 - Antes: KA-25
