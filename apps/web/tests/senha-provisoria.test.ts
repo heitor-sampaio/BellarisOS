@@ -9,7 +9,13 @@ import path from 'node:path'
  * marca `app_metadata.senha_provisoria`, e o proxy leva a pessoa a trocá-la
  * antes de qualquer tela. Criar login com senha sem a marca é a promessa do
  * formulário ("troca no primeiro acesso") sem ninguém cumprir.
+ *
+ * A exceção é o cadastro da própria conta (`registerAction`): desde 14/12 o
+ * login dele nasce pela administração, com a senha que a PRÓPRIA pessoa
+ * escolheu — não é senha dada por outra pessoa (o Heitor, 2026-12-14, "Sim,
+ * ajusta", à pergunta de deixar de fora só o cadastro da própria conta).
  */
+const SENHA_DA_PROPRIA_PESSOA = ['actions/auth.ts']
 const WEB = path.resolve(__dirname, '..')
 
 function arquivos(dir: string): string[] {
@@ -32,6 +38,7 @@ describe('senha provisória', () => {
         if (!/\bpassword\b/.test(corpo)) continue
         const onde = path.relative(WEB, f)
         achados.push(onde)
+        if (SENHA_DA_PROPRIA_PESSOA.includes(onde.replaceAll(path.sep, '/'))) continue
         if (!/senha_provisoria:\s*true/.test(corpo)) sem.push(onde)
       }
     }

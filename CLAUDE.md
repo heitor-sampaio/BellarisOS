@@ -330,7 +330,8 @@ CPF, o número do passaporte ou do RNE da ficha (decisão 1 do Heitor,
 o membro criado pela Equipe e a cliente com o acesso criado pela rede
 nascem com `app_metadata.senha_provisoria`, e o proxy leva a
 `/update-password?primeiro=1` até a troca (a sessão de suporte passa).
-`createUser` com senha sem a marca: `tests/senha-provisoria.test.ts` trava.
+`createUser` com senha sem a marca: `tests/senha-provisoria.test.ts` trava
+(fora o cadastro da própria conta, em que a senha é da pessoa: o Heitor, 14/12).
 Prova: `e2e/autenticacao-senha-inicial.spec.ts`.
 
 **Um login por pessoa, uma ficha em cada rede** (decisão do Heitor). A
@@ -468,9 +469,15 @@ pessoa está**. Confundir os dois foi o que fazia o `/admin` jogar quem clicava 
     Supabase, e é ela que ABRE a sessão (troca `?code=` ou `?token_hash=`,
     e segue para `next`, só caminho interno). A recuperação de senha passa
     por ela até `/update-password`. Prova: `e2e/autenticacao.spec.ts`.
-  - ⚠️ Com confirmação de e-mail ligada, `signUp` de e-mail já cadastrado NÃO
-    dá erro — devolve usuário sem `identities` e com id fictício. Quem cria
-    coisa depois do `signUp` confere `identities.length` antes.
+  - **Login só nasce pelo servidor** (o Heitor, 2026-12-14: "tudo que envolve
+    registro no banco tem que ser feito pelo servidor"). O cadastro
+    (`registerAction`) cria o login pela administração do Auth e manda a
+    confirmação pelo reenvio; o cadastro aberto do Supabase fica DESLIGADO
+    (na produção, "Allow new users to sign up"; no banco de teste,
+    `enable_signup = false`). Com ele ligado, qualquer um criava login direto
+    pela chave pública. `auth.signUp` não volta ao código
+    (`tests/cadastro-pelo-servidor.test.ts`). Prova:
+    `e2e/autenticacao-cadastro-pelo-servidor.spec.ts`.
   - `e2e/privacidade-publica.spec.ts` confere sem sessão
     (`storageState` vazio), que é o único jeito de a regressão aparecer:
     logado, a página abre de qualquer forma.

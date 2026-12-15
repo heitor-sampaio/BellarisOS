@@ -79,6 +79,17 @@ um muro que não depende de cada trava do código.
   token vencido, o Auth recusa a renovação da conta bloqueada (`user_banned`),
   e o proxy leva ao aviso (só no GET; o POST do login é outra pessoa entrando).
   Prova: `tests/proxy-sessao-de-desativado.test.ts`.
+- **O login só nasce pelo servidor** (o Heitor, 2026-12-14: "tudo que envolve
+  registro no banco tem que ser feito pelo servidor"). O cadastro do site
+  (`registerAction`) cria o login por `auth.admin.createUser` com a senha que
+  a própria pessoa escolheu (não é provisória) e, com a confirmação de e-mail
+  ligada no Auth (`confirmacaoDeEmailLigada`, lida de `/auth/v1/settings`),
+  manda o e-mail pelo `auth.resend`; sem ela, o login nasce confirmado e a
+  sessão abre na hora. O e-mail não saiu: o login some e a rede não nasce. O
+  cadastro aberto do Supabase fica desligado ("Allow new users to sign up";
+  `enable_signup = false` no banco de teste): a chave pública não cria login.
+  Prova: `e2e/autenticacao-cadastro-pelo-servidor.spec.ts`,
+  `tests/cadastro-pelo-servidor.test.ts`.
 - **Nenhum login do app da rede sem vínculo** (o Heitor, 5ª simulação,
   2026-11-01: "não deve ter como ter um login sem vínculo, ou é rede ou é
   unidade"): todo login do app da rede é membro de uma rede (abrangência rede ou
