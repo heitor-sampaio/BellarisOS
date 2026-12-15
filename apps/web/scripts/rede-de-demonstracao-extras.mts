@@ -19,6 +19,11 @@
  *               `whatsapp_numbers`, nenhuma credencial): aparecem no inbox e não
  *               saem para lugar nenhum. Responder por elas é recusado pelo app
  *               ("Canal whatsapp não está conectado").
+ *  - comandas:  (2026-12-14, para o tour) três atendimentos de HOJE em Aurora
+ *               Jardins que ficam por receber: a comanda nasce pelo gatilho do
+ *               início, dois concluídos esperando o pagamento e um em atendimento;
+ *  - notificacoes: (2026-12-14, para o tour) cinco campanhas de notificação, nas
+ *               regras do app; nenhuma é disparada (ver a fase);
  *  - fatos:     os fatos (`domain_events`) que as funções gravaram ficam datados
  *               e marcados como despachados.
  *
@@ -68,7 +73,7 @@ const REDE = arg('--rede')
 const ARQ_ESTADO = arg('--estado') ? path.resolve(arg('--estado')!) : null
 const SO_FASE = arg('--fase')
 if (!REDE || !ARQ_ESTADO) {
-  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|fatos]')
+  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|comandas|notificacoes|fatos]')
   process.exit(1)
 }
 const RAIZ = path.resolve(aqui, '..', '..', '..')
@@ -1248,7 +1253,225 @@ async function faseConversas() {
   feita('conversas')
 }
 
-// ─── Fase 6: os fatos que sobraram ──────────────────────────────────────────
+// ─── Fase 6: as comandas abertas de hoje (2026-12-14) ───────────────────────
+// O tour do sistema (o Heitor, 14/12) fotografava o PDV com "Nenhuma comanda
+// aberta": o primeiro script recebe todo atendimento. Aqui, em Aurora Jardins,
+// atendimentos de HOJE que ficam por receber, nos horários livres do turno. A
+// comanda nasce como no app: o gatilho `comanda_do_atendimento` a abre quando o
+// agendamento passa a IN_PROGRESS (com cliente e preço). Dois são concluídos
+// pela mesma função do app (`concluir_atendimento`) e esperam o pagamento; um
+// segue em atendimento. Procedimentos sem termo, para a trava dos documentos
+// não barrar.
+const COMANDAS: { prof: string; proc: string; sala: string; desfecho: 'COMPLETED' | 'IN_PROGRESS' }[] = [
+  { prof: 'bianca', proc: 'microagulhamento', sala: 'Sala Injetáveis', desfecho: 'COMPLETED' },
+  { prof: 'camila', proc: 'peelingDiamante', sala: 'Sala Facial', desfecho: 'COMPLETED' },
+  { prof: 'bianca', proc: 'skinbooster', sala: 'Sala Injetáveis', desfecho: 'IN_PROGRESS' },
+]
+const NOTA_DA_COMANDA: Record<string, string> = {
+  peelingDiamante: 'Peeling de diamante em face total, duas passadas. Pele levemente avermelhada; orientada fotoproteção.',
+  microagulhamento: 'Microagulhamento 1,0 mm com drug delivery de vitamina C. Eritema esperado; orientada fotoproteção.',
+}
+
+/** O horário de hoje no turno da profissional, do fim para o começo, sem choque com a agenda dela nem com a sala. */
+async function horarioDeHoje(profK: string, dur: number, salaId: string | null, terminaAntesDeAgora: boolean, escolhidos: { ini: number; fim: number; prof: string; sala: string | null }[]) {
+  const turno = TURNOS[profK][diaDaSemana(HOJE)]
+  if (!turno || turno[0] !== 'J') return null
+  const doDia = await um(db.from('appointments').select('scheduled_at, duration_min, professional_id, room_id')
+    .eq('branch_id', ctx.U.J).gte('scheduled_at', iso(HOJE, 0)).lt('scheduled_at', iso(somaDias(HOJE, 1), 0)).not('status', 'in', '(CANCELLED,NO_SHOW)'), 'agenda de hoje')
+  const choca = (ini: number, fim: number, ai: number, af: number) => ini < af && ai < fim
+  for (let m = turno[2] - dur; m >= turno[1]; m -= 15) {
+    const ini = new RealDate(iso(HOJE, m)).getTime(), fim = ini + dur * 60_000
+    if (terminaAntesDeAgora && fim > AGORA.getTime() - 20 * 60_000) continue
+    if (!terminaAntesDeAgora && ini > AGORA.getTime()) continue
+    const ocupada = doDia.some((a: any) => {
+      const ai = new RealDate(a.scheduled_at).getTime(), af = ai + a.duration_min * 60_000
+      return (a.professional_id === ctx.eq[profK].id || (salaId && a.room_id === salaId)) && choca(ini, fim, ai, af)
+    }) || escolhidos.some(e => (e.prof === profK || (salaId && e.sala === salaId)) && choca(ini, fim, e.ini, e.fim))
+    if (!ocupada) return { ini, fim, quando: iso(HOJE, m) }
+  }
+  return null
+}
+
+async function faseComandas() {
+  rnd = mulberry32(141226)
+  estado.comandas = estado.comandas ?? []
+  // Retoma a rodada que parou no meio: o atendimento que ESTE script criou (no estado) não se cria de novo.
+  if (estado.comandas.filter(Boolean).length >= COMANDAS.length && estado.comandas.every((c: any) => c?.comanda)) throw new Error('As comandas de hoje já foram criadas: a fase "comandas" não roda de novo.')
+  // As clientes: com ficha de saúde (a conclusão pede), da rede, sem agendamento hoje nem plano.
+  const hoje = await um(db.from('appointments').select('client_id').in('branch_id', [ctx.U.J, ctx.U.M])
+    .gte('scheduled_at', iso(HOJE, 0)).lt('scheduled_at', iso(somaDias(HOJE, 1), 0)), 'clientes de hoje')
+  const ocupadas = new Set(hoje.map((a: any) => a.client_id))
+  const fichas = await um(db.from('medical_records').select('client_id, clients!inner(id, name, tenant_id, is_active)')
+    .eq('clients.tenant_id', T).not('general_anamnesis', 'is', null), 'clientes com ficha')
+  const livres = fichas.map((f: any) => f.clients).filter((c: any) => c.is_active !== false && !ocupadas.has(c.id))
+    .sort((a: any, b: any) => a.name.localeCompare(b.name, 'pt-BR'))
+  const escolhidos: { ini: number; fim: number; prof: string; sala: string | null }[] = []
+  for (const [n, c] of COMANDAS.entries()) {
+    if (estado.comandas[n]) continue
+    const def = PROC_DEF[c.proc]
+    const salaId = ctx.sala('J', c.sala)
+    const h = await horarioDeHoje(c.prof, def.dur, salaId, c.desfecho === 'COMPLETED', escolhidos)
+    if (!h) throw new Error(`Sem horário hoje para ${EQUIPE_NOME[c.prof]} (${def.nome}).`)
+    escolhidos.push({ ini: h.ini, fim: h.fim, prof: c.prof, sala: salaId })
+    const cliente = livres.splice(int(0, Math.min(8, livres.length - 1)), 1)[0]
+    if (!cliente) throw new Error('Sem cliente com ficha de saúde livre hoje.')
+    const prof = ctx.eq[c.prof]
+    const rec = ctx.eq[recepcao('J')]
+    const marcadoEm = maisDias(h.quando, -int(2, 9))
+    const ap = await um(db.from('appointments').insert({
+      branch_id: ctx.U.J, client_id: cliente.id, procedure_id: ctx.proc[c.proc], professional_id: prof.id, room_id: salaId,
+      scheduled_at: h.quando, duration_min: def.dur, price: def.preco, notes: null, source: 'INTERNAL',
+      created_by_id: rec.id, sem_preferencia: false, status: 'SCHEDULED',
+    }).select('id').single(), 'agendar')
+    estado.comandas[n] = { agendamento: ap.id, cliente: cliente.name, desfecho: c.desfecho }
+    salvar()
+    await um(db.from('appointment_history').insert({
+      appointment_id: ap.id, changed_by_id: rec.id, changed_by_name: rec.nome, action: 'CREATED', description: 'Agendamento criado', created_at: marcadoEm,
+    }), 'histórico')
+    // Confirmada na véspera, chegou e iniciou: o gatilho abre a comanda nesta passagem.
+    const chegou = maisMin(h.quando, -int(3, 12))
+    await um(db.from('appointments').update({ status: 'CONFIRMED', confirmed_at: maisDias(h.quando, -1) }).eq('id', ap.id), 'confirmar')
+    await um(db.from('appointments').update({ status: 'IN_PROGRESS', arrived_at: chegou, started_at: h.quando }).eq('id', ap.id), 'iniciar')
+    await um(db.from('appointment_history').insert({
+      appointment_id: ap.id, changed_by_id: prof.id, changed_by_name: prof.nome, action: 'STARTED', description: 'Atendimento iniciado', created_at: h.quando,
+    }), 'histórico do início')
+    await um(db.from('appointments').update({ created_at: marcadoEm, updated_at: h.quando }).eq('id', ap.id), 'datar o agendamento')
+    if (c.desfecho === 'COMPLETED') {
+      const comissoes = await linhasDoAtendimento(T, { id: ap.id, procedure_id: ctx.proc[c.proc], professional_id: prof.id, price: def.preco, treatment_plan_id: null })
+      const t0 = new RealDate().toISOString()
+      await rpc('concluir_atendimento', {
+        p_agendamento: ap.id, p_tenant: T, p_ator: prof.id, p_ator_nome: prof.nome,
+        p_dados: { notas: NOTA_DA_COMANDA[c.proc] ?? 'Procedimento realizado sem intercorrências.', intercorrencias: null, comissoes, insumos: await insumosDaBaixa(ctx.U.J, c.proc), sem_injetaveis: true },
+      })
+      const fim = maisMin(h.quando, def.dur + int(-5, 6))
+      await um(db.from('appointments').update({ completed_at: fim, updated_at: fim }).eq('id', ap.id), 'datar o atendimento')
+      await um(db.from('appointment_history').update({ created_at: fim }).eq('appointment_id', ap.id).not('action', 'in', '(CREATED,STARTED)'), 'datar o histórico')
+      await um(db.from('medical_record_entries').update({ created_at: fim }).eq('appointment_id', ap.id), 'datar a evolução')
+      await um(db.from('stock_movements').update({ created_at: fim }).eq('appointment_id', ap.id), 'datar os insumos')
+      await um(db.from('commission_lines').update({ created_at: fim }).eq('appointment_id', ap.id), 'datar a linha da comissão')
+      await datarFatos([ap.id], fim)
+      await um(db.from('domain_events').update({ ocorrido_em: fim, created_at: fim, despachado_em: fim }).eq('tenant_id', T).gte('created_at', t0).is('despachado_em', null), 'datar os fatos da conclusão')
+    } else {
+      await datarFatos([ap.id], h.quando)
+    }
+    const comanda = await um(db.from('comandas').select('id, numero').eq('appointment_id', ap.id).maybeSingle(), 'a comanda do atendimento')
+    if (!comanda) throw new Error(`O atendimento ${ap.id} não abriu comanda.`)
+    await um(db.from('comandas').update({ aberta_em: h.quando }).eq('id', comanda.id), 'datar a comanda')
+    estado.comandas[n].comanda = comanda.numero
+    salvar()
+    console.log(`  comanda ${comanda.numero}: ${cliente.name}, ${def.nome} (${c.desfecho === 'COMPLETED' ? 'concluído, a receber' : 'em atendimento'})`)
+  }
+  feita('comandas')
+}
+
+// ─── Fase 7: as campanhas de notificação (2026-12-14) ───────────────────────
+// A tela de Notificações saía vazia no tour. As campanhas passam pelas regras
+// do app (`recusaDoTipoDaCampanha`, a hora no relógio da rede por
+// `instanteDaCampanha`) e nascem como `createCampaign` as grava (rascunho).
+//
+// Nada sai: nenhuma é disparada por `dispatchCampaignInline`. As concluídas
+// ganham o rastro que o envio (`enviarCampanha`) deixa (o disparo por cliente e
+// o aviso no sino), datado no dia em que teriam saído, sem chamar o push.
+// Situações: concluídas, rascunho, pausada, e UMA ativa de todo ano (Dia das
+// Mães, 10/05): o cron só a dispara nesse dia, e o disparo vai ao sino e aos
+// aparelhos das clientes (push), sem WhatsApp; a rede de demonstração não tem
+// aparelho nenhum registrado (a fase confere e se recusa se tiver).
+type Campanha = {
+  nome: string; descricao: string; tipo: 'IMMEDIATE' | 'SCHEDULED'; titulo: string; corpo: string; notif: string
+  agendada?: string; anual?: { month: number; day: number }; publico: Record<string, unknown>
+  situacao: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED'; criada: string; saiu?: string; comAparelho?: number; lidas?: number
+}
+const CAMPANHAS: Campanha[] = [
+  { nome: 'Black Friday Aurora', descricao: 'Condição especial em pacotes faciais e corporais na semana da Black Friday.', tipo: 'IMMEDIATE',
+    titulo: 'Black Friday na Aurora 🖤', corpo: 'Oi, {{first_name}}! Até domingo, pacotes faciais e corporais com condição especial. Agende pelo app.',
+    notif: 'promotion', publico: {}, situacao: 'COMPLETED', criada: '2026-11-24T16:20', saiu: '2026-11-27T10:05', comAparelho: 0.46, lidas: 0.58 },
+  { nome: 'Semana da pele', descricao: 'Convite para quem já fez limpeza ou hidratação voltar no mês.', tipo: 'SCHEDULED',
+    titulo: 'Sua pele pede cuidado', corpo: '{{first_name}}, já faz um tempo desde a sua última limpeza. Que tal reservar um horário esta semana?',
+    notif: 'general', agendada: '2026-11-10T09:00', publico: { procedure_ids: ['limpeza', 'hidratacao'] }, situacao: 'COMPLETED',
+    criada: '2026-11-06T11:40', saiu: '2026-11-10T09:00', comAparelho: 0.5, lidas: 0.64 },
+  { nome: 'Dia das Mães', descricao: 'Aviso de todo ano com o vale-presente do Dia das Mães.', tipo: 'SCHEDULED',
+    titulo: 'Presente para quem cuida de você', corpo: 'O vale-presente Aurora chegou para o Dia das Mães. Escolha o tratamento e a gente embrulha.',
+    notif: 'promotion', anual: { month: 5, day: 10 }, publico: { genders: ['F'] }, situacao: 'ACTIVE', criada: '2026-12-02T15:10' },
+  { nome: 'Agenda de fim de ano', descricao: 'Lembrete dos horários especiais entre o Natal e o Ano-Novo.', tipo: 'SCHEDULED',
+    titulo: 'Horários de fim de ano', corpo: '{{first_name}}, de 24/12 a 01/01 a Aurora atende em horário reduzido. Garanta o seu antes das festas.',
+    notif: 'appointment_reminder', agendada: '2026-12-18T09:00', publico: {}, situacao: 'PAUSED', criada: '2026-12-09T10:30' },
+  { nome: 'Verão sem pelos', descricao: 'Depilação a laser: começar agora para chegar ao verão com as sessões em dia.', tipo: 'IMMEDIATE',
+    titulo: 'Comece hoje a depilação a laser', corpo: 'Quem começa agora chega ao verão com as sessões em dia. Fale com a gente pelo app.',
+    notif: 'promotion', publico: { procedure_ids: ['depAxila', 'depPernas'], genders: ['F'] }, situacao: 'DRAFT', criada: '2026-12-11T17:45' },
+]
+
+async function faseNotificacoes() {
+  const { recusaDoTipoDaCampanha } = await import('../lib/notifications/tipo-da-campanha')
+  const { instanteDaCampanha } = await import('../lib/notifications/hora-da-campanha')
+  const { lerPublico } = await import('../lib/clientes/publico')
+  const { filtrosDaCampanha } = await import('../lib/notifications/filtros-da-campanha')
+  const { aplicarNome } = await import('../lib/notifications/envio-da-campanha')
+  const { fusoDaRede } = await import('../lib/unidades/fuso-da-unidade')
+  rnd = mulberry32(51226)
+  estado.campanhas = estado.campanhas ?? {}
+  const ja = await um(db.from('notification_campaigns').select('id').eq('tenant_id', T), 'campanhas')
+  const minhas = new Set(Object.values(estado.campanhas))
+  if (ja.some((x: any) => !minhas.has(x.id))) throw new Error('A rede já tem campanhas que este script não criou: a fase "notificacoes" não roda.')
+  // A ativa só fica de pé se o disparo não alcança ninguém: nenhum aparelho nas clientes da rede.
+  const clientes = await um(db.from('clients').select('id').eq('tenant_id', T), 'clientes')
+  const aparelhos = await rpc('aparelhos_das_clientes', { p_clientes: clientes.map((c: any) => c.id) })
+  if ((aparelhos ?? []).length) throw new Error('A rede tem aparelho registrado: a campanha ativa poderia mandar push. Nada foi gravado.')
+  const helena = await um(db.from('users').select('auth_id').eq('id', ctx.eq.helena.id).single(), 'a Admin da rede')
+  const fuso = await fusoDaRede(T)
+  for (const c of CAMPANHAS) {
+    if (estado.campanhas[c.nome]) continue
+    const publico: any = { ...c.publico }
+    if (publico.procedure_ids) publico.procedure_ids = publico.procedure_ids.map((k: string) => ctx.proc[k])
+    const entrada = { type: c.tipo, scheduled_at: c.agendada ?? null, trigger_type: c.anual ? 'ANNUAL_DATE' : null, trigger_config: c.anual ?? null }
+    const recusa = recusaDoTipoDaCampanha(entrada)
+    if (recusa) throw new Error(`Campanha ${c.nome}: ${recusa}`)
+    const agendada = c.agendada ? instanteDaCampanha(c.agendada, fuso) : null
+    if (c.agendada && !agendada) throw new Error(`Campanha ${c.nome}: data e hora inválidas.`)
+    const criada = brt(c.criada)
+    const linha = await um(db.from('notification_campaigns').insert({
+      tenant_id: T, created_by: helena.auth_id, status: 'DRAFT', channels: ['in_app'], name: c.nome, description: c.descricao,
+      type: c.tipo, title: c.titulo, body: c.corpo, notification_type: c.notif, scheduled_at: agendada,
+      trigger_type: entrada.trigger_type, trigger_config: entrada.trigger_config, audience_rules: publico,
+    }).select('id').single(), 'criar a campanha')
+    estado.campanhas[c.nome] = linha.id
+    salvar()
+    let enviadas = 0, lidas = 0
+    if (c.situacao === 'COMPLETED') {
+      // O rastro do envio, como `enviarCampanha` grava: o disparo reivindicado e o aviso no sino.
+      const saiu = brt(c.saiu!)
+      const alvo = await lerPublico(T, filtrosDaCampanha(publico, new RealDate(saiu)))
+      const dia = ymdSP(new RealDate(saiu))
+      for (let i = 0; i < alvo.length; i += 100) {
+        const lote = alvo.slice(i, i + 100)
+        const pegas = await um(db.from('campaign_dispatches').insert(lote.map((x: any) => ({ campaign_id: linha.id, client_id: x.id, status: 'SENT', dia, sent_at: saiu })))
+          .select('id, client_id'), 'os disparos')
+        const deCada = new Map(pegas.map((p: any) => [p.client_id, p.id]))
+        const avisos = await um(db.from('client_notifications').insert(lote.map((x: any) => ({
+          client_id: x.id, title: aplicarNome(c.titulo, x.name), body: aplicarNome(c.corpo, x.name), type: c.notif,
+          data: { campaign_id: linha.id }, is_read: false, created_at: saiu,
+        }))).select('id, client_id'), 'os avisos no sino')
+        for (const a of avisos) {
+          const disparo = deCada.get(a.client_id)
+          await um(db.from('campaign_dispatches').update({ notification_id: a.id }).eq('id', disparo), 'ligar o disparo ao aviso')
+          // A parte que tinha o app no celular conta como enviada; o resto fica guardado no sino (D9 da 28ª).
+          if (chance(c.comAparelho!)) {
+            enviadas++
+            if (chance(c.lidas!)) { await rpc('mark_notification_read', { p_notification_id: a.id }); lidas++ }
+          } else await um(db.from('campaign_dispatches').update({ status: 'GUARDADA' }).eq('id', disparo), 'guardar no sino')
+        }
+      }
+      const atual = await um(db.from('notification_campaigns').select('total_read').eq('id', linha.id).single(), 'lidas')
+      await um(db.from('notification_campaigns').update({ status: 'COMPLETED', last_run_at: saiu, total_sent: enviadas, total_read: Number(atual.total_read ?? lidas) }).eq('id', linha.id), 'concluir a campanha')
+    } else if (c.situacao !== 'DRAFT') {
+      await um(db.from('notification_campaigns').update({ status: c.situacao }).eq('id', linha.id), 'a situação da campanha')
+    }
+    await um(db.from('notification_campaigns').update({ created_at: criada, updated_at: c.saiu ? brt(c.saiu) : criada }).eq('id', linha.id), 'datar a campanha')
+    console.log(`  campanha ${c.nome}: ${c.situacao}${c.situacao === 'COMPLETED' ? ` (${enviadas} enviadas, ${lidas} lidas)` : ''}`)
+  }
+  feita('notificacoes')
+}
+
+// ─── Fase 8: os fatos que sobraram ──────────────────────────────────────────
 async function faseFatos() {
   if (!estado.inicio) throw new Error('Nada rodou ainda.')
   let total = 0
@@ -1267,7 +1490,8 @@ async function faseFatos() {
 
 // ─── Principal ──────────────────────────────────────────────────────────────
 const FASES: [string, () => Promise<void>][] = [
-  ['modelos', faseModelos], ['termos', faseTermos], ['contratos', faseContratos], ['planos', fasePlanos], ['conversas', faseConversas], ['fatos', faseFatos],
+  ['modelos', faseModelos], ['termos', faseTermos], ['contratos', faseContratos], ['planos', fasePlanos], ['conversas', faseConversas],
+  ['comandas', faseComandas], ['notificacoes', faseNotificacoes], ['fatos', faseFatos],
 ]
 async function main() {
   await carregar()
