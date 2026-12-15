@@ -1788,8 +1788,8 @@ Supabase. O Heitor: "tudo que envolve registro no banco tem que ser feito pelo s
 
 - O login nasce por `auth.admin.createUser`; com a confirmação de e-mail ligada no Auth, o e-mail sai pelo
   `auth.resend` (não depende do cadastro aberto). O e-mail não saiu: o login some e a rede não nasce.
-- O banco de teste tem `enable_signup = false`. **Na produção, o Heitor desliga o "Allow new users to sign up"
-  depois do deploy** (antes disso o cadastro aberto segue ligado e a porta, aberta).
+- O banco de teste tem `enable_signup = false`; na produção, o Heitor desligou o "Allow new users to sign up" logo
+  depois do deploy (conferido: o `signup` com a chave pública responde 422 `signup_disabled`).
 - `tests/senha-provisoria.test.ts` deixa de fora o cadastro da própria conta (o Heitor, 14/12: "Sim, ajusta").
 - Ficaram com o Heitor: o limite de membros do Starter (hoje ilimitado), um limite de ritmo nas ações e o destino
   da rede "TESTE" (ele, 14/12: "Por enquanto deixa assim, vou monitorar").
