@@ -1778,6 +1778,22 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-14 — Os Anúncios fora do ar
+
+O Heitor: "a de anuncios, pode desabilitar por hora, ainda nao estamos homologados pra isso e ela nao funciona".
+A funcionalidade `anuncios` ficou no catálogo marcada `emBreve`, e `funcionalidadeNoAr`
+(`packages/nucleo/src/lib/planos/recursos.ts`) faz o "em breve" valer como fora para toda rede, com plano ou sem:
+`temFuncionalidade`/`redeTemRecurso`, `temRecurso`, o menu e as abas de Configurações passam por ela.
+
+- Somem a entrada Anúncios, a tela `/admin/marketing` e as campanhas, as actions de anúncios, o OAuth de ads, a API
+  de Conversões, o Meta Ads e o Google Ads em Integrações, o "Conecte o Meta Ads" do painel (fica o cartão das
+  Notificações ativas) e a parada do tour. Notificações e Templates seguem.
+- Os planos e os retratos das assinaturas não mudam. Religar é tirar o `emBreve` da linha do catálogo; o sistema e o
+  site já mostram "em breve" pelo mesmo campo.
+- Na produção nenhuma rede tinha anúncios conectados.
+- O site ainda fala de anúncios em dois cartões de `apps/site/components/conteudo.tsx` ("Anúncio ligado à venda" e
+  "Anúncios" em "E ainda"): ficou com o Heitor.
+
 ### 2026-12-14 — O login do cadastro nasce pelo servidor
 
 Na noite de 14/12, a rede "TESTE" (teste grátis) usou um script com a própria sessão e criou 705 membros e 566
