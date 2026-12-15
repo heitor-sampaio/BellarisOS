@@ -56,7 +56,7 @@ Este é o catálogo das regras da busca que valem HOJE: a busca da barra do topo
 - Onde: `docs/regras/busca.md:20-22`; `CLAUDE.md` §11
 - Antes: KA-05
 
-**AL-03.** A cliente é da rede: a busca acha as clientes da rede inteira em qualquer portal. Os registros de unidade (agendamentos, procedimentos, pacotes, produtos, membros) são, no portal da unidade, os daquela unidade; no portal da rede, os de todas.
+**AL-03.** A cliente é da rede: a busca acha as clientes da rede inteira em qualquer portal. Os registros de unidade (agendamentos, procedimentos, pacotes, produtos, membros) são, no portal da unidade, os daquela unidade (o membro de mais de uma unidade, em cada uma delas: EQ-02); no portal da rede, os de todas.
 - Fonte: o Heitor, 2026-11-01 (H5): "A cliente é da clínica, pode agendar em qualquer unidade da clínica"
 - Onde: `docs/regras/busca.md:19-20`; `CLAUDE.md` §5
 - Antes: KA-42, KA-03
@@ -157,7 +157,7 @@ Este é o catálogo das regras da busca que valem HOJE: a busca da barra do topo
 - Onde: `docs/regras/busca.md:152-159`; `DEVLOG.md:3420-3424`
 - Antes: KA-39
 
-**AO-10.** No teclado: ↑ e ↓ andam entre as linhas, → entra nas ações da linha (com o cursor no fim do texto), ← volta, Enter abre a escolhida e Esc limpa e fecha. Cada ação é uma opção da lista para o leitor de tela ("Agendar para Fulana").
+**AO-10.** No teclado: ↑ e ↓ andam entre as linhas, → entra nas ações da linha (com o cursor no fim do texto), ← volta, Enter abre a escolhida e Esc limpa e fecha, num toque só. Cada ação é uma opção da lista para o leitor de tela ("Agendar para Fulana").
 - Fonte: decisão do Claude
 - Onde: `docs/regras/busca.md:144-146`; `DEVLOG.md:7434-7435`
 - Antes: KA-36

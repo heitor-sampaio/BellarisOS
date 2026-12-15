@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useActionState, useCallback, useEffect } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { rotuloDoPagoAntes } from '@/lib/appointments/pago-antes-textos'
 import { useRouter, usePathname } from 'next/navigation'
 import { X, CheckCircle2, Clock, AlertCircle, AlertTriangle, Ban, Play, CalendarClock, DoorOpen, HandCoins, Lock, ArrowRight } from 'lucide-react'
@@ -504,7 +505,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
             )}
 
             {remarcando && (
-              <form action={remarcaAction} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', background: 'var(--bg-app)', borderRadius: 'var(--radius-field-token)', border: '1px solid var(--border)' }}>
+              <form action={remarcaAction} onSubmit={enviarSemLimpar(remarcaAction)} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', background: 'var(--bg-app)', borderRadius: 'var(--radius-field-token)', border: '1px solid var(--border)' }}>
                 <input type="hidden" name="_appointmentId" value={appointment.id} />
                 <input type="hidden" name="_slug"          value={slug} />
                 <input type="hidden" name="scheduled_at"   value={novoDT ? instanteDe(novoDT) : ''} />

@@ -128,6 +128,7 @@ export const ISOLADOS = [
   'campanha-cada-filtro-chega.spec.ts',
   'busca-universal.spec.ts',
   'busca-universal-contato.spec.ts',
+  'busca-universal-membro-de-duas-unidades.spec.ts',
   'busca-de-cliente-uma-regra.spec.ts',
   'copilot-fora-do-plano.spec.ts',
   'checkout-de-plano.spec.ts',
@@ -179,6 +180,8 @@ export const ISOLADOS = [
   'conta-exclusao.spec.ts',
   'equipe-dona-que-atende.spec.ts',
   'equipe-formulario-limpo.spec.ts',
+  'equipe-recusa-guarda-o-digitado.spec.ts',
+  'formularios-recusa-guarda-o-digitado.spec.ts',
   'equipe-horario-parte-da-unidade.spec.ts',
   // EQ1a-c e PO1 (Bloco Equipe e Portais, 2026-11-14): o membro de várias unidades.
   'equipe-varias-unidades.spec.ts',

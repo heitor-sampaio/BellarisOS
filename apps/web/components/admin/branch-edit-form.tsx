@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { useActionState, useState } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { updateBranch } from '@/actions/branches'
 import { Save, Loader2 } from 'lucide-react'
 import { EditorDeHorario } from '@/components/shared/editor-de-horario'
@@ -77,7 +78,7 @@ export function BranchEditForm({ branch }: Props) {
   }
 
   return (
-    <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <form action={action} onSubmit={enviarSemLimpar(action)} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
       {/* -- Identificação -- */}
       <section className="card" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>

@@ -200,6 +200,24 @@ lugar do 404 (D15 da simulação de 2026-10-29). Prova:
 `e2e/nao-encontrada.spec.ts` (todas as rotas `[id]` dos três portais),
 `tests/id-da-rota.test.ts`.
 
+### A recusa não apaga o formulário (2026-12-15)
+
+O React 19 limpa o formulário enviado por `<form action={fn}>` depois de todo
+envio, também quando a action devolve `{ error }`: o campo solto volta ao valor
+do começo, e o `<select>`, à primeira opção, mesmo controlado. O envio seguinte
+gravava isso sem aviso (o cargo do "Criar membro" virava Admin; a evolução
+digitada no "Finalizar atendimento" não chegava ao prontuário). Pelo princípio 3:
+
+- O formulário com campo manda por `enviarSemLimpar`
+  (`lib/enviar-sem-limpar.ts`): `<form action={action}
+  onSubmit={enviarSemLimpar(action)}>`. A conferência da tela vai no segundo
+  argumento (devolve `false` e não envia).
+- Quem precisa do formulário vazio para o próximo cadastro o limpa no sucesso
+  (a chave do formulário, ou fechar a janela), nunca pela limpeza automática.
+- `tests/formularios-nao-se-limpam-na-recusa.test.ts` trava, com as exceções e o
+  motivo de cada uma. Prova na tela: `e2e/formularios-recusa-guarda-o-digitado.spec.ts`
+  e `e2e/equipe-recusa-guarda-o-digitado.spec.ts`.
+
 ### O envio que chega duas vezes grava uma vez (2026-11-02)
 
 D10 da 5ª simulação: um "Cadastrar cliente" criou duas fichas "Valdir

@@ -33,6 +33,10 @@ const RAIZ = path.resolve(WEB, '..', '..')
 // palavra do arquivo que testa) — senão só a completa o roda. O script avisa
 // no fim quais specs nenhuma área cobre.
 const AREAS = [
+  // O envio que não limpa o formulário na recusa (Conferência 2, etapa 3).
+  { nome: 'envio dos formulários',
+    chaves: ['enviar-sem-limpar'],
+    specs: /^(formularios-recusa|equipe-recusa)/ },
   // A limpeza do E2E (F25): a passada no servidor, a limpeza adiada da completa.
   { nome: 'limpeza do E2E',
     chaves: ['e2e/apoio/limpeza', 'e2e/apoio/outra-rede', 'e2e/apoio/sessao', 'e2e-limpeza/', 'playwright.limpeza', 'e2e_apagar_rede'],

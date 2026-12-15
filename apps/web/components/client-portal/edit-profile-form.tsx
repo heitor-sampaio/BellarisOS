@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { useRouter } from 'next/navigation'
 import { updateClientSelf } from '@/actions/clients'
 import { Pencil, X, Check } from 'lucide-react'
@@ -143,7 +144,7 @@ export function EditProfileForm({ client }: Props) {
 
       {/* -- Edit mode --------------------------------------------- */}
       {editing && (
-        <form ref={formRef} action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form ref={formRef} action={action} onSubmit={enviarSemLimpar(action)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="form-2col">
             <div>
               <Label>Telefone</Label>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useCallback, useActionState, useEffect, useState, useMemo, isValidElement } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { X, TrendingUp, TrendingDown, Tag, CalendarClock } from 'lucide-react'
 import { createTransactionAdvanced } from '@/actions/financial'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
@@ -155,6 +156,8 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
     if (state?.success) { envio.renovar(); close() }
   }, [state, close, envio])
 
+  const lancar = (fd: FormData) => { fd.set('_envio', envio.chave()); formAction(fd) }
+
   const categories = type === 'INCOME' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
 
   const fmtBRL = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -194,7 +197,7 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
         </div>
 
         <div style={{ padding: '24px 24px 28px' }}>
-          <form ref={formRef} action={fd => { fd.set('_envio', envio.chave()); formAction(fd) }} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <form ref={formRef} action={lancar} onSubmit={enviarSemLimpar(lancar)} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <input type="hidden" name="_branchId" value={selectedBranchId} />
             <input type="hidden" name="_slug"     value={selectedBranchSlug} />
 

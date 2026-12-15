@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useActionState, useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { Plus, Lock, Trash2, Pencil, Check, X, CheckCircle2, AlertTriangle, Users, Copy } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -519,7 +520,7 @@ function RenameCard({ role, onDone }: { role: EditorRole; onDone: () => void }) 
   return (
     <div>
       <form
-        action={action}
+        action={action} onSubmit={enviarSemLimpar(action)}
         style={{
           padding: '10px 12px', background: 'var(--surface)',
           border: '1.5px solid var(--brand-soft-border)', borderRadius: 'var(--radius-row)',
@@ -679,15 +680,17 @@ function PermissionMatrix({
     <form
       action={action}
       className="card"
-      onSubmit={e => {
-        if (soLeitura) { e.preventDefault(); return }
+      onSubmit={enviarSemLimpar(action, () => {
+        if (soLeitura) return false
         if (oQueFalta()) {
-          e.preventDefault()
           // A27 da 18ª: a tela rola até o módulo; o aviso vai junto, à vista.
           toast.warning(oQueFalta()!)
           irAoQueFalta()
-        } else setFalta(null)
-      }}
+          return false
+        }
+        setFalta(null)
+        return true
+      })}
     >
       <input type="hidden" name="roleId" value={role.id} />
       {MODULOS_DO_CARGO.map(m => (

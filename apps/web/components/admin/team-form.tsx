@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useState } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { Plus, X } from 'lucide-react'
 import { createTeamMember } from '@/actions/team'
 import { JanelaModal } from '@/components/shared/janela-modal'
@@ -104,7 +105,7 @@ function NovoMembro({ branches, roles, isNetworkAdmin, podeComissao = false, car
               </button>
             </div>
 
-            <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <form action={action} onSubmit={enviarSemLimpar(action)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <input type="hidden" name="redirectPath" value="/admin/team" />
 
               <div className="form-2col">

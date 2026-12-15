@@ -1,6 +1,7 @@
 'use client'
 
 import { cloneElement, useActionState, useEffect, useId, useState } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { Dica } from '@/components/shared/dica'
 import { Check, Loader2 } from 'lucide-react'
 import { maskCPFouCNPJDigitando, maskTelefoneDigitando, temDigitosDeMais } from '@estetica-os/utils'
@@ -80,7 +81,7 @@ export function SettingsGeral({ rede, podeEditar, naRede = true, daAdmin = false
     // Três cartões e um Salvar (A1 da 34ª simulação, princípio 7): os dados da
     // rede, o que vale no app da cliente e as regras do pacote — cada assunto
     // no seu cartão, com o nome dele. O "Dados da rede" misturava os três.
-    <form action={enviar} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <form action={enviar} onSubmit={enviarSemLimpar(enviar)} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <section className="card" data-cartao-da-geral="rede" style={cartao}>
         {/* As explicações da aba moram na dica (2026-11-16 — eram parágrafos fixos). */}
         <div style={linhaDoTitulo}>

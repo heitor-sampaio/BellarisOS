@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import React, { useActionState, useEffect, useEffectEvent, useState, useRef } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import Link from 'next/link'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Phone, Mail, Calendar, ChevronLeft, ChevronRight, MoreHorizontal, Stethoscope, Plus, X, Loader2, Clock, CheckCircle2, Receipt, Check, UserPlus, Smartphone, Star, CalendarPlus, CalendarCheck, CalendarClock, DoorOpen, XCircle, AlertCircle, CreditCard, ClipboardList, ClipboardCheck, Package, FileCheck, FileText, FileDown, ShieldCheck, type LucideIcon } from 'lucide-react'
@@ -1261,10 +1262,11 @@ function GrantCreditForm({
     if (concedido) { onClose(); router.refresh() }
   }, [concedido, onClose, router])
   if (concedido) return null
+  const conceder = (fd: FormData) => { fd.set('_envio', envio.chave()); action(fd) }
 
   return (
     <form
-      action={fd => { fd.set('_envio', envio.chave()); action(fd) }}
+      action={conceder} onSubmit={enviarSemLimpar(conceder)}
       style={{
         padding: '14px 20px',
         background: 'var(--brand-soft)',

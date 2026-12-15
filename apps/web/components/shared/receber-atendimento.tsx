@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { flushSync } from 'react-dom'
 import { X, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { confirmPayment, previaDoPagamento } from '@/actions/appointments'
@@ -233,9 +234,11 @@ export function FormularioDeReceberAtendimento({
   }
   const recusa = totalZero ? null : recusaDoPagamento(estado, total, 'da comanda')
   const comProdutos = equipeDosProdutos !== null
-  function antesDeEnviar(e: React.FormEvent<HTMLFormElement>) {
-    if (comProdutos && !vendedorId && !semVendedor) { e.preventDefault(); setPerguntaDoVendedor(true) }
+  function podeReceberAgora(): boolean {
+    if (comProdutos && !vendedorId && !semVendedor) { setPerguntaDoVendedor(true); return false }
+    return true
   }
+  const receber = (fd: FormData) => { fd.set('_envio', envio.chave()); action(fd) }
   function receberSemVendedor() {
     flushSync(() => { setSemVendedor(true); setPerguntaDoVendedor(false) })
     formulario.current?.requestSubmit()
@@ -251,7 +254,7 @@ export function FormularioDeReceberAtendimento({
   if (feito) return null
 
   return (
-    <form ref={formulario} action={fd => { fd.set('_envio', envio.chave()); action(fd) }} onSubmit={antesDeEnviar} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <form ref={formulario} action={receber} onSubmit={enviarSemLimpar(receber, podeReceberAgora)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <input type="hidden" name="appointment_id" value={appointmentId} />
       <input type="hidden" name="slug" value={slug} />
       {pacotesParaAbater.length > 0 && (

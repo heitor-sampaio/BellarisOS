@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, useTransition } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { LifeBuoy, X, ArrowLeft, Plus, Paperclip } from 'lucide-react'
 import { toast } from 'sonner'
 import { JanelaModal } from '@/components/shared/janela-modal'
@@ -193,7 +194,7 @@ function Novo({ podeClinico, podeAutorizar, onVoltar, onCriado }: {
   return (
     <>
       <Cabecalho titulo="Novo chamado" dica={['Sobre o chamado', 'Conte o que aconteceu. A tela em que você está vai junto.']} onVoltar={onVoltar} />
-      <form action={enviar} className="ajuda-form">
+      <form action={enviar} onSubmit={enviarSemLimpar(enviar)} className="ajuda-form">
         <label className="ajuda-rotulo">Assunto
           <input className="field" name="assunto" required minLength={3} maxLength={120} placeholder="Ex.: não consigo concluir o atendimento" />
         </label>
@@ -317,7 +318,7 @@ function Conversa({ id, onVoltar }: { id: string; onVoltar: () => void }) {
           </div>
         ))}
       </div>
-      <form key={chave} action={responder} className="ajuda-form">
+      <form key={chave} action={responder} onSubmit={enviarSemLimpar(responder)} className="ajuda-form">
         <label className="ajuda-rotulo">{c.status === 'resolvido' ? 'Escrever de novo reabre o chamado' : 'Responder'}
           <textarea className="field" name="corpo" required maxLength={5000} rows={3} />
         </label>

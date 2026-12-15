@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import {
@@ -158,7 +159,7 @@ export function UploadForm({
   return (
     <form
       ref={formRef}
-      action={action}
+      action={action} onSubmit={enviarSemLimpar(action)}
       style={{
         border: '1.5px dashed var(--brand-soft-border)',
         borderRadius: 'var(--radius-card)',

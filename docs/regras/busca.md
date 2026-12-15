@@ -36,6 +36,11 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
   todas as palavras em qualquer ordem (`private.tem_todas`), telefone e CPF por
   dígitos. Procedimento respeita a disponibilidade por unidade; oportunidade de
   funil arquivado fica de fora.
+- **O membro se acha em cada unidade dele** (AL-03 e EQ-02; Conferência 2,
+  15/12): no portal da unidade, quem a tem como a principal OU como uma das
+  outras (`outras_unidades`), como a lista da Equipe. Até 15/12 só a principal
+  contava. A linha diz as unidades da pessoa, a principal primeiro. Migration
+  `20270130200001`. Prova: `e2e/busca-universal-membro-de-duas-unidades.spec.ts`.
 - **"Próximo agendamento" é o EM ABERTO** (D17 da 25ª simulação; princípio 3):
   agendado, confirmado, chegou ou em atendimento, de hoje em diante no dia da
   unidade — a mesma régua do "Próximo" do app (`STATUS_DO_PROXIMO`,
@@ -171,7 +176,8 @@ URL — a busca não grava nada, e a tela de destino confere tudo de novo:
 - **"Cadastrar «termo»" vai no FIM**: no topo, o Enter cadastraria em vez de
   abrir a conversa ou a oportunidade achada.
 - **Teclado**: ↑↓ entre as linhas, → entra nas ações da linha (só com o cursor
-  no fim do texto), ← volta, Enter abre a escolhida. Cada ação é uma opção da
+  no fim do texto), ← volta, Enter abre a escolhida, e um Esc limpa e fecha (também
+  com texto digitado: o rodapé diz "Esc para fechar"). Cada ação é uma opção da
   lista (`aria-label` "Agendar para Fulana").
 - De carona, o "+ Agendar" da ficha passou a abrir o modal já com o cliente
   (era a agenda vazia).

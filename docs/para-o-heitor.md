@@ -1859,6 +1859,30 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 74. A Conferência 2, etapa 3: Busca (15/12)
+
+- **Placar:** das 31 regras, 29 cumprem e 2 não cumpriam (corrigidas). A tabela está em `docs/conferencias/04-busca.md`.
+  Rodou na homologação local, com o código que estava no ar, porque a produção agora tem clientes.
+  - **AL-03:** no portal da unidade, a busca do topo só achava a pessoa da equipe na unidade principal dela. Agora acha em
+    cada unidade dela. Migration `20270130200001`.
+  - **AO-10:** com texto digitado, eram precisos dois Esc para fechar a busca. Agora um limpa e fecha.
+- **Confira os cargos.** No "Criar membro", a recusa (e-mail repetido, por exemplo) voltava o cargo ao primeiro da lista, o
+  de Admin quando quem cria é Admin. Quem corrigiu o e-mail e salvou sem olhar o cargo pode ter criado um Admin sem querer.
+- **O mesmo defeito estava em outros formulários:** depois de uma recusa, o que foi digitado sumia. No "Finalizar
+  atendimento", a evolução sumia da janela e não ia ao prontuário; no Novo lançamento, a forma de pagamento voltava a "Não
+  informado" e a data, a hoje. Corrigi em todo o app da rede, e um teste trava a volta. Sete formulários do sistema
+  (admin.bellarisos.com) têm a mesma forma de envio: vejo na etapa dele.
+- **O que os agentes viram fora da lista** (não vira código sem você):
+  - A busca oferece "Cadastrar “Olívia” como cliente" mesmo quando achou uma oportunidade com esse nome. É o que a AO-05 diz.
+  - "agend" e "cadastro" também viram oferta de cadastrar cliente com esse nome, ao lado de "Novo agendamento".
+  - Quem tem a Agenda em Gerenciar e não tem Clientes em Ver não acha cliente pela busca.
+  - Ao finalizar com a ficha de saúde incompleta, o aviso fala dos campos "marcados na página", e a página rolou para um
+    ponto em que eles não aparecem.
+  - A AO-09 fala em abrir a venda sem cliente na unidade fora do alcance; na prática, o portal barra antes e leva ao
+    painel.
+- Nenhum teste antigo alterado nem apagado.
+- **Vale uma completa:** o envio mudou em 15 telas. Rodei os vizinhos contra o build.
+
 ## 73. As respostas R106 e R107 e a Conferência 2, etapa 2: Automações (11/12)
 
 - **R106, feita:** no "Todos para" do repasse (ao desmarcar o "Atende clientes" e ao desativar), a linha que fica

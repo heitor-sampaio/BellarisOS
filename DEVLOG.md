@@ -1778,6 +1778,23 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-15 — A Conferência 2, etapa 3 (Busca), e a recusa que apagava o formulário
+
+O Heitor: "Vamos retomar as conferencias". A etapa rodou na homologação local (o build dos três apps contra o banco
+local): 29 das 31 regras cumprem (`docs/conferencias/04-busca.md`).
+
+- **AL-03:** `busca_universal` acha o membro em cada unidade dele (`outras_unidades`), e a linha diz as unidades, a
+  principal primeiro (migration `20270130200001`).
+- **AO-10:** um Esc limpa e fecha a busca.
+- **A recusa apagava o formulário.** O React 19 limpa o `<form action={fn}>` depois de todo envio, também com `{ error }`.
+  No "Criar membro" o cargo voltava ao primeiro da lista (Admin, para quem é Admin); no "Finalizar atendimento" a evolução
+  sumia e não ia ao prontuário; no Novo lançamento a forma de pagamento voltava a "Não informado". Todo formulário com
+  campo do app da rede manda agora por `enviarSemLimpar` (`lib/enviar-sem-limpar.ts`; regra em
+  `docs/regras/convencoes.md`), e `tests/formularios-nao-se-limpam-na-recusa.test.ts` trava. **Falta:** sete formulários do
+  `apps/sistema`, na etapa dele.
+- **O webhook do Asaas** devolvia 401: o token do painel do Asaas e o do Railway eram diferentes. O Heitor trocou os dois e
+  reativou a fila às 13h34; as entregas passaram a dar 200 e os eventos foram processados. Nenhum código mudou.
+
 ### 2026-12-14 — Os Anúncios fora do ar
 
 O Heitor: "a de anuncios, pode desabilitar por hora, ainda nao estamos homologados pra isso e ela nao funciona".

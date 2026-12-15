@@ -5,6 +5,7 @@ import { textoDeQuemMarcaAChegada, textoDeQuemRecebe, textoDeQuemConclui, textoD
 import { AcoesDoLancamentoDaFicha } from '@/components/shared/acoes-do-lancamento-da-ficha'
 import { textoDasNotas, type NotaNaTela } from '@/lib/avaliacao/notas'
 import { Fragment, useActionState, useState, useRef, useMemo, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   ArrowLeft, Check, X, Loader2, AlertTriangle,
@@ -457,7 +458,7 @@ function CancelModal({ appointmentId, slug, onClose, desistencia = null, estoque
           <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)', flex: 1 }}>{titulo}</h2>
           <button type="button" onClick={onClose} className="btn-ghost" style={{ padding: '4px 6px' }}><X size={15} /></button>
         </div>
-        <form action={action} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form action={action} onSubmit={enviarSemLimpar(action)} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <input type="hidden" name="appointment_id" value={appointmentId} />
           <input type="hidden" name="slug" value={slug} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -631,7 +632,7 @@ function FinishModal({ appointmentId, slug, initialNotes, initialIntercurrences,
           </div>
           <button type="button" onClick={onClose} className="btn-ghost" style={{ padding: '4px 6px' }}><X size={15} /></button>
         </div>
-        <form action={action} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form action={action} onSubmit={enviarSemLimpar(action)} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <input type="hidden" name="appointment_id" value={appointmentId} />
           <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="products_used" value={JSON.stringify(insumos)} />

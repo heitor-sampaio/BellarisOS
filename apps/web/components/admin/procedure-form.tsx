@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { useActionState, useState, useEffect, useEffectEvent } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { Plus, Trash2, CheckCircle2, ChevronDown } from 'lucide-react'
 import { outrosDocumentosOferecidos, rotuloDoOutroDocumento, semOTermoEOContrato } from '@/lib/documentos/outros-do-procedimento'
 import { addProcedure, updateProcedure } from '@/actions/procedures'
@@ -490,14 +491,15 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
 
   return (
     <form action={formAction} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}
-      onSubmit={e => {
+      onSubmit={enviarSemLimpar(formAction, () => {
         // Dinheiro que não se lê (D3): o aviso já está junto do campo; não envia
         // (o preço por unidade iria como R$ 0).
-        if ([price, laborCost, otherCosts, ...branchPricing.map(b => b.price)].some(dinheiroInvalido)) { e.preventDefault(); return }
+        if ([price, laborCost, otherCosts, ...branchPricing.map(b => b.price)].some(dinheiroInvalido)) return false
         // Valor faltando na comissão: barra aqui, antes de criar o procedimento.
-        if (lidaComissao && 'erro' in lidaComissao) { e.preventDefault(); setErroComissao(lidaComissao.erro) }
-        else setErroComissao(null)
-      }}>
+        if (lidaComissao && 'erro' in lidaComissao) { setErroComissao(lidaComissao.erro); return false }
+        setErroComissao(null)
+        return true
+      })}>
       {comissaoMudou && lidaComissao && 'entrada' in lidaComissao && (
         <input type="hidden" name="comissao" value={JSON.stringify(lidaComissao.entrada)} />
       )}

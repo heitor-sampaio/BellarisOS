@@ -308,11 +308,11 @@ export function BuscaUniversal({ slug, permissions, pessoa, plano = null, agenda
       else if (atual) ir(atual)
     } else if (e.key === 'Escape') {
       e.preventDefault()
-      // O Esc do campo é este (limpa, depois fecha); o da janela é para quando
-      // o foco está fora do campo.
+      // O Esc do campo é este: limpa e fecha, num toque só (AO-10; o rodapé diz
+      // "Esc para fechar"). O da janela é para quando o foco está fora do campo.
       e.stopPropagation()
-      if (termo) mudarTermo('')
-      else fechar()
+      mudarTermo('')
+      fechar()
     }
   }
 

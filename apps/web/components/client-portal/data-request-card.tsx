@@ -4,6 +4,7 @@ import { prazoDeResposta } from '@/lib/lgpd/prazo'
 import { CONTEUDO_DO_PRONTUARIO, oQueOPedidoLeva, rotuloDoProntuarioNoApp } from '@/lib/lgpd/situacao-do-prontuario'
 import { oQueOPacoteTrazNoApp } from '@/lib/lgpd/fidelidade-no-pacote'
 import { useActionState, useState, useTransition } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { requestDataExport, getExportDownloadUrls, type LgpdRequestRow } from '@/actions/lgpd'
 import { ShieldCheck, Download, FileText, FileJson, Loader2 } from 'lucide-react'
 import { Dica } from '@/components/shared/dica'
@@ -155,7 +156,7 @@ export function DataRequestCard({ requests, fusoDaRede: fuso, fidelidadeLigada }
           </p>
         </div>
       ) : prontuarioEmAnalise ? null : (
-        <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <form action={action} onSubmit={enviarSemLimpar(action)} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* O porquê da espera mora na dica, ao lado — fora do <label>, que não leva botão dentro. */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, color: 'var(--text-muted)' }}>
             <label style={{

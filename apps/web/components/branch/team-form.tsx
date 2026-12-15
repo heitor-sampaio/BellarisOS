@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { enviarSemLimpar } from '@/lib/enviar-sem-limpar'
 import { Plus, X } from 'lucide-react'
 import { createTeamMember } from '@/actions/team'
 import { JanelaModal } from '@/components/shared/janela-modal'
@@ -96,7 +97,7 @@ function NovoMembroDaUnidade({ branchId, slug, roles, unidade = null, unidadesDo
               </button>
             </div>
 
-            <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <form action={action} onSubmit={enviarSemLimpar(action)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {!variasMinhas && (
                 <>
                   <input type="hidden" name="scope" value="branch" />
