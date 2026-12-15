@@ -64,6 +64,9 @@ const TELAS = {
   topo: '/admin/dashboard',
 }
 
+/** O que abrir na tela antes da foto: o modelo aberto mostra a prévia da mensagem. */
+const ABRIR = { templates: '[data-template="lembrete_consulta"]' }
+
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 const { error: eTour } = await db.from('users').update({ tour_estado: 'concluido' }).eq('email', email)
 if (eTour) throw new Error(`marcar o tour como visto: ${eTour.message}`)
@@ -81,6 +84,10 @@ for (const [chave, rota] of Object.entries(TELAS)) {
   if (so && !so.includes(chave)) continue
   await p.goto(base + rota, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {})
   await p.waitForTimeout(1500)
+  if (ABRIR[chave]) {
+    await p.locator(ABRIR[chave]).click()
+    await p.waitForTimeout(500)
+  }
   const arq = path.join(SAIDA, `${chave}.png`)
   if (chave === 'topo') {
     await p.screenshot({ path: arq, clip: { x: 0, y: 0, width: 1280, height: 400 } })

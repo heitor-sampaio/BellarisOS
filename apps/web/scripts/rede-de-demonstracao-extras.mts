@@ -24,6 +24,9 @@
  *               início, dois concluídos esperando o pagamento e um em atendimento;
  *  - notificacoes: (2026-12-14, para o tour) cinco campanhas de notificação, nas
  *               regras do app; nenhuma é disparada (ver a fase);
+ *  - templates: (2026-12-15, para o tour) um número oficial FALSO e seis modelos
+ *               de mensagem. Só com `--local`: sem credencial, e com a Graph
+ *               apontada para uma porta fechada desta máquina (ver a fase);
  *  - fatos:     os fatos (`domain_events`) que as funções gravaram ficam datados
  *               e marcados como despachados.
  *
@@ -73,7 +76,7 @@ const REDE = arg('--rede')
 const ARQ_ESTADO = arg('--estado') ? path.resolve(arg('--estado')!) : null
 const SO_FASE = arg('--fase')
 if (!REDE || !ARQ_ESTADO) {
-  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|comandas|notificacoes|fatos]')
+  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|comandas|notificacoes|templates|fatos]')
   process.exit(1)
 }
 const RAIZ = path.resolve(aqui, '..', '..', '..')
@@ -1471,7 +1474,73 @@ async function faseNotificacoes() {
   feita('notificacoes')
 }
 
-// ─── Fase 8: os fatos que sobraram ──────────────────────────────────────────
+// ─── Fase 8: os modelos de mensagem (2026-12-15) ────────────────────────────
+// A tela de Templates só lista modelo com um número OFICIAL ligado, e saía só
+// com o aviso de conectar no tour. O número daqui é falso, e por isso a fase só
+// roda no banco da máquina: não tem telefone nem token, e a Graph dele
+// (`graphBase`, a costura do E2E) é uma porta fechada em 127.0.0.1. Enviar ou
+// sincronizar por ele falha aqui mesmo, sem chegar à Meta.
+const CONTA_FALSA = 'demo-conta-aurora'
+type Modelo = {
+  nome: string; categoria: 'UTILITY' | 'MARKETING'; cabecalho?: string; corpo: string; rodape?: string
+  botoes?: { type: 'QUICK_REPLY' | 'URL'; text: string; url?: string }[]; exemplos: Record<string, string>
+  situacao: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED'; recusa?: string; criado: string
+}
+const MODELOS_DE_MENSAGEM: Modelo[] = [
+  { nome: 'lembrete_consulta', categoria: 'UTILITY', cabecalho: 'Seu horário na Aurora',
+    corpo: 'Oi, {{nome}}! Passando para lembrar do seu horário em {{data}}, às {{horario}}. Podemos confirmar?',
+    rodape: 'Clínica Aurora', botoes: [{ type: 'QUICK_REPLY', text: 'Confirmar' }, { type: 'QUICK_REPLY', text: 'Quero remarcar' }],
+    exemplos: { nome: 'Mariana', data: '18/12', horario: '14:30' }, situacao: 'APPROVED', criado: '2026-12-10T09:20' },
+  { nome: 'boas_vindas', categoria: 'UTILITY',
+    corpo: 'Oi, {{nome}}! Seu cadastro na Aurora está pronto. Por aqui você fala com a gente sobre horários e cuidados.',
+    exemplos: { nome: 'Mariana' }, situacao: 'APPROVED', criado: '2026-12-08T11:05' },
+  { nome: 'retorno_toxina', categoria: 'MARKETING',
+    corpo: 'Oi, {{nome}}! Já faz quatro meses da sua última aplicação. Quer ver os horários desta semana?',
+    botoes: [{ type: 'QUICK_REPLY', text: 'Ver horários' }], exemplos: { nome: 'Mariana' }, situacao: 'APPROVED', criado: '2026-12-04T15:40' },
+  { nome: 'cuidados_pos_peeling', categoria: 'UTILITY',
+    corpo: 'Oi, {{nome}}! Nos próximos dias, use protetor solar e evite o sol direto. Qualquer dúvida, responda esta mensagem.',
+    exemplos: { nome: 'Mariana' }, situacao: 'PENDING', criado: '2026-12-03T10:15' },
+  { nome: 'promo_fim_de_ano', categoria: 'MARKETING',
+    corpo: 'Oi, {{nome}}! Em dezembro, os pacotes faciais da Aurora estão com condição especial.',
+    exemplos: { nome: 'Mariana' }, situacao: 'REJECTED', recusa: 'o texto não diz qual é a condição.', criado: '2026-12-02T17:30' },
+  { nome: 'aniversario', categoria: 'MARKETING',
+    corpo: 'Feliz aniversário, {{nome}}! Tem um presente esperando por você na Aurora este mês.',
+    exemplos: { nome: 'Mariana' }, situacao: 'DRAFT', criado: '2026-12-01T16:00' },
+]
+
+async function faseTemplates() {
+  if (!LOCAL) throw new Error('A fase "templates" cria um número de WhatsApp falso: só roda com --local.')
+  const { validarTemplate } = await import('../lib/templates/core')
+  const oficiais = await um(db.from('whatsapp_numbers').select('id').eq('tenant_id', T).eq('provider', 'official').is('removido_em', null), 'números oficiais')
+  if (oficiais.some((n: { id: string }) => n.id !== estado.numeroFalso)) throw new Error('A rede já tem um número oficial que este script não criou: a fase "templates" não roda.')
+  const linhas = MODELOS_DE_MENSAGEM.map(m => {
+    const modelo = {
+      name: m.nome, category: m.categoria, language: 'pt_BR', header_text: m.cabecalho ?? null, body_text: m.corpo,
+      footer_text: m.rodape ?? null, buttons: m.botoes ?? [], example_values: m.exemplos,
+    }
+    const erros = validarTemplate(modelo)
+    if (erros.length) throw new Error(`Modelo ${m.nome}: ${erros.join(' ')}`)
+    const naMeta = m.situacao !== 'DRAFT'
+    return {
+      ...modelo, tenant_id: T, waba_id: CONTA_FALSA, status: m.situacao, rejection_reason: m.recusa ?? null, created_by: ctx.eq.helena.id,
+      meta_template_id: naMeta ? `demo-${m.nome}` : null, submitted_at: naMeta ? brt(m.criado) : null,
+      created_at: brt(m.criado), updated_at: brt(m.criado),
+    }
+  })
+  if (!estado.numeroFalso) {
+    const numero = await um(db.from('whatsapp_numbers').insert({
+      tenant_id: T, provider: 'official', label: 'Recepção Aurora', phone_number_id: 'demo-numero-aurora', waba_id: CONTA_FALSA,
+      config: { phoneNumberId: 'demo-numero-aurora', wabaId: CONTA_FALSA, graphBase: 'http://127.0.0.1:9' }, is_active: true, is_default: false,
+    }).select('id').single(), 'o número oficial falso')
+    estado.numeroFalso = numero.id
+    salvar()
+  }
+  await um(db.from('message_templates').upsert(linhas, { onConflict: 'tenant_id,waba_id,name,language' }), 'os modelos de mensagem')
+  console.log(`  ${linhas.length} modelos no número falso "Recepção Aurora"`)
+  feita('templates')
+}
+
+// ─── Fase 9: os fatos que sobraram ──────────────────────────────────────────
 async function faseFatos() {
   if (!estado.inicio) throw new Error('Nada rodou ainda.')
   let total = 0
@@ -1491,7 +1560,7 @@ async function faseFatos() {
 // ─── Principal ──────────────────────────────────────────────────────────────
 const FASES: [string, () => Promise<void>][] = [
   ['modelos', faseModelos], ['termos', faseTermos], ['contratos', faseContratos], ['planos', fasePlanos], ['conversas', faseConversas],
-  ['comandas', faseComandas], ['notificacoes', faseNotificacoes], ['fatos', faseFatos],
+  ['comandas', faseComandas], ['notificacoes', faseNotificacoes], ['templates', faseTemplates], ['fatos', faseFatos],
 ]
 async function main() {
   await carregar()
@@ -1499,6 +1568,7 @@ async function main() {
   console.log(`Rede ${T}; hoje ${HOJE}.`)
   for (const [nome, fn] of FASES) {
     if (SO_FASE && SO_FASE !== nome) continue
+    if (nome === 'templates' && !LOCAL && !SO_FASE) continue // o número falso é só do banco da máquina
     if (estado.fases[nome]) { if (SO_FASE) throw new Error(`A fase "${nome}" já rodou em ${estado.fases[nome]}.`); continue }
     console.log(`→ ${nome}`)
     await fn()

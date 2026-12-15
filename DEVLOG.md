@@ -1838,8 +1838,10 @@ leva para pagina e apresenta com highlights e cartoes".
   a leitura do estado derrubava o portal se falhasse; a seta digitada num campo trocava de tela; o cartão de
   boas-vindas cobria o rodapé do menu; e a marca do funil caía sobre os cards.
 
-Cinco imagens mostram a tela vazia da Aurora (Tratamentos, Templates, Notificações, PDV, Anúncios); refazer quando a
-rede de demonstração tiver esses dados.
+As fotos que saíam com a tela vazia foram refeitas com dados fictícios, só no banco local (o Heitor, 14/12: "Pode fazer
+os dados ficticios das quatro telas"): Tratamentos, PDV e Notificações em 14/12, e Templates em 15/12 (fase `templates`
+de `scripts/rede-de-demonstracao-extras.mts`: um número oficial falso, sem credencial e com a Graph numa porta fechada
+da máquina, e seis modelos). A de Anúncios continua vazia, e a parada está fora do ar com a funcionalidade.
 
 ### 2026-12-14 — O Asaas em produção, e nada mais direto na main
 
