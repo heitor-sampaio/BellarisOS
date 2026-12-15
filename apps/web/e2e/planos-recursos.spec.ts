@@ -4,7 +4,7 @@ import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste } from './apoio/plataforma'
 import { chamarAcao } from './apoio/acao-direta'
 import { criarMembro, clienteComSessao, type MembroDeTeste, type ClienteDeTeste } from './apoio/sessao'
-import { FUNCIONALIDADES } from '@estetica-os/nucleo/lib/planos/recursos'
+import { FUNCIONALIDADES, funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 
 /** Expira o cache da rede na clínica (`rede:<id>`), como o sistema faz depois de mudar o plano. */
 async function expirarRede(tenantId: string) {
@@ -305,11 +305,12 @@ test.describe.serial('o plano corta o que é parte de um módulo — inclusive p
           // comissões já estava barrada na captura, e a leitura veio antes.
           await p.waitForLoadState('networkidle')
           await expect.poll(async () => new URL(p.url()).pathname !== s.tela || await p.getByText(SEM_ACESSO).isVisible(),
-            { message: `tela: ${s.chave}`, timeout: comPlano ? 2_000 : 15_000 }).toBe(!comPlano)
+            // Fora do ar (os Anúncios, o Heitor, 2026-12-14: "pode desabilitar por hora"), recusa com o plano completo também.
+            { message: `tela: ${s.chave}`, timeout: comPlano && funcionalidadeNoAr(s.chave) ? 2_000 : 15_000 }).toBe(!comPlano || !funcionalidadeNoAr(s.chave))
         }
         for (const s of SUBFUNCIONALIDADES) {
           const r = await chamarAcao(p, s.acao.arquivo, s.acao.funcao, s.acao.rota, s.acao.args(outra))
-          if (comPlano) expect(r.texto, `action: ${s.chave}`).not.toMatch(RECUSADA)
+          if (comPlano && funcionalidadeNoAr(s.chave)) expect(r.texto, `action: ${s.chave}`).not.toMatch(RECUSADA)
           else expect(r.texto, `action: ${s.chave}`).toMatch(RECUSADA)
         }
       })

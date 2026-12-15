@@ -104,7 +104,7 @@ export interface AdminDashboardProps {
   conversionRate:   number | null
   /** O funil tem etapa de ganho (sem ela, a conversão não existe). */
   funilTemGanho:    boolean
-  marketing:        { connected: boolean; spend: number | null; reach: number | null; activeCampaigns: number; totalCampaigns: number; notifActive: number } | null
+  marketing:        { connected: boolean; comAnuncios: boolean; spend: number | null; reach: number | null; activeCampaigns: number; totalCampaigns: number; notifActive: number } | null
   monthLabel:       string
   /** O cargo vê o dinheiro do dashboard: o Financeiro ou a aba Financeiro dos Relatórios (D2). */
   veDinheiro:       boolean
@@ -1653,6 +1653,10 @@ export function AdminDashboardView({
           <KpiCard label="Investimento (Meta)" value={marketing.spend} format="brl" sobre="O investido no período." icon={<TrendingUp size={16} color="var(--brand)" />} />
           <KpiCard label="Alcance" value={marketing.reach} format="int" sobre="Pessoas alcançadas no período, cada uma uma vez." icon={<Users size={16} color="var(--brand)" />} />
           <KpiCard label="Campanhas ativas" value={marketing.activeCampaigns} format="int" sub={`${marketing.totalCampaigns} no total`} icon={<Zap size={16} color="var(--brand)" />} />
+          <KpiCard label="Notificações ativas" value={marketing.notifActive} format="int" sobre="As campanhas de notificação rodando." icon={<Calendar size={16} color="var(--brand)" />} />
+        </div>
+      ) : !marketing.comAnuncios ? (
+        <div className="kpi-grid-auto" style={{ gap: 16 }}>
           <KpiCard label="Notificações ativas" value={marketing.notifActive} format="int" sobre="As campanhas de notificação rodando." icon={<Calendar size={16} color="var(--brand)" />} />
         </div>
       ) : (

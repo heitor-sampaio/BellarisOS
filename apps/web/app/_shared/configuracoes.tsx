@@ -557,6 +557,7 @@ export async function Configuracoes({
       {conteudo === 'integrations' && (
         <SettingsIntegrations
           initialConfigs={integrationConfigs}
+          comAnuncios={temRecurso(ctx, 'anuncios')}
           numeros={numerosDeWhatsApp}
           usoDoWhatsapp={usoDoWhatsapp ?? { emUso: 0, limite: null }}
           opcoesDeVinculo={opcoesDeVinculo}

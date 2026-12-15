@@ -1,5 +1,6 @@
 import type { ResolvedPermissions } from '@estetica-os/types'
 import { hasLevel } from '@/lib/permissions'
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 import {
   ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, abaLiberada, abaQueConta, abaNoPlano, nivelQueAbreAAba, type ChaveDeAba,
 } from '@/lib/configuracoes/abas'
@@ -64,7 +65,8 @@ export type DaPessoa = { atende?: boolean; comissaoDeVenda?: boolean }
 
 /** O plano da rede, como o contexto o traz (`ctx.plano`); null = tudo. */
 type PlanoDoMenu = { funcionalidades: readonly string[] } | null | undefined
-const noPlano = (e: MenuEntry, plano: PlanoDoMenu) => !e.recurso || !plano || plano.funcionalidades.includes(e.recurso)
+const noPlano = (e: MenuEntry, plano: PlanoDoMenu) =>
+  !e.recurso || (funcionalidadeNoAr(e.recurso) && (!plano || plano.funcionalidades.includes(e.recurso)))
 
 const has = (p: ResolvedPermissions, m: keyof ResolvedPermissions) => p[m] !== 'NONE'
 

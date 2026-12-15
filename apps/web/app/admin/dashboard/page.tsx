@@ -602,18 +602,19 @@ export default async function AdminDashboardPage({
 
   // -- Marketing: alcance/gasto (Meta Ads, tempo real) + campanhas (gate marketing) --
   let marketing: {
-    connected: boolean; spend: number | null; reach: number | null
+    connected: boolean; comAnuncios: boolean; spend: number | null; reach: number | null
     activeCampaigns: number; totalCampaigns: number; notifActive: number
   } | null = null
   if (canMarketing) {
+    // Anúncios fora do plano ou fora do ar (14/12): o quadro não consulta a Meta nem pede a conexão.
+    const comAnuncios = temRecurso(ctx, 'anuncios')
     // C47 (F68): o MESMO período da tela — o mês, 15 dias e o personalizado
     // iam como "últimos 30 dias" —, e o gasto e o alcance da CONTA: o alcance
     // são pessoas únicas, e somar o das campanhas contava a mesma pessoa várias vezes.
     const intervalo = intervaloDosAnuncios(periodInfo, fuso)
     let spend: number | null = null, reach: number | null = null, activeCampaigns = 0, totalCampaigns = 0, connected = false
     try {
-      // Anúncios fora do PLANO da rede: o quadro não consulta a Meta.
-      const cfg = temRecurso(ctx, 'anuncios') ? await getAdsConfig(ctx.tenantId!, 'meta_ads') : null
+      const cfg = comAnuncios ? await getAdsConfig(ctx.tenantId!, 'meta_ads') : null
       if (cfg) {
         connected = true
         const provedor  = resolveAdsProvider(cfg)
@@ -629,7 +630,7 @@ export default async function AdminDashboardPage({
     const notifActive = await contar(admin
       .from('notification_campaigns').select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenantId!).eq('status', 'ACTIVE'), 'contar as campanhas ativas')
-    marketing = { connected, spend, reach, activeCampaigns, totalCampaigns, notifActive }
+    marketing = { connected, comAnuncios, spend, reach, activeCampaigns, totalCampaigns, notifActive }
   }
 
   // A volta à rede guarda o período e o funil escolhidos.

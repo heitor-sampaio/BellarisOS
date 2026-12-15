@@ -77,7 +77,9 @@ describe('modulosForaDoPlano (o corte nas permissões)', () => {
     expect(modulosForaDoPlano(lerRecursos({ funcionalidades: ['inbox'], limites: {} }))).not.toContain('crm')
     expect(modulosForaDoPlano(lerRecursos({ funcionalidades: ['oportunidades'], limites: {} }))).not.toContain('crm')
     expect(modulosForaDoPlano(lerRecursos({ funcionalidades: [], limites: {} }))).toContain('crm')
-    expect(modulosForaDoPlano(lerRecursos({ funcionalidades: ['anuncios'], limites: {} }))).not.toContain('marketing')
+    expect(modulosForaDoPlano(lerRecursos({ funcionalidades: ['templates'], limites: {} }))).not.toContain('marketing')
+    // Os Anúncios estão fora do ar (o Heitor, 2026-12-14): sozinhos, não seguram o módulo.
+    expect(modulosForaDoPlano(lerRecursos({ funcionalidades: ['anuncios'], limites: {} }))).toContain('marketing')
     expect(modulosForaDoPlano(lerRecursos({ funcionalidades: [], limites: {} }))).toContain('marketing')
   })
   it('clientes, procedimentos e equipe nunca saem (são o mínimo da rede)', () => {

@@ -17,7 +17,7 @@ import {
   NO_PERMISSIONS, ALL_PERMISSIONS, ALL_REPORT_TABS, MODULOS_SO_DA_ADMIN,
 } from '@/lib/permissions'
 import { semAcesso } from '@/lib/sem-acesso'
-import { abasForaDoPlano, modulosForaDoPlano, type ChaveDeFuncionalidade } from '@estetica-os/nucleo/lib/planos/recursos'
+import { abasForaDoPlano, funcionalidadeNoAr, modulosForaDoPlano, type ChaveDeFuncionalidade } from '@estetica-os/nucleo/lib/planos/recursos'
 import { headers, cookies } from 'next/headers'
 import { claimsVelhas, renovaNestaRequisicao, COOKIE_DA_RENOVACAO } from '@/lib/sessao/claims-velhas'
 import { sessaoDeSuporte, sessaoVigente, registrarAcessoDoSuporte } from '@/lib/suporte/sessao'
@@ -361,7 +361,7 @@ export function assertAnyPermission(
  * tratamento, inbox, oportunidades, templates, campanhas, anúncios, comissões.
  */
 export function temRecurso(ctx: TenantContext, chave: ChaveDeFuncionalidade): boolean {
-  return !ctx.plano || ctx.plano.funcionalidades.includes(chave)
+  return funcionalidadeNoAr(chave) && (!ctx.plano || ctx.plano.funcionalidades.includes(chave))
 }
 
 /** Barra a action/página de uma funcionalidade fora do plano — para o dono também. */

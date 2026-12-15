@@ -1287,6 +1287,8 @@ function ErroBox({ texto }: { texto: string }) {
 
 interface SettingsIntegrationsProps {
   initialConfigs:   IntegrationConfig[]
+  /** Os Anúncios no plano e no ar (`temRecurso(ctx, 'anuncios')`): sem eles, o Meta Ads e o Google Ads somem. */
+  comAnuncios?:     boolean
   /** As caixas de WhatsApp — vêm de `whatsapp_numbers`, não de `integration_configs`. */
   numeros:          NumeroNaTela[]
   /** Conexões de WhatsApp em uso (ativas) e o limite do plano (null = sem limite). */
@@ -1368,7 +1370,7 @@ function SectionCard({
   )
 }
 
-export function SettingsIntegrations({ initialConfigs, numeros, usoDoWhatsapp, opcoesDeVinculo, metaStep, metaError, metaErrorReason, configIdDoCadastro = null, appIdDaMeta = null }: SettingsIntegrationsProps) {
+export function SettingsIntegrations({ initialConfigs, comAnuncios = false, numeros, usoDoWhatsapp, opcoesDeVinculo, metaStep, metaError, metaErrorReason, configIdDoCadastro = null, appIdDaMeta = null }: SettingsIntegrationsProps) {
   const [section,    setSection]    = useState<Section>(
     // Volta do OAuth: abre a seção que pede a escolha. O de anúncios volta com
     // `select`, e caía na seção do WhatsApp com a conta a escolher escondida.
@@ -1603,7 +1605,8 @@ export function SettingsIntegrations({ initialConfigs, numeros, usoDoWhatsapp, o
         </div>
       </div>
 
-      {/* -- Seção: Marketing ------------------------------------------------ */}
+      {/* -- Seção: Marketing (só com os Anúncios no plano e no ar) ---------- */}
+      {comAnuncios && <>
       <p style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', marginTop: 8 }}>
         Marketing
       </p>
@@ -1629,6 +1632,7 @@ export function SettingsIntegrations({ initialConfigs, numeros, usoDoWhatsapp, o
       >
         <GoogleAdsForm initial={googleAdsConfig} />
       </SectionCard>
+      </>}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -56,7 +57,8 @@ describe('A1: quem é da rede chega, pelo portal da unidade, ao que só a rede t
     expect(todas.find(e => e.key === 'automations')?.href).toBe('/admin/automacoes')
     expect(todas.find(e => e.key === 'notificacoes')?.href).toBe('/admin/notificacoes')
     expect(todas.find(e => e.key === 'agenda')?.href, 'as da unidade seguem na unidade').toBe('/centro/agenda')
-    expect(daRede.find(s => s.key === 'marketing')?.entries.map(e => e.key)).toEqual(['notificacoes', 'marketing', 'templates'])
+    // Os Anúncios saíram do ar (o Heitor, 2026-12-14: "a de anuncios, pode desabilitar por hora").
+    expect(daRede.find(s => s.key === 'marketing')?.entries.map(e => e.key)).toEqual(['notificacoes', 'templates'])
 
     const fixa = menuDaUnidadeFor(ALL_PERMISSIONS, null, {}, { base: '/centro', daRede: false }).flatMap(s => s.entries)
     expect(fixa.some(e => e.href.startsWith('/admin')), 'quem tem unidade fixa não entra em /admin').toBe(false)
@@ -71,7 +73,8 @@ describe('A1: quem é da rede chega, pelo portal da unidade, ao que só a rede t
       ...menuDaUnidadeFor(ALL_PERMISSIONS, null, {}, { base: '/x', daRede: true }),
       ...menuDaUnidadeFor(NO_PERMISSIONS, null, { atende: true }, { base: '/x', daRede: true }),
     ].flatMap(s => s.entries).map(e => e.key))
-    for (const e of ADMIN_MENU) expect(chaves.has(e.key), e.key).toBe(true)
+    // A entrada de uma funcionalidade fora do ar (os Anúncios, 14/12) não aparece em portal nenhum.
+    for (const e of ADMIN_MENU.filter(x => !x.recurso || funcionalidadeNoAr(x.recurso))) expect(chaves.has(e.key), e.key).toBe(true)
     expect(SO_NO_MENU_DA_REDE.every(e => !BRANCH_MENU.some(b => b.key === e.key))).toBe(true)
   })
 

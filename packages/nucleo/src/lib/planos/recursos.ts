@@ -53,7 +53,9 @@ export const FUNCIONALIDADES = [
   { chave: 'oportunidades',        rotulo: 'Oportunidades (funil)',                    grupo: 'Comercial',   modulos: ['crm'] },
   { chave: 'campanhas',            rotulo: 'Campanhas e notificações',                 grupo: 'Marketing',   modulos: ['marketing'] },
   { chave: 'templates',            rotulo: 'Templates de WhatsApp',                    grupo: 'Marketing',   modulos: ['marketing'] },
-  { chave: 'anuncios',             rotulo: 'Anúncios (Meta e Google)',                 grupo: 'Marketing',   modulos: ['marketing'] },
+  // Fora do ar por enquanto (o Heitor, 2026-12-14: "a de anuncios, pode
+  // desabilitar por hora, ainda nao estamos homologados pra isso").
+  { chave: 'anuncios',             rotulo: 'Anúncios (Meta e Google)',                 grupo: 'Marketing',   modulos: ['marketing'], emBreve: true },
   { chave: 'automacoes',           rotulo: 'Automações',                               grupo: 'Marketing',   modulos: ['automations'] },
   { chave: 'financeiro',           rotulo: 'Financeiro',                               grupo: 'Gestão',      modulos: ['financial'] },
   { chave: 'comissoes',            rotulo: 'Comissões',                                grupo: 'Gestão',      modulos: [] },
@@ -270,9 +272,19 @@ export function lerRecursos(gravado: unknown): RecursosDoPlano | null {
   return lido
 }
 
-/** A rede pode usar a funcionalidade? Sem retrato, sim. */
+/**
+ * A funcionalidade existe no sistema? A "em breve" não (o plano pode
+ * prometer, mas ela não abre para rede nenhuma, nem sem plano): é como os
+ * Anúncios saíram do ar em 14/12.
+ */
+export function funcionalidadeNoAr(chave: string): boolean {
+  const f = (FUNCIONALIDADES as readonly Funcionalidade[]).find(x => x.chave === chave)
+  return !f?.emBreve
+}
+
+/** A rede pode usar a funcionalidade? Sem retrato, sim — se ela estiver no ar. */
 export function temFuncionalidade(recursos: RecursosDoPlano | null, chave: ChaveDeFuncionalidade): boolean {
-  return recursos === null || recursos.funcionalidades.includes(chave)
+  return funcionalidadeNoAr(chave) && (recursos === null || recursos.funcionalidades.includes(chave))
 }
 
 /** O limite da rede (null = ilimitado; sem retrato, ilimitado). */
@@ -286,8 +298,7 @@ export function limiteDe(recursos: RecursosDoPlano | null, chave: ChaveDeLimite)
  * É o que `buildContext` aplica sobre as permissões do cargo.
  */
 export function modulosForaDoPlano(recursos: RecursosDoPlano | null): AppModule[] {
-  if (recursos === null) return []
-  const ligadas = new Set<string>(recursos.funcionalidades)
+  const ligadas = new Set<string>((recursos?.funcionalidades ?? FUNCIONALIDADES.map(f => f.chave)).filter(funcionalidadeNoAr))
   const cobertos = new Map<AppModule, boolean>()
   for (const f of FUNCIONALIDADES as readonly Funcionalidade[]) {
     for (const m of f.modulos) cobertos.set(m, (cobertos.get(m) ?? false) || ligadas.has(f.chave))

@@ -1,5 +1,6 @@
 import type { AppModule } from '@estetica-os/types'
 import { CONFIG_DA_REDE } from '@/lib/configuracao-da-rede'
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 import { MODULE_LEVELS } from '@/lib/permissions'
 
 /**
@@ -136,7 +137,7 @@ export const MODULOS_DAS_ABAS: AppModule[] = ['settings', 'roles', 'forms', 'doc
  */
 export function abaNoPlano(aba: object, plano: { funcionalidades: readonly string[] } | null | undefined): boolean {
   const recurso = (aba as { recurso?: string }).recurso
-  return !recurso || !plano || plano.funcionalidades.includes(recurso)
+  return !recurso || (funcionalidadeNoAr(recurso) && (!plano || plano.funcionalidades.includes(recurso)))
 }
 
 export type ChaveDeAba = typeof ABAS_DE_CONFIGURACAO[number]['key']

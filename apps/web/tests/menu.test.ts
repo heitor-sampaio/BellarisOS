@@ -116,7 +116,8 @@ describe('menuSectionsFor', () => {
   it('Vendas é o funil e o que se vende; Marketing, a captação — nos dois portais', () => {
     const rede = menuSectionsFor(ADMIN_MENU, ALL_PERMISSIONS)
     expect(rede.find(s => s.key === 'vendas')!.entries.map(e => e.key)).toEqual(['pdv', 'inbox', 'oportunidades', 'procedures', 'pacotes'])
-    expect(rede.find(s => s.key === 'marketing')!.entries.map(e => e.key)).toEqual(['notificacoes', 'marketing', 'templates'])
+    // Os Anúncios saíram do ar (o Heitor, 2026-12-14: "a de anuncios, pode desabilitar por hora").
+    expect(rede.find(s => s.key === 'marketing')!.entries.map(e => e.key)).toEqual(['notificacoes', 'templates'])
     expect(rede.find(s => s.key === 'gestao')!.entries.map(e => e.key)).not.toContain('procedures')
     const unidade = menuSectionsFor(BRANCH_MENU, ALL_PERMISSIONS)
     expect(unidade.find(s => s.key === 'vendas')!.entries.map(e => e.key)).toEqual(['pdv', 'inbox', 'oportunidades', 'procedures', 'pacotes'])
