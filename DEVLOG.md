@@ -1793,6 +1793,13 @@ A funcionalidade `anuncios` ficou no catálogo marcada `emBreve`, e `funcionalid
 - Na produção nenhuma rede tinha anúncios conectados.
 - No site, os dois cartões que falam de anúncios ("Anúncio ligado à venda", na frente de Marketing, e "Anúncios", em
   "E ainda") ficaram no lugar com o selo "Em breve" (o Heitor, 14/12; a exceção está em `docs/regras/site.md`).
+- A completa de 14–15/12 pegou cinco E2E que ainda esperavam os anúncios ligados. Eles passam a perguntar a
+  `funcionalidadeNoAr('anuncios')`: a integração de anúncios, o item "Anúncios" do menu e a dica do Google Ads ficam
+  pulados; o controle do OAuth da Meta usa o produto de mensagens; e o controle "a dona grava" da integração de
+  anúncios sai do teste de permissões. Religados os anúncios, os cinco voltam a valer como eram.
+- Na mesma completa, `agendar-com-credito` caiu porque a resposta da action leva a página inteira, e o cartão do PDV
+  no tour fala em "crédito". O teste passou a procurar a recusa do crédito ("Este crédito…", "Crédito não
+  encontrado/insuficiente") em vez da palavra solta.
 
 ### 2026-12-14 — O login do cadastro nasce pelo servidor
 

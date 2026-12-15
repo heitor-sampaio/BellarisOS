@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 
 /**
  * Configurações — comissões, integrações, cargos (o inbox) e fidelidade: as
@@ -73,6 +74,7 @@ test.describe('Configurações (comissões, integrações, fidelidade): a explic
   })
 
   test('Integrações: o texto de ajuda do campo mora na dica ao lado do rótulo', async ({ page }) => {
+    test.skip(!funcionalidadeNoAr('anuncios'), 'Os Anúncios estão fora do ar (o Heitor, 14/12: "pode desabilitar por hora")')
     await page.goto('/admin/settings?tab=integrations')
     // O Google Ads abre o formulário com qualquer configuração (os campos são sempre os mesmos).
     await page.getByRole('button', { name: /^Google Ads/ }).click()

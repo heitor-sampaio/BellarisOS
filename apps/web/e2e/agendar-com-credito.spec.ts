@@ -190,10 +190,13 @@ test.describe.serial('agendar com crédito', () => {
       }])
 
     await comSessao(browser, async p => {
+      // A resposta leva a página inteira, e o tour (14/12) fala em "crédito" no
+      // cartão do PDV: o que não pode aparecer é a RECUSA do crédito.
+      const RECUSA_DO_CREDITO = /Este crédito|Crédito (não encontrado|insuficiente)/
       const pacote = await agendar(p, '14:00', { tipo: 'PACOTE', id: sessoes![0]!.id })
-      expect(pacote.texto, 'a sessão de pacote agenda').not.toContain('crédito')
+      expect(pacote.texto, 'a sessão de pacote agenda').not.toMatch(RECUSA_DO_CREDITO)
       const pp = await agendar(p, '15:00', { tipo: 'PRE_PAGO', id: u1 })
-      expect(pp.texto).not.toContain('crédito')
+      expect(pp.texto).not.toMatch(RECUSA_DO_CREDITO)
       // O mesmo crédito de novo: já agendado.
       expect((await agendar(p, '16:00', { tipo: 'PRE_PAGO', id: u1 })).texto).toContain('já foi usado ou agendado')
       // O crédito de OUTRO cliente, pela conversa deste.

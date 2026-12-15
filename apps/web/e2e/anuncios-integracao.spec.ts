@@ -5,6 +5,10 @@ import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { chamarAcao } from './apoio/acao-direta'
 import { subirGraphFalsa, type GraphFalsa } from './apoio/graph-falsa'
 import { decifrarSegredos, temSegredoEmTextoPuro } from '../lib/integracoes/cofre'
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
+
+// A integração de anúncios volta a valer quando os Anúncios voltarem ao ar.
+test.skip(!funcionalidadeNoAr('anuncios'), 'Os Anúncios estão fora do ar (o Heitor, 14/12: "pode desabilitar por hora")')
 
 /**
  * A integração de anúncios pela tela: a volta do OAuth da Meta, a escolha da

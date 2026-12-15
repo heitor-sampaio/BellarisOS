@@ -3,6 +3,7 @@ import { banco, PREFIXO } from './apoio/banco'
 import { criarMembro, type MembroDeTeste, type Permissao } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { chamarAcao, chamarAcaoComFormulario } from './apoio/acao-direta'
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 
 /**
  * A configuração da rede toda é só da Admin da rede (o Heitor, 18/11, na
@@ -109,7 +110,8 @@ const CASOS: Caso[] = [
     }),
     gravou: async q => (await db().from('tenants').select('name').eq('id', rede!.tenantId).single<{ name: string }>()).data?.name === nome('Rede', q) ? 1 : 0 },
   // "Quem vê o inbox no 'só os meus'" saiu com o refino (SM3, o Heitor, 2026-11-23).
-  { nome: 'integrações (Configurações → Integrações)', nada: 0,
+  // Com os Anúncios fora do ar (14/12), nem a dona grava: o controle volta com eles.
+  { nome: 'integrações (Configurações → Integrações)', nada: 0, semControle: funcionalidadeNoAr('anuncios') ? undefined : 'os Anúncios estão fora do ar',
     chamar: (p, q) => chamarAcao(p, 'actions/integrations.ts', 'saveAdsConfig', `/${slug}/settings?tab=integrations`, ['meta_ads', { adAccountId: `act_${q}` }, false]),
     gravou: async q => {
       const { data } = await db().from('integration_configs').select('config').eq('tenant_id', rede!.tenantId).eq('provider', 'meta_ads').maybeSingle<{ config: { adAccountId?: string } }>()

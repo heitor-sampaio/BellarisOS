@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco, PREFIXO } from './apoio/banco'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 
 /**
  * A9 e A11 da 14ª simulação (F71; princípios 3 e 7: renomear, dar texto e
@@ -55,6 +56,7 @@ test.afterAll(async () => {
 })
 
 test('A9: o item dos anúncios se chama "Anúncios", e a tela diz o que é', async ({ browser }) => {
+  test.skip(!funcionalidadeNoAr('anuncios'), 'Os Anúncios estão fora do ar (o Heitor, 14/12: "pode desabilitar por hora")')
   await como(browser, async p => {
     await p.goto('/admin/dashboard')
     const menu = p.getByRole('complementary').getByRole('navigation')

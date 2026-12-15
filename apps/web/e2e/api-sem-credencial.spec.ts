@@ -4,6 +4,7 @@ import { banco, tenantId, PREFIXO, apagarConversas } from './apoio/banco'
 import { criarMembro } from './apoio/sessao'
 import { ARQUIVO_DE_SESSAO } from '../playwright.config'
 import { plataformaNoAr, urlDaPlataforma } from './apoio/plataforma'
+import { funcionalidadeNoAr } from '@estetica-os/nucleo/lib/planos/recursos'
 
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000'
 
@@ -263,7 +264,9 @@ test('OAuth da Meta: sem sessão e sem permissão de configurações não começ
   // Controle: o admin começa a conexão normalmente (vai para o Facebook).
   const admin = await browser.newContext({ storageState: ARQUIVO_DE_SESSAO })
   try {
-    const r = await admin.request.get('/api/oauth/meta?produto=ads', { maxRedirects: 0 })
+    // Com os Anúncios fora do ar (14/12), o produto no ar é o de mensagens.
+    const produto = funcionalidadeNoAr('anuncios') ? 'ads' : 'mensagens'
+    const r = await admin.request.get(`/api/oauth/meta?produto=${produto}`, { maxRedirects: 0 })
     if (r.status() !== 500) {
       expect(r.status()).toBe(307)
       expect(r.headers()['location']).toContain('facebook.com')
