@@ -1778,6 +1778,22 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-14 — O login do cadastro nasce pelo servidor
+
+Na noite de 14/12, a rede "TESTE" (teste grátis) usou um script com a própria sessão e criou 705 membros e 566
+produtos na rede dela. Os logs (Railway e Supabase) mostram um IP só, nenhuma rota fora da conta e nada fora da rede.
+Na conferência do que a chave pública alcança, a única porta aberta era o cadastro: o `registerAction` usava o
+`signUp` público, que exige o "Allow new users to sign up" ligado, e com ele qualquer um criava login direto no
+Supabase. O Heitor: "tudo que envolve registro no banco tem que ser feito pelo servidor".
+
+- O login nasce por `auth.admin.createUser`; com a confirmação de e-mail ligada no Auth, o e-mail sai pelo
+  `auth.resend` (não depende do cadastro aberto). O e-mail não saiu: o login some e a rede não nasce.
+- O banco de teste tem `enable_signup = false`. **Na produção, o Heitor desliga o "Allow new users to sign up"
+  depois do deploy** (antes disso o cadastro aberto segue ligado e a porta, aberta).
+- `tests/senha-provisoria.test.ts` deixa de fora o cadastro da própria conta (o Heitor, 14/12: "Sim, ajusta").
+- Ficaram com o Heitor: o limite de membros do Starter (hoje ilimitado), um limite de ritmo nas ações e o destino
+  da rede "TESTE" (ele, 14/12: "Por enquanto deixa assim, vou monitorar").
+
 ### 2026-12-14 — O tour do sistema
 
 O Heitor pediu um onboarding e recortou: "O assistente de configuração para na primeira unidade, o resto é um tour
