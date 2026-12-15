@@ -1791,8 +1791,8 @@ A funcionalidade `anuncios` ficou no catálogo marcada `emBreve`, e `funcionalid
 - Os planos e os retratos das assinaturas não mudam. Religar é tirar o `emBreve` da linha do catálogo; o sistema e o
   site já mostram "em breve" pelo mesmo campo.
 - Na produção nenhuma rede tinha anúncios conectados.
-- O site ainda fala de anúncios em dois cartões de `apps/site/components/conteudo.tsx` ("Anúncio ligado à venda" e
-  "Anúncios" em "E ainda"): ficou com o Heitor.
+- No site, os dois cartões que falam de anúncios ("Anúncio ligado à venda", na frente de Marketing, e "Anúncios", em
+  "E ainda") ficaram no lugar com o selo "Em breve" (o Heitor, 14/12; a exceção está em `docs/regras/site.md`).
 
 ### 2026-12-14 — O login do cadastro nasce pelo servidor
 
