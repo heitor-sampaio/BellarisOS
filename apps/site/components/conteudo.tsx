@@ -164,7 +164,7 @@ const FRENTES: Frente[] = [
   { area: 'com', icone: MessagesSquare, titulo: 'Comercial', sigla: 'CRM', itens: [<>O WhatsApp da equipe num <Termo dica="inbox">inbox</Termo> só</>, <Termo key="funil" dica="funil">Funil de oportunidades</Termo>, 'De qual anúncio a cliente veio', 'Venda de pacote e pré-pago'] },
   { area: 'ate', icone: CalendarDays, titulo: 'Atendimento', itens: ['Agenda por quem atende e por sala', 'Prontuário, ficha de saúde e injetáveis', 'Documentos assinados no celular', 'Estoque com baixa na sessão'] },
   { area: 'fin', icone: Wallet, titulo: 'Financeiro', sigla: 'ERP', itens: [<><Termo key="pdv" dica="pdv">PDV</Termo>: toda venda numa comanda</>, 'O resultado do mês (DRE)', 'Comissões com regra', 'Contas a pagar e a receber'] },
-  { area: 'mar', icone: Megaphone, titulo: 'Marketing', itens: ['Automações sem programador', 'Campanhas por WhatsApp e no app', 'Fidelidade com pontos', 'Anúncio ligado à venda'] },
+  { area: 'mar', icone: Megaphone, titulo: 'Marketing', itens: ['Automações sem programador', 'Campanhas por WhatsApp e no app', 'Fidelidade com pontos', <>Anúncio ligado à venda <EmBreveSelo /></>] },
 ]
 
 export function UmSistema() {
@@ -453,11 +453,17 @@ export function Destaques() {
   )
 }
 
-const ITENS = [
+/** O selo do que ainda não está no ar (o mesmo da seção "Em breve"). */
+function EmBreveSelo() {
+  return <span className="site-em-breve-selo">Em breve</span>
+}
+
+const ITENS: { icone: typeof Package; titulo: string; texto: string; emBreve?: boolean }[] = [
   { icone: Package, titulo: 'Estoque com lotes', texto: 'Validade, mínimo por unidade e a baixa no próprio atendimento.' },
   { icone: Gift, titulo: 'Fidelidade', texto: 'Pontos, recompensas, vouchers e o bônus de aniversário.' },
   { icone: BarChart3, titulo: 'Indicadores', texto: 'Faturamento, ocupação, ticket médio e funil — os números de um lugar só.' },
-  { icone: Megaphone, titulo: 'Anúncios', texto: 'Meta e Google ligados à venda: saiba qual campanha trouxe cliente que pagou.' },
+  // Fora do ar no sistema por enquanto (o Heitor, 14/12): o cartão fica, com o selo.
+  { icone: Megaphone, titulo: 'Anúncios', texto: 'Meta e Google ligados à venda: saiba qual campanha trouxe cliente que pagou.', emBreve: true },
   { icone: Wallet, titulo: 'Créditos e pré-pago', texto: 'Crédito da cliente e procedimento pago antes, abatidos no atendimento.' },
   { icone: Building2, titulo: 'Mais unidades', texto: 'Cresceu? Cada unidade com a operação dela, e a visão da rede inteira.' },
 ]
@@ -472,9 +478,14 @@ export function EAinda() {
           <h2 id="ainda-titulo" className="site-h2">O resto do dia também mora aqui.</h2>
         </div>
         <div className="site-grade site-grade-3">
-          {ITENS.map(({ icone: Icone, titulo, texto }, i) => (
-            <div key={titulo} className="site-item" data-revelar data-luz style={ordem(i % 3)}>
-              <span className="site-item-icone" aria-hidden="true"><Icone size={19} /></span>
+          {ITENS.map(({ icone: Icone, titulo, texto, emBreve }, i) => (
+            <div key={titulo} className={emBreve ? 'site-item site-item-em-breve' : 'site-item'} data-revelar data-luz style={ordem(i % 3)}>
+              {emBreve ? (
+                <div className="site-em-breve-cabeca">
+                  <span className="site-item-icone" aria-hidden="true"><Icone size={19} /></span>
+                  <EmBreveSelo />
+                </div>
+              ) : <span className="site-item-icone" aria-hidden="true"><Icone size={19} /></span>}
               <h3 className="site-h3" style={{ fontSize: 'var(--site-corpo)' }}>{titulo}</h3>
               <p>{texto}</p>
             </div>

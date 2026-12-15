@@ -199,6 +199,13 @@ fonte, raios, sombras de quem flutua).
   que o Heitor pedir; quando ficar pronto, o item SAI daqui e vai para o
   lugar das funcionalidades. Não entra nos dados estruturados, no `/llms.txt`
   nem nas perguntas (lá só o que existe).
+  - A exceção são os **Anúncios** (Meta e Google), que saíram do ar no sistema
+    em 14/12: os cartões ficam onde estavam, com o selo (o Heitor, 14/12: "No
+    site, adicione um 'Em breve' nos cartões que falam sobre os anúncios") — o
+    item "Anúncio ligado à venda" da frente de Marketing e o cartão "Anúncios"
+    de "E ainda". "De qual anúncio a cliente veio" fica sem selo: é o inbox,
+    que lê o anúncio da mensagem sem a integração. Trava:
+    `apps/site/tests/anuncios-em-breve.test.ts`.
 
 ## O que nunca fazer aqui
 

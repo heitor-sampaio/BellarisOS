@@ -269,7 +269,7 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--site-topo-h) + 12
 .site-item-em-breve { border-style: dashed; background: transparent; }
 .site-em-breve-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .site-em-breve-cabeca .site-item-icone { margin-bottom: 0; }
-.site-em-breve-selo { padding: 3px 10px; border-radius: var(--radius-chip-token); background: var(--brand-soft); color: var(--brand); font-size: var(--text-2xs); font-weight: var(--weight-bold); text-transform: uppercase; letter-spacing: var(--tracking-overline); }
+.site-em-breve-selo { display: inline-block; white-space: nowrap; padding: 3px 10px; border-radius: var(--radius-chip-token); background: var(--brand-soft); color: var(--brand); font-size: var(--text-2xs); font-weight: var(--weight-bold); text-transform: uppercase; letter-spacing: var(--tracking-overline); }
 
 /* ─── A troca: vários sistemas → um só (2026-10-19) ───
    O "hoje" fica no plano de fundo (tracejado, apagado); o "com o BellarisOS"
