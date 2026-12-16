@@ -19,6 +19,13 @@ export function createAdminClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { global: { fetch: comVia(comAtor(comMarcaDoSuporte((input, init) => fetch(input, init), sessaoDeSuporteDaEscrita), atorDaEscrita)) } },
+    {
+      // Sem sessão para renovar nem guardar. Com a renovação automática (o padrão
+      // da biblioteca), cada cliente deixava um setInterval de 30 s que ninguém
+      // desliga e que o segura na memória para sempre (16/12: o servidor da
+      // homologação caiu por falta de memória com 90 minutos de uso).
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { fetch: comVia(comAtor(comMarcaDoSuporte((input, init) => fetch(input, init), sessaoDeSuporteDaEscrita), atorDaEscrita)) },
+    },
   )
 }

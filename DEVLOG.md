@@ -1778,6 +1778,13 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — O servidor não guarda mais um cliente do Supabase por requisição
+
+A homologação local caiu por falta de memória (4 GB) com 90 minutos de conferência. O cliente de serviço nascia com a renovação
+automática da sessão ligada, e cada um deixava um temporizador de 30 segundos que o segurava para sempre: 676 KB por abertura do
+dashboard, 5.009 clientes presos na foto do heap. Na produção, o app da rede tinha chegado a 2,3 GB (limite de 8). Vale para os
+três apps. Regra em `docs/regras/infra.md` ("Memória do servidor"); trava em `tests/cliente-de-servico-sem-temporizador.test.ts`.
+
 ### 2026-12-16 — R108 e R109: a tag velha fica marcada na Agenda, e o plano mostra a profissional
 
 - **Agenda (R108):** a tag do endereço que a rede não tem mais fica marcada e conta 0, como no Financeiro.

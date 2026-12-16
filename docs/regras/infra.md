@@ -276,3 +276,19 @@ Três detalhes de infraestrutura que não são óbvios e já custaram tempo:
 
 Para validar sem esperar uma hora: trocar o schedule para `*/5 * * * *`, criar
 uma pendência real, conferir os logs do deployment e **restaurar `0 * * * *`**.
+
+---
+
+## Memória do servidor
+
+O cliente de serviço (`createAdminClient`, `packages/nucleo/src/lib/supabase/admin.ts`)
+nasce a cada requisição, e por isso vai com `autoRefreshToken: false` e
+`persistSession: false`. O padrão da biblioteca liga um `setInterval` de 30
+segundos por cliente, que ninguém desliga e que o segura na memória: até
+2026-12-16 cada abertura do dashboard deixava 676 KB presos, a homologação
+local caiu por falta de memória com 90 minutos de uso, e a produção tinha
+chegado a 2,3 GB. Trava: `tests/cliente-de-servico-sem-temporizador.test.ts`.
+
+```
+❌ Criar cliente do Supabase no servidor (createClient do supabase-js) sem autoRefreshToken: false — cada um fica na memória para sempre
+```
