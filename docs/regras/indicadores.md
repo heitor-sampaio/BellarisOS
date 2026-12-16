@@ -1435,16 +1435,39 @@ UM, o de `metrics_core`:
   gasto). Até 2026-10-28 os novos clientes com profissional eram 0 por
   construção.
 
-Mostram o dela: receita, atendimentos, ticket, a evolução SÓ DA RECEITA (sem
-custo nem lucro — `EvolutionChart soReceita`), os rankings de procedimentos
-(feitos, recorrência, receita bruta), de profissionais (só a linha dela) e de
-clientes (gasto, recorrência), faixa etária, cidades e mapa, o total e os
-novos clientes, o giro (o insumo dos atendimentos dela) e, no da
-unidade, o "Meu faturamento" dos 6 meses. Os planos aguardando checkout e as
-clientes a reativar são os de todos (a cliente é da rede). Fica escondido o que não se atribui
+**É dela só o que é do módulo que ela não tem** (VP-05, acertada na Conferência
+2, 16/12: o texto ainda era o do "só os meus"). O dinheiro, nos dois: receita,
+ticket, a evolução SÓ DA RECEITA (sem custo nem lucro, `EvolutionChart
+soReceita`), os rankings por VALOR (procedimentos e profissionais por receita,
+clientes por gasto), o gasto por CEP do mapa, o giro (o insumo dos atendimentos
+dela) e, no da unidade, o "Meu faturamento" dos 6 meses. A agenda, no da
+unidade: os atendimentos, os agendamentos de hoje e as clientes do mês. Os
+rankings que CONTAM, a faixa etária, as cidades, o total e os novos clientes,
+os planos propostos e as clientes a reativar são os de todos: vêm de módulos
+que ela tem em Ver. **O faturamento por unidade nem sai do servidor** na vista
+pessoal (FV-01: a tela não o mostrava, mas a resposta crua do `/admin/dashboard`
+levava o de todos). Prova: `e2e/indicadores-dashboard-da-rede-resposta-crua.spec.ts`. Fica escondido o que não se atribui
 a ela: o custo e o lucro, a margem por procedimento (custo do catálogo), o
 ranking e a ocupação por unidade, e o ranking de comissão (de todas). O funil
 do dashboard é sempre o de todas as oportunidades (SM3).
+
+**O que a Conferência 2 acertou** (16/12):
+- **Todo número tem a dica** (DI-03): o cartão (`dica=`/`sobre=`) e o quadro
+  (`ComDica`, `BaseDaAba`) dos Relatórios e do dashboard da rede leem de
+  `DEFINICOES` (`lib/metrics/definicoes.ts`). Cartão novo sem dica derruba
+  `tests/todo-numero-tem-a-dica.test.ts`. A dica do lucro diz que a perda e o
+  ajuste de estoque ficam fora dele (DI-04, `DEFINICOES.perdaForaDoLucro`).
+- **O "A receber" não se compara** (PI-05): é saldo de hoje. O "A pagar"
+  compara o período inteiro com o anterior inteiro, e o cartão diz qual.
+  Prova: `tests/financeiro-saldo-nao-compara.test.ts`.
+- **A última visita de antes do sistema é um DIA, sem hora** (CC-01, FU-06):
+  `instanteDaVisitaDeAntes` a põe ao meio-dia UTC, o mesmo dia em todo fuso do Brasil; lida como
+  instante, virava a véspera. Prova: `tests/visita-de-antes-no-fuso-da-unidade.test.ts`.
+- **A validade do pacote e do pré-pago é a do relógio da unidade da VENDA**
+  (FU-02), também na ficha aberta pelo portal da rede. Prova:
+  `tests/validade-no-fuso-da-unidade-da-venda.test.ts`.
+- **O personalizado invertido troca também nos campos** (PI-03), no Financeiro
+  da rede. Prova: `tests/financeiro-da-rede-datas-em-ordem.test.ts`.
 
 **O funil do dashboard abre no funil que tem oportunidade** (A30 da 20ª;
 princípio 7): o `?funil=` vale sempre; sem ele, o padrão — e, com o padrão

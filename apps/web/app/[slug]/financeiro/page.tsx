@@ -21,7 +21,7 @@ import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { dayKeyTZ } from '@/lib/datetime'
 import { nomeDoCsvDosLancamentos } from '@/lib/financeiro/csv-dos-lancamentos'
 import { getAReceberSemCliente } from '@/lib/metrics/a-receber-sem-cliente'
-import { resolvePeriod, rotuloDoAnterior, getCommissionsDetail, getCore, getComposicaoFinanceira, getSeries, getEmAberto, getTicketMedio, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getTaxasDoPeriodo } from '@/lib/metrics'
+import { resolvePeriod, rotuloDoAnterior, rotuloDoAnteriorInteiro, getCommissionsDetail, getCore, getComposicaoFinanceira, getSeries, getEmAberto, getTicketMedio, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getTaxasDoPeriodo } from '@/lib/metrics'
 import { extrasDoCsv, type LancamentoParaOCsv } from '@/lib/financeiro/extras-do-csv'
 import { granularidadeDoPeriodo } from '@/lib/financeiro/barras'
 import { ler, lerTodas } from '@/lib/db'
@@ -308,6 +308,7 @@ export default async function FinancialPage({
         periodLabel={label}
         // A7 da 54ª: o rótulo do período com que os cartões comparam.
         comparadoCom={rotuloDoAnterior(periodo, fuso, agora)}
+        comparadoComInteiro={rotuloDoAnteriorInteiro(periodo, fuso, agora)}
         fusoDoRecorte={fuso}
         periodStart={start.toISOString()}
         customFrom={sp.from}

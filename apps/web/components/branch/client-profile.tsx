@@ -171,6 +171,8 @@ export interface ProfilePackage {
   sessoesPresas?: boolean
   /** A1 da 37ª: a validade (ISO) e a parte de cada sessão no rateio ("R$ 124,90 × 3 · R$ 195,15 × 2"). */
   venceEm?:      string | null
+  /** O fuso da unidade do pacote: o dia da validade é o dela (FU-02). */
+  fuso?:         string | null
   partes?:       string | null
   /**
    * D5 da 42ª (DP-08): quem cancela ESTE plano/pacote — o Financeiro em Gerenciar
@@ -1669,6 +1671,7 @@ function FichaDaCliente({
   const router   = useRouter()
   const pathname = usePathname()
   const fuso     = useFuso()
+  const fusoDaTela = fuso
   // D13 da 32ª (AG-51; a cliente é da rede): na linha do tempo, o evento de um
   // agendamento diz em qual unidade foi, na rede de duas ou mais unidades.
   const unidadeDoAgendamento = new Map([...allAppointments, ...upcomingAppointments, ...recentAppointments].map(a => [a.id, a.branchId ?? null]))
@@ -2168,6 +2171,7 @@ function FichaDaCliente({
           {activePackage ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {pacotesNaFicha.map(pacote => {
+              const fuso = pacote.fuso ?? fusoDaTela
               // A2 da 47ª: o pacote de antes diz UM número ("5 de 8 restantes").
               const deAntes = pacote.deFora ? contagemDoPacoteDeFora({
                 total: pacote.totalSessions, usadas: pacote.usedSessions, usadasAntes: pacote.usadasAntes ?? 0, agendadas: pacote.scheduledSessions ?? 0,

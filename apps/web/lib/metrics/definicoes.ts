@@ -174,7 +174,8 @@ export const DEFINICOES = {
     rotulo: 'O que o Custo do lucro soma',
     texto: 'Custo do lucro = despesas operacionais + insumos e produtos vendidos + taxas da maquininha + comissões lançadas. '
       + 'As despesas operacionais são as pagas no período, sem a compra de estoque e sem o pagamento das comissões '
-      + '(essas ficam no caixa). Faturamento − Custo do lucro = Lucro.',
+      + '(essas ficam no caixa). Faturamento − Custo do lucro = Lucro. '
+      + 'A perda e o ajuste de estoque são métrica (aparecem em Relatórios → Estoque) e não entram no lucro.',
   },
   /**
    * O Lucro e a Margem dos Relatórios (a DI-03, vizinho do D11 da 47ª): a conta de
@@ -183,7 +184,8 @@ export const DEFINICOES = {
   lucro: {
     rotulo: 'Como o lucro é contado',
     texto: 'A receita paga no período − as despesas operacionais pagas (sem a compra de estoque e sem o pagamento das '
-      + 'comissões) − os insumos e produtos vendidos − as taxas da maquininha − as comissões lançadas.',
+      + 'comissões) − os insumos e produtos vendidos − as taxas da maquininha − as comissões lançadas. '
+      + 'A perda e o ajuste de estoque são métrica (aparecem em Relatórios → Estoque) e não entram no lucro.',
   },
   margem: {
     rotulo: 'Como a margem é contada',
@@ -195,6 +197,215 @@ export const DEFINICOES = {
     texto: 'O insumo usado nos atendimentos do período (ao custo de consumo: o preço da embalagem ÷ o que ela rende) '
       + 'mais o custo dos produtos vendidos (o dos lotes que saíram), no dia da venda, mesmo a receber. Desconta do lucro. A perda e o ajuste de '
       + 'estoque ficam fora: são métrica, não entram no lucro nem quando a compra é paga — eles aparecem em Relatórios → Estoque.',
+  },
+  /**
+   * A perda e o ajuste (DI-04): o que fica fora do lucro, dito em todo cartão do
+   * faturamento, do lucro e do custo dele.
+   */
+  perdaForaDoLucro: {
+    rotulo: 'Por que a perda fica fora do lucro',
+    texto: 'A perda e o ajuste de estoque são métrica (aparecem em Relatórios → Estoque) e não entram no lucro.',
+  },
+  // -- Conferência 2 (DI-03): os quadros e cartões que não tinham o "i". ------
+  evolucao: {
+    rotulo: 'O que o gráfico de evolução conta',
+    texto: 'A receita paga, pelo dia do PAGAMENTO, o custo do lucro e o lucro de cada dia do período (no fuso da unidade).',
+  },
+  receitaPorUnidade: {
+    rotulo: 'O que o faturamento por unidade conta',
+    texto: 'A receita paga de cada unidade, pelo dia do PAGAMENTO (no fuso da unidade).',
+  },
+  receitaPorUnidadeAnterior: {
+    rotulo: 'O que o período anterior conta',
+    texto: 'A mesma conta do período atual, no período de antes: a receita paga de cada unidade, pelo dia do PAGAMENTO.',
+  },
+  receitaPorForma: {
+    rotulo: 'O que a forma de pagamento conta',
+    texto: 'A receita paga no período, pelo dia do PAGAMENTO, separada pela forma em que a cliente pagou.',
+  },
+  receitaPorCategoria: {
+    rotulo: 'O que a receita por categoria conta',
+    texto: 'A receita paga no período, pelo dia do PAGAMENTO, separada pela categoria do lançamento.',
+  },
+  aReceberEmAberto: {
+    rotulo: 'O que o A receber em aberto conta',
+    texto: 'O que as clientes ainda devem hoje, de qualquer vencimento (não depende do período): as 50 cobranças de vencimento mais antigo.',
+  },
+  vendasDoTipo: {
+    rotulo: 'O que as vendas de cada tipo contam',
+    texto: 'O valor das vendas deste tipo no período, no dia do primeiro pagamento, e quantas foram. É uma parte do Total vendido.',
+  },
+  realizadosNaAgenda: {
+    rotulo: 'O que os realizados contam',
+    texto: 'Os agendamentos do período concluídos, pelo dia da hora MARCADA (no fuso da unidade), ou da conclusão, quando ela veio antes.',
+  },
+  canceladosNaAgenda: {
+    rotulo: 'O que os cancelados contam',
+    texto: 'Os agendamentos marcados para o período inteiro, até o fim dele, que foram cancelados.',
+  },
+  faltasNaAgenda: {
+    rotulo: 'O que as faltas contam',
+    texto: 'Os agendamentos do período em que a cliente não veio, pelo dia da hora marcada.',
+  },
+  volumeNaSemana: {
+    rotulo: 'O que o volume por dia conta',
+    texto: 'Todos os agendamentos do período, até o fim dele, pelo dia da semana: os que ainda vão acontecer, os cancelados e as faltas também.',
+  },
+  origemDosAgendamentos: {
+    rotulo: 'O que a origem conta',
+    texto: 'Todos os agendamentos do período, até o fim dele, por onde foram marcados. Os cancelados e as faltas também contam.',
+  },
+  agendaPorUnidade: {
+    rotulo: 'O que a comparação das unidades conta',
+    texto: 'Os agendamentos do período inteiro de cada unidade. A conclusão são os realizados ÷ todos os agendamentos da unidade.',
+  },
+  faixaEtaria: {
+    rotulo: 'O que a faixa etária conta',
+    texto: 'As clientes ativas da rede hoje, com a data de nascimento na ficha (não depende do período).',
+  },
+  generoDasClientes: {
+    rotulo: 'O que o gênero conta',
+    texto: 'As clientes ativas da rede hoje, com o gênero na ficha (não depende do período).',
+  },
+  cidadesDasClientes: {
+    rotulo: 'O que as cidades contam',
+    texto: 'As clientes ativas da rede hoje, com a cidade na ficha (não depende do período).',
+  },
+  gastoPorCliente: {
+    rotulo: 'O que o gasto da cliente conta',
+    texto: 'O que cada cliente pagou no período, pelo dia do PAGAMENTO, e quantos atendimentos concluiu nele. A média é o pago ÷ esses atendimentos.',
+  },
+  execucoes: {
+    rotulo: 'O que as execuções contam',
+    texto: 'Cada procedimento feito nos atendimentos concluídos do período. A sessão de plano com dois procedimentos conta duas.',
+  },
+  mediaPorExecucao: {
+    rotulo: 'Como a média por execução é contada',
+    texto: 'A receita dos atendimentos do período ÷ as execuções do período.',
+  },
+  receitaPorCategoriaDeProcedimento: {
+    rotulo: 'O que a distribuição por categoria conta',
+    texto: 'A receita dos atendimentos feitos no período, separada pela categoria do procedimento.',
+  },
+  volumePorFaixa: {
+    rotulo: 'O que o volume por faixa conta',
+    texto: 'Os três procedimentos mais executados no período em cada faixa de idade das clientes.',
+  },
+  detalhamentoDosProcedimentos: {
+    rotulo: 'O que cada linha conta',
+    texto: 'As execuções de cada procedimento no período e a receita dos atendimentos dele, no dia em que foram feitos.',
+  },
+  quemAtende: {
+    rotulo: 'Quem conta como profissional ativo',
+    texto: 'Quem tem o acesso ativo e atende em alguma das unidades mostradas, hoje, com ou sem atendimento no período.',
+  },
+  atendimentosPorProfissional: {
+    rotulo: 'O que os atendimentos por profissional contam',
+    texto: 'Os atendimentos concluídos no período por cada profissional, pelo dia da hora MARCADA, ou da conclusão, quando ela veio antes.',
+  },
+  comissoesEmAberto: {
+    rotulo: 'O que as comissões em aberto contam',
+    texto: 'As comissões lançadas no período que ainda não foram pagas.',
+  },
+  comissoesPagas: {
+    rotulo: 'O que as comissões pagas contam',
+    texto: 'As comissões lançadas no período que já foram pagas, em qualquer dia.',
+  },
+  comissoesPorProfissional: {
+    rotulo: 'O que as comissões contam',
+    texto: 'As comissões lançadas no período, de cada profissional: as em aberto e as já pagas.',
+  },
+  maisConsumidos: {
+    rotulo: 'O que os mais consumidos contam',
+    texto: 'O custo dos insumos usados nos atendimentos do período, por produto. A venda de produto, a perda e o ajuste ficam fora.',
+  },
+  valorPorCategoria: {
+    rotulo: 'O que o valor por categoria conta',
+    texto: 'O valor do que está em estoque hoje, ao custo do lote, separado pela categoria do produto.',
+  },
+  validadesProximas: {
+    rotulo: 'O que as validades contam',
+    texto: 'Os lotes com saldo que já venceram ou vencem em até 30 dias, contados de hoje (não depende do período).',
+  },
+  perdasDoPeriodo: {
+    rotulo: 'O que as perdas contam',
+    texto: 'O que saiu do estoque por perda no período, por motivo e produto, ao custo do lote: a falta no inventário, o brinde entregue e o produto da venda estornada que não voltou também.',
+  },
+  consumoNosAtendimentos: {
+    rotulo: 'O que o giro conta',
+    texto: 'O custo dos insumos usados nos atendimentos do período. Não entram a venda de produto, a perda, o ajuste nem a transferência entre unidades.',
+  },
+  produtosZerados: {
+    rotulo: 'O que conta como produto zerado',
+    texto: 'Os produtos sem saldo em nenhuma das unidades mostradas, hoje.',
+  },
+  estoqueBaixo: {
+    rotulo: 'O que conta como estoque baixo',
+    texto: 'Os produtos com saldo no mínimo ou abaixo dele em alguma das unidades mostradas, hoje. Cada produto conta uma vez.',
+  },
+  conversao: {
+    rotulo: 'Como a conversão é contada',
+    texto: 'As oportunidades criadas no período que estão numa etapa de ganho ÷ todas as criadas no período, somando os funis ativos.',
+  },
+  conversaoDoFunil: {
+    rotulo: 'Como a taxa de conversão é contada',
+    texto: 'As oportunidades criadas no período que estão na etapa de ganho deste funil ÷ todas as do funil criadas no período. A dos Relatórios soma os funis ativos.',
+  },
+  oportunidadesRecebidas: {
+    rotulo: 'O que as oportunidades recebidas contam',
+    texto: 'As oportunidades criadas no período, nos funis ativos da rede.',
+  },
+  agendadosPeloComercial: {
+    rotulo: 'O que os agendados pelo comercial contam',
+    texto: 'Os agendamentos que o comercial marcou, pelo dia do atendimento, e não pelo dia em que foram marcados. Os cancelados também contam.',
+  },
+  comparecimento: {
+    rotulo: 'Como o comparecimento é contado',
+    texto: 'Dos agendamentos do comercial que já deviam ter acontecido, sem os cancelados, quantos foram concluídos.',
+  },
+  funilDeOportunidades: {
+    rotulo: 'O que o funil conta',
+    texto: 'As oportunidades criadas no período, na etapa em que estão hoje, no funil escolhido.',
+  },
+  rankingDoComercial: {
+    rotulo: 'O que cada coluna conta',
+    texto: 'De cada responsável: as oportunidades criadas no período, as que estão em etapa de ganho, a conversão (ganhas ÷ oportunidades) e os agendamentos do comercial que a pessoa marcou.',
+  },
+  conversaoPorOrigem: {
+    rotulo: 'O que a conversão por origem conta',
+    texto: 'As oportunidades criadas no período, por origem, e quantas delas estão em etapa de ganho.',
+  },
+  motivosDePerda: {
+    rotulo: 'O que os motivos de perda contam',
+    texto: 'As oportunidades perdidas no período, pelo dia em que foram perdidas.',
+  },
+  rankingDeUnidades: {
+    rotulo: 'O que o ranking de unidades conta',
+    texto: 'De cada unidade, no período: o dinheiro pelo dia do PAGAMENTO e os atendimentos pelo dia da hora MARCADA (no fuso da unidade).',
+  },
+  hojeNaAgenda: {
+    rotulo: 'O que a agenda de hoje conta',
+    texto: 'Os agendamentos de hoje, pela situação de cada um, no dia de cada unidade. Os cancelados e as faltas ficam fora.',
+  },
+  recorrenciaDoProcedimento: {
+    rotulo: 'O que a recorrência do procedimento conta',
+    texto: 'Os retornos: quantas vezes a mesma cliente repetiu o procedimento no período. A primeira vez no período não conta.',
+  },
+  recorrenciaDaCliente: {
+    rotulo: 'O que a recorrência da cliente conta',
+    texto: 'Quantos atendimentos cada cliente concluiu no período.',
+  },
+  margemDoProcedimento: {
+    rotulo: 'Como a margem do procedimento é contada',
+    texto: '(Preço − custo) ÷ preço, pelo cadastro de hoje: os insumos, a mão de obra e os outros custos. Só entram os procedimentos com custo cadastrado.',
+  },
+  comissaoNoPeriodo: {
+    rotulo: 'O que o ranking de comissão conta',
+    texto: 'As comissões lançadas no período, em aberto e pagas, de cada profissional.',
+  },
+  notaDoProfissional: {
+    rotulo: 'O que a nota do profissional conta',
+    texto: 'A média das notas que as clientes deram aos atendimentos do período. Entra quem tem ao menos uma nota.',
   },
 } satisfies Record<string, DefinicaoDoNumero>
 

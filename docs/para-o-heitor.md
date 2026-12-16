@@ -1859,6 +1859,25 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 80. A Conferência 2, etapa 8: Indicadores (16/12)
+
+O resultado está em `docs/conferencias/09-indicadores.md`: 135 regras, 119 cumprem, 6 corrigidas.
+
+- **Decidi sozinho:** o "A receber" do Financeiro deixou de se comparar com outro período, porque é o saldo de hoje. E acertei o
+  texto da VP-05, que ainda descrevia o "só os meus": quem tem o módulo em Ver vê os rankings de contagem de todos, e só o
+  dinheiro é o dela.
+- **Nenhum teste alterado nem apagado.**
+- **Vistos fora da lista, sem mexer** (nenhum fere regra escrita):
+  - O crédito à vista numa maquininha com a taxa vazia grava taxa 0, e a tela da venda não avisa; o aviso está no Financeiro.
+  - O pré-pago com 100% de desconto grava um lançamento pago de R$ 0,00.
+  - "Esta semana" compara com os dias logo antes da segunda, e não com o mesmo trecho da semana passada.
+  - O consumo de insumos tem três nomes: "Giro do mês" (dashboard), "Giro mensal" (Estoque) e "Consumo no período" (Relatórios).
+  - A tag arquivada segue como opção no filtro dos Relatórios.
+  - Com dois atendimentos sobrepostos da mesma pessoa em unidades diferentes, a ocupação soma numa e desconta na outra.
+  - "Unidade Unidade Paulista" na Minha agenda, quando o nome da unidade já começa com a palavra (já estava na seção 72).
+  - Em Relatórios, o endereço antigo `?tab=funil` cai na Visão Geral, com o aviso.
+- **Vale uma completa:** mexi no dashboard da rede, no Financeiro dos dois portais e nas dicas de todos os Relatórios.
+
 ## 79. As respostas R108 e R109 (16/12)
 
 - **R108, a tag com o nome velho no endereço da Agenda:** fica marcada, contando 0, até a pessoa desmarcar.

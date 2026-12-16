@@ -6,7 +6,7 @@ import { creditosDoCliente } from '@/lib/creditos/credito'
 import { configDaRede, saldoDoCliente } from '@/lib/fidelidade/leitura'
 import { foraDaPermissaoDaFicha } from '@/lib/copilot/fora-da-permissao'
 import { getClientesParaReativarDoRecorte, getCreditoInternoDoCliente } from '@/lib/metrics/unidade'
-import { addDaysTZ } from '@/lib/datetime'
+import { addDaysTZ, dayKeyTZ } from '@/lib/datetime'
 import { tagsAtivasDaRede } from '@/lib/tags/vocabulario'
 import { temTag } from '@/lib/tags/escolha'
 import { filtroDosClientesNovos } from '@/lib/copilot/clientes-novos'
@@ -203,7 +203,7 @@ export const clientes: FerramentaDeLeitura<{
       total = r.total
       lista = r.lista.map(x => ({
         id: x.id, name: x.name, phone: x.phone,
-        detalhe: [x.ultimaVisita ? `última visita ${x.ultimaVisita.slice(0, 10)}` : x.clienteDesde ? `cliente desde ${mesDeClienteDesde({ clienteDesde: x.clienteDesde })}` : 'nunca veio', x.unidade].filter(Boolean).join(' · '),
+        detalhe: [x.ultimaVisita ? `última visita ${dayKeyTZ(new Date(x.ultimaVisita), fuso)}` : x.clienteDesde ? `cliente desde ${mesDeClienteDesde({ clienteDesde: x.clienteDesde })}` : 'nunca veio', x.unidade].filter(Boolean).join(' · '),
       }))
     } else if (args.filtro === 'novos') {
       // Sobra da F49 (10ª): pela regra do dashboard — coalesce(cliente_desde,

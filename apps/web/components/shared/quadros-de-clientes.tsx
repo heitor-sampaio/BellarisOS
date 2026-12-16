@@ -47,8 +47,17 @@ export interface EtapaDoCiclo {
 }
 
 /** O ciclo de clientes: novos, agendamentos, concluídos, cancelados/faltas. */
-export function ClientesDoPeriodo({ titulo, subtitulo, etapas }: {
+/** Conferência 2 (CC-04): no período fechado (o mês anterior, as duas datas) a conta vai até o fim. */
+export function recorteDosCancelados(ateAgora: boolean): string {
+  return ateAgora
+    ? 'Contados até agora, os cancelados e as faltas também. Relatórios → Agenda conta o período inteiro, com os que ainda vão acontecer.'
+    : 'Contados no período inteiro, os cancelados e as faltas também, como em Relatórios → Agenda.'
+}
+
+export function ClientesDoPeriodo({ titulo, subtitulo, etapas, ateAgora = true }: {
   titulo: string; subtitulo: string; etapas: EtapaDoCiclo[]
+  /** O período está em curso (`contaAteAgora`, lib/metrics). */
+  ateAgora?: boolean
 }) {
   const max = Math.max(1, ...etapas.map(f => f.count))
   return (
@@ -64,7 +73,7 @@ export function ClientesDoPeriodo({ titulo, subtitulo, etapas }: {
           {/* A49 da 8ª: o "Cancelados/faltas" daqui (2) e o dos Relatórios (6)
               diferiam sem dizer por quê — a regra de indicadores.md fica. */}
           <span data-recorte-dos-cancelados style={{ display: 'block', marginTop: 6 }}>
-            Contados até agora, os cancelados e as faltas também. Relatórios → Agenda conta o período inteiro, com os que ainda vão acontecer.
+            {recorteDosCancelados(ateAgora)}
           </span>
         </Dica>
       </div>

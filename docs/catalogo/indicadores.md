@@ -71,8 +71,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1008-1011`, `:1018-1019`
 - Antes: KD-09
 
-**PI-05.** O "A receber" e o "A pagar" do Financeiro comparam o período inteiro com o período anterior inteiro, nunca o período inteiro com um pedaço do anterior.
-- Fonte: princípio 3
+**PI-05.** O "A pagar" do Financeiro compara o período inteiro com o período anterior inteiro, nunca o período inteiro com um pedaço do anterior. O "A receber" é o saldo de hoje e não se compara com período nenhum.
+- Fonte: princípio 3; o "A receber" sem comparação: decisão do Claude, 16/12 (Conferência 2), pelo princípio 3 (o saldo é o mesmo em qualquer período escolhido)
 - Onde: `docs/regras/indicadores.md:1408-1410`
 - Antes: KE-25
 
@@ -405,7 +405,7 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1012-1025`; `DEVLOG.md:11324-11327`; `apps/web/e2e/dicas-relatorios-dashboard.spec.ts`
 - Antes: KD-10, KD-11
 
-**CC-04.** O dashboard da rede tem os quadros de clientes do dashboard da unidade: "Clientes no período" (a mesma conta dos cartões, no período escolhido, até agora) e "Reativar clientes". O desenho dos quadros é o mesmo nos dois portais.
+**CC-04.** O dashboard da rede tem os quadros de clientes do dashboard da unidade: "Clientes no período" (a mesma conta dos cartões, no período escolhido; a dica diz "até agora" no período em curso, e não no fechado: o mês anterior e o personalizado com as duas datas) e "Reativar clientes". O desenho dos quadros é o mesmo nos dois portais.
 - Fonte: o Heitor (H3, na revisão de 2026-11-02): "a dona vê tudo, sempre"
 - Onde: `docs/regras/indicadores.md:1051-1053`, `:1087-1088`; `DEVLOG.md:14560-14566`
 - Antes: KD-21
@@ -601,7 +601,7 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1091-1109`, `:1126-1130`, `:1167-1168`; `docs/revisao.md:1293-1296`, `:2214-2217`; `DEVLOG.md:1889`; `CLAUDE.md` §11 ("As vistas pessoais")
 - Antes: KD-24
 
-**VP-02.** Na vista pessoal, "o que é dela" é: o atendimento em que ela é a profissional do agendamento; a cliente que tem agendamento NÃO cancelado com ela numa unidade do recorte (o total, os novos clientes, a demografia, a recorrência e o gasto).
+**VP-02.** Na vista pessoal, "o que é dela" é: o atendimento em que ela é a profissional do agendamento; a cliente que tem agendamento NÃO cancelado com ela numa unidade do recorte (o total, os novos clientes, a demografia, a recorrência e o gasto). Onde isso vale é a VP-01 e a VP-05: a agenda dela, no dashboard da unidade; o dinheiro dela, nos dois.
 - Fonte: decisão do Claude
 - Onde: `docs/regras/indicadores.md:1134-1136`, `:1154-1157`
 - Antes: KD-26
@@ -616,8 +616,8 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 - Onde: `docs/regras/indicadores.md:1186-1206`, `:1212-1215`, `:1250-1270`; `docs/regras/design.md:215-232`; `apps/web/app/[slug]/dashboard/page.tsx:486-492` (`DEFINICOES.foraDoMeuFaturamento` dentro da `Dica`)
 - Antes: KE-03, KE-04
 
-**VP-05.** Na vista pessoal, o dashboard mostra o dela: receita, atendimentos, ticket, a evolução só da receita, os rankings de procedimentos (feitos, recorrência, receita bruta), o de profissionais (só a linha dela) e o de clientes (gasto, recorrência), a faixa etária, as cidades e o mapa, o total de clientes e os novos clientes (onde esse número existe, no recorte da rede, CC-02), o giro (o insumo dos atendimentos dela) e, no da unidade, o "Meu faturamento" dos 6 meses. Os planos propostos e as clientes a reativar são os de todos. Fica escondido o que não se atribui a ela: o custo, o lucro, a margem por procedimento, o ranking e a ocupação por unidade, e o ranking de comissão.
-- Fonte: decisão do Claude
+**VP-05.** Na vista pessoal, é dela o que é do módulo que ela não tem. O dinheiro, nos dois dashboards: a receita, o ticket, a evolução só da receita, os rankings por valor (procedimentos e profissionais por receita, clientes por gasto), o gasto por CEP do mapa, o giro (o insumo dos atendimentos dela) e, no da unidade, o "Meu faturamento" dos 6 meses. A agenda, no da unidade: os atendimentos, os agendamentos de hoje e as clientes do mês. O que vem de um módulo que ela tem em Ver é o de todos: os rankings que contam (procedimentos realizados, "Procedimentos mais procurados", recorrência, profissionais mais solicitados), a faixa etária, as cidades, o total de clientes e os novos clientes, os planos propostos e as clientes a reativar. Fica escondido o que não se atribui a ela: o custo, o lucro, a margem por procedimento, o ranking e a ocupação por unidade, e o ranking de comissão.
+- Fonte: o Heitor, 2026-11-23 (SM2): "pode tirar, as vistas pessoais resolvem" (quem tem o módulo em Ver vê tudo); a divisão por número: decisão do Claude, 16/12 (Conferência 2; o texto ainda era o do "só os meus")
 - Onde: `docs/regras/indicadores.md:1107-1108`, `:1159-1168`
 - Antes: KD-28
 
@@ -628,7 +628,7 @@ Este é o catálogo das regras dos indicadores que valem HOJE: todo número na t
 
 ## O dashboard e o recorte por unidade (DB)
 
-**DB-01.** No quadro do ciclo dos dois dashboards, quem não tem a Agenda (nem a vista pessoal dela) não vê as etapas da Agenda — em vez de um "Agendamentos 0" num dia com agendamentos; quem atende sem a Agenda vê nelas os números dela (a vista pessoal, VP-01).
+**DB-01.** No quadro do ciclo dos dois dashboards, quem não tem a Agenda (nem a vista pessoal dela) não vê as etapas da Agenda — em vez de um "Agendamentos 0" num dia com agendamentos; quem atende sem a Agenda vê nelas os números dela no dashboard da unidade (a vista pessoal, VP-01).
 - Fonte: princípio 3
 - Onde: `docs/regras/indicadores.md:1026-1029`, `:1126-1130`; `docs/revisao.md:1293`, `:2215`
 - Antes: KD-12

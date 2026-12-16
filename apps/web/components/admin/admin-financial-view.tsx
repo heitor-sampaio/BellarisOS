@@ -85,6 +85,8 @@ interface BranchStat {
   /** "Reforça", item 4: os concluídos sem pagamento da unidade. */
   concluidosSemPagamento?: ConcluidosSemPagamento
   aPagar:      number
+  /** PI-05: o a pagar da unidade no período anterior INTEIRO. Ausente: o cartão não compara. */
+  prevAPagar?: number
   /** A43 da 12ª: todo o a pagar em aberto da unidade, de qualquer vencimento. */
   aPagarEmAberto?: number
   /** O próximo vencimento depois do período (A34): "R$ 300,00 em 05/11". */
@@ -172,6 +174,10 @@ interface Props {
   periodLabel:      string
   /** A7 da 54ª: o rótulo do período com que os cartões comparam (`rotuloDoAnterior`). */
   comparadoCom?:    string | null
+  /** PI-05: o período anterior INTEIRO, o lado do "vs" do A pagar. */
+  comparadoComInteiro?: string | null
+  /** PI-05: o a pagar da rede no período anterior inteiro. */
+  prevAPagar?:      number
   /** A1 da 57ª (FU-04): o relógio em que o rótulo do anterior foi escrito. */
   fusoDoRecorte?:   string
   customFrom?:      string
@@ -357,7 +363,7 @@ export function KpiCard({
 // --- Main component -----------------------------------------------------------
 
 export function AdminFinancialView({
-  period, periodStart, detalhesDoPeriodo, periodLabel, comparadoCom: comparadoComSemRelogio = null, fusoDoRecorte, customFrom, customTo,
+  period, periodStart, detalhesDoPeriodo, periodLabel, comparadoCom: comparadoComSemRelogio = null, comparadoComInteiro = null, prevAPagar, fusoDoRecorte, customFrom, customTo,
   totalRevenue, totalExpenses, totalResult, totalConta, totalForaDoLucro, totalCommissions, totalAReceber, totalAReceberVence, totalAReceberSemVencimento = 0, totalAReceberEmAberto, totalAReceberSemCliente, totalVencidas, totalConcluidosSemPagamento, pdvDosConcluidos = null, totalAPagar, totalAPagarEmAberto = 0, totalMovimentacoes,
   aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, debitoNoPeriodo = 0, debitoPorUnidade = {}, taxasDoPeriodo, quemCadastraATaxa = null,
   totalProximoAReceber = null, totalProximoAPagar = null,
@@ -408,13 +414,15 @@ export function AdminFinancialView({
 
   // O período (ou a unidade) muda e a aba fica (FI1).
   function navigate(p: string, f?: string, t?: string, unidade: string = filterBranch) {
+    // A8 da 54ª: o "até" antes do "de" vale do menor para o maior (era R$ 0,00).
+    const [de, ate] = intervaloEmOrdem(f, t)
+    // PI-03: os campos dizem o intervalo que vale, e não o digitado ao contrário.
+    if (p === 'custom') { setCustomF(de ?? ''); setCustomT(ate ?? '') }
     startT(() => {
       const q = new URLSearchParams()
       if (aba !== 'resumo') q.set('aba', aba)
       if (aba === 'a-receber' && soAsVencidas) q.set('aberto', 'vencidas')
       q.set('period', p)
-      // A8 da 54ª: o "até" antes do "de" vale do menor para o maior (era R$ 0,00).
-      const [de, ate] = intervaloEmOrdem(f, t)
       if (p === 'custom' && de) q.set('from', de)
       if (p === 'custom' && ate) q.set('to',   ate)
       if (unidade && unidade !== 'all') q.set('unidade', unidade)
@@ -479,6 +487,8 @@ export function AdminFinancialView({
   // "sem dados anteriores" (PI-02).
   const deltaRevenue  = pctDelta(revenue,  statDaUnidade ? statDaUnidade.prevRevenue  : prevRevenue)
   const deltaExpenses = pctDelta(expenses, statDaUnidade ? statDaUnidade.prevExpenses : prevExpenses)
+
+  const aPagarAnterior = statDaUnidade ? statDaUnidade.prevAPagar : prevAPagar
 
   // Sort branchStats by revenue desc for the table
   const sortedStats = [...branchStats].sort((a, b) => b.revenue - a.revenue)
@@ -765,6 +775,8 @@ export function AdminFinancialView({
       chave="a-pagar"
       label={ROTULO_DO_A_PAGAR}
       value={fmtBRL(aPagar)}
+      delta={aPagarAnterior === undefined ? undefined : pctDelta(aPagar, aPagarAnterior)}
+      comparadoCom={anteriorComORelogio(comparadoComInteiro, fusoDoRecorte ?? fuso)}
       nota={<NotaDoVencimento valor={aPagar} proximo={proximoAPagar} emAbertoTotal={aPagarEmAberto} despesa podeDarBaixa={canPay}
         hrefDaBaixa={naAba ? undefined : daAba('a-pagar')} />}
       dica={<DicaDoVencimento valor={aPagar} emAbertoTotal={aPagarEmAberto} />}

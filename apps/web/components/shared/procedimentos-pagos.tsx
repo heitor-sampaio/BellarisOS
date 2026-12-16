@@ -53,7 +53,9 @@ export function ProcedimentosPagos({ vendas, podeCancelar, quemCancela = null, q
 }
 
 function Venda({ venda: v, podeCancelar, quemCancela, agenda }: { venda: PrePagoDoCliente; podeCancelar: boolean; quemCancela: string[] | null; agenda: Agenda }) {
-  const fuso = useFuso()
+  // FU-02: a venda e a validade, no dia da unidade que vendeu.
+  const doPortal = useFuso()
+  const fuso = v.fuso ?? doPortal
   const [aberta, setAberta] = useState(v.disponiveis > 0)
   return (
     <div data-venda-pre-paga style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-row)', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>

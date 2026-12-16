@@ -2,6 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler, lerTodas, contar } from '@/lib/db'
 import { mediaPorAtendimentoCobrado } from './resultado'
+import { instanteDaVisitaDeAntes } from '@/lib/clientes/ultima-visita'
 import { redeTemUmaUnidade } from '@/lib/unidades/uma-so'
 
 /**
@@ -139,7 +140,9 @@ export async function getClientesParaReativarDaRede(args: {
     total: Number(d.total ?? 0),
     comVisita: Number(d.com_visita ?? 0), recentesSemVisita: Number(d.recentes_sem_visita ?? 0),
     lista: (d.lista ?? []).map(c => ({
-      id: c.id, name: c.name, phone: c.phone, ultimaVisita: c.ultima_visita,
+      id: c.id, name: c.name, phone: c.phone,
+      // A de antes do sistema é um dia, o mesmo em todo fuso (CC-01).
+      ultimaVisita: c.antes_do_sistema === true && c.ultima_visita ? instanteDaVisitaDeAntes(c.ultima_visita) : c.ultima_visita,
       unidade: c.unidade, unidadeSlug: c.unidade_slug, antesDoSistema: c.antes_do_sistema === true,
       clienteDesde: desdeDe.get(c.id) ?? null,
     })),

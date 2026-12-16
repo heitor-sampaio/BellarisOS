@@ -5,6 +5,7 @@ import {
   Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { numericAxisWidth, rotuloDoEixo, CURVA_DA_EVOLUCAO } from '@/lib/chart-utils'
+import { Dica } from '@/components/shared/dica'
 import { DEFINICOES } from '@/lib/metrics/definicoes'
 import { totaisDaEvolucao } from '@/lib/metrics/evolucao'
 
@@ -124,9 +125,11 @@ export function EvolutionChart({ data, monthLabel, granularity = 'day', soReceit
       </div>
       {/* A39 da 11ª: o que o "Custo do lucro" soma, à vista — o nome sozinho não dizia. */}
       {!soReceita && (
-        <p data-custo-do-lucro-soma title={DEFINICOES.custoDoLucro.texto}
+        <p data-custo-do-lucro-soma
           style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', margin: '-8px 0 12px', lineHeight: 1.4 }}>
-          {DEFINICOES.custoDoLucro.texto.split('. ')[0]}.
+          {DEFINICOES.custoDoLucro.texto.split('. ')[0]}.{' '}
+          {/* DI-04: o texto inteiro ficava no title, que o toque não mostra. */}
+          <Dica rotulo={DEFINICOES.custoDoLucro.rotulo}>{DEFINICOES.custoDoLucro.texto}</Dica>
         </p>
       )}
 

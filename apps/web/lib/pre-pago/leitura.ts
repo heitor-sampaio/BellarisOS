@@ -51,6 +51,8 @@ export interface PrePagoDoCliente {
   procedimento: string
   procedureId:  string
   branchId:     string
+  /** O fuso da unidade da venda: o dia da validade é o dela (PP-05). */
+  fuso?:        string | null
   quantidade:   number
   price:        number
   desconto:     number
@@ -86,6 +88,7 @@ export async function prePagosDoCliente(tenantId: string, clientId: string): Pro
     }))
     return {
       id: v.id, procedimento: v.procedures?.name ?? 'Procedimento', procedureId: v.procedure_id, branchId: v.branch_id,
+      fuso: v.branches?.fuso ?? null,
       quantidade: v.quantity, price: Number(v.price), desconto: Number(v.desconto), vendidoEm: v.sold_at, venceEm: v.expires_at,
       // A validade é um DIA, no fuso da unidade da venda (PP-05, como o agendar).
       vencida: !creditoValeHoje(v.expires_at, v.branches?.fuso ?? undefined),

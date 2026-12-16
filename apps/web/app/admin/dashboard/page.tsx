@@ -29,7 +29,7 @@ import { seedDefaultFunnel } from '@/lib/crm/funis'
 import { ler, lerTodas, contar } from '@/lib/db'
 import { resumoDoFunil, rankingDasAvaliacoes } from '@/lib/metrics/resultado'
 import { pontosDaEvolucao } from '@/lib/metrics/evolucao'
-import { rotuloDoAnterior } from '@/lib/metrics/period'
+import { contaAteAgora, rotuloDoAnterior } from '@/lib/metrics/period'
 import { fusoDoRecorte } from '@/lib/unidades/fuso-da-unidade'
 import { recortePessoal } from '@/lib/metrics/escopo'
 import { getCoreDosModulos } from '@/lib/metrics/dos-modulos'
@@ -350,7 +350,8 @@ export default async function AdminDashboardPage({
 
   // -- Por unidade ----------------------------------------------------
   // Unidade desativada só entra se teve movimento no período (simulação de 2026-10-20).
-  const branchStats: BranchStat[] = branchMetrics.filter(b => b.isActive || b.revenueCash || b.revenuePending || b.expensesCash || b.appointmentsTotal).map(b => ({
+  // Conferência 2 (FV-01): na vista pessoal o dinheiro por unidade é o de TODOS; não sai do servidor.
+  const branchStats: BranchStat[] = (recorteProprio ? [] : branchMetrics).filter(b => b.isActive || b.revenueCash || b.revenuePending || b.expensesCash || b.appointmentsTotal).map(b => ({
     id:           b.branchId,
     // F72: a desativada diz que é (o selo no nome da linha).
     name:         nomeNaTela({ name: b.branchName, ativa: b.isActive }),
@@ -678,7 +679,8 @@ export default async function AdminDashboardPage({
         titulo="Clientes no período"
         // A10 da 13ª: o quadro diz o seu recorte. "Novos clientes" só na rede (o
         // Heitor, 18/11): no ?unidade= o número não existe, e o quadro fala dos agendamentos dela.
-        subtitulo={`${core.newClients === null ? 'Os agendamentos da unidade' : 'Novas clientes e agendamentos da rede'} · ${periodLabel}, até agora`}
+        subtitulo={`${core.newClients === null ? 'Os agendamentos da unidade' : 'Novas clientes e agendamentos da rede'} · ${periodLabel}${contaAteAgora(periodInfo) ? ', até agora' : ''}`}
+        ateAgora={contaAteAgora(periodInfo)}
         // A32 da 24ª: sem a Agenda, sem as etapas da agenda (eram zeros).
         etapas={etapasDoQueOCargoVe([
           ...(core.newClients === null ? [] : [{ label: 'Novos clientes', count: core.newClients, color: 'var(--brand)' }]),

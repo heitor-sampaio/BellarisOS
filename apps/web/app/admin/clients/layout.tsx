@@ -6,6 +6,7 @@ import { ClientsSidebar } from '@/components/branch/clients-sidebar'
 import { ListaDetalhe } from '@/components/shared/lista-detalhe'
 import { getCachedNetworkClients, getCachedUltimasVisitas } from '@/lib/cached-queries'
 import { getClientesAtivos } from '@/lib/metrics/unidade'
+import { instanteDaUltimaVisita } from '@/lib/clientes/ultima-visita'
 import { aniversariantesDoMes } from '@/lib/clientes/aniversariantes'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 
@@ -47,7 +48,7 @@ export default async function AdminClientsLayout({
     // F35 e D2 da 29ª: a importada com "cliente desde" ou a última visita de
     // antes não é nova (IM-20, IM-21) — a régua dos dois portais.
     isNew:      ehNovaNaLista(c as FichaDoSelo, agora),
-    lastVisit:  lastVisitMap.get(c.id) ?? null,
+    lastVisit:  instanteDaUltimaVisita(lastVisitMap.get(c.id) ?? null, c.ultima_visita_antes),
   }))
 
   return (

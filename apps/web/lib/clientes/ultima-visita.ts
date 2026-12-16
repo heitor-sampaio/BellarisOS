@@ -9,6 +9,29 @@ function diaDeCalendario(instante: Date, fuso: string): Date {
 }
 
 /**
+ * A visita de antes do sistema é um DIA, sem hora (FU-02, CC-01): o banco a
+ * devolve como a meia-noite da rede ou da unidade de cadastro, e lida num fuso
+ * mais a oeste ela caía na véspera. No meio-dia em UTC é o mesmo dia em todo
+ * fuso do Brasil (a meia-noite brasileira fica entre as 2h e as 5h do dia em UTC).
+ */
+export function instanteDaVisitaDeAntes(iso: string): string {
+  return `${new Date(iso).toISOString().slice(0, 10)}T12:00:00.000Z`
+}
+
+/** É a meia-noite de algum fuso do Brasil: o dia sem hora, não uma visita feita no sistema. */
+const ehDiaSemHora = (iso: string) => /T0[2-5]:00:00\.000Z$/.test(new Date(iso).toISOString())
+
+/**
+ * A última visita da lista de Clientes (`ultimas_visitas` junta a do sistema e a
+ * de antes num instante só): quando é a de antes (`ultima_visita_antes`), o dia dela.
+ */
+export function instanteDaUltimaVisita(ultima: string | null, antes: string | null | undefined): string | null {
+  if (!ultima || !antes) return ultima
+  const mesmoDia = new Date(ultima).toISOString().slice(0, 10) === String(antes).slice(0, 10)
+  return mesmoDia && ehDiaSemHora(ultima) ? instanteDaVisitaDeAntes(ultima) : ultima
+}
+
+/**
  * Os dias de calendário, no fuso, desde a última visita (null sem visita). A
  * conta da lista de Clientes e do "Reativar clientes" dos dashboards — a mesma,
  * para o número bater (o mesmo defeito do D9 da 33ª no dashboard, que contava

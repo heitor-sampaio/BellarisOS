@@ -1778,6 +1778,18 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — A Conferência 2, etapa 8 (Indicadores): o faturamento de todos ia na resposta da vista pessoal
+
+135 regras na homologação local: 119 cumprem, 6 corrigidas, 1 texto do catálogo errado (VP-05), 6 que a tela não monta e 3 de
+anúncios (fora do ar). Tudo em `docs/conferencias/09-indicadores.md`.
+
+- **Dashboard da rede (FV-01):** na vista pessoal, `branchStats` não sai mais do servidor.
+- **Fuso:** a validade do pacote e do pré-pago no relógio da unidade da venda; a última visita de antes do sistema é um dia, sem
+  hora (`instanteDaVisitaDeAntes`).
+- **Financeiro:** o "A receber" não se compara; o "A pagar" compara período inteiro com inteiro nos dois portais; as datas
+  invertidas trocam também nos campos.
+- **Dicas:** todo cartão dos Relatórios e do dashboard da rede tem a dica (`tests/todo-numero-tem-a-dica.test.ts` trava).
+
 ### 2026-12-16 — O servidor não guarda mais um cliente do Supabase por requisição
 
 A homologação local caiu por falta de memória (4 GB) com 90 minutos de conferência. O cliente de serviço nascia com a renovação

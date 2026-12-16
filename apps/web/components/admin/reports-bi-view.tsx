@@ -31,7 +31,7 @@ import { validadeNaTela } from '@/lib/estoque/validade'
 import { textoDasPartes } from '@/lib/estoque/lotes-do-movimento'
 import { MOVIMENTOS_POR_PAGINA } from '@/lib/metrics/movimentos-de-estoque-comum'
 import type { TipoDoMovimento } from '@/lib/estoque/tipo-do-movimento'
-import { DETALHE_DO_GIRO } from '@/lib/estoque/situacao'
+import { DETALHE_DO_GIRO, DICA_DO_VALOR } from '@/lib/estoque/situacao'
 import {
   TIPOS_DE_VENDA, ROTULO_DO_TIPO, POR_PAGINA, descricaoDaVenda, comandaDaVenda, marcaDoCancelamento, quemDaVenda,
 } from '@/lib/metrics/vendas-comum'
@@ -445,12 +445,12 @@ function TabOverview(p: ReportsBiProps) {
       {/* Charts grid */}
       <div className="rg-2" style={{ gap: 16 }}>
         {ve('evolucao') && (
-        <SCard title="Evolução do Período" style={{ gridColumn: '1 / -1' }}>
+        <SCard title="Evolução do Período" dica={DEFINICOES.evolucao} style={{ gridColumn: '1 / -1' }}>
           <EvolutionChart data={evolutionData} monthLabel={p.periodLabel} granularity={granularity} />
         </SCard>
         )}
         {!p.umaUnidade && ve('faturamentoPorUnidade') && (
-        <SCard title="Faturamento por Unidade">
+        <SCard title="Faturamento por Unidade" dica={DEFINICOES.receitaPorUnidade}>
           <HBarChart data={byBranch} />
         </SCard>
         )}
@@ -463,7 +463,7 @@ function TabOverview(p: ReportsBiProps) {
           <NotasDoTop5 notas={notasDoTop5(topProfs.map(x => x.name), p.semReceita?.porProfissional)} />
         </SCard>
         {ve('formaDePagamento') && (
-        <SCard title="Forma de Pagamento">
+        <SCard title="Forma de Pagamento" dica={DEFINICOES.receitaPorForma}>
           <DonutChart data={byPayment} />
         </SCard>
         )}
@@ -553,7 +553,7 @@ function TabFinanceiro(p: ReportsBiProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <KpiCard label="Receita Bruta"   value={revenue}   format="brl" delta={pctDelta(revenue, prevRevenue)}   showDelta hero />
+        <KpiCard label="Receita Bruta" dica={DEFINICOES.receita}   value={revenue}   format="brl" delta={pctDelta(revenue, prevRevenue)}   showDelta hero />
         {/* O consumo entra no lucro (2026-10-29). Movimentação de estoque
             nunca gera despesa (D13 revisto, 2026-10-28): a compra paga entra no
             financeiro por um lançamento ("Compra de estoque"), que fica no caixa. */}
@@ -608,10 +608,10 @@ function TabFinanceiro(p: ReportsBiProps) {
             </div>
           </SCard>
         )}
-        <SCard title="Receita por Forma de Pagamento">
+        <SCard title="Receita por Forma de Pagamento" dica={DEFINICOES.receitaPorForma}>
           <HBarChart data={byPayment} />
         </SCard>
-        <SCard title="Receita por Categoria">
+        <SCard title="Receita por Categoria" dica={DEFINICOES.receitaPorCategoria}>
           <HBarChart
             data={byCategory}
             color={CHART_COLORS[1]}
@@ -620,19 +620,19 @@ function TabFinanceiro(p: ReportsBiProps) {
         </SCard>
         {/* D5 da 34ª (UU-01, D-19): com uma unidade, o "por unidade" some. */}
         {!p.umaUnidade && (
-        <SCard title="Faturamento por Unidade — Período Atual">
+        <SCard title="Faturamento por Unidade — Período Atual" dica={DEFINICOES.receitaPorUnidade}>
           <HBarChart data={branchCompareCurr} />
         </SCard>
         )}
         {!p.umaUnidade && (
-        <SCard title="Faturamento por Unidade — Período Anterior">
+        <SCard title="Faturamento por Unidade — Período Anterior" dica={DEFINICOES.receitaPorUnidadeAnterior}>
           <HBarChart data={branchComparePrev} color={CHART_COLORS[5]} />
         </SCard>
         )}
         {/* As parcelas a receber são da unidade, não dos atendimentos dela. */}
         {/* A11 da 38ª (RE-10): com concluídos sem pagamento, o "Nada a receber" não aparece ao lado deles. */}
         {(
-          <SCard title="A receber em aberto" style={{ gridColumn: '1 / -1' }}>
+          <SCard title="A receber em aberto" dica={DEFINICOES.aReceberEmAberto} style={{ gridColumn: '1 / -1' }}>
             {(installRows.length > 0 || !comConcluidos) && (
               <SimpleTable columns={installCols} rows={installRows} emptyMsg="Nada a receber em aberto." />
             )}
@@ -731,7 +731,7 @@ function TabVendas(p: ReportsBiProps) {
             </span>
           } />
         {TIPOS_DE_VENDA.map(t => (
-          <KpiCard key={t} label={PLURAL_DO_TIPO[t]} value={resumo.porTipo[t].total}
+          <KpiCard key={t} label={PLURAL_DO_TIPO[t]} dica={DEFINICOES.vendasDoTipo} value={resumo.porTipo[t].total}
             detalhe={vendasNoPlural(resumo.porTipo[t].quantidade)} />
         ))}
       </div>
@@ -876,23 +876,23 @@ function TabAgenda(p: ReportsBiProps) {
         {/* A38: a aba conta até o fim do período — dito na dica do total (2026-11-16). */}
         <KpiCard label="Total Agendamentos" value={total}     format="int" rotuloDoSobre="Quais agendamentos entram"
           sobre="Inclui os agendamentos até o fim do período, com os futuros e os cancelados." />
-        <KpiCard label="Realizados"         value={completed} format="int" delta={pctDelta(completed, corePrev.appointmentsCompleted)} showDelta />
-        <KpiCard label="Cancelados"         value={cancelled} format="int" accent="var(--warning)" />
-        <KpiCard label="Não Compareceu"     value={noShow}    format="int" accent="var(--danger)" />
+        <KpiCard label="Realizados" dica={DEFINICOES.realizadosNaAgenda}         value={completed} format="int" delta={pctDelta(completed, corePrev.appointmentsCompleted)} showDelta />
+        <KpiCard label="Cancelados" dica={DEFINICOES.canceladosNaAgenda}         value={cancelled} format="int" accent="var(--warning)" />
+        <KpiCard label="Não Compareceu" dica={DEFINICOES.faltasNaAgenda}     value={noShow}    format="int" accent="var(--danger)" />
         <KpiCard label="Taxa de Conclusão"  value={rate}      format="pct" accent={rate == null ? undefined : rate >= 70 ? 'var(--success)' : 'var(--warning)'} dica={DEFINICOES.conclusao} />
       </div>
       <div className="rg-2" style={{ gap: 16 }}>
-        <SCard title="Distribuição por Status">
+        <SCard title="Distribuição por Status" dica={DEFINICOES.statusDoPeriodo}>
           <DonutChart
             data={byStatus}
             colors={[CHART_COLORS[3]!, CHART_COLORS[4]!, 'var(--danger)', CHART_COLORS[5]!]}
             formatLabel={(v, t) => `${v} (${((v/t)*100).toFixed(0)}%)`}
           />
         </SCard>
-        <SCard title="Volume por Dia da Semana">
+        <SCard title="Volume por Dia da Semana" dica={DEFINICOES.volumeNaSemana}>
           <WeekBarChart data={byWeekday} />
         </SCard>
-        <SCard title="Origem dos Agendamentos">
+        <SCard title="Origem dos Agendamentos" dica={DEFINICOES.origemDosAgendamentos}>
           <HBarChart
             data={bySource}
             color={CHART_COLORS[2]}
@@ -900,7 +900,7 @@ function TabAgenda(p: ReportsBiProps) {
           />
         </SCard>
         {!p.umaUnidade && (
-        <SCard title="Comparativo por Unidade">
+        <SCard title="Comparativo por Unidade" dica={DEFINICOES.agendaPorUnidade}>
           <SimpleTable columns={branchCols} rows={branchRows} />
         </SCard>
         )}
@@ -973,20 +973,20 @@ function TabClientes(p: ReportsBiProps) {
       </div>
       <div className="rg-2" style={{ gap: 16 }}>
         {novos !== null && (
-        <SCard title="Novos Clientes ao Longo do Tempo" style={{ gridColumn: '1 / -1' }}>
+        <SCard title="Novos Clientes ao Longo do Tempo" dica={DEFINICOES.novosClientes} style={{ gridColumn: '1 / -1' }}>
           <MiniAreaChart data={acquisitionData} height={160} />
         </SCard>
         )}
-        <SCard title="Faixa Etária">
+        <SCard title="Faixa Etária" dica={DEFINICOES.faixaEtaria}>
           <DonutChart data={byAge} />
         </SCard>
-        <SCard title="Gênero">
+        <SCard title="Gênero" dica={DEFINICOES.generoDasClientes}>
           <DonutChart data={byGender} colors={[CHART_COLORS[0]!, CHART_COLORS[2]!, CHART_COLORS[5]!]} />
         </SCard>
-        <SCard title="Top 10 Cidades">
+        <SCard title="Top 10 Cidades" dica={DEFINICOES.cidadesDasClientes}>
           <HBarChart data={byCities} formatValue={(v) => String(v)} color={CHART_COLORS[2]} />
         </SCard>
-        <SCard title="Top 10 Clientes por Gasto">
+        <SCard title="Top 10 Clientes por Gasto" dica={DEFINICOES.gastoPorCliente}>
           <SimpleTable columns={top10Cols} rows={top10Rows} />
         </SCard>
       </div>
@@ -1132,12 +1132,12 @@ function TabProcedimentos(p: ReportsBiProps) {
         {/* Só "Total Execuções" tem delta: o anterior da receita paga dos
             atendimentos não é carregado. O ticket é o do sistema (por
             cliente), sem o anterior carregado. */}
-        <KpiCard label="Total Execuções" value={totalExec} format="int" delta={pctDelta(totalExec, r.execucoes.anterior)} showDelta />
+        <KpiCard label="Total Execuções" dica={DEFINICOES.execucoes} value={totalExec} format="int" delta={pctDelta(totalExec, r.execucoes.anterior)} showDelta />
         <KpiCard label="Receita dos atendimentos" value={totalRev} format="brl" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)} />
         {/* A55: o ticket é o do sistema (por CLIENTE) e o nome diz isso; a
             média por execução (a receita paga ÷ as execuções) vem ao lado. */}
         <KpiCard label="Ticket médio por cliente" value={avgTicket} format="brl" dica={DEFINICOES.ticket} />
-        <KpiCard label="Média por execução" value={mediaPorExecucao({ receita: totalRev, execucoes: totalExec })} format="brl" />
+        <KpiCard label="Média por execução" dica={DEFINICOES.mediaPorExecucao} value={mediaPorExecucao({ receita: totalRev, execucoes: totalExec })} format="brl" />
         <div className="card" style={{ padding: '16px 20px', flex: '1 1 160px' }}>
           <p style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 8px' }}>
             Mais Realizado
@@ -1160,10 +1160,10 @@ function TabProcedimentos(p: ReportsBiProps) {
         <SCard title="Top 10 por receita dos atendimentos" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
           <HBarChart data={topRevenue} />
         </SCard>
-        <SCard title="Top 10 por Volume">
+        <SCard title="Top 10 por Volume" dica={DEFINICOES.execucoes}>
           <HBarChart data={topVolume} color={CHART_COLORS[1]} formatValue={(v) => String(v)} />
         </SCard>
-        <SCard title="Distribuição por Categoria">
+        <SCard title="Distribuição por Categoria" dica={DEFINICOES.receitaPorCategoriaDeProcedimento}>
           <DonutChart data={byCategory} />
         </SCard>
         <SCard title="Receita dos atendimentos por categoria" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
@@ -1172,7 +1172,7 @@ function TabProcedimentos(p: ReportsBiProps) {
             color={CHART_COLORS[2]}
           />
         </SCard>
-        <SCard title="Top 3 por Faixa de Idade — Volume">
+        <SCard title="Top 3 por Faixa de Idade — Volume" dica={DEFINICOES.volumePorFaixa}>
           <AgeRankCard data={topByAgeVolume} />
         </SCard>
         {(
@@ -1187,7 +1187,7 @@ function TabProcedimentos(p: ReportsBiProps) {
             }
           </SCard>
         )}
-        <SCard title="Detalhamento por Procedimento" style={{ gridColumn: '1 / -1' }}>
+        <SCard title="Detalhamento por Procedimento" dica={DEFINICOES.detalhamentoDosProcedimentos} style={{ gridColumn: '1 / -1' }}>
           <SimpleTable columns={tableCols} rows={tableRows} />
         </SCard>
       </div>
@@ -1244,22 +1244,22 @@ function TabProfissionais(p: ReportsBiProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <KpiCard label="Profissionais Ativos" value={profissionais} format="int" />
-        <KpiCard label="Atendimentos"         value={totalAppts}    format="int" delta={pctDelta(totalAppts, corePrev.appointmentsCompleted)} showDelta />
+        <KpiCard label="Profissionais Ativos" dica={DEFINICOES.quemAtende} value={profissionais} format="int" />
+        <KpiCard label="Atendimentos" dica={DEFINICOES.atendimentos} value={totalAppts}    format="int" delta={pctDelta(totalAppts, corePrev.appointmentsCompleted)} showDelta />
         {verComissoes && <>
-          <KpiCard label="Comissões em Aberto"  value={commOpen}      format="brl" accent="var(--warning)" />
-          <KpiCard label="Comissões Pagas"      value={commPaid}      format="brl" accent="var(--success)" />
+          <KpiCard label="Comissões em Aberto" dica={DEFINICOES.comissoesEmAberto}  value={commOpen}      format="brl" accent="var(--warning)" />
+          <KpiCard label="Comissões Pagas" dica={DEFINICOES.comissoesPagas}      value={commPaid}      format="brl" accent="var(--success)" />
         </>}
       </div>
       <div className="rg-2" style={{ gap: 16 }}>
         <SCard title="Receita dos atendimentos por profissional" dica={dicaDaReceitaDosAtendimentos(p.fidelidadeLigada)}>
           <HBarChart data={byRevenue} />
         </SCard>
-        <SCard title="Atendimentos por Profissional">
+        <SCard title="Atendimentos por Profissional" dica={DEFINICOES.atendimentosPorProfissional}>
           <HBarChart data={byCount} color={CHART_COLORS[1]} formatValue={(v) => String(v)} />
         </SCard>
         {verComissoes && (
-          <SCard title="Comissões por Profissional" style={{ gridColumn: '1 / -1' }}>
+          <SCard title="Comissões por Profissional" dica={DEFINICOES.comissoesPorProfissional} style={{ gridColumn: '1 / -1' }}>
             <SimpleTable columns={commCols} rows={commRows} />
             {semAtender.length > 0 && (
               <p data-comissao-sem-atender style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', margin: '10px 0 0' }}>
@@ -1331,9 +1331,9 @@ function TabEstoque(p: ReportsBiProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        {<KpiCard label="Valor em Estoque" value={totalStockValue} format="brl" />}
+        {<KpiCard label="Valor em Estoque" rotuloDoSobre="O que o valor em estoque conta" sobre={DICA_DO_VALOR} value={totalStockValue} format="brl" />}
         {/* A37 da 22ª (princípio 3): o mesmo detalhe da tela de Estoque — o produto vendido fica fora. */}
-        <KpiCard label="Consumo no Período" value={consumoValue} format="brl" accent="var(--warning)" detalhe={DETALHE_DO_GIRO} />
+        <KpiCard label="Consumo no Período" dica={DEFINICOES.consumoNosAtendimentos} value={consumoValue} format="brl" accent="var(--warning)" detalhe={DETALHE_DO_GIRO} />
         {/* est-04/est-05: a perda é MÉTRICA (não entra no lucro nem no caixa — D8
             da 10ª: nem quando a compra é paga), e o custo com perdas é para análise. */}
         {p.perdas && <>
@@ -1358,13 +1358,14 @@ function TabEstoque(p: ReportsBiProps) {
         </>}
       </div>
       <div className="rg-2" style={{ gap: 16 }}>
-        <SCard title="Top 10 Produtos Mais Consumidos (custo)">
+        <SCard title="Top 10 Produtos Mais Consumidos (custo)" dica={DEFINICOES.maisConsumidos}>
           <HBarChart data={topConsumed} color="var(--warning)" />
         </SCard>
         {<>
           {/* A30 da 23ª (princípio 7): com uma categoria só, a pizza era 100% numa fatia — não diz nada. */}
           {byCategory.length > 1 && (
           <SCard title="Valor em Estoque por Categoria">
+            <BaseDaAba texto="Ao custo do lote, hoje" dica={DEFINICOES.valorPorCategoria} />
             <DonutChart data={byCategory} />
           </SCard>
           )}
@@ -1388,7 +1389,7 @@ function TabEstoque(p: ReportsBiProps) {
           )}
         </>}
         {batchRows.length > 0 && (
-          <SCard title="Validades Próximas (≤ 30 dias)" style={{ gridColumn: '1 / -1' }}>
+          <SCard title="Validades Próximas (≤ 30 dias)" dica={DEFINICOES.validadesProximas} style={{ gridColumn: '1 / -1' }}>
             <SimpleTable columns={batchCols} rows={batchRows} emptyMsg="Sem lotes vencendo em breve." />
           </SCard>
         )}
@@ -1396,7 +1397,7 @@ function TabEstoque(p: ReportsBiProps) {
             números vêm prontos do banco (metrics_perdas). */}
         {p.perdas && (
           <div data-perdas style={{ gridColumn: '1 / -1' }}>
-            <SCard title="Perdas no período">
+            <SCard title="Perdas no período" dica={DEFINICOES.perdasDoPeriodo}>
               {p.perdas.total.movimentos === 0 ? (
                 <EmptyMsg texto="Nenhuma perda registrada no período." />
               ) : (
@@ -1639,10 +1640,10 @@ function TabComercial(p: ReportsBiProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-        <KpiCard label={`Conversão${daRede}`} value={c.conversao} format="pct" />
-        <KpiCard label={`Oportunidades recebidas${daRede}`} value={c.totalLeads} format="int" accent="var(--text)" />
-        <KpiCard label="Agendados pelo comercial" value={c.comerciaisAgendados} format="int" accent="var(--text)" />
-        <KpiCard label="Comparecimento"           value={c.comparecimento} format="pct" accent="var(--text)" />
+        <KpiCard label={`Conversão${daRede}`} dica={DEFINICOES.conversao} value={c.conversao} format="pct" />
+        <KpiCard label={`Oportunidades recebidas${daRede}`} dica={DEFINICOES.oportunidadesRecebidas} value={c.totalLeads} format="int" accent="var(--text)" />
+        <KpiCard label="Agendados pelo comercial" dica={DEFINICOES.agendadosPeloComercial} value={c.comerciaisAgendados} format="int" accent="var(--text)" />
+        <KpiCard label="Comparecimento" dica={DEFINICOES.comparecimento}           value={c.comparecimento} format="pct" accent="var(--text)" />
       </div>
 
       <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)', margin: 0 }}>
@@ -1654,7 +1655,7 @@ function TabComercial(p: ReportsBiProps) {
       </p>
 
       <div className="rg-2" style={{ gap: 16 }}>
-        <SCard title="Funil de oportunidades">
+        <SCard title="Funil de oportunidades" dica={DEFINICOES.funilDeOportunidades}>
           {c.funis.length > 1 && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
               <FunnelSelect funnels={c.funis} activeId={c.funilAtivo} />
@@ -1681,7 +1682,7 @@ function TabComercial(p: ReportsBiProps) {
           )}
         </SCard>
 
-        <SCard title="Ranking por vendedor">
+        <SCard title="Ranking por vendedor" dica={DEFINICOES.rankingDoComercial}>
           <SimpleTable
             columns={colunas}
             rows={c.ranking.map(r => ({ ...r, conversaoPct: r.conversaoPct ?? '' }))}
@@ -1691,7 +1692,7 @@ function TabComercial(p: ReportsBiProps) {
       </div>
 
       {/* A20 da 7ª simulação: onde investir em anúncio — a conversão de cada origem. */}
-      <SCard title="Conversão por origem">
+      <SCard title="Conversão por origem" dica={DEFINICOES.conversaoPorOrigem}>
         <div data-conversao-por-origem>
           <SimpleTable
             columns={[
@@ -1709,7 +1710,7 @@ function TabComercial(p: ReportsBiProps) {
         </div>
       </SCard>
 
-      <SCard title="Motivos de perda">
+      <SCard title="Motivos de perda" dica={DEFINICOES.motivosDePerda}>
         {c.motivosDePerda.length === 0 ? (
           <EmptyMsg texto="Nenhuma oportunidade perdida no período." />
         ) : (

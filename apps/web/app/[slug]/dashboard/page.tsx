@@ -530,7 +530,10 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
                   {DEFINICOES.meuFaturamento.texto}
                   <span data-fora-do-meu-faturamento style={{ display: 'block', marginTop: 6 }}>{DEFINICOES.foraDoMeuFaturamento.texto}</span>
                 </Dica>
-              : <Dica rotulo={DEFINICOES.receita.rotulo}>{DEFINICOES.receita.texto}</Dica>}
+              : <Dica rotulo={DEFINICOES.receita.rotulo}>
+                  {DEFINICOES.receita.texto}
+                  <span style={{ display: 'block', marginTop: 6 }}>{DEFINICOES.perdaForaDoLucro.texto}</span>
+                </Dica>}
           </p>
           <p style={dinheiroDela
             ? { fontSize: 'var(--text-kpi)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text)', marginTop: 10 }

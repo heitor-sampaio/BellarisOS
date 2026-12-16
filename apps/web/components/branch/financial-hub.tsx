@@ -108,6 +108,8 @@ interface Props {
   periodLabel:      string
   /** A7 da 54ª: com o que a variação compara, curto ("ontem até 02:30"), de `rotuloDoAnterior`. */
   comparadoCom?:    string | null
+  /** PI-05: o período anterior INTEIRO, o lado do "vs" do A pagar (`rotuloDoAnteriorInteiro`). */
+  comparadoComInteiro?: string | null
   /** A1 da 57ª (FU-04): o relógio em que o rótulo do anterior foi escrito. */
   fusoDoRecorte?:   string
   periodStart:      string
@@ -170,8 +172,10 @@ const PERIOD_OPTIONS = [
 const ComparadoCom = createContext<string | null>(null)
 
 function KpiCardFull({
-  label, curr, prev, icon, iconBg, valueColor, invertDelta = false, format = fmtBRL, highlight = false, chave, nota, dica, rotuloDaDica,
+  label, curr, prev, icon, iconBg, valueColor, invertDelta = false, format = fmtBRL, highlight = false, chave, nota, dica, rotuloDaDica, comparadoCom: comparadoComDoCartao,
 }: {
+  /** Com o que ESTE cartão compara, quando não é o período do hub (o A pagar, PI-05). */
+  comparadoCom?: string | null
   /** `data-kpi`, para o teste achar o cartão. */
   chave?:        string
   /** A explicação do número: no "i" ao lado do rótulo, não na tela (2026-11-16). */
@@ -183,7 +187,8 @@ function KpiCardFull({
   label:         string
   /** Nulo = sem base para o número ("—", C48 da F68: o ticket sem cliente que pagou). */
   curr:          number | null
-  prev:          number
+  /** Sem a prop, o cartão não compara: é um saldo, ou o anterior não é carregado (PI-05). */
+  prev?:         number
   icon:          React.ReactNode
   iconBg:        string
   valueColor?:   string
@@ -193,8 +198,10 @@ function KpiCardFull({
 }) {
   // A variação é a de lib/metrics (C46/C-17 da F68: o hub tinha a sua cópia).
   // Sem base (anterior = 0, ou o número nulo), "sem dados anteriores" — nunca "▲ 100%".
-  const v = curr === null ? null : variacaoPercentual(curr, prev)
-  const comparadoCom = useContext(ComparadoCom)
+  const compara = prev !== undefined
+  const v = curr === null || !compara ? null : variacaoPercentual(curr, prev)
+  const doHub = useContext(ComparadoCom)
+  const comparadoCom = comparadoComDoCartao ?? doHub
   const d = { pct: v?.pct ?? 0, up: v?.up ?? true, neutral: v === null }
   const isGood = invertDelta ? !d.up : d.up
 
@@ -231,7 +238,7 @@ function KpiCardFull({
       <p data-valor-do-kpi style={{ fontSize: 'clamp(18px, 5vw, 24px)', fontWeight: 800, letterSpacing: '-0.025em', color: valColor, lineHeight: 1, whiteSpace: 'nowrap' }}>
         {curr === null ? '—' : format(curr)}
       </p>
-      {!d.neutral ? (
+      {!compara ? null : !d.neutral ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
           {d.up
             ? <ArrowUpRight   size={10} style={{ color: deltaColor }} />
@@ -364,7 +371,7 @@ function CommissionsCard({ entries }: { entries: CommissionEntry[] }) {
 export function FinancialHub({
   totais, totaisAnteriores, ticketMedio, clientesQuePagaram = 0, estoqueNoResultado, estoqueNoResultadoAnterior, aReceberEmAberto, aReceberSemCliente, concluidosSemPagamento, pdvDosConcluidos = null, aReceberDaOperadora, parcelasDaOperadora, fluxoDeCaixa, composicao,
   branchId, branchName, slug,
-  period, periodLabel, comparadoCom = null, fusoDoRecorte, periodStart,
+  period, periodLabel, comparadoCom = null, comparadoComInteiro = null, fusoDoRecorte, periodStart,
   customFrom, customTo,
   transactions, soAsVencidas = false, aPagarEmAberto = 0, vencidas, nomeDoCsv, fidelidadeLigada = true, serie, emAberto, emAbertoAnterior,
   commissions,
@@ -443,7 +450,7 @@ export function FinancialHub({
         vencidas={vencidas} hrefDasVencidas={naAba && soAsVencidas ? undefined : daAba('a-receber', { aberto: 'vencidas' })} />}
       dica={<DicaDoVencimento noTopoOEmAberto valor={pendingIncome} emAbertoTotal={aReceberEmAberto} concluidos={(concluidosSemPagamento?.n ?? 0) > 0} semCliente={(aReceberSemCliente ?? 0) > 0} />}
       label={ROTULO_DO_A_RECEBER_DA_CLIENTE}
-      curr={aReceberEmAberto} prev={0}
+      curr={aReceberEmAberto}
       icon={<Clock size={13} style={{ color: 'var(--success)' }} />}
       iconBg="var(--success-bg)"
       valueColor={aReceberEmAberto > 0 ? 'var(--success)' : 'var(--text)'}
@@ -467,7 +474,7 @@ export function FinancialHub({
         <NotaDoDebito debito={composicao.formas.find(f => f.chave === 'DEBIT_CARD')?.valor ?? 0} />
       </>}
       label="A receber da operadora"
-      curr={aReceberDaOperadora.emAberto} prev={0}
+      curr={aReceberDaOperadora.emAberto}
       icon={<CreditCard size={13} style={{ color: 'var(--success)' }} />}
       iconBg="var(--success-bg)"
       valueColor={aReceberDaOperadora.emAberto > 0 ? 'var(--success)' : 'var(--text)'}
@@ -481,6 +488,7 @@ export function FinancialHub({
       dica={<DicaDoVencimento valor={pendingExpense} emAbertoTotal={aPagarEmAberto} />}
       label={ROTULO_DO_A_PAGAR}
       curr={pendingExpense} prev={prevPendingExpense}
+      comparadoCom={anteriorComORelogio(comparadoComInteiro, fusoDoRecorte ?? fusoDaTela)}
       icon={<Clock size={13} style={{ color: 'var(--warning)' }} />}
       iconBg="var(--warning-soft)"
       valueColor={pendingExpense > 0 ? 'var(--warning)' : 'var(--text)'}
@@ -605,7 +613,7 @@ export function FinancialHub({
           {/* O ticket médio do §13.1, o mesmo que a rede mostra. */}
           <KpiCardFull
             label="Ticket médio"
-            curr={avgTicket} prev={0}
+            curr={avgTicket}
             // D9 da 48ª (TM-02): a mesma dica das outras telas, com a conta.
             rotuloDaDica={DEFINICOES.ticket.rotulo}
             dica={<>{DEFINICOES.ticket.texto}{' '}<span data-conta-do-ticket>{`Pago pelas clientes ÷ ${clientesQuePagaram} ${clientesQuePagaram === 1 ? 'cliente que pagou' : 'clientes que pagaram'}.`}</span></>}

@@ -267,6 +267,16 @@ function AnimatedBar({
 
 // --- Section Header ----------------------------------------------------------
 
+/** O título de um quadro com o "i" ao lado (DI-03): o que o número do quadro conta. */
+function ComDica({ dica, children }: { dica: DefinicaoDoNumero; children: ReactNode }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <span>{children}</span>
+      <Dica rotulo={dica.rotulo}>{dica.texto}</Dica>
+    </span>
+  )
+}
+
 function SectionHeader({ title }: { title: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
@@ -647,7 +657,7 @@ export function AdminDashboardView({
           <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             {/* "Novos clientes" só na rede (o Heitor, 18/11: "o cliente é da rede"): o
                 ranking não tem a coluna "Novos" — a cliente não é de uma unidade (A44 da 24ª). */}
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking de unidades</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.rankingDeUnidades}>Ranking de unidades</ComDica></span>
             <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>{monthLabel}</span>
           </div>
 
@@ -754,7 +764,7 @@ export function AdminDashboardView({
           <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Clock size={14} color="var(--text-muted)" />
-              <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>{umaUnidade ? 'Hoje' : 'Hoje na rede'}</span>
+              <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.hojeNaAgenda}>{umaUnidade ? 'Hoje' : 'Hoje na rede'}</ComDica></span>
             </div>
             <AnimatedNum
               value={todayTotal}
@@ -855,13 +865,13 @@ export function AdminDashboardView({
 
               {/* Giro */}
               <div style={{ padding: '13px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>Giro {rotulo.doPeriodo}</span>
+                <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}><ComDica dica={DEFINICOES.consumoNosAtendimentos}>Giro {rotulo.doPeriodo}</ComDica></span>
                 <AnimatedNum value={stockTurnover} format="brl" style={{ fontSize: 'var(--text-base-sz)', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.01em' }} />
               </div>
 
               {/* Zerados */}
               <div style={{ padding: '13px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>Produtos zerados</span>
+                <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}><ComDica dica={DEFINICOES.produtosZerados}>Produtos zerados</ComDica></span>
                 <AnimatedNum value={zeroStockCount} format="int" style={{
                   fontSize: 'var(--text-base-sz)', fontWeight: 800, letterSpacing: '-0.01em',
                   color: zeroStockCount > 0 ? 'var(--danger)' : 'var(--text-faint)',
@@ -870,7 +880,7 @@ export function AdminDashboardView({
 
               {/* Estoque baixo */}
               <div style={{ padding: '13px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>Estoque baixo</span>
+                <span style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}><ComDica dica={DEFINICOES.estoqueBaixo}>Estoque baixo</ComDica></span>
                 <AnimatedNum value={lowStockCount} format="int" style={{
                   fontSize: 'var(--text-base-sz)', fontWeight: 800, letterSpacing: '-0.01em',
                   color: lowStockCount > 0 ? 'var(--warning)' : 'var(--text-faint)',
@@ -1106,7 +1116,7 @@ export function AdminDashboardView({
         {/* Ranking - Procedimentos realizados */}
         <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Procedimentos realizados</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.execucoes}>Ranking — Procedimentos realizados</ComDica></span>
           </div>
           {topProcedures.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>Sem dados de procedimentos no período.</p>
@@ -1125,7 +1135,7 @@ export function AdminDashboardView({
         {/* Ranking - Recorrência */}
         <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Recorrência</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.recorrenciaDoProcedimento}>Ranking — Recorrência</ComDica></span>
           </div>
           {topRecurring.filter(p => p.repeatVisits > 0).length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>Sem retornos no período.</p>
@@ -1171,7 +1181,7 @@ export function AdminDashboardView({
         {veDinheiro && !recorteProprio && (<>
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Procedimentos por margem</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.margemDoProcedimento}>Ranking — Procedimentos por margem</ComDica></span>
           </div>
           {procedureMargins.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '20px 18px' }}>
@@ -1264,7 +1274,7 @@ export function AdminDashboardView({
         {/* Procedimentos pior avaliados */}
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--danger-soft)' }}>
-            <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--danger)' }}>⚠ Procedimentos pior avaliados</span>
+            <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--danger)' }}><ComDica dica={{ rotulo: 'Sobre a nota dos procedimentos pior avaliados', texto: TEXTO_DA_NOTA_DO_PROCEDIMENTO }}>⚠ Procedimentos pior avaliados</ComDica></span>
           </div>
           {worstRatedProcedures.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '20px 18px' }}>{bestRatedProcedures.length > 0 ? 'Nenhum outro procedimento avaliado no período.' : 'Sem avaliações no período.'}</p>
@@ -1303,7 +1313,7 @@ export function AdminDashboardView({
         {/* Ranking — Mais solicitados */}
         <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Mais solicitados</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.atendimentosPorProfissional}>Ranking — Mais solicitados</ComDica></span>
           </div>
           {topProfessionals.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>Sem dados no período.</p>
@@ -1339,7 +1349,7 @@ export function AdminDashboardView({
         {/* Ranking — Comissão: é do financeiro de todos, não da equipe. */}
         {verComissoesDaEquipe && <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Comissão</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.comissaoNoPeriodo}>Ranking — Comissão</ComDica></span>
           </div>
           {topProfessionalsByCommission.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>Sem comissões no período.</p>
@@ -1364,7 +1374,7 @@ export function AdminDashboardView({
         {/* Melhor avaliados */}
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--success-bg)' }}>
-            <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--success)' }}>★ Melhor avaliados</span>
+            <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--success)' }}><ComDica dica={DEFINICOES.notaDoProfissional}>★ Melhor avaliados</ComDica></span>
           </div>
           {bestRatedPros.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '20px 18px' }}>Sem avaliações no período.</p>
@@ -1389,7 +1399,7 @@ export function AdminDashboardView({
         {/* Pior avaliados */}
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--danger-soft)' }}>
-            <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--danger)' }}>⚠ Pior avaliados</span>
+            <span style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--danger)' }}><ComDica dica={DEFINICOES.notaDoProfissional}>⚠ Pior avaliados</ComDica></span>
           </div>
           {worstRatedPros.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '20px 18px' }}>{bestRatedPros.length > 0 ? 'Ninguém mais foi avaliado no período.' : 'Sem avaliações no período.'}</p>
@@ -1426,7 +1436,7 @@ export function AdminDashboardView({
           <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)' }}>
             {/* Recortado a uma unidade, o ranking é o que as clientes fizeram NELA
                 (o pago e os atendimentos da unidade); na rede, o todo — e o título diz. */}
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Valor gasto{unidadeRecortada ? ' nesta unidade' : ''}</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.gastoPorCliente}>Ranking — Valor gasto{unidadeRecortada ? ' nesta unidade' : ''}</ComDica></span>
           </div>
           {topClients.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '24px 20px' }}>Sem dados de clientes no período.</p>
@@ -1478,7 +1488,7 @@ export function AdminDashboardView({
         {/* Ranking — Recorrência */}
         <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Recorrência{unidadeRecortada ? ' nesta unidade' : ''}</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.recorrenciaDaCliente}>Ranking — Recorrência{unidadeRecortada ? ' nesta unidade' : ''}</ComDica></span>
           </div>
           {topClientsByRecurrence.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>Sem dados no período.</p>
@@ -1495,7 +1505,7 @@ export function AdminDashboardView({
         {/* Faixa etária — pizza */}
         <div className="card" style={{ padding: '18px 20px' }}>
           <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)', display: 'block', marginBottom: 12 }}>
-            Faixa etária
+            <ComDica dica={DEFINICOES.faixaEtaria}>Faixa etária</ComDica>
           </span>
           {clientAgeGroups.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', padding: '16px 0' }}>
@@ -1559,7 +1569,7 @@ export function AdminDashboardView({
             onde o olho procura um estado vazio. */}
         <div className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Ranking — Localização</span>
+            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.cidadesDasClientes}>Ranking — Localização</ComDica></span>
           </div>
           {topClientsByLocation.length === 0 ? (
             <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', margin: 'auto 0' }}>Sem cidade cadastrada.</p>
@@ -1604,7 +1614,7 @@ export function AdminDashboardView({
             justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
           }}>
             <div>
-              <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>Funil de oportunidades por etapa</span>
+              <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}><ComDica dica={DEFINICOES.funilDeOportunidades}>Funil de oportunidades por etapa</ComDica></span>
               <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', marginLeft: 10 }}>{monthLabel}</span>
             </div>
             {/* Um funil por vez: as etapas de funis diferentes não se sucedem. */}
@@ -1628,7 +1638,7 @@ export function AdminDashboardView({
         </div>
         {/* Taxa de conversão */}
         <div className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <span className="overline">Taxa de conversão</span>
+          <span className="overline"><ComDica dica={DEFINICOES.conversaoDoFunil}>Taxa de conversão</ComDica></span>
           <p style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--brand)', marginTop: 8, lineHeight: 1 }}>
             {conversionRate === null ? '—' : `${conversionRate.toFixed(1).replace('.', ',')}%`}
           </p>
@@ -1652,7 +1662,7 @@ export function AdminDashboardView({
           {/* O "como se lê" de cada cartão mora na dica (2026-11-16); o "N no total" é dado e fica. */}
           <KpiCard label="Investimento (Meta)" value={marketing.spend} format="brl" sobre="O investido no período." icon={<TrendingUp size={16} color="var(--brand)" />} />
           <KpiCard label="Alcance" value={marketing.reach} format="int" sobre="Pessoas alcançadas no período, cada uma uma vez." icon={<Users size={16} color="var(--brand)" />} />
-          <KpiCard label="Campanhas ativas" value={marketing.activeCampaigns} format="int" sub={`${marketing.totalCampaigns} no total`} icon={<Zap size={16} color="var(--brand)" />} />
+          <KpiCard label="Campanhas ativas" value={marketing.activeCampaigns} format="int" sobre="As campanhas de anúncio no ar hoje." sub={`${marketing.totalCampaigns} no total`} icon={<Zap size={16} color="var(--brand)" />} />
           <KpiCard label="Notificações ativas" value={marketing.notifActive} format="int" sobre="As campanhas de notificação rodando." icon={<Calendar size={16} color="var(--brand)" />} />
         </div>
       ) : !marketing.comAnuncios ? (

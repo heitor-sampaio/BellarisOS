@@ -74,6 +74,8 @@ export function pacoteDaFicha(pkg: PacoteLido): ProfilePackage {
     durationMin:   proc?.duration_min ?? 60,
     // A1 da 37ª: a validade e a parte de cada sessão, como o pré-pago mostra.
     venceEm:       pkg.expires_at,
+    // FU-02: a validade é um dia no fuso da unidade do pacote, em qualquer portal.
+    fuso:          pkg.branches?.fuso ?? null,
     partes:        partesDoPacote(pkg.package_sessions ?? [], pkg.total_sessions,
       pkg.de_fora ? (pkg.valor_referencia == null ? null : Number(pkg.valor_referencia)) : Number(sp?.price ?? 0)),
     // O pacote trazido de fora (F35): "Pacote de antes" e as usadas antes do sistema (A57).

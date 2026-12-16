@@ -20,7 +20,7 @@ import { situacaoDoVencimento } from '@/lib/financeiro/vencimentos'
 import { getAReceberVencido } from '@/lib/metrics/vencidas'
 import { getAReceberSemCliente } from '@/lib/metrics/a-receber-sem-cliente'
 import { nomeDoCsvDosLancamentos } from '@/lib/financeiro/csv-dos-lancamentos'
-import { rotuloDoAnterior, getCore, getByBranch, getMovimentacoes, getEmAberto, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getComposicaoFinanceira, getTaxasDoPeriodo, getSeries } from '@/lib/metrics'
+import { rotuloDoAnterior, rotuloDoAnteriorInteiro, getCore, getByBranch, getMovimentacoes, getEmAberto, getResultadoDoEstoque, getAReceberEmAberto, getAPagarEmAberto, getComposicaoFinanceira, getTaxasDoPeriodo, getSeries } from '@/lib/metrics'
 import { granularidadeDoPeriodo } from '@/lib/financeiro/barras'
 import { extrasDoCsv, type LancamentoParaOCsv } from '@/lib/financeiro/extras-do-csv'
 import { lerTodas } from '@/lib/db'
@@ -102,7 +102,7 @@ export default async function AdminFinanceiroPage({
   const { unidadeDoRecorte, fuso, periodo } = await periodoDoFinanceiroDaRede({
     tenantId: ctx.tenantId!, unidades: branches, pedida: sp.unidade, period, from: sp.from, to: sp.to, agora,
   })
-  const { from: start, to: end, fullTo: fimDoPeriodo, prevFrom: prevStart, prevTo: prevEnd, label } = periodo
+  const { from: start, to: end, fullTo: fimDoPeriodo, prevFrom: prevStart, prevTo: prevEnd, prevFullTo, label } = periodo
 
   if (branchIds.length === 0) {
     return (
@@ -215,6 +215,10 @@ export default async function AdminFinanceiroPage({
   // A17 da 30ª: a parte do em aberto sem cliente (a sublocação), o total e cada unidade.
   const aReceberSemCliente = await getAReceberSemCliente({ tenantId: ctx.tenantId!, branchIds: null })
   const emAbertoDaRede = await getEmAberto({ tenantId: ctx.tenantId!, branchIds: null, from: start, to: fimDoPeriodo })
+  // PI-05: o a pagar do período anterior INTEIRO, o da rede e o de cada unidade.
+  const aPagarAnterior = (await getEmAberto({ tenantId: ctx.tenantId!, branchIds: null, from: prevStart, to: prevFullTo })).aPagar
+  const aPagarAnteriorDe = Object.fromEntries(await Promise.all(branchIds.map(async id =>
+    [id, (await getEmAberto({ tenantId: ctx.tenantId!, branchIds: [id], from: prevStart, to: prevFullTo })).aPagar] as const)))
   // A43 da 12ª: todo o a pagar em aberto, de qualquer vencimento — o total e cada unidade.
   const aPagarEmAberto = await getAPagarEmAberto({ tenantId: ctx.tenantId!, branchIds: null })
   // CX6 (2026-11-14): as taxas estimadas e a venda sem taxa do período, o total e cada unidade.
@@ -268,6 +272,7 @@ export default async function AdminFinanceiroPage({
     vencidas: vencidas.porUnidade[b.branchId],
     concluidosSemPagamento: concluidosSemPagamentoDe[b.branchId],
     aPagar:      emAbertoDe[b.branchId]?.aPagar ?? 0,
+    prevAPagar:  aPagarAnteriorDe[b.branchId] ?? 0,
     aPagarEmAberto: aPagarEmAberto.porUnidade[b.branchId] ?? 0,
     proximoAReceber: emAbertoDe[b.branchId]?.proximoAReceber ?? null,
     proximoAPagar:   emAbertoDe[b.branchId]?.proximoAPagar ?? null,
@@ -344,6 +349,7 @@ export default async function AdminFinanceiroPage({
         periodLabel={label}
         // A7 da 54ª: o rótulo do período com que os cartões comparam.
         comparadoCom={rotuloDoAnterior(periodo, fuso, agora)}
+        comparadoComInteiro={rotuloDoAnteriorInteiro(periodo, fuso, agora)}
         fusoDoRecorte={fuso}
         customFrom={sp.from}
         customTo={sp.to}
@@ -363,6 +369,7 @@ export default async function AdminFinanceiroPage({
         // A10 da 45ª: o "Concluídos sem pagamento" leva à comanda, a quem recebe.
         pdvDosConcluidos={podeReceber(ctx) ? '/admin/pdv' : null}
         totalAPagar={emAbertoDaRede.aPagar}
+        prevAPagar={aPagarAnterior}
         totalAPagarEmAberto={aPagarEmAberto.total}
         aReceberDaOperadora={operadora}
         debitoNoPeriodo={composicao.formas.find(f => f.chave === 'DEBIT_CARD')?.valor ?? 0}

@@ -249,6 +249,22 @@ export function rotuloDoAnterior(p: ResolvedPeriod, tz: string = BUSINESS_TZ, ag
 }
 
 /**
+ * O rótulo do anterior INTEIRO (PI-05): o "A pagar" do Financeiro compara o
+ * período todo com o de antes todo, e não com o pedaço decorrido dos cartões do caixa.
+ */
+export function rotuloDoAnteriorInteiro(p: ResolvedPeriod, tz: string = BUSINESS_TZ, agora: Date = new Date()): string | null {
+  return rotuloDoAnterior({ ...p, prevTo: p.prevFullTo }, tz, agora)
+}
+
+/**
+ * A janela vai só até agora? No período em curso, sim; no fechado (o mês
+ * anterior, o personalizado com as duas datas) a conta vai até o fim dele.
+ */
+export function contaAteAgora(p: ResolvedPeriod): boolean {
+  return p.fullTo.getTime() > p.to.getTime()
+}
+
+/**
  * O rótulo do anterior com o relógio do recorte (A1 da 57ª; FU-04): "ontem até
  * 14:45 · Horário de Manaus". O mesmo rótulo curto da `NotaDoFuso`, junto da
  * hora; em Brasília, nada. Sem hora (os dias inteiros), nada a dizer.
