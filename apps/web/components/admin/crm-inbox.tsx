@@ -1619,6 +1619,19 @@ export function CRMInbox({
   const numerosParaResponder = paraResponder?.conversa === selectedId ? paraResponder.numeros : []
   const numeroParaResponder = numerosParaResponder.find(n => n.id === numeroEscolhido) ?? numerosParaResponder[0] ?? null
 
+  /**
+   * Abre a conversa pelo id, também a que não está entre as carregadas (a lista
+   * vem de 30 em 30): ela entra na lista antes, senão a tela ficaria vazia (IN-13).
+   */
+  async function abrirConversa(id: string) {
+    if (!conversasRef.current.some(c => c.id === id)) {
+      const pagina = await getConversations_client({ incluirId: id, limite: 1 })
+      const aberta = pagina.conversas.find(c => c.id === id)
+      if (aberta) setConversations(prev => prev.some(c => c.id === id) ? prev : [aberta, ...prev])
+    }
+    setSelectedId(id)
+  }
+
   async function responderPeloNumero() {
     if (!selectedId || !numeroParaResponder) return
     setAbrindoNoNumero(true)
@@ -1626,15 +1639,9 @@ export function CRMInbox({
     try {
       const r = await responderPorOutroNumero(selectedId, numeroParaResponder.id)
       if (r.error || !r.conversationId) { setSendError(r.error ?? 'Não foi possível abrir a conversa neste número.'); return }
-      const id = r.conversationId
-      // A conversa nova não tem mensagem: não vem na página do inbox, e entra aqui.
-      if (!conversasRef.current.some(c => c.id === id)) {
-        const pagina = await getConversations_client({ incluirId: id, limite: 1 })
-        const aberta = pagina.conversas.find(c => c.id === id)
-        if (aberta) setConversations(prev => prev.some(c => c.id === id) ? prev : [aberta, ...prev])
-      }
       focarCampo.current = true
-      setSelectedId(id)
+      // A conversa nova não tem mensagem: não vem na página do inbox, e entra ao abrir.
+      await abrirConversa(r.conversationId)
     } finally {
       setAbrindoNoNumero(false)
     }
@@ -2417,7 +2424,7 @@ export function CRMInbox({
               slug={slug}
               onLeadChanged={() => { void recarregarLista() }}
               // O cruzamento do handoff: abrir outra thread da mesma pessoa.
-              onAbrirConversa={setSelectedId}
+              onAbrirConversa={id => { void abrirConversa(id) }}
             />
           </div>
         )}

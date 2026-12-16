@@ -4,6 +4,7 @@ import { listarPlanejamentos } from '@/actions/treatment-plans'
 import { getCachedNetworkBranches } from '@/lib/cached-queries'
 import { PlanejamentosClient } from '@/components/branch/planejamentos-client'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
+import { comONomeDoVocabulario } from '@/lib/tags/escolha'
 
 /**
  * Planejamentos — a mesma tela nos dois portais.
@@ -18,7 +19,7 @@ import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
  * `branchId` nulo = rede inteira.
  */
 export async function ListaDePlanejamentos({
-  branchId, branchName, basePath, tags = [], recorte = null,
+  branchId, branchName, basePath, tags: tagsPedidas = [], recorte = null,
 }: {
   branchId:   string | null
   branchName: string | null
@@ -40,10 +41,11 @@ export async function ListaDePlanejamentos({
   // Na rede não existe "a unidade atual", e o plano precisa de uma: é ela que
   // decide o caixa que recebe e a agenda onde as sessões caem. Por isso o
   // portal da rede pergunta a unidade ao criar, em vez de recusar depois.
-  const [{ planos }, unidades, tagsDaRede] = await Promise.all([
+  const tagsDaRede = await comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!))
+  const tags = comONomeDoVocabulario(tagsPedidas, tagsDaRede)
+  const [{ planos }, unidades] = await Promise.all([
     listarPlanejamentos({ branchId: branchId ?? recorte?.id ?? null, tags }),
     branchId ? Promise.resolve([]) : getCachedNetworkBranches(ctx.tenantId!),
-    comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!)),
   ])
 
   // UM3: monta quem tem o Atendimento em Gerenciar na unidade (ao alcance).

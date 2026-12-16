@@ -7,6 +7,7 @@ import type { OrigemDeEvento, AtorDoEvento } from '@estetica-os/types'
 import type { ContextoDaExecucao } from './contexto'
 import { ler } from '@/lib/db'
 import { trocarResponsavelCore } from '@/lib/crm/responsavel'
+import { camposDaPerda } from '@/lib/crm/motivos-perda'
 import { pessoaDe, somarTagNaPessoa } from '@/lib/tags/da-pessoa'
 
 /**
@@ -81,8 +82,13 @@ export async function moverDeEtapa(
   const destino = await etapaDeCrm(ator.tenantId, etapaId)
   if (!destino.nome) return { movido: false, motivo: 'Etapa não encontrada nesta rede.' }
 
+  // A perda leva a data (e "Sem motivo": a automação não pergunta), e quem sai da
+  // etapa perdida fica sem as duas — senão ela não entra no relatório (OP-26).
+  const perda = await camposDaPerda(admin, ator.tenantId, { desfechoDestino: destino.desfecho, exigirMotivo: false })
+  if ('error' in perda) return { movido: false, motivo: perda.error }
+
   const { error } = await admin
-    .from('leads').update({ crm_stage_id: etapaId })
+    .from('leads').update({ crm_stage_id: etapaId, ...perda.patch })
     .eq('id', leadId).eq('tenant_id', ator.tenantId)
 
   if (error) throw new Error(`Não consegui mover a oportunidade: ${error.message}`)

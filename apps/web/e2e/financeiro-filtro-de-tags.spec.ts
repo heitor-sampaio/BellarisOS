@@ -134,3 +134,15 @@ for (const portal of ['unidade', 'rede'] as const) {
     })
   })
 }
+
+// TG-07 (Conferência 2, etapa 5): "VIP" e "vip" são a mesma tag. Com ?tags=vip o
+// botão marcava a VIP e a lista vinha vazia (o banco compara com a caixa).
+test('a tag escrita com outra caixa no endereço acha os mesmos lançamentos, nos dois portais', async ({ browser }) => {
+  await como(browser, financeiro!, async p => {
+    for (const base of ['/admin/financeiro', `/${slug}/financeiro`]) {
+      await p.goto(`${base}?aba=movimentacoes&tags=vip`)
+      await expect(linha(p, ids.pagoDaVip)).toBeVisible()
+      await expect(linha(p, ids.despesaPaga)).toHaveCount(0)
+    }
+  })
+})

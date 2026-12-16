@@ -162,4 +162,30 @@ test.describe.serial('nome e telefone da pessoa se propagam', () => {
     expect(e.leads.map(l => l.name), 'as duas oportunidades').toEqual([nome, nome])
     expect(e.D.contact_phone, 'nome não mexe em telefone').toBe(FONE_Q)
   })
+
+  // Conferência 2, etapa 5: com o telefone trocado pelo card, a mensagem que
+  // chegava do número NOVO sumia. A conversa já tinha o número, mas só era
+  // procurada pelos identificadores antigos; criar outra batia no único do
+  // telefone, e a releitura não a achava: o webhook respondia 200 e nada se
+  // gravava ("a pessoa passa a ser achada pelo número novo").
+  test('a mensagem que chega do número novo entra na conversa da pessoa', async ({ request }) => {
+    const id = `E2EPROP_${marca}`
+    const res = await request.post('/api/webhooks/uazapi', {
+      data: { token: `e2e-prop-1-${marca}`, data: {
+        chat: { name: `${PREFIXO} Ana`, phone: FONE_NOVO },
+        message: {
+          sender_pn: FONE_NOVO, chatid: `${FONE_NOVO}@s.whatsapp.net`, text: 'Oi, este é o meu número novo',
+          messageTimestamp: Math.floor(Date.now() / 1000), id, fromMe: false,
+        },
+      } },
+    })
+    expect(res.status()).toBe(200)
+    await expect.poll(async () => {
+      const { data } = await db().from('messages').select('conversation_id')
+        .eq('tenant_id', f!.outra.tenantId).eq('content', 'Oi, este é o meu número novo')
+      return (data ?? []).map(m => m.conversation_id as string)
+    }, { message: 'a mensagem foi gravada na conversa da caixa que a recebeu' }).toEqual([f!.convA])
+    const { data: conv } = await db().from('conversations').select('contact_aliases').eq('id', f!.convA).single()
+    expect(conv!.contact_aliases as string[], 'e a conversa aprende o número').toContain(FONE_NOVO)
+  })
 })

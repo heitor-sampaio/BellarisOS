@@ -29,6 +29,16 @@ export function opcoesDeTag(vocabulario: readonly string[], marcadas: readonly s
   return [...vocabulario, ...fora.filter((t, i) => fora.findIndex(x => chave(x) === chave(t)) === i)]
 }
 
+/**
+ * As tags do endereço (`?tags=`) com o nome do vocabulário (TG-07: "VIP" e
+ * "vip" são a mesma tag), antes da consulta que compara com a caixa (`cs`). A
+ * que não está nele fica como veio: marcada, contando 0.
+ */
+export function comONomeDoVocabulario(pedidas: readonly string[], vocabulario: readonly string[]): string[] {
+  const nomes = pedidas.map(t => vocabulario.find(v => chave(v) === chave(t)) ?? t)
+  return nomes.filter((t, i) => nomes.findIndex(x => chave(x) === chave(t)) === i)
+}
+
 export function validarNomeDeTag(bruto: string): { nome: string } | { error: string } {
   const nome = bruto.trim().replace(/\s+/g, ' ')
   if (!nome) return { error: 'Dê um nome à tag.' }

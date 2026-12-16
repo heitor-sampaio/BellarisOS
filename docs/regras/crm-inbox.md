@@ -1772,8 +1772,8 @@ pessoa (`lib/crm/atividade-da-pessoa.ts`).
   **O telefone digitado vira o do WhatsApp** (A16 da 6ª simulação; migration
   `20261104002301`): o número nacional (10 ou 11 dígitos, sem "+") ganha o
   55, a busca olha as duas formas do celular e a forma antiga sem o 55, e a
-  pessoa nova nasce com o 55. O escrito com "+" é de outro país e fica como
-  veio. As pessoas gravadas sem o 55 antes disso não foram reescritas: as
+  pessoa nova nasce com o 55. O escrito com "+" é de outro país e guarda os
+  dígitos que vieram, sem o 55. As pessoas gravadas sem o 55 antes disso não foram reescritas: as
   buscas do gatilho e do cadastro as acham.
 - **A oportunidade tem "Agendar"** (A16 da 6ª simulação, 2026-11-04): o
   card do quadro (os dois portais) tem o botão ao lado de "Ir para a
@@ -2669,6 +2669,40 @@ o contato junto.
   `20270106300002`). A reaberta pela mensagem nova aguarda desde ela, como
   acima. Na tela, se a troca de status não grava, volta só o status: o
   aguardando fica com o que o servidor trouxer. Prova: o mesmo teste.
+
+### A Conferência 2 no CRM e Inbox (15/12)
+
+O que a conferência regra por regra corrigiu (`docs/conferencias/06-crm-inbox.md`):
+
+- **O documento é um OU outro, também no Unificar** (CL-01, CL-08): o CPF não
+  entra na ficha que tem passaporte ou RNE. Prova:
+  `tests/unificar-documento.test.ts`.
+- **A conversa se acha também pelo telefone que ela mostra**: editado o número
+  da pessoa, `contact_phone` muda e os `contact_aliases` não. A mensagem do
+  número novo batia no índice único da caixa e se perdia, com o webhook
+  respondendo 200. `resolveConversation` procura pelos dois. Prova:
+  `e2e/contato-propaga.spec.ts`.
+- **A perda feita por automação grava a data** (OP-26), como a feita à mão.
+  Prova: `tests/automacao-perda-tem-a-data.test.ts`.
+- **A tag no endereço vale em qualquer grafia** (TG-07): `comONomeDoVocabulario`
+  antes do filtro, no Financeiro e nos Tratamentos. O filtro do inbox oferece
+  as arquivadas em uso (TG-14).
+- **"Também falou aqui" abre a conversa que está fora das 30 da lista** (IN-13).
+  Prova: `e2e/inbox-paginado.spec.ts`.
+- **Os Documentos da ficha arquivada são só leitura** (LG-15): ficam o "Ver" e o
+  "PDF". Prova: `tests/ficha-arquivada-documentos-so-leitura.test.ts`.
+- **O pacote da LGPD entrega os arquivos**: o link de cada PDF assinado (LG-11,
+  `lib/lgpd/pdfs-assinados.ts`) e o de cada foto dos campos da ficha de
+  atendimento (LG-12, `linksDasFotosDasFichas`); a foto cujo arquivo não existe
+  diz isso. O "Cliente desde" é o da ficha, com o `cadastroNoSistema` ao lado
+  (IM-20). Provas: `tests/lgpd-pacote-entrega-o-pdf-assinado.test.ts` e
+  `tests/lgpd-foto-do-campo-com-link.test.ts`.
+- **Na importação, a origem da linha vale mais que a UTM** (IM-08, princípio 3:
+  é a que a prévia mostra; `origemDaLinha`), e o valor negativo ou acima do
+  limite diz isso, em vez de "ilegível" (OP-37). Prova:
+  `tests/importacao-origem-e-valor-da-linha.test.ts`.
+- **O "Agendar" do inbox abre com o telefone formatado** (A25). Prova:
+  `e2e/telefone-formatado.spec.ts`.
 
 ## O que nunca fazer aqui
 

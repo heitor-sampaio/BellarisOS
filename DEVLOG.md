@@ -1778,6 +1778,19 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-15 — A Conferência 2, etapa 5 (CRM e Inbox): a mensagem do número editado se perdia
+
+147 regras na homologação local: 132 cumprem, 12 corrigidas, 2 textos de catálogo velhos e 1 pergunta ao Heitor (R108, a tag
+com o nome velho no endereço da Agenda). Tudo em `docs/conferencias/06-crm-inbox.md`. Sem migration.
+
+- **Inbox:** `resolveConversation` procura a conversa também pelo `contact_phone` da caixa (a mensagem do número editado
+  batia no índice único e se perdia); o "Também falou aqui" abre a conversa fora das 30; o filtro oferece a tag arquivada em
+  uso; o "Agendar" abre com o telefone formatado.
+- **LGPD:** o pacote traz o link dos PDFs assinados e das fotos dos campos da ficha, e o "Cliente desde" certo.
+- **Importação:** a origem da linha vale mais que a UTM; o valor fora do limite diz por quê.
+- **Ficha e oportunidade:** o Unificar não mistura CPF com passaporte; os Documentos da ficha arquivada são só leitura; a
+  perda por automação grava a data; o filtro por tag no endereço ignora a caixa.
+
 ### 2026-12-15 — A Conferência 2, etapa 4 (Comissões): a taxa da comissão é a do pagamento
 
 96 regras na homologação local: 90 cumprem, 5 corrigidas, 1 texto de catálogo velho (`docs/conferencias/05-comissoes.md`).

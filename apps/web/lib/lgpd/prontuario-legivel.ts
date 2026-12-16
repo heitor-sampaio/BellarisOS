@@ -28,6 +28,10 @@ export interface RespostaLegivel {
   resposta: string
   /** Só no planejador de injetáveis: cada ponto do retrato. */
   pontos?:  PontoLegivel[]
+  /** Só na foto: o link do arquivo, com a validade do pacote (LG-12). */
+  link?:    string
+  /** Só na foto cujo arquivo não existe mais. */
+  aviso?:   string
 }
 
 export interface FichaLegivel { ficha: string; respostas: RespostaLegivel[] }
@@ -73,8 +77,12 @@ function textoDoValor(v: unknown): string | null {
   return null
 }
 
-/** As respostas da ficha, pergunta a pergunta, com o rótulo do retrato gravado. */
-export function respostasLegiveis(ficha: unknown, respostas: unknown): RespostaLegivel[] {
+/**
+ * As respostas da ficha, pergunta a pergunta, com o rótulo do retrato gravado.
+ * `links`: o link de cada foto, pelo caminho do arquivo (LG-12: a foto vai para
+ * a cliente abrir).
+ */
+export function respostasLegiveis(ficha: unknown, respostas: unknown, links?: ReadonlyMap<string, string>): RespostaLegivel[] {
   const r = (respostas && typeof respostas === 'object' && !Array.isArray(respostas) ? respostas : {}) as Record<string, unknown>
   const saida: RespostaLegivel[] = []
   for (const c of camposDoRetrato((ficha as { rows?: unknown } | null)?.rows)) {
@@ -88,7 +96,12 @@ export function respostasLegiveis(ficha: unknown, respostas: unknown): RespostaL
       continue
     }
     // A foto guarda o caminho do arquivo no armazenamento (com ids): não vai.
-    if (c.type === 'photo') { saida.push({ pergunta, resposta: 'Foto anexada' }); continue }
+    if (c.type === 'photo') {
+      const link = links?.get(String(v))
+      saida.push({ pergunta, resposta: 'Foto anexada',
+        ...(link ? { link } : links ? { aviso: 'o arquivo não foi encontrado' } : {}) })
+      continue
+    }
     const texto = textoDoValor(v)
     if (texto !== null && texto !== '') saida.push({ pergunta, resposta: texto })
   }
@@ -96,12 +109,21 @@ export function respostasLegiveis(ficha: unknown, respostas: unknown): RespostaL
 }
 
 /** A ficha do procedimento gravada (`form_data.ficha` ou a de uma versão), legível. */
-export function fichaDoProcedimentoLegivel(f: unknown): FichaLegivel | null {
+export function fichaDoProcedimentoLegivel(f: unknown, links?: ReadonlyMap<string, string>): FichaLegivel | null {
   if (!f || typeof f !== 'object') return null
   const blob = f as { name?: unknown; nome?: unknown; answers?: unknown; respostas?: unknown }
   const nome = typeof blob.name === 'string' && blob.name.trim() ? blob.name.trim()
     : typeof blob.nome === 'string' && blob.nome.trim() ? blob.nome.trim() : 'Ficha de atendimento'
-  return { ficha: nome, respostas: respostasLegiveis(f, blob.answers ?? blob.respostas) }
+  return { ficha: nome, respostas: respostasLegiveis(f, blob.answers ?? blob.respostas, links) }
+}
+
+/** O caminho de cada foto respondida nos campos da ficha gravada. */
+export function caminhosDasFotosDaFicha(f: unknown): string[] {
+  if (!f || typeof f !== 'object') return []
+  const blob = f as { rows?: unknown; answers?: unknown; respostas?: unknown }
+  const r = (blob.answers ?? blob.respostas ?? {}) as Record<string, unknown>
+  return camposDoRetrato(blob.rows).filter(c => c.type === 'photo')
+    .map(c => r[c.id]).filter((v): v is string => typeof v === 'string' && v !== '')
 }
 
 const umaLinha = (s: string) => s.replace(/\s+/g, ' ').trim()
@@ -112,7 +134,7 @@ export function linhasDaFichaNoPdf(f: FichaLegivel | null): string[] {
   return [
     `   ${f.ficha}:`,
     ...f.respostas.flatMap(r => [
-      `      ${r.pergunta}: ${umaLinha(r.resposta)}`,
+      `      ${r.pergunta}: ${r.link ?? umaLinha(r.resposta)}${r.aviso ? ` (${r.aviso})` : ''}`,
       ...(r.pontos ?? []).map((p, i) => `         ${p.regiao ?? `ponto ${i + 1}`}: ${p.produto} ${formatarDose(p.aplicada ?? p.dose)} ${p.unidade}`),
     ]),
   ]

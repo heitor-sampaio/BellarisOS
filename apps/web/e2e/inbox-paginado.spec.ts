@@ -124,4 +124,28 @@ test.describe.serial('inbox paginado', () => {
       await expect(linhas(p).first()).toContainText(nome(TOTAL))
     })
   })
+
+  // IN-13 (Conferência 2, etapa 5): o "Também falou aqui" abre a outra conversa
+  // da pessoa mesmo quando ela está fora das 30 carregadas. O clique deixava a
+  // tela em "Selecione uma conversa"; pelo endereço (?c=) ela abria.
+  test('o "Também falou aqui" abre a conversa que está fora das 30 carregadas', async ({ browser }) => {
+    const b = db()
+    const ids = async (i: number) => (await b.from('conversations').select('id, contato_id')
+      .eq('tenant_id', f!.outra.tenantId).eq('contact_name', nome(i)).single<{ id: string; contato_id: string }>()).data!
+    const [recente, antiga] = [await ids(1), await ids(TOTAL)]
+    expect((await b.from('conversations').update({ contato_id: recente.contato_id }).eq('id', antiga.id)).error).toBeNull()
+    expect((await b.from('messages').insert({ conversation_id: antiga.id, tenant_id: f!.outra.tenantId, direction: 'inbound',
+      content: `Mensagem da antiga ${marca}`, channel: 'whatsapp', status: 'delivered' })).error).toBeNull()
+    // Inserir a mensagem pode pôr a conversa no topo: ela volta ao fim da fila.
+    expect((await b.from('conversations').update({ last_message_at: new Date(Date.now() - 90 * 60_000).toISOString() }).eq('id', antiga.id)).error).toBeNull()
+    await comInbox(browser, f!.rede, async p => {
+      await expect(linhas(p)).toHaveCount(30)
+      await linhas(p).first().click()
+      const painel = p.locator('.inbox-painel')
+      await expect(painel.getByText(/Também falou/i)).toBeVisible()
+      await painel.getByText(/Também falou/i).locator('..').getByRole('button').first().click()
+      await expect(p.getByText(`Mensagem da antiga ${marca}`).last()).toBeVisible()
+      await expect(p.getByText('Selecione uma conversa')).toHaveCount(0)
+    })
+  })
 })

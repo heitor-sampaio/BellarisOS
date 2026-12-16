@@ -1,7 +1,7 @@
 'use server'
 
 import { moverEtapaCore } from '@/lib/crm/oportunidade'
-import { tagsAtivasDaRede } from '@/lib/tags/vocabulario'
+import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
 import { tagsDoVocabulario } from '@/lib/tags/escolha'
 import { expirarCacheDasTags } from '@/lib/tags/da-pessoa'
 import { getTenantContext, assertPermission, podeReceber, assertRecurso, temRecurso, can } from '@/lib/auth'
@@ -326,10 +326,14 @@ export async function opcoesDoInbox(): Promise<OpcoesDoInbox> {
   const ctx = await getTenantContext()
   assertRecurso(ctx, 'inbox')
   assertPermission(ctx, 'crm', 'VIEW')
-  const data = await ler(createAdminClient().rpc('inbox_opcoes', { p_tenant: ctx.tenantId! }), 'carregar as opções do inbox')
-  const o = (data ?? {}) as Partial<Omit<OpcoesDoInbox, 'numeros'>> & { numeros?: { id: string; nome: string; removido?: boolean }[] }
+  // TG-14: as tags são as do vocabulário da rede, como em toda tela que filtra.
+  const [data, tags] = await Promise.all([
+    ler(createAdminClient().rpc('inbox_opcoes', { p_tenant: ctx.tenantId! }), 'carregar as opções do inbox'),
+    comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!)),
+  ])
+  const o = (data ?? {}) as Partial<Omit<OpcoesDoInbox, 'numeros' | 'tags'>> & { numeros?: { id: string; nome: string; removido?: boolean }[] }
   return {
-    donos: o.donos ?? [], funis: o.funis ?? [], etapas: o.etapas ?? [], tags: o.tags ?? [], unidades: o.unidades ?? [],
+    donos: o.donos ?? [], funis: o.funis ?? [], etapas: o.etapas ?? [], tags, unidades: o.unidades ?? [],
     numeros: (o.numeros ?? []).map(n => ({ id: n.id, nome: n.removido ? `${n.nome}${SUFIXO_DO_REMOVIDO}` : n.nome })),
   }
 }

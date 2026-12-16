@@ -1859,6 +1859,31 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 76. A Conferência 2, etapa 5: CRM e Inbox (15/12)
+
+- **Placar:** das 147 regras, 132 cumprem, 12 não cumpriam (corrigidas), 2 tinham o texto do catálogo velho e 1 espera você.
+  A tabela está em `docs/conferencias/06-crm-inbox.md`.
+- **A mais séria estava fora da lista:** trocado o telefone de uma pessoa no card ou no inbox, a mensagem que chegava do
+  número novo se perdia, sem aviso. Agora cai na conversa dela. Conferi na produção em 15/12: não há conversa com o número
+  editado, então ninguém perdeu mensagem por isso.
+- **O pacote da LGPD** agora traz o link de cada PDF assinado e de cada foto da ficha de atendimento. Os pacotes já
+  entregues continuam como saíram; um pedido novo sai completo.
+- **R108, a pergunta (está na página): a tag com o nome velho no endereço da Agenda.** Alguém guarda o link da Agenda filtrada por "VIP", e
+  a tag vira "Especial". Duas regras minhas se contradizem: a AG-28 tira a tag do filtro, e a Agenda abre sem filtro; a TG-11
+  deixa a tag marcada, contando 0, até a pessoa desmarcar, que é o que o Financeiro e os Relatórios fazem. Recomendo a TG-11
+  também na Agenda: sem isso, a pessoa vê a agenda inteira achando que está filtrada. Muda o teste `tests/agenda-filtros.test.ts`.
+- **O que os agentes viram fora da lista** (não vira código sem você):
+  - Duas pessoas com o mesmo telefone, uma com ficha e outra sem: a mensagem nova pode cair na que não tem ficha.
+  - O quadro de oportunidades diz "Esta configuração é só da Admin da rede." no topo, mesmo para quem não tentou configurar.
+  - O menu "Ações" do card das colunas da direita abre fora da tela até a coluna ser rolada.
+  - A "Nova oportunidade" aberta pela busca do topo não traz a rede social do contato.
+  - Depois de uma importação grande, a Auditoria fica tomada por "Criou a ficha de …", uma linha por cliente.
+  - Se o envio da planilha falha no meio, a tela não diz que a importação foi descartada.
+  - Ao lançar o crediário com entrada, "4 parcelas do crediário" conta a entrada como parcela.
+  - O termo padrão diz "Eu, <a cliente>, CPF …" também para a menor, e trava sem o CPF dela, mesmo com o do responsável.
+    Vejo na etapa de Documentos.
+- Nenhum teste antigo alterado nem apagado.
+
 ## 75. A Conferência 2, etapa 4: Comissões (15/12)
 
 - **Placar:** das 96 regras, 90 cumprem, 5 não cumpriam (corrigidas) e 1 tinha o texto do catálogo velho. Nenhuma ficou sem

@@ -40,3 +40,20 @@ describe('C31: unificar com passaporte segue a regra do CPF', () => {
     expect(gravou).toEqual([])
   })
 })
+
+/**
+ * CL-01 e CL-08 (Conferência 2, etapa 5): o caminho inverso. O CPF entrava na
+ * ficha que já tinha passaporte ou RNE, e ela ficava com dois documentos. A
+ * prévia do Unificar já dizia que ele recusa.
+ */
+describe('CL-01: unificar com CPF numa ficha que já tem passaporte ou RNE', () => {
+  const cpf = { document: '52998224725', documento_tipo: null, documento_numero: null }
+  for (const tipo of ['PASSAPORTE', 'RNE']) {
+    it(`a ficha com ${tipo} não ganha um CPF`, async () => {
+      const gravou: string[] = []
+      const r = await atualizarFichaComOPreenchido(adminFalso({ ...base, documento_tipo: tipo, documento_numero: 'XY999' }, gravou), ctx, 'c', { documento: cpf })
+      expect(r.error).toMatch(/já tem outro documento/)
+      expect(gravou).toEqual([])
+    })
+  }
+})

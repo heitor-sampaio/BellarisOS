@@ -107,6 +107,11 @@ export interface OpcoesDaCriacao {
    */
   contatoId?:     string | null
   /**
+   * A origem escrita na LINHA da planilha vale mais que a da UTM (IM-08): é a
+   * que a prévia mostra. A UTM se guarda, e diz a origem só da linha sem ela.
+   */
+  origemDaLinha?: boolean
+  /**
    * "Não, é outra pessoa" (crm-inbox:OP-06; D1 da 45ª): a oportunidade nasce de
    * uma pessoa NOVA, sem ficha, com o nome digitado. Sem isto o gatilho
    * `fn_oportunidade_ganha_contato` acharia pelo telefone a pessoa da ficha que
@@ -147,7 +152,7 @@ export async function criarOportunidadeCore(
   const telefone = digitos ? (normalizarTelefone(o.telefone!) ?? digitos) : null
 
   // Origem canônica: se há atribuição, deriva; senão respeita a escolhida; sem nada, sem origem ("Não informado", D14).
-  const derived = resolveLeadSource({ fbclid: o.fbclid ?? null, gclid: o.gclid ?? null, utm_source: o.utmSource ?? null, utm_medium: o.utmMedium ?? null }, o.origem ?? null)
+  const derived = opcoes.origemDaLinha && o.origem ? { source: o.origem, ctwa_clid: undefined } : resolveLeadSource({ fbclid: o.fbclid ?? null, gclid: o.gclid ?? null, utm_source: o.utmSource ?? null, utm_medium: o.utmMedium ?? null }, o.origem ?? null)
   const etapaInicial = await resolverEtapa(ctx.tenantId!, o.crmStageId ?? null, o.funnelId ?? null)
 
   // A pessoa nova do "Não, é outra pessoa" não tem oportunidade nenhuma.

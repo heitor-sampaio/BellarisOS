@@ -310,7 +310,7 @@ async function gravarLinha(
     procedureIds: (dados.op_procedimentos as string[] | undefined) ?? [],
     utmSource: texto('op_utm_source'), utmMedium: texto('op_utm_medium'), utmCampaign: texto('op_utm_campaign'),
   }, {
-    semEventos: true, responsavelId: texto('op_responsavel') ?? p.oportunidade.responsavelId, clientId,
+    semEventos: true, origemDaLinha: true, responsavelId: texto('op_responsavel') ?? p.oportunidade.responsavelId, clientId,
     // Sem telefone o gatilho não acha a pessoa (criaria outra): a oportunidade vai para a do e-mail.
     ...(!fone && pessoa ? { contatoId: pessoa.id } : {}),
   })

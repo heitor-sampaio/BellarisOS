@@ -464,7 +464,7 @@ export interface ClientProfileProps {
   /** A aba Oportunidades é do CRM (CRM-03, 18/11): sem ele, ou fora do plano, ela some. */
   veOportunidades?:      boolean
   /** Termos e contratos. Nulo = sem os Documentos no plano da rede: a seção não aparece. */
-  termos?:               { itens: ItemDeTermo[]; podeDispensar: boolean; pelaConversa?: boolean; portalNoPlano?: boolean } | null
+  termos?:               { itens: ItemDeTermo[]; podeDispensar: boolean; soLeitura?: boolean; pelaConversa?: boolean; portalNoPlano?: boolean } | null
   /** A33 da 11ª: o lote que cada atendimento usou (a baixa), por id do atendimento. */
   lotesDosAtendimentos?: Record<string, LoteDoAtendimento[]>
   /** Abre o "Aplicado em" do lote no Estoque (o Estoque e as Clientes). */
@@ -2692,7 +2692,7 @@ function FichaDaCliente({
       {tab === 'documentos' && termos && (
         <section aria-label="Documentos para assinatura" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 24 }}>
           <h3 style={{ fontSize: 'var(--text-card-title)', fontWeight: 'var(--weight-extrabold)', color: 'var(--text)' }}>Documentos para assinatura</h3>
-          <TermosDoCliente itens={termos.itens} slug={slug} podeDispensar={termos.podeDispensar} pelaConversa={termos.pelaConversa} temAcessoAoApp={!!client.temAcesso && termos.portalNoPlano !== false} />
+          <TermosDoCliente itens={termos.itens} slug={slug} podeDispensar={termos.podeDispensar} soLeitura={termos.soLeitura} pelaConversa={termos.pelaConversa} temAcessoAoApp={!!client.temAcesso && termos.portalNoPlano !== false} />
         </section>
       )}
       {tab === 'documentos' && (

@@ -10,6 +10,8 @@ export const CLIENT_DOCS_BUCKET  = 'client-documents'
 export const MODELOS_DE_DOCUMENTO_BUCKET = 'modelos-de-documento'
 /** Termos e contratos assinados: a digitalização do papel e o PDF final. */
 export const DOCUMENTOS_ASSINADOS_BUCKET = 'documentos-assinados'
+/** O pacote de dados da titular: o JSON, o PDF e a cópia dos documentos assinados. */
+export const LGPD_BUCKET = 'lgpd-exports'
 
 const DEFAULT_EXPIRES = 60 * 60 // 1h
 

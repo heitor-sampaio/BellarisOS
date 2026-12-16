@@ -1,5 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
-import { CLIENT_DOCS_BUCKET } from '@/lib/storage'
+import { ANAMNESIS_BUCKET, CLIENT_DOCS_BUCKET } from '@/lib/storage'
+import { caminhosDasFotosDaFicha } from '@/lib/lgpd/prontuario-legivel'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -54,6 +55,21 @@ export async function fotosDoProntuario(
     }
   }
   return { porAtendimento, daFicha }
+}
+
+/**
+ * O link de cada foto dos CAMPOS das fichas de atendimento (a "Foto do antes"),
+ * pelo caminho: LG-12, "cada foto vai no pacote para a cliente abrir". O arquivo
+ * que não existe mais fica fora do mapa, e a ficha diz isso.
+ */
+export async function linksDasFotosDasFichas(admin: Admin, fichas: readonly unknown[], validadeEmSegundos: number): Promise<Map<string, string>> {
+  const links = new Map<string, string>()
+  const caminhos = [...new Set(fichas.flatMap(caminhosDasFotosDaFicha))]
+  if (!caminhos.length) return links
+  const { data, error } = await admin.storage.from(ANAMNESIS_BUCKET).createSignedUrls(caminhos, validadeEmSegundos)
+  if (error) throw new Error(`Falha ao assinar as fotos das fichas: ${error.message}`)
+  for (const l of data ?? []) if (l.path && l.signedUrl && !l.error) links.set(l.path, l.signedUrl)
+  return links
 }
 
 /** As linhas do PDF: 'Foto "Antes" (20/11/2026 10:00): <link>'. `quando` é o formatador no fuso da rede (o do pacote). */

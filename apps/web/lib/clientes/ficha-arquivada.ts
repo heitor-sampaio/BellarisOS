@@ -20,7 +20,7 @@ const GESTOS_DA_FICHA = [
 
 type FichaParaLer = {
   client: { isActive: boolean }
-  termos?: { podeDispensar: boolean } | null
+  termos?: { podeDispensar: boolean; soLeitura?: boolean } | null
   fidelidade?: { podeAjustar: boolean } | null
 }
 
@@ -28,7 +28,7 @@ export function fichaArquivadaSoParaLer<P extends FichaParaLer>(p: P): P {
   if (p.client.isActive) return p
   const fechada: Record<string, unknown> = { ...p }
   for (const k of GESTOS_DA_FICHA) if (k in fechada) fechada[k] = false
-  if (p.termos) fechada.termos = { ...p.termos, podeDispensar: false }
+  if (p.termos) fechada.termos = { ...p.termos, podeDispensar: false, soLeitura: true }
   if (p.fidelidade) fechada.fidelidade = { ...p.fidelidade, podeAjustar: false }
   return fechada as P
 }

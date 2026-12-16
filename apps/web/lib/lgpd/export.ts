@@ -1,7 +1,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatDia } from '@estetica-os/utils'
-import { dataDeClienteDesde } from '@/lib/clientes/cliente-desde'
+import { dataDeClienteDesde, diaDeClienteDesde } from '@/lib/clientes/cliente-desde'
 import { CATEGORIAS_DE_ANEXO } from '@/lib/clientes/anexos'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { isoNoFuso } from '@/lib/datetime'
@@ -10,7 +10,8 @@ import { geradoEmDoPacote } from '@/lib/lgpd/gerado-em'
 import { textoDoProntuarioForaDoPacote, prontuarioNaSolicitacao, type SituacaoDoProntuario } from '@/lib/lgpd/situacao-do-prontuario'
 import { generoNoPacote, linhaDaContaNoApp } from '@/lib/lgpd/cadastro-legivel'
 import { buildPdf, type PdfSection } from '@/lib/pdf'
-import { ensurePrivateBucket, DOCUMENTOS_ASSINADOS_BUCKET } from '@/lib/storage'
+import { ensurePrivateBucket, LGPD_BUCKET } from '@/lib/storage'
+import { copiarPdfsAssinados } from '@/lib/lgpd/pdfs-assinados'
 import { formatBRL, formatDate, formatDateTime, maskCPF, maskPhone } from '@estetica-os/utils'
 import { rotuloDoLancamento } from '@/lib/fidelidade/formato'
 import { configDaRede } from '@/lib/fidelidade/leitura'
@@ -21,7 +22,7 @@ import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { planoParaOTitular, linhaDoPlano, linhaDaComunicacao, type PlanoLido } from '@/lib/lgpd/plano'
 import { responsavelNoPacote, documentoNoPacote } from '@/lib/lgpd/responsavel'
 import { insumosDosAtendimentos, insumosEmTexto, type InsumoDoAtendimento } from '@/lib/lgpd/insumos'
-import { fotosDoProntuario, linhasDasFotosNoPdf, type DocumentoDaFoto, type FotoDoPacote } from '@/lib/lgpd/fotos'
+import { fotosDoProntuario, linksDasFotosDasFichas, linhasDasFotosNoPdf, type DocumentoDaFoto, type FotoDoPacote } from '@/lib/lgpd/fotos'
 import { linhaDaTransacaoNoPdf, porQuem, type TransacaoDoPacote } from '@/lib/lgpd/linhas-do-pdf'
 
 /**
@@ -33,7 +34,7 @@ import { linhaDaTransacaoNoPdf, porQuem, type TransacaoDoPacote } from '@/lib/lg
  * expõe prontuário no autoatendimento, e são dados sensíveis de saúde.
  */
 
-export const LGPD_BUCKET = 'lgpd-exports'
+export { LGPD_BUCKET }
 
 /** Quanto tempo o pacote fica disponível para download. */
 export const EXPORT_TTL_DAYS = 30
@@ -162,6 +163,7 @@ export function prontuarioLegivel(medical: Json | null): Json | null {
     atendimentos: entradas.map(e => {
       // D1 da 26ª: a ficha gravada é { name, rows, answers } — lida por um lugar só.
       const f = (e.form_data as { ficha?: unknown } | null)?.ficha
+      const links = e.links_das_fotos as ReadonlyMap<string, string> | undefined
       return {
         data: e.created_at,
         profissional: (e.users as { name?: string } | null)?.name ?? null,
@@ -170,7 +172,7 @@ export function prontuarioLegivel(medical: Json | null): Json | null {
         doresRelatadas: e.queixas ?? null,
         // D18 da 8ª: do estoque do atendimento (era products_used, que nada grava).
         insumos: e.insumos_do_estoque ?? e.products_used ?? null,
-        fichaDoProcedimento: fichaDoProcedimentoLegivel(f),
+        fichaDoProcedimento: fichaDoProcedimentoLegivel(f, links),
         fotos: Number(e.fotos_do_atendimento ?? ((e.record_photos ?? []) as unknown[]).length),
         // D14 da 39ª (LG-12): as fotos com o link do arquivo (eram só contadas).
         fotosDoAtendimento: (e.fotos_com_link ?? []) as FotoDoPacote[],
@@ -179,7 +181,7 @@ export function prontuarioLegivel(medical: Json | null): Json | null {
         anotacoes: ((e.anotacoes_do_atendimento ?? []) as AnotacaoLida[]).map(a => ({ texto: a.texto, por: a.autor_nome, em: a.criada_em })),
         versoesAnteriores: ((e.versoes_do_registro ?? []) as VersaoLida[]).map(v => ({
           evolucao: v.evolucao, intercorrencias: v.intercorrencias,
-          fichaDoProcedimento: fichaDoProcedimentoLegivel(v.ficha),
+          fichaDoProcedimento: fichaDoProcedimentoLegivel(v.ficha, links),
           por: v.editada_por_nome, substituidaEm: v.substituida_em,
         })),
       }
@@ -357,6 +359,12 @@ export async function buildClientExport(
       new Set((record?.medical_record_entries ?? []).map(e => e.appointment_id as string | null).filter((x): x is string => !!x)),
       EXPORT_TTL_DAYS * 24 * 60 * 60)
 
+    // E as fotos dos campos da ficha de atendimento (e as das versões de antes da correção).
+    const linksDasFichas = await linksDasFotosDasFichas(admin, [
+      ...(record?.medical_record_entries ?? []).map(e => (e.form_data as { ficha?: unknown } | null)?.ficha),
+      ...versoesLidas.map(v => v.ficha),
+    ], EXPORT_TTL_DAYS * 24 * 60 * 60)
+
     if (record || fichasRespondidas.length || fotos.daFicha.length) {
       medical = {
         criadoEm:      record?.created_at ?? null,
@@ -369,6 +377,7 @@ export async function buildClientExport(
           fotos_do_atendimento: ((e.record_photos ?? []) as unknown[]).length
             + (documents ?? []).filter(d => d.appointment_id && d.appointment_id === e.appointment_id && d.category === 'foto_clinica' && !d.apagado_em).length,
           insumos_do_estoque: e.appointment_id ? insumos.get(e.appointment_id as string) ?? [] : null,
+          links_das_fotos: linksDasFichas,
           fotos_com_link: e.appointment_id ? fotos.porAtendimento.get(e.appointment_id as string) ?? [] : [],
           anotacoes_do_atendimento: anotacoesLidas.filter(a => a.appointment_id === e.appointment_id),
           versoes_do_registro: versoesLidas.filter(v => v.appointment_id === e.appointment_id),
@@ -396,6 +405,12 @@ export async function buildClientExport(
     motivoDoCancelamento: a.cancellation_reason ?? null,
     concluidoEm:          a.completed_at ?? null,
   }, fusoDe(a.branch_id)))
+  // Os PDFs assinados: uma cópia de cada no pacote, antes do JSON e do PDF, que levam o link dela (LG-11).
+  await ensurePrivateBucket(LGPD_BUCKET)
+  const base = `${client.tenant_id}/${clientId}/${requestId}`
+  const linksDosAssinados = await copiarPdfsAssinados(admin, termos ?? [], base, EXPORT_TTL_DAYS * 24 * 60 * 60)
+  const linkDoPdfAssinado = (t: { signed_pdf_path: unknown }) => linksDosAssinados.get(t.signed_pdf_path as string) ?? null
+
   const payload = paraOTitular({
     geradoEm: new Date().toISOString(),
     aviso: 'Documento gerado a pedido do titular, nos termos da Lei 13.709/2018 (LGPD).',
@@ -418,7 +433,9 @@ export async function buildClientExport(
       // rede inteira — cada atendimento, lançamento e plano diz a SUA unidade
       // (auditoria das regras, 18/11).
       tags: client.tags,
-      clienteDesde: client.created_at,
+      // IM-20: o da planilha importada, como no PDF; o dia do cadastro vai à parte.
+      clienteDesde: diaDeClienteDesde({ clienteDesde: client.cliente_desde, createdAt: client.created_at }, fuso),
+      cadastroNoSistema: client.created_at,
       contaNoApp: {
         // A3 da 31ª: é a hora do primeiro acesso, não a da criação.
         primeiroAcesso: client.app_account_created_at,
@@ -472,7 +489,7 @@ export async function buildClientExport(
       arquivo: d.file_name, apagadoDaFichaEm: d.apagado_em ?? null,
     })),
     // O que o titular assinou: o texto, o hash e as evidências. O PDF assinado
-    // de cada um vai junto no pacote (pasta documentos/).
+    // de cada um vai junto no pacote, pelo link (`pdfAssinado`).
     termosEContratos: (termos ?? []).map(t => {
       const s = t.document_signatures as unknown as {
         channel?: string; identity_method?: string; signed_at?: string; ip?: string; user_agent?: string; accepted_text?: string
@@ -486,6 +503,7 @@ export async function buildClientExport(
         codigoDeVerificacao:  t.verification_code ?? null,
         sha256DoTexto:        t.content_sha256 ?? null,
         sha256DoPdfAssinado:  t.signed_pdf_sha256 ?? null,
+        pdfAssinado:          linkDoPdfAssinado(t),
         texto:                t.content_text ?? null,
         motivoDoEncerramento: t.closed_reason ?? null,
         assinatura: s ? {
@@ -587,13 +605,16 @@ export async function buildClientExport(
     {
       title: `Documentos (${(termos ?? []).length})`,
       emptyLabel: 'Nenhum termo ou contrato.',
-      lines: (termos ?? []).map(t => {
+      lines: (termos ?? []).flatMap(t => {
         const assinatura = t.document_signatures as unknown as { channel?: string } | null
         const situacao = t.status === 'ASSINADO'
           // A33 da 26ª: o canal e a situação por extenso (era o código, "(clinica)").
           ? `assinado em ${fmtDateTime(t.signed_at as string)}${assinatura?.channel ? ` (${(CANAL_DA_ASSINATURA[assinatura.channel] ?? 'outro canal').toLowerCase()})` : ''} — código ${t.verification_code ?? '—'}`
           : (SITUACAO_DO_DOCUMENTO[t.status as string] ?? String(t.status)).toLowerCase()
-        return `${fmtDate(t.created_at as string)} — ${String(t.title)} — ${situacao}`
+        return [
+          `${fmtDate(t.created_at as string)} — ${String(t.title)} — ${situacao}`,
+          ...(linkDoPdfAssinado(t) ? [`   PDF assinado: ${linkDoPdfAssinado(t)}`] : []),
+        ]
       }),
     },
     {
@@ -662,7 +683,7 @@ export async function buildClientExport(
                + (notas ? ` — observações: ${notas}` : '')
                + (inter ? ` — intercorrências: ${inter}` : '')
                + (insumos ? ` — insumos: ${insumos}` : ''),
-            ...linhasDaFichaNoPdf(fichaDoProcedimentoLegivel(fichaAtual)),
+            ...linhasDaFichaNoPdf(fichaDoProcedimentoLegivel(fichaAtual, e.links_das_fotos as ReadonlyMap<string, string> | undefined)),
             ...linhasDasFotosNoPdf((e.fotos_com_link ?? []) as FotoDoPacote[], fmtDateTime),
             ...anotacoes.map(a => `   Anotação de ${a}`),
             ...versoes,
@@ -697,9 +718,6 @@ export async function buildClientExport(
   })
 
   // ─── Armazenamento ─────────────────────────────────────────────────────────
-  await ensurePrivateBucket(LGPD_BUCKET)
-
-  const base     = `${client.tenant_id}/${clientId}/${requestId}`
   const jsonPath = `${base}/dados.json`
   const pdfPath  = `${base}/relatorio.pdf`
 
@@ -713,18 +731,6 @@ export async function buildClientExport(
     pdfPath, pdf, { contentType: 'application/pdf', upsert: true },
   )
   if (pdfUp.error) throw new Error(`Falha ao gravar o PDF: ${pdfUp.error.message}`)
-
-  // Os PDFs assinados: uma cópia de cada no pacote. Falhou a cópia, falha o
-  // pedido — o titular receberia um pacote que parece completo e não é.
-  for (const t of termos ?? []) {
-    if (!t.signed_pdf_path) continue
-    const { data: arquivo, error: erroLeitura } = await admin.storage.from(DOCUMENTOS_ASSINADOS_BUCKET).download(t.signed_pdf_path as string)
-    if (erroLeitura || !arquivo) throw new Error(`Falha ao ler o PDF assinado "${t.title}": ${erroLeitura?.message}`)
-    const destino = `${base}/documentos/${String(t.verification_code ?? 'documento')}.pdf`
-    const copia = await admin.storage.from(LGPD_BUCKET).upload(destino, Buffer.from(await arquivo.arrayBuffer()),
-      { contentType: 'application/pdf', upsert: true })
-    if (copia.error) throw new Error(`Falha ao copiar o PDF assinado "${t.title}": ${copia.error.message}`)
-  }
 
   const expiresAt = new Date(Date.now() + EXPORT_TTL_DAYS * 24 * 60 * 60 * 1000)
   return { jsonPath, pdfPath, expiresAt }

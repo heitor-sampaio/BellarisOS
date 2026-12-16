@@ -1,6 +1,7 @@
 import type { ChaveDeCampo, Destino } from './campos'
 import { camposDoDestino } from './campos'
-import { cpfValido, maskPhone, telefoneInternacional, telefoneDoCadastro, idadeEm } from '@estetica-os/utils'
+import { cpfValido, maskPhone, telefoneInternacional, telefoneDoCadastro, idadeEm, parseDinheiro } from '@estetica-os/utils'
+import { recusaDoValorEstimado } from '@/lib/crm/valor-do-card'
 import { ehMenorDeIdade } from '@/lib/clients/menor'
 import { recusaDasSessoesDoPacote } from '@/lib/pacotes/tamanho-e-valor'
 
@@ -194,6 +195,13 @@ export function normalizarValor(bruto: string): number | null {
   }
   const n = Number(v)
   return Number.isFinite(n) && n >= 0 && n < 1e10 ? Math.round(n * 100) / 100 : null
+}
+
+/** Por que o valor da linha não entra (OP-37): o negativo e o acima do limite dizem isso; o resto é ilegível. */
+function motivoDoValorFora(bruto: string): string {
+  const numero = parseDinheiro(bruto.replace(/r\$|\s/gi, ''))
+  const recusa = Number.isFinite(numero) ? recusaDoValorEstimado(numero) : null
+  return recusa ? recusa.replace(/\.$/, '') : 'Valor ilegível'
 }
 
 const ATIVOS: Record<string, boolean> = {
@@ -504,7 +512,7 @@ export function validarLinha(
         break
       case 'op_valor': {
         const n = normalizarValor(v)
-        if (n !== null) dados.op_valor = String(n); else doCard(`Valor ilegível ("${v}")`, 'sem o valor')
+        if (n !== null) dados.op_valor = String(n); else doCard(`${motivoDoValorFora(v)} ("${v}")`, 'sem o valor')
         break
       }
       case 'op_procedimentos': {

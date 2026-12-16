@@ -94,36 +94,48 @@ export async function resolveConversation(
   //
   // Casar só por `contact_external_id` fazia a mesma pessoa virar uma segunda
   // conversa assim que o WhatsApp trocava o identificador dela.
-  let busca = admin
-    .from('conversations')
-    // ⚠️ Sem embed de `leads` aqui. Desde que `leads.conversation_id` existe, há
-    // DUAS relações entre as tabelas e o PostgREST recusa o embed por
-    // ambiguidade — e este erro é descartado logo abaixo, o que jogaria fora a
-    // mensagem que acabou de chegar. O nome do lead já vem do passo 2.
-    .select('id, branch_id, lead_id, contact_name, contact_phone, contact_aliases')
-    .eq('tenant_id', tenantId)
-    .eq('channel', channel)
-    .overlaps('contact_aliases', aliases)
-    .limit(1)
+  type Existente = {
+    id: string; branch_id: string | null; lead_id: string | null
+    contact_name: string | null
+    contact_phone: string | null; contact_aliases: string[] | null
+  }
+  const naCaixa = () => {
+    const q = admin
+      .from('conversations')
+      // ⚠️ Sem embed de `leads` aqui. Desde que `leads.conversation_id` existe, há
+      // DUAS relações entre as tabelas e o PostgREST recusa o embed por
+      // ambiguidade — e o erro jogaria fora a mensagem que acabou de chegar. O
+      // nome do lead já vem do passo 2.
+      .select('id, branch_id, lead_id, contact_name, contact_phone, contact_aliases')
+      .eq('tenant_id', tenantId)
+      .eq('channel', channel)
+    // A caixa entra na identidade. Sem isto, a segunda caixa da rede devolveria a
+    // conversa da primeira e a mensagem entraria na thread errada.
+    return caixa ? q.eq('whatsapp_number_id', caixa.id) : q.is('whatsapp_number_id', null)
+  }
 
-  // A caixa entra na identidade. Sem isto, a segunda caixa da rede devolveria a
-  // conversa da primeira e a mensagem entraria na thread errada.
-  busca = caixa
-    ? busca.eq('whatsapp_number_id', caixa.id)
-    : busca.is('whatsapp_number_id', null)
-
-  const { data: existentes, error: erroExistente } = await busca
+  const { data: porAlias, error: erroExistente } = await naCaixa().overlaps('contact_aliases', aliases).limit(1)
 
   if (erroExistente) {
     console.error('[resolveConversation] buscar por alias:', erroExistente.message)
     return null
   }
 
-  const jaExiste = existentes?.[0] as {
-    id: string; branch_id: string | null; lead_id: string | null
-    contact_name: string | null
-    contact_phone: string | null; contact_aliases: string[] | null
-  } | undefined
+  let jaExiste = porAlias?.[0] as Existente | undefined
+
+  // E pelo TELEFONE da conversa, quando nenhum identificador bateu. Quem atende
+  // trocou o número da pessoa (`propagarDadosDaPessoa` muda o `contact_phone`, não
+  // os identificadores), e a mensagem do número novo não achava a conversa: criar
+  // outra batia no único do telefone, e a mensagem se perdia sem registro
+  // (Conferência 2, etapa 5). `completarIdentidade` aprende o número abaixo.
+  if (!jaExiste && phone) {
+    const { data: porTelefone, error } = await naCaixa().eq('contact_phone', phone).limit(1)
+    if (error) {
+      console.error('[resolveConversation] buscar por telefone:', error.message)
+      return null
+    }
+    jaExiste = porTelefone?.[0] as Existente | undefined
+  }
 
   if (jaExiste) {
     await completarIdentidade(admin, jaExiste, aliases, phone, msg.displayName ?? null, provider)

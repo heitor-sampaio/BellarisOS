@@ -78,7 +78,7 @@ function Situacao({ item }: { item: ItemDeTermo }) {
   }
 }
 
-export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto = false, pelaConversa = false, temAcessoAoApp = true }: {
+export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto = false, pelaConversa = false, temAcessoAoApp = true, soLeitura = false }: {
   itens:      ItemDeTermo[]
   /** Unidade do cliente (a rota vem de `lib/rotas`, pelo portal atual). */
   slug:       string
@@ -98,6 +98,8 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
    * antes os caminhos que servem.
    */
   temAcessoAoApp?: boolean
+  /** A ficha arquivada abre só para leitura (LG-15): o documento se lê, sem gesto nenhum. */
+  soLeitura?: boolean
 }) {
   const fuso = useFuso()
   const pathname = usePathname()
@@ -213,7 +215,7 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Documentos para assinatura">
-      {!temAcessoAoApp && itens.some(i => i.status === 'PENDENTE' || i.status === 'A_GERAR') && (
+      {!soLeitura && !temAcessoAoApp && itens.some(i => i.status === 'PENDENTE' || i.status === 'A_GERAR') && (
         <p data-sem-portal style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 'var(--leading-snug)' }}>
           Sem acesso ao app: colha na tela, por link ou no papel.
         </p>
@@ -245,12 +247,12 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
               </div>
               <Situacao item={item} />
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {aberto && item.status !== 'INCOMPLETO' && (
+                {!soLeitura && aberto && item.status !== 'INCOMPLETO' && (
                   <Link href={rotaDoDocumento(item.id)} className="btn-primary" style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)' }}>
                     Colher assinatura
                   </Link>
                 )}
-                {item.status === 'INCOMPLETO' && (
+                {!soLeitura && item.status === 'INCOMPLETO' && (
                   <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => gerarDeNovo(item.id)}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)' }}>
                     Gerar de novo
@@ -263,31 +265,31 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
                   // O PDF final: documento + página de evidências (rota que confere a sessão).
                   <a href={`/api/documentos/${item.id}/pdf`} target="_blank" rel="noopener" className="btn-ghost" style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)' }}>PDF</a>
                 )}
-                {aberto && item.status !== 'INCOMPLETO' && temAcessoAoApp && (
+                {!soLeitura && aberto && item.status !== 'INCOMPLETO' && temAcessoAoApp && (
                   <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => pedirNoPortal(item.id)}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)' }}>
                     {item.pedidoNoPortalEm && item.status === 'PENDENTE' ? 'Pedir de novo no portal' : 'Pedir no portal'}
                   </button>
                 )}
-                {item.status === 'PENDENTE' && (
+                {!soLeitura && item.status === 'PENDENTE' && (
                   <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => enviarLink(item.id)}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                     <Link2 size={13} /> {item.linkAte || link?.id === item.id ? 'Gerar outro link' : 'Enviar link'}
                   </button>
                 )}
-                {item.status === 'PENDENTE' && pelaConversa && (
+                {!soLeitura && item.status === 'PENDENTE' && pelaConversa && (
                   <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => enviarPelaConversa(item.id)}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                     <MessageCircle size={13} /> Enviar pela conversa
                   </button>
                 )}
-                {aberto && item.versaoNova && (
+                {!soLeitura && aberto && item.versaoNova && (
                   <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => substituir(item)}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)' }}>
                     Substituir pela versão {item.versaoNova}
                   </button>
                 )}
-                {aberto && podeDispensar && dispensando !== item.id && (
+                {!soLeitura && aberto && podeDispensar && dispensando !== item.id && (
                   <button type="button" className="btn-ghost" onClick={() => { setDispensando(item.id); setMotivo('') }}
                     style={{ padding: '6px 12px', fontSize: 'var(--text-xs-sz)' }}>
                     Dispensar
@@ -345,10 +347,10 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
             {item.linkAte && link?.id !== item.id && item.status === 'PENDENTE' && (
               <p style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>Link de assinatura enviado · vale até {formatDate(item.linkAte, fuso)} às {formatTime(item.linkAte, fuso)}<NotaDoFuso prefixo=" · " /></span>
-                <button type="button" className="btn-ghost" disabled={ocupado} onClick={() => revogarLink(item.id)}
+                {!soLeitura && <button type="button" className="btn-ghost" disabled={ocupado} onClick={() => revogarLink(item.id)}
                   style={{ padding: '2px 8px', fontSize: 'var(--text-xs-sz)' }}>
                   Revogar link
-                </button>
+                </button>}
               </p>
             )}
             {item.status === 'INCOMPLETO' && item.faltando.some(f => !f.startsWith('Pagamento ·')) && (
@@ -358,13 +360,13 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
                   Falta no cadastro: {oQueFalta(item.faltando.filter(f => !f.startsWith('Pagamento ·'))).join(', ')}.
                 </span>
                 {/* D2 da 66ª (DD-02): o caminho, como a janela do agendamento. */}
-                {item.cadastro?.podeCompletar && (
+                {!soLeitura && item.cadastro?.podeCompletar && (
                   <Link href={rotaNoPortal(pathname, slug, `/clients/${item.cadastro.clienteId}?aba=dados`)} data-completar-cadastro
                     style={{ fontWeight: 'var(--weight-bold)', color: 'var(--brand)', textDecoration: 'none' }}>
                     Completar o cadastro
                   </Link>
                 )}
-                {item.cadastro && !item.cadastro.podeCompletar && item.cadastro.quemCompleta && (
+                {!soLeitura && item.cadastro && !item.cadastro.podeCompletar && item.cadastro.quemCompleta && (
                   <span data-quem-completa style={{ flexBasis: '100%', color: 'var(--text-muted)' }}>
                     {item.cadastro.quemCompleta}
                   </span>
@@ -376,7 +378,7 @@ export function TermosDoCliente({ itens, slug, podeDispensar = false, compacto =
               <p style={{ fontSize: 'var(--text-xs-sz)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap',
                 color: item.pagamento ? 'var(--text-muted)' : 'var(--warning)', fontWeight: item.pagamento ? 'var(--weight-regular)' : 'var(--weight-semibold)' }}>
                 <span>{item.pagamento ? `Pagamento: ${item.pagamento.rotulo}` : 'Falta definir o pagamento do contrato.'}</span>
-                {aberto && pagando !== item.id && (
+                {!soLeitura && aberto && pagando !== item.id && (
                   <button type="button" className={item.pagamento ? 'btn-ghost' : 'btn-secondary'} onClick={() => setPagando(item.id)}
                     style={{ padding: '4px 10px', fontSize: 'var(--text-xs-sz)' }}>
                     {item.pagamento ? 'Trocar pagamento' : 'Definir pagamento'}

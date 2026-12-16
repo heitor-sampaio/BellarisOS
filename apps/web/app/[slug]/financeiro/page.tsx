@@ -40,6 +40,7 @@ import { situacaoDoVencimento } from '@/lib/financeiro/vencimentos'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
 import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
+import { comONomeDoVocabulario } from '@/lib/tags/escolha'
 import { selectComAsTags, comAsTags } from '@/lib/financeiro/filtro-de-tags'
 
 /**
@@ -74,7 +75,7 @@ export default async function FinancialPage({
   const soOEmAberto = aba === 'a-receber' || soAPagar
   // As Tags (CLAUDE.md §1): a lista só com os lançamentos das clientes com
   // TODAS as tags marcadas — na consulta (comAsTags); o Resumo não tem a lista.
-  const tags = aba === 'resumo' ? [] : tagsDaUrl(sp.tags)
+  const tagsPedidas = aba === 'resumo' ? [] : tagsDaUrl(sp.tags)
 
   const ctx = await portalDaUnidade(slug)
   // `cashier` governa RECEBER — no atendimento e no checkout do plano. Esta
@@ -156,6 +157,8 @@ export default async function FinancialPage({
   // Em páginas (2026-10-22): o PostgREST corta em 1000, e o extrato do período
   // perdia os lançamentos mais antigos — a busca e os filtros da lista também.
   const unidadeId = branch.id as string
+  const tagsDaRede = aba === 'resumo' ? [] : await comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!))
+  const tags = comONomeDoVocabulario(tagsPedidas, tagsDaRede)
   // FI2: o Resumo não tem a lista — só as outras abas a leem.
   // A26 da 24ª: o lançamento do atendimento diz o procedimento ("Atendimento concluído" não dizia).
   const lancamentos = aba === 'resumo' ? [] : await comOProcedimento(ctx.tenantId!, (await lerTodas((de, ate) => soAsVencidas
@@ -220,7 +223,6 @@ export default async function FinancialPage({
     ? await pagosComFidelidade((lancamentos ?? []) as unknown as LancamentoSemDinheiro[]) : {}
   // As opções do filtro de Tags: o vocabulário da rede, lido aqui (quem só tem
   // o Financeiro também as vê); o Resumo não tem o filtro.
-  const tagsDaRede = aba === 'resumo' ? [] : await comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!))
   const transactions = (lancamentos ?? []).map(({ client_id, maquininha_id, ...t }) => {
     // R69 (o Heitor, 30/11: "O valor de antes, com o estorno ligado (a proposta)"): a venda estornada em
     // parte mostra o valor de antes e "R$ 30,00 estornados em DD/MM"; a linha do estorno é a que tira.

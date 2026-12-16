@@ -65,4 +65,21 @@ test.describe.serial('o telefone formatado', () => {
       await expect.poll(async () => (await db().from('clients').select('phone').eq('tenant_id', rede!.tenantId).eq('name', nome).maybeSingle()).data?.phone).toBe('(48) 99000-0022')
     })
   })
+  // Conferência 2, etapa 5: o "Agendar" do inbox abria com "5548990000033"; o do card já vinha formatado.
+  test('o "Agendar" do inbox abre com o telefone formatado', async ({ browser }) => {
+    const t = rede!.tenantId
+    const nome = `${PREFIXO} Agendar do inbox ${marca}`
+    const { data: conversa, error } = await db().from('conversations').insert({ tenant_id: t, channel: 'whatsapp', status: 'open',
+      contact_name: nome, contact_phone: '5548990000033', contact_external_id: '5548990000033', contact_aliases: ['5548990000033'],
+      last_message_at: new Date().toISOString() }).select('id, contato_id').single<{ id: string; contato_id: string }>()
+    expect(error).toBeNull()
+    const { data: etapa } = await db().from('crm_stages').select('id').eq('tenant_id', t).limit(1).single<{ id: string }>()
+    expect((await db().from('leads').insert({ tenant_id: t, name: nome, phone: '5548990000033', crm_stage_id: etapa!.id,
+      contato_id: conversa!.contato_id })).error).toBeNull()
+    await como(browser, async p => {
+      await p.goto(`/${slug}/inbox?c=${conversa!.id}`)
+      await p.getByRole('button', { name: 'Agendar', exact: true }).click()
+      await expect(p.getByPlaceholder('Telefone com DDD')).toHaveValue('(48) 99000-0033')
+    })
+  })
 })

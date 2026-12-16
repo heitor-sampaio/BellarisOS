@@ -174,6 +174,9 @@ export async function atualizarFichaComOPreenchido(
   const doc = agora.documento
   if (doc?.document) {
     if (antes.document && antes.document !== doc.document) return { error: `A ficha de ${antes.name} já tem outro CPF. Confira o CPF digitado.` }
+    // CL-01: e a ficha que já tem passaporte ou RNE não ganha um CPF por cima
+    // (a ficha tem UM documento), como no caminho inverso, logo abaixo.
+    if (antes.documento_numero) return { error: `A ficha de ${antes.name} já tem outro documento. Confira o documento digitado.` }
     colunas.document = doc.document
   } else if (doc?.documento_numero) {
     // O passaporte/RNE segue a regra do CPF (C31, F70): a ficha com CPF não

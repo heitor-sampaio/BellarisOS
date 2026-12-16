@@ -40,6 +40,7 @@ import { fusosDasUnidades } from '@/lib/unidades/fuso-da-unidade'
 import { periodoDoFinanceiroDaRede } from '@/lib/metrics/periodo-do-financeiro-da-rede'
 import { tagsDaUrl } from '@/lib/tags/filtro-na-url'
 import { tagsAtivasDaRede, comAsArquivadasEmUso } from '@/lib/tags/vocabulario'
+import { comONomeDoVocabulario } from '@/lib/tags/escolha'
 import { selectComAsTags, comAsTags } from '@/lib/financeiro/filtro-de-tags'
 
 /** Lançamento como o select pede. */
@@ -69,7 +70,7 @@ export default async function AdminFinanceiroPage({
   const soOEmAberto = aba === 'a-receber' || soAPagar
   // As Tags (CLAUDE.md §1): a lista só com os lançamentos das clientes com
   // TODAS as tags marcadas — na consulta (comAsTags); o Resumo não tem a lista.
-  const tags = aba === 'resumo' ? [] : tagsDaUrl(sp.tags)
+  const tagsPedidas = aba === 'resumo' ? [] : tagsDaUrl(sp.tags)
   const period = sp.period ?? 'month'
   // Janela e comparação vêm da camada de métricas: no fuso do negócio e com o
   // período anterior de mesma duração. A resolução local antes montava "custom"
@@ -117,6 +118,9 @@ export default async function AdminFinanceiroPage({
   // ainda tem movimento aparece no "Por unidade" (getByBranch), e o total não
   // fechava com a soma das linhas. A lista e o seletor seguem as ativas.
   const metricArgs = { tenantId: ctx.tenantId!, branchIds: null, from: start, to: end }
+
+  const tagsDaRede = aba === 'resumo' ? [] : await comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!))
+  const tags = comONomeDoVocabulario(tagsPedidas, tagsDaRede)
 
   // A lista do período (ou de todo o em aberto, A38 da 8ª), lida em páginas.
   // As Tags: a cliente pelo embed INNER e o `cs` (todas) — lib/financeiro/filtro-de-tags.
@@ -300,7 +304,6 @@ export default async function AdminFinanceiroPage({
     ? await pagosComFidelidade(txs as unknown as LancamentoSemDinheiro[]) : {}
   // As opções do filtro de Tags: o vocabulário da rede, lido aqui (quem só tem
   // o Financeiro também as vê); o Resumo não tem o filtro.
-  const tagsDaRede = aba === 'resumo' ? [] : await comAsArquivadasEmUso(ctx.tenantId!, tagsAtivasDaRede(ctx.tenantId!))
   const transactions = txs.map(({ maquininha_id, ...t }) => {
     // R69 (o Heitor, 30/11: "O valor de antes, com o estorno ligado (a proposta)"): a venda estornada em
     // parte mostra o valor de antes e "R$ 30,00 estornados em DD/MM"; a linha do estorno é a que tira.

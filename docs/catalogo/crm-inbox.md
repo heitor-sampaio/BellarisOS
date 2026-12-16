@@ -264,7 +264,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:231-233`
 - Antes: KA-45, KA-46
 
-**PO-09.** O fim da home do portal mostra o cartão "A unidade", da unidade do ENDEREÇO: nome, endereço, telefone, horário e os botões WhatsApp e Ligar (sem nenhum dado, o cartão não aparece; o cadastro da unidade avisa que, em branco, vale o telefone da rede). "Falar com a equipe" abre o WhatsApp com a mensagem pronta, a do plano proposto ou a do agendamento.
+**PO-09.** O fim da home do portal mostra o cartão "A unidade", da unidade do ENDEREÇO: nome, endereço, telefone, horário e os botões WhatsApp e Ligar (sem nenhum dado, o cartão não aparece; o cadastro da unidade avisa que, em branco, vale o telefone da rede). "Falar com <o nome da rede>" abre o WhatsApp com a mensagem pronta, a do plano proposto ou a do agendamento.
 - Fonte: decisão do Claude
 - Onde: `docs/regras/crm-inbox.md:237`, `:246-250`
 - Antes: KA-47, KA-49, KA-50
@@ -296,12 +296,12 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ## LGPD (LG)
 
-**LG-01.** O titular só pode pedir a exportação dos dados: o sistema não registra pedido de eliminação. A cliente pede a eliminação pelo contato da rede, que responde à mão.
+**LG-01.** O titular só pode pedir a exportação dos dados: o sistema não registra pedido de eliminação. A cliente pede a eliminação pelo contato da rede, que responde à mão. Excluir a conta do app ("Excluir minha conta") apaga o login e avisa cada rede do pedido, que segue respondido à mão.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-11 (H15, opção a): "não agora"
 - Onde: `docs/regras/crm-inbox.md:599`
 - Antes: KB-35
 
-**LG-02.** Pelo app, revogar o consentimento e pedir a exclusão continuam como estão.
+**LG-02.** Pelo app, revogar o consentimento e pedir a exclusão dos dados continuam como estão: os dois se pedem à rede (LG-14). O que o app tem é a exclusão da conta (LG-01).
 - Fonte: o Heitor (decisão 3 sobre a 8ª simulação, sem data no texto): "mantem do jeito que tá"
 - Onde: `docs/regras/crm-inbox.md:694-695`
 - Antes: KC-03
@@ -316,7 +316,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:615-624`
 - Antes: KB-37, KB-38
 
-**LG-05.** O pedido diz o prazo, igual no portal e na aba LGPD da rede: em preparo, "costuma ficar pronto em poucos minutos"; com o prontuário esperando liberação, "Responder até DD/MM/AAAA (15 dias do pedido)", o prazo da LGPD. Depois da decisão sobre o prontuário, a aba diz quando ele foi liberado ou negado e que o pacote novo fica pronto em poucos minutos. Negado o prontuário, o pacote também se refaz, sem ele (dizendo que não foi liberado), e a aba diz que "o pacote novo, sem o prontuário, fica pronto em poucos minutos".
+**LG-05.** O pedido diz o prazo, igual no portal e na aba LGPD da rede: em preparo, "costuma ficar pronto em poucos minutos"; e, até a entrega, "Responder até DD/MM/AAAA (15 dias do pedido)", o prazo da LGPD (também em preparo: A50 da 8ª). Depois da decisão sobre o prontuário, a aba diz quando ele foi liberado ou negado e que o pacote novo fica pronto em poucos minutos. Negado o prontuário, o pacote também se refaz, sem ele (dizendo que não foi liberado), e a aba diz que "o pacote novo, sem o prontuário, fica pronto em poucos minutos".
 - Fonte: decisão do Claude; o negar refaz o pacote: decisão do Claude, 26/11 (33ª simulação, D2), pela LG-05 e pela LG-07
 - Onde: `docs/regras/crm-inbox.md:682-685`, `:856-866`
 - Antes: KC-01, KC-02; antes de 26/11: negado, o pacote seguia o pronto, que dizia "em análise — quando ela decidir, um pacote novo"
@@ -346,12 +346,12 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:625-636`
 - Antes: KB-43, KB-44, KB-45, KB-46
 
-**LG-11.** O pacote é legível para a titular: em português, com as situações por extenso, a unidade pelo nome e os valores em número, sem id nem nome de coluna, e com o último acesso dela ao app. Leva o plano de tratamento com total, sessões, procedimentos e valores (sem a anotação de quem atende; o cancelado com o dia, o valor que valeu e o que saiu), as comunicações com dia e hora, e os dados cadastrais com o responsável legal da menor e o documento estrangeiro de quem não tem CPF. Os documentos (termos e contratos) entram no PDF pelo título e pela situação (o assinado com o dia, o canal e o código de verificação; o dispensado como "dispensado"); o texto de cada um vai no JSON, e a cópia de cada PDF assinado vai junto: o PDF do pacote não repete o conteúdo do documento.
+**LG-11.** O pacote é legível para a titular: em português, com as situações por extenso, a unidade pelo nome e os valores em número, sem id nem nome de coluna, e com o último acesso dela ao app. Leva o plano de tratamento com total, sessões, procedimentos e valores (sem a anotação de quem atende; o cancelado com o dia, o valor que valeu e o que saiu), as comunicações com dia e hora, e os dados cadastrais com o responsável legal da menor e o documento estrangeiro de quem não tem CPF. Os documentos (termos e contratos) entram no PDF pelo título e pela situação (o assinado com o dia, o canal e o código de verificação; o dispensado como "dispensado"); o texto de cada um vai no JSON, e a cópia de cada PDF assinado vai junto, com o link dela no PDF e no JSON do pacote: o PDF do pacote não repete o conteúdo do documento.
 - Fonte: decisão do Claude; os documentos pelo título e pela situação: decisão do Claude, 30/11 (51ª simulação, Decisão 7, C01), pelo código (`apps/web/lib/lgpd/export.ts`, a seção "Documentos (N)" e a cópia dos PDFs assinados)
 - Onde: `docs/regras/crm-inbox.md:651-672`, `:714`
 - Antes: KB-47, KB-48, KB-50, KC-09
 
-**LG-12.** A parte geral leva o histórico da ficha de saúde (quando foi mandada, completa ou confirmação, a situação, quando e por onde foi respondida). O prontuário liberado leva as perguntas e respostas da ficha (com o nome "Ficha de saúde"), no JSON e no PDF — também a ficha que a equipe preencheu no atendimento, sem repetir a que já veio por um pedido respondido —, cada atendimento com as anotações feitas depois de concluir e as versões substituídas pelo "Editar registro" (quem corrigiu e quando), as fotos (inclusive a foto clínica anexada) e os insumos que saíram do estoque nele (produto, quantidade e lote). Cada foto vai no pacote para a cliente abrir (o arquivo ou o link para baixá-lo, como os outros anexos), não só a contagem; e a ficha de saúde aparece uma vez só (não de novo como anamnese geral).
+**LG-12.** A parte geral leva o histórico da ficha de saúde (quando foi mandada, completa ou confirmação, a situação, quando e por onde foi respondida). O prontuário liberado leva as perguntas e respostas da ficha (com o nome "Ficha de saúde"), no JSON e no PDF — também a ficha que a equipe preencheu no atendimento, sem repetir a que já veio por um pedido respondido —, cada atendimento com as anotações feitas depois de concluir e as versões substituídas pelo "Editar registro" (quem corrigiu e quando), as fotos (inclusive a foto clínica anexada) e os insumos que saíram do estoque nele (produto, quantidade e lote). Cada foto vai no pacote para a cliente abrir (o arquivo ou o link para baixá-lo, como os outros anexos), inclusive a dos campos da ficha de atendimento, não só a contagem; e a ficha de saúde aparece uma vez só (não de novo como anamnese geral).
 - Fonte: decisão do Claude; a ficha do prontuário no PDF: decisão do Claude, 26/11 (33ª simulação, D3), pela própria LG-12 e pelo princípio 3; as fotos abertas e a ficha uma vez só: decisão do Claude, 27/11 (39ª simulação, D14), pela própria LG-12
 - Onde: `docs/regras/crm-inbox.md:663-669`, `:728-745`, `:798-806`
 - Antes: KB-49, KC-11, KC-12, KC-13; antes de 26/11: a ficha que a equipe preenche no atendimento ia só ao JSON, e o PDF dizia "Nenhuma ficha de saúde respondida"
@@ -361,7 +361,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1712`
 - Antes: KE-64
 
-**LG-14.** No app, o "Meus dados" diz numa linha que a eliminação dos dados e a revogação do consentimento se pedem à rede, pelo nome dela. Não há botão para isso: o sistema não registra esses pedidos (LG-01), e a rede responde à mão. O termo assinado continua válido depois do pedido de revogação, e o /verificar segue dizendo que ele é autêntico: o documento registra o que foi assinado naquele dia.
+**LG-14.** No app, o "Meus dados" diz numa linha que a eliminação dos dados e a revogação do consentimento se pedem à rede, pelo nome dela. Não há botão para isso: o sistema não registra esses pedidos (LG-01), e a rede responde à mão. O "Excluir minha conta", do Perfil, apaga o login. O termo assinado continua válido depois do pedido de revogação, e o /verificar segue dizendo que ele é autêntico: o documento registra o que foi assinado naquele dia.
 - Fonte: decisão do Claude, 25/11 (o Heitor revisa), pelo princípio 7 e pela LG-01; o nome da rede: a Q06 (o CA1, "Concordo") (A23 da 29ª simulação: a cliente procurou no app onde pedir a exclusão e a revogação); o termo depois do pedido de revogação: decisão do Claude, 29/11 (48ª simulação, C06), por esta regra e pela LG-15 (os documentos assinados seguem válidos no /verificar)
 - Onde: a regra entra em `docs/regras/crm-inbox.md` com a correção da A23 (25/11); o "Meus dados" do app (`apps/web/components/client-portal/data-request-card.tsx`)
 - Antes: (sem número: A23 da 29ª simulação)
@@ -412,7 +412,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:791-817`, `:1046`
 - Antes: KC-22, KC-24, KC-25, KC-29
 
-**IM-08.** A origem da linha é procurada nas origens da rede e depois nos apelidos ("facebook" é Meta Ads); desconhecida vira "Outro", não erro. A origem não vira tag: com oportunidade, é a origem da oportunidade; sem oportunidade, não há coluna de origem.
+**IM-08.** A origem da linha é procurada nas origens da rede e depois nos apelidos ("facebook" é Meta Ads); desconhecida vira "Outro", não erro. A origem não vira tag: com oportunidade, é a origem da oportunidade, e vale mais que a UTM da mesma linha (a UTM diz a origem só da linha sem ela); sem oportunidade, não há coluna de origem.
 - Fonte: o Heitor, 2026-11-13: "Sobre a origem sem virar tag, como eu já falei, o sistema não atribui tag automaticamente a nada nem ninguém em momento algum."
 - Onde: `docs/regras/crm-inbox.md:794`, `:863`, `docs/revisao.md:428`
 - Antes: KC-23, KC-42
@@ -456,7 +456,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### O que nasce e o que a tela conta
 
-**IM-16.** A cliente nova da importação vem só com as tags da planilha, ganha a conta de fidelidade e nasce sem acesso ao portal (o acesso se cria na ficha). A importação de clientes não cria contato do CRM: a ficha se liga à pessoa quando a conversa começar.
+**IM-16.** A cliente nova da importação vem só com as tags da planilha, ganha a conta de fidelidade e nasce sem acesso ao portal (o acesso se cria na ficha). A importação de clientes não cria contato do CRM: a ficha se liga à pessoa quando a conversa começar. Com "Criar oportunidade", cria: a oportunidade é da pessoa (OP-05).
 - Fonte: decisão do Claude; a tag da planilha entra no catálogo: o Heitor, 2026-11-27, R38: "Entra na lista: importar é a rede criando a tag (como está)"
 - Onde: `docs/regras/crm-inbox.md:899`
 - Antes: KC-46
@@ -478,7 +478,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### A migração de outro sistema
 
-**IM-20.** A coluna "Cliente desde" (aceita "03/2021" e "2019") vale: a ficha, o cabeçalho do atendimento e o pacote LGPD mostram "Cliente desde" por ela (sem ela, a data do cadastro), e a ficha que já era cliente antes de um mês não conta como cliente nova dele, nem no selo "Novo" (calculado, não tag). Sem essa coluna, a prévia avisa que as fichas novas contam como novas a partir de hoje — também quando a coluna está na planilha e ficou em "Não importar". A ficha feita à mão no dia da importação conta como cliente nova do dia do cadastro; se uma linha da planilha a completar, a "Cliente desde" vazia é completada (IM-10) e passa a valer.
+**IM-20.** A coluna "Cliente desde" (aceita "03/2021" e "2019") vale: a ficha, o cabeçalho do atendimento e o pacote LGPD mostram "Cliente desde" por ela (sem ela, a data do cadastro; o pacote traz também o "cadastroNoSistema"), e a ficha que já era cliente antes de um mês não conta como cliente nova dele, nem no selo "Novo" (calculado, não tag). Sem essa coluna, a prévia avisa que as fichas novas contam como novas a partir de hoje — também quando a coluna está na planilha e ficou em "Não importar". A ficha feita à mão no dia da importação conta como cliente nova do dia do cadastro; se uma linha da planilha a completar, a "Cliente desde" vazia é completada (IM-10) e passa a valer.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-06: "concordo"; a coluna em "Não importar": decisão do Claude, 27/11 (40ª simulação, D11), pela própria IM-20; a ficha feita à mão no dia: decisão do Claude, 01/12 (55ª simulação, Time B, Decisão B3), pela IM-10 e pela própria IM-20
 - Onde: `docs/regras/crm-inbox.md:955-984`, `:1738-1739`
 - Antes: KC-55, KC-56, KC-59, KE-68
@@ -522,7 +522,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1090-1098`, `:1721-1722`
 - Antes: KD-07, KE-51
 
-**IN-05.** E-mail e rede social são da pessoa: a importação os grava no contato (só se estiver vazio), mesmo sem oportunidade, e o painel do inbox os mostra e edita; a oportunidade tem a sua cópia, editada no card, e uma não muda a outra. O "Cadastrar cliente" do inbox vem com o e-mail da pessoa e, sem ele, com o da oportunidade.
+**IN-05.** E-mail e rede social são da pessoa: a importação os grava no contato (só se estiver vazio), mesmo sem oportunidade, e o painel do inbox os mostra e edita; a oportunidade tem a sua cópia, editada no card, e uma não muda a outra. O "Cadastrar como cliente" do inbox vem com o e-mail da pessoa e, sem ele, com o da oportunidade.
 - Fonte: decisão do Claude
 - Onde: `docs/regras/crm-inbox.md:1146-1152`
 - Antes: KD-11, KD-12
@@ -539,7 +539,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### A fila e o painel
 
-**IN-08.** O inbox junta numa fila só as conversas de WhatsApp (os números da rede), Instagram e Messenger, com filtros por número, responsável, etapa, tags e não lidas. No menu, o CRM fica em Vendas → Inbox e Oportunidades; o funil e as origens se montam em Configurações.
+**IN-08.** O inbox junta numa fila só as conversas de WhatsApp (os números da rede), Instagram e Messenger, com filtros por número, responsável, etapa, tags e não lidas. No menu, o CRM fica em Comercial → Inbox e Oportunidades; o funil e as origens se montam em Configurações.
 - Fonte: o Heitor, 2026-11-13: "o resto fica como está"
 - Onde: `docs/revisao.md:847`, `:852`, `:881`
 - Antes: KF-17, KF-30
@@ -564,7 +564,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/revisao.md:854`, `:881`
 - Antes: KF-18
 
-**IN-13.** Ao lado da conversa fica o painel da pessoa: nome, telefone, e-mail, rede social, tags, as oportunidades, as outras conversas dela (só as das caixas que o cargo vê; clicar abre aquela) e os botões "Agendar", "Cadastrar cliente" e "Nova conversa".
+**IN-13.** Ao lado da conversa fica o painel da pessoa: nome, telefone, e-mail, rede social, tags, as oportunidades, as outras conversas dela (só as das caixas que o cargo vê; clicar abre aquela) e os botões "Agendar" e "Cadastrar como cliente" (a "Nova conversa" é o "+" da lista).
 - Fonte: o Heitor, 2026-11-13: "o resto fica como está"
 - Onde: `docs/revisao.md:856`, `:881`, `docs/regras/crm-inbox.md:1219`
 - Antes: KF-19, KD-21
@@ -604,7 +604,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/revisao.md:859-860`, `:881`
 - Antes: KF-20, KF-21
 
-**OP-02.** O gesto de virar cliente tem um nome só, nos dois portais e no inbox: o botão "Cadastrar cliente" abre "Cadastrar como cliente" (nunca "Converter"), para quem tem Clientes em Gerenciar.
+**OP-02.** O gesto de virar cliente tem um nome só, nos dois portais e no inbox: o botão "Cadastrar como cliente" abre a janela de mesmo nome (nunca "Converter"), para quem tem Clientes em Gerenciar.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "pode ser"
 - Onde: `docs/regras/crm-inbox.md:1064-1066`, `:1732`, `docs/revisao.md:879`, `:2062`
 - Antes: KD-02, KE-47, KF-15
@@ -619,7 +619,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Onde: `docs/regras/crm-inbox.md:1292`
 - Antes: KD-34
 
-**OP-05.** A oportunidade é da PESSOA, não da conversa: o inbox, o card, o histórico e a checagem de duplicata olham as oportunidades do contato, e o card mostra a atividade de todas as conversas dela. A oportunidade nova de quem já tem ficha nasce ligada ao contato dessa ficha; a criada à mão se liga à pessoa da conversa de origem, senão à do telefone, senão nasce uma pessoa nova (o telefone nacional digitado vira o do WhatsApp, com o 55; o com "+" fica como veio). A checagem de duplicata olha o MESMO funil: com uma aberta nele, a tela diz "Já existe uma oportunidade aberta neste funil." (com "Ver a que existe" e "Criar mesmo assim"); a aberta em outro funil não avisa nem recusa, e o card mostra as duas.
+**OP-05.** A oportunidade é da PESSOA, não da conversa: o inbox, o card, o histórico e a checagem de duplicata olham as oportunidades do contato, e o card mostra a atividade de todas as conversas dela. A oportunidade nova de quem já tem ficha nasce ligada ao contato dessa ficha; a criada à mão se liga à pessoa da conversa de origem, senão à do telefone, senão nasce uma pessoa nova (o telefone nacional digitado vira o do WhatsApp, com o 55; o com "+" guarda os dígitos que vieram, sem o 55). A checagem de duplicata olha o MESMO funil: com uma aberta nele, a tela diz "Já existe uma oportunidade aberta neste funil." (com "Ver a que existe" e "Criar mesmo assim"); a aberta em outro funil não avisa nem recusa, e o card mostra as duas.
 - Fonte: decisão do Claude; a duplicata só no mesmo funil: decisão do Claude, 28/11 (45ª simulação, Time A, A07), pelo princípio 2 (abrir a de RETORNO com a do PADRÃO aberta é o uso normal) e pelo código (`criarOportunidade`, `apps/web/actions/inbox.ts:1068-1118`)
 - Onde: `docs/regras/crm-inbox.md:1102`, `:1226-1232`; `apps/web/components/admin/inbox-lead-panel.tsx:634`
 - Antes: KD-08, KD-22, KD-23
@@ -862,7 +862,7 @@ O texto de `docs/regras/` (ou da própria revisão) contra a decisão mais nova 
 - OP-25: "Motivos de perda" da rede inteira (`docs/regras/crm-inbox.md:1518`) está certo — a oportunidade é da pessoa, e a pessoa é da rede; o texto devia dizer por quê.
 - IM-22: `docs/regras/crm-inbox.md:1020` diz que o pacote de antes sem valor de referência "não geram comissão de execução (R$ 0)"; o item 11 das correções da auditoria (18/11, `docs/regras/comissoes.md:380-387`) decidiu que o R$ fixo por sessão é pago e só o percentual fica R$ 0. A tela já diz certo (`components/branch/importador-de-contatos.tsx:374`, `:477`); só o texto está velho.
 - TG-04: `docs/revisao.md:434-435` ainda diz "a ação só adiciona; o modo 'remover' sai" (leitura do Claude de 14/11); a auditoria das regras (18/11, `docs/regras/automacoes.md:452-461`) trouxe o "Remover tag" de volta, e é o que o sistema faz. A Q12 foi decidida pelo Claude em 25/11: fica o "Remover tag" (o `docs/revisao.md:434-435` é que está velho).
-- LG-02, LG-14 (TEXTO): a LG-02 ("Pelo app, revogar o consentimento e pedir a exclusão continuam como estão", a decisão 3 da 8ª) lê como se o app tivesse os dois gestos. O app não tem nenhum: a exclusão saiu com a H15 (Q07), e o app não tem gesto de revogar (`apps/web/app/[slug]/cliente/`, `apps/web/components/client-portal/`). "Como estão" é: os dois se pedem à rede, e o app passa a dizer isso (LG-14). O texto da LG-02 devia dizer isso.
+- LG-02, LG-14 (TEXTO): a LG-02 ("Pelo app, revogar o consentimento e pedir a exclusão continuam como estão", a decisão 3 da 8ª) lê como se o app tivesse os dois gestos. O app não tinha nenhum: a exclusão saiu com a H15 (Q07), e a da CONTA entrou em 03/12 (o Heitor: "precisamos adicionar a exclusão de conta"); o app não tem gesto de revogar (`apps/web/app/[slug]/cliente/`, `apps/web/components/client-portal/`). "Como estão" é: os dois se pedem à rede, e o app passa a dizer isso (LG-14). O texto da LG-02 devia dizer isso.
 
 ## Ficou fora do catálogo
 

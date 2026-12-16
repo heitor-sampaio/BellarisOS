@@ -1128,7 +1128,7 @@ export function ScheduleModal({
   // A hora escolhida é a do relógio da unidade (F62).
   const fuso = useFuso()
   const [nome,     setNome]     = useState(contatoInicial.nome)
-  const [telefone, setTelefone] = useState(contatoInicial.telefone)
+  const [telefone, setTelefone] = useState(maskPhone(contatoInicial.telefone))
   // Sobra da F33 (8ª simulação; princípio 3): com duas ou mais unidades,
   // nenhuma vem escolhida — nascia na primeira em ordem alfabética.
   // AG2 do Bloco Tags (2026-11-14): a tag não escolhe a unidade (não existe
