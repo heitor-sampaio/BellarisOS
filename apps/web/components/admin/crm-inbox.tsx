@@ -38,7 +38,7 @@ import { InboxQuickReplies } from '@/components/admin/inbox-quick-replies'
 import { useAnexos, PainelDeAnexo, BotoesDeAnexo } from '@/components/admin/inbox-anexos'
 import {
   secondsSince, agingLevel, AGING_STYLE, AWAITING_THRESHOLDS,
-  formatDurationShort, formatDurationLong, iniciaisDoNome,
+  formatDurationShort, formatDurationLong, haQuanto, iniciaisDoNome,
   maskPhone,
 } from '@estetica-os/utils'
 import { JanelaModal } from '@/components/shared/janela-modal'
@@ -1978,7 +1978,7 @@ export function CRMInbox({
                   {/* Service metrics */}
                   <div className="inbox-metricas" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
                     <span className="hide-mobile" style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>
-                      {nowMs != null && <>Última interação há {formatDurationShort(secondsSince(selectedConv.last_message_at, nowMs))}</>}
+                      {nowMs != null && <>Última interação {haQuanto(secondsSince(selectedConv.last_message_at, nowMs) ?? 0)}</>}
                       {selectedConv.first_response_seconds != null && (
                         <>{nowMs != null && ' · '}1ª resposta em {formatDurationLong(selectedConv.first_response_seconds)}</>
                       )}
@@ -1992,7 +1992,7 @@ export function CRMInbox({
                           padding: '1px 8px', borderRadius: 99,
                           background: st.bg, color: st.color, whiteSpace: 'nowrap',
                         }}>
-                          Aguardando<span className="hide-mobile"> resposta</span> há {formatDurationShort(s)}
+                          Aguardando<span className="hide-mobile"> resposta</span> {haQuanto(s ?? 0)}
                         </span>
                       )
                     })()}

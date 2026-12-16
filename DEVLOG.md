@@ -1778,6 +1778,18 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — A Conferência 2, etapa 10 (Site): o teste grátis prometia o Copilot
+
+43 regras contra o build do site: 39 cumprem e 4 foram corrigidas. Tudo em `docs/conferencias/11-site.md`.
+
+- **O teste grátis (ST-04, TX-02):** toda chamada diz "menos o Copilot", e a pergunta do fim do teste diz que a rede escolhe o plano
+  dentro do sistema.
+- **O comparativo (PE-07)** leva o selo "Em breve" nos Anúncios, como o do sistema.
+- **As 13 fotos refeitas (TL-04, o SI3 da revisão).** A câmera voltou a funcionar (usava colunas que saíram de `document_templates`)
+  e para o relógio às 10h20.
+- **Automações:** o fluxo salvo abre enquadrado. Desde 27/11 a abertura esperava um sinal do React Flow que não vinha.
+- **Inbox e oportunidades:** "Última interação há menos de 1min" no lugar de "há agora" (`haQuanto`, `packages/utils`).
+
 ### 2026-12-16 — A Conferência 2, etapa 9 (Plataforma e Sistema): o chamado aberto não ficava registrado
 
 195 regras na homologação local: 165 cumprem, 16 corrigidas, 3 textos do catálogo acertados e 11 que a tela não deixa testar. Tudo

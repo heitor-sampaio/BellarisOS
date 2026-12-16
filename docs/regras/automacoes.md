@@ -762,6 +762,11 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   enquadra o passo novo com o anterior (nunca atrás do painel) e só se
   reenquadra quando a LARGURA muda — a faixa de problemas encolhendo depois
   da primeira ligação deslocava tudo. Prova: `e2e/automacoes-quadro-encaixe.spec.ts`.
+- **O fluxo salvo abre enquadrado, com todos os passos à vista** (16/12). A
+  abertura espera os passos serem medidos (`quandoMedidos`), não o
+  `useNodesInitialized`, que só recalcula quando a lista muda. As opções do
+  quadro (`OPCOES_DO_QUADRO`) são uma constante fora do componente: criadas a
+  cada desenho, o React Flow as punha por cima do enquadramento pedido.
 - **Sair do editor com alteração solta pergunta antes** (A12 da 7ª simulação,
   2026-11-05: a Camila montou o fluxo, clicou em "Automações" e o perdeu sem
   aviso). Salvar continua EXPLÍCITO (acima); o "Salvar" fica sempre na barra

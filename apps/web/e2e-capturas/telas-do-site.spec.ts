@@ -45,6 +45,11 @@ let pacoteId = ''
 /** Hoje em São Paulo, 'AAAA-MM-DD'. */
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 const emSP = (dia: string, hora: string) => new Date(`${dia}T${hora}:00-03:00`).toISOString()
+/**
+ * A hora da foto (16/12): 10h20 de hoje, qualquer que seja a hora em que a câmera roda. É o relógio do navegador:
+ * a saudação, a rolagem da agenda e o "passou do horário" saem dele. As conversas partem dele também.
+ */
+const horaDaFoto = () => new Date(emSP(hojeSP(), '10:20'))
 const diasAtras = (n: number) => {
   const d = new Date(`${hojeSP()}T12:00:00-03:00`)
   d.setDate(d.getDate() - n)
@@ -138,7 +143,7 @@ test.beforeAll(async () => {
     ag(c(10), camila!, limpeza!, '14:30', 60, 220, 'SCHEDULED', 2),
   ], 'agenda de hoje')
   // O histórico da Mariana (a ficha).
-  await inserir('appointments', [
+  const historico = await inserir('appointments', [
     { ...ag(mariana, ana!, toxina!, '10:00', 45, 1200, 'COMPLETED', 0), scheduled_at: emSP(diasAtras(28), '10:00') },
     { ...ag(mariana, bianca!, limpeza!, '15:00', 60, 220, 'COMPLETED', 1), scheduled_at: emSP(diasAtras(14), '15:00') },
     // O retorno marcado (o portal mostra o próximo horário).
@@ -164,7 +169,9 @@ test.beforeAll(async () => {
   const linhas = [
     ...receitas.flatMap(([descricao, valor, forma, categoria], i) => [0, 1].map(k => ({
       branch_id: branchId, type: 'INCOME', category: categoria, description: descricao, amount: valor, payment_method: forma,
-      is_paid: true, paid_at: emSP(dia(i + k * 5), '12:00'), ...(k === 0 && i < 2 ? { client_id: mariana } : {}), due_date: emSP(dia(i + k * 5), '12:00'), created_by: 'e2e-capturas',
+      is_paid: true, paid_at: emSP(dia(i + k * 5), '12:00'), ...(k === 0 && i < 2 ? { client_id: mariana } : {}),
+      // Os dois atendimentos passados da Mariana estão pagos: sem isso a ficha abre com comandas a receber.
+      ...(k === 0 && i === 0 ? { appointment_id: historico[0]!.id } : {}), ...(k === 0 && i === 9 ? { client_id: mariana, appointment_id: historico[1]!.id } : {}), due_date: emSP(dia(i + k * 5), '12:00'), created_by: 'e2e-capturas',
     }))),
     ...([['Aluguel', 6500, 'Aluguel'], ['Produtos e insumos', 4200, 'Produtos'], ['Anúncios', 1500, 'Marketing'], ['Energia e internet', 690, 'Contas']] as const)
       .map(([descricao, valor, categoria], i) => ({
@@ -173,6 +180,9 @@ test.beforeAll(async () => {
       })),
   ]
   await inserir('financial_transactions', linhas, 'financeiro do mês')
+
+  // O produto do mapa vem do estoque.
+  await inserir('products', { tenant_id: tenantId, name: 'Toxina botulínica', unit: 'UI', category: 'Injetáveis', cost_price: 12 }, 'produto')
 
   // O planejador de injetáveis da Mariana: toxina no terço superior.
   const pontos = [
@@ -202,7 +212,7 @@ test.beforeAll(async () => {
   const [numero] = await inserir('whatsapp_numbers', { tenant_id: tenantId, provider: 'official', label: 'WhatsApp da clínica', phone_e164: '5511981000099', phone_number_id: 'e2e-capturas-do-site', waba_id: 'e2e-capturas-do-site', is_active: true, is_default: true, config: { provider: 'official', phoneNumberId: 'e2e-capturas-do-site', wabaId: 'e2e-capturas-do-site', accessToken: 'e2e', modo: 'cloud_api' } }, 'número de WhatsApp')
 
   // As conversas do WhatsApp.
-  const agora = Date.now()
+  const agora = horaDaFoto().getTime()
   const conversasDaDemo: { cli: string; nome: string; i: number; msgs: [string, string][] }[] = [
     { cli: mariana, nome: 'Mariana Costa', i: 0, msgs: [
       ['inbound', 'Oi! Vi o anúncio do preenchimento labial. Vocês têm horário essa semana?'],
@@ -239,14 +249,14 @@ test.beforeAll(async () => {
   // (a versão dele), como na clínica.
   const modelos = new Map<string, { template_id: string; template_version_id: string }>()
   for (const titulo of ['Termo de consentimento · Preenchimento labial', 'Termo de consentimento · Toxina botulínica', 'Termo de consentimento · Bioestimulador de colágeno']) {
-    const [m] = await inserir('document_templates', { tenant_id: tenantId, name: titulo, kind: 'TERMO', source: 'EDITOR', moment: 'AGENDAMENTO', enforcement: 'BLOQUEIA', current_version: 1 }, 'modelo de termo')
+    const [m] = await inserir('document_templates', { tenant_id: tenantId, name: titulo, kind: 'TERMO', source: 'EDITOR', current_version: 1 }, 'modelo de termo')
     const [v] = await inserir('document_template_versions', { tenant_id: tenantId, template_id: m!.id, version: 1, source: 'EDITOR', body_markup: titulo }, 'versão do modelo')
     modelos.set(titulo, { template_id: m!.id, template_version_id: v!.id })
   }
   const doc = (cli: string, titulo: string, status: string, dias: number) => ({
     ...modelos.get(titulo)!,
     tenant_id: tenantId, branch_id: branchId, client_id: cli, kind: 'TERMO', source: 'EDITOR', title: titulo,
-    moment: 'AGENDAMENTO', enforcement: 'BLOQUEIA', status, content_text: titulo,
+    moment: 'AGENDAMENTO', enforcement: 'BLOQUEIA', status, content_text: titulo, created_at: emSP(diasAtras(dias), '09:00'),
     ...(status === 'ASSINADO' ? { signed_at: emSP(diasAtras(dias), '10:20') } : {}),
   })
   await inserir('issued_documents', [
@@ -295,6 +305,7 @@ test.afterAll(async () => {
   const falhas = await apagarClientes(clientes)
   for (const f of falhas) console.warn(`[capturas] não apagou ${f.o_que}: ${f.erro}`)
   await portal?.limpar()
+  await db.from('products').delete().eq('tenant_id', tenantId)
   await db.from('service_packages').delete().eq('tenant_id', tenantId)
   await db.from('loyalty_rewards').delete().eq('tenant_id', tenantId)
   await db.from('loyalty_configs').delete().eq('tenant_id', tenantId)
@@ -308,6 +319,7 @@ test.afterAll(async () => {
 
 async function comoDona(browser: import('@playwright/test').Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ storageState: rede.dono.estado, viewport, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', deviceScaleFactor: viewport.width < 500 ? 3 : 1.5 })
+  await ctx.clock.setFixedTime(horaDaFoto())
   return { ctx, page: await ctx.newPage() }
 }
 
@@ -399,13 +411,14 @@ test('Copilot', async ({ browser }) => {
   const painel = page.getByRole('dialog', { name: 'Copilot' })
   await painel.getByRole('textbox', { name: 'Mensagem para o Copilot' }).fill('Quais horários a Dra. Ana tem livres amanhã?')
   await painel.getByRole('button', { name: 'Enviar' }).click()
-  await expect(painel.getByText('Quer que eu agende')).toBeVisible({ timeout: 30_000 })
+  await expect(painel.getByText('Quer que eu agende').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 })
   await fotografar(page, 'copilot', true)
   await ctx.close()
 })
 
 async function comoCliente(browser: import('@playwright/test').Browser) {
   const ctx = await browser.newContext({ storageState: portal.estado, viewport: CELULAR, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+  await ctx.clock.setFixedTime(horaDaFoto())
   return { ctx, page: await ctx.newPage() }
 }
 

@@ -23,6 +23,7 @@ export {
   secondsSince,
   agingLevel,
   formatDurationShort,
+  haQuanto,
   formatDurationLong,
   type AgingLevel,
   type AgingThresholds,

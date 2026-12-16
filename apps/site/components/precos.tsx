@@ -17,7 +17,7 @@ export function Precos({ planos, comecar, prazo }: { planos: PlanoDoSite[] | nul
         <div className="site-cabeca site-cabeca-centro" data-revelar>
           <span className="site-overline">✦ Preços</span>
           <h2 id="precos-titulo" className="site-h2">Um preço por mês, do tamanho da sua clínica.</h2>
-          <p className="site-lead">Comece com {prazo ? `${prazo} grátis` : 'o teste grátis'}, com tudo liberado. Sem cartão de crédito.</p>
+          <p className="site-lead">Comece com {prazo ? `${prazo} grátis` : 'o teste grátis'}, com tudo liberado, menos o Copilot. Sem cartão de crédito.</p>
         </div>
         {planos && planos.length ? <Planos planos={planos} comecar={comecar} prazo={prazo} /> : (
           <div className="site-plano" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>
@@ -103,7 +103,7 @@ function Secao({ titulo, colunas, linhas }: {
       <tr className="site-tabela-secao"><th colSpan={colunas + 1} scope="colgroup">{titulo}</th></tr>
       {linhas.map(l => (
         <tr key={l.rotulo}>
-          <th scope="row" style={{ fontWeight: 'var(--weight-semibold)' }}>{l.rotulo}</th>
+          <th scope="row" style={{ fontWeight: 'var(--weight-semibold)' }}>{l.rotulo}{l.emBreve && <> <span className="site-em-breve-selo">Em breve</span></>}</th>
           {l.celulas.map((c, i) => (
             <td key={i}>
               {c.tipo === 'sim' ? <Check size={16} className="sim" aria-label="Incluído" />

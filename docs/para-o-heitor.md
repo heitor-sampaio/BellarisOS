@@ -1859,6 +1859,17 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 83. A Conferência 2, etapa 10: o site (16/12)
+
+O resultado está em `docs/conferencias/11-site.md`: 43 regras, 39 cumprem e 4 corrigidas.
+
+- **O site prometia mais do que o teste dá:** dizia "tudo liberado", e o Copilot não entra no teste. Agora diz "menos o Copilot".
+- **Erro meu, no ar desde 27/11:** a automação salva abria com passos cortados para fora do quadro. Foi a minha correção do quadro,
+  daquele dia. Corrigido, com teste.
+- **Decidi sozinho:** a resposta do site sobre o fim do teste segue a sua regra de 09/12 (a rede escolhe o plano e assina sozinha).
+- **As fotos do site são novas**, do sistema como está hoje.
+- **Nenhum teste alterado nem apagado.**
+
 ## 82. A Conferência 2, etapa 9: Plataforma e Sistema (16/12)
 
 O resultado está em `docs/conferencias/10-plataforma.md`: 195 regras, 165 cumprem, 16 corrigidas, 3 textos acertados e 11 que a

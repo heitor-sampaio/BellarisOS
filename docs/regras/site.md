@@ -6,7 +6,10 @@
 A página de quem AINDA NÃO conhece o BellarisOS: quem tem uma clínica de
 estética e chegou por um link, por uma busca ou por indicação. O trabalho dela
 é um só — levar ao **teste grátis** (o `/register` do app da rede: a rede
-criada por quem vai usar, tudo liberado, sem cartão), com o prazo do sistema.
+criada por quem vai usar, com tudo liberado menos o Copilot, sem cartão), com o
+prazo do sistema. Toda chamada do teste diz a ressalva do Copilot (ST-04;
+`apps/site/tests/o-teste-e-o-copilot.test.ts`), e quem escolhe o plano é a rede,
+dentro do sistema (a regra de 09/12, em `plataforma.md`).
 
 ## Decisões do Heitor (2026-10-16)
 
@@ -93,7 +96,9 @@ clínicas." O site diz isso em três lugares:
     do sistema: preço ou plano novo entra sozinho. Cada plano que não cabe
     diz por quê. Nasce calculada (sem JS, a resposta já está lá).
   - O comparativo é o MESMO do sistema (`comparativoDosPlanos`, que subiu
-    para `packages/nucleo/src/lib/planos/comparativo.ts`).
+    para `packages/nucleo/src/lib/planos/comparativo.ts`), com o selo "Em breve"
+    no que ainda não está no ar, hoje os Anúncios
+    (`apps/site/tests/comparativo-em-breve.test.ts`).
 - **A escala do site**: a paleta, a fonte, os raios e as sombras são os do
   núcleo; o que é só do site são os TAMANHOS (`--site-h1`, `--site-lead`…), em
   `app/site.css`, como token. Moldura de tela flutua: `--shadow-overlay`.
@@ -108,7 +113,9 @@ clínicas." O site diz isso em três lugares:
   O app da cliente tem três fotos (início, agendar com os horários livres,
   pontos): a câmera marca procedimentos como `visible_on_client_app`, liga a
   fidelidade com recompensas e grava os pontos como GANHO (o extrato mostra
-  "Ganho no pagamento", não "Ajuste da equipe").
+  "Ganho no pagamento", não "Ajuste da equipe"). O relógio do navegador fica
+  parado às 10h20 de hoje, a hora da história: fotografada à noite, a agenda
+  saía com "passou do horário" e a saudação, com "Boa noite".
 - **SEO e GEO** (revistos em 2026-10-20, pedido do Heitor):
   - os dados estruturados são UM grafo (`lib/dados-estruturados.ts`): a
     organização, o site, o produto (cada plano ativo como oferta MENSAL,
@@ -211,6 +218,7 @@ fonte, raios, sombras de quem flutua).
 
 ```
 ❌ Escrever preço na página (é planos_do_site; o sistema é a fonte)
+❌ Dizer "tudo liberado" sem "menos o Copilot" (é o que o teste dá)
 ❌ Escrever o prazo do teste grátis na página (é teste_do_site; a rede nasce com o da administração)
 ❌ Pergunta na página fora de lib/perguntas.ts (o FAQPage dos dados estruturados tem de ser a mesma, palavra por palavra)
 ❌ JSON-LD num <script> sem jsonLd() (o "<" sem escape fecha a tag)
@@ -230,7 +238,7 @@ fonte, raios, sombras de quem flutua).
 ❌ Demonstração que conta o que as telas não mostram (é a história da Clínica Aurora, não promessa nova)
 ❌ Levar a exceção do movimento ou do gradiente de fundo para o app da rede (lá vale a skill /lumiere-design)
 ❌ Prometer no app da cliente pagar ou a logo da rede (o portal não faz) — ou cancelar/remarcar sem o prazo da rede
-❌ Chamar o app da cliente de "portal" na página (um nome por conceito: "App da cliente")
+❌ Chamar o app da cliente de "portal" no texto da página (um nome por conceito: "App da cliente"; a exceção é o comparativo, que usa o nome da funcionalidade do plano)
 ❌ Nome velho do sistema ("Termos e contratos", "anamnese", "lead") ou cargo como se fosse fixo ("a recepção", "a profissional", "a gerente", "a contadora", "o cargo dela decide") — SI1; apps/site/tests/texto-adaptado.test.ts trava
 ❌ Dizer que a cliente baixa um app à parte ou "o app da sua clínica" (é o mesmo app; o login abre a visão dela)
 ```

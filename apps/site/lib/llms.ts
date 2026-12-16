@@ -21,7 +21,7 @@ export function textoParaIAs(o: {
     'O sistema operacional da clínica de estética: um sistema só, fácil de usar, no lugar de vários que não conversam entre si — a agenda, a planilha do financeiro, o WhatsApp no celular de alguém, o documento em papel.',
     '',
     `- Site: ${o.site}/`,
-    `- Teste grátis (${prazo ? `${prazo}, ` : ''}tudo liberado, sem cartão): ${o.comecar}`,
+    `- Teste grátis (${prazo ? `${prazo}, ` : ''}tudo liberado, sem cartão): ${o.comecar} (o Copilot não entra no teste: vem com um plano que o inclua)`,
     `- Preços e a calculadora de plano: ${o.site}/#precos`,
     `- Política de privacidade: ${o.privacidade}`,
     '',

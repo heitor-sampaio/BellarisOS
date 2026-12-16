@@ -1,7 +1,7 @@
 /**
  * As telas REAIS do sistema que o site mostra (2026-10-17), fotografadas de
  * uma rede de demonstração com dados fictícios pelo spec de captura
- * (`apps/web/e2e/capturas/telas-do-site.spec.ts`). Mudou a tela na clínica,
+ * (`apps/web/e2e-capturas/telas-do-site.spec.ts`). Mudou a tela na clínica,
  * roda a captura de novo: os arquivos e os tamanhos são os daqui.
  */
 export interface Tela { arquivo: string; largura: number; altura: number; descricao: string }
@@ -22,7 +22,7 @@ export const TELAS = {
   automacao:    semMenu('automacao', 'O editor de automações do BellarisOS: o gatilho, a condição e o aviso à equipe'),
   copilot:      semMenu('copilot', 'O Copilot do BellarisOS respondendo a um pedido sobre a agenda'),
   documento:    semMenu('documento', 'A tela de Documentos do BellarisOS: os documentos de cada cliente, assinados e a enviar'),
-  portal:       celular('portal-celular', 'O início do app da cliente: o que confirmar, o próximo horário e os tratamentos em curso'),
+  portal:       celular('portal-celular', 'O início do app da cliente: a ficha de saúde a responder, o documento a assinar, os pontos e o próximo horário'),
   portalAgendar: celular('portal-agendar', 'O app da cliente: escolhendo a data e um horário livre para agendar sozinha'),
   portalPontos: celular('portal-pontos', 'O app da cliente: o saldo de pontos e as recompensas da clínica'),
 } as const satisfies Record<string, Tela>

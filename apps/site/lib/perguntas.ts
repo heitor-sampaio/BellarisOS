@@ -27,7 +27,7 @@ export function perguntasDoSite(planos: PlanoDoSite[] | null, diasDeTeste: numbe
       p: 'Quanto custa?',
       r: `A partir de ${reaisDe(maisBarato.valorCentavos)} por mês, no plano ${maisBarato.nome}, com ${prazo ? `${prazo} grátis` : 'teste grátis'} e sem cartão de crédito. Os planos, o que cada um inclui e a calculadora que indica o da sua clínica estão em Preços.`,
     }] : []),
-    { p: 'Como funciona o teste grátis?', r: `Você cria a conta com seu e-mail e usa o sistema inteiro${prazo ? ` por ${prazo}` : ''}, sem cartão de crédito. Antes de terminar, combinamos o plano; o pagamento é por Pix, boleto ou cartão.` },
+    { p: 'Como funciona o teste grátis?', r: `Você cria a conta com seu e-mail e usa o sistema inteiro${prazo ? ` por ${prazo}` : ''}, menos o Copilot, sem cartão de crédito. Durante o teste ou no fim dele, você escolhe o plano dentro do sistema, pelo computador, e paga por Pix, boleto ou cartão. O Copilot vem com um plano que o inclua.` },
     { p: 'Consigo trazer meus clientes de outro sistema?', r: 'Sim. A importação aceita uma planilha (CSV) com os contatos, e você confere tudo antes de entrar.' },
     { p: 'Preciso do WhatsApp oficial?', r: 'Não. Dá para conectar pelo WhatsApp Web, lendo o QR code, ou pelo oficial da Meta — e no oficial o aplicativo do celular continua funcionando no mesmo número. As conversas do oficial têm a tarifa da Meta, cobrada por ela direto na conta da clínica.' },
     { p: 'Quantas pessoas da equipe podem usar?', r: 'O limite de equipe, de unidades e de números de WhatsApp de cada plano está em Preços. Cada pessoa entra com o próprio acesso, e as permissões dela decidem o que ela vê.' },

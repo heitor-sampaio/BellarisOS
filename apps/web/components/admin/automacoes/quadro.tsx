@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import {
-  ReactFlow, ReactFlowProvider, Background, Controls, useReactFlow, useNodesInitialized,
+  ReactFlow, ReactFlowProvider, Background, Controls, useReactFlow,
   applyEdgeChanges, applyNodeChanges,
   type Node, type Edge, type Connection, type NodeChange, type EdgeChange,
   BackgroundVariant, MarkerType,
@@ -41,6 +41,12 @@ interface Props {
   enquadrarEm?: number
   somenteLeitura?: boolean
 }
+
+/**
+ * Um objeto só, fora do componente: criado a cada desenho, o React Flow o copiava de novo para a fila do `fitView`
+ * e trocava as opções do enquadramento que estava esperando — no celular, o gatilho às vezes abria cortado.
+ */
+const OPCOES_DO_QUADRO = { padding: 0.2, maxZoom: 1, minZoom: 0.65 }
 
 /**
  * O provider é obrigatório para `useReactFlow` funcionar fora do `<ReactFlow>`
@@ -131,14 +137,19 @@ function QuadroInterno({
     requestAnimationFrame(passo)
   }, [getInternalNode])
 
-  // A abertura: enquadra uma vez, quando os nodes já têm tamanho.
-  const medidos = useNodesInitialized()
+  // A abertura: enquadra uma vez, quando os nodes já têm tamanho. Pela medida de cada um (`quandoMedidos`), e não
+  // pelo `useNodesInitialized`: ele só se recalcula quando a lista de nodes muda, e num fluxo que só foi aberto
+  // não virava verdadeiro nunca — o fluxo ficava no canto, cortado (Conferência 2, Site, 16/12).
+  const temNos = grafo.nos.length > 0
   const abriu = useRef(false)
   useEffect(() => {
-    if (!medidos || abriu.current) return
-    abriu.current = true
-    enquadrarFluxo(0)
-  }, [medidos, enquadrarFluxo])
+    if (!temNos || abriu.current) return
+    quandoMedidos(() => {
+      if (abriu.current) return
+      abriu.current = true
+      enquadrarFluxo(0)
+    })
+  }, [temNos, quandoMedidos, enquadrarFluxo])
 
   useEffect(() => {
     if (!enquadrarEm) return
@@ -278,7 +289,7 @@ function QuadroInterno({
         // fluxo largo encolhia a ponto de ninguém ler o que está escrito nos
         // cards. Cortado e legível é melhor que inteiro e ilegível — o quadro
         // rola.
-        fitViewOptions={{ padding: 0.2, maxZoom: 1, minZoom: 0.65 }}
+        fitViewOptions={OPCOES_DO_QUADRO}
         proOptions={{ hideAttribution: false }}
         defaultEdgeOptions={{ type: 'smoothstep' }}
         style={{ background: 'var(--bg-app)' }}

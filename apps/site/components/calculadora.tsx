@@ -63,7 +63,7 @@ export function Calculadora({ planos, comecar, prazo }: { planos: PlanoDoSite[];
         ) : (
           <div className="site-calc-nenhum" data-nenhum>
             <strong>Nenhum plano de hoje cobre tudo isso de uma vez.</strong>
-            <p>Comece o teste grátis, com tudo liberado{prazo ? ` por ${prazo}` : ''}, e fale com a gente pela Ajuda, dentro do sistema.</p>
+            <p>Comece o teste grátis, com tudo liberado{prazo ? ` por ${prazo}` : ''}, menos o Copilot, e fale com a gente pela Ajuda, dentro do sistema.</p>
             <a className="site-botao site-botao-primario" href={comecar}>Começar grátis</a>
           </div>
         )}

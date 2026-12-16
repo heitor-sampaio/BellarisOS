@@ -23,7 +23,7 @@ import { rotaComParams } from '@/lib/query-params'
 import { CRMLeadModal, type Procedure, type CRMLeadModalHandle } from './crm-lead-modal'
 import {
   secondsSince, agingLevel, AGING_STYLE,
-  AWAITING_THRESHOLDS, STALE_THRESHOLDS, formatDurationShort, iniciaisDoNome,
+  AWAITING_THRESHOLDS, STALE_THRESHOLDS, formatDurationShort, haQuanto, iniciaisDoNome,
   maskPhone, formatBRL,
 } from '@estetica-os/utils'
 import { TagBadge } from '@/components/shared/tag-badge'
@@ -1025,7 +1025,7 @@ function LeadCard({
               />
             ) : lead.last_interaction_at ? (
               <span style={{ fontSize: 'var(--text-2xs)', fontWeight: staleLevel === 'warn' ? 700 : 400, color: staleColor }}>
-                Última interação há {formatDurationShort(lastSecs)}
+                Última interação {haQuanto(lastSecs ?? 0)}
               </span>
             ) : null}
           </div>

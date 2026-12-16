@@ -154,3 +154,34 @@ test('ligar dois passos à mão não desloca o quadro', async ({ browser }) => {
     expect(Math.abs(depois.y - antes.y), 'o quadro não anda na vertical').toBeLessThan(2)
   })
 })
+
+/**
+ * Conferência 2, Site (16/12): a foto do editor para o site saiu com o fluxo no canto, o passo do "Sim" cortado
+ * pelo topo. Aberto no computador, o fluxo salvo aparece inteiro, sem ninguém pedir o enquadramento.
+ */
+test('o fluxo salvo abre enquadrado, com todos os passos à vista', async ({ browser }) => {
+  const { data, error } = await banco().from('automations').insert({
+    tenant_id: f!.outra.tenantId, nome: nomeDeTeste(`Abertura ${marca}`), status: 'RASCUNHO', gatilhos: ['cliente.criado'],
+    grafo: {
+      nos: [
+        { id: 'g1', tipo: 'gatilho.evento', pos: { x: 0, y: 0 }, config: { evento: 'cliente.criado' } },
+        { id: 'c1', tipo: 'condicao.se', pos: { x: 280, y: 0 }, config: { grupo: { juncao: 'e', regras: [{ campo: 'cliente.telefone', operador: 'preenchido' }] } } },
+        { id: 'a1', tipo: 'acao.notificar_equipe', pos: { x: 560, y: -90 }, config: { alvo: 'gestao', titulo: 'Aviso do sim', corpo: 'x' } },
+        { id: 'a2', tipo: 'acao.notificar_equipe', pos: { x: 560, y: 90 }, config: { alvo: 'gestao', titulo: 'Aviso do não', corpo: 'x' } },
+      ],
+      ligacoes: [{ id: 'l1', de: 'g1', para: 'c1' }, { id: 'l2', de: 'c1', para: 'a1', saida: 'sim' }, { id: 'l3', de: 'c1', para: 'a2', saida: 'nao' }],
+    },
+  }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  criadas.push(data!.id)
+
+  await comoMembro(browser, async page => {
+    // Três aberturas: o enquadramento dependia da ordem entre a medida dos passos e a do quadro.
+    for (let i = 0; i < 3; i++) {
+      await page.goto(`/admin/automacoes/${data!.id}`)
+      for (const texto of ['Quando acontecer', 'Telefone da cliente', 'Aviso do sim', 'Aviso do não']) {
+        await expect.poll(() => noEstaAVista(page, texto), { message: `abertura ${i + 1}: "${texto}" à vista`, timeout: 5_000 }).toBe(true)
+      }
+    }
+  })
+})

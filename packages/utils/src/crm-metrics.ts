@@ -45,6 +45,11 @@ export function formatDurationShort(seconds: number | null | undefined): string 
   return `${d}d`
 }
 
+/** "há 12min", "há 3h"; o que acabou de acontecer é "há menos de 1min" (o curto diz "agora", e "há agora" não existe). */
+export function haQuanto(seconds: number): string {
+  return `há ${seconds < 60 ? 'menos de 1min' : formatDurationShort(seconds)}`
+}
+
 /** Duração legível pt-BR: "2h 15min", "1 dia", "45min". Para tempo de resposta. */
 export function formatDurationLong(seconds: number | null | undefined): string {
   if (seconds == null) return '—'

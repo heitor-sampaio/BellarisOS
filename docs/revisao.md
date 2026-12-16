@@ -2170,7 +2170,7 @@ Heitor de que vale uma completa.
 |---|---|---|
 | SI1 | **O texto fala o sistema adaptado** (`components/conteudo.tsx`, `lib/telas.ts`, `lib/perguntas.ts`, `/llms.txt`): Documentos, Ficha de saúde, PDV, Oportunidades; nenhum cargo como fixo ("a recepção" → "a equipe", "quem atende"). "Clínica de estética" fica: é o mercado ✅ 16/11 (`apps/site/tests/texto-adaptado.test.ts`) | DC1, PR3, PDV, CR1 |
 | SI2 | **O app da cliente diz o que ganhou**: aceita o plano pelo celular, agenda as sessões do plano e do pacote, assina tudo de uma vez — sem prometer pagar. A Auditoria no "Cada um vê o seu" ✅ 16/11 | PT1b, CA3, CA4, CF3 |
-| SI3 | **As telas fotografadas de novo** (`e2e-capturas/telas-do-site.spec.ts`), com o sistema adaptado, no fim do plano | todos os blocos |
+| SI3 | **As telas fotografadas de novo** (`e2e-capturas/telas-do-site.spec.ts`), com o sistema adaptado, no fim do plano ✅ 16/12 | todos os blocos |
 | — | Mantém: o teste grátis como chamada, os preços do sistema, a calculadora, o SEO/GEO, o movimento | — |
 
 ### Bloco: Vocabulário (o sistema inteiro)

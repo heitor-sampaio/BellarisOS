@@ -17,7 +17,7 @@ import { PerguntaJaExiste } from '@/components/shared/pergunta-ja-existe'
 import type { FichaQueJaExiste } from '@/lib/clients/ja-existe-texto'
 import {
   LEAD_SOURCES, sourceStyle,
-  secondsSince, formatDurationShort, formatDurationLong,
+  secondsSince, formatDurationLong, haQuanto,
 } from '@estetica-os/utils'
 import { TagBadge } from '@/components/shared/tag-badge'
 import { TagPicker } from '@/components/shared/tag-picker'
@@ -468,7 +468,7 @@ export function InboxLeadPanel({
             cabeçalho foi condensado (2026-09-24) e este é o lugar deles. */}
         <div className="show-mobile" style={{ flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
           <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>
-            {agora != null && <>Última interação há {formatDurationShort(secondsSince(conversation.last_message_at, agora))}</>}
+            {agora != null && <>Última interação {haQuanto(secondsSince(conversation.last_message_at, agora) ?? 0)}</>}
             {conversation.first_response_seconds != null && (
               <>{agora != null && ' · '}1ª resposta em {formatDurationLong(conversation.first_response_seconds)}</>
             )}
