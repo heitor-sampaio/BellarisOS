@@ -14,6 +14,9 @@ da rede (o cargo de sistema; o Heitor, 18/11: a configuração da rede toda é
 "só pela conta admin" — até ali bastava “A rede inteira”). O catálogo de
 recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
 `recusaDaConfigDaRede`). Desligado, **nenhum sinal de pontos aparece**: nem na ficha, nem no portal.
+Fora do plano da assinatura, o mesmo, ainda que a rede o tenha ligado (PG-02):
+`configDaRede` devolve `enabled: false` sem o recurso, e toda tela pergunta por
+ela. Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("PG-02").
 
 - **O ponto nasce no PAGAMENTO**, não na conclusão: gatilho
   `trg_fidelidade_ganho` em `financial_transactions` (receita paga, com cliente,
@@ -477,8 +480,11 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
     `e2e/fidelidade-vouchers.spec.ts`.
   - **Aviso de vencimento por push** (`expiry_notice_days`, só com validade):
     `avisos_de_vencimento` REIVINDICA o aviso antes de o push sair (a conta
-    guarda até onde já avisou) — um aviso por lote novo na janela, nunca um
-    por dia nem dois por passagem concorrente. O link do push vai ao portal
+    guarda os LOTES já avisados, `aviso_vencimento_lotes`; guardar só a data
+    calava o lote novo que vencia antes dela, SA-06, 16/12) — um aviso por
+    lote novo na janela, nunca um por dia nem dois por passagem concorrente.
+    O "vencem até" é o dia do último lote que vence, não o fim da janela.
+    Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("SA-06"). O link do push vai ao portal
     da unidade dos PONTOS que vencem (o lançamento mais recente na janela);
     sem ela ativa, a última unidade que a cliente usou no portal; senão a
     primeira ativa da rede — nunca a unidade de cadastro (auditoria das
@@ -554,7 +560,8 @@ recompensas, igual (`salvarConfigFidelidade` e `salvarRecompensa` passam por
     por: Ana Clara" (o link da ficha; o texto da planilha sem ficha diz "ligar
     na aba Dados") e "Indicou: Marina (prêmio dado em 10/11)" — ou "prêmio
     estornado em …", "prêmio quando ela fizer o primeiro pagamento", "sem
-    prêmio: ela já tinha pagado antes…" (`indicacoes_da_ficha`,
+    prêmio: o primeiro pagamento dela foi antes da indicação ou sem um prêmio
+    valendo" (`indicacoes_da_ficha`,
     `situacaoDoPremio` em `lib/fidelidade/indicacao.ts`). Com a fidelidade
     desligada, nada de prêmio (só os nomes). O extrato de pontos diz "Indicação
     de Marina" (`rotuloDoLancamento`) — uma vez: a descrição que repete o

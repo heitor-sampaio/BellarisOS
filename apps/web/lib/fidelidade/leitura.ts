@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { can } from '@/lib/auth'
 import type { TenantContext } from '@estetica-os/types'
+import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { configDaLinha, type ConfigFidelidade } from './config'
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -16,13 +17,20 @@ type Admin = ReturnType<typeof createAdminClient>
  * `loyalty_accounts.balance`, que saiu do banco na fase 4 (2026-09-29).
  */
 
+/**
+ * As regras da fidelidade da rede. Fora do plano da assinatura, o programa é
+ * como desligado (PG-02): o ponto já não nascia no banco
+ * (`private.rede_tem_recurso`), mas o app da cliente, a venda e o Financeiro
+ * perguntavam só se a rede o tinha ligado, e seguiam mostrando pontos.
+ */
 export async function configDaRede(tenantId: string, admin: Admin = createAdminClient()): Promise<ConfigFidelidade> {
-  const linha = await ler(admin
+  const [noPlano, linha] = await Promise.all([redeTemRecurso(tenantId, 'fidelidade'), ler(admin
     .from('loyalty_configs')
     .select('enabled, earn_mode, points_per_real, redeem_points_value, redeem_min_points, redeem_max_pct, expiry_months, birthday_bonus, first_access_bonus, client_redeem, expiry_notice_days, pontua_venda_de_produto, indicacao_premio, indicacao_pontos, indicacao_recompensa_id')
     .eq('tenant_id', tenantId)
-    .maybeSingle(), 'ler a configuração da fidelidade')
-  return configDaLinha(linha as Record<string, unknown> | null)
+    .maybeSingle(), 'ler a configuração da fidelidade')])
+  const cfg = configDaLinha(linha as Record<string, unknown> | null)
+  return noPlano ? cfg : { ...cfg, enabled: false }
 }
 
 /** Quantos pontos do cliente vencem nos próximos `dias` (validade, fase 4). Da rede: o saldo é um só (FD3). */

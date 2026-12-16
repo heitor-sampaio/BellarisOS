@@ -52,6 +52,8 @@ export function AcoesDoLancamentoDaFicha({ lancamento, slug, podeEstornar, podeR
   const l = lancamento
   const vivo = !l.estornada && !l.estorno && !l.saida
   const mostraEstornar = podeEstornar && vivo && l.pago
+  // A23 da 10ª: o pago todo com o voucher ou os pontos é R$ 0,00, sem forma — o nome do botão é o do Financeiro.
+  const rotuloDoEstorno = l.pago && l.valor === 0 && !l.metodo ? 'Desfazer o pagamento' : 'Estornar'
   const mostraReceber = podeReceber && vivo && !l.pago
 
   function estornar(motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) {
@@ -103,9 +105,9 @@ export function AcoesDoLancamentoDaFicha({ lancamento, slug, podeEstornar, podeR
         </button>
       )}
       {mostraEstornar && (
-        <button type="button" data-estornar aria-label={forma ? `Estornar (${forma})` : undefined} onClick={() => l.vendaDeCredito ? setCreditoAEstornar(true) : setAEstornar(true)}
+        <button type="button" data-estornar aria-label={forma ? `${rotuloDoEstorno} (${forma})` : undefined} onClick={() => l.vendaDeCredito ? setCreditoAEstornar(true) : setAEstornar(true)}
           style={{ ...botao, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-muted)' }}>
-          <RotateCcw size={12} aria-hidden /> Estornar
+          <RotateCcw size={12} aria-hidden /> {rotuloDoEstorno}
         </button>
       )}
     </>

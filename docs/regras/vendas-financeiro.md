@@ -2653,6 +2653,8 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   "Desfazer o pagamento" — a janela diz que nenhum dinheiro volta: o voucher
   volta a valer e os pontos voltam ao saldo. O estorno fica (é o caminho
   documentado de desfazer o uso do voucher, `fidelidade.md`). Prova: ("A23").
+  Vale em toda porta (Conferência 2, 16/12): a ficha, o PDV e o atendimento
+  perguntam ao servidor (`reaberturaDoEstorno` devolve `pagoSemDinheiro`).
 - **O pagamento estornado em parte diz o que foi pago** (A36 da 11ª simulação,
   2026-11-10; princípio 3 — a regra r2-ven-05 não muda: o pagamento passa a
   valer o usado e o "Estorno parcial" leva o resto). A linha do pacote dizia só
@@ -4032,7 +4034,10 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
   "Cancelar pacote/plano/unidade". Feito na F67 (C39): `estornar_e_reabrir`,
   que só o "Estornar" da lista chama — os cancelamentos usam
   `estornar_transacao` direto, porque ali a venda é desfeita. Prova:
-  `e2e/financeiro-f67.spec.ts` ("C39").
+  `e2e/financeiro-f67.spec.ts` ("C39"). O que reabre é o pagamento INTEIRO, com
+  a parte paga em pontos ou voucher (`amount + loyalty_discount`): eles voltam à
+  cliente, e a venda volta a dever o que pagaram (Conferência 2, 16/12; migration
+  `20270202100001`). Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("EX-08").
 - Estorno (`estornar_transacao`, uma transação): contra-transação + a original
   marcada `notes='Estornada'` (nunca deletar). Recusa lançamento **não pago**
   e o **próprio estorno**. A contra-transação não leva `appointment_id` (há

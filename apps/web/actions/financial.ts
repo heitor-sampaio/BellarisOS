@@ -16,6 +16,7 @@ import { lerQuantidadeDaDespesa, recusaDasParcelasDaDespesa, recusaDasRepeticoes
 import { recusaDoDinheiroAcimaDoRegistro } from '@/lib/financeiro/limites-do-registro'
 import { logHistory } from '@/lib/appointments/avisos'
 import { textoDosPontosDoEstorno } from '@/lib/fidelidade/pontos-do-estorno'
+import { pagosSemDinheiro, type LancamentoSemDinheiro } from '@/lib/financeiro/pago-sem-dinheiro'
 import { textoDaReaberturaDoPacote, textoDaReaberturaDoPlano, textoDaReaberturaDoPrePago, textoDaComissaoETaxaDoEstorno, vendaDoEstornoEmTexto, type CancelarPeloEstorno, type TaxaDoEstorno } from '@/lib/financeiro/reabertura-do-estorno'
 import { creditoJaDevolvidoDaVenda } from '@/lib/financeiro/devolucao-em-credito'
 import type { PagamentoEmParte } from '@/lib/pacotes/cancelamento'
@@ -444,17 +445,22 @@ export async function pontosDoEstorno(transactionId: string): Promise<{ texto: s
  * estornam pela venda; a venda cancelada não reabre). A mesma régua de
  * `estornar_e_reabrir`.
  */
-export async function reaberturaDoEstorno(transactionId: string): Promise<{ texto: string | null; cancelar?: CancelarPeloEstorno }> {
+export async function reaberturaDoEstorno(transactionId: string): Promise<{ texto: string | null; cancelar?: CancelarPeloEstorno; pagoSemDinheiro?: string | null }> {
   try {
     const ctx = await getTenantContext()
     if (!can(ctx, 'financial', 'MANAGE')) return { texto: null }
     const admin = createAdminClient()
     const tx = await ler(admin.from('financial_transactions')
-      .select('branch_id, type, amount, due_date, appointment_id, product_sale_id, credito_vendido_id, client_package_id, treatment_plan_id, procedure_sale_id, branches!inner(tenant_id)')
+      .select('id, branch_id, type, amount, loyalty_discount, is_paid, due_date, appointment_id, product_sale_id, credito_vendido_id, client_package_id, treatment_plan_id, procedure_sale_id, branches!inner(tenant_id)')
       .eq('id', transactionId).maybeSingle(), 'buscar o lançamento')
     const txTenant = (tx?.branches as unknown as { tenant_id: string } | null)?.tenant_id
     if (!tx || txTenant !== ctx.tenantId || !alcancaUnidade(ctx, tx.branch_id as string)) return { texto: null }
-    if (tx.type !== 'INCOME' || tx.appointment_id || tx.product_sale_id || tx.credito_vendido_id) return { texto: null }
+    // A23 da 10ª, em toda porta do estorno (a ficha, o PDV e o atendimento não traziam o texto): pago todo
+    // com os pontos ou o voucher, a janela diz que nenhum dinheiro volta.
+    const pagoSemDinheiro = (await pagosSemDinheiro([tx as unknown as LancamentoSemDinheiro]))[tx.id as string] ?? null
+    if (tx.type !== 'INCOME' || tx.appointment_id || tx.product_sale_id || tx.credito_vendido_id) return { texto: null, pagoSemDinheiro }
+    // EX-08: os pontos e o voucher voltam à cliente, e a venda volta a dever a parte que eles pagaram.
+    const daFidelidade = Number(tx.loyalty_discount ?? 0)
     // D1 da 35ª (DP-08; decisão do Claude, 27/11): quem tem só o Financeiro em
     // Gerenciar não abre a ficha nem a página do plano — o cancelamento vai na
     // própria janela (a mesma janela do pacote, do plano e da sessão pré-paga;
@@ -466,7 +472,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
       const cancela = usadas < total
       // A6 da 19ª: as sessões já feitas seguem feitas — a janela diz quantas.
       return {
-        texto: textoDaReaberturaDoPacote(Number(tx.amount), usadas, total, cancela ? 'aqui' : 'na ficha', tx.due_date as string | null),
+        texto: textoDaReaberturaDoPacote(Number(tx.amount) + daFidelidade, usadas, total, cancela ? 'aqui' : 'na ficha', tx.due_date as string | null, !!pagoSemDinheiro), pagoSemDinheiro,
         ...(cancela ? { cancelar: { tipo: 'PACOTE', id: tx.client_package_id as string } as const } : {}),
       }
     }
@@ -475,7 +481,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
       if (!tp || tp.cancelado_em) return { texto: null }
       const cancela = tp.status === 'ACCEPTED'
       return {
-        texto: textoDaReaberturaDoPlano(Number(tx.amount), cancela ? 'aqui' : 'na ficha', tx.due_date as string | null),
+        texto: textoDaReaberturaDoPlano(Number(tx.amount) + daFidelidade, cancela ? 'aqui' : 'na ficha', tx.due_date as string | null, !!pagoSemDinheiro), pagoSemDinheiro,
         ...(cancela ? { cancelar: { tipo: 'PLANO', id: tx.treatment_plan_id as string } as const } : {}),
       }
     }
@@ -485,7 +491,7 @@ export async function reaberturaDoEstorno(transactionId: string): Promise<{ text
         .eq('sale_id', tx.procedure_sale_id).eq('status', 'DISPONIVEL').is('appointment_id', null)
         .order('numero'), 'ler as sessões do pré-pago')) ?? []) as { id: string; numero: number }[]
       return {
-        texto: textoDaReaberturaDoPrePago(Number(tx.amount), livres.length ? 'aqui' : 'na ficha', tx.due_date as string | null),
+        texto: textoDaReaberturaDoPrePago(Number(tx.amount) + daFidelidade, livres.length ? 'aqui' : 'na ficha', tx.due_date as string | null, !!pagoSemDinheiro), pagoSemDinheiro,
         ...(livres.length ? { cancelar: { tipo: 'PRE_PAGO', sessoes: livres.map(u => ({ id: u.id, numero: Number(u.numero) })) } as const } : {}),
       }
     }

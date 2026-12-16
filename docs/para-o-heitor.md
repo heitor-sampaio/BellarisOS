@@ -1859,6 +1859,26 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 78. A Conferência 2, etapa 7: Fidelidade (16/12)
+
+- **Placar:** das 58 regras, 56 cumprem e 2 não cumpriam (corrigidas). A tabela está em `docs/conferencias/08-fidelidade.md`.
+- **O que foi corrigido:**
+  - O aviso "seus pontos vão vencer" calava os pontos novos que venciam antes da data já avisada, e dizia o fim do prazo do
+    aviso no lugar do dia do vencimento.
+  - Estornar um pacote, plano ou pré-pago pago em parte com pontos reabria a cobrança só da parte em dinheiro: numa venda de
+    R$ 80,00, com R$ 5,00 em pontos, a rede perdia os R$ 5,00. Agora reabre os R$ 80,00. Conferi na produção: nenhuma venda foi
+    estornada assim.
+  - A rede sem a fidelidade no plano, com o programa ligado de antes, seguia mostrando pontos no app, na venda e na ficha. Agora
+    somem. Na produção, nenhuma rede está assim.
+  - Pago todo com pontos, a janela do estorno dizia que o dinheiro voltava à cliente. Não diz mais.
+- **O que os agentes viram fora da lista** (não vira código sem você):
+  - O portal de uma unidade recém-criada pode levar até 5 minutos para abrir às clientes.
+  - Na janela do estorno do pacote e no "Novo plano", o botão fica desligado sem dizer o que falta.
+  - "300 pontos é uma sugestão", no cadastro da recompensa, só aparece na primeira vez.
+  - As recompensas fora do alcance da cliente ficam na lista da ficha, com "Faltam N pontos".
+  - A configuração aceita o aviso com mais dias que a validade dos pontos.
+- Nenhum teste antigo alterado nem apagado.
+
 ## 77. A Conferência 2, etapa 6: Documentos (16/12)
 
 - **Placar:** das 94 regras, 89 cumprem, 3 não cumpriam (corrigidas) e 2 tinham o texto do catálogo errado. A tabela está em

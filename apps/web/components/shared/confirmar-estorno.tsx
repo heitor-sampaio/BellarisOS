@@ -55,6 +55,8 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
   const [pontos, setPontos] = useState<string | null>(null)
   // C39 (H2 = a): o pagamento de um pacote, plano ou pré-pago volta a ser a receber.
   const [reabre, setReabre] = useState<string | null>(null)
+  // A23 da 10ª, em toda porta: com o que foi pago, quando nenhum dinheiro entrou.
+  const [pagoCom, setPagoCom] = useState<string | null>(null)
   // D1 da 35ª (DP-08): o cancelamento do pacote, do plano ou da sessão pré-paga
   // mora aqui também — quem tem só o Financeiro em Gerenciar não abre a ficha.
   const [aCancelar, setACancelar] = useState<CancelarPeloEstorno | null>(null)
@@ -72,7 +74,7 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
     let vivo = true
     if (alvo.vendaDeProduto) vendaDoEstorno(alvo.id).then(r => { if (vivo) setVenda(r) }).catch(() => {})
     pontosDoEstorno(alvo.id).then(r => { if (vivo) setPontos(r.texto) }).catch(() => {})
-    reaberturaDoEstorno(alvo.id).then(r => { if (vivo) { setReabre(r.texto); setACancelar(r.cancelar ?? null) } }).catch(() => {})
+    reaberturaDoEstorno(alvo.id).then(r => { if (vivo) { setReabre(r.texto); setACancelar(r.cancelar ?? null); setPagoCom(r.pagoSemDinheiro ?? null) } }).catch(() => {})
     comissaoETaxaDoEstorno(alvo.id).then(r => { if (vivo) setComissaoETaxa(r.texto) }).catch(() => {})
     return () => { vivo = false }
   }, [alvo.id, alvo.vendaDeProduto])
@@ -81,7 +83,8 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
   const cartaoEmParte = produto && !cancelar && venda?.cartaoEmParte ? venda.cartaoEmParte : null
   const pronto = motivo.trim().length > 0 && (!produto || voltou !== null)
     && (!cartaoEmParte || (escolhaCompleta(venda!.total, cartaoEmParte, escolha) && !faltaMaquininha))
-  const semDinheiro = !produto && !!alvo.pagoSemDinheiro
+  const pagoSemDinheiro = alvo.pagoSemDinheiro ?? pagoCom
+  const semDinheiro = !produto && !!pagoSemDinheiro
   // A janela do cancelamento ocupa o lugar desta; fechar volta à lista.
   if (cancelando?.tipo === 'PACOTE') return <CancelarPacote clientPackageId={cancelando.id} onFechar={onVoltar} />
   if (cancelando?.tipo === 'PLANO') return <CancelarPlano planId={cancelando.id} onFechar={onVoltar} />
@@ -112,7 +115,7 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
             : produto
             ? 'Estorna a venda inteira: o que foi pago volta à cliente na mesma forma de pagamento, o que estava a receber é cancelado e a venda sai das Vendas e do custo. Não se desfaz.'
             : semDinheiro
-            ? `${alvo.pagoSemDinheiro}. Nenhum dinheiro volta: o voucher volta a valer e os pontos usados voltam ao saldo da cliente. Não se desfaz.`
+            ? `${pagoSemDinheiro}. Nenhum dinheiro volta: o voucher volta a valer e os pontos usados voltam ao saldo da cliente. Não se desfaz.`
             : 'O estorno cria um lançamento ao contrário, na mesma forma de pagamento, e marca este como estornado. Não se desfaz.'}
         </p>
         {/* A51 da 5ª simulação: a janela não dizia que a cobrança do atendimento reabre. */}

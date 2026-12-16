@@ -234,7 +234,7 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/revisao.md:673`, `:2028`; `docs/regras/fidelidade.md:238-246`
 - Antes: KA-44, KB-16
 
-**SA-06.** O aviso de vencimento no celular é opcional e só existe com a validade: um aviso por lote novo de pontos que entra na janela, nunca um por dia nem dois de uma vez. O link leva ao portal da unidade dos pontos que vencem; se ela não está ativa, à última unidade que a cliente usou no portal; senão, à primeira unidade ativa da rede — nunca à unidade de cadastro.
+**SA-06.** O aviso de vencimento no celular é opcional e só existe com a validade: um aviso por lote novo de pontos que entra na janela, nunca um por dia nem dois de uma vez. O "vencem até" é o dia em que vence o último deles. O link leva ao portal da unidade dos pontos que vencem; se ela não está ativa, à última unidade que a cliente usou no portal; senão, à primeira unidade ativa da rede — nunca à unidade de cadastro.
 - Fonte: decisão do Claude
 - Onde: `docs/regras/fidelidade.md:314-322`; `docs/regras/atendimento.md:983`; `docs/revisao.md:673`
 - Antes: KA-46, KB-16, KC-22
@@ -285,7 +285,7 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/regras/fidelidade.md:382-388`
 - Antes: KA-59
 
-**BO-08.** A Visão geral da ficha diz a situação do prêmio de cada indicada: "Indicou: Marina (prêmio dado em 10/11)" — ou estornado, ou à espera do primeiro pagamento, ou sem prêmio porque ela já tinha pagado antes. Com a fidelidade desligada, só os nomes. O extrato diz "Indicação de Marina" uma vez.
+**BO-08.** A Visão geral da ficha diz a situação do prêmio de cada indicada: "Indicou: Marina (prêmio dado em 10/11)" — ou estornado, ou à espera do primeiro pagamento, ou sem prêmio ("o primeiro pagamento dela foi antes da indicação ou sem um prêmio valendo"). Com a fidelidade desligada, só os nomes. O extrato diz "Indicação de Marina" uma vez.
 - Fonte: decisão do Claude
 - Onde: `docs/regras/fidelidade.md:389-397`
 - Antes: KA-60

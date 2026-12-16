@@ -32,7 +32,7 @@ export function situacaoDoPremio(i: IndicadaNaFicha, regra: { fidelidadeLigada: 
   if (i.premioEm) return `prêmio dado em ${dia(i.premioEm, fuso)}`
   if (i.estornadoEm) return `prêmio estornado em ${dia(i.estornadoEm, fuso)}: o pagamento dela foi estornado`
   if (regra.premio === 'DESLIGADO') return null
-  if (i.jaPagou) return 'sem prêmio: ela já tinha pagado antes da indicação ou do prêmio ligado'
+  if (i.jaPagou) return 'sem prêmio: o primeiro pagamento dela foi antes da indicação ou sem um prêmio valendo'
   return 'prêmio quando ela fizer o primeiro pagamento'
 }
 

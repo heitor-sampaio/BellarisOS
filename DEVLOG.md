@@ -1778,6 +1778,16 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — A Conferência 2, etapa 7 (Fidelidade): o estorno reabria a venda sem a parte paga em pontos
+
+58 regras na homologação local: 56 cumprem, 2 corrigidas (SA-06 e PG-02). Tudo em `docs/conferencias/08-fidelidade.md`.
+
+- **Estorno:** `estornar_e_reabrir` reabre `amount + loyalty_discount`; os pontos voltavam à cliente, e a venda ficava devendo só
+  a parte em dinheiro. A janela, a comanda e o "Desfazer o pagamento" dizem o mesmo em toda tela.
+- **Aviso de vencimento:** a conta guarda os lotes já avisados (`loyalty_accounts.aviso_vencimento_lotes`), e o "vencem até" é o
+  dia do vencimento. Migration `20270202100001`.
+- **Fora do plano da assinatura:** `configDaRede` (`lib/fidelidade/leitura.ts`) confere o recurso, num lugar só.
+
 ### 2026-12-16 — A Conferência 2, etapa 6 (Documentos): fechar a página do plano deixava o termo de fora
 
 94 regras na homologação local: 89 cumprem, 3 corrigidas, 2 textos do catálogo errados (o "Assinar todos" do app leva todos os

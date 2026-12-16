@@ -5,7 +5,7 @@ import { Gift, Loader2, Ticket } from 'lucide-react'
 import { cancelarVoucher, entregarVoucherProduto, resgatarRecompensa, vouchersDoClienteAcao } from '@/actions/fidelidade'
 import { erroParaTela } from '@/lib/erro-na-tela'
 import { formatarPontos, faltamPontos, validadeDaRecompensa } from '@/lib/fidelidade/formato'
-import { ROTULO_DO_TIPO, descricaoDoVoucher, situacaoDoVoucher, type TipoDeRecompensa } from '@/lib/fidelidade/voucher'
+import { ROTULO_DO_TIPO, descricaoDoVoucher, dicaDoCancelamentoDoVoucher, situacaoDoVoucher, type TipoDeRecompensa } from '@/lib/fidelidade/voucher'
 import type { Recompensa, VoucherDoCliente } from '@/lib/fidelidade/leitura'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
 import { useFuso } from '@/components/shared/fuso'
@@ -190,7 +190,7 @@ export function VouchersDoCliente({
                     <label className="field-label" htmlFor={`motivo-voucher-${v.id}`}>Motivo do cancelamento (obrigatório)</label>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <input className="field" id={`motivo-voucher-${v.id}`} name="motivo-cancelamento" value={motivo} onChange={e => setMotivo(e.target.value)}
-                      placeholder="Os pontos voltam ao cliente" required aria-required="true" style={{ flex: 1, minWidth: 180 }} />
+                      placeholder={dicaDoCancelamentoDoVoucher(v.points_cost)} required aria-required="true" style={{ flex: 1, minWidth: 180 }} />
                     <button type="button" className="btn-primary" disabled={ocupado || !motivo.trim()}
                       onClick={() => depois(async () => {
                         const r = await cancelarVoucher({ voucherId: v.id, motivo })

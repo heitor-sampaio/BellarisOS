@@ -381,6 +381,12 @@ export function tituloDoPdv(vista: 'comandas' | 'fechar'): string {
   return vista === 'fechar' ? 'Fechamento do dia · PDV' : 'PDV'
 }
 
+/** A parte do pagamento estornado que foi em pontos ou voucher. */
+function fidelidadeDoEstornoEmTexto(e: EstornoAnteriorDaComanda): string | null {
+  if (!(e.fidelidade > 0)) return null
+  return e.voucher ? `o voucher “${e.voucher}” (${brl(e.fidelidade)})` : `${brl(e.fidelidade)} da fidelidade`
+}
+
 /**
  * O estorno anterior da comanda reaberta (A2 da 17ª, princípio 3): "Estornada
  * às 21:20 — R$ 250,00, Pix, com R$ 30,00 de desconto". O desconto dado antes
@@ -391,7 +397,7 @@ export function estornoAnteriorEmTexto(c: ComandaDoPdv, hora: (iso: string | nul
   if (!e || c.paga) return null
   const com = [
     e.desconto > 0 ? `${brl(e.desconto)} de desconto` : null,
-    e.fidelidade > 0 ? (e.voucher ? `o voucher “${e.voucher}” (${brl(e.fidelidade)})` : `${brl(e.fidelidade)} da fidelidade`) : null,
+    fidelidadeDoEstornoEmTexto(e),
   ].filter(Boolean)
   return `Estornada às ${hora(e.quando)} — ${[brl(e.valor), e.forma ? rotuloDaForma(e.forma, e.vezes) : null].filter(Boolean).join(', ')}`
     + (com.length ? `, com ${com.join(' e ')}` : '')
@@ -431,7 +437,10 @@ export function tituloDoEmAbertoDaComanda(parcelas: readonly { numero: number | 
 export function estornoDaVendaEmTexto(c: ComandaDoPdv, hora: (iso: string | null) => string): string | null {
   const e = c.estornoAnterior
   if (!e || (c.origem !== 'VENDA' && c.origem !== 'PLANO')) return null
-  const oQue = [brl(e.valor), e.forma ? rotuloDaForma(e.forma, e.vezes) : null].filter(Boolean).join(', ')
+  // Conferência 2 (EX-08): a parte dos pontos ou do voucher também volta a receber — a frase diz as duas.
+  const fidelidade = fidelidadeDoEstornoEmTexto(e)
+  const emDinheiro = [brl(e.valor), e.forma ? rotuloDaForma(e.forma, e.vezes) : null].filter(Boolean).join(', ')
+  const oQue = !fidelidade ? emDinheiro : e.valor > 0 ? `${emDinheiro}, com ${fidelidade}` : fidelidade
   return c.emAberto > 0
     ? `Estornada às ${hora(e.quando)} — ${oQue}: o valor voltou a receber.`
     : `Recebida de novo depois do estorno das ${hora(e.quando)} (${oQue}).`

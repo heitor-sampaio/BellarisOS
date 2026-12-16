@@ -78,3 +78,8 @@ export function descricaoDoVoucher(v: { type: string; name: string; discount_val
       return v.name
   }
 }
+
+/** O campo do motivo, ao cancelar: os pontos só voltam no voucher que custou pontos (BO-04: o do prêmio por indicação custa 0). */
+export function dicaDoCancelamentoDoVoucher(custo: number): string {
+  return custo > 0 ? 'Os pontos voltam ao cliente' : 'Este voucher não custou pontos'
+}
