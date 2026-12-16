@@ -43,6 +43,7 @@ import { recusaDoDesconto } from '@/lib/vendas/desconto'
 import { combinadoDoPlano, totalDoPlanoNaLista } from '@/lib/plano-de-tratamento/desconto-combinado'
 import { recusaDaSessaoVazia } from '@/lib/plano-de-tratamento/textos'
 import { planoFechado, RECUSA_DO_PLANO_FECHADO } from '@/lib/plano-de-tratamento/fechado'
+import { profissionalDeQuemMonta } from '@/lib/plano-de-tratamento/profissional'
 import { EntradaDoCancelamentoProposto, recusaDoCancelamentoSemDinheiro, RECUSA_DO_PLANO_CANCELADO } from '@/lib/plano-de-tratamento/cancelar-proposto'
 import { situacoesDosPlanos, andamentoDosPlanos, type DocumentosDoPlano, type SituacaoDoContrato } from '@/lib/plano-de-tratamento/andamento-do-plano'
 import { SITUACOES_COMERCIAIS, situacaoComercialDoPlano, contratoFaltaAssinar, type SituacaoComercial } from '@/lib/plano-de-tratamento/situacao'
@@ -376,7 +377,9 @@ async function saveTreatmentPlanInterno(
   // sessões numa transação só (§14). A anotação é prontuário: sem ele, a que existe fica (PT2).
   const cabecalho = {
     avaliacao:    appointmentId,
-    profissional: ctx.internalUserId ?? null,
+    // R109: quem monta só entra como a profissional se atende ali; a escolhida fica (a função).
+    profissional: profissionalDeQuemMonta(ctx, appt.branch_id as string),
+    montado_por:  ctx.internalUserId ?? null,
     ...(anota ? { notas: notes } : {}),
     ...(combinado ? { combinado: combinado.colunas } : {}),
   }
@@ -532,7 +535,9 @@ async function criarPlano(
       ...(id ? { id } : {}),
       client_id:                 clientId,
       branch_id:                 unidadePedida,
-      professional_id:           ctx.internalUserId!,
+      // R109: quem monta e atende na unidade já vem escolhida; senão, por escolher.
+      professional_id:           profissionalDeQuemMonta(ctx, unidadePedida),
+      montado_por:               ctx.internalUserId ?? null,
       evaluation_appointment_id: appointmentId ?? null,
       name:                      nome?.trim() || 'Plano de tratamento',
       status:                    'DRAFT',
@@ -1828,7 +1833,8 @@ async function generateEvaluationPlanInterno(
     p_ator:        ctx.internalUserId,
     p_ator_nome:   userName,
     p_dados: {
-      profissional:   ctx.internalUserId,
+      profissional:   profissionalDeQuemMonta(ctx, appt.branch_id as string),
+      montado_por:    ctx.internalUserId,
       // Sem a chave, a função mantém a anotação que já havia (migration 20261115500001).
       ...(anota ? { notas_do_plano: planNotes } : {}),
       // A conferência das obrigatórias no banco (atend-04): sem o recurso, o planejador não barra.

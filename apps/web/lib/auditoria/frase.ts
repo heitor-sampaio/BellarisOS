@@ -146,7 +146,7 @@ const CAMPO: Record<string, string> = {
   identifiers: 'identificadores', city: 'cidade', state: 'UF', zip_code: 'CEP', neighborhood: 'bairro', address_number: 'número',
   gender: 'gênero', appointment_id: 'agendamento', transaction_id: 'lançamento', evaluation_appointment_id: 'avaliação',
   professional_notes: 'anotação de quem atende', aceito_em: 'aceite', desconto: 'desconto', desconto_por: 'quem deu o desconto',
-  vendido_por: 'quem vendeu', schema: 'perguntas', form_id: 'ficha', duration_min: 'duração', system_key: 'modelo de fábrica',
+  vendido_por: 'quem vendeu', montado_por: 'quem montou', schema: 'perguntas', form_id: 'ficha', duration_min: 'duração', system_key: 'modelo de fábrica',
   cancelada_em: 'cancelamento', cancelada_motivo: 'motivo do cancelamento', product_sale_id: 'venda de produto',
   apagado_em: 'apagado', apagado_por: 'quem apagou', apagado_por_nome: 'quem apagou', general_anamnesis: 'ficha de saúde',
   respondido_em: 'resposta', respostas: 'respostas', origem: 'origem', export_json_path: 'arquivo exportado', export_pdf_path: 'arquivo exportado',

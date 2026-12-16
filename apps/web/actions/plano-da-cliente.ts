@@ -52,10 +52,10 @@ export async function aceitarPlanoPelaCliente(planId: string): Promise<{ error?:
     if (cliente.is_active === false) return { error: clienteArquivadaNoApp(fala) }
 
     const plano = await ler(admin.from('treatment_plans')
-      .select('id, status, created_at, branch_id, professional_id, desconto_combinado_tipo, desconto_combinado_valor, branches!inner(tenant_id, slug), treatment_plan_sessions(treatment_plan_session_procedures(price))')
+      .select('id, status, created_at, branch_id, professional_id, montado_por, desconto_combinado_tipo, desconto_combinado_valor, branches!inner(tenant_id, slug), treatment_plan_sessions(treatment_plan_session_procedures(price))')
       .eq('id', planId).eq('client_id', ctx.clientId!).eq('branches.tenant_id', cliente.tenant_id)
       .maybeSingle(), 'buscar o plano') as {
-        id: string; status: string; created_at: string; branch_id: string; professional_id: string | null
+        id: string; status: string; created_at: string; branch_id: string; professional_id: string | null; montado_por: string | null
         desconto_combinado_tipo: string | null; desconto_combinado_valor: number | string | null
         branches: { tenant_id: string; slug: string }
         treatment_plan_sessions: { treatment_plan_session_procedures: { price: number | null }[] }[]
@@ -84,7 +84,8 @@ export async function aceitarPlanoPelaCliente(planId: string): Promise<{ error?:
       try {
         const admin = createAdminClient()
         const listas = await Promise.all((['agenda', 'cashier', 'financial'] as const).map(modulo =>
-          interessadosNoFato(admin, { modulo, branchId: plano.branch_id, envolvidos: [plano.professional_id] })))
+          interessadosNoFato(admin, { modulo, branchId: plano.branch_id, // PL-07: quem montou o plano (nos de antes da R109, a profissional dele).
+            envolvidos: [plano.montado_por ?? plano.professional_id] })))
         const ids = [...new Set(listas.flat())]
         // A4 da 35ª: a frase do PDV só a quem recebe (o PDV em Gerenciar, sem o envolvido).
         const recebem = new Set(await interessadosNoFato(admin, { modulo: 'cashier', branchId: plano.branch_id }))

@@ -51,6 +51,7 @@ import type { AnamnesisRow } from '@/lib/anamnesis'
 import { rotaAgenda, rotaNoPortal, rotaDaComanda, rotaDaClienteNoPdv } from '@/lib/rotas'
 import { TermosDoCliente, type ItemDeTermo } from '@/components/shared/termos-do-cliente'
 import { TreatmentPlanEditor } from '@/components/branch/treatment-plan-editor'
+import { ProfissionalDoPlano } from '@/components/branch/profissional-do-plano'
 import type { TreatmentProcedure, TreatmentPackage, ExistingPlan, TreatmentPlanEditorRef } from '@/components/branch/treatment-plan-editor'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { dosesDoMapaDoAtendimento, perguntaDoPlanejamentoVazioDaTela } from '@/actions/injectable-map'
@@ -1253,11 +1254,13 @@ export function AppointmentSession({
    * perdida não cria um segundo (achado 5a).
    */
   const planoDaAvaliacao = useRef<string | null>(existingPlan?.id || null)
+  // R109: o campo da profissional aparece quando o plano da avaliação existe.
+  const [idDoPlano, setIdDoPlano] = useState<string | null>(existingPlan?.id || null)
   const avaliacaoAEmitir = useRef(false)
   async function gravarDaAvaliacao(sessions: PlanSessionInput[], notes: string, desconto: Desconto | null): Promise<string | null> {
     const res = await gravarPlanoDaAvaliacao(appointment.id, sessions, notes, desconto)
     if (res.error) return res.error
-    if (res.planId) { planoDaAvaliacao.current = res.planId; avaliacaoAEmitir.current = true }
+    if (res.planId) { planoDaAvaliacao.current = res.planId; avaliacaoAEmitir.current = true; setIdDoPlano(res.planId) }
     return null
   }
   function aoSairDaAvaliacao(fim: Promise<EstadoDaGravacao>) {
@@ -2722,6 +2725,7 @@ export function AppointmentSession({
                   )}
                   {renderFichaCard()}
                   {/* D10 da 26ª: o plano só existe para quem tem o Atendimento (§9.4, PT2). */}
+                  {podeVerPlanos && existingPlan && <ProfissionalDoPlano key={`${existingPlan.id}-${existingPlan.status}`} planId={existingPlan.id} />}
                   {podeVerPlanos && <TreatmentPlanEditor
                     appointmentId={appointment.id} slug={slug}
                     procedures={treatmentProcedures} servicePackages={treatmentPackages}
@@ -2790,6 +2794,7 @@ export function AppointmentSession({
                       UM3: monta quem tem o Atendimento em Gerenciar na unidade; com ele só em Ver, o
                       cartão só se LÊ — sem "Nova sessão" nem "Adicionar procedimento" (CLAUDE.md §14). */}
                   {/* A3 da 41ª: o cancelado e a falta não geram plano (gerar_plano_da_avaliacao recusa): sem o editor. */}
+                  {(status === 'COMPLETED' || !isDone) && podeVerPlanos && idDoPlano && <ProfissionalDoPlano key={idDoPlano} planId={idDoPlano} />}
                   {(status === 'COMPLETED' || !isDone) && podeVerPlanos && <TreatmentPlanEditor
                     appointmentId={appointment.id} slug={slug}
                     ref={evalEditorRef}
