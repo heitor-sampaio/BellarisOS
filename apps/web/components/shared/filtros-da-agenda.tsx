@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { PickerCompacto } from '@/components/shared/picker-compacto'
-import { alternarTag } from '@/lib/tags/escolha'
+import { alternarTag, opcoesDeTag } from '@/lib/tags/escolha'
 import { temFiltro, type FiltrosDaAgenda } from '@/lib/agenda/filtros'
 
 /**
@@ -16,7 +16,8 @@ import { temFiltro, type FiltrosDaAgenda } from '@/lib/agenda/filtros'
  *   ela só vê os dela).
  * - `salas: null` ou vazio — não aparece (unidade sem sala; a rede sem unidade
  *   escolhida, onde as salas são de cada unidade).
- * - `tags` vazio — a rede não tem tag nenhuma: não aparece (regra das Tags).
+ * - `tags` vazio — a rede não tem tag nenhuma: não aparece (regra das Tags),
+ *   a não ser com uma marcada no endereço (a de nome velho fica à vista, R108).
  */
 export function FiltrosDaAgendaNaBarra({ profissionais, salas, tags, filtros, onMudar }: {
   profissionais: { id: string; name: string }[] | null
@@ -32,6 +33,7 @@ export function FiltrosDaAgendaNaBarra({ profissionais, salas, tags, filtros, on
   const daUrl = JSON.stringify(filtros.tags)
   const [vista, setVista] = useState(daUrl)
   if (vista !== daUrl) { setVista(daUrl); setMarcadas(filtros.tags) }
+  const opcoesDeTags = opcoesDeTag(tags, marcadas)
   const classe = (ativo: boolean) => (ativo ? 'filtro-toggle is-ativo' : 'filtro-toggle')
   const nomeDaProfissional = profissionais?.find(p => p.id === filtros.profissional)?.name
   const nomeDaSala = salas?.find(s => s.id === filtros.sala)?.name
@@ -63,11 +65,11 @@ export function FiltrosDaAgendaNaBarra({ profissionais, salas, tags, filtros, on
           />
         </span>
       )}
-      {tags.length > 0 && (
+      {opcoesDeTags.length > 0 && (
         <span data-filtro-tags style={{ display: 'contents' }}>
           <PickerCompacto
             rotuloBotao={marcadas.length > 0 ? `Tags · ${marcadas.length}` : 'Tags'}
-            opcoes={tags.map(t => ({ valor: t, rotulo: t }))}
+            opcoes={opcoesDeTags.map(t => ({ valor: t, rotulo: t }))}
             selecionadas={marcadas}
             multiplo
             textoListaVazia="A rede ainda não tem tags: a Admin da rede cria em Configurações → Tags."

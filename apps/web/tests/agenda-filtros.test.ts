@@ -49,8 +49,12 @@ describe('lerTagsDaUrl — as tags marcadas, com o nome do vocabulário', () => 
   it('casa sem caixa e devolve o nome do vocabulário, sem repetir', () => {
     expect(lerTagsDaUrl('vip,gestante,VIP', VOCABULARIO)).toEqual(['VIP', 'Gestante'])
   })
-  it('a tag que não existe na rede sai', () => {
-    expect(lerTagsDaUrl('VIP,Inventada', VOCABULARIO)).toEqual(['VIP'])
+  // R108 (o Heitor, 16/12: "A tag fica marcada, contando 0, como no Financeiro"):
+  // a de nome trocado (ou apagada) não some sozinha do endereço salvo.
+  it('a tag que não existe na rede fica marcada, como veio', () => {
+    expect(lerTagsDaUrl('VIP,Inventada', VOCABULARIO)).toEqual(['VIP', 'Inventada'])
+    expect(lerTagsDaUrl(' Nome velho , nome VELHO,vip', VOCABULARIO)).toEqual(['Nome velho', 'VIP'])
+    expect(lerTagsDaUrl('Pacote%2C 5x', VOCABULARIO)).toEqual(['Pacote, 5x'])
   })
   it('a tag com vírgula no nome volta inteira', () => {
     expect(lerTagsDaUrl('Alto, médio,VIP', VOCABULARIO)).toEqual(['Alto, médio', 'VIP'])

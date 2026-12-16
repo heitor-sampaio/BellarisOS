@@ -8,8 +8,9 @@
  *   que já veio (CLAUDE.md §14): `?profissional=`, `?sala=` e `?tags=` vão na
  *   URL, como o `?date=`, e o servidor lê só o que passa.
  * - **O pedido não vence a abrangência**: as opções são as da tela (quem
- *   atende nas unidades dela, as salas da unidade, o vocabulário da rede); o
- *   que não está nelas não vira filtro escondido (princípio 3). Na vista
+ *   atende nas unidades dela, as salas da unidade); o que não está nelas não
+ *   vira filtro escondido (princípio 3). A tag não é abrangência: a que não
+ *   está no vocabulário fica marcada, à vista, contando 0 (R108). Na vista
  *   pessoal (a Minha agenda) o filtro de profissional não existe
  *   (`profissionais: null`).
  * - **A tag filtra PESSOAS**: o agendamento entra se a cliente dele tem TODAS as
@@ -49,7 +50,9 @@ const chave = (t: string) => t.trim().toLowerCase()
 /**
  * As tags marcadas na URL (`?tags=a,b`), com o nome do vocabulário. A vírgula
  * separa, mas a tag com vírgula no nome volta inteira (o pedaço mais longo que
- * é uma tag da rede ganha). O que não é tag da rede sai.
+ * é uma tag da rede ganha). O que não é tag da rede (o nome velho de uma
+ * renomeada) fica marcado, como veio, e conta 0: o filtro não some sozinho
+ * (R108, o Heitor, 16/12: "A tag fica marcada, contando 0, como no Financeiro").
  */
 export function lerTagsDaUrl(bruto: string, vocabulario: readonly string[]): string[] {
   // O leitor das outras telas (`pedacosDaUrl`): a vírgula escapada (`%2C`)
@@ -57,17 +60,19 @@ export function lerTagsDaUrl(bruto: string, vocabulario: readonly string[]): str
   const pedacos = pedacosDaUrl(bruto)
   const porChave = new Map(vocabulario.map(v => [chave(v), v]))
   const saida: string[] = []
+  const marcar = (t: string) => { if (t && !saida.some(x => chave(x) === chave(t))) saida.push(t) }
   let i = 0
   while (i < pedacos.length) {
     let achou = 0
     for (let j = pedacos.length; j > i; j--) {
       const nome = porChave.get(chave(pedacos.slice(i, j).join(',')))
       if (nome) {
-        if (!saida.includes(nome)) saida.push(nome)
+        marcar(nome)
         achou = j - i
         break
       }
     }
+    if (!achou) marcar(pedacos[i]!.trim())
     i += achou || 1
   }
   return saida

@@ -111,6 +111,20 @@ test.describe('os filtros da agenda da unidade', () => {
     })
   })
 
+  test('R108: a tag do endereço com o nome velho fica marcada, contando 0, e se desmarca na lista', async ({ browser }) => {
+    await como(browser, recepcao!, async p => {
+      await p.goto(`/${slug}/agenda?date=${AMANHA}&tags=Nome%20velho`)
+      const filtro = p.locator('[data-filtro-tags] button').first()
+      await expect(filtro).toContainText('Tags · 1')
+      await expect(p.locator(`[data-agendamento="${daAna}"]`)).toHaveCount(0)
+      await expect(p.locator(`[data-agendamento="${daOutra}"]`)).toHaveCount(0)
+      await filtro.click()
+      await p.locator('[data-painel-picker]').getByText('Nome velho').click()
+      await expect(p.locator(`[data-agendamento="${daAna}"]`).first()).toBeVisible()
+      await expect(p.locator(`[data-agendamento="${daOutra}"]`).first()).toBeVisible()
+    })
+  })
+
   test('escolher a profissional no filtro leva à URL e relê a agenda', async ({ browser }) => {
     await como(browser, recepcao!, async p => {
       await p.goto(`/${slug}/agenda?date=${AMANHA}`)
@@ -155,6 +169,12 @@ test.describe('os filtros da agenda da rede', () => {
       await p.goto(`/admin/agenda?date=${AMANHA}&tags=VIP`)
       await expect(p.locator(`[data-agendamento="${daAna}"]`).first()).toBeVisible()
       await expect(p.locator(`[data-agendamento="${daOutra}"]`)).toHaveCount(0)
+
+      // R108: a de nome velho fica marcada e conta 0, também na rede.
+      await p.goto(`/admin/agenda?date=${AMANHA}&tags=Nome%20velho`)
+      await expect(p.locator('[data-filtro-tags] button').first()).toContainText('Tags · 1')
+      await expect(p.locator('[data-kpi="Total"]')).toContainText('0')
+      await expect(p.locator(`[data-agendamento="${daAna}"]`)).toHaveCount(0)
     })
   })
 })
