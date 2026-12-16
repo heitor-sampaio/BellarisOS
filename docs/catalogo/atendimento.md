@@ -155,8 +155,8 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:1172-1181`, `:1191-1194`, `:1202-1205`
 - Antes: AG-130, AG-133, AG-135
 
-**AG-28.** O filtro não vence a abrangência: só se filtra pelo que está nas opções da tela (quem atende nas unidades da tela, as salas da unidade, as tags ativas da rede). O filtro de tag é pela cliente: entra o agendamento cuja cliente tem TODAS as tags marcadas. Rede sem tag não vê o filtro de tag.
-- Fonte: decisão do Claude
+**AG-28.** O filtro não vence a abrangência: só se filtra pelo que está nas opções da tela (quem atende nas unidades da tela, as salas da unidade, as tags ativas da rede). A tag do endereço que a rede não tem mais fica marcada e conta 0 até a pessoa desmarcar (TG-11 de CRM e Inbox). O filtro de tag é pela cliente: entra o agendamento cuja cliente tem TODAS as tags marcadas. Rede sem tag não vê o filtro de tag.
+- Fonte: decisão do Claude; a tag que a rede não tem mais: o Heitor, 16/12 (R108): "A tag fica marcada, contando 0, como no Financeiro (a proposta)"
 - Onde: `docs/regras/atendimento.md:1182-1190`
 - Antes: AG-131, AG-132
 
@@ -587,7 +587,7 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/revisao.md:1029`, `docs/revisao.md:2014`
 - Antes: PL-15
 
-**PL-15.** O plano fechado (aceito, concluído, cancelado ou recusado) não se altera nem volta a rascunho ("Este plano já foi fechado e não pode mais ser alterado."). O plano se grava inteiro ou nada. Para mudar o plano aceito, cancela-se (DP-08 de Vendas e financeiro: o usado fica, e o resto volta como crédito interno ou estorno, à escolha de quem cancela) e monta-se outro, que esse crédito pode pagar; não há "editar o aceito".
+**PL-15.** O plano fechado (aceito, concluído, cancelado ou recusado) não se altera nem volta a rascunho ("Este plano já foi fechado e não pode mais ser alterado."); a exceção é a profissional do plano aceito, até o contrato ser assinado (PL-24). O plano se grava inteiro ou nada. Para mudar o plano aceito, cancela-se (DP-08 de Vendas e financeiro: o usado fica, e o resto volta como crédito interno ou estorno, à escolha de quem cancela) e monta-se outro, que esse crédito pode pagar; não há "editar o aceito".
 - Fonte: decisão do Claude; o plano aceito que muda: decisão do Claude, 27/11 (35ª, Decisão A1), pela própria PL-15 e pela DP-09 de Vendas e financeiro
 - Onde: `docs/regras/atendimento.md:1562-1572`
 - Antes: PC-18
@@ -628,6 +628,10 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "faz sentido, pode fechar o plano de tratamento"; a validade acima de 365 dias avisa e grava: o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito."; o impossível (negativo, fracionário, acima de 100 anos): decisão do Claude, 25/11 (o aviso começa no teto de antes); a validade guardada na proposta: decisão do Claude, 30/11 (52ª simulação, Decisão 14, D3), pelo princípio 3 e pela SA-05 de Fidelidade
 - Onde: `docs/revisao.md:941-944`, `docs/revisao.md:2019`; `apps/web/lib/configuracoes/prazos-da-rede.ts`; `apps/web/tests/prazos-da-rede-acima-do-comum.test.ts`
 - Antes: PL-27, PL-28, PL-29
+
+**PL-24.** O plano mostra a profissional responsável e deixa trocar, entre quem atende na unidade dele, até o contrato ser assinado (inclusive com o plano aceito). Quem monta e atende na unidade já vem escolhida; se quem monta não atende, o plano pede para escolher. Troca quem monta o plano (PL-02). Os termos e os outros documentos abertos do plano passam a dizer o nome novo, e os assinados ficam. Por escolher, o plano se aceita, e o documento que cita a profissional espera em "faltam dados" (DV-04 de Documentos). Gravar ou gerar o plano da avaliação não troca a escolhida. O plano concluído, cancelado ou com o contrato assinado só mostra o nome. Os planos de antes de 16/12 ficam como estão.
+- Fonte: o Heitor, 16/12 (R109): "O plano mostra e deixa trocar a profissional (a proposta)"; aceitar por escolher, quem troca, a escolhida que a gravação não desfaz e o concluído que não troca: decisão do Claude, 16/12
+- Onde: `docs/regras/atendimento.md` ("A profissional responsável pelo plano"); `e2e/plano-profissional-responsavel.spec.ts`
 
 ## Prontuário (PT)
 

@@ -1761,7 +1761,10 @@
     opções da tela — quem ATENDE na(s) unidade(s) da tela (§9.1, "Atende" por
     unidade), as salas da unidade, o vocabulário ATIVO da rede
     (`tagsAtivasDaRede`, lido no servidor: quem só tem a Agenda também filtra
-    por tag); o resto não vira filtro escondido. Na Minha agenda (a vista
+    por tag); o resto não vira filtro escondido. **A tag do endereço que a
+    rede não tem mais** (renomeada, apagada) fica marcada e conta 0 até a
+    pessoa desmarcar, como no Financeiro (R108, o Heitor, 16/12: "A tag fica
+    marcada, contando 0, como no Financeiro (a proposta)"; a TG-11). Na Minha agenda (a vista
     pessoal, SM2) o filtro de profissional não existe.
   - **A tag filtra PESSOAS**: o agendamento entra se a cliente dele tem TODAS
     as tags marcadas (E, como Clientes e o inbox); sem cliente, sai. Rede sem
@@ -3249,6 +3252,24 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     com o Prontuário em Gerenciar — sem ele, só o plano, como no "Finalizar".
   - No portal da rede, o "Novo plano" oferece só as unidades em que ela monta
     (`montaPlano`: as ao alcance dela; UM3).
+  - **A profissional responsável pelo plano** (R109, o Heitor, 16/12: "O plano
+    mostra e deixa trocar a profissional (a proposta)"). A tela do plano (a
+    ficha, o atendimento, a página do plano e o cartão "Tratamento" da
+    avaliação) a mostra e a troca, entre quem atende na unidade do plano
+    (`getCachedBranchProfessionals`), até o contrato ser assinado. Quem monta
+    e atende ali já vem escolhida (`profissionalDeQuemMonta`); quem monta sem
+    atender deixa por escolher, e o campo pede ("Escolha quem atende este
+    plano."). É `treatment_plans.professional_id`, que passou a aceitar nulo;
+    quem montou é `montado_por` (o aviso do aceite pelo app, PL-07; nulo nos
+    planos de antes, que ficam como estão). Troca quem monta
+    (`trocarProfissionalDoPlano`), também com o plano aceito: é a exceção da
+    PL-15. Os documentos abertos do plano passam a dizer o nome novo, e os
+    assinados ficam. Decisões do Claude (16/12): por escolher, o plano se
+    aceita (princípio 2), e só o documento que cita a profissional espera em
+    "faltam dados" (DV-04); regravar ou gerar o plano da avaliação não troca a
+    escolhida; o concluído e o cancelado não trocam; e quem já estava num
+    plano e não atende na unidade continua na lista dele. Prova:
+    `e2e/plano-profissional-responsavel.spec.ts`.
   **Sem o "Novo plano", a tela diz quem monta** (A18 da 6ª simulação,
   2026-11-04, revisto no UM3): a aba Planejamento vazia e a tela Tratamentos
   dizem "Quem monta o plano é quem tem o Atendimento em Gerenciar nesta
@@ -5657,7 +5678,7 @@ O resto do fluxo:
 ❌ Oferecer no Agendar, enquanto a lista do horário não chega, as salas da unidade como livres: é salasParaOferecer (lib/agenda/salas.ts) — só a já escolhida, até a lista chegar (D10 da 34ª)
 ❌ Deixar o Confirmar do agendar (ou do remarcar) gravar antes de chegar a conferência do horário escolhido (o aviso vinha depois — D9 da 8ª)
 ❌ Trocar a hora que o modal mostra sem dizer (o próximo livre que pula de dia calado — D7 da 12ª): só troca a que não cabe, e com textoDoProximoLivre
-❌ Filtrar a agenda (profissional, sala, tag) no navegador, sobre o que já veio, ou aceitar da URL o que não está nas opções da tela — é filtrosDaAgenda + aplicarFiltrosDaAgenda, na consulta (lib/agenda/filtros.ts)
+❌ Filtrar a agenda (profissional, sala, tag) no navegador, sobre o que já veio, ou aceitar da URL a profissional ou a sala que não está nas opções da tela (a tag com o nome velho fica marcada, R108) — é filtrosDaAgenda + aplicarFiltrosDaAgenda, na consulta (lib/agenda/filtros.ts)
 ❌ Agrupar agendamento por dia com scheduled_at.slice(0, 10) ou toISOString da meia-noite local (é o dia em UTC) — é dayKeyTZ (D4 da 8ª)
 ❌ Trocar a profissional de um agendamento (janela, arraste, remarcação) para quem não atende na unidade dele, ou sem "de quem para quem" no histórico — é recusaDeQuemNaoAtende + textoDaTroca (A22 da 8ª)
 ❌ Somar o scrollTop da grade à posição do arraste (o retângulo da coluna já anda com a rolagem — A22 da 8ª)

@@ -1778,6 +1778,13 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — R108 e R109: a tag velha fica marcada na Agenda, e o plano mostra a profissional
+
+- **Agenda (R108):** a tag do endereço que a rede não tem mais fica marcada e conta 0, como no Financeiro.
+- **Plano (R109):** o campo "Profissional responsável" na ficha, na página do plano e na avaliação
+  (`components/branch/profissional-do-plano.tsx`), trocável até o contrato ser assinado. `treatment_plans.professional_id`
+  aceita nulo (por escolher) e quem montou vai a `montado_por`. Migration `20270203100001`.
+
 ### 2026-12-16 — A Conferência 2, etapa 7 (Fidelidade): o estorno reabria a venda sem a parte paga em pontos
 
 58 regras na homologação local: 56 cumprem, 2 corrigidas (SA-06 e PG-02). Tudo em `docs/conferencias/08-fidelidade.md`.

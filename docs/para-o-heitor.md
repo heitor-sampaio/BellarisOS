@@ -1859,6 +1859,17 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 79. As respostas R108 e R109 (16/12)
+
+- **R108, a tag com o nome velho no endereço da Agenda:** fica marcada, contando 0, até a pessoa desmarcar.
+- **R109, a profissional do plano:** o plano mostra quem é a profissional responsável e deixa trocar, entre quem atende na
+  unidade, até o contrato ser assinado. Quem monta e atende já vem escolhida; quem monta sem atender vê "Escolha quem atende
+  este plano.". O termo aberto passa a dizer o nome novo. Os planos que já existem ficam como estão.
+- **Decidi sozinho:** sem a profissional escolhida, o plano se aceita mesmo assim. Só o documento que cita o nome dela espera
+  em "faltam dados". Os modelos que vêm prontos não citam.
+- **Teste alterado, pela sua resposta à R108:** em `tests/agenda-filtros.test.ts`, "a tag que não existe na rede sai" virou
+  "a tag que não existe na rede fica marcada, como veio".
+
 ## 78. A Conferência 2, etapa 7: Fidelidade (16/12)
 
 - **Placar:** das 58 regras, 56 cumprem e 2 não cumpriam (corrigidas). A tabela está em `docs/conferencias/08-fidelidade.md`.

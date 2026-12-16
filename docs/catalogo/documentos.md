@@ -101,8 +101,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:60-62`
 - Antes: KA-10
 
-**DV-04.** "Profissional que atende" vale no termo, no Documento, no contrato do procedimento e no contrato de plano: no avulso, é quem atende o agendamento; no termo e no contrato do plano, o profissional do plano. Ela é obrigatória: sem ela, o documento fica em "faltam dados" (a exceção do pacote é a DV-05).
-- Fonte: princípio 3
+**DV-04.** "Profissional que atende" vale no termo, no Documento, no contrato do procedimento e no contrato de plano: no avulso, é quem atende o agendamento; no termo e no contrato do plano, o profissional do plano, que a tela do plano mostra e troca (PL-24 de Atendimento). Ela é obrigatória: sem ela, o documento fica em "faltam dados" (a exceção do pacote é a DV-05).
+- Fonte: princípio 3; a do plano se mostra e se troca: o Heitor, 16/12 (R109)
 - Onde: `docs/regras/documentos.md:722-727`, `:779-781`
 - Antes: KB-35
 

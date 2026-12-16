@@ -984,7 +984,8 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     "Profissional responsável: ____"): `profissional.nome` ("Profissional que
     atende") vale no TERMO e no CONTRATO. No avulso é a do agendamento; no
     termo do PLANO, que não tem agendamento, a profissional do plano
-    (`treatment_plans.professional_id`, sempre preenchido) — `dadosDoDocumento`.
+    (`treatment_plans.professional_id`, que a tela do plano mostra e troca;
+    R109) — `dadosDoDocumento`.
     Continua obrigatória: sem ela, INCOMPLETO.
   - **O editor diz TODAS as variáveis erradas de uma vez** (A6: "{{paciente.nome}}",
     salvar, depois "{{data}}"): o conversor anota as chaves mal escritas em vez
