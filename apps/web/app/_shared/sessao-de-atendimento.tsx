@@ -13,6 +13,7 @@ import { montaPlano } from '@/lib/plano-de-tratamento/quem-monta'
 import { quemDesfazNoCaixa, quemMarcaAChegada, quemRecebeNaUnidade, quemConcluiOAtendimento, quemRespondeAFichaDeSaude } from '@/lib/equipe/quem-desfaz'
 import { colheOsDocumentos, dispensaDocumentos } from '@/lib/documentos/acesso'
 import { documentosDoAgendamento } from '@/lib/documentos/leitura'
+import { documentosDaJanela } from '@/actions/documentos-da-janela'
 import { envioPelaConversaLigado } from '@/lib/documentos/link-pela-conversa'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notasDosProcedimentos } from '@/lib/avaliacao/leitura'
@@ -772,6 +773,10 @@ export async function SessaoDeAtendimento({
             // e com o portal no plano da clínica (C57a, F69).
             temAcessoAoApp: temRecurso(ctx, 'portal') && !!(cli as { auth_id?: string | null } | null)?.auth_id }
           : null}
+        // DQ-07: na Minha agenda, quem atende vê os documentos do agendamento dela
+        // (o título e a situação); o cancelado e a falta não os mostram, como na janela.
+        documentosDaVista={!!pessoal && temRecurso(ctx, 'documentos') && !colheOsDocumentos(ctx) && !['CANCELLED', 'NO_SHOW'].includes(apptRaw.status as string)
+          ? (await documentosDaJanela(appointment.id)).length > 0 : false}
       />
       </FusoProvider>
     </>

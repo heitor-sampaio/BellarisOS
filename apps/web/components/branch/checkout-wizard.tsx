@@ -1117,9 +1117,9 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
                     </p>
                   )}
                   {/* D6 da 12ª: o que sai vazio NESTE plano, antes de colher ou mandar o link (só aviso — princípio 2). */}
-                  {(d.status === 'PENDENTE' || d.status === 'INCOMPLETO') && avisoDasVazias(d.vazias) && (
+                  {(d.status === 'PENDENTE' || d.status === 'INCOMPLETO') && avisoDasVazias(d.vazias, 'plano', d.tipo) && (
                     <p data-variaveis-vazias style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 600, marginTop: 2 }}>
-                      {avisoDasVazias(d.vazias)}
+                      {avisoDasVazias(d.vazias, 'plano', d.tipo)}
                     </p>
                   )}
                 </div>

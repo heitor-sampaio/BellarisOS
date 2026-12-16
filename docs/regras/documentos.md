@@ -183,7 +183,9 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     revisão da R78: cada emissão mandava o `termo.emitido`, que dispara
     automação, e a seguinte cancelava o termo e revogava o link). Os pontos
     são: sair do editor (voltar à lista, fechar a janela, outra aba ou página:
-    `encerrarEdicaoDoPlano`), o "Cliente vai pensar" (`proposeTreatmentPlan`),
+    `encerrarEdicaoDoPlano`; trocar de endereço, recarregar ou fechar a aba do
+    navegador: `useEncerrarAoDeixarAPagina`, um `sendBeacon` para
+    `/api/planos/encerrar-edicao`, que faz o mesmo, 16/12), o "Cliente vai pensar" (`proposeTreatmentPlan`),
     o gerar da avaliação, o aceite (o banco, `documentos_bloqueiam_plano`), o
     ligar a cliente e o Excluir/Incluir de novo. O contrato de plano nasce no
     PDV com o pagamento (PT1c). A auditoria das
@@ -497,7 +499,8 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   a situação — "Assinado", "Falta assinar · bloqueia o início", "Faltam dados
   do cadastro", "Em preparação" — sem o conteúdo, a quem vê a agenda (ou, na
   Minha agenda, no agendamento dela — SM2), com o agendamento da rede e ao
-  alcance da unidade. Colher
+  alcance da unidade. A página do agendamento dela mostra a mesma lista, só
+  para ler (`documentosDaVista`, DQ-07, 16/12). Colher
   a assinatura é na sessão, na ficha e, desde a A23 da 9ª, pelo link da
   janela (acima). **A janela aberta relê os documentos** a cada sinal da
   agenda (A13 da 43ª; princípio 3; decisão do Claude, 28/11: `useSinais(['agenda'])`
@@ -538,8 +541,10 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   Documentos, leva 2, 2026-11-14). O MOMENTO de um documento
   (`documentosDoMomento`, `lib/documentos/momento.ts`) é o agendamento, o
   pacote vendido ou o plano, de UMA cliente; os abertos prontos dele
-  (PENDENTE) vão juntos — no link, no aparelho entregue na unidade e no portal
-  ("Assinar todos", `/[slug]/cliente/documentos/assinar`).
+  (PENDENTE) vão juntos no link e no aparelho entregue na unidade. No portal, o
+  "Assinar todos" (`/[slug]/cliente/documentos/assinar`) leva todos os abertos
+  prontos da ficha dela, de qualquer momento (CA4: "Assinar todos os documentos
+  abertos de uma vez").
   - A tela (`AssinarJuntos`, `components/shared/assinar-juntos.tsx`) lista os
     documentos; a cliente abre cada um ("Ler"), marca o aceite, que DIZ os
     títulos ("Eu, Ana, li e concordo com os documentos: A, B e C." —
@@ -1103,7 +1108,7 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
 ❌ Pôr nas dependências do efeito que relê o passo do checkout um objeto que vem do servidor (cada refresh traz um novo, e a tela volta ao Pagamento — F46)
 ❌ Gravar o token do link de assinatura (só o SHA-256), ou contar tentativas do link fora de documento_link_abrir
 ❌ Assinar vários documentos juntos fora de documentos_assinar, ou montar o texto do aceite no navegador (é textoDoAceite no servidor, com os títulos do banco)
-❌ Pôr no link, ou na assinatura de juntos, documento de outra cliente, de outro momento ou com "faltam dados"
+❌ Pôr no link, ou na assinatura de juntos, documento de outra cliente ou com "faltam dados"; e no link e no aparelho, de outro momento (no app, o "Assinar todos" leva todos: CA4)
 ❌ Gravar o dinheiro da venda do pacote antes de contratoDaVendaDoPacote, ou deixá-lo entrar com o contrato de pacote aberto ("primeiro colhe assinatura, depois paga" — PC2; os termos e os outros documentos não seguram a venda, o "Bloqueia" deles trava a SESSÃO)
 ❌ Emitir os termos e os outros documentos do plano só no aceite (DC4: nascem na criação; o ponto final da edição, encerrarEdicaoDoPlano ao sair do editor e o "Cliente vai pensar", chama emitirDocumentosDoPlano) ou a cada gravação automática (revisão da R78, decisão do Claude, 02/12)
 ❌ Deixar o termo da menor sem responsável em "faltam dados" (decisão 2 da 7ª: "avisar, não barrar" — variavelObrigatoria não olha a idade)

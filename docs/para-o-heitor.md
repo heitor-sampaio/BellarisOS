@@ -1859,6 +1859,33 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 77. A Conferência 2, etapa 6: Documentos (16/12)
+
+- **Placar:** das 94 regras, 89 cumprem, 3 não cumpriam (corrigidas) e 2 tinham o texto do catálogo errado. A tabela está em
+  `docs/conferencias/07-documentos.md`.
+- **O que foi corrigido:**
+  - Quem atende, sem módulo nenhum, agora vê na página do agendamento dela se o termo está assinado ou falta assinar.
+  - A tela Documentos dizia "aberto em" com a data de um link já trocado. Agora só conta o link que vale.
+  - Fechar a aba ou digitar outro endereço depois de editar um plano não atualizava os documentos dele: num plano já aceito, o
+    procedimento novo ficava sem termo. Agora atualiza.
+- **O "Assinar todos" do app fica como está.** Ele junta os documentos de atendimentos diferentes, e é o que você aprovou em
+  13/11 ("Assinar todos os documentos abertos de uma vez"). O catálogo dizia o contrário, por texto meu; corrigi o catálogo.
+  Com dois atendimentos do mesmo procedimento, o aceite pode repetir o mesmo título.
+- **R109, a pergunta (está na página): quem é o profissional do plano.** O plano nasce com quem o montou, mesmo que a pessoa
+  não atenda, e a tela não mostra nem deixa trocar. O contrato e os termos dizem que ela é a "Profissional responsável".
+  Recomendo mostrar o profissional no plano e deixar trocar, entre quem atende na unidade; se quem monta não atende, o plano
+  pede para escolher.
+- **O que os agentes viram fora da lista** (não vira código sem você):
+  - O texto de partida de um modelo novo traz "CPF" da cliente. Para a menor, o termo trava até a ficha ter o CPF dela, mesmo
+    com o do responsável. A rede pode tirar essa variável do modelo; o modelo que já vem pronto não a usa.
+  - A cliente sem documento nenhum lê "Falta no cadastro: CPF, Documento, com o tipo (CPF, passaporte ou RNE).", que repete.
+  - No app, a cliente não consegue completar a data de nascimento; o termo que a pede depende da equipe.
+  - O cartão "documentos para assinar" do app não conta o que está em "faltam dados".
+  - A venda de pacote começada e largada deixa o contrato pendente na ficha e no app da cliente.
+  - Reabrir o Pagamento do plano com o contrato ainda não assinado volta sem a forma escolhida.
+  - A janela da agenda mostra o motivo da dispensa a quem só vê a agenda.
+- Nenhum teste antigo alterado nem apagado; o `api-sem-credencial` ganhou um caso.
+
 ## 76. A Conferência 2, etapa 5: CRM e Inbox (15/12)
 
 - **Placar:** das 147 regras, 132 cumprem, 12 não cumpriam (corrigidas), 2 tinham o texto do catálogo velho e 1 espera você.

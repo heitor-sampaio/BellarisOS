@@ -291,10 +291,13 @@ export function avisoDasVazias(
   nomes: readonly string[],
   /** O que se vende (A7 da 37ª: na venda do pacote dizia "Neste plano"). */
   doQue: 'plano' | 'pacote' = 'plano',
+  /** O termo e o Documento não são contrato nem citam o pagamento. */
+  tipo: string = 'CONTRATO',
 ): string | null {
   const rotulos = [...new Set(nomes)].map(n => CATALOGO[n]?.rotulo ?? n)
   if (!rotulos.length) return null
   const lista = rotulos.length === 1 ? rotulos[0] : `${rotulos.slice(0, -1).join(', ')} e ${rotulos[rotulos.length - 1]}`
   const um = rotulos.length === 1
-  return `Neste ${doQue} ${um ? 'sai vazia' : 'saem vazias'}: ${lista}. Confira se o texto do contrato fica certo sem ${um ? 'ela' : 'elas'} (a forma de pagamento já é a frase completa).`
+  const contrato = tipo.startsWith('CONTRATO')
+  return `Neste ${doQue} ${um ? 'sai vazia' : 'saem vazias'}: ${lista}. Confira se o texto do ${contrato ? 'contrato' : 'documento'} fica certo sem ${um ? 'ela' : 'elas'}${contrato ? ' (a forma de pagamento já é a frase completa)' : ''}.`
 }

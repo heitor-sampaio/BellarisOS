@@ -121,7 +121,7 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:242-251`, `:728-731`, `:782-786`
 - Antes: KA-29, KB-37
 
-**DV-08.** A variável opcional que pode sair vazia se diz: o menu "Inserir variável" diz, junto de cada opcional, quando ela sai vazia ("vazia sem entrada (à vista, cartão em vezes, a receber)"), e que a forma de pagamento já é a frase completa; no pagamento do plano, o contrato em aberto diz quais saem vazias nele ("Neste plano saem vazias: Valor da entrada e Primeiro vencimento. Confira se o texto do contrato fica certo sem elas…"). Nada se bloqueia.
+**DV-08.** A variável opcional que pode sair vazia se diz: o menu "Inserir variável" diz, junto de cada opcional, quando ela sai vazia ("vazia sem entrada (à vista, cartão em vezes, a receber)"), e que a forma de pagamento já é a frase completa; no pagamento do plano, o contrato em aberto diz quais saem vazias nele ("Neste plano saem vazias: Valor da entrada e Primeiro vencimento. Confira se o texto do contrato fica certo sem elas…"; no termo e no Documento, "o texto do documento"). Nada se bloqueia.
 - Fonte: princípio 3
 - Onde: `docs/regras/documentos.md:753-770`
 - Antes: KB-16
@@ -163,7 +163,7 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:127-139`; `docs/revisao.md:359-373`, `:2051`
 - Antes: KA-15
 
-**DE-07.** Não existe "quando nasce" no modelo. Todo documento do atendimento avulso nasce ao agendar (AG-34 do catálogo do Atendimento); o do pacote, na venda (PA-10 do catálogo de Vendas e financeiro); o termo e os outros documentos do plano, na criação do plano, antes do aceite: como o plano grava sozinho (PL-11), eles saem no ponto final da edição, e não a cada gravação (ao sair do editor, no "Cliente vai pensar", no gerar da avaliação e no aceite), e daí em diante acompanham o que ficou gravado; o contrato de plano, no PDV, junto com a forma de pagamento (PL-14 do catálogo do Atendimento).
+**DE-07.** Não existe "quando nasce" no modelo. Todo documento do atendimento avulso nasce ao agendar (AG-34 do catálogo do Atendimento); o do pacote, na venda (PA-10 do catálogo de Vendas e financeiro); o termo e os outros documentos do plano, na criação do plano, antes do aceite: como o plano grava sozinho (PL-11), eles saem no ponto final da edição, e não a cada gravação (ao sair do editor, também trocando de endereço ou fechando a aba, no "Cliente vai pensar", no gerar da avaliação e no aceite), e daí em diante acompanham o que ficou gravado; o contrato de plano, no PDV, junto com a forma de pagamento (PL-14 do catálogo do Atendimento).
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo" (DC4: "o do pacote e o do plano, na venda/na criação"); o ponto final da edição, no lugar de cada gravação automática: decisão do Claude, 02/12 (revisão da R78)
 - Onde: `docs/regras/documentos.md:140-149`, `:335`; `docs/revisao.md:822-823`, `:2054`
 - Antes: KA-16, KC-16
@@ -294,7 +294,7 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:10-12`; `docs/revisao.md:794-798`, `:2055`
 - Antes: KA-03
 
-**DA-02.** A cliente assina de uma vez todos os documentos abertos e prontos de um mesmo momento — o agendamento, o pacote vendido ou o plano, sempre de uma cliente só —, em todo canal: no link, no aparelho entregue na unidade ("Entregar ao cliente") e no app ("Assinar todos"; no app, só os da ficha dela). A tela lista os documentos; ela abre cada um ("Ler"), marca o aceite, que diz os títulos ("Eu, Ana, li e concordo com os documentos: A, B e C."), e assina uma vez. O botão diz o que falta, inclusive os documentos que ela ainda não abriu.
+**DA-02.** A cliente assina vários documentos de uma vez, sempre de uma cliente só, em todo canal. No link e no aparelho entregue na unidade ("Entregar ao cliente"), vão os abertos e prontos de um mesmo momento: o agendamento, o pacote vendido ou o plano. No app, o "Assinar todos" leva todos os abertos e prontos da ficha dela, de qualquer momento (CA4, DC-01). A tela lista os documentos; ela abre cada um ("Ler"), marca o aceite, que diz os títulos ("Eu, Ana, li e concordo com os documentos: A, B e C."), e assina uma vez. O botão diz o que falta, inclusive os documentos que ela ainda não abriu.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo" (DC3)
 - Onde: `docs/regras/documentos.md:412-422`, `:429-431`; `docs/revisao.md:818-821`, `:2053`, `:2150`
 - Antes: KB-01, KC-25
@@ -304,7 +304,7 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:418-425`, `:833`; `docs/revisao.md:820-821`
 - Antes: KB-02, KC-25
 
-**DA-04.** O documento em "faltam dados" fica de fora da assinatura conjunta e do link, e a tela diz qual e o que falta. Nunca entra documento de outra cliente nem de outro momento. Assinar no papel e dispensar com motivo continuam um documento por vez.
+**DA-04.** O documento em "faltam dados" fica de fora da assinatura conjunta e do link, e a tela diz qual e o que falta. Nunca entra documento de outra cliente; no link e no aparelho, nem de outro momento (no app, o "Assinar todos" leva todos: DA-02). Assinar no papel e dispensar com motivo continuam um documento por vez.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo" (DC3)
 - Onde: `docs/regras/documentos.md:426-428`, `:834`; `docs/revisao.md:2053`
 - Antes: KB-03, KC-26
@@ -427,7 +427,7 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 
 ## A tela de Documentos (DT)
 
-**DT-01.** A tela Documentos (menu Atendimento, nos dois portais) lista todo termo e contrato emitido no período com a situação — faltam dados (e o quê), a enviar, enviado, assinado, dispensado, cancelado; o substituído só pelo filtro —, as contagens no topo e os filtros de período, situação, tipo, unidade, busca e Tags (a da cliente do documento; a rede sem tag nenhuma não vê esse filtro). "Enviado" é link gerado, pedido no app ou link pela conversa, e a linha mostra o envio mais recente, se o link vale ou venceu e se a cliente abriu.
+**DT-01.** A tela Documentos (menu Atendimento, nos dois portais) lista todo termo e contrato emitido no período com a situação — faltam dados (e o quê), a enviar, enviado, assinado, dispensado, cancelado; o substituído só pelo filtro —, as contagens no topo e os filtros de período, situação, tipo, unidade, busca e Tags (a da cliente do documento; a rede sem tag nenhuma não vê esse filtro). "Enviado" é link gerado, pedido no app ou link pela conversa, e a linha mostra o envio mais recente, se o link vale ou venceu e se a cliente abriu esse link (a abertura de um link já trocado não conta).
 - Fonte: o Heitor, 2026-10-14: "algum lugar para visualizar a lista de assinaturas com status — o que foi gerado, o que foi enviado, se já foi assinado"; o filtro de Tags: o Heitor, 2026-11-13 (CLAUDE.md §1): "onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags"
 - Onde: `docs/regras/documentos.md:675-683`, `:705-706`, `:750-756`; `docs/revisao.md:801`, `:2055`; `DEVLOG.md:6208-6221`; `apps/web/components/shared/painel-de-documentos.tsx` (`FiltroDeTags`)
 - Antes: KB-28, KC-39

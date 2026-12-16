@@ -5,7 +5,7 @@ import { quemDesfazNoCaixa, quemMudaAsComissoes } from '@/lib/equipe/quem-desfaz
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { copilotNoCargo, copilotNoPlano } from '@/lib/copilot/disponivel'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { origemPublica } from '@/lib/origem'
+import { origemConfere } from '@/lib/origem-confere'
 import { getCachedRede, getCachedTodasAsUnidades } from '@/lib/cached-queries'
 import { unidadeEmQueEsta } from '@/lib/unidades/do-membro'
 import { ler } from '@/lib/db'
@@ -44,13 +44,6 @@ const ANEXOS_NO_TOTAL = 20 * 1024 * 1024
 
 function recusa(status: number, mensagem: string) {
   return NextResponse.json({ error: mensagem }, { status })
-}
-
-function origemConfere(req: NextRequest): boolean {
-  const site = req.headers.get('sec-fetch-site')
-  if (site && site !== 'same-origin') return false
-  const origem = req.headers.get('origin')
-  return !!origem && origem === origemPublica(req)
 }
 
 /** `/admin/...` → null (a rede); `/<slug>/...` → o slug do portal da unidade. */

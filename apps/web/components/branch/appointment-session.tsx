@@ -26,6 +26,8 @@ import {
   reassignProfessional,
   updateAppointmentStatus,
 } from '@/actions/appointments'
+import { useEncerrarAoDeixarAPagina } from '@/lib/plano-de-tratamento/encerrar-ao-deixar-a-pagina'
+import { DocumentosDaJanela } from '@/components/branch/documentos-da-janela'
 import { generateEvaluationPlan, aceitarPlano, gravarPlanoDaAvaliacao, encerrarEdicaoDoPlano } from '@/actions/treatment-plans'
 import { registrarGravacaoDoPlano, type EstadoDaGravacao } from '@/lib/plano-de-tratamento/gravacao-automatica'
 import type { Desconto } from '@/lib/vendas/desconto'
@@ -299,6 +301,11 @@ interface Props {
   planoEmAberto?:        { planId: string; nome: string | null; emAberto: number; recebido: number; aVencer: number; proximoVencimento: string | null } | null
   /** Termos e contratos deste atendimento. Nulo = sem os Documentos no plano da rede. */
   documentos?:           { itens: ItemDeTermo[]; podeDispensar: boolean; pelaConversa?: boolean; temAcessoAoApp?: boolean } | null
+  /**
+   * DQ-07: na vista pessoal (quem atende, sem o módulo), a lista dos documentos
+   * do agendamento dela, só para ler: o título e a situação, como na janela da agenda.
+   */
+  documentosDaVista?:    boolean
 }
 
 // -- Helpers -------------------------------------------------------------------
@@ -1112,7 +1119,7 @@ export function AppointmentSession({
   professionals, history, branchId, slug,
   canCheckin, canManage, ehDaProfissional = false, canEditRecords, canViewRecords = true, fotosDoAtendimento = null, anotacoes = null, versoesDoRegistro = [], podeAnotar = false, portalNoPlano = false, canReassign, canPayment, paymentTransaction, formasDoPagamento: formasRecebidas, formasDaComanda = null, pagamentoEstornado = null, comandaId = null,
   treatmentProcedures, treatmentPackages, existingPlan, procedureProductsMap,
-  isPartOfPlan = false, isPackageSession = false, pacoteDeFora = false, sessaoDoPacote = null, isPrePago = false, sessaoDoPrePago = null, podeReceber = false, quemEstorna = null, quemRecebe = null, quemConclui = null, quemRespondeAFicha = null, faltaSemVerOClinico = null, quemMarcaAChegada = null, podeEstornar = false, planoEmAberto = null, documentos = null, podeMontarPlano = true, montaPlanoNaUnidade = false, podeInjetaveis = true, podeVerPlanos = false, podeGerenciarAgenda = false,
+  isPartOfPlan = false, isPackageSession = false, pacoteDeFora = false, sessaoDoPacote = null, isPrePago = false, sessaoDoPrePago = null, podeReceber = false, quemEstorna = null, quemRecebe = null, quemConclui = null, quemRespondeAFicha = null, faltaSemVerOClinico = null, quemMarcaAChegada = null, podeEstornar = false, planoEmAberto = null, documentos = null, documentosDaVista = false, podeMontarPlano = true, montaPlanoNaUnidade = false, podeInjetaveis = true, podeVerPlanos = false, podeGerenciarAgenda = false,
 }: Props) {
   const router   = useRouter()
   // Portal de onde se está vendo o atendimento — `slug` é o endereço da
@@ -1261,6 +1268,13 @@ export function AppointmentSession({
     // Achado 4: o Planejamento que abrir este plano espera esta gravação.
     if (planoDaAvaliacao.current) registrarGravacaoDoPlano(planoDaAvaliacao.current, pronto)
   }
+  // Trocar de endereço ou fechar a aba também é sair do editor (DE-07).
+  useEncerrarAoDeixarAPagina(() => {
+    const id = planoDaAvaliacao.current
+    if (!id || !avaliacaoAEmitir.current) return []
+    avaliacaoAEmitir.current = false
+    return [id]
+  })
 
   // Aberto em qual aba: o "Planejamento" abre no plano de tratamento, e o "Mapa
   // de injetáveis" direto nos injetáveis (A10 da 9ª simulação).
@@ -2327,6 +2341,11 @@ export function AppointmentSession({
               )}
             </div>
             <TermosDoCliente itens={documentos.itens} slug={slug} podeDispensar={documentos.podeDispensar} pelaConversa={documentos.pelaConversa} temAcessoAoApp={documentos.temAcessoAoApp} compacto />
+          </section>
+        )}
+        {!documentos && documentosDaVista && (
+          <section aria-label="Documentos do atendimento" className="card" style={{ padding: '16px 18px' }}>
+            <DocumentosDaJanela appointmentId={appointment.id} slug={slug} concluido={status === 'COMPLETED'} />
           </section>
         )}
 

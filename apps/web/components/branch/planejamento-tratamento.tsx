@@ -10,6 +10,7 @@ import {
   getPlanosDoCliente, salvarPlanoNovo, gravarPlanoDoEditor, encerrarEdicaoDoPlano, getPlanoParaEditar, salvarDocumentosExcluidosDoPlano,
   proposeTreatmentPlan, aceitarPlano, vincularClienteAoPlano, buscarClientesParaPlano, getResumoDoPlano,
 } from '@/actions/treatment-plans'
+import { useEncerrarAoDeixarAPagina } from '@/lib/plano-de-tratamento/encerrar-ao-deixar-a-pagina'
 import { esperarGravacaoDoPlano, registrarGravacaoDoPlano, type EstadoDaGravacao } from '@/lib/plano-de-tratamento/gravacao-automatica'
 import type { FinanceiroDoPlano, LancamentoDoPlano } from '@/lib/metrics/plano'
 import { linhasDoResumoDoPlano } from '@/lib/plano-de-tratamento/lancamentos-do-resumo'
@@ -240,6 +241,12 @@ export function PlanejamentoTratamento({
     })
     registrarGravacaoDoPlano(id, pronto)
   }
+  // Trocar de endereço ou fechar a aba também é sair do editor (DE-07).
+  useEncerrarAoDeixarAPagina(() => {
+    const ids = [...aEmitir.current]
+    aEmitir.current.clear()
+    return ids
+  })
 
   function aplicarPlano(res: Awaited<ReturnType<typeof getPlanoParaEditar>>) {
     setCarregando(false)

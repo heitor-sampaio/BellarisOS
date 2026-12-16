@@ -1778,6 +1778,18 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — A Conferência 2, etapa 6 (Documentos): fechar a página do plano deixava o termo de fora
+
+94 regras na homologação local: 89 cumprem, 3 corrigidas, 2 textos do catálogo errados (o "Assinar todos" do app leva todos os
+abertos, CA4) e 1 pergunta nova (R109, o profissional do plano). Tudo em `docs/conferencias/07-documentos.md`.
+
+- **Plano:** trocar de endereço ou fechar a aba também encerra a edição (`useEncerrarAoDeixarAPagina`, `sendBeacon` para
+  `/api/planos/encerrar-edicao`). A conferência do Origin saiu do Copilot para `lib/origem-confere.ts`.
+- **Minha agenda:** a página do agendamento de quem atende lista os documentos dele, só para ler.
+- **Tela Documentos:** o "aberto em" é do link que vale (migration `20270201100001`).
+- **Provas novas** de regras que não tinham: reabrir, desfazer a falta, trocar o procedimento, desligar do pacote e a trava do
+  suporte.
+
 ### 2026-12-15 — A Conferência 2, etapa 5 (CRM e Inbox): a mensagem do número editado se perdia
 
 147 regras na homologação local: 132 cumprem, 12 corrigidas, 2 textos de catálogo velhos e 1 pergunta ao Heitor (R108, a tag

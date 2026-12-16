@@ -85,6 +85,13 @@ test('o recibo de um pagamento (PDF) exige sessão', async ({ request }) => {
   expect(r.status()).toBe(401)
 })
 
+test('encerrar a edição do plano ao fechar a página exige a própria origem e sessão', async ({ request }) => {
+  const data = { planos: ['00000000-0000-4000-8000-000000000000'] }
+  expect((await request.post('/api/planos/encerrar-edicao', { data })).status(), 'sem origem').toBe(403)
+  const r = await request.post('/api/planos/encerrar-edicao', { data, headers: { origin: new URL(BASE).origin }, maxRedirects: 0 })
+  expect(r.status(), 'da própria origem, sem sessão').toBe(401)
+})
+
 test('o link público de assinatura: sem token válido, nada abre nem assina', async ({ request }) => {
   // A defesa destas rotas é o próprio link (token + CPF), não a sessão.
   const falso = 'A'.repeat(43)
