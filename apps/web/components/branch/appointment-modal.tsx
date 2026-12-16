@@ -654,14 +654,14 @@ export function AppointmentModal({
           )}
 
           {/* Quem será atendido */}
-          <Field label="Cliente *"
+          <Field label="Cliente *" htmlFor={selectedClient ? undefined : novoContato ? 'ag-cliente-nome' : 'ag-cliente'}
             dica={novoContato && !selectedClient ? { rotulo: 'Sobre a cliente nova', texto: 'A ficha completa (CPF, e-mail) pode ser preenchida depois.' } : null}>
             <div style={{ position: 'relative' }}>
               {novoContato && !selectedClient ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div className="form-2col">
                     <input
-                      type="text" name="client_name" className="field" autoFocus
+                      id="ag-cliente-nome" type="text" name="client_name" className="field" autoFocus
                       placeholder="Nome de quem será atendido"
                       value={novoNome}
                       onChange={e => setNovoNome(e.target.value)}
@@ -711,6 +711,7 @@ export function AppointmentModal({
                 <>
                   <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-faint)', pointerEvents: 'none' }} />
                   <input
+                    id="ag-cliente"
                     type="text"
                     className="field campo-busca"
                     style={{ paddingLeft: 30 }}

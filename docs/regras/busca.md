@@ -70,7 +70,11 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
   busca segue o menu (a proposta)"): Configurações só se acha onde o menu do
   portal a mostra — cada portal conta as abas DELE (`soLeriaAsConfiguracoes`
   com `ABAS_DA_REDE` na rede), e na rede a aba Unidade não conta. Prova:
-  `tests/busca-configuracoes-segue-o-menu-da-rede.test.ts`.
+  `tests/busca-configuracoes-segue-o-menu-da-rede.test.ts`. As abas Unidade de
+  cada unidade, no portal da rede, só se acham pelo que mora nelas ("salas",
+  "horário de funcionamento"), nunca por "configurações" (`soPeloApelido`,
+  `lib/busca/paginas.ts`; CG-17, 16/12). Prova:
+  `tests/cargos-e-busca-nos-grupos-do-menu.test.ts`.
 - **As configurações se acham pelo nome que as pessoas usam** (A18 da 8ª
   simulação, 2026-11-06: "Funil" abria o quadro, "Termos" os documentos
   emitidos, e "Cargos" e "Taxas" não achavam nada no portal da unidade):

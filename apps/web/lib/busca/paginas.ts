@@ -21,7 +21,15 @@ export interface PaginaDaBusca {
   href:    string
   /** Outras palavras pelas quais a página é procurada. */
   apelidos: readonly string[]
+  /**
+   * A página de OUTRO portal, achada só pelo que mora nela (CG-17: a busca segue o menu do portal, e no
+   * da rede a aba Unidade não conta): "salas" a acha; "Configurações", "Unidade" e o nome dela, não.
+   */
+  soPeloApelido?: boolean
 }
+
+/** As palavras pelas quais a página se acha. */
+const palavrasDa = (p: PaginaDaBusca): string[] => p.soPeloApelido ? [...p.apelidos] : [p.titulo, ...p.apelidos]
 
 /**
  * Como as pessoas chamam as telas. "Negócio" é a oportunidade, "usuário" é a
@@ -203,6 +211,7 @@ export function paginasDaBusca(
       titulo:   unidadesQueMexe.length === 1 ? `Configurações → ${abaDaUnidade.label}` : `Configurações → ${abaDaUnidade.label} ${u.name}`,
       href:     `/${u.slug}/settings?tab=${abaDaUnidade.key}`,
       apelidos: naAbaDaUnidade,
+      soPeloApelido: true,
     })
   }
 
@@ -259,7 +268,7 @@ export function paginasQueCasam(
   paginas: readonly PaginaDaBusca[], termo: string, limite = 6,
 ): ResultadoDaBusca[] {
   return paginas
-    .filter(p => casaComTermo(termo, [p.titulo, ...p.apelidos]))
+    .filter(p => casaComTermo(termo, palavrasDa(p)))
     .slice(0, limite)
     .map(p => {
       const apelido = apelidoQueCasou(p, termo)
@@ -270,7 +279,7 @@ export function paginasQueCasam(
 }
 
 function apelidoQueCasou(p: PaginaDaBusca, termo: string): string | null {
-  if (casaComTermo(termo, [p.titulo])) return null
+  if (!p.soPeloApelido && casaComTermo(termo, [p.titulo])) return null
   const a = p.apelidos.find(x => casaComTermo(termo, [x]))
   return a ? a.charAt(0).toUpperCase() + a.slice(1) : null
 }
@@ -284,5 +293,5 @@ function apelidoQueCasou(p: PaginaDaBusca, termo: string): string | null {
 export function termoEhDeUmaPagina(paginas: readonly PaginaDaBusca[], termo: string): boolean {
   const t = semAcento(termo).trim().replace(/\s+/g, ' ')
   if (!t) return false
-  return paginas.some(p => [p.titulo, ...p.apelidos].some(x => semAcento(x).trim() === t))
+  return paginas.some(p => palavrasDa(p).some(x => semAcento(x).trim() === t))
 }

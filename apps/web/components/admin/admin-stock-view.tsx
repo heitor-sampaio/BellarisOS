@@ -409,10 +409,10 @@ export function AdminStockView({ products, branches, productCategories = [], mar
         )}
 
         {/* Busca */}
-        <div style={{
+        <div className="filtro-largo" style={{
           display: 'flex', alignItems: 'center', gap: 8,
           border: '1px solid var(--border)', borderRadius: 10,
-          background: 'var(--surface)', padding: '7px 12px', flex: 1, minWidth: 200,
+          background: 'var(--surface)', padding: '0 12px', flex: 1, minWidth: 200,
         }}>
           <Search size={14} style={{ color: 'var(--text-faint)', flexShrink: 0 }} />
           <input

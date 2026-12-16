@@ -255,7 +255,8 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     .flatMap(r => [r.antes?.role_id, r.depois?.role_id]).filter((v): v is string => typeof v === 'string' && UUID.test(v)))]
   // A5 da 63ª: e o produto do insumo posto ou tirado do procedimento ("Pôs o insumo X (1 ml) em Y").
   // A7 da 68ª: e o do estoque mínimo mudado na unidade ("Mudou o estoque mínimo de X em Y").
-  const produtos = [...new Set(registros.filter(r => r.tabela === 'stock_movements' || r.tabela === 'procedure_products'
+  // AD-18: e o do item da comanda, também o que já saiu dela.
+  const produtos = [...new Set(registros.filter(r => r.tabela === 'comanda_itens' || r.tabela === 'stock_movements' || r.tabela === 'procedure_products'
     || r.tabela === 'minimos_do_estoque')
     .map(r => doRegistro(r, 'product_id')).filter((v): v is string => !!v))]
   // A7 da 21ª: a aba de relatório também diz de qual cargo é (a auditoria não guarda o `role_id` dela).
@@ -297,6 +298,7 @@ async function nomesDaAuditoria(ctx: TenantContext, registros: readonly Registro
     tipo: l.type, valor: l.amount === null ? null : Number(l.amount), forma: l.payment_method,
     parcela: l.parcela_numero, de: l.parcela_total, agendamento: !!l.appointment_id, vezes: l.cartao_vezes,
     // A6 da 30ª: a despesa paga diz qual (a descrição de quem a lançou, ou a categoria).
+    nome: l.description?.trim() || null, // AD-13: o da conta remarcada, receita ou despesa
     descricao: l.type === 'EXPENSE' ? l.description?.trim() || null : null, categoria: l.type === 'EXPENSE' ? l.category : null,
     // A21 da 32ª (AD-08): o motivo do estorno, lido agora.
     motivoDoEstorno: l.estorno_motivo?.trim() || null,

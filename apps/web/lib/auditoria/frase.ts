@@ -327,7 +327,11 @@ function nomeDoRegistro(r: RegistroDaAuditoria, nomes: NomesDaAuditoria): string
   // A27 da 17ª: a oportunidade e o contato (gravados como `{}`) e o produto do item da comanda, lidos agora.
   if (r.tabela === 'leads' && r.registro_id) return nomes.oportunidades?.[r.registro_id] ?? null
   if (r.tabela === 'contacts' && r.registro_id) return nomes.contatos?.[r.registro_id] ?? null
-  if (r.tabela === 'comanda_itens' && r.registro_id) return nomes.itensDaComanda?.[r.registro_id] ?? null
+  // AD-18: o gatilho guarda o produto desde 20270204100001; a gravação de antes se lê pela linha, enquanto ela existe.
+  if (r.tabela === 'comanda_itens') {
+    const produto = texto(r.depois.product_id) ?? texto(r.antes.product_id)
+    return (produto && nomes.produtos?.[produto]) || (r.registro_id && nomes.itensDaComanda?.[r.registro_id]) || null
+  }
   // A35 da 20ª: a importação pelo arquivo, lido agora.
   if (r.tabela === 'importacoes' && r.registro_id) return nomes.importacoes?.[r.registro_id]?.arquivo || null
   // A1 da 49ª (AD-13): o link de assinatura pelo documento dele, lido agora.
@@ -1037,7 +1041,8 @@ function fraseDoVencimentoRemarcado(r: RegistroDaAuditoria, nomes: NomesDaAudito
   const daPessoa = r.colunas.filter(c => !DERIVADAS.has(c) && c !== 'vencimentos_anteriores')
   if (daPessoa.length !== 1 || daPessoa[0] !== 'due_date') return null
   const lido = r.registro_id ? nomes.lancamentos?.[r.registro_id] : undefined
-  const conta = lido?.descricao ? `da ${lido.tipo === 'INCOME' ? 'receita' : 'despesa'} ${lido.descricao}` : 'do lançamento'
+  const nome = lido?.descricao ?? lido?.nome
+  const conta = nome ? `da ${lido?.tipo === 'INCOME' ? 'receita' : 'despesa'} ${nome}` : 'do lançamento'
   const fuso = fusoDoRegistro(r, nomes)
   const de = 'due_date' in r.antes ? valorDoLancamento('due_date', r.antes.due_date, fuso) : null
   const para = 'due_date' in r.depois ? valorDoLancamento('due_date', r.depois.due_date, fuso) : null
@@ -1648,6 +1653,22 @@ function comAGeracaoNaVenda(grupos: RegistroDaAuditoria[][]): RegistroDaAuditori
 
 /** Até quanto depois a mesma ficha (ou o mesmo documento) gravada de novo ainda é o mesmo ato. */
 const JANELA_DA_REPETICAO_MS = 2 * 60_000
+
+/**
+ * A gravação só de documentos que os criou e já os gerou (AD-20: "Gerou o
+ * documento X"): o contrato do pacote colhido antes da venda, com o termo do
+ * procedimento dele, saía "Criou 2 documentos e editou 1 documento". O que
+ * assina, fecha ou pede a assinatura na mesma gravação não é a geração.
+ */
+function fraseDosDocumentosGerados(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
+  const criados = linhas.filter(l => l.tabela === 'issued_documents' && l.operacao === 'criou')
+  const gerados = linhas.filter(l => l.tabela === 'issued_documents' && l.operacao === 'editou' && l.colunas.includes('rendered_at'))
+  if (!criados.length || !gerados.length || criados.length + gerados.length !== linhas.length) return null
+  const titulos = [...new Map([...criados].sort((a, b) => a.id - b.id).map(l => [l.registro_id ?? `${l.id}`, nomeDoRegistro(l, nomes)])).values()]
+  if (titulos.some(t => !t)) return null
+  const cliente = linhas.every(l => l.client_id === linhas[0]!.client_id) && linhas[0]!.client_id ? nomes.clientes[linhas[0]!.client_id] ?? null : null
+  return `Gerou ${titulos.length === 1 ? 'o documento' : 'os documentos'} ${emLista(titulos as string[])}${cliente ? ` — ${cliente}` : ''}`
+}
 /** A resposta da ficha de saúde: o pendente fechado, o prontuário com a ficha, o link usado. */
 const ehDaRespostaDaFichaDeSaude = (l: RegistroDaAuditoria) =>
   (l.tabela === 'pre_atendimentos' && l.operacao === 'editou' && l.colunas.includes('respondido_em'))
@@ -2659,6 +2680,8 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   if (trocaDoSuporte) return trocaDoSuporte
   const contratoAtivo = fraseDaTrocaDoContratoAtivo(linhas, nomes)
   if (contratoAtivo) return contratoAtivo
+  const documentosGerados = fraseDosDocumentosGerados(linhas, nomes)
+  if (documentosGerados) return documentosGerados
   if (linhas.every(l => l.tabela === tabela && ORDEM_DAS_OPERACOES.includes(l.operacao))) {
     const clientes = [...new Set(linhas.map(l => l.client_id))]
     const cliente = clientes.length === 1 && clientes[0] ? nomes.clientes[clientes[0]] ?? null : null

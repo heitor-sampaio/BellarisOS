@@ -139,7 +139,11 @@ um muro que não depende de cada trava do código.
   Lista de IPs opcional (`PLATAFORMA_IPS`, pelo `X-Real-IP`).
 - **Tudo o que a plataforma faz vai para `platform_audit_log`**
   (`registrarNaPlataforma`, só acrescenta), inclusive abrir o painel de uma
-  rede ou um chamado — e a rede vê isso. Registro DEPOIS de um efeito que
+  rede ou um chamado — e a rede vê isso. O chamado aberto tem registro próprio,
+  com o número ("Abriu o chamado", `registrarVisitaDoChamado`; SI-07,
+  Conferência 2, 16/12): uma vez por meia hora, por pessoa e por chamado, como
+  o painel da rede. Até então só o painel da rede ficava registrado. Prova:
+  `e2e/suporte-chamado-aberto-fica-registrado.spec.ts`. Registro DEPOIS de um efeito que
   já saiu (resposta no chamado) não devolve erro se falhar: a pessoa
   repetiria e o efeito sairia duas vezes — vai para o log.
 - **Fato que a plataforma grava na corrente da rede não dispara
@@ -263,7 +267,11 @@ um muro que não depende de cada trava do código.
   cartão de cada unidade em Unidades diz o dela (`lib/unidades/app-da-cliente.ts`,
   com o domínio de `origemPublicaDe`). O identificador da rede saiu da tela.
   Prova: `e2e/configuracoes-endereco-do-app.spec.ts`.
-- **O fim do `/setup` sugere os próximos passos, NA ORDEM** (A3 da 6ª
+- **O fim do `/setup` leva ao tour** (o Heitor, 14/12; RB-04): "Conhecer o
+  sistema" é o botão principal, e "Acessar o painel →" fica ao lado. A lista de
+  próximos passos abaixo saiu nesse dia, com `lib/setup/proximos-passos.ts`;
+  o que segue conta a ordem das dependências, que vale para quem monta a rede.
+- **Antes de 14/12, sugeria os próximos passos, NA ORDEM** (A3 da 6ª
   simulação, 2026-11-04: o procedimento nascia antes da equipe e do estoque —
   "Ninguém atende…", "o insumo precisa existir antes"): Equipe → Estoque →
   Procedimentos → Taxas da maquininha, cada um com o porquê
@@ -588,8 +596,9 @@ um muro que não depende de cada trava do código.
   - ⚠️ **Fatura PAGA não volta a "em aberto/vencida"** por um evento atrasado
     (estorno e contestação, sim). E a cobrança que chega antes de o app gravar
     o id da assinatura é achada pelo CLIENTE.
-  - **"Marcar em dia" e "Estender teste" perdoam o atraso até o dia**
-    (`tenants.atraso_perdoado_ate`): sem isso o próximo evento recalculava o
+  - **"Marcar em dia" e "Estender teste" perdoam o atraso até hoje**
+    (`tenants.atraso_perdoado_ate` = o dia em que se marcou; a fatura que
+    vencer depois dele conta): sem isso o próximo evento recalculava o
     atraso antigo e o cron suspendia na hora seguinte.
   - O dia do pagamento é o de São Paulo (o banco roda em UTC).
   - Ligar a cobrança tem TRAVA (`tenant_subscriptions.ativando_em`): dois
@@ -1079,7 +1088,10 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   pedida que só a rede tem vira link, `linkDaAbaNaRede`; e as abas da rede toda
   ficam numa linha "Nas Configurações da rede: …", `abasSoDaRede`, com a
   permissão e o plano de cada uma). Quem não tem “A rede inteira” não vê nada disso
-  (não entra em `/admin`). Trava: `tests/configuracoes-e-menu-da-14.test.ts`
+  (não entra em `/admin`). Quem tem "A rede inteira" sem ser a Admin da rede vê
+  a linha também (CU-09; até 16/12 ela só aparecia à Admin da rede). Prova:
+  `e2e/configuracoes-abas-da-rede-a-quem-e-da-rede.spec.ts`. Trava:
+  `tests/configuracoes-e-menu-da-14.test.ts`
   (toda entrada de `ADMIN_MENU` chega ao menu da unidade de quem é da rede).
 - **A aba da rede toda diz QUEM muda** (A5 da 14ª, princípio 3): depois de
   "Esta configuração é só da Admin da rede.", "Quem muda: …" com os nomes das

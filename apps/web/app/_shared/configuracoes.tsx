@@ -191,7 +191,8 @@ export async function Configuracoes({
   // A1 da 14ª (CLAUDE.md §1, "otimize para a clínica única"): no portal da
   // unidade, quem é da rede tem à mão as abas que só a clínica toda tem
   // (Comissões e taxas, Fidelidade, LGPD…) — antes, só pela busca ou pelo /admin.
-  const abasDaRede = unidadeDaTela && mexeNaConfigDaRede(ctx)
+  // Quem tem "A rede inteira" sem ser a Admin da rede também: lá ela LÊ a aba (CU-09, CU-01).
+  const abasDaRede = unidadeDaTela && ctx.branchId === null
     ? abasSoDaRede((m, n = nivelQueAbreAAba(m)) => can(ctx, m, n), ctx.plano)
     : []
 

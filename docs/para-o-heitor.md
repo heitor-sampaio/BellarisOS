@@ -1859,6 +1859,35 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 82. A Conferência 2, etapa 9: Plataforma e Sistema (16/12)
+
+O resultado está em `docs/conferencias/10-plataforma.md`: 195 regras, 165 cumprem, 16 corrigidas, 3 textos acertados e 11 que a
+homologação não deixa testar na tela.
+
+- **Decidi sozinho:** o chamado que o suporte abre fica registrado uma vez por meia hora, para cada pessoa, como já era o painel
+  da rede. E acertei os textos da RB-04, UN-08, AD-05, AS-13 e CU-01, que descreviam telas que mudaram.
+- **Nenhum teste alterado nem apagado.**
+- **Para você olhar, sem mexer:** os rótulos em maiúsculas pequenas ("E-MAIL", "SENHA", "ANOTAÇÕES") têm um traço fino em cima
+  desde outubro. O nome da nossa classe (`overline`) é o mesmo de uma do Tailwind, que desenha esse traço. O desenho do sistema não
+  fala em traço. Tirar é uma linha de CSS e muda o sistema inteiro, por isso não mexi.
+- **Vistos fora da lista, sem mexer** (nenhum fere regra escrita):
+  - No sistema, o GERENTE que digita o endereço de "Nova rede" vê uma tela de erro em inglês. O botão ele já não vê.
+  - Na auditoria da plataforma, a passagem para o atraso diz "Alterou o plano ou o valor da assinatura".
+  - Em Configurações → Suporte, o que o sistema fez sozinho aparece com o autor "Suporte". E o que a própria rede mudou aparece
+    como "automático" no sistema.
+  - Sem "Cargos personalizados" no plano, quem abre a aba Cargos pelo endereço lê que falta permissão, e o motivo é o plano.
+  - O resumo do cargo ("O que essa pessoa vai ver") lista módulos que estão fora do plano da rede.
+  - O sistema deixa apagar o CPF ou CNPJ de uma rede com cobrança.
+  - O limite de números de WhatsApp, no sistema, não soma os adicionais contratados.
+  - "Mudar plano" com o valor em branco diz só "Valor inválido.".
+  - O aviso de que o suporte pediu acesso convida quem não é a Admin da rede a autorizar, e só a Admin autoriza.
+  - Desativar um membro derruba a autorização do suporte que ele tinha, e reativar não a traz de volta nem avisa.
+  - A Equipe diz "Rede inteira" e o cadastro, "A rede inteira".
+  - Na Auditoria: "2 un de Creme voltou ao estoque" (no singular); a venda de produto a receber sai sem o valor; criar a primeira
+    maquininha diz "Editou"; desistir do atendimento diz "Cancelou o agendamento".
+  - No Desativar, "Repassar todos para" oferece também quem não realiza o procedimento.
+- **Vale uma completa:** mexi no proxy do app da rede e no CSS dos três apps. Rodei as novas e as vizinhas.
+
 ## 81. Os formulários do sistema e do suporte (16/12)
 
 Recusado pelo servidor, o formulário voltava vazio: criar uma rede com o CNPJ errado obrigava a digitar tudo de novo, e a

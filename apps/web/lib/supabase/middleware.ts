@@ -4,7 +4,18 @@ import { opcoesDoCookieDeSessao } from './cookie-de-sessao'
 import { cabecalhoDoCsp, politicaDoAppDaRede } from '@/lib/seguranca/csp'
 import { createAdminClient } from '@/lib/supabase/admin'
 
+/**
+ * XS-03: o endereço com um "%" que não se decodifica (o link cortado no meio, "/clients/%E0%A4%A") não
+ * existe. O Next estoura ao casar a rota com ele e responde um 500 sem tela; vai à página não encontrada.
+ */
+function naoSeDecodifica(caminho: string): boolean {
+  try { decodeURIComponent(caminho); return false } catch { return true }
+}
+
 export async function updateSession(request: NextRequest) {
+  if (naoSeDecodifica(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL('/_not-found', request.url))
+  }
   try {
     // O caminho e o método seguem num cabeçalho para o servidor: é com eles que
     // a sessão de SUPORTE registra o que foi aberto e feito (lib/auth.ts). O
@@ -91,7 +102,8 @@ export async function updateSession(request: NextRequest) {
     // `/` é a landing, que já decide sozinha se redireciona.
     // `/excluir-conta` (2026-12-03): a loja também exige uma URL pública que
     // explique como excluir a conta; é para lá que vai quem acabou de excluir.
-    const PUBLICAS = ['/privacidade', '/excluir-conta']
+    // `/_not-found` (XS-03): o endereço que não se decodifica é reescrito para ela e volta a passar por aqui.
+    const PUBLICAS = ['/privacidade', '/excluir-conta', '/_not-found']
     const isPublicRoute = pathname === '/'
       || PUBLICAS.includes(pathname)
       // O caminho exato, nunca o prefixo: `/schedule-studio/…` é o endereço de

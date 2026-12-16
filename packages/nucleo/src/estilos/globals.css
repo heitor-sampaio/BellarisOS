@@ -2653,6 +2653,7 @@ a.suporte-link-forte:hover { color: var(--brand); }
     content: ''; display: block; height: calc(64px + env(safe-area-inset-bottom, 0px));
   }
   .modal-body:has(.acao-presa:not(:empty))::after { content: ''; display: block; height: 64px; }
+  dialog.modal:not(.modal-flex):not(:has(.modal-body)):has(.acao-presa:not(:empty))::after { content: ''; display: block; height: 64px; }
   body:has(.acao-presa:not(:empty)) .copilot-botao { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 /* Entre 640 e 767 px a janela ainda é o cartão centrado (com `transform`), e o
@@ -2661,6 +2662,7 @@ a.suporte-link-forte:hover { color: var(--brand); }
   dialog .acao-presa:not(:empty) { display: contents; }
   dialog .acao-presa > * { flex: 0 1 auto; }
   .modal-body:has(.acao-presa:not(:empty))::after { content: none; }
+  dialog.modal:has(.acao-presa:not(:empty))::after { content: none; }
 }
 
 /* Alvo de toque (A3 da 39ª): o "+", o "−" e o "Tirar" da comanda tinham 24 × 16

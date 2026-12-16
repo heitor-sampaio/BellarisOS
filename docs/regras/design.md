@@ -157,8 +157,10 @@ Princípios inegociáveis:
   é a barra, com o espaço no fim da página ou do corpo da folha, e o Copilot
   sobe acima dela. Vale no PDV (Receber, Fechar a comanda), no Fechamento do
   dia, na ficha (Salvar dados), no procedimento, no Agendar e na janela do
-  agendamento (Confirmar cancelamento, Reagendar). Prova:
-  `tests/celular-cabe-e-se-le.test.ts`.
+  agendamento (Confirmar cancelamento, Reagendar); e, desde 16/12 (XT-05), no
+  Novo cliente, no Novo lançamento, na Nova unidade e nos Cargos (Salvar
+  acessos). Prova: `tests/celular-cabe-e-se-le.test.ts`,
+  `e2e/celular-acao-a-vista-nas-telas-longas.spec.ts`.
 - **A grade de cartões começa a trilha em zero** (D6 da 39ª): `.rg-2`,
   `.rg-3`, `.form-2col` e `.form-3col` são `minmax(0, 1fr)` com os filhos em
   `min-width: 0` — `1fr` é `minmax(auto, 1fr)`, e o filho largo (o gráfico, a

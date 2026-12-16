@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { lerChamado } from '@estetica-os/nucleo/lib/suporte/chamados'
-import { registrarVisitaDaRede } from '@estetica-os/nucleo/lib/plataforma/auditoria'
+import { registrarVisitaDoChamado } from '@estetica-os/nucleo/lib/plataforma/auditoria'
 import { ROTULO_DA_SITUACAO } from '@estetica-os/nucleo/lib/suporte/chamados-regras'
 import { EntrarComo } from '@/components/suporte/entrar-como'
 import { RespostaDoSuporte, AcoesDoChamado } from '@/components/suporte/chamado-do-suporte'
@@ -32,8 +32,8 @@ export default async function ChamadoPage({ params, searchParams }: {
   if (!UUID.test(id)) notFound()
   const c = await lerChamado(id, { comInternas: true })
   if (!c) notFound()
-  // O chamado mostra a rede, nomes e o print: abrir fica registrado, como o painel da rede.
-  await registrarVisitaDaRede(ctx, c.redeId)
+  // O chamado mostra a rede, nomes e o print: abrir fica registrado, cada um por si (SI-07).
+  await registrarVisitaDoChamado(ctx, c)
 
   const contexto = Object.entries(c.contexto)
     .filter(([k, v]) => k in ROTULO_DO_CONTEXTO && typeof v === 'string' && v)

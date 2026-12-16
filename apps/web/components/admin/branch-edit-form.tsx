@@ -8,7 +8,7 @@ import { EditorDeHorario } from '@/components/shared/editor-de-horario'
 import { normalizarHorario } from '@/lib/agenda/horario'
 import { maskPhoneDigitando, passaDaMascaraDoTelefone, maskCEPDigitando } from '@estetica-os/utils'
 import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
-import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO, mudouOCep } from '@/lib/cep'
+import { fetchCep, avisoDoBairroDoCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO, mudouOCep } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
 import { separarNumero } from '@/lib/unidades/endereco-com-numero'
 import { Dica } from '@/components/shared/dica'
@@ -54,6 +54,9 @@ export function BranchEditForm({ branch }: Props) {
   const [cepLoading, setCepLoading] = useState(false)
   const [cepError,   setCepError]   = useState<string | null>(null)
 
+  // UN-07: o bairro que entrou no logradouro pela busca do CEP, até a pessoa mexer no campo.
+  const [bairroDoCep, setBairroDoCep] = useState<string | null>(null)
+
   // Busca o endereço assim que o CEP chega a 8 dígitos, sem esperar sair do
   // campo (J-5) — como o setup. O mesmo CEP não busca duas vezes.
   const [cepBuscado, setCepBuscado] = useState('')
@@ -73,6 +76,7 @@ export function BranchEditForm({ branch }: Props) {
       return
     }
     if (result.address) setAddress(result.address)
+    setBairroDoCep(result.address ? result.neighborhood : null)
     setCity(result.city)
     setUf(result.uf)
   }
@@ -172,8 +176,14 @@ export function BranchEditForm({ branch }: Props) {
             <label className="overline" htmlFor="be-address">Logradouro</label>
             <input id="be-address" type="text" className="field"
               value={address}
-              onChange={e => setAddress(e.target.value)}
-              placeholder="Rua das Flores — Bairro" />
+              onChange={e => { setAddress(e.target.value); setBairroDoCep(null) }}
+              placeholder="Rua das Flores — Bairro"
+              aria-describedby={avisoDoBairroDoCep(bairroDoCep) ? 'be-address-confira' : undefined} />
+            {avisoDoBairroDoCep(bairroDoCep) && (
+              <p id="be-address-confira" data-confira-o-bairro style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
+                {avisoDoBairroDoCep(bairroDoCep)}
+              </p>
+            )}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             <label className="overline" htmlFor="be-number">Número</label>

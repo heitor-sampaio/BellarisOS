@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { mapaDoTenant } from '@/lib/injetaveis/alcance'
 import { getTenantContext, assertPermission, assertRecurso, can } from '@/lib/auth'
 import { procedimentosParaPlano } from '@/lib/checkout/procedimentos-do-plano'
 import { InjetavelAberto } from '@/components/branch/injetavel-aberto'
@@ -21,6 +24,9 @@ export async function DetalheDeInjetavel({
   const ctx = await getTenantContext()
   assertPermission(ctx, 'medical_records', 'VIEW')
   assertRecurso(ctx, 'injetaveis')
+
+  // O que não existe, é de outra rede ou está fora do alcance é 404 (XS-03): o mapa vazio parecia a lista.
+  if (!(await mapaDoTenant(createAdminClient(), mapId, ctx))) notFound()
 
   const catalogo = await procedimentosParaPlano(ctx.tenantId!)
 

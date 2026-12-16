@@ -47,3 +47,12 @@ export function textoDoFimDoTeste(dias: number): string {
   if (dias === 1) return 'termina amanhã'
   return `termina em ${dias} dias`
 }
+
+/**
+ * O primeiro vencimento que o sistema sugere ao ligar a cobrança: o último dia
+ * do teste, se ainda não passou; senão, daqui a 3 dias. Em Brasília: cortar o
+ * instante em UTC dava o dia seguinte (16/12/2026).
+ */
+export function vencimentoSugerido(fim: string | null, agora: Date): string {
+  return fim && Date.parse(fim) > agora.getTime() ? diaNoFuso(fim) : diaNoFuso(new Date(agora.getTime() + 3 * 86_400_000))
+}

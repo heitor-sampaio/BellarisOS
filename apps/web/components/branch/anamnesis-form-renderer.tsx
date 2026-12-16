@@ -102,7 +102,10 @@ export const AnamnesisFormRenderer = forwardRef<AnamnesisFormHandle, Props>(func
   { appointmentId, slug, rows, initial, canEdit, saveAction, hideSaveButton, semInjetaveis = false, rotuloSalvar = 'Salvar ficha', onAnswersChange, injetaveis: contexto, planejadorAoVivo = false, fotosDoAtendimento = 0 }, ref,
 ) {
   const doSave = saveAction ?? salvarFichaDoProcedimento
-  const injetaveis = contexto && planejadorAoVivo ? { ...contexto, aoVivo: true } : contexto
+  // PN-09: sem os injetáveis no plano, o planejador desta ficha fica só para ver, na edição e na leitura.
+  const injetaveis = contexto && {
+    ...contexto, aoVivo: planejadorAoVivo || contexto.aoVivo, podeEditar: contexto.podeEditar === true && !semInjetaveis,
+  }
   const [answers, setAnswers] = useState<AnamnesisAnswers>(initial ?? {})
   const [saving, setSaving]   = useState(false)
   const [savedAt, setSavedAt] = useState<number | null>(null)

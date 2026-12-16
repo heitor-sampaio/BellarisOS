@@ -34,11 +34,11 @@ export default async function RedePage({ params, searchParams }: {
 
   const admin = createAdminClient()
   const rede = await ler(admin.from('tenants')
-    .select('id, name, slug, email, phone, document, plan_name, plan_status, trial_ends_at, is_active, created_at, onboarding_completed_at')
+    .select('id, name, slug, email, phone, document, plan_name, plan_status, trial_ends_at, is_active, created_at')
     .eq('id', id).maybeSingle(), 'buscar a rede') as {
       id: string; name: string; slug: string; email: string | null; phone: string | null; document: string | null
       plan_name: string | null; plan_status: string | null; trial_ends_at: string | null; is_active: boolean
-      created_at: string; onboarding_completed_at: string | null
+      created_at: string
     } | null
   if (!rede) notFound()
 
@@ -73,7 +73,8 @@ export default async function RedePage({ params, searchParams }: {
           <p className="suporte-sub">
             {rede.slug}{rede.email ? ` · ${rede.email}` : ''}{rede.phone ? ` · ${rede.phone}` : ''}
             {' · '}desde {quando(rede.created_at)}
-            {!rede.onboarding_completed_at && ' · cadastro inicial não concluído'}
+            {/* RB-03: o setup está concluído quando a rede tem uma unidade ativa. */}
+            {!((unidades ?? []) as { is_active: boolean }[]).some(u => u.is_active) && ' · cadastro inicial não concluído'}
           </p>
         </div>
         <span className="chip suporte-chip">{rotuloDaRede({ ativa: rede.is_active, planStatus: rede.plan_status })}</span>

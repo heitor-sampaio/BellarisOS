@@ -101,7 +101,7 @@ const AREAS = [
     specs: /^(autenticacao|sessao-httponly|plataforma-hosts|permissoes|vistas-pessoais|fase4|membro|equipe|portais|abrangencia|rls|api-sem|privacidade|acoes-entre-redes|rotas-com-sessao|conta-exclusao)/ },
   { nome: 'a entrada da clínica (o /)',
     chaves: ['apps/web/app/page.tsx', 'auth-redirect', 'app/auth/redirect', 'not-found', '[...rota]'],
-    specs: /^(raiz-do-app-da-rede|sessao-httponly|privacidade|autenticacao|nao-encontrada|rotas-com-sessao)/ },
+    specs: /^(raiz-do-app-da-rede|sessao-httponly|privacidade|autenticacao|nao-encontrada|rotas-)/ },
   // O tour do sistema (14/12): o componente, as paradas do menu, as marcas nas telas e o fim do setup.
   { nome: 'tour do sistema',
     chaves: ['lib/tour/', 'components/shared/tour/', 'actions/tour.ts', 'lib/menu.ts', 'public/tour/', 'setup-wizard', 'ajuda.tsx'],
@@ -144,7 +144,7 @@ const AREAS = [
     specs: /^(dicas-|financeiro-dicas)/ },
   { nome: 'visual',
     chaves: ['globals.css', 'components/ui/', 'seg-select', 'seletor'],
-    specs: /^(seletores|render-limpo|smoke)/ },
+    specs: /^(seletores|render-limpo|smoke|celular-)/ },
 ]
 
 // Mexer nestes muda o chão de todas as telas: nenhuma área basta.

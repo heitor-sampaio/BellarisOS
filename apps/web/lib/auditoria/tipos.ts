@@ -214,6 +214,8 @@ export interface LancamentoDaAuditoria {
   /** A6 da 30ª: a descrição e a categoria (a despesa paga diz qual; a baixa não as grava). */
   descricao?: string | null
   categoria?: string | null
+  /** AD-13: a descrição como foi escrita, também a da receita (a remarcação do vencimento diz qual conta). */
+  nome?: string | null
   /** A21 da 32ª (AD-08): o motivo do estorno, lido na hora de mostrar. */
   motivoDoEstorno?: string | null
 }

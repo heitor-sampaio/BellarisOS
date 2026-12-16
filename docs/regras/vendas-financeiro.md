@@ -949,8 +949,10 @@ plano").
 - **O menu tem Comercial e Marketing separados** (decisão do Heitor, 2026-09-30):
   Comercial = Inbox, Oportunidades, Procedimentos e Pacotes (o funil e o que se
   vende); Marketing = Notificações, Marketing e Templates. A tela de cargos
-  agrupa os módulos igual (`MODULE_GROUPS`: `crm` e `procedures` em Comercial,
-  `marketing` em Marketing). O grupo se chamava "Vendas" até 2026-11-17 (A11
+  agrupa os módulos igual (`MODULE_GROUPS`: `crm`, `procedures` e `cashier`, o
+  PDV, em Comercial; `marketing` em Marketing; `automations` em Gestão. O PDV e as
+  Automações só entraram nos grupos do menu em 16/12, CG-11;
+  `tests/cargos-e-busca-nos-grupos-do-menu.test.ts`). O grupo se chamava "Vendas" até 2026-11-17 (A11
   da 21ª, o Heitor: "opcao 2"): o nome era o mesmo da aba Vendas dos
   Relatórios. "Vendas" é só a aba; a chave interna do grupo segue `vendas`.
   Prova: `tests/menu-comercial.test.ts`.

@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Plus, X, Loader2, AlertTriangle } from 'lucide-react'
 import { createBranch, type RespostaDeCriarUnidade } from '@/actions/branches'
-import { fetchCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO, mudouOCep } from '@/lib/cep'
+import { fetchCep, avisoDoBairroDoCep, avisoDoEnderecoQueFalta, CEP_NAO_ENCONTRADO, mudouOCep } from '@/lib/cep'
 import { CampoDoFuso } from '@/components/shared/campo-do-fuso'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { maskPhoneDigitando, passaDaMascaraDoTelefone, maskCEPDigitando, maskCPFouCNPJDigitando } from '@estetica-os/utils'
@@ -95,13 +95,15 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
   const [cepBuscado, setCepBuscado] = useState('')
   // D2 da 75ª (UN-08): o CEP buscado não foi achado; redigitado, o aviso volta (a busca não se repete).
   const [cepNaoAchou, setCepNaoAchou] = useState(false)
+  // UN-07: o bairro que entrou no logradouro pela busca do CEP, até a pessoa mexer no campo.
+  const [bairroDoCep, setBairroDoCep] = useState<string | null>(null)
 
   if (formState && 'success' in formState && open) {
     setOpen(false)
     setName(''); setSlug(''); setSlugTouched(false); setDocumento(cnpjInicial); setRespostaCnpj('')
     setTelefone(''); setDigitosAMais(false); setEmail(''); setInscricao('')
     setZipCode(''); setAddress(''); setCity(''); setUf('')
-    setCepError(null); setCepBuscado(''); setCepNaoAchou(false)
+    setCepError(null); setCepBuscado(''); setCepNaoAchou(false); setBairroDoCep(null)
   }
 
   function handleClose() {
@@ -109,7 +111,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
     setName(''); setSlug(''); setSlugTouched(false); setDocumento(cnpjInicial); setRespostaCnpj('')
     setTelefone(''); setDigitosAMais(false); setEmail(''); setInscricao('')
     setZipCode(''); setAddress(''); setCity(''); setUf('')
-    setCepError(null); setCepBuscado(''); setCepNaoAchou(false); setHorario(null)
+    setCepError(null); setCepBuscado(''); setCepNaoAchou(false); setBairroDoCep(null); setHorario(null)
   }
 
   // Busca o endereço assim que o CEP chega a 8 dígitos, sem esperar sair do
@@ -128,6 +130,7 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
       return
     }
     if (result.address) setAddress(result.address)
+    setBairroDoCep(result.address ? result.neighborhood : null)
     setCity(result.city)
     setUf(result.uf)
   }
@@ -313,9 +316,15 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
                       <input
                         id="br-address" type="text" className="field"
                         value={address}
-                        onChange={e => setAddress(e.target.value)}
+                        onChange={e => { setAddress(e.target.value); setBairroDoCep(null) }}
                         placeholder="Rua das Flores — Bairro"
+                        aria-describedby={avisoDoBairroDoCep(bairroDoCep) ? 'br-address-confira' : undefined}
                       />
+                      {avisoDoBairroDoCep(bairroDoCep) && (
+                        <p id="br-address-confira" data-confira-o-bairro style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
+                          {avisoDoBairroDoCep(bairroDoCep)}
+                        </p>
+                      )}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                       {/* A7 da 9ª: o CEP preenche só o logradouro, e não havia onde pôr o número. */}
@@ -385,12 +394,15 @@ export function BranchForm({ cnpjDaRede = null }: { cnpjDaRede?: string | null }
               )}
 
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" className="btn-secondary" onClick={handleClose}>
-                  Cancelar
-                </button>
-                <button type="submit" disabled={pending} className="btn-primary">
-                  {pending ? 'Criando…' : 'Criar unidade'}
-                </button>
+                {/* XT-05: no celular, o "Criar unidade" fica preso no rodapé (`.acao-presa`, design.md). */}
+                <div className="acao-presa">
+                  <button type="button" className="btn-secondary" onClick={handleClose}>
+                    Cancelar
+                  </button>
+                  <button type="submit" disabled={pending} className="btn-primary">
+                    {pending ? 'Criando…' : 'Criar unidade'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

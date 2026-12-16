@@ -4,7 +4,7 @@ import { cargosAcimaDoMeu, recusaDoCargoAcima } from '@/lib/equipe/cargo-acima'
 import { avisoDeQuemEntrouSemComissao } from '@/lib/equipe/textos-do-cadastro'
 import { cargoSeDaPelaEquipe, ehCargoNaoDefinido } from '@/lib/cargos/sem-acesso'
 import { avisoDoCargoSemAcesso } from '@/lib/equipe/cargos-sem-acesso'
-import { conferirLimite } from '@estetica-os/nucleo/lib/planos/limites'
+import { conferirLimite, DIGEST_LIMITE_DO_PLANO } from '@estetica-os/nucleo/lib/planos/limites'
 import { erroDoAuth } from '@/lib/erro-do-auth'
 import { normalizarHorario, type Horario } from '@/lib/agenda/horario'
 import { revalidatePath, revalidateTag } from 'next/cache'
@@ -247,6 +247,9 @@ export async function createTeamMember(
   // (`comLoginNovo`): nenhum login sem vínculo (o Heitor, 2026-11-01). Antes,
   // claims que falhavam deixavam o login solto.
   let novo: { id: string } | null
+  // PN-11: duas criações ao mesmo tempo na última vaga passam pela conta lá de
+  // cima, e o banco barra a segunda (`limite_do_plano`): a mesma frase do limite.
+  let noLimite = false
   try {
     novo = await comLoginNovo(admin, authId, async () => {
       await gravar(admin.rpc('set_user_claims', {
@@ -270,12 +273,13 @@ export async function createTeamMember(
         ...(atendeEm && todasPedido !== null ? { atende_em_todas: todasPedido && atendeEm.length > 0 } : {}),
         ...(registroConselho !== undefined ? { registro_conselho: registroConselho } : {}),
       }).select('id').single()
+      noLimite = insertError?.hint === DIGEST_LIMITE_DO_PLANO
       return insertError || !data ? null : data as { id: string }
     }, r => r === null)
   } catch {
     novo = null
   }
-  if (!novo) return { error: 'Erro ao salvar membro. Tente novamente.' }
+  if (!novo) return { error: noLimite ? (await conferirLimite(ctx.tenantId!, 'membros')) ?? 'O plano da sua rede está no limite de membros na equipe.' : 'Erro ao salvar membro. Tente novamente.' }
 
   await membroCriado(novo.id as string, ctx)
 

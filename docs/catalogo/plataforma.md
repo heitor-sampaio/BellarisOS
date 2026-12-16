@@ -193,7 +193,7 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:491-492`, `:498-500`
 - Antes: KB-10
 
-**AS-13.** No sistema, "Marcar em dia" e "Estender teste" perdoam o atraso até o dia escolhido: um aviso do Asaas que chegue depois não traz o atraso antigo de volta nem suspende a rede.
+**AS-13.** No sistema, "Marcar em dia" e "Estender teste" perdoam o atraso vencido até hoje (o dia em que se marcou): um aviso do Asaas que chegue depois não traz o atraso antigo de volta nem suspende a rede.
 - Fonte: decisão do Claude
 - Onde: `docs/regras/plataforma.md:494-496`
 - Antes: KB-11
@@ -362,10 +362,10 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:178-182`
 - Antes: KA-18
 
-**RB-04.** O fim do /setup tem o "Acessar o painel →" como botão principal, logo abaixo do "Tudo pronto!", e depois "Ou comece pelos próximos passos", nesta ordem, cada um com o porquê: Equipe → Salas → Estoque → Fichas → Documentos → Procedimentos → Taxas da maquininha → Fidelidade → Funil de oportunidades → Outra unidade (se a rede tiver). A outra unidade vem por último: a rede de uma unidade só (o tamanho real do cliente) não começa pelo que não tem. Cada passo é um link que conclui o setup e leva à tela (o clique do meio abre em outra aba); o passo de uma funcionalidade fora do plano da rede não aparece. A ordem é a das dependências, e é nela que a rede nova se monta: o insumo do procedimento pede o produto já no Estoque, a ficha e o termo do procedimento se escolhem entre os que já existem, e a recompensa da fidelidade pede o procedimento já criado. Os quatro modelos de cargo bastam para a Equipe começar; o cargo próprio pode vir depois, porque mudar o cargo vale na hora (LO-06).
-- Fonte: decisão do Claude (a outra unidade por último: A2 da 10ª simulação, pela regra de projeto do CLAUDE.md §1 — "Na dúvida de projeto, otimize para a rede de uma unidade"); a ordem das dependências e o cargo próprio depois: decisão do Claude, 26/11 (34ª, Decisão A) — não muda a lista
+**RB-04.** O fim do /setup diz "Tudo pronto!" e tem o "Conhecer o sistema" como botão principal (leva ao painel e começa o tour) e o "Acessar o painel →" ao lado. A lista de próximos passos saiu. A ordem em que a rede nova se monta é a das dependências: o insumo do procedimento pede o produto já no Estoque, a ficha e o termo do procedimento se escolhem entre os que já existem, e a recompensa da fidelidade pede o procedimento já criado. Os quatro modelos de cargo bastam para a Equipe começar; o cargo próprio pode vir depois, porque mudar o cargo vale na hora (LO-06).
+- Fonte: o tour no lugar da lista: o Heitor, 14/12 ("ok" ao desenho do tour, `docs/superpowers/specs/2026-12-14-tour-do-sistema-design.md`); a ordem das dependências e o cargo próprio depois: decisão do Claude, 26/11 (34ª, Decisão A)
 - Onde: `docs/regras/plataforma.md:226-249`; `docs/regras/design.md:205-206`; `apps/web/lib/setup/proximos-passos.ts`
-- Antes: KA-19
+- Antes: KA-19; antes de 14/12: o "Acessar o painel →" era o principal, e vinha depois "Ou comece pelos próximos passos", com dez passos (o catálogo só foi acertado em 16/12, na Conferência 2)
 
 ## As unidades e o endereço (UN)
 
@@ -404,7 +404,7 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:190-196`
 - Antes: KA-22
 
-**UN-08.** O endereço incompleto da unidade avisa e não é recusado, no /setup, no "Nova unidade" e na edição: o CEP que não traz a cidade a pede ali ("CEP não encontrado: escreva a cidade e a UF abaixo."; com o CEP e sem a cidade, "Escreva a cidade e a UF: o CEP não as trouxe.", dizendo também a UF que falta); na aba Unidades, a unidade sem cidade diz "Sem cidade: complete o endereço."; com cidade e sem UF, "Falta a UF: os documentos da unidade saem sem ela.".
+**UN-08.** O endereço incompleto da unidade avisa e não é recusado, no /setup, no "Nova unidade" e na edição: o CEP que não traz a cidade a pede ali ("CEP não encontrado: escreva a cidade e a UF abaixo."; com o CEP e sem a cidade, "Escreva a cidade e a UF: o CEP não as trouxe."; com a cidade e sem a UF, a UF que falta); na aba Unidades, a unidade sem cidade diz "Sem cidade: complete o endereço."; com cidade e sem UF, "Falta a UF: os documentos da unidade saem sem ela.".
 - Fonte: princípio 2
 - Onde: `docs/regras/plataforma.md:196-202`, `:1121-1122`, `:1128-1131`
 - Antes: KA-23, KC-33
@@ -718,7 +718,7 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 
 ## As Configurações (CU)
 
-**CU-01.** A configuração da rede toda é só da Admin da rede (o cargo de sistema gravado): nem quem tem "A rede inteira" com tudo em Gerenciar a muda. São as tags, os funis, os cargos, as fichas, os modelos de documento, as integrações, as automações, as campanhas, os templates, as Importações, a comissão do procedimento e a configuração das comissões, a fidelidade, as maquininhas e o Pix, os adicionais do plano e os dados da rede. Para os outros, a aba diz "Esta configuração é só da Admin da rede." sem o editor, e o sistema recusa a gravação. Nenhum nível na matriz dá essa configuração: o cargo com tudo em Gerenciar e "A rede inteira" lê as abas da rede toda (pelo endereço direto, sem botão), com essa frase e o "Quem muda" (CU-03), e grava o que é da unidade na aba Unidade do portal da unidade (CU-04).
+**CU-01.** A configuração da rede toda é só da Admin da rede (o cargo de sistema gravado): nem quem tem "A rede inteira" com tudo em Gerenciar a muda. São as tags, os funis, os cargos, as fichas, os modelos de documento, as integrações, as automações, as campanhas, os templates, as Importações, a comissão do procedimento e a configuração das comissões, a fidelidade, as maquininhas e o Pix, os adicionais do plano e os dados da rede. Para os outros, a aba diz "Esta configuração é só da Admin da rede." sem o editor, e o sistema recusa a gravação. Nenhum nível na matriz dá essa configuração: o cargo com tudo em Gerenciar e "A rede inteira" lê as abas da rede toda (pela linha "Nas Configurações da rede: …" da unidade, CU-09, ou pelo endereço), com essa frase e o "Quem muda" (CU-03), e grava o que é da unidade na aba Unidade do portal da unidade (CU-04).
 - Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"; o cargo com tudo em Gerenciar: confirmado, decisão do Claude, 01/12 (55ª simulação, Time A, Decisão A2), pela própria CU-01 e pela CU-04
 - Onde: `docs/regras/plataforma.md:703-717`, `:734-760`; CLAUDE.md §11 (`:753-760`)
 - Antes: KB-34, KE-27
@@ -795,7 +795,7 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:1197-1206`; `docs/revisao.md:1360-1363`, `:2131`
 - Antes: KD-05, KE-50
 
-**AD-05.** Quem agiu é a pessoa que fez a gravação, nunca um nome mandado pela tela. O que ninguém fez (rotina automática, webhook) aparece como "O sistema". O que o suporte fez aparece como "Fulana (via suporte: Atendente)". O que a cliente fez pelo app aparece com o nome dela (o da ficha dela naquela rede) e o caminho, como o que ela fez pelo link (AD-22), nunca só "A cliente"; as linhas gravadas antes sem o nome continuam lendo.
+**AD-05.** Quem agiu é a pessoa que fez a gravação, nunca um nome mandado pela tela. O que ninguém fez (rotina automática, webhook) aparece como "O sistema". O que o suporte fez aparece como "Fulana (via suporte: Atendente)". O que a cliente fez pelo app aparece com o nome dela (o da ficha dela naquela rede) e o caminho, como o que ela fez pelo link (AD-22), nunca só "A cliente"; a entrada dela no sistema diz só o nome; as linhas gravadas antes sem o nome continuam lendo.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Pode ser no menu" (CF3: "QUEM (o nome, com a marca 'via suporte')"); o nome da cliente pelo app: decisão do Claude, 28/11 (41ª simulação, D7), pela própria AD-05 e pela AD-22
 - Onde: `docs/regras/plataforma.md:1212-1221`, `:1523`; `docs/revisao.md:1356-1357`
 - Antes: KD-06

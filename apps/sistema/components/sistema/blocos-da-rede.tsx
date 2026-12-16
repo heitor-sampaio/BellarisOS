@@ -13,6 +13,7 @@ import { Dica } from '@estetica-os/nucleo/components/dica'
 import { resumirRecursos, type OfertaDosAdicionais, type RecursosDoPlano } from '@estetica-os/nucleo/lib/planos/recursos'
 import { totalDosAdicionais, type AdicionaisContratados } from '@estetica-os/nucleo/lib/planos/adicionais'
 import { descreverCondicao, ITENS_DA_ASSINATURA, type Condicoes } from '@estetica-os/nucleo/lib/planos/condicoes'
+import { diaNoFuso, vencimentoSugerido } from '@estetica-os/nucleo/lib/redes/dias-do-teste'
 import { centavosDe, campoDeReais, reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
 import { AdicionaisDaRede } from '@/components/sistema/adicionais-da-rede'
 import { CondicoesDaRede } from '@/components/sistema/condicoes-da-rede'
@@ -46,15 +47,13 @@ const ROTULO_DA_FATURA: Record<string, string> = {
   CHARGEBACK_REQUESTED: 'Contestada', CHARGEBACK_DISPUTE: 'Em disputa',
 }
 const ROTULO_DO_ITEM = { plano: 'Plano', whatsapp: 'Conexões de WhatsApp', copilot: 'Copilot avulso' } as const
+/** A data sem hora (o fim do teste, que é instante, passa antes por `diaNoFuso`). */
 const dia = (ymd: string | null) => ymd
   ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(`${ymd.slice(0, 10)}T12:00:00`))
   : '—'
 /** dd/mm em São Paulo (o dia em que o agendado passa a valer). */
 const diaMes = (iso: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
 const hojeMais = (dias: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + dias * 86_400_000))
-/** O primeiro vencimento sugerido: o fim do teste, se ainda não passou; senão daqui a 3 dias. */
-const vencimentoSugerido = (fimDoTeste: string | null) =>
-  fimDoTeste && Date.parse(fimDoTeste) > Date.now() ? fimDoTeste.slice(0, 10) : hojeMais(3)
 
 /**
  * Um bloco: título, ações à direita e o resumo. É uma região com nome (o título).
@@ -125,8 +124,8 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
   const [aberta, setAberta] = useState<Aberta>(null)
   const [planoId, setPlanoId] = useState(assinatura?.planoId ?? '')
   const [valor, setValor] = useState(assinatura ? campoDeReais(assinatura.valorCentavos) : '')
-  const [teste, setTeste] = useState(rede.trialEndsAt ? rede.trialEndsAt.slice(0, 10) : hojeMais(14))
-  const [vencimento, setVencimento] = useState(() => vencimentoSugerido(rede.trialEndsAt))
+  const [teste, setTeste] = useState(rede.trialEndsAt ? diaNoFuso(rede.trialEndsAt) : hojeMais(14))
+  const [vencimento, setVencimento] = useState(() => vencimentoSugerido(rede.trialEndsAt, new Date()))
   const [motivo, setMotivo] = useState('')
   const [pendente, iniciar] = useTransition()
 
@@ -234,7 +233,7 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
           : <button type="button" className="btn-secondary" disabled={pendente} onClick={() => rodar(() => reabrirAssinatura(tenantId), 'Assinatura reaberta.', false)}>Reabrir assinatura</button>}
       </>}>
         <p className="suporte-texto">
-          {rede.planStatus === 'trial' && <>Em teste até <strong>{dia(rede.trialEndsAt)}</strong>.</>}
+          {rede.planStatus === 'trial' && <>Em teste até <strong>{dia(rede.trialEndsAt && diaNoFuso(rede.trialEndsAt))}</strong>.</>}
           {rede.planStatus === 'active' && (assinatura?.cobranca === 'cortesia' || (temPlano && assinatura?.totalCentavos === 0)
             ? <>Em dia — <strong>rede de cortesia</strong>, sem mensalidade.</>
             : <>Em dia{assinatura?.proximoVencimento ? <> · próximo vencimento <strong>{dia(assinatura.proximoVencimento)}</strong></> : null}.</>)}

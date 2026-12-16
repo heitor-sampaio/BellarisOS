@@ -1778,6 +1778,22 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — A Conferência 2, etapa 9 (Plataforma e Sistema): o chamado aberto não ficava registrado
+
+195 regras na homologação local: 165 cumprem, 16 corrigidas, 3 textos do catálogo acertados e 11 que a tela não deixa testar. Tudo
+em `docs/conferencias/10-plataforma.md`.
+
+- **Suporte (SI-07):** cada chamado aberto vai à auditoria da plataforma, com o número (`registrarVisitaDoChamado`).
+- **Auditoria:** o item da comanda guarda o produto (AD-18), o contrato colhido antes da venda diz "Gerou" (AD-20), e duplicar um
+  cargo é uma transação só (AD-21). Migration `20270204100001`.
+- **Planejador sem os injetáveis no plano (PN-09):** só mostra, também com o campo vazio.
+- **Configurações:** a linha "Nas Configurações da rede" a quem tem "A rede inteira" (CU-09); o PDV e as Automações nos grupos do
+  menu, nos Cargos (CG-11); o aviso do bairro do CEP na Nova unidade e na edição (UN-07).
+- **Formulários e celular:** a ação presa no rodapé em quatro telas (XT-05), os rótulos ligados aos campos (XF-01) e o valor
+  ilegível recusado no Novo lançamento (XF-03).
+- **Rotas (XS-03):** o endereço que não se decodifica e o planejamento que não existe dão "Página não encontrada".
+- **Fim do teste grátis:** o sistema e a rede dizem o mesmo dia.
+
 ### 2026-12-16 — No sistema e no suporte, a recusa não apaga mais o formulário
 
 O mesmo defeito que a etapa 3 achou no app da rede: depois de uma recusa, o formulário voltava vazio. Oito formulários passam a

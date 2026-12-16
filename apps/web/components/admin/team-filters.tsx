@@ -70,7 +70,7 @@ export function TeamFilters({
           onChange={e => handleSearch(e.target.value)}
           placeholder="Buscar por nome ou e-mail…"
           className="field campo-busca"
-          style={{ paddingLeft: 32, height: 38 }}
+          style={{ paddingLeft: 32 }}
         />
       </div>
 

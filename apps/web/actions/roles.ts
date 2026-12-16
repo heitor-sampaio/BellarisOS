@@ -211,28 +211,20 @@ export async function duplicarCargo(roleId: string, novoId?: string): Promise<{ 
   ])
 
   const { label, key } = copiaDoCargo(original.label, todos ?? [])
-  const { data: novo, error } = await supabase
-    .from('tenant_roles')
-    .insert({ ...(idDaCopia ? { id: idDaCopia } : {}), tenant_id: ctx.tenantId!, key, label, is_system: false })
-    .select('id, key, label')
-    .single()
-  if (error || !novo) {
-    if (error?.code === '23505' && !/pkey/.test(error.message ?? '')) return { error: 'Já existe um cargo com esse nome.' }
-    return { error: 'Erro ao duplicar o cargo. Tente novamente.' }
-  }
-
-  // A matriz, as caixas e as abas numa transação (a mesma do salvar, C60/F70).
+  // O cargo, a matriz, as caixas e as abas numa transação só (a do salvar, C60/F70,
+  // na forma que também cria o cargo): falhou, não fica um "Cópia de X" que
+  // não abre nada, e a Auditoria diz um ato, "Criou o cargo X (N permissões)" (AD-21).
   const linhas = matriz.map(l => ({ module: l.modulo, level: l.nivel, scope: 'ALL' }))
   const relatorios = (abas ?? []).map(a => a.tab)
-  const { error: erroDaMatriz } = await supabase.rpc('salvar_matriz_do_cargo', {
-    p_tenant: ctx.tenantId!, p_role: novo.id,
+  const novo = { id: idDaCopia ?? crypto.randomUUID(), key, label }
+  const { error } = await supabase.rpc('salvar_matriz_do_cargo', {
+    p_tenant: ctx.tenantId!, p_role: novo.id, p_cargo_novo: { key, label },
     p_linhas: linhas, p_caixas: lerCaixas(original.inbox_caixas), p_abas: relatorios,
   })
-  if (erroDaMatriz) {
-    console.error('[duplicarCargo]', erroDaMatriz.message)
-    // O cargo sem a matriz não fica: seria um "Cópia de X" que não abre nada.
-    await gravar(supabase.from('tenant_roles').delete().eq('id', novo.id).eq('tenant_id', ctx.tenantId!), 'desfazer o cargo duplicado')
-    return { error: 'Erro ao copiar as permissões do cargo. Tente novamente.' }
+  if (error) {
+    if (error.code === '23505' && !/pkey/.test(error.message ?? '')) return { error: 'Já existe um cargo com esse nome.' }
+    console.error('[duplicarCargo]', error.message)
+    return { error: 'Erro ao duplicar o cargo. Tente novamente.' }
   }
   await emitirCargoPermissoesAlteradas(novo.id, ctx, [], matriz, relatorios)
 

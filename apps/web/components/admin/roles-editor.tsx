@@ -819,9 +819,12 @@ function PermissionMatrix({
             Alterações não salvas
           </span>
         )}
-        <button type="submit" disabled={pending || !dirty} className="btn-primary">
-          {pending ? 'Salvando…' : 'Salvar acessos'}
-        </button>
+        {/* XT-05: no celular, o "Salvar acessos" fica preso no rodapé (`.acao-presa`, design.md). */}
+        <div className="acao-presa">
+          <button type="submit" disabled={pending || !dirty} className="btn-primary">
+            {pending ? 'Salvando…' : 'Salvar acessos'}
+          </button>
+        </div>
       </div>}
     </form>
   )

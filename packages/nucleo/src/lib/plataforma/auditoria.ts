@@ -22,6 +22,7 @@ export type TipoDeRegistroDaPlataforma =
   | 'mfa.redefinido'
   | 'sessao.aberta'
   | 'sessao.encerrada'
+  | 'chamado.visualizado'
   | 'chamado.respondido'
   | 'chamado.autorizacao_pedida'
   | 'chamado.nota_interna'
@@ -97,6 +98,23 @@ export async function registrarVisitaDaRede(ctx: Pick<PlatformContext, 'staffId'
   if (!(data ?? []).length) await registrarNaPlataforma(ctx, 'rede.visualizada', { tenantId })
 }
 
+/**
+ * O mesmo, por CHAMADO (SI-07): quem abriu qual, uma vez a cada meia hora. Sem ele, dois chamados da
+ * mesma rede ficavam num registro só ("Abriu o painel da rede"), que nem dizia que era um chamado.
+ */
+export async function registrarVisitaDoChamado(
+  ctx: Pick<PlatformContext, 'staffId'>, chamado: { id: string; numero: number; redeId: string },
+): Promise<void> {
+  const meiaHora = new Date(Date.now() - 30 * 60_000).toISOString()
+  const { data, error } = await createAdminClient().from('platform_audit_log').select('id')
+    .eq('tenant_id', chamado.redeId).eq('staff_id', ctx.staffId).eq('kind', 'chamado.visualizado')
+    .eq('dados->>chamado_id', chamado.id).gte('at', meiaHora).limit(1)
+  if (error) throw new Error(`Não consegui conferir o registro de visita do chamado: ${error.message}`)
+  if (!(data ?? []).length) {
+    await registrarNaPlataforma(ctx, 'chamado.visualizado', { tenantId: chamado.redeId, dados: { chamado_id: chamado.id, numero: chamado.numero } })
+  }
+}
+
 /** Rótulos para a tela (o painel e a aba Suporte da clínica). */
 export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'rede.visualizada':   'Abriu o painel da rede',
@@ -110,6 +128,7 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'mfa.redefinido':     'Redefiniu a verificação em duas etapas',
   'sessao.aberta':      'Entrou na conta (modo suporte)',
   'sessao.encerrada':   'Saiu da conta (modo suporte)',
+  'chamado.visualizado': 'Abriu o chamado',
   'chamado.respondido': 'Respondeu o chamado',
   'chamado.autorizacao_pedida': 'Pediu autorização de acesso pelo chamado',
   'chamado.nota_interna': 'Gravou nota interna no chamado',

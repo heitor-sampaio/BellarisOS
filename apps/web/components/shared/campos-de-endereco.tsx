@@ -108,7 +108,7 @@ export function CamposDeEndereco({ valor, onChange, comNomes, estiloDoCampo, cla
       <div className="form-2col">
         <div>
           <label htmlFor={`${id}-cidade`} style={rotulo}>Cidade</label>
-          <input {...campo('cidade')} name={comNomes ? 'city' : undefined} type="text" placeholder="Cidade"
+          <input {...campo('cidade')} name={comNomes ? 'city' : undefined} type="text" placeholder="Nome da cidade"
             onChange={e => mudar({ cidade: e.target.value })} />
         </div>
         <div>

@@ -264,13 +264,11 @@ export function ClientForm({ branchId, slug, branches, prefill, leadId, conversa
       {conversationId && <input type="hidden" name="_conversationId" value={conversationId} />}
       <input type="hidden" name="tags" value={JSON.stringify(selectedTags)} />
 
+      {/* À vista, o fato; onde ela aparece e quem a atende (AG-13) é explicação, e mora na dica (XD-01). */}
       {textoDaRede && (
-        <div style={{
-          fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)',
-          background: 'var(--bg-app)', border: '1px solid var(--hairline)',
-          borderRadius: 10, padding: '8px 12px',
-        }}>
-          {textoDaRede}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
+          A cliente é da rede
+          <Dica rotulo="Sobre a ficha na rede">{textoDaRede}</Dica>
         </div>
       )}
 
@@ -480,15 +478,18 @@ export function ClientForm({ branchId, slug, branches, prefill, leadId, conversa
       )}
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
-        {showCancelButton && (
-          <button type="button" onClick={onCancel} className="btn-secondary" disabled={pending}>
-            Cancelar
+        {/* XT-05: no celular, o "Cadastrar cliente" fica preso no rodapé (`.acao-presa`, design.md). */}
+        <div className="acao-presa">
+          {showCancelButton && (
+            <button type="button" onClick={onCancel} className="btn-secondary" disabled={pending}>
+              Cancelar
+            </button>
+          )}
+          <button type="submit" disabled={pending} className="btn-primary">
+            <UserPlus size={15} />
+            {pending ? 'Cadastrando…' : 'Cadastrar cliente'}
           </button>
-        )}
-        <button type="submit" disabled={pending} className="btn-primary">
-          <UserPlus size={15} />
-          {pending ? 'Cadastrando…' : 'Cadastrar cliente'}
-        </button>
+        </div>
       </div>
     </form>
   )

@@ -197,7 +197,8 @@
   (`tests/cliente-da-rede-sem-unidade-de-cadastro.test.ts` trava toda
   consulta a `clients` que peça a coluna). Com várias unidades, o cadastro diz
   "A cliente é da rede: aparece na lista de Clientes de todas as unidades, e
-  qualquer uma a atende." (`avisoDaFichaDaRede`). Prova:
+  qualquer uma a atende." (`avisoDaFichaDaRede`): à vista, só "A cliente é da
+  rede"; a frase inteira, na dica ao lado (XD-01, 16/12; era uma caixa). Prova:
   `e2e/vendas-unidade-da-venda.spec.ts` ("A14"),
   `e2e/agenda-rede-de-uma-opcao.spec.ts` ("A2"),
   `tests/cadastro-sem-unidade-de-cadastro.test.ts`.

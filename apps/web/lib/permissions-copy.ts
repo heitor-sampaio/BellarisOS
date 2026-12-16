@@ -37,34 +37,35 @@ export const MODULE_GROUPS: readonly ModuleGroup[] = [
   {
     key:     'vendas',
     label:   'Comercial',
-    hint:    'Negociação, fechamento e o que se vende (procedimentos e pacotes)',
+    hint:    'O PDV, a negociação e o que se vende (procedimentos e pacotes)',
     // Procedimentos e pacotes são o que se vende — ficam ao lado do funil, como
-    // no menu (decisão do Heitor, 2026-09-30; antes era Gestão).
-    modules: ['crm', 'procedures'],
+    // no menu (decisão do Heitor, 2026-09-30; antes era Gestão). O PDV aqui, e as
+    // Automações na Gestão: os grupos são os do menu (CG-11).
+    modules: ['cashier', 'crm', 'procedures'],
   },
   {
     key:     'marketing',
     label:   'Marketing',
     hint:    'Captação: campanhas, notificações e templates',
-    // Automações ficavam fora de todo grupo — e por isso fora da tela: nenhum
-    // cargo conseguia ligá-las (até 2026-10-08).
-    modules: ['marketing', 'automations'],
+    modules: ['marketing'],
   },
   {
     key:     'dinheiro',
     label:   'Dinheiro e estoque',
     hint:    'O que entra, o que sai e o que tem em casa',
-    modules: ['cashier', 'financial', 'stock'],
+    modules: ['financial', 'stock'],
   },
   {
     key:     'gestao',
     label:   'Gestão e configuração',
-    hint:    'Números da rede, fichas e quem pode o quê',
+    hint:    'Números da rede, automações, fichas e quem pode o quê',
     // A Auditoria não está aqui: é só da Admin da rede (o Heitor, 2026-11-16:
     // "Auditoria é só admin"), não se dá a cargo nenhum (MODULOS_SO_DA_ADMIN).
     // Os modelos de documento ao lado dos de ficha (o Heitor, 2026-11-16: a
     // permissão de Documentos é a dos MODELOS; colher a assinatura não pede).
-    modules: ['reports', 'team', 'forms', 'documents', 'roles', 'settings'],
+    // As Automações ficavam fora de todo grupo, e por isso fora da tela: nenhum
+    // cargo conseguia ligá-las (até 2026-10-08).
+    modules: ['reports', 'team', 'automations', 'forms', 'documents', 'roles', 'settings'],
   },
   {
     key:     'copilot',

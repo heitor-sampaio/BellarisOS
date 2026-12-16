@@ -12,6 +12,7 @@ import { CampoDaBandeira, useFaltaAMaquininha } from '@/components/shared/campo-
 import { AvisoDaTaxa } from '@/components/shared/aviso-da-taxa'
 import { DicaDasVezes } from '@/components/shared/resumo-das-vezes'
 import { Dica } from '@/components/shared/dica'
+import { parseDinheiro, formatDinheiroCampo, DINHEIRO_INVALIDO } from '@estetica-os/utils'
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { LIMITE_DA_DESPESA_AGENDADA, avisoDasParcelasDaDespesa, avisoDasRepeticoesDaDespesa, limiteDasRepeticoes } from '@/lib/financeiro/despesa-agendada'
 import type { FrequenciaRecorrente } from '@/lib/financeiro/vencimentos'
@@ -55,8 +56,25 @@ function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: str
 
 type DiscountType = 'percent' | 'fixed'
 
-function parsePtBR(v: string): number {
-  return parseFloat(v.replace(',', '.')) || 0
+/**
+ * Dinheiro no campo se escreve e se mostra com os centavos (XF-03), como no procedimento: o que não se lê
+ * sem adivinhar fica como foi escrito, com o aviso, e não lança.
+ */
+const soDinheiro = (v: string) => v.replace(/[^\d.,]/g, '')
+const fechaDinheiro = (v: string) => {
+  const n = parseDinheiro(v)
+  return Number.isFinite(n) ? formatDinheiroCampo(n) : v.trim()
+}
+const naoSeLe = (v: string) => v.trim() !== '' && !Number.isFinite(parseDinheiro(v))
+const emReais = (v: string) => (v.trim() === '' || naoSeLe(v) ? 0 : parseDinheiro(v))
+
+function AvisoDoDinheiro({ valor }: { valor: string }) {
+  if (!naoSeLe(valor)) return null
+  return (
+    <p role="alert" style={{ fontSize: 'var(--text-2xs)', color: 'var(--danger)', fontWeight: 'var(--weight-semibold)' }}>
+      {DINHEIRO_INVALIDO}
+    </p>
+  )
 }
 
 export function FinancialTransactionModal({ branchId, slug, branches, trigger }: Props) {
@@ -103,8 +121,9 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
   const [abertoEm, setAbertoEm] = useState(() => Date.now())
   const hojeNaUnidade = dayKeyTZ(new Date(abertoEm), fusoDoLancamento)
 
-  const grossAmount    = parsePtBR(rawAmount)
-  const discountNumber = parsePtBR(discountVal)
+  const grossAmount    = emReais(rawAmount)
+  const discountNumber = emReais(discountVal)
+  const dinheiroIlegivel = naoSeLe(rawAmount) || (type === 'INCOME' && naoSeLe(discountVal))
 
   // Desconto é de VENDA: a despesa é o que se pagou (J-50, 2026-10-30), e o
   // desconto digitado na receita não vaza quando a pessoa troca o tipo.
@@ -156,7 +175,7 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
     if (state?.success) { envio.renovar(); close() }
   }, [state, close, envio])
 
-  const lancar = (fd: FormData) => { fd.set('_envio', envio.chave()); formAction(fd) }
+  const lancar = (fd: FormData) => { if (dinheiroIlegivel) return; fd.set('_envio', envio.chave()); formAction(fd) }
 
   const categories = type === 'INCOME' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
 
@@ -204,8 +223,9 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
             {/* Seletor de unidade — apenas no modo admin */}
             {isAdminMode && !unica && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <Label>Unidade *</Label>
+                <Label htmlFor="lanc-unidade">Unidade *</Label>
                 <select
+                  id="lanc-unidade"
                   required
                   className="field"
                   value={selectedBranchId}
@@ -225,7 +245,7 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
             <input type="hidden" name="is_paid"   value={String(isPaid)} />
 
             {/* Tipo */}
-            <div className="form-2col">
+            <div className="form-2col" role="group" aria-label="Tipo">
               {(['INCOME', 'EXPENSE'] as TxType[]).map(t => {
                 const active = type === t
                 const cfg = {
@@ -233,7 +253,7 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
                   EXPENSE: { label: 'Despesa',   icon: <TrendingDown size={15} />, color: 'var(--danger)', soft: 'var(--danger-soft)', border: 'var(--danger-border)' },
                 }[t]
                 return (
-                  <button key={t} type="button" onClick={() => setType(t)} style={{
+                  <button key={t} type="button" aria-pressed={active} onClick={() => setType(t)} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                     padding: '10px 0', borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 'var(--text-base-sz)',
                     transition: 'all 120ms',
@@ -269,11 +289,13 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <Label htmlFor="lanc-valor">{type === 'INCOME' ? 'Valor bruto (R$) *' : 'Valor (R$) *'}</Label>
                 <input
-                  id="lanc-valor" type="number" step="0.01" min="0.01" required className="field"
+                  id="lanc-valor" type="text" inputMode="decimal" required className="field"
                   placeholder="0,00"
                   value={rawAmount}
-                  onChange={e => setRawAmount(e.target.value)}
+                  onChange={e => setRawAmount(soDinheiro(e.target.value))}
+                  onBlur={e => setRawAmount(fechaDinheiro(e.target.value))}
                 />
+                <AvisoDoDinheiro valor={rawAmount} />
               </div>
             </div>
 
@@ -282,17 +304,18 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Tag size={12} style={{ color: 'var(--text-muted)' }} />
-                <Label>Desconto</Label>
+                <Label htmlFor="lanc-desconto">Desconto</Label>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {/* Toggle % / R$ */}
-                <div style={{
+                <div role="group" aria-label="Desconto em" style={{
                   display: 'flex', borderRadius: 9, overflow: 'hidden',
                   border: '1px solid var(--border)', flexShrink: 0,
                 }}>
                   {(['percent', 'fixed'] as DiscountType[]).map(dt => (
                     <button
                       key={dt} type="button"
+                      aria-pressed={discountType === dt}
                       onClick={() => setDiscountType(dt)}
                       style={{
                         padding: '8px 12px', fontSize: 'var(--text-sm-sz)', fontWeight: 800,
@@ -307,13 +330,15 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
                 </div>
                 {/* Valor do desconto */}
                 <input
-                  type="number" step="0.01" min="0" className="field"
+                  id="lanc-desconto" type="text" inputMode="decimal" className="field"
                   placeholder={discountType === 'percent' ? 'Ex: 10' : 'Ex: 25,00'}
                   value={discountVal}
-                  onChange={e => setDiscountVal(e.target.value)}
+                  onChange={e => setDiscountVal(soDinheiro(e.target.value))}
+                  onBlur={e => { if (discountType === 'fixed') setDiscountVal(fechaDinheiro(e.target.value)) }}
                   style={{ flex: 1 }}
                 />
               </div>
+              <AvisoDoDinheiro valor={discountVal} />
             </div>
             )}
 
@@ -412,9 +437,9 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
             <div className="form-2col">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <Label>Situação</Label>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div role="group" aria-label="Situação" style={{ display: 'flex', gap: 6 }}>
                   {[true, false].map(v => (
-                    <button key={String(v)} type="button" onClick={() => setIsPaid(v)} style={{
+                    <button key={String(v)} type="button" aria-pressed={isPaid === v} onClick={() => setIsPaid(v)} style={{
                       flex: 1, padding: '8px 0', borderRadius: 8, cursor: 'pointer',
                       fontSize: 'var(--text-sm-sz)', fontWeight: 700, transition: 'all 100ms',
                       border: isPaid === v ? (v ? '1.5px solid var(--success)' : '1.5px solid var(--warning)') : '1px solid var(--border)',
@@ -472,12 +497,12 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
                   <CalendarClock size={12} style={{ color: 'var(--text-muted)' }} />
                   <Label>Agendamento de pagamento</Label>
                 </div>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div role="group" aria-label="Agendamento de pagamento" style={{ display: 'flex', gap: 6 }}>
                   {(['single', 'installments', 'recurring'] as const).map(mode => {
                     const labels = { single: 'Único', installments: 'Parcelado', recurring: 'Recorrente' }
                     const active = scheduleMode === mode
                     return (
-                      <button key={mode} type="button" onClick={() => setScheduleMode(mode)} style={{
+                      <button key={mode} type="button" aria-pressed={active} onClick={() => setScheduleMode(mode)} style={{
                         flex: 1, padding: '7px 0', borderRadius: 8, cursor: 'pointer',
                         fontSize: 'var(--text-sm-sz)', fontWeight: 700, transition: 'all 100ms',
                         border: active ? '1.5px solid var(--brand)' : '1px solid var(--border)',
@@ -510,9 +535,9 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
                         )}
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                        <Label>Vencimento da 1ª parcela</Label>
+                        <Label htmlFor="lanc-primeira-parcela">Vencimento da 1ª parcela</Label>
                         <input
-                          type="date" className="field"
+                          id="lanc-primeira-parcela" type="date" className="field"
                           value={firstDueDate} onChange={e => setFirstDueDate(e.target.value)}
                         />
                       </div>
@@ -529,8 +554,8 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', background: 'var(--bg-app)', borderRadius: 10, border: '1px solid var(--hairline)' }}>
                     <div className="form-2col">
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                        <Label>Frequência</Label>
-                        <select className="field" value={recurringFreq} onChange={e => setRecurringFreq(e.target.value as FrequenciaRecorrente)}>
+                        <Label htmlFor="lanc-frequencia">Frequência</Label>
+                        <select id="lanc-frequencia" className="field" value={recurringFreq} onChange={e => setRecurringFreq(e.target.value as FrequenciaRecorrente)}>
                           <option value="weekly">Semanal</option>
                           <option value="biweekly">Quinzenal</option>
                           <option value="monthly">Mensal</option>
@@ -556,9 +581,9 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
                       </div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                      <Label>Primeiro vencimento</Label>
+                      <Label htmlFor="lanc-primeiro-vencimento">Primeiro vencimento</Label>
                       <input
-                        type="date" className="field"
+                        id="lanc-primeiro-vencimento" type="date" className="field"
                         value={firstDueDate} onChange={e => setFirstDueDate(e.target.value)}
                       />
                     </div>
@@ -585,12 +610,15 @@ export function FinancialTransactionModal({ branchId, slug, branches, trigger }:
             )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              {/* XT-05: no celular, o "Lançar" fica preso no rodapé da folha (`.acao-presa`, design.md). */}
+              <div className="acao-presa">
               <button type="button" onClick={close} className="btn-secondary" disabled={pending}>
                 Cancelar
               </button>
               <button type="submit" disabled={pending || !!faltaAMaquininha || faltaAForma} title={faltaAForma ? 'Escolha a forma de pagamento.' : faltaAMaquininha ?? undefined} className="btn-primary">
                 {pending ? 'Salvando…' : 'Lançar'}
               </button>
+              </div>
             </div>
           </form>
         </div>
