@@ -1778,6 +1778,16 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — A Conferência 2, etapa 11 (WhatsApp e avisos): a edição que não chegava à cliente
+
+79 regras contra o build e os provedores falsos: 76 cumprem, 2 foram corrigidas e 1 só se testa em parte (o aviso num aparelho de
+verdade). Tudo em `docs/conferencias/12-whatsapp-push.md`. Com ela, só falta a conferência do Copilot, que espera a chave.
+
+- **Editar mensagem (WL-07):** com o número que enviou fora do ar, recusa com o nome dele (`recusaDeEditarSemONumero`,
+  `actions/inbox.ts`). Antes saía pelo padrão, ou mudava só no sistema, e a tela dizia que editou.
+- **Quem causou não recebe (NE-04):** `notifyCheckin` recebe quem marcou a chegada, e a troca de profissional e o repasse não avisam
+  quem os fez.
+
 ### 2026-12-16 — A Conferência 2, etapa 10 (Site): o teste grátis prometia o Copilot
 
 43 regras contra o build do site: 39 cumprem e 4 foram corrigidas. Tudo em `docs/conferencias/11-site.md`.

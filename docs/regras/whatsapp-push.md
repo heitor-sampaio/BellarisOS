@@ -19,16 +19,18 @@
     alcança a unidade onde ele aconteceu (a própria, ou a rede com
     `branch_id` nulo). É a abrangência do §11, não uma regra nova. A Admin
     da rede é Responsável por TODO módulo do plano: o cargo de sistema tem
-    tudo em Gerenciar pela chave e não grava linha em `role_permissions` — a
-    leitura antiga não a achava, e ela nunca recebia (WPP-01 da varredura de
-    18/11; prova: `e2e/notificacoes-interessados.spec.ts`).
+    tudo em Gerenciar pela chave e não grava linha em `role_permissions`
+    (prova: `e2e/notificacoes-interessados.spec.ts`).
   - `VIEW` **não entra**: ver o módulo é poder consultar, não responder
     pelo que acontece nele. Quem só olha não precisa ser interrompido.
   - **Sem o "só os meus"** (SM1, 2026-11-23): o Gerenciar do módulo, na
     abrangência, basta para ser Responsável, em todo módulo. Quem atende sem
     o módulo recebe só o do registro dela, como envolvida direta.
   - **Quem causou o fato sai da lista.** Sino avisando a pessoa do que ela
-    acabou de fazer é ruído, e ruído treina a ignorar o sino.
+    acabou de fazer é ruído, e ruído treina a ignorar o sino. Vale também para
+    o envolvido direto: a chegada que a própria pessoa marcou, a troca de
+    profissional e o repasse para si (NE-04, Conferência 2, 16/12; prova:
+    `e2e/notificacoes-quem-causou-nao-recebe.spec.ts`).
   - A exceção é o **check-in**: ali a parte interessada é uma só, quem vai
     atender. Avisar a gerência de cada chegada seria um sino tocando o dia
     inteiro.
@@ -126,8 +128,8 @@ tabela veio remover.
   renomear, o campo para em 60 e `atualizarVinculosDoNumero` recusa acima disso
   ("O nome da conexão tem no máximo 60 caracteres."; `validarNomeDaConexao`).
   Prova: `tests/whatsapp-nome-ao-renomear.test.ts`.
-- **`branch_id` no número é RÓTULO**, não escopo (decisão do Heitor,
-  2026-09-25). Não entra em RLS nem no alcance do inbox, e a conversa
+- **`branch_id` no número é RÓTULO**, não escopo (2026-09-25;
+  aprovado no levantamento de 13/11). Não entra em RLS nem no alcance do inbox, e a conversa
   continua nascendo com `branch_id` nulo. A unidade NÃO vira tag (o sistema não
   põe tag nenhuma, CLAUDE.md §1, "Tags"; T1 do Bloco Tags, 2026-11-14: não
   existe tag de unidade) — o "vira tag depois" de 2026-09-25 saiu.
@@ -228,7 +230,9 @@ como conversa nova, e a janela de 24h daquela conversa não vale ali. Por isso:
 - **`conversations.whatsapp_number_id` nunca é sobrescrito** — a conversa só
   adquire caixa no primeiro envio bem-sucedido, se ainda não tiver uma.
 - **Exceção: editar mensagem** sai pela caixa que ENVIOU (o id da mensagem só
-  existe lá; por outra linha é 404).
+  existe lá; por outra linha é 404). Com ela fora do ar, a edição é recusada
+  com o nome do número, e nada muda na conversa (WL-07, Conferência 2, 16/12;
+  prova: `e2e/whatsapp-editar-numero-fora-do-ar.spec.ts`).
 
 **Na entrada, o webhook nunca descarta a caixa.** `CaixaReceptora` é parâmetro
 posicional e obrigatório de `resolveConversation`, antes do `provider` opcional —
@@ -321,7 +325,7 @@ número: escopar por número duplicaria o catálogo e faria submeter o mesmo nom
 duas vezes à Meta, que recusa por colisão. Oferecer um template de outra conta
 dá 404 no clique; lista vazia é melhor resposta.
 
-**O catálogo SEGUE os números oficiais ligados** (2026-10-09, pedido do Heitor;
+**O catálogo SEGUE os números oficiais ligados** (2026-10-09;
 `lib/templates/catalogo.ts`). Sem número oficial ligado, a tela de templates
 não mostra, não edita e não cria nada — e a lista só traz os das contas com
 número ligado.
@@ -384,7 +388,7 @@ banco (dump, backup, a senha do Postgres) vê `cifrado:v1:…`.
 (`CHAVES_DA_CONFIG` nas caixas, `CHAVES_DO_ADS` nos anúncios), e a
 `baseUrl` tem de ser `https` e pública (`enderecoPublico`). O servidor
 chama esse endereço: aceitar `127.0.0.1` ou `169.254.169.254` é dar a quem
-tem `settings: MANAGE` um jeito de o app falar com a rede de dentro (SSRF).
+configura a integração um jeito de o app falar com a rede de dentro (SSRF).
 `graphBase` (caixa oficial e `meta_ads`: envio, CAPI, campanhas, busca de
 contas) troca o endereço da Graph API e é **costura de teste** — fica fora das listas de propósito, e quem remonta a
 config campo a campo (`getAdsConfig`) precisa carregá-lo, senão o teste fala
@@ -420,7 +424,7 @@ não atrás de um link. É decisão que não se desfaz clicando.
 
 **A conexão é pelo cadastro incorporado da Meta** (Embedded Signup, 2026-09-30;
 o app do BellarisOS é Tech Provider). Botão "Conectar pela Meta" em
-Configurações → WhatsApp → Oficial (`ConectarWhatsAppPelaMeta`): abre a janela
+Configurações → Integrações → Oficial (`ConectarWhatsAppPelaMeta`): abre a janela
 da Meta pelo SDK (`FB.login` com o `config_id` de `META_ES_CONFIG_ID`, lido no
 servidor), e a escolha da tela vira o `featureType` —
 `whatsapp_business_app_onboarding` na coexistência, nada na Cloud API.
@@ -527,7 +531,7 @@ Sem forma de pagamento na conta, a Meta recusa todo template (código
   gravou. O que foi cobrado é o que a Meta marcou (`billable`), nunca uma
   regra nossa — a regra muda (em 01/10/2026 passou a cobrar resposta acima de
   1.000), o `billable` não erra. Só os REAIS são estimados, pela tabela.
-- **Configurações → WhatsApp**, na linha de cada número oficial: o mês na Meta
+- **Configurações → Integrações**, na linha de cada número oficial: o mês na Meta
   (`metrics_whatsapp_cobranca`, contando só o ENTREGUE, via
   `lib/metrics/whatsapp`) e o aviso de pagamento recusado
   (`whatsapp_pagamento_recusado`: um 131042 nos últimos 7 dias sem template

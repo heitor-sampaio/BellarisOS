@@ -1583,6 +1583,16 @@ export async function sendMessage(
     : { ok: false, error: mensagemDeFalha(new Error(r.error ?? 'Falha no envio.')), message: msg as unknown as Message }
 }
 
+/** Por que a mensagem que já saiu não se edita: o número (ou o canal) dela não está no ar. */
+async function recusaDeEditarSemONumero(
+  admin: ReturnType<typeof createAdminClient>, numeroId: string | null,
+): Promise<string> {
+  if (!numeroId) return 'Este canal não está conectado: a mensagem não pode ser editada.'
+  const numero = await ler(admin.from('whatsapp_numbers').select('label').eq('id', numeroId).maybeSingle(),
+    'buscar o número que enviou a mensagem') as { label: string | null } | null
+  return `O número que enviou esta mensagem (${numero?.label ?? 'sem nome'}) está fora do ar: só por ele dá para editar.`
+}
+
 /** O WhatsApp recusa edição depois disso, e a recusa vem como erro genérico. */
 const JANELA_DE_EDICAO_MS = 15 * 60 * 1000
 
@@ -1644,9 +1654,16 @@ export async function editMessage(
   }
 
   // Nota interna nunca saiu daqui: edita direto, sem provedor.
-  const soLocal = !canal || !msg.external_id || msg.status === 'failed'
+  const soLocal = !msg.external_id || msg.status === 'failed'
 
   if (!soLocal) {
+    // O número que enviou saiu do ar: `resolverCanal` cairia no padrão da rede,
+    // que não conhece esta mensagem — ou em nada, e o texto mudaria só aqui
+    // (WL-07).
+    const enviou = msg.whatsapp_number_id as string | null
+    if (!canal || (enviou && canal.numeroId !== enviou)) {
+      return { ok: false, error: await recusaDeEditarSemONumero(admin, enviou) }
+    }
     if (!canal.provider.editMessage) {
       return { ok: false, error: 'Este canal não permite editar mensagens já enviadas.' }
     }

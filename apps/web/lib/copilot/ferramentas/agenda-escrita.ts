@@ -459,7 +459,7 @@ export const fazerCheckIn: FerramentaDeEscrita<{ agendamento: string }, { appoin
     const r = await checkinCore(c.admin, c.ctx, p.appointmentId)
     if ('error' in r) return { erro: r.error }
     revalidarAgendamento(c.ctx, p.appointmentId)
-    notifyCheckin(p.appointmentId)
+    notifyCheckin(p.appointmentId, c.ctx.internalUserId)
     // O aviso das parcelas vencidas, o mesmo da agenda (D13; ficou de fora do CP1).
     const aviso = await avisoDasVencidasNaChegada(c.ctx, p.appointmentId)
     return { mensagem: aviso ? `Check-in feito. ${aviso}` : 'Check-in feito.', href: rota(c, `/agenda/${p.appointmentId}`), rotuloDoLink: 'Ver agendamento' }

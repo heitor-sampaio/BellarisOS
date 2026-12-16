@@ -1526,7 +1526,7 @@ Configurações → Integrações.
   aparece antes de mandar um modelo e no mês de cada número.
 - **Os avisos no celular** (app e navegador, e o sino): à EQUIPE vai o que é
   dela — quem atende (o agendamento dela) e quem tem o módulo em Gerenciar
-  na unidade (não quem só vê, nem quem está em "só os meus", nem quem fez a
+  na unidade (não quem só vê, nem quem fez a
   ação): novo agendamento, cancelamento, remarcação, chegada (só a quem
   atende), estoque no mínimo. À CLIENTE só vai o que a rede liga
   (automações, campanhas, o documento enviado, os bônus da fidelidade) —

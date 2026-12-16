@@ -2089,8 +2089,8 @@ escolher a etapa) e no modal da oportunidade.
 - Sem escolher o motivo o botão "Marcar como perdido" não fica apagado: o clique não grava e diz
   "Escolha o motivo da perda…" (A14, `06d740f2`; o texto corrigido na 79ª, Decisão 7), e "Outro" vem
   sempre por último na escolha (`motivosComOutroPorUltimo`, A15). O inbox vazio manda ligar o
-  WhatsApp com atalho só para quem tem Configurações em Gerenciar; os outros leem "Peça a quem tem as
-  Configurações em Gerenciar para conectar o WhatsApp" (A16).
+  WhatsApp com atalho só para a Admin da rede; os outros leem "Peça à Admin da rede para conectar o
+  WhatsApp" (A16; a Admin da rede desde 18/11, IG-03).
 - Rede nova nasce com Preço, Sem retorno, Fechou com a concorrência, Sem
   horário que sirva, Desistiu, Outro (gatilho `trg_motivos_perda_na_rede_nova`).
 - **A janela diz de qual oportunidade** (A34 da 22ª): embaixo do "Por que

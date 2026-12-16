@@ -253,7 +253,7 @@ async function updateAppointmentStatusInterno(
   if (status === 'ARRIVED') {
     const r = await checkinCore(createAdminClient(), ctx, appointmentId)
     if ('error' in r) throw new Error(r.error)
-    notifyCheckin(appointmentId)
+    notifyCheckin(appointmentId, ctx.internalUserId)
     revalidarAgendamento(ctx, appointmentId, slug)
     return
   }
@@ -430,7 +430,7 @@ async function checkinAppointmentInterno(
     if ('error' in r) return { error: r.error }
 
     revalidarAgendamento(ctx, appointmentId, slug || null)
-    notifyCheckin(appointmentId)
+    notifyCheckin(appointmentId, ctx.internalUserId)
     return { aviso: await avisoDasVencidasNaChegada(ctx, appointmentId) }
   } catch (e) {
     return { error: e instanceof Error ? mensagemDoErro(e) : 'Erro inesperado.' }
@@ -474,7 +474,7 @@ export async function chegarEIniciar(
     const chegada = await checkinCore(admin, ctx, appointmentId)
     if ('error' in chegada) return { error: chegada.error }
     // O aviso do check-in é para a profissional: quem marcou foi ela mesma.
-    if (ag.professional_id !== ctx.internalUserId) notifyCheckin(appointmentId)
+    notifyCheckin(appointmentId, ctx.internalUserId)
     revalidarAgendamento(ctx, appointmentId, slug || null)
 
     const inicio = await startAppointmentInterno(appointmentId, slug, { inicioAdiantadoConfirmado: true })
@@ -786,13 +786,14 @@ async function reassignProfessionalInterno(
       // A2 da 66ª (FU-04): a hora no relógio da unidade e, fora de Brasília, o nome dele.
       const when = quandoNoAviso(c.scheduledAt, c.fuso)
       const data = { appointment_id: appointmentId }
-      if (oldProfId && oldProfId !== professionalId) {
+      // Quem trocou não recebe o aviso da própria troca (NE-04).
+      if (oldProfId && oldProfId !== professionalId && oldProfId !== ctx.internalUserId) {
         await notifyUser(a, oldProfId, {
           type: 'appointment_reassigned', title: 'Agendamento reatribuído',
           body: `${c.clientName} — ${c.procedureName} de ${when} passou para outro profissional.`, data,
         })
       }
-      await notifyUser(a, professionalId, {
+      if (professionalId !== ctx.internalUserId) await notifyUser(a, professionalId, {
         type: 'appointment_new', title: 'Novo agendamento',
         body: `${c.clientName} — ${c.procedureName} em ${when}.`, data,
       })

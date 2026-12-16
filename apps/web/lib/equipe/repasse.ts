@@ -366,7 +366,8 @@ export async function aplicarRepasse(
       await logHistory(admin, ag.id, ctx.internalUserId, ctx.userName || 'Equipe', 'REASSIGNED',
         textoDoRepasse(para.name),
         { de: membro.id, new_professional_id: para.id, new_professional_name: para.name, motivo: porque ? 'atende' : 'desativacao' })
-      after(async () => {
+      // Quem repassou para si não recebe o aviso do que fez (NE-04).
+      if (para.id !== ctx.internalUserId) after(async () => {
         const c = await loadApptCtx(admin, ag.id)
         if (!c) return
         await notifyUser(admin, para.id, {

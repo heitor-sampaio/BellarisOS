@@ -175,12 +175,15 @@ export function notifyRescheduledAppointment(appointmentId: string, ator?: strin
  * Aqui a parte interessada é uma: quem vai atender precisa saber que a pessoa
  * chegou. Avisar a gerência de cada chegada seria um sino tocando o dia
  * inteiro — e sino que toca sempre deixa de ser lido.
+ *
+ * Quem atende e marcou a própria chegada (`ator`) não é avisada: quem causou o
+ * fato não recebe o aviso dele (NE-04).
  */
-export function notifyCheckin(appointmentId: string): void {
+export function notifyCheckin(appointmentId: string, ator: string | null | undefined): void {
   after(async () => {
     const admin = createAdminClient()
     const c = await loadApptCtx(admin, appointmentId)
-    if (!c?.professionalId) return
+    if (!c?.professionalId || c.professionalId === ator) return
     const unidade = await unidadeParaOAviso(admin, c.branchId)
     await notifyUser(admin, c.professionalId, {
       type: 'client_checkin', title: tituloComAUnidade('Check-in feito', unidade),

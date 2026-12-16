@@ -148,8 +148,8 @@ Este é o catálogo das regras de WhatsApp e push que valem HOJE: os números de
 - Onde: `docs/regras/whatsapp-push.md:200-203`
 - Antes: KA-32
 
-**WL-07.** Editar uma mensagem sai pelo número que a enviou.
-- Fonte: decisão do Claude
+**WL-07.** Editar uma mensagem sai pelo número que a enviou. Com esse número fora do ar, a edição é recusada, dizendo qual é o número, e o texto da conversa não muda.
+- Fonte: decisão do Claude; o número fora do ar: decisão do Claude, 16/12 (Conferência 2), pela própria WL-07
 - Onde: `docs/regras/whatsapp-push.md:204-205`
 - Antes: KA-33
 
@@ -431,19 +431,7 @@ Q03. **Resolvida na revisão de 24/11:** A sua regra (CLAUDE.md §1: "Regra deci
 
 ## Divergências
 
-O texto de `docs/regras/` (ou da própria revisão), e onde se viu também o código ou a tela, contra a decisão mais nova — para corrigir depois.
-
-- NE-03 (KA-06, KC-14): `docs/revisao.md:1529` (o levantamento de 13/11) diz que o aviso não vai a "quem está em "só os meus""; o "só os meus" saiu em 23/11 (SM1, `docs/revisao.md:2214`; CLAUDE.md §11). `docs/regras/whatsapp-push.md:27-29` já está certo; o texto velho é o da revisão.
-- NE-01 (KA-04): `docs/regras/whatsapp-push.md:22-24` conta história ("a leitura antiga não a achava, e ela nunca recebia"). Não é regra diferente, só texto a enxugar.
-- WN-07 (KA-20): `docs/regras/whatsapp-push.md:111-112` cita "decisão do Heitor, 2026-09-25" sem a fala. A regra está no levantamento que você aprovou (`docs/revisao.md:1523-1524`), por isso a fonte é a aprovação, e não é pergunta.
-- WT-04 (KB-08; pergunta reduzida: a primeira da KB): `docs/regras/whatsapp-push.md:298` diz "pedido do Heitor" sem a fala para o catálogo de templates inteiro. Ligar o número trazer os modelos aprovados está no levantamento aprovado (`docs/revisao.md:1524-1525`): a fonte é a aprovação. O que o levantamento não cobre (WT-03, WT-05) ficou na Q02.
-- IG-02 (KB-01, KC-07): `docs/regras/whatsapp-push.md:360-361` fala da integração como coisa de "quem tem `settings: MANAGE`", e `docs/regras/plataforma.md:867-873` (o texto da linha de Configurações na matriz de Cargos) diz que o Gerenciar de Configurações "cita as integrações (o WhatsApp e as contas de anúncio, na aba Integrações)", com a nota sobre quem tem "A rede inteira". Desde 18/11 as integrações são só da Admin da rede (CLAUDE.md §11).
-- IG-02 (TELA): a tela de Cargos ainda diz, no Gerenciar de Configurações, "Cadastra e edita unidades e salas, as integrações (conecta o WhatsApp e as contas de anúncio, na aba Integrações)…" (`apps/web/lib/permissions-copy.ts:174`). Esse nível não conecta mais WhatsApp nem conta de anúncio (só a Admin da rede): a tela diz o que o nível não dá (princípio 3).
-- IG-02 (CÓDIGO, a conferir): `testWhatsAppConnection` (`apps/web/actions/integrations.ts:355-365`) e `testAdsConnection` (`:439-444`) pedem só Configurações em Gerenciar, sem `recusaDaConfigDaRede`; todas as outras actions de número, de conexão, de anúncio, de templates e de Ações em lote a têm. Quem tem Configurações em Gerenciar e não é a Admin da rede consegue testar a conexão chamando a action direto (a tela não mostra o botão, e nada se grava — só se chama o provedor). A IG-02 põe o testar entre o que é só da Admin da rede.
-- IG-01, WC-01, WM-05 (KB-18, KB-33, KC-07): `docs/regras/whatsapp-push.md:397` diz "Configurações → WhatsApp → Oficial" e `:504` "Configurações → WhatsApp"; a aba é Configurações → Integrações, no grupo "Conexões" (`docs/revisao.md:1517-1518`, `:2128`, CF1; a lista das abas em `:1374-1376`). É o caminho da tela, não a regra.
-- IG-03 (KC-08): `docs/regras/crm-inbox.md:1531-1533` diz que o inbox vazio dá o atalho de ligar o WhatsApp "só para quem tem Configurações em Gerenciar" e manda os outros pedir "a quem tem as Configurações em Gerenciar"; desde 18/11 é só a Admin da rede. O código já segue a de 18/11 (`apps/web/app/admin/inbox/page.tsx:83` e `apps/web/app/[slug]/inbox/page.tsx:97` pedem também `mexeNaConfigDaRede`; `apps/web/components/admin/crm-inbox.tsx:1765`: "Peça à Admin da rede para conectar o WhatsApp."); só o texto está velho.
-- WT-01 (KC-09; com a KC-24, de outra área): `docs/revisao.md:1059-1060` (o levantamento de Marketing) diz que os templates são "usados no inbox fora das 24 h e nas automações"; `docs/regras/automacoes.md:302-304` diz que "o envio de template na automação ainda precisa ser construído". Hoje o template só sai pelo inbox.
-- WL-01, WL-02 (pergunta removida: a segunda da KA): o rascunho perguntava se "um número, várias pessoas", "cada pessoa fala por um número só" e a ordem de saída (o número da pessoa vence o da conversa) eram seus. O texto não as atribui a você: são decisão do Claude (fonte 3), e "um número, várias pessoas" está no levantamento aprovado. Pelo formato, não é pergunta; se quiser outra ordem de saída, é "está no escopo?".
+Nenhuma em aberto. As onze que havia foram resolvidas na Conferência 2 (16/12, `docs/conferencias/12-whatsapp-push.md`): os textos velhos foram acertados, e o código e a tela já seguiam a regra nova.
 
 ## Ficou fora do catálogo
 

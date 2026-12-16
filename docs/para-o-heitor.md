@@ -1859,6 +1859,17 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 84. A Conferência 2, etapa 11: WhatsApp e avisos no celular (16/12)
+
+O resultado está em `docs/conferencias/12-whatsapp-push.md`: 79 regras, 76 cumprem, 2 corrigidas e 1 testada só em parte (a chegada
+do aviso num celular de verdade).
+
+- **Editar mensagem com o número fora do ar:** a tela dizia que editou, e a cliente continuava com o texto antigo. Agora recusa e diz
+  qual número está fora do ar.
+- **O sino avisava quem fez a ação** em três casos: a chegada que a própria pessoa marcou, a troca de profissional e o repasse para si.
+- **Decidi sozinho:** recusar a edição, em vez de mudar só no sistema. É o que a regra já pedia (a edição sai pelo número que enviou).
+- **Nenhum teste alterado nem apagado.**
+
 ## 83. A Conferência 2, etapa 10: o site (16/12)
 
 O resultado está em `docs/conferencias/11-site.md`: 43 regras, 39 cumprem e 4 corrigidas.
