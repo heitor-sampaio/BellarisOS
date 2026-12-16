@@ -1778,6 +1778,13 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — No sistema e no suporte, a recusa não apaga mais o formulário
+
+O mesmo defeito que a etapa 3 achou no app da rede: depois de uma recusa, o formulário voltava vazio. Oito formulários passam a
+enviar por `enviarSemLimpar`, que foi para o núcleo: a rede nova, os dados da rede, o plano, as configurações da plataforma, o
+webhook, as duas anotações do acompanhamento e a resposta do chamado. `tests/formularios-da-plataforma-nao-se-limpam.test.ts`
+trava formulário novo sem isso.
+
 ### 2026-12-16 — A Conferência 2, etapa 8 (Indicadores): o faturamento de todos ia na resposta da vista pessoal
 
 135 regras na homologação local: 119 cumprem, 6 corrigidas, 1 texto do catálogo errado (VP-05), 6 que a tela não monta e 3 de

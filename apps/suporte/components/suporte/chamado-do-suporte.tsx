@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Paperclip } from 'lucide-react'
 import { responderComoSuporte, mudarSituacaoDoChamado, assumirChamado, pedirAutorizacao } from '@/actions/chamados-suporte'
 import { SITUACOES_DO_CHAMADO, ROTULO_DA_SITUACAO, type SituacaoDoChamado } from '@estetica-os/nucleo/lib/suporte/chamados-regras'
+import { enviarSemLimpar } from '@estetica-os/nucleo/lib/enviar-sem-limpar'
 
 /** A resposta do suporte: para a clínica (avisa no sino) ou nota interna. */
 export function RespostaDoSuporte({ chamadoId }: { chamadoId: string }) {
@@ -27,7 +28,7 @@ export function RespostaDoSuporte({ chamadoId }: { chamadoId: string }) {
   }
 
   return (
-    <form key={chave} action={enviar} className="ajuda-form" style={{ borderTop: '1px solid var(--hairline)', paddingTop: 12 }}>
+    <form key={chave} action={enviar} onSubmit={enviarSemLimpar(enviar)} className="ajuda-form" style={{ borderTop: '1px solid var(--hairline)', paddingTop: 12 }}>
       <label className="ajuda-rotulo">{interna ? 'Nota interna (a rede não vê)' : 'Responder à rede'}
         <textarea className="field" name="corpo" required maxLength={5000} rows={4} />
       </label>

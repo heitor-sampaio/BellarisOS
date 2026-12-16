@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Plus, X } from 'lucide-react'
 import { JanelaModal } from '@estetica-os/nucleo/components/shared/janela-modal'
 import { apagarWebhook, enviarTesteDoWebhook, reenviarEnvio, salvarWebhook } from '@/actions/webhooks'
+import { enviarSemLimpar } from '@estetica-os/nucleo/lib/enviar-sem-limpar'
 
 export interface WebhookDaTela {
   id: string; nome: string; url: string; ativo: boolean
@@ -61,7 +62,7 @@ function JanelaDoWebhook({ webhook, onFechar }: { webhook: WebhookDaTela | null;
 
   return (
     <JanelaModal onFechar={onFechar} rotulo={titulo} largura={560} travado={pendente} fechaNoFundo={false}>
-      <form action={salvar} className="sistema-janela">
+      <form action={salvar} onSubmit={enviarSemLimpar(salvar)} className="sistema-janela">
         <div className="sistema-janela-topo">
           <h2>{titulo}</h2>
           <button type="button" className="btn-ghost" onClick={onFechar} disabled={pendente} aria-label="Fechar"><X size={15} /></button>

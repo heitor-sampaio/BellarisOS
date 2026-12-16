@@ -1859,6 +1859,12 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 81. Os formulários do sistema e do suporte (16/12)
+
+Recusado pelo servidor, o formulário voltava vazio: criar uma rede com o CNPJ errado obrigava a digitar tudo de novo, e a
+resposta do chamado se perdia. Corrigido nos oito formulários dos dois apps, como já estava no app da rede. Nenhum teste alterado
+nem apagado.
+
 ## 80. A Conferência 2, etapa 8: Indicadores (16/12)
 
 O resultado está em `docs/conferencias/09-indicadores.md`: 135 regras, 119 cumprem, 6 corrigidas.

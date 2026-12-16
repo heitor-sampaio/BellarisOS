@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { editarRede } from '@/actions/sistema'
+import { enviarSemLimpar } from '@estetica-os/nucleo/lib/enviar-sem-limpar'
 
 /** Nome, CPF/CNPJ, e-mail e telefone da rede (o slug fica). */
 export function DadosDaRede({ tenantId, inicial, onSalvo }: {
@@ -30,7 +31,7 @@ export function DadosDaRede({ tenantId, inicial, onSalvo }: {
   }
 
   return (
-    <form action={salvar} className="suporte-secao">
+    <form action={salvar} onSubmit={enviarSemLimpar(salvar)} className="suporte-secao">
       <div className="sistema-form">
         <label className="suporte-campo"><span className="field-label">Nome</span>
           <input className="field" name="nome" defaultValue={inicial.nome} required minLength={2} maxLength={100} />

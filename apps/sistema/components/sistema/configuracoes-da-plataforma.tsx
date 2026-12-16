@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { salvarConfiguracoes } from '@/actions/sistema'
 import { Dica } from '@estetica-os/nucleo/components/dica'
+import { enviarSemLimpar } from '@estetica-os/nucleo/lib/enviar-sem-limpar'
 
 /**
  * Dias de teste (de quem se cadastra), de carência (atraso até suspender) e se
@@ -25,7 +26,7 @@ export function ConfiguracoesDaPlataforma({ diasDeTeste, diasDeCarencia, exigirV
     })
   }
   return (
-    <form action={salvar} className="suporte-secao">
+    <form action={salvar} onSubmit={enviarSemLimpar(salvar)} className="suporte-secao">
       <div className="sistema-form">
         <label className="suporte-campo"><span className="field-label">Dias de teste para quem se cadastra</span>
           <input className="field" name="teste" type="number" min={0} max={90} defaultValue={diasDeTeste} required />

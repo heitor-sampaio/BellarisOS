@@ -7,6 +7,7 @@ import { criarRede } from '@/actions/sistema'
 import { centavosDe, campoDeReais, reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
 import { SegSelect } from '@estetica-os/nucleo/components/shared/seg-select'
 import { Dica } from '@estetica-os/nucleo/components/dica'
+import { enviarSemLimpar } from '@estetica-os/nucleo/lib/enviar-sem-limpar'
 
 const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 
@@ -53,7 +54,7 @@ export function FormularioNovaRede({ planos, diasDeTeste }: {
   }
 
   return (
-    <form action={enviar} className="card suporte-secao">
+    <form action={enviar} onSubmit={enviarSemLimpar(enviar)} className="card suporte-secao">
       <div className="sistema-form">
         <label className="suporte-campo"><span className="field-label">Nome da rede</span>
           <input className="field" name="nome" required minLength={2} maxLength={100} placeholder="Ex.: Estética Bella" />

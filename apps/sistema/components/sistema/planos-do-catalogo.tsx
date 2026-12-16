@@ -8,6 +8,7 @@ import { centavosDe, campoDeReais, reaisDe } from '@estetica-os/nucleo/lib/redes
 import { resumirRecursos, TUDO_LIBERADO, ADICIONAIS, type RecursosDoPlano } from '@estetica-os/nucleo/lib/planos/recursos'
 import { RecursosDoPlanoCampos } from '@/components/sistema/recursos-do-plano'
 import { Dica } from '@estetica-os/nucleo/components/dica'
+import { enviarSemLimpar } from '@estetica-os/nucleo/lib/enviar-sem-limpar'
 
 interface Plano { id: string; nome: string; descricao: string | null; valorCentavos: number; ativo: boolean; ordem: number; redes: number; recursos: RecursosDoPlano }
 
@@ -63,7 +64,7 @@ export function PlanosDoCatalogo({ planos }: { planos: Plano[] }) {
         )}
       </div>
 
-      <form key={chave} action={salvar} className="card suporte-secao">
+      <form key={chave} action={salvar} onSubmit={enviarSemLimpar(salvar)} className="card suporte-secao">
         <h2 className="overline">{editando ? `Editar ${editando.nome}` : 'Novo plano'}</h2>
         <div className="sistema-form">
           <label className="suporte-campo"><span className="field-label">Nome</span>

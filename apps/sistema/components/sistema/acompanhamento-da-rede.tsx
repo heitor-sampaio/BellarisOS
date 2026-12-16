@@ -7,6 +7,7 @@ import { X } from 'lucide-react'
 import { JanelaModal } from '@estetica-os/nucleo/components/shared/janela-modal'
 import { anotarAcompanhamento, apagarAnotacao, editarAnotacao } from '@/actions/em-teste'
 import { MAXIMO_DA_ANOTACAO, type SituacaoDoContato } from '@/lib/redes/em-teste'
+import { enviarSemLimpar } from '@estetica-os/nucleo/lib/enviar-sem-limpar'
 
 /** 'AAAA-MM-DD' → '09/12/2026' (o dia, sem hora: não passa por fuso). */
 const diaBR = (dia: string) => dia.split('-').reverse().join('/')
@@ -67,7 +68,7 @@ function ItemDaAnotacao({ anotacao: a, podeEditar }: { anotacao: Anotacao; podeE
   if (modo === 'editar') {
     return (
       <li>
-        <form action={salvar} className="suporte-secao">
+        <form action={salvar} onSubmit={enviarSemLimpar(salvar)} className="suporte-secao">
           <label className="suporte-campo"><span className="field-label">Anotação</span>
             <textarea className="field" name="nota" required maxLength={MAXIMO_DA_ANOTACAO} rows={3} defaultValue={a.nota} />
           </label>
@@ -174,7 +175,7 @@ export function AcompanhamentoDaRede({ rede, podeEditar }: {
             </dl>
 
             <fieldset className="sistema-leitura" disabled={!podeEditar}>
-              <form action={salvar} className="suporte-secao">
+              <form action={salvar} onSubmit={enviarSemLimpar(salvar)} className="suporte-secao">
                 <label className="suporte-campo"><span className="field-label">Anotação</span>
                   <textarea className="field" name="nota" required maxLength={MAXIMO_DA_ANOTACAO} rows={3} />
                 </label>

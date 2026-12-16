@@ -208,15 +208,18 @@ do começo, e o `<select>`, à primeira opção, mesmo controlado. O envio segui
 gravava isso sem aviso (o cargo do "Criar membro" virava Admin; a evolução
 digitada no "Finalizar atendimento" não chegava ao prontuário). Pelo princípio 3:
 
-- O formulário com campo manda por `enviarSemLimpar`
-  (`lib/enviar-sem-limpar.ts`): `<form action={action}
-  onSubmit={enviarSemLimpar(action)}>`. A conferência da tela vai no segundo
+- O formulário com campo manda por `enviarSemLimpar` (do núcleo,
+  `packages/nucleo/src/lib/enviar-sem-limpar.ts`; no app da rede, pelo caminho
+  `lib/enviar-sem-limpar.ts`): `<form action={action}
+  onSubmit={enviarSemLimpar(action)}>`. Vale nos três apps (16/12). A conferência da tela vai no segundo
   argumento (devolve `false` e não envia).
 - Quem precisa do formulário vazio para o próximo cadastro o limpa no sucesso
   (a chave do formulário, ou fechar a janela), nunca pela limpeza automática.
 - `tests/formularios-nao-se-limpam-na-recusa.test.ts` trava, com as exceções e o
   motivo de cada uma. Prova na tela: `e2e/formularios-recusa-guarda-o-digitado.spec.ts`
-  e `e2e/equipe-recusa-guarda-o-digitado.spec.ts`.
+  e `e2e/equipe-recusa-guarda-o-digitado.spec.ts`. No sistema e no suporte:
+  `tests/formularios-da-plataforma-nao-se-limpam.test.ts` e
+  `e2e/sistema-recusa-guarda-o-digitado.spec.ts`.
 
 ### O envio que chega duas vezes grava uma vez (2026-11-02)
 
