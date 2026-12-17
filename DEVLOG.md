@@ -1778,6 +1778,17 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-17 — As regras que tinham ficado sem teste: o estorno da venda e o "Enviadas" da campanha
+
+As 46 regras que as conferências deixaram sem prova automática ganharam teste (Vitest e E2E contra o build, com o provedor
+falso e a data forjada). 31 já cumpriam, 14 já tinham prova e 1 foi corrigida. Tudo em `docs/conferencias/14-regras-sem-teste.md`.
+
+- **EX-05:** o estorno da venda de produto confere o total que a janela mostrou (`p_esperado`, migration
+  `20270205100001`); a devolução de parte no meio é recusada.
+- **Campanha agendada:** o cron reivindica a campanha antes de mandar (`last_run_at` condicional). Duas passagens juntas
+  deixavam "Enviadas" com a conta da última.
+- Os seis specs novos que criam a própria rede entram nos isolados (`e2e/grupos.ts`).
+
 ### 2026-12-16 — A Conferência 2, etapa 12 (Copilot): o modelo desligado e sete regras corrigidas
 
 77 regras, com o modelo real da OpenAI na homologação local. Com ela, a Conferência 2 por módulo acabou. Tudo em

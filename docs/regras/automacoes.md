@@ -736,7 +736,12 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   um por campanha, cliente e dia do relógio da rede (índice único
   `campaign_dispatches_um_por_dia`, `upsert … ignoreDuplicates`) — a passagem
   que não pegou a linha não manda. Ler "já mandei hoje?" e depois gravar
-  mandava duas vezes com duas passagens juntas.
+  mandava duas vezes com duas passagens juntas. E a própria CAMPANHA agendada
+  se reivindica no cron antes do envio (CP-05, conferência de 17/12): a
+  passagem grava `last_run_at` só se a campanha não rodou (a de data e hora)
+  ou não rodou hoje (a de todo ano); a outra pula. Sem isso, a que chegava
+  por último sobrescrevia "Enviadas" com a conta dela (a de 3 ficava com 0).
+  Prova: `tests/campanha-cron-reivindica-a-campanha.test.ts`.
 - **O seletor de campo não repete rótulo**, e o card diz o campo em
   português (A14): o rótulo repetido leva de onde vem — "Situação do
   agendamento", "Procedimento (do gatilho)" (`rotulosUnicos`); o card usa

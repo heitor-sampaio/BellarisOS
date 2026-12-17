@@ -1859,6 +1859,14 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 86. As regras que tinham ficado sem teste (17/12)
+
+O resultado está em `docs/conferencias/14-regras-sem-teste.md`. As 46 regras têm prova automática agora: 31 ganharam teste e o código já cumpria, 14 já tinham prova e 1 foi corrigida.
+
+- **O estorno da venda de produto (EX-05):** com a janela aberta, uma devolução de parte noutra aba passava despercebida, e confirmar estornava o que sobrou. Agora recusa e pede para abrir de novo.
+- **O "Enviadas" da campanha agendada:** duas passagens do cron ao mesmo tempo podiam deixar "Enviadas: 0" numa campanha que mandou. Nada saía duas vezes. Corrigido pela regra de fila do CLAUDE.md.
+- **Testes alterados:** três asserções de `tests/estorno-da-venda-no-cartao-lanca-o-que-fica.test.ts`, com o seu ok de 17/12 ("Pode acertar"). Nenhum outro mudou.
+
 ## 85. Copilot: o modelo e um teste alterado (16/12)
 
 A OpenAI desligou o `gpt-5-mini` em 11/12, e o Copilot parou de responder na produção. Pela sua decisão de 16/12 ("é pra usar o

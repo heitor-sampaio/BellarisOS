@@ -1665,6 +1665,13 @@ faturamento." Até aqui a única saída era o ajuste, sem receita nem caixa.
   saem marcados `Estornada` (sem contra-lançamento: não entrou dinheiro), a
   linha de comissão é CANCELADA e acertada, e a venda guarda `estornada_em`,
   quem, o motivo e `produto_voltou`.
+  - **Confirmar vale pela conta da janela** (EX-05, princípio 4; conferência
+    das regras sem teste, 17/12): a janela manda o total que mostrou
+    (`esperado` → `p_esperado`), e o banco, com a venda travada, recusa se o
+    que resta mudou no meio (uma devolução de parte noutra aba): "A venda
+    mudou desde que a janela abriu: feche e abra de novo." Sem a janela
+    (`p_esperado` nulo), como antes. Migration `20270205100001`. Prova:
+    `e2e/vendas-produto-estorno-confere-a-conta.spec.ts`.
   - **Voltou**: um movimento `SALE_RETURN` ("Devolução de venda", com
     `reference = 'venda:<id>'`) devolve ao saldo (linha travada) o que a
     venda tirou, e a cada LOTE o que saiu dele (`stock_movement_batches` do
