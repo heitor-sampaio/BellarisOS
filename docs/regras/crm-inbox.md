@@ -2163,10 +2163,11 @@ inteiro (`crm_sinais_do_quadro`, só `service_role`; `lib/crm/sinais-do-card.ts`
   ser feita através dos módulos de automações"; princípio 6). Até ali o cron
   `crm-lembretes` mandava "Marque o ganho" a todas as redes, sem desligar. Agora:
   o fato `lead.cliente_comprou` (gatilho no banco, migrations `20261124100001`
-  e `20261124700001`: a cliente ligada compra — o pacote e o plano no
-  primeiro recebimento pago (o pacote desde `20270206100001`; o Heitor, 17/12:
-  "pode igualar o pacote ao plano"), não o pacote trazido de fora; o
-  pré-pago — com a
+  e `20261124700001`: a cliente ligada compra — o pacote, o pré-pago e o
+  plano no primeiro recebimento pago (o pacote desde `20270206100001`, o
+  pré-pago desde `20270206200001`; o Heitor, 17/12: "pode igualar o pacote ao
+  plano" e, na R110, "Iguala o pré-pago ao plano"), não o pacote trazido de
+  fora — com a
   oportunidade aberta e criada antes, a régua da sugestão do card, A18 da 7ª;
   uma vez por oportunidade e por compra) e o modelo "Marque o ganho"
   (`lib/automacoes/modelos.ts`), que nasce rascunho: "Avisar a equipe" a
@@ -2560,7 +2561,8 @@ o contato junto.
 - **A linha do tempo do card diz o que a cliente ligada fez** (D4; OP-01):
   desde que a oportunidade nasceu, o check-in, o atendimento (com quem), a
   falta, o cancelamento do agendamento, a compra (o pacote vendido, não o de
-  fora; o pré-pago; o plano no primeiro recebimento) e a compra cancelada
+  fora, o pré-pago e o plano, no primeiro recebimento pago; o Heitor, 17/12)
+  e a compra cancelada
   (`crm_fatos_da_cliente`, lido pelo servidor em `getLeadEvents`). O que é da
   agenda aparece a quem tem a Agenda ou os Clientes em Ver; a compra, a quem
   vê o card. São de todas as unidades da rede, como o Histórico da ficha

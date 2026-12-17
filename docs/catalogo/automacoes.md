@@ -51,7 +51,7 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:56-63`
 - Antes: KA-11
 
-**GT-08.** O fato "a cliente comprou" (da oportunidade) sai quando a cliente ligada a uma oportunidade ABERTA, criada antes da compra, compra: o pacote ou o plano no PRIMEIRO recebimento pago (a parcela a receber e o estorno não contam; o pacote trazido de fora não é venda), ou o pré-pago. O pacote seguia a venda até 17/12 (o Heitor: "pode igualar o pacote ao plano"). Uma vez por oportunidade e por compra, com o nome, a etapa, o funil, quem cuida, o que comprou e quando. O card não anda.
+**GT-08.** O fato "a cliente comprou" (da oportunidade) sai quando a cliente ligada a uma oportunidade ABERTA, criada antes da compra, compra: o pacote, o pré-pago ou o plano no PRIMEIRO recebimento pago (a parcela a receber e o estorno não contam; o pacote trazido de fora não é venda). O pacote e o pré-pago seguiam a venda até 17/12 (o Heitor: "pode igualar o pacote ao plano"; R110: "Iguala o pré-pago ao plano"). Uma vez por oportunidade e por compra, com o nome, a etapa, o funil, quem cuida, o que comprou e quando. O card não anda.
 - Fonte: o Heitor, 2026-11-18: "Uma coisa só foi vendida se foi paga."
 - Onde: `docs/regras/automacoes.md:64-76`
 - Antes: KA-12

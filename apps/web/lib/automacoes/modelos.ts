@@ -263,7 +263,7 @@ export const MODELOS_DE_AUTOMACAO: readonly ModeloDeAutomacao[] = [
     // O card não anda: quem marca o ganho é a pessoa (crm-05).
     chave: 'marque-o-ganho',
     nome: 'Marque o ganho',
-    descricao: 'Quando a cliente de uma oportunidade aberta compra (pacote ou plano no primeiro pagamento, ou pré-pago), avisa no sino quem cuida da oportunidade para levar o card a Ganho. O card não muda sozinho.',
+    descricao: 'Quando a cliente de uma oportunidade aberta compra (pacote, pré-pago ou plano, no primeiro pagamento), avisa no sino quem cuida da oportunidade para levar o card a Ganho. O card não muda sozinho.',
     revisar: 'O texto do aviso.',
     grafo: () => ({
       nos: [

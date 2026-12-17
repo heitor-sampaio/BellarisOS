@@ -27,6 +27,7 @@
 export const ISOLADOS = [
   // O pacote é compra no primeiro pagamento (17/12).
   'crm-pacote-comprou-no-pagamento.spec.ts',
+  'crm-pre-pago-comprou-no-pagamento.spec.ts',
   // A conferência das regras sem teste (17/12).
   'vendas-conferencia-sem-teste.spec.ts',
   'financeiro-conferencia-sem-teste.spec.ts',
