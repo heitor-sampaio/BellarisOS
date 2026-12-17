@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { dispatchCampaignInline } from '@/lib/notifications/disparo-de-campanha'
 import type { NotificationCampaign } from '@/actions/notification-campaigns'
-import { gravar } from '@/lib/db'
+import { gravar, ler } from '@/lib/db'
 import { relogioDaCampanha } from '@/lib/notifications/relogio-da-campanha'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { redeEstaBloqueada } from '@/lib/redes/bloqueio'
@@ -68,6 +68,15 @@ export async function GET(req: NextRequest) {
       if (camp.last_run_at && relogio.mesmoDia(new Date(camp.last_run_at), now)) {
         results.push({ id: camp.id, type: 'ANNUAL_DATE', sent: 0, skipped: true }); continue
       }
+      // Reivindica o dia antes de mandar (CP-05, conferência de 17/12): de duas
+      // passagens que leram a campanha juntas, só uma manda e grava "enviadas".
+      const doDia = await ler(admin
+        .from('notification_campaigns')
+        .update({ last_run_at: now.toISOString() })
+        .eq('id', camp.id)
+        .or(`last_run_at.is.null,last_run_at.lt.${relogio.inicioDoDia.toISOString()}`)
+        .select('id'), 'reivindicar a campanha')
+      if (!doDia?.length) { results.push({ id: camp.id, type: 'ANNUAL_DATE', sent: 0, skipped: true }); continue }
       const { sent, error: dispErr } = await dispatchCampaignInline(camp, camp.tenant_id)
       await gravar(admin
         .from('notification_campaigns')
@@ -84,6 +93,15 @@ export async function GET(req: NextRequest) {
     if (scheduledAt > now) { results.push({ id: camp.id, type: 'SCHEDULED', sent: 0, skipped: true }); continue }
     // Already ran?
     if (camp.last_run_at) { results.push({ id: camp.id, type: 'SCHEDULED', sent: 0, skipped: true }); continue }
+    // Reivindica antes de mandar (CP-05, conferência de 17/12): a passagem que
+    // leu a campanha junto com outra não manda nem sobrescreve "enviadas".
+    const minha = await ler(admin
+      .from('notification_campaigns')
+      .update({ last_run_at: now.toISOString() })
+      .eq('id', camp.id)
+      .is('last_run_at', null)
+      .select('id'), 'reivindicar a campanha')
+    if (!minha?.length) { results.push({ id: camp.id, type: 'SCHEDULED', sent: 0, skipped: true }); continue }
 
     const { sent, error: dispErr } = await dispatchCampaignInline(camp, camp.tenant_id)
     await gravar(admin
