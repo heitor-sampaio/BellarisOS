@@ -64,7 +64,7 @@ META_ES_CONFIG_ID=                 # config_id do cadastro incorporado (lido no 
 # Copilot (a secretária virtual, docs/regras/copilot.md) — SÓ no serviço do app da rede.
 # Sem a chave, o Copilot não aparece (nem para rede que o tem no plano).
 OPENAI_API_KEY=                    # só no servidor
-OPENAI_MODEL=gpt-5-mini            # o modelo do chat (function calling + visão)
+OPENAI_MODEL=gpt-6-luna            # o modelo do chat (function calling + visão); sem ela, é este
 OPENAI_MODELO_DE_VOZ=gpt-4o-mini-transcribe  # a transcrição dos áudios
 # Trocou o modelo? O custo estimado sai da tabela de preços em
 # packages/nucleo/src/lib/planos/custo-do-copilot.ts — modelo fora dela fica sem custo.

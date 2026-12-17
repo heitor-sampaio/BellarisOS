@@ -1859,6 +1859,16 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 85. Copilot: o modelo e um teste alterado (16/12)
+
+A OpenAI desligou o `gpt-5-mini` em 11/12, e o Copilot parou de responder na produção. Pela sua decisão de 16/12 ("é pra usar o
+gpt-6-luna em tudo"), o modelo passou a ser o `gpt-6-luna`.
+
+**Teste alterado**: `e2e/copilot-cota.spec.ts`, o custo estimado esperado, que sai do preço do modelo (de US$ 0,000965 para
+US$ 0,00092).
+
+**A voz**: o `gpt-6-luna` não recebe áudio. A transcrição segue no `gpt-4o-mini-transcribe`, que a OpenAI desliga em 26/02/2027.
+
 ## 84. A Conferência 2, etapa 11: WhatsApp e avisos no celular (16/12)
 
 O resultado está em `docs/conferencias/12-whatsapp-push.md`: 79 regras, 76 cumprem, 2 corrigidas e 1 testada só em parte (a chegada

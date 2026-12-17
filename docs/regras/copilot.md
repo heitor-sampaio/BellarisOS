@@ -204,6 +204,13 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   memória do Claude, e o DEVLOG passa a registrá-la): o Copilot só lê e manda ao PDV; o aceite do plano
   fica na tela do atendimento e no app da cliente. Nada clínico: a anotação do plano não sai. Prova:
   `tests/pendencias-area-3.test.ts`.
+- **O modelo é o `gpt-6-luna`** (o Heitor, 2026-12-16: "é pra usar o gpt-6-luna
+  em tudo"). A OpenAI desligou o `gpt-5-mini` em 11/12/2026, e todo pedido
+  voltava 404. `modeloDoChat` (`lib/copilot/openai.ts`) usa o padrão também
+  quando `OPENAI_MODEL` ainda tem um modelo desligado. A voz fica na
+  transcrição (`gpt-4o-mini-transcribe`): o `gpt-6-luna` não recebe áudio. ⚠️
+  A OpenAI desliga o `gpt-4o-mini-transcribe` em 26/02/2027 (indica o
+  `gpt-transcribe`, cobrado por minuto). Prova: `tests/copilot-modelo.test.ts`.
 - **Anexos** (`lib/copilot/anexos.ts`) são lidos no pedido e DESCARTADOS (a
   conversa guarda nome e tipo). Tipo pelo conteúdo. Imagem ≤ 5 MB (a foto
   grande é reduzida no navegador), PDF como arquivo, txt/csv como texto, voz

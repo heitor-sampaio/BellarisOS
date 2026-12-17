@@ -16000,6 +16000,10 @@ verdade. O que vale:
   não limite de uso: o pedido medido gasta ~6.900 tokens (`gpt-5-mini`,
   ~R$ 0,02), e 20 mi dão umas 2.900 conversas. Recalibrar com 2–3 meses de
   uso real. A cota não aparece no site (`planos_do_site` tira `cotas`).
+  **Desde 2026-12-16 o modelo é o `gpt-6-luna`** (o Heitor: "é pra usar o
+  gpt-6-luna em tudo"): a OpenAI desligou o `gpt-5-mini` em 11/12 e o Copilot
+  respondia erro a todo pedido. Falta trocar a transcrição da voz
+  (`gpt-4o-mini-transcribe`) antes de 26/02/2027, quando a OpenAI a desliga.
 - **Os apps da plataforma no ar** (2026-10-06):
   - feito: no Railway, os serviços **Sistema** e **Suporte** (`BELLARIS_APP`,
     variáveis por referência às da clínica, `INTERNO_SECRET` nos três apps),

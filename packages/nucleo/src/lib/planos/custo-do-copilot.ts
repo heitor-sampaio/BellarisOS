@@ -6,13 +6,15 @@
  * em reais.
  *
  * A tabela é a da página de preços da OpenAI (developers.openai.com/api/docs/
- * pricing), conferida em 2026-10-08. Modelo que ela não lista fica SEM custo
+ * pricing), conferida em 2026-12-16 (os gpt-5 antigos ficam pelo uso já gravado). Modelo que ela não lista fica SEM custo
  * (null) — melhor um "—" na tela do que um número inventado. Mudou o preço ou
  * o modelo (OPENAI_MODEL, OPENAI_MODELO_DE_VOZ)? Atualize aqui.
  */
 
 /** US$ por MILHÃO de tokens. A transcrição cobra o áudio de entrada. */
 const PRECOS: Record<string, { entrada: number; saida: number }> = {
+  'gpt-6-luna':             { entrada: 0.10, saida: 0.50 },
+  'gpt-6.1-terra':          { entrada: 1.00, saida: 5.00 },
   'gpt-5-mini':             { entrada: 0.25, saida: 2.00 },
   'gpt-5-nano':             { entrada: 0.05, saida: 0.40 },
   'gpt-5':                  { entrada: 1.25, saida: 10.00 },

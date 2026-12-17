@@ -33,20 +33,29 @@ function chave(): string {
   return k
 }
 
+/** O modelo do Copilot (o Heitor, 2026-12-16: "é pra usar o gpt-6-luna em tudo"). */
+const MODELO_PADRAO = 'gpt-6-luna'
+/**
+ * Os que a OpenAI desligou em 11/12/2026: pedir um deles volta 404 e o Copilot
+ * para. A instalação que ainda os tem em `OPENAI_MODEL` usa o padrão.
+ */
+const DESLIGADOS = /^gpt-5(-mini|-nano|-pro)?(-\d{4}-\d{2}-\d{2})?$/
+
 export function modeloDoChat(): string {
-  return process.env.OPENAI_MODEL || 'gpt-5-mini'
+  const configurado = (process.env.OPENAI_MODEL ?? '').trim()
+  return configurado && !DESLIGADOS.test(configurado) ? configurado : MODELO_PADRAO
 }
 
 /**
- * O esforço de raciocínio (`OPENAI_RACIOCINIO`: minimal, low, medium, high, ou
- * "nenhum" para modelo que não raciocina). Sem a variável: `low` nos modelos
- * que raciocinam (gpt-5*, o*), nada nos outros — `gpt-5-chat` não aceita.
+ * O esforço de raciocínio (`OPENAI_RACIOCINIO`: low, medium, high, ou "nenhum"
+ * para modelo que não raciocina). Sem a variável: `low` nos modelos que
+ * raciocinam (gpt-5.x, gpt-6*, o*), nada nos outros — `gpt-5-chat` não aceita.
  */
 function raciocinio(modelo: string): string | null {
   const v = (process.env.OPENAI_RACIOCINIO ?? '').trim().toLowerCase()
   if (v === 'nenhum') return null
   if (v) return v
-  return /^(gpt-5(?!-chat)|o\d)/.test(modelo) ? 'low' : null
+  return /^(gpt-5(?!-chat)|gpt-6|o\d)/.test(modelo) ? 'low' : null
 }
 
 function modeloDeVoz(): string {
