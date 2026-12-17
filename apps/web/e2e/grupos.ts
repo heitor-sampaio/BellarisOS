@@ -25,6 +25,13 @@
  * roda neste banco (DEVLOG, "O cron de produção e o banco do E2E").
  */
 export const ISOLADOS = [
+  // A conferência das regras sem teste (17/12).
+  'vendas-conferencia-sem-teste.spec.ts',
+  'financeiro-conferencia-sem-teste.spec.ts',
+  'agenda-conferencia-sem-teste.spec.ts',
+  'atendimento-conferencia-sem-teste.spec.ts',
+  'prontuario-conferencia-sem-teste.spec.ts',
+  'procedimento-conferencia-sem-teste.spec.ts',
   'abrangencia-aviso-ao-redirecionar.spec.ts',
   'agenda-abertos-de-antes-relogio-e-agenda-da-71.spec.ts',
   'auditoria-sessao-do-plano-no-filtro-da-unidade-da-72.spec.ts',
