@@ -3,7 +3,7 @@ import { z } from 'zod/v4'
 import { revalidatePath } from 'next/cache'
 import { can } from '@/lib/auth'
 import { origensDaRede } from '@/lib/crm/origens'
-import { ler } from '@/lib/db'
+import { ler, lerTodas } from '@/lib/db'
 import { dayKeyTZ } from '@/lib/datetime'
 import { lancarCore, marcarPagoCore, lancamentoAoAlcance, recusaDasVezesDaBaixa, CATEGORIAS_DE_DESPESA, CATEGORIAS_DE_RECEITA, FORMAS_DE_PAGAMENTO } from '@/lib/financeiro/lancamento'
 import { entradaDeEstoqueCore, ajusteDeEstoqueCore, saldoAgoraEmTexto } from '@/lib/estoque/movimentos'
@@ -21,7 +21,7 @@ import { telefoneDaFichaImportada } from '@/lib/importacao/normalizar'
 import { podeTrocarResponsavel, recusaDoResponsavelAoNascer, trocarResponsavelCore } from '@/lib/crm/responsavel'
 import { rotaOportunidade } from '@/lib/rotas'
 import type { ContextoDaFerramenta, FerramentaDeEscrita } from '@/lib/copilot/ferramentas/tipos'
-import { DATA, UUID, dinheiro, fusoDe, hojeNoFuso, resolverCliente, resolverMembro, resolverProcedimento, resolverUnidade, rota, texto } from '@/lib/copilot/ferramentas/comum'
+import { DATA, UUID, casaSemAcento, dinheiro, fusoDe, hojeNoFuso, resolverCliente, resolverMembro, resolverProcedimento, resolverUnidade, rota, texto } from '@/lib/copilot/ferramentas/comum'
 import { CHAVES_DA_VENDA } from '@/lib/pdv/parcelas-da-cliente'
 import { BANDEIRAS, rotuloDaBandeira } from '@/lib/financeiro/bandeiras'
 import { CATEGORIA_COMPRA_DE_ESTOQUE, CATEGORIA_MATERIAL_DE_CONSUMO, ehCompraDeEstoque } from '@/lib/financeiro/categorias'
@@ -149,7 +149,7 @@ export const lancar: FerramentaDeEscrita<ArgsLancar, PayloadLancar> = {
     if (!pago && !a.vencimento) return { erro: 'Já foi pago (e como), ou qual é o vencimento?' }
     const bandeira = pago && a.tipo === 'receita' ? bandeiraDoPedido(a.bandeira, forma as string | null) : null
     if (bandeira && typeof bandeira !== 'string') return bandeira
-    // F17-5: as vezes só na receita PAGA no crédito, até o limite da clínica — a regra da baixa.
+    // F17-5: as vezes só na receita PAGA no crédito, até o limite da rede — a regra da baixa.
     if (a.vezes && a.vezes > 1 && !pago) return { erro: 'As vezes no cartão são do pagamento: diga que já foi pago, no crédito.' }
     // C75: a maquininha do cartão pago (com mais de uma, pergunta qual).
     const maq = pago && a.tipo === 'receita' ? await maquininhaDoPedido(c, a.maquininha, forma as string | null) : null
@@ -252,7 +252,7 @@ export const marcarPago: FerramentaDeEscrita<{ lancamento: string; forma?: strin
     if (!forma && (tx.type === 'INCOME' || !tx.payment_method)) return { erro: 'Pergunte como foi pago (dinheiro, Pix, débito, crédito ou boleto, na despesa): a baixa de uma receita sempre diz a forma.' }
     const bandeira = bandeiraDoPedido(a.bandeira, (forma as string | null) ?? tx.payment_method)
     if (bandeira && typeof bandeira !== 'string') return bandeira
-    // F17-5: as vezes só no crédito da receita, até o limite da clínica (a regra da baixa da tela).
+    // F17-5: as vezes só no crédito da receita, até o limite da rede (a regra da baixa da tela).
     // C75: a maquininha do cartão da receita (com mais de uma, pergunta qual).
     const maq = tx.type === 'INCOME' ? await maquininhaDoPedido(c, a.maquininha, (forma as string | null) ?? tx.payment_method) : null
     if (maq && 'erro' in maq) return maq
@@ -292,10 +292,14 @@ type ProdutoAchado = {
 }
 async function resolverProduto(c: ContextoDaFerramenta, pedido: string): Promise<ProdutoAchado | { erro: string }> {
   const porId = UUID.safeParse(pedido)
-  let q = c.admin.from('products').select('id, name, unit, consumption_unit, units_per_package, cost_price, sale_price').eq('tenant_id', c.ctx.tenantId!).eq('is_active', true)
-  q = porId.success ? q.eq('id', pedido) : q.ilike('name', `%${pedido.replace(/[%_\\]/g, '')}%`)
-  const achados = (await ler(q.limit(8), 'procurar o produto') as ProdutoAchado[] | null) ?? []
-  const exato = achados.filter(p => p.name.toLowerCase() === pedido.trim().toLowerCase())
+  const q = () => c.admin.from('products').select('id, name, unit, consumption_unit, units_per_package, cost_price, sale_price').eq('tenant_id', c.ctx.tenantId!).eq('is_active', true)
+  let achados = (await ler((porId.success ? q().eq('id', pedido) : q().ilike('name', `%${pedido.replace(/[%_\\]/g, '')}%`)).limit(8), 'procurar o produto') as ProdutoAchado[] | null) ?? []
+  // Sem o acento ("mascara" é a "Máscara"), o `ilike` não acha: procura entre todos.
+  if (!achados.length && !porId.success) {
+    achados = (await lerTodas<ProdutoAchado>((de, ate) => q().order('name').order('id').range(de, ate), 'procurar o produto'))
+      .filter(p => casaSemAcento(p.name, pedido)).slice(0, 8)
+  }
+  const exato = achados.filter(p => semAcento(p.name) === semAcento(pedido))
   if (achados.length === 1) return achados[0]!
   if (exato.length === 1) return exato[0]!
   if (!achados.length) return { erro: `Produto "${pedido}" não encontrado.` }
@@ -464,7 +468,7 @@ function ajusteEmConsumo(
       titulo: 'Ajustar estoque',
       linhas: [
         { rotulo: 'Produto', valor: p.name },
-        { rotulo: 'Saldo', valor: `${num(saldo)} → ${num(a.novoSaldo)} ${s.consumo} (${emEmbalagens(saldo)} → ${emEmbalagens(a.novoSaldo)} ${un})`.trim() },
+        { rotulo: 'Saldo', valor: `${num(saldo)} → ${num(a.novoSaldo)} ${s.consumo} (${emEmbalagens(saldo)} → ${emEmbalagens(a.novoSaldo)} ${medidaNoPlural(un, a.novoSaldo / s.rende)})`.trim() },
         { rotulo: 'Motivo', valor: a.motivo.trim() },
         { rotulo: 'Unidade', valor: unidade.name },
       ],
@@ -529,8 +533,8 @@ export const ajusteDeEstoque: FerramentaDeEscrita<{ produto: string; novoSaldo: 
         linhas: [
           { rotulo: 'Produto', valor: p.name },
           { rotulo: 'Saldo', valor: s.rende
-            ? `${num(saldo)} → ${num(a.novoSaldo)} ${p.unit ?? ''} (${num(saldo * s.rende)} → ${num(a.novoSaldo * s.rende)} ${s.consumo})`
-            : `${saldo} → ${a.novoSaldo} ${p.unit ?? ''}`.trim() },
+            ? `${num(saldo)} → ${num(a.novoSaldo)} ${medidaNoPlural(un, a.novoSaldo)} (${num(saldo * s.rende)} → ${num(a.novoSaldo * s.rende)} ${s.consumo})`
+            : `${saldo} → ${a.novoSaldo} ${medidaNoPlural(un, a.novoSaldo)}`.trim() },
           { rotulo: 'Motivo', valor: a.motivo.trim() },
           { rotulo: 'Unidade', valor: u.unidade!.name },
         ],
@@ -649,7 +653,7 @@ export const criarOportunidade: FerramentaDeEscrita<ArgsOportunidade, PayloadOpo
     let funil: { id: string; name: string } | null = null
     if (a.funil) {
       const funis = (await ler(c.admin.from('crm_funnels').select('id, name').eq('tenant_id', c.ctx.tenantId!).is('archived_at', null), 'ler os funis') as { id: string; name: string }[] | null) ?? []
-      funil = funis.find(f => f.name.toLowerCase().includes(a.funil!.toLowerCase())) ?? null
+      funil = funis.find(f => casaSemAcento(f.name, a.funil!)) ?? null
       if (!funil) return { erro: `Funil "${a.funil}" não encontrado. Funis: ${funis.map(f => f.name).join(', ')}.` }
     }
     // OP-05: a duplicata no MESMO funil, como a tela (o quadro e o inbox). O
@@ -775,8 +779,7 @@ export const moverEtapa: FerramentaDeEscrita<{ oportunidade: string; etapa: stri
       : null
     if (!atual) return { erro: 'A oportunidade está sem etapa.' }
     const etapas = (await ler(c.admin.from('crm_stages').select('id, name').eq('tenant_id', c.ctx.tenantId!).eq('funnel_id', atual.funnel_id).order('position'), 'ler as etapas') as { id: string; name: string }[] | null) ?? []
-    const p = a.etapa.trim().toLowerCase()
-    const destino = etapas.find(e => e.name.toLowerCase() === p) ?? etapas.find(e => e.name.toLowerCase().includes(p))
+    const destino = etapas.find(e => semAcento(e.name) === semAcento(a.etapa)) ?? etapas.find(e => casaSemAcento(e.name, a.etapa))
     if (!destino) return { erro: `Etapa "${a.etapa}" não existe neste funil. Etapas: ${etapas.map(e => e.name).join(', ')}.` }
     if (destino.id === atual.id) return { erro: `A oportunidade já está em "${atual.name}".` }
     const automacoes = await automacoesDoMovimento(c, a.oportunidade, destino.id)

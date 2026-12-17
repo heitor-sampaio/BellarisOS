@@ -9,7 +9,7 @@
 > — rede e RLS, permissões, `gravar`/`ler`/`tentar`, portais — continuam lá e
 > valem aqui.
 
-O Copilot é um chat da EQUIPE da clínica, flutuando sobre todas as telas de
+O Copilot é um chat da EQUIPE da rede, flutuando sobre todas as telas de
 `/admin` e `/[slug]` (nunca no portal do cliente), para consultar e operar o
 sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
 (Responses API).
@@ -58,7 +58,7 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   `ORIGEM_DO_AGENDAMENTO`, `lib/copilot/ferramentas/comum.ts`), nunca a chave
   do banco ("PIX", "CLIENT_APP"). Prova: `tests/copilot-fala-o-que-a-tela-diz.test.ts`.
 - **Nada clínico vai à OpenAI**: nenhuma ferramenta lê prontuário, evolução,
-  anamnese, foto clínica ou anotação clínica de plano. O prompt manda dizer que
+  Ficha de saúde, foto clínica ou anotação clínica de plano. O prompt manda dizer que
   isso fica na tela, e o painel avisa para não mandar.
 - **O máximo de módulos** já na primeira entrega: agenda, clientes, catálogo,
   indicadores, financeiro, estoque e CRM — lendo e gravando.
@@ -108,7 +108,7 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   `ferramentaLiberada`, `lib/copilot/executor.ts`). O plano diz se a REDE
   tem; o cargo, QUEM usa. Prova: `tests/copilot-executor.test.ts`,
   `e2e/copilot-cargo.spec.ts`.
-- **A rota `POST /api/copilot`** (SSE): sessão (401), Origin da clínica (403),
+- **A rota `POST /api/copilot`** (SSE): sessão (401), Origin do próprio app (403),
   plano, suporte, configuração, cota (429). Laço "modelo → ferramentas →
   modelo" de até 8 voltas (4 com anexo). Grava a fala, as chamadas (sem o id do
   item: com `store:false` a API recusa um `function_call` com id sem o
@@ -310,7 +310,7 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
     cartão; o cartão diz "Bandeira" e o núcleo é o da tela. E as VEZES no
     crédito (F17-5, o Heitor: "pode"): `vezes` em `lancar` (só a receita
     paga) e em `marcar_pago` — "no crédito em 3x" → 3x, a operadora deposita
-    em 3 —, com a trava do limite da clínica no PREPARO
+    em 3 —, com a trava do limite da rede no PREPARO
     (`recusaDasVezesDaBaixa`, a mesma da baixa da tela). Prova: o caso F17-5
     de `e2e/copilot-gestao.spec.ts` (contra o build).
   - **A maquininha** (C75 da F67): `lancar` (receita paga no cartão) e
@@ -517,10 +517,15 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   marcada no Batel é achada lá; quem é da rede e não está marcada, não.
 - **"Os agendamentos da Fulana" procura nos dois lados** (A27 da 19ª): a
   Tereza era cliente, e `agendamentos` a procurou como profissional. O nome
-  dado como profissional, sem cliente no pedido, se procura também entre as
-  clientes (`resolverCliente`): de um lado só, vale ele, e a resposta diz como
-  entendeu (`entendido`); dos dois, a ferramenta pergunta qual. O filtro
-  `cliente` aceita nome, telefone ou id. O cartão diz o período em dd/mm
+  dado num campo se procura também no outro, venha ele como profissional ou
+  como cliente (`deQuemEhONome`): de um lado só, vale ele, e a resposta diz como
+  entendeu (`entendido`); dos dois, a ferramenta pergunta qual, com os ids para
+  a resposta não cair na mesma pergunta. Quando a pessoa já disse
+  ("da cliente Camila"), `disseDeQuem` vale sem perguntar. Até 16/12 (CF2) o nome
+  que vinha como cliente só se procurava entre as clientes. O filtro
+  `cliente` aceita nome, telefone ou id. **"Os meus"** é `meus: true`: quem não
+  atende ouve que não atende, e não recebe os da unidade como se fossem dela
+  (CJ-19). Prova: `tests/copilot-conferencia-2.test.ts`. O cartão diz o período em dd/mm
   ("Agenda · 16/11 a 16/12/2026", `periodoLegivel` — A29 da 19ª).
   **Com a cliente e sem datas, de hoje em diante** (D2 da 20ª; princípio 3:
   "Encontrei 1 agendamento da Neusa" era só o de hoje): `agendamentos` lê de
@@ -617,6 +622,18 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   `agendar`/`remarcar` com o horário pedido (eles conferem o conflito) e
   nunca concluir da grade que um horário está ocupado. Prova:
   `tests/copilot-atritos-da-17.test.ts`.
+  A grade leva a mesma nota no resultado (CF2, 16/12): vazia, o modelo parava em
+  "posso tentar às 14h?". Prova: `tests/copilot-conferencia-2.test.ts`.
+- **Os nomes do pedido não distinguem acento** (CF2, 16/12; `busca.md`):
+  procedimento, produto, quem atende, membro, sala, unidade, funil, etapa e
+  oportunidade comparam por `casaSemAcento`/`igualSemAcento` (`comum.ts`);
+  "criolipolise" ouvia que o procedimento não existia. No banco, o `ilike`
+  distingue: `padraoSemAcento` põe curinga na letra que pode ter acento, e
+  quem chama confirma no app, lendo todas as páginas.
+- **"Os lançamentos de hoje" são os da lista do Financeiro** (CJ-01; CF2,
+  16/12): em `todos`, a data é a de referência (`data_de_referencia`: o
+  pagamento do pago, o vencimento do em aberto). Só pelo vencimento, o
+  recebido hoje sem ele sumia.
 - **O prompt diz o nível de cada módulo da pessoa** (A24 da 17ª,
   `permissoesDaPessoa`): "abra Financeiro → Comissões" ia a quem tem o
   Financeiro só em Ver, que também não muda nada lá. Para MUDAR algo sem o
@@ -778,7 +795,7 @@ Teste: `tests/copilot-o-responsavel-a-ficha-pelo-nome-e-os-recados.test.ts`.
 ## O que nunca fazer aqui
 
 ```
-❌ Ferramenta que lê dado clínico (prontuário, evolução, anamnese, foto, anotação clínica)
+❌ Ferramenta que lê dado clínico (prontuário, evolução, Ficha de saúde, foto, anotação clínica)
 ❌ Ferramenta de gravação que grava no preparar (só o efetivar, depois do Confirmar)
 ❌ Rede ou unidade vindas dos argumentos do modelo (é o ctx)
 ❌ Ferramenta sem declarar módulo/nível/recurso/pode (o executor só confere o que é declarado)
@@ -801,7 +818,7 @@ Teste: `tests/copilot-o-responsavel-a-ficha-pelo-nome-e-os-recados.test.ts`.
 ❌ Escrever a lista de telas à mão no prompt (é telasDaPessoa, do menu e das abas — à mão, a primeira tela nova fica de fora)
 ❌ Comparar tag com caixa (contains exato): "VIP" e "vip" são a mesma tag da rede
 ❌ Copilot criando tag fora do vocabulário (criar tag é de Configurações → Tags)
-❌ Funcionalidade nova na clínica sem perguntar o que o Copilot precisa saber dela (ferramenta, ou ao menos a tela na lista)
+❌ Funcionalidade nova no app da rede sem perguntar o que o Copilot precisa saber dela (ferramenta, ou ao menos a tela na lista)
 ❌ Gravação do Copilot fora do comViaDoCopilot (a Auditoria a daria à pessoa sem o "pelo Copilot") — ou o cabeçalho x-bellaris-via fora do Confirmar
 ❌ Ferramenta que troca a unidade pedida pela da página calada (resolverUnidade recusa a de fora com o motivo)
 ❌ Falar de cargo como se fosse fixo no prompt ou nas mensagens ("o seu cargo…"): é a permissão

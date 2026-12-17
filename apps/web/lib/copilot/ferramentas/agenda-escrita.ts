@@ -160,7 +160,7 @@ export const agendar: FerramentaDeEscrita<ArgsAgendar, PayloadAgendar> = {
     if (bloqueado) return { erro: bloqueado }
 
     // "Quem realiza" (por-01): como a janela da agenda, AVISA sem barrar — o
-    // encaixe é da clínica (princípio 2).
+    // encaixe é da rede (princípio 2).
     const naoRealiza = !realiza(await quemRealizaOProcedimento(c.admin, proc.id), prof.id)
     const avisoDoRealiza = naoRealiza ? `${prof.name} não está em “Quem realiza” deste procedimento. ` : ''
     // D1 da 34ª: os avisos da janela "+ Agendar" — o fora do horário de quem atende (e da unidade)

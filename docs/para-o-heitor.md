@@ -1869,6 +1869,8 @@ US$ 0,00092).
 
 **A voz**: o `gpt-6-luna` não recebe áudio. A transcrição segue no `gpt-4o-mini-transcribe`, que a OpenAI desliga em 26/02/2027.
 
+**A conferência do Copilot** (etapa 12) está em `docs/conferencias/13-copilot.md`. Além do custo acima, nenhum teste existente mudou.
+
 ## 84. A Conferência 2, etapa 11: WhatsApp e avisos no celular (16/12)
 
 O resultado está em `docs/conferencias/12-whatsapp-push.md`: 79 regras, 76 cumprem, 2 corrigidas e 1 testada só em parte (a chegada

@@ -1,6 +1,6 @@
 /**
  * O custo ESTIMADO do Copilot (2026-10-08). A OpenAI cobra em dólar, por
- * milhão de tokens, de entrada e de saída, conforme o modelo. A clínica calcula
+ * milhão de tokens, de entrada e de saída, conforme o modelo. O app da rede calcula
  * o custo de cada chamada (é ela que sabe o modelo e a divisão) e soma em
  * `copilot_uso_mensal.custo_usd`; o sistema mostra em dólar e, pela cotação,
  * em reais.

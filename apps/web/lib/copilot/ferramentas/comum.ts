@@ -4,6 +4,7 @@ import { alcancaUnidade } from '@/lib/auth'
 import { getCachedNetworkBranches, filtroDeQuemAtendeNaUnidade } from '@/lib/cached-queries'
 import { ler } from '@/lib/db'
 import { BUSINESS_TZ } from '@/lib/datetime'
+import { contemSemAcento, semAcento } from '@/lib/texto'
 import { fusoDaUnidade, fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 export { BUSINESS_TZ }
 export { partesDaData, janelaDoDia, instanteDe, hojeNoFuso, horaAgoraNoFuso, quandoLegivel } from '@/lib/copilot/ferramentas/datas'
@@ -20,6 +21,23 @@ import { comPrecoDaUnidade } from '@/lib/procedimentos/preco-na-unidade'
 export const UUID = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'id inválido')
 export const DATA = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'data no formato AAAA-MM-DD')
 export const HORA = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'hora no formato HH:MM')
+
+/**
+ * O nome dito na conversa contra o gravado: sem acento e sem caixa, a regra da
+ * busca (docs/regras/busca.md). "criolipolise" acha a "Criolipólise" — até
+ * 16/12 (CF2) o Copilot dizia que o procedimento não existia.
+ */
+const igualSemAcento = (a: string, b: string) => semAcento(a).trim() === semAcento(b).trim()
+export const casaSemAcento = (nome: string, pedido: string) => contemSemAcento([nome], pedido)
+
+/**
+ * O mesmo numa consulta ao banco (o `ilike` distingue o acento): a letra que
+ * pode ter acento vira curinga, e quem chama lê TODAS as que casam e confirma
+ * com `casaSemAcento` ("ana" vira "_n_": um lote cortado esconderia a Ana).
+ */
+export function padraoSemAcento(pedido: string): string {
+  return `%${semAcento(pedido.replace(/[%_\\]/g, '').trim()).replace(/[aeiouc]/g, '_')}%`
+}
 
 /**
  * Um texto do pedido com a recusa em PORTUGUÊS (a do zod, "Too big: expected
@@ -63,9 +81,8 @@ export async function resolverUnidade(
 ): Promise<{ unidade: Unidade | null } | { erro: string }> {
   const todas = await unidadesDaRede(c)
   if (pedido) {
-    const p = pedido.trim().toLowerCase()
-    const achada = todas.find(u => u.id === pedido) ?? todas.find(u => u.name.toLowerCase() === p)
-      ?? todas.filter(u => u.name.toLowerCase().includes(p)).at(0)
+    const achada = todas.find(u => u.id === pedido) ?? todas.find(u => igualSemAcento(u.name, pedido))
+      ?? todas.filter(u => casaSemAcento(u.name, pedido)).at(0)
     const minhas = c.ctx.branchId ? todas.filter(u => alcancaUnidade(c.ctx, u.id)) : todas
     if (!achada) return { erro: `Unidade "${pedido}" não encontrada. Unidades: ${minhas.map(u => u.name).join(', ')}.` }
     if (!alcancaUnidade(c.ctx, achada.id)) {
@@ -177,9 +194,8 @@ export async function resolverProfissional(
     .eq('tenant_id', c.ctx.tenantId!).eq('is_active', true).eq('provides_services', true)
   if (unidadeId) q = q.or(filtroDeQuemAtendeNaUnidade(unidadeId))
   const todos = (await ler(q.limit(200), 'ler os profissionais') as { id: string; name: string; branch_id: string | null }[] | null) ?? []
-  const p = pedido.trim().toLowerCase()
-  const exatos = todos.filter(u => u.id === pedido || u.name.toLowerCase() === p)
-  const parecidos = exatos.length ? exatos : todos.filter(u => u.name.toLowerCase().includes(p))
+  const exatos = todos.filter(u => u.id === pedido || igualSemAcento(u.name, pedido))
+  const parecidos = exatos.length ? exatos : todos.filter(u => casaSemAcento(u.name, pedido))
   if (parecidos.length === 1) return parecidos[0]!
   if (!parecidos.length) return { erro: `Profissional "${pedido}" não encontrado. Quem atende: ${todos.map(u => u.name).slice(0, 20).join(', ') || 'ninguém cadastrado'}.` }
   return { erro: `Mais de um profissional com "${pedido}": ${parecidos.map(u => u.name).join(', ')}. Qual?` }
@@ -193,9 +209,8 @@ export async function resolverProfissional(
 export async function membroDesativado(c: ContextoDaFerramenta, pedido: string): Promise<{ id: string; name: string } | null> {
   const todos = (await ler(c.admin.from('users').select('id, name')
     .eq('tenant_id', c.ctx.tenantId!).eq('is_active', false).limit(300), 'ler quem foi desativado') as { id: string; name: string }[] | null) ?? []
-  const p = pedido.trim().toLowerCase()
-  const exatos = todos.filter(u => u.id === pedido || u.name.toLowerCase() === p)
-  const parecidos = exatos.length ? exatos : todos.filter(u => u.name.toLowerCase().includes(p))
+  const exatos = todos.filter(u => u.id === pedido || igualSemAcento(u.name, pedido))
+  const parecidos = exatos.length ? exatos : todos.filter(u => casaSemAcento(u.name, pedido))
   return parecidos.length === 1 ? parecidos[0]! : null
 }
 
@@ -216,9 +231,8 @@ export async function resolverMembro(
 ): Promise<{ id: string; name: string } | { erro: string }> {
   const todos = (await ler(c.admin.from('users').select('id, name')
     .eq('tenant_id', c.ctx.tenantId!).eq('is_active', true).limit(300), 'ler a equipe') as { id: string; name: string }[] | null) ?? []
-  const p = pedido.trim().toLowerCase()
-  const exatos = todos.filter(u => u.id === pedido || u.name.toLowerCase() === p)
-  const parecidos = exatos.length ? exatos : todos.filter(u => u.name.toLowerCase().includes(p))
+  const exatos = todos.filter(u => u.id === pedido || igualSemAcento(u.name, pedido))
+  const parecidos = exatos.length ? exatos : todos.filter(u => casaSemAcento(u.name, pedido))
   if (parecidos.length === 1) return parecidos[0]!
   if (!parecidos.length) return { erro: `Ninguém ativo na equipe com "${pedido}".` }
   return { erro: `Mais de uma pessoa com "${pedido}": ${parecidos.slice(0, 10).map(u => u.name).join(', ')}. Qual?` }
@@ -233,11 +247,11 @@ export async function procedimentosDaUnidade(c: ContextoDaFerramenta, unidadeId?
   let q = c.admin.from('procedures').select('id, name, category, duration_min, price, branch_id, procedure_branch_availability(branch_id)')
     .eq('tenant_id', c.ctx.tenantId!).eq('is_active', true).order('name').limit(300)
   if (unidadeId) q = q.or(`branch_id.is.null,branch_id.eq.${unidadeId}`)
-  if (busca) q = q.ilike('name', `%${busca.replace(/[%_\\]/g, '')}%`)
-  const todos = (await ler(q, 'ler os procedimentos') as {
+  if (busca) q = q.ilike('name', padraoSemAcento(busca))
+  const todos = ((await ler(q, 'ler os procedimentos') as {
     id: string; name: string; category: string | null; duration_min: number; price: number; branch_id: string | null
     procedure_branch_availability: { branch_id: string }[] | null
-  }[] | null) ?? []
+  }[] | null) ?? []).filter(p => !busca || casaSemAcento(p.name, busca))
   const oferecidos = todos.filter(p => {
     if (!unidadeId) return true
     const av = p.procedure_branch_availability ?? []
@@ -252,9 +266,8 @@ export async function resolverProcedimento(
   c: ContextoDaFerramenta, pedido: string, unidadeId?: string | null,
 ): Promise<{ id: string; name: string; duration_min: number; price: number } | { erro: string }> {
   const todos = await procedimentosDaUnidade(c, unidadeId)
-  const p = pedido.trim().toLowerCase()
-  const exatos = todos.filter(x => x.id === pedido || x.name.toLowerCase() === p)
-  const parecidos = exatos.length ? exatos : todos.filter(x => x.name.toLowerCase().includes(p))
+  const exatos = todos.filter(x => x.id === pedido || igualSemAcento(x.name, pedido))
+  const parecidos = exatos.length ? exatos : todos.filter(x => casaSemAcento(x.name, pedido))
   if (parecidos.length === 1) return parecidos[0]!
   if (!parecidos.length) return { erro: `Procedimento "${pedido}" não encontrado.` }
   return { erro: `Mais de um procedimento com "${pedido}": ${parecidos.slice(0, 10).map(x => x.name).join(', ')}. Qual?` }
@@ -271,10 +284,8 @@ export async function resolverSala(
 ): Promise<{ id: string; name: string } | { erro: string }> {
   const salas = ((await ler(c.admin.from('rooms').select('id, name')
     .eq('branch_id', unidadeId).eq('is_active', true).order('name'), 'ler as salas da unidade')) ?? []) as { id: string; name: string }[]
-  const semAcento = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
-  const p = semAcento(pedido)
-  const exatos = salas.filter(s => s.id === pedido || semAcento(s.name) === p)
-  const parecidos = exatos.length ? exatos : salas.filter(s => semAcento(s.name).includes(p))
+  const exatos = salas.filter(s => s.id === pedido || igualSemAcento(s.name, pedido))
+  const parecidos = exatos.length ? exatos : salas.filter(s => casaSemAcento(s.name, pedido))
   if (parecidos.length === 1) return { id: parecidos[0]!.id, name: parecidos[0]!.name }
   if (!salas.length) return { erro: 'Esta unidade não tem sala cadastrada.' }
   if (!parecidos.length) return { erro: `Sala "${pedido}" não encontrada nesta unidade. As salas daqui: ${salas.map(s => s.name).join(', ')}.` }
@@ -312,8 +323,7 @@ export async function resolverCliente(
     'procurar o cliente') as { id: string; name: string; phone: string | null }[] | null) ?? []
   if (achados.length === 1) return achados[0]!
   if (!achados.length) return { erro: `Nenhum cliente com "${termo}".` }
-  const semAcento = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
-  const exato = achados.filter(a => semAcento(a.name) === semAcento(termo))
+  const exato = achados.filter(a => igualSemAcento(a.name, termo))
   if (exato.length === 1) return exato[0]!
   return { erro: `Mais de um cliente com "${termo}": ${achados.map(a => `${a.name}${a.phone ? ` (${a.phone})` : ''} [id ${a.id}]`).join('; ')}. Qual?` }
 }

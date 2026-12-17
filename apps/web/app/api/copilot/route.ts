@@ -25,7 +25,7 @@ import { TEXTO_MAXIMO, type Cartao, type EventoDoCopilot } from '@/lib/copilot/t
  * aparecendo enquanto o modelo escreve. Por isso se defende sozinha, como toda
  * rota de /api (o proxy não barra nada aqui):
  *  - sessão de membro da equipe (401 sem ela);
- *  - Origin da própria clínica (403): é um POST que age pela sessão, e os
+ *  - Origin do próprio app (403): é um POST que age pela sessão, e os
  *    hosts *.bellarisos.com são o mesmo SITE — o cookie lax iria junto;
  *  - o Copilot no plano da rede, e configurado na instalação;
  *  - fora da sessão de suporte (o custo e a responsabilidade são de quem pede);

@@ -56,7 +56,9 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
         unidadeDoPortal = unidadeDaPagina.id
       }
     }
-    const unidade = ctx.branchId ?? unidadeDoPortal
+    // A da TELA primeiro (já conferida acima): pela rota do Copilot, o contexto
+    // de quem tem várias unidades vem com a principal (CJ-13; CF2, 16/12).
+    const unidade = unidadeDoPortal ?? ctx.branchId
     // O "quando" do agendamento no fuso do recorte (F62b).
     const fuso = await fusoDoRecorte(ctx.tenantId, unidade ? [unidade] : null)
 

@@ -97,7 +97,7 @@ comanda (PDV-P1).
 - **Toda venda é uma comanda** (PDV2): o gatilho `comanda_da_venda`, no
   primeiro lançamento de receita da venda (pacote, pré-pago, produto, crédito
   vendido), cria a comanda `VENDA` ligada a ela (uma coluna por tipo, única) —
-  vale em todo caminho que vende (tela, action, Copilot). As parcelas
+  vale em todo caminho que vende (o Copilot não vende: CY-02). As parcelas
   seguintes não fazem outra. O pacote trazido de fora não é venda: não tem
   comanda. A venda nasce paga (vendida com a forma escolhida): aparece em
   "Fechadas hoje" pela hora da venda; a estornada inteira diz "Estornada".

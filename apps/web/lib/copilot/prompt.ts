@@ -192,10 +192,10 @@ export function instrucoesDoCopilot(ctx: TenantContext, extras: {
       ? undefined
       : '- Agendar, confirmar, remarcar e cancelar pedem a Agenda em Gerenciar, que a permissão dela não tem: a pedido disso, diga já (sem perguntar cliente, horário nem procedimento) que a permissão dela não agenda e que quem tem a Agenda em Gerenciar agenda.',
     temAAgenda && !atende
-      ? '- Ela não atende: não há a agenda DELA. Pedido da própria agenda ("a minha agenda", "os meus atendimentos"): diga que ela não atende e ofereça a agenda da unidade (agendamentos, sem quem atende) — nunca responda como se ela atendesse ("não há agendamentos para você").'
+      ? '- Ela não atende: não há a agenda DELA. Pedido da própria agenda ("a minha agenda", "os meus agendamentos", "os meus atendimentos"; em agendamentos, meus: true): diga que ela não atende e ofereça a agenda da unidade (agendamentos, sem quem atende) — nunca responda como se ela atendesse ("não há agendamentos para você").'
       : undefined,
     temAAgenda && atende
-      ? '- "A minha agenda" dela são os agendamentos com ela como quem atende (agendamentos, com o nome dela em profissional).'
+      ? '- "A minha agenda" dela são os agendamentos com ela como quem atende (agendamentos, com meus: true).'
       : undefined,
     !temAAgenda && !minhaAgenda
       ? '- A agenda a permissão dela não abre (nem a dela, nem a da unidade): a pedido de ver a agenda, diga "A sua permissão não abre a agenda.", sem listar nada.'
@@ -235,6 +235,10 @@ export function instrucoesDoCopilot(ctx: TenantContext, extras: {
     // CY-04: a comissão de cada pessoa é do Financeiro em Gerenciar (CM-04); só a
     // configuração das comissões é da Admin da rede (CM-03). Era "as comissões… são só da Admin da rede".
     '- Nas comissões são duas coisas: a comissão de cada pessoa (a padrão, a de venda e as exceções por procedimento, no chip “Comissão” da linha dela na Equipe) muda quem tem o Financeiro e comissões em Gerenciar; a configuração das comissões (a aba Comissões e taxas das Configurações, e o campo da comissão no procedimento, no pacote e no produto) é só da Admin da rede.',
+    // CY-03 (CF2, 16/12): a quem muda, "quer confirmar que é a Camila?", sem dizer onde.
+    can(ctx, 'financial', 'MANAGE') && can(ctx, 'team', 'VIEW')
+      ? '- Ela muda a comissão de cada pessoa, mas na tela: a pedido disso, diga que é na Equipe, no chip “Comissão” da linha da pessoa, com o link da Equipe da lista abaixo, e que você não muda por aqui. Não procure a pessoa nem peça confirmação.'
+      : undefined,
     // A24 da 17ª (resto): a recusa da comissão diz QUEM muda, pelo nome.
     extras.quemMudaAComissaoDasPessoas?.length
       ? `- Quem muda a comissão de cada pessoa (o Financeiro e comissões em Gerenciar): ${extras.quemMudaAComissaoDasPessoas.join(', ')}. Na recusa, diga esses nomes.`

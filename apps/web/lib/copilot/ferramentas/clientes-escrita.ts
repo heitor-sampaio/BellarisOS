@@ -104,7 +104,7 @@ export function escolhasDaFichaQueJaExiste(f: FichaQueJaExiste) {
   ]
 }
 
-// Quem já usa o app em outra clínica (mesmo e-mail e CPF) entra na conta que tem (lib/clients/acesso.ts).
+// Quem já usa o app em outra rede (mesmo e-mail e CPF) entra na conta que tem (lib/clients/acesso.ts).
 // O documento recusado como senha pelo sistema de login (o Heitor, 24/11, R1
 // da 27ª — "E-mail para criar a senha"): o cartão diz o caminho de antes.
 const linhaDoAcesso = (email: string, tipo: 'CPF' | 'PASSAPORTE' | 'RNE' = 'CPF') => ({

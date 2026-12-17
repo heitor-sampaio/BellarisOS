@@ -85,7 +85,7 @@ export async function redeDoCopilot(marca: string): Promise<RedeDoCopilot> {
   return rede
 }
 
-/** Expira o cache da rede na clínica (`rede:<id>`), como o sistema faz depois de mudar o plano. */
+/** Expira o cache da rede no app dela (`rede:<id>`), como o sistema faz depois de mudar o plano. */
 export async function expirarRede(tenantId: string) {
   const r = await fetch(`${process.env.E2E_BASE_URL}/api/interno/expirar`, {
     method: 'POST', headers: { authorization: `Bearer ${process.env.INTERNO_SECRET}`, 'content-type': 'application/json' },

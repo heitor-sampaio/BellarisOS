@@ -54,7 +54,7 @@ Dependem de e-mail de verdade, de uma falha provocada ou de algo que a homologa�
 - **AS-11**, o atraso e o pagamento: `apps/web/e2e/assinaturas-asaas.spec.ts`. O corte do dia em São Paulo eu não achei testado.
 - **PN-12**, os nomes das funcionalidades: conferidos no sistema, na aba Assinatura e no comparativo. O site entra na etapa dele.
 - **LO-01**, o login sem vínculo: `apps/web/e2e/autenticacao-login-sem-vinculo.spec.ts` e `apps/web/tests/login-novo.test.ts`.
-- **AD-06**, o que se fez pelo Copilot: `apps/web/e2e/copilot-auditoria-cp1.spec.ts`. Na tela, espera a chave do Copilot.
+- **AD-06**, o que se fez pelo Copilot: `apps/web/e2e/copilot-auditoria-cp1.spec.ts`. Conferida depois com o modelo real (etapa 12, 16/12): o registro da Auditoria sai como "Fulana (pelo Copilot)".
 - **AD-08**, a cliente anonimizada: os nomes lidos na hora cumprem. Nenhuma tela anonimiza, e não achei teste que o faça.
 - **AD-10**, a Auditoria que falha não trava a venda: não achei teste. É para cobrir quando a Auditoria for mexida.
 - **AD-29**, o CSV grande: `apps/web/tests/auditoria-o-csv-passa-de-mil-linhas.test.ts`.

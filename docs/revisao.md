@@ -1426,7 +1426,8 @@ imagem e documento.
 ### Recomendação do Claude (aprovada)
 
 - **CP1 — as ferramentas acompanham o sistema adaptado**: vender e receber
-  pela comanda do PDV, o plano com o aceite (sem o checkout), "contato" e
+  é na comanda do PDV (o Copilot lê as comandas e manda ao PDV; não vende nem
+  recebe, 17/11), o plano com o aceite (sem o checkout), "contato" e
   "oportunidade", a "Ficha de saúde", as unidades da pessoa, os documentos
   num link só. A gravação do Copilot entra na Auditoria como a de quem pediu,
   com a marca "pelo Copilot".

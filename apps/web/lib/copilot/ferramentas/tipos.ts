@@ -16,7 +16,7 @@ import type { Cartao, ResumoDaAcao, ResultadoDaAcao } from '@/lib/copilot/tipos'
  * conferido (rede, `alcancaUnidade`, `leadAoAlcance`).
  *
  * NENHUMA ferramenta lê dado clínico (decisão do Heitor, 2026-10-08): nada de
- * prontuário, evolução, anamnese, foto clínica ou anotação do plano vai à
+ * prontuário, evolução, Ficha de saúde, foto clínica ou anotação do plano vai à
  * OpenAI.
  */
 

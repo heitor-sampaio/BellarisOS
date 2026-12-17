@@ -1778,10 +1778,20 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-16 — A Conferência 2, etapa 12 (Copilot): o modelo desligado e sete regras corrigidas
+
+77 regras, com o modelo real da OpenAI na homologação local. Com ela, a Conferência 2 por módulo acabou. Tudo em
+`docs/conferencias/13-copilot.md`.
+
+- **O Copilot estava fora desde 11/12**: a OpenAI desligou o `gpt-5-mini`. O modelo agora é o `gpt-6-luna`, por decisão do Heitor.
+- **Corrigidos**: o nome que é de uma cliente e de quem atende (CJ-08), "os meus agendamentos" de quem não atende (CJ-19), o horário
+  pedido que não era tentado com a grade vazia (CJ-16), a comissão a quem a muda (CY-03), os "lançamentos de hoje" sem o que foi
+  recebido hoje (CJ-01), a busca que trazia a unidade principal no lugar da unidade da tela (CJ-13), os nomes sem acento e a medida no plural no ajuste de estoque.
+
 ### 2026-12-16 — A Conferência 2, etapa 11 (WhatsApp e avisos): a edição que não chegava à cliente
 
 79 regras contra o build e os provedores falsos: 76 cumprem, 2 foram corrigidas e 1 só se testa em parte (o aviso num aparelho de
-verdade). Tudo em `docs/conferencias/12-whatsapp-push.md`. Com ela, só falta a conferência do Copilot, que espera a chave.
+verdade). Tudo em `docs/conferencias/12-whatsapp-push.md`. A do Copilot, que faltava, é a etapa 12.
 
 - **Editar mensagem (WL-07):** com o número que enviou fora do ar, recusa com o nome dele (`recusaDeEditarSemONumero`,
   `actions/inbox.ts`). Antes saía pelo padrão, ou mudava só no sistema, e a tela dizia que editou.

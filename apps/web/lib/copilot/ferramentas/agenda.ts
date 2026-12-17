@@ -2,7 +2,7 @@ import 'server-only'
 import { z } from 'zod/v4'
 import { computeAvailableSlots, podemOcuparDesde } from '@/lib/appointments/core'
 import { ler } from '@/lib/db'
-import { vistaPessoal } from '@/lib/auth'
+import { can, vistaPessoal } from '@/lib/auth'
 import { ocupaOPeriodo } from '@/lib/metrics/agenda-do-dia'
 import type { FerramentaDeLeitura, ContextoDaFerramenta } from '@/lib/copilot/ferramentas/tipos'
 import {
@@ -22,12 +22,13 @@ const STATUS = ['SCHEDULED', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS', 'COMPLETED',
 const EM_ABERTO = ['SCHEDULED', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS'] as const
 
 export const agendamentos: FerramentaDeLeitura<{
-  de?: string; ate?: string; profissional?: string; unidade?: string; status?: (typeof STATUS)[number][]; emAberto?: boolean; cliente?: string
+  de?: string; ate?: string; profissional?: string; unidade?: string; status?: (typeof STATUS)[number][]; emAberto?: boolean; cliente?: string; meus?: boolean
+  disseDeQuem?: 'cliente' | 'quem atende'
 }> = {
   nome: 'agendamentos',
   tipo: 'leitura',
   modulo: 'agenda', nivel: 'VIEW',
-  descricao: 'Lista os agendamentos de um dia ou período (até 31 dias), com cliente, procedimento, profissional e status. Filtros opcionais: profissional (nome ou id), unidade, status, cliente (nome, telefone ou id). "Os agendamentos da Fulana" pode ser de uma cliente ou quem atende: passe o nome em um dos dois — a ferramenta procura nos dois e, se o nome for dos dois, pergunta qual. Sem datas: com a cliente ou quem atende, de hoje em diante (30 dias); sem nenhum dos dois, só hoje. "Em aberto" (o que ainda vai acontecer ou está acontecendo) é emAberto: true — sem o concluído, o cancelado e a falta. Na resposta, diga o período lido ("periodo") — "Encontrei 1" sem o período parece o total. Sem unidade, procura em todas as unidades da pessoa; "procurouEm" diz quais — ao não encontrar, diga onde procurou. O atendimento que começou antes do período e ainda o ocupa (o que atravessa a meia-noite, o de vários dias) também vem, com o início real e continuaDeAntes: true — nele a pessoa não está livre.',
+  descricao: 'Lista os agendamentos de um dia ou período (até 31 dias), com cliente, procedimento, profissional e status. Filtros opcionais: profissional (nome ou id), unidade, status, cliente (nome, telefone ou id). "Os agendamentos da Fulana" pode ser de uma cliente ou quem atende: passe o nome em um dos dois — a ferramenta procura nos dois e, se o nome for dos dois, pergunta qual. Quando quem pede quer os PRÓPRIOS ("os meus agendamentos", "a minha agenda", "o que eu tenho hoje"), meus: true. Sem datas: com a cliente ou quem atende, de hoje em diante (30 dias); sem nenhum dos dois, só hoje. "Em aberto" (o que ainda vai acontecer ou está acontecendo) é emAberto: true — sem o concluído, o cancelado e a falta. Na resposta, diga o período lido ("periodo") — "Encontrei 1" sem o período parece o total. Sem unidade, procura em todas as unidades da pessoa; "procurouEm" diz quais — ao não encontrar, diga onde procurou. O atendimento que começou antes do período e ainda o ocupa (o que atravessa a meia-noite, o de vários dias) também vem, com o início real e continuaDeAntes: true — nele a pessoa não está livre.',
   parametros: z.object({
     de: DATA.optional().describe('Primeiro dia (AAAA-MM-DD). Padrão: hoje.'),
     ate: DATA.optional().describe('Último dia (AAAA-MM-DD). Padrão: o mesmo de "de"; com a cliente ou quem atende e sem datas, 30 dias depois de hoje.'),
@@ -36,8 +37,15 @@ export const agendamentos: FerramentaDeLeitura<{
     status: z.array(z.enum(STATUS)).max(7).optional().describe('SCHEDULED, CONFIRMED, ARRIVED (check-in), IN_PROGRESS, COMPLETED, CANCELLED, NO_SHOW. Padrão: todos menos cancelados.'),
     emAberto: z.boolean().optional().describe('true para "em aberto": agendado, confirmado, check-in e em atendimento (sem o concluído, o cancelado e a falta). Vence "status".'),
     cliente: z.string().min(1).max(120).optional().describe('Nome, telefone ou id do cliente.'),
+    disseDeQuem: z.enum(['cliente', 'quem atende']).optional().describe('Passe sempre que o pedido disser de quem é o nome: "os agendamentos da cliente Ana" → "cliente"; "da profissional Ana", "da doutora Ana" → "quem atende"; ou a resposta à pergunta. Só o nome, sem dizer ("os agendamentos da Ana"): não passe.'),
+    meus: z.boolean().optional().describe('true quando a pessoa pede os próprios ("os meus", "a minha agenda"): os agendamentos em que ELA atende. "Os nossos", "os de hoje" e "a agenda" não são.'),
   }),
   async executar(c, args) {
+    // CJ-19 (CF2, 16/12): "os meus agendamentos" de quem tem a Agenda e não
+    // atende trazia a unidade inteira, como se fossem dela.
+    if (args.meus && !c.ctx.providesServices) {
+      return { dados: { erro: 'Esta pessoa não atende: não há agendamentos dela. Diga isso e ofereça a agenda da unidade, sem listar nada agora.' } }
+    }
     // Sem unidade no pedido, em TODAS as da pessoa (D4 da 18ª), e diz onde procurou.
     const u = await resolverUnidade(c, args.unidade, { paraLer: true })
     if ('erro' in u) return { dados: { erro: u.erro } }
@@ -54,43 +62,38 @@ export const agendamentos: FerramentaDeLeitura<{
     const dias = (janelaDoDia(ate, fuso).fim.getTime() - janelaDoDia(de, fuso).inicio.getTime()) / 86_400_000
     if (dias > 31.5) return { dados: { erro: 'Período de no máximo 31 dias.' } }
 
+    // "Os agendamentos da Fulana" (CJ-08): o nome pode ser de uma cliente ou de
+    // quem atende, venha ele em que campo vier.
     let clienteId: string | null = null
-    if (args.cliente) {
-      if (UUID.safeParse(args.cliente).success) clienteId = args.cliente
-      else {
-        const cl = await resolverCliente(c, args.cliente)
-        if ('erro' in cl) return { dados: { erro: cl.erro } }
-        clienteId = cl.id
-      }
-    }
-    // A27 da 19ª (princípio 3): "os agendamentos da Tereza" foi lido como uma
-    // profissional Tereza, e a Tereza era cliente. Sem a cliente no pedido, o
-    // nome dado como profissional se procura também entre as clientes: de um
-    // só lado, vale ele (e a resposta diz como entendeu); dos dois, pergunta.
     let entendido: string | undefined
-    let profissionalId: string | null = null
+    let profissionalId: string | null = args.meus ? c.ctx.internalUserId : null
     // D2 da 22ª: o nome dado é de quem atende (ativo ou desativado).
-    let deQuemAtende = false
-    if (args.profissional) {
-      const p = await resolverProfissional(c, args.profissional, u.unidade?.id)
-      const cl = !args.cliente && !UUID.safeParse(args.profissional).success ? await resolverCliente(c, args.profissional) : null
-      const cliente = cl && !('erro' in cl) ? cl : null
-      if (!('erro' in p) && cliente) {
-        return { dados: { erro: `"${args.profissional}" pode ser quem atende (${p.name}) ou a cliente ${cliente.name}. Qual?` } }
+    let deQuemAtende = !!args.meus
+    const ehId = (v: string) => UUID.safeParse(v).success
+    const umNomeSo = args.meus || args.disseDeQuem ? null
+      : args.cliente && !args.profissional && !ehId(args.cliente) ? { nome: args.cliente, lado: 'cliente' as const }
+      : args.profissional && !args.cliente && !ehId(args.profissional) ? { nome: args.profissional, lado: 'quem atende' as const }
+      : null
+    if (umNomeSo) {
+      const de = await deQuemEhONome(c, umNomeSo.nome, umNomeSo.lado, u.unidade?.id)
+      if ('erro' in de) return { dados: { erro: de.erro } }
+      entendido = de.entendido
+      if (de.tipo === 'cliente') clienteId = de.id
+      else { profissionalId = de.id; deQuemAtende = true }
+    } else {
+      if (args.cliente) {
+        if (ehId(args.cliente)) clienteId = args.cliente
+        else {
+          const cl = await resolverCliente(c, args.cliente)
+          if ('erro' in cl) return { dados: { erro: cl.erro } }
+          clienteId = cl.id
+        }
       }
-      // A31 da 21ª (princípios 3 e 7): quem teve o acesso desativado sai de
-      // "quem atende", e os agendamentos que ficaram com essa pessoa não se
-      // achavam — o Copilot perguntava "quer que eu procure?". Para LER, vale.
-      const desativado = 'erro' in p && !cliente && p.erro.includes('não encontrado') ? await membroDesativado(c, args.profissional) : null
-      if (desativado) {
-        profissionalId = desativado.id
-        deQuemAtende = true
-      } else if ('erro' in p) {
-        if (!cliente) return { dados: { erro: cl && 'erro' in cl && cl.erro.startsWith('Mais de um') ? cl.erro : p.erro } }
-        clienteId = cliente.id
-        entendido = `Ninguém que atende se chama "${args.profissional}": estes são os agendamentos da cliente ${cliente.name}.`
-      } else {
-        profissionalId = p.id
+      if (args.profissional && !args.meus) {
+        const p = await resolverProfissional(c, args.profissional, u.unidade?.id)
+        const desativado = 'erro' in p && p.erro.includes('não encontrado') ? await membroDesativado(c, args.profissional) : null
+        if ('erro' in p && !desativado) return { dados: { erro: p.erro } }
+        profissionalId = desativado?.id ?? (p as { id: string }).id
         deQuemAtende = true
       }
     }
@@ -269,6 +272,40 @@ export const minhaAgenda: FerramentaDeLeitura<{ de?: string; ate?: string; unida
   },
 }
 
+/**
+ * De quem é o nome de "os agendamentos da Fulana" (CJ-08; A27 da 19ª): de um
+ * lado só, vale ele, e a resposta diz como entendeu quando não era o lado em
+ * que o nome veio; dos dois, pergunta. Até 16/12 (CF2) o nome que vinha como
+ * cliente só se procurava entre as clientes: "Camila Souza", que também atende,
+ * ouviu "não encontrei agendamentos". A pergunta leva os ids: com a resposta da
+ * pessoa, o pedido volta por eles e não cai na mesma pergunta.
+ *
+ * A31 da 21ª (princípios 3 e 7): quem teve o acesso desativado sai de "quem
+ * atende", e os agendamentos que ficaram com essa pessoa se LEEM.
+ */
+async function deQuemEhONome(
+  c: ContextoDaFerramenta, nome: string, lado: 'cliente' | 'quem atende', unidadeId?: string | null,
+): Promise<{ tipo: 'cliente' | 'quem atende'; id: string; entendido?: string } | { erro: string }> {
+  const [p, cl] = await Promise.all([resolverProfissional(c, nome, unidadeId), resolverCliente(c, nome)])
+  const varios = (x: { erro: string }) => x.erro.startsWith('Mais de um')
+  const atende = !('erro' in p) ? `${p.name} [id ${p.id}]` : varios(p) ? p.erro.replace(/ Qual\?$/, '') : null
+  const cliente = !('erro' in cl) ? `${cl.name} [id ${cl.id}]` : varios(cl) ? cl.erro.replace(/ Qual\?$/, '') : null
+  if (atende && cliente) {
+    return { erro: `"${nome}" pode ser quem atende (${atende}) ou a cliente (${cliente}). Qual? Releia o pedido: ele diz "cliente" ou "paciente" junto do nome → chame de novo agora com disseDeQuem: "cliente"; diz "profissional", "doutora" ou "que atende" → com disseDeQuem: "quem atende". Nesses casos não pergunte. Só se o pedido traz o nome sozinho, pergunte qual das duas; na resposta dela, chame com o id. Não mostre os ids.` }
+  }
+  if (!('erro' in p)) {
+    return { tipo: 'quem atende', id: p.id, ...(lado === 'cliente' ? { entendido: `Nenhuma cliente se chama "${nome}": estes são os agendamentos de quem atende, ${p.name}.` } : {}) }
+  }
+  if (!('erro' in cl)) {
+    return { tipo: 'cliente', id: cl.id, ...(lado === 'quem atende' ? { entendido: `Ninguém que atende se chama "${nome}": estes são os agendamentos da cliente ${cl.name}.` } : {}) }
+  }
+  if (cliente) return { erro: cl.erro }
+  if (atende) return { erro: p.erro }
+  const desativado = await membroDesativado(c, nome)
+  if (desativado) return { tipo: 'quem atende', id: desativado.id }
+  return { erro: lado === 'cliente' ? cl.erro : p.erro }
+}
+
 /** O nome de quem atende na lista; com o acesso desativado, dito (A31 da 21ª). */
 function nomeDeQuemAtende(m: { name: string; ativo: boolean } | undefined): string {
   if (!m) return '—'
@@ -385,7 +422,11 @@ export const horariosLivres: FerramentaDeLeitura<{ data: string; profissional: s
     }
     if (args.data < hoje) livres = []
     return {
-      dados: { data: args.data, profissional: p.name, profissionalId: p.id, unidadeId, procedimento, duracaoMin: duracao, livres },
+      dados: {
+        data: args.data, profissional: p.name, profissionalId: p.id, unidadeId, procedimento, duracaoMin: duracao, livres,
+        // CJ-16 (CF2, 16/12): com a grade vazia, o modelo parava em "posso tentar às 14h?".
+        ...(can(c.ctx, 'agenda', 'MANAGE') ? { nota: 'Estas são sugestões, não a agenda inteira. Se a pessoa já disse a hora, chame agendar (ou remarcar) agora com ela, sem perguntar antes: é ele que diz se o horário está ocupado.' } : {}),
+      },
       cartao: livres.length ? {
         tipo: 'links', titulo: `Livres · ${p.name} · ${quandoLegivel(janelaDoDia(args.data, fuso).inicio, fuso).split(' às')[0]}`,
         itens: [{ texto: livres.slice(0, 24).join('  ·  ') }],

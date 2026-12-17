@@ -133,6 +133,16 @@ describe('ajuste_de_estoque conta na medida da tela', () => {
     expect(r.payload.emConsumo).toBeFalsy()
     expect(r.resumo.linhas.find(l => l.rotulo === 'Saldo')?.valor).toBe('0,97 → 1 pote (970 → 1.000 g)')
   })
+  // CF2, 16/12 (CX-05, a medida no plural): o cartão dizia "5,93 → 2 pote".
+  it('a medida vai no plural, pelo saldo novo', async () => {
+    const { ajusteDeEstoque } = await import('@/lib/copilot/ferramentas/gestao-escrita')
+    const saldoDe = async (p: typeof POTE, a: Record<string, unknown>) =>
+      (await ajusteDeEstoque.preparar(contexto({ products: [p], branch_product_stock: SALDO }), { produto: 'Alginato', motivo: 'Inventário', ...a } as never) as Cartao)
+        .resumo.linhas.find(l => l.rotulo === 'Saldo')?.valor
+    expect(await saldoDe(POTE, { novoSaldo: 2 })).toBe('0,97 → 2 potes (970 → 2.000 g)')
+    expect(await saldoDe(POTE, { novoSaldo: 3000, contarEm: 'consumo' })).toBe('970 → 3.000 g (0,97 → 3 potes)')
+    expect(await saldoDe({ ...POTE, consumption_unit: null, units_per_package: null } as never, { novoSaldo: 4 })).toBe('1 → 4 potes')
+  })
   it('o cadastro impossível ("1 g com 1000 g") avisa no cartão o que a contagem quer dizer', async () => {
     const { ajusteDeEstoque } = await import('@/lib/copilot/ferramentas/gestao-escrita')
     const G = { ...POTE, unit: 'g' }

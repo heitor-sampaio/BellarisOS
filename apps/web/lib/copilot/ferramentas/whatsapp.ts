@@ -7,7 +7,7 @@ import type { FerramentaDeLeitura } from '@/lib/copilot/ferramentas/tipos'
 import { dinheiro, fusoDe, quandoLegivel, rota } from '@/lib/copilot/ferramentas/comum'
 
 /**
- * O que a META cobra da clínica (2026-10-15): o mês de cada número oficial —
+ * O que a META cobra da rede (2026-10-15): o mês de cada número oficial —
  * o mesmo bloco de Configurações → Integrações (`getCobrancaDoWhatsapp`), com
  * a mesma trava (Configurações em Gerenciar). Só leitura: conectar, trocar e
  * pagar ficam na tela e no Gerenciador do WhatsApp da Meta.

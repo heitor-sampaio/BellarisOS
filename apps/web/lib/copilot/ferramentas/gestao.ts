@@ -8,7 +8,7 @@ import { medidaNoPlural } from '@/lib/estoque/medidas'
 import { saldoNaPrateleira } from '@/lib/estoque/saldo-em-texto'
 import { formatarQuantidade, minimoEhDoCadastro, saldoDoLoteNaTela, situacaoDoEstoque } from '@/lib/estoque/situacao'
 import type { ContextoDaFerramenta, FerramentaDeLeitura } from '@/lib/copilot/ferramentas/tipos'
-import { DATA, UUID, dinheiro, fusoDe, fusosPorUnidade, hojeNoFuso, idsDasUnidades, janelaDoDia, nomesPorId, ondeProcurou, resolverUnidade, unidadesDaRede, type Unidade } from '@/lib/copilot/ferramentas/comum'
+import { DATA, UUID, casaSemAcento, dinheiro, fusoDe, fusosPorUnidade, hojeNoFuso, idsDasUnidades, janelaDoDia, nomesPorId, ondeProcurou, padraoSemAcento, resolverUnidade, unidadesDaRede, type Unidade } from '@/lib/copilot/ferramentas/comum'
 
 /**
  * As leituras de FINANCEIRO, ESTOQUE e OPORTUNIDADES.
@@ -25,7 +25,7 @@ export const lancamentos: FerramentaDeLeitura<{
   nome: 'lancamentos',
   tipo: 'leitura',
   modulo: 'financial', nivel: 'VIEW',
-  descricao: 'Lançamentos financeiros (contas a receber e a pagar): em aberto (padrão), vencidos, pagos ou todos; receita ou despesa; por período (vencimento, ou pagamento quando "pagos"), unidade ou cliente (id). Até 50. Para TOTAIS do período use a ferramenta indicadores — nunca some estas linhas: a despesa e a receita do período na aba overview; por unidade e por categoria na aba financeiro (despesaPorUnidade, despesaPorCategoria; receitaPorUnidade, receitaPorCategoria). O estorno (tipo "estorno") é o contra-lançamento de um pagamento desfeito: não é despesa nem receita, e fica de fora quando o pedido é só despesa ou só receita.',
+  descricao: 'Lançamentos financeiros (contas a receber e a pagar): em aberto (padrão), vencidos, pagos ou todos; receita ou despesa; por período (vencimento; pagamento quando "pagos"; em "todos", o pagamento do pago e o vencimento do em aberto). "Os lançamentos de hoje" (ou do período), sem dizer a situação: todos, unidade ou cliente (id). Até 50. Para TOTAIS do período use a ferramenta indicadores — nunca some estas linhas: a despesa e a receita do período na aba overview; por unidade e por categoria na aba financeiro (despesaPorUnidade, despesaPorCategoria; receitaPorUnidade, receitaPorCategoria). O estorno (tipo "estorno") é o contra-lançamento de um pagamento desfeito: não é despesa nem receita, e fica de fora quando o pedido é só despesa ou só receita.',
   parametros: z.object({
     tipo: z.enum(['receita', 'despesa']).optional(),
     situacao: z.enum(['em_aberto', 'vencidos', 'pagos', 'todos']).optional(),
@@ -41,7 +41,10 @@ export const lancamentos: FerramentaDeLeitura<{
     const procurouEm = await ondeProcurou(c, unidades)
     if (!unidades.length) return { dados: { lancamentos: [] } }
     const situacao = args.situacao ?? 'em_aberto'
-    const campoDaData = situacao === 'pagos' ? 'paid_at' : 'due_date'
+    // "Os lançamentos de hoje" são os da lista do Financeiro, pela data de
+    // referência (pago: o pagamento; em aberto: o vencimento). Só pelo
+    // vencimento, o recebido hoje sem ele sumia (CF2, 16/12; CJ-01).
+    const campoDaData = situacao === 'pagos' ? 'paid_at' : situacao === 'todos' ? 'data_de_referencia' : 'due_date'
 
     // Vencimento e pagamento pelo DIA da unidade (F62b), como a tela mostra.
     // O vencimento é gravado ao meio-dia de Brasília (vencimentoDoDia): o mesmo
@@ -55,7 +58,7 @@ export const lancamentos: FerramentaDeLeitura<{
       .in('branch_id', unidades)
       // O mesmo da tela do financeiro: sem o saldo zerado que o check-in substitui.
       .or('is_paid.eq.true,amount.neq.0')
-      .order(campoDaData, { ascending: situacao !== 'pagos', nullsFirst: false })
+      .order(campoDaData, { ascending: situacao !== 'pagos' && situacao !== 'todos', nullsFirst: false })
       .limit(50)
     // D1 da 21ª (princípio 3): o contra-lançamento do estorno (category 'Estorno')
     // é EXPENSE no banco, e "as despesas" o somavam — a tela o tira do resultado
@@ -278,13 +281,13 @@ export const estoque: FerramentaDeLeitura<{
 type ProdutoLido = { id: string; name: string } & MedidasLidas
 type SaldoLido = { product_id: string; branch_id: string; current_stock: number; current_rendimento: number | null; min_stock: number | null }
 
-/** Os produtos ATIVOS da rede com o texto no nome (até 20). */
+/** Os produtos ATIVOS da rede com o texto no nome, sem acento (até 20). */
 async function produtosPeloNome(c: ContextoDaFerramenta, nome: string): Promise<ProdutoLido[]> {
-  return (await ler(c.admin.from('products')
+  const achados = await lerTodas<ProdutoLido>((de, ate) => c.admin.from('products')
     .select('id, name, unit, consumption_unit, units_per_package, min_stock')
     .eq('tenant_id', c.ctx.tenantId!).eq('is_active', true)
-    .ilike('name', `%${nome.replace(/[%_\\]/g, '').trim()}%`)
-    .order('name').limit(20), 'ler os produtos pelo nome') as ProdutoLido[] | null) ?? []
+    .order('name').order('id').range(de, ate), 'ler os produtos pelo nome')
+  return achados.filter(p => casaSemAcento(p.name, nome)).slice(0, 20)
 }
 
 /** Os saldos dos produtos nas unidades, por `produto:unidade` (a linha que não existe não está no mapa). */
@@ -385,20 +388,23 @@ export const oportunidades: FerramentaDeLeitura<{ funil?: string; etapa?: string
     const ativos = new Map((funis ?? []).map(f => [f.id, f]))
     let alvoEtapas = (etapas ?? []).filter(e => ativos.has(e.funnel_id))
     if (args.funil) {
-      const f = [...ativos.values()].find(x => x.name.toLowerCase().includes(args.funil!.toLowerCase()))
+      const f = [...ativos.values()].find(x => casaSemAcento(x.name, args.funil!))
       if (!f) return { dados: { erro: `Funil "${args.funil}" não encontrado. Funis: ${[...ativos.values()].map(x => x.name).join(', ')}.` } }
       alvoEtapas = alvoEtapas.filter(e => e.funnel_id === f.id)
     }
     if (args.etapa) {
-      alvoEtapas = alvoEtapas.filter(e => e.name.toLowerCase().includes(args.etapa!.toLowerCase()))
+      alvoEtapas = alvoEtapas.filter(e => casaSemAcento(e.name, args.etapa!))
       if (!alvoEtapas.length) return { dados: { erro: `Etapa "${args.etapa}" não encontrada.` } }
     }
     if (!args.incluirFechadas) alvoEtapas = alvoEtapas.filter(e => !e.outcome || e.outcome === 'OPEN')
     if (!alvoEtapas.length) return { dados: { oportunidades: [] } }
 
+    type LinhaDoLead = { id: string; name: string; phone: string | null; value: number | null; owner_id: string | null; crm_stage_id: string; client_id: string | null }
     let q = c.admin.from('leads').select('id, name, phone, value, owner_id, crm_stage_id, client_id, updated_at')
       .eq('tenant_id', tenant).in('crm_stage_id', alvoEtapas.map(e => e.id))
-      .order('updated_at', { ascending: false }).limit(50)
+      .order('updated_at', { ascending: false }).order('id')
+    /** O nome buscado (sem acento): o banco traz os que podem ser, em páginas, e aqui ficam os que são. */
+    let nomeBuscado: string | null = null
     if (dono) q = dono.id ? q.eq('owner_id', dono.id) : q.is('owner_id', null)
     if (args.busca) {
       // Sem os caracteres que mexem no filtro do PostgREST (vírgula, parênteses, aspas).
@@ -406,11 +412,12 @@ export const oportunidades: FerramentaDeLeitura<{ funil?: string; etapa?: string
       const digitos = t.replace(/\D/g, '')
       // Telefone pelos dígitos só quando o termo é um telefone (sem letra): a
       // regra da busca (docs/regras/busca.md) — "Maria 11" não acha todo 11.
-      q = !/\p{L}/u.test(t) && digitos.length >= 8
-        ? q.ilike('phone', `%${digitos.slice(-8)}%`)
-        : q.ilike('name', `%${t}%`)
+      if (!/\p{L}/u.test(t) && digitos.length >= 8) q = q.ilike('phone', `%${digitos.slice(-8)}%`)
+      else { nomeBuscado = t; q = q.ilike('name', padraoSemAcento(t)) }
     }
-    const linhas = (await ler(q, 'ler as oportunidades') as { id: string; name: string; phone: string | null; value: number | null; owner_id: string | null; crm_stage_id: string; client_id: string | null }[] | null) ?? []
+    const linhas = nomeBuscado !== null
+      ? (await lerTodas<LinhaDoLead>((de, ate) => q.range(de, ate), 'ler as oportunidades')).filter(l => casaSemAcento(l.name, nomeBuscado!)).slice(0, 50)
+      : (await ler(q.limit(50), 'ler as oportunidades') as LinhaDoLead[] | null) ?? []
     const donos = await nomesPorId(c, 'users', linhas.map(l => l.owner_id))
     const porEtapa = new Map(alvoEtapas.map(e => [e.id, e]))
     const itens = linhas.map(l => {

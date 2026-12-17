@@ -17,7 +17,10 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
   própria dele não o acha aqui. O navegador manda só o termo e o slug do
   portal; `buscarTudo` (`actions/busca.ts`) decide os tipos por
   `tiposPermitidos(ctx.permissions)` (o módulo da tela de cada tipo) e a
-  unidade por `ctx.branchId ?? unidade do slug` com `assertUnidade`. Sem o
+  unidade pela do slug, conferida por `assertUnidade`, e, sem slug, `ctx.branchId`.
+  (Era a do contexto primeiro: pela rota do Copilot, quem tem duas unidades
+  buscava na principal estando na tela da outra — CF2, 16/12; prova:
+  `tests/copilot-busca-na-unidade-da-tela.test.ts`.) Sem o
   "só os meus" (SM1, 2026-11-23), não há recorte por dono: quem tem o módulo
   acha tudo da abrangência. Cliente final é recusado.
   A ficha da cliente abre também com o Prontuário em Ver, só na aba Prontuário
