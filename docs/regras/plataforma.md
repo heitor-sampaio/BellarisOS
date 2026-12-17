@@ -2744,9 +2744,9 @@ repositório.
 - **`urlPermitida`:** só `https`. Recusa `localhost`, `*.localhost`, `*.internal`, `*.local` e IP literal de loopback,
   privado ou link-local, sem resolver DNS. Endereço recusado na hora de enviar vai direto a `falhou`, sem POST.
 - **Quando roda:** no `after()` da rota do webhook do Asaas (a Escala recebe em segundos) e no job `webhooks`
-  (`/api/cron/webhooks`) de `scripts/cron.mjs`, de hora em hora no `PADRAO`. As esperas de 5 e 30 min só valem se o
-  serviço de cron de 5 minutos do Railway ganhar `webhooks` em `CRON_JOBS` (pendente, com o Heitor); até lá a nova
-  tentativa sai na próxima passagem horária.
+  (`/api/cron/webhooks`) de `scripts/cron.mjs`, de hora em hora no `PADRAO`, e de 5 em 5 minutos no
+  Automations Cron (`CRON_JOBS=automacoes,webhooks`, com o `SISTEMA_URL` como referência ao do Notification Cron; o
+  Heitor, 17/12: "pode mudar a variável no Railway"). Sem o `SISTEMA_URL`, o job é pulado com aviso.
 - **A aba** `/webhooks` do sistema: o ADMIN cadastra, edita, liga, desliga, envia teste e apaga; o GERENTE só vê. O
   "Enviar teste" posta uma carga de exemplo (`name` "Teste do BellarisOS"), fora da fila. Os 50 envios mais recentes
   mostram "Webhook apagado" (envio de webhook que não existe mais) e "Webhook desligado" (pendente de webhook desligado,
