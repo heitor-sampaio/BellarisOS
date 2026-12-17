@@ -56,9 +56,9 @@ export function AcoesDoLancamentoDaFicha({ lancamento, slug, podeEstornar, podeR
   const rotuloDoEstorno = l.pago && l.valor === 0 && !l.metodo ? 'Desfazer o pagamento' : 'Estornar'
   const mostraReceber = podeReceber && vivo && !l.pago
 
-  function estornar(motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) {
+  function estornar(motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null, esperado?: number) {
     iniciar(async () => {
-      const r = await reverseTransaction(l.id, slug, motivo, voltou, novo)
+      const r = await reverseTransaction(l.id, slug, motivo, voltou, novo, esperado)
       if (r?.error) { toast.error(r.error); return }
       setAEstornar(false)
       toast.success('Lançamento estornado.')

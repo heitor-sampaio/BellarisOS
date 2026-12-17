@@ -98,7 +98,7 @@ describe('R102: o banco estorna o cartão inteiro e lança de novo o que fica (p
 describe('R102: a action e a janela levam a forma do que fica', () => {
   it('reverseTransaction recebe o pagamento novo, confere as vezes e a maquininha da rede e o passa ao banco só quando há', () => {
     const acao = fonte('actions', 'financial.ts')
-    expect(acao).toMatch(/export async function reverseTransaction\(transactionId: string, slug: string, motivo\?: string, voltou\?: boolean, novo\?: unknown\)/)
+    expect(acao).toMatch(/export async function reverseTransaction\(transactionId: string, slug: string, motivo\?: string, voltou\?: boolean, novo\?: unknown, esperado\?: number\)/)
     expect(acao).toContain('recusaDoPagamentoDoUsado(ctx.tenantId!')
     expect(acao).toContain('p_novo: pagamentoDoUsadoParaOBanco(')
   })
@@ -112,12 +112,12 @@ describe('R102: a action e a janela levam a forma do que fica', () => {
     expect(janela).toContain('useFaltaAMaquininhaDoUsado(')
     expect(janela).toContain('data-o-que-fica')
     expect(janela).toContain('textoDoQueFicaNoEstorno(')
-    expect(janela).toMatch(/onConfirmar: \(motivo: string, voltou\?: boolean, novo\?: PagamentoDoUsado \| null\) => void/)
+    expect(janela).toMatch(/onConfirmar: \(motivo: string, voltou\?: boolean, novo\?: PagamentoDoUsado \| null, esperado\?: number\) => void/)
   })
 
   it('as três telas que estornam passam a forma adiante', () => {
     for (const arq of [['components', 'admin', 'admin-financial-view.tsx'], ['components', 'branch', 'financial-table.tsx'], ['components', 'shared', 'acoes-do-lancamento-da-ficha.tsx']]) {
-      expect(fonte(...arq), arq.join('/')).toMatch(/reverseTransaction\([^)]*, voltou, novo\)/)
+      expect(fonte(...arq), arq.join('/')).toMatch(/reverseTransaction\([^)]*, voltou, novo, esperado\)/)
     }
   })
 })

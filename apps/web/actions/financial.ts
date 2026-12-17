@@ -289,7 +289,7 @@ const PagamentoDoQueFica = z.object({
   maquininha: z.string().uuid().nullable().optional(),
 }).nullable().optional()
 
-export async function reverseTransaction(transactionId: string, slug: string, motivo?: string, voltou?: boolean, novo?: unknown) {
+export async function reverseTransaction(transactionId: string, slug: string, motivo?: string, voltou?: boolean, novo?: unknown, esperado?: number) {
   try {
     const ctx = await getTenantContext()
     assertPermission(ctx, 'financial', 'MANAGE')
@@ -327,6 +327,8 @@ export async function reverseTransaction(transactionId: string, slug: string, mo
           p_voltou: voltou,
           // Só quando há: o estorno sem o cartão pego em parte segue a chamada de sempre.
           ...(doQueFica ? { p_novo: pagamentoDoUsadoParaOBanco(doQueFica) } : {}),
+          // EX-05: a conta que a janela mostrou; mudou no meio, o banco recusa.
+          ...(typeof esperado === 'number' && Number.isFinite(esperado) ? { p_esperado: esperado } : {}),
         }),
         'estornar a venda de produto',
       )

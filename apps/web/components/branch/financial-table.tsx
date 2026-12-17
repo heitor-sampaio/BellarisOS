@@ -171,9 +171,9 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
     })
   }
 
-  function handleReverse(id: string, motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) {
+  function handleReverse(id: string, motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null, esperado?: number) {
     startTx(async () => {
-      const r = await reverseTransaction(id, slug, motivo, voltou, novo)
+      const r = await reverseTransaction(id, slug, motivo, voltou, novo, esperado)
       if (r?.error) { toast.error(r.error); return }
       setAEstornar(null)
       toast.success(aEstornar?.cancelarVenda ? 'Venda cancelada.' : 'Lançamento estornado.')
@@ -223,7 +223,7 @@ export function FinancialTable({ transactions, slug, canReverse, canPay, podeRem
     <>
     {aEstornar && (
       <ConfirmarEstorno alvo={aEstornar} estornando={estornando}
-        onConfirmar={(motivo, voltou, novo) => handleReverse(aEstornar.id, motivo, voltou, novo)} onVoltar={() => setAEstornar(null)}
+        onConfirmar={(motivo, voltou, novo, esperado) => handleReverse(aEstornar.id, motivo, voltou, novo, esperado)} onVoltar={() => setAEstornar(null)}
         onDevolverParte={aEstornar.vendaDeProduto && !aEstornar.cancelarVenda ? () => { setADevolverParte(aEstornar.id); setAEstornar(null) } : undefined} />
     )}
     {aDevolverParte && <DevolverParteDaVenda transacaoId={aDevolverParte} onFechar={() => setADevolverParte(null)} />}

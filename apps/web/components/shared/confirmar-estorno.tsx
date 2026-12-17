@@ -41,7 +41,8 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
     /** A23 da 10ª: o pagamento de R$ 0, todo com o voucher ou os pontos — nenhum dinheiro volta. */
     pagoSemDinheiro?: string | null }
   estornando:  boolean
-  onConfirmar: (motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null) => void
+  /** `esperado` (EX-05): na venda de produto, o total que a janela mostrou; mudou no meio, o estorno é recusado. */
+  onConfirmar: (motivo: string, voltou?: boolean, novo?: PagamentoDoUsado | null, esperado?: number) => void
   onVoltar:    () => void
   /**
    * A devolução de PARTE da venda de produto (A34 da 8ª simulação): a janela
@@ -183,7 +184,8 @@ export function ConfirmarEstorno({ alvo, estornando, onConfirmar, onVoltar, onDe
           <button type="button" className="btn-secondary" disabled={estornando} onClick={onVoltar}>Voltar</button>
           <button type="button" className="btn-primary" disabled={estornando || !pronto}
             onClick={() => onConfirmar(motivo.trim(), produto ? voltou ?? undefined : undefined,
-              venda && cartaoEmParte ? escolhaParaAAcao(venda.total, cartaoEmParte, escolha).novo : undefined)}>
+              venda && cartaoEmParte ? escolhaParaAAcao(venda.total, cartaoEmParte, escolha).novo : undefined,
+              produto && venda ? venda.total : undefined)}>
             {estornando ? (cancelar ? 'Cancelando…' : 'Estornando…') : cancelar ? 'Confirmar cancelamento' : 'Confirmar estorno'}
           </button>
         </div>
