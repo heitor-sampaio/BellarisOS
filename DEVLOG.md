@@ -1778,6 +1778,17 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-17 — O pacote é compra no primeiro pagamento
+
+Na Conferência 2 (Automações), o pacote vendido "a receber" disparou o fato `lead.cliente_comprou`: o gatilho era o da
+venda (`client_packages`), e o plano já esperava o primeiro recebimento pago ("Uma coisa só foi vendida se foi paga.",
+18/11). O Heitor, 17/12: "pode igualar o pacote ao plano". A migration `20270206100001` troca o gatilho pelo do primeiro
+lançamento de receita PAGO do pacote (`trg_lead_cliente_comprou_pacote_pago`, `private.pacote_pagamento_que_vale`) e
+passa o "Comprou" do card e da ficha e a linha do tempo da oportunidade à mesma régua; o pacote cancelado sem nada pago
+não vira "cancelou a compra". A descrição do modelo "Marque o ganho" deixou de dizer "plano aceito". Prova:
+`e2e/crm-pacote-comprou-no-pagamento.spec.ts`. Dois casos de `e2e/crm-lembretes.spec.ts` ganharam o pagamento no
+preparo. Fica a pergunta do pré-pago, que ainda vira compra na venda.
+
 ### 2026-12-17 — As regras que tinham ficado sem teste: o estorno da venda e o "Enviadas" da campanha
 
 As 46 regras que as conferências deixaram sem prova automática ganharam teste (Vitest e E2E contra o build, com o provedor

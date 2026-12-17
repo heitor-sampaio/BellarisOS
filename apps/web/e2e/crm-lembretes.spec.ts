@@ -144,6 +144,11 @@ test('D5 e D4 da 48ª: a compra cancelada dá R$ 0,00 vendido, e os fatos da cli
     client_id: ana, branch_id: rede.branchId, package_id: modelo!.id, total_sessions: 3, price: 480, purchased_at: depois(1),
   }).select('id').single<{ id: string }>()
   expect(ePacote).toBeNull()
+  // Pago na hora: o pacote é compra no primeiro pagamento (o Heitor, 17/12: "pode igualar o pacote ao plano").
+  expect((await b.from('financial_transactions').insert({
+    branch_id: rede.branchId, client_id: ana, client_package_id: pacote!.id, type: 'INCOME', category: 'Serviços',
+    description: '3 limpezas', amount: 480, is_paid: true, paid_at: depois(1), payment_method: 'PIX', created_by: 'e2e',
+  })).error).toBeNull()
   // Cancelado sem sessão usada: o cancelado é o preço inteiro (`pacote_cancelar_devolvendo`).
   expect((await b.from('client_packages').update({ cancelado_em: depois(2), valor_cancelado: 480 }).eq('id', pacote!.id)).error).toBeNull()
 
@@ -188,10 +193,15 @@ test('A4 da 53ª: "Comprou Pacote 3 limpezas", sem repetir a palavra, no sinal d
     const { data: modelo } = await b.from('service_packages').insert({
       tenant_id: rede.tenantId, name: nomeDoPacote, price: 450, procedure_id: rede.procedureId, total_sessions: 3,
     }).select('id').single<{ id: string }>()
-    const { error } = await b.from('client_packages').insert({
+    const { data: pacote, error } = await b.from('client_packages').insert({
       client_id: cliente, branch_id: rede.branchId, package_id: modelo!.id, total_sessions: 3, price: 450, purchased_at: new Date().toISOString(),
-    })
+    }).select('id').single<{ id: string }>()
     expect(error, rotulo).toBeNull()
+    // Pago na hora: o pacote é compra no primeiro pagamento (o Heitor, 17/12: "pode igualar o pacote ao plano").
+    expect((await b.from('financial_transactions').insert({
+      branch_id: rede.branchId, client_id: cliente, client_package_id: pacote!.id, type: 'INCOME', category: 'Serviços',
+      description: nomeDoPacote, amount: 450, is_paid: true, paid_at: new Date().toISOString(), payment_method: 'PIX', created_by: 'e2e',
+    })).error, rotulo).toBeNull()
 
     const { data: quadro } = await b.rpc('crm_sinais_do_quadro', { p_tenant: rede.tenantId, p_clientes: [cliente] })
     expect(((quadro ?? []) as { client_id: string; compra: string | null }[]).find(x => x.client_id === cliente)?.compra, `${rotulo}: o card`).toBe(esperado)

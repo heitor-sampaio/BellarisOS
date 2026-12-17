@@ -1859,6 +1859,18 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 87. O pacote é compra no primeiro pagamento (17/12)
+
+- **Feito, pela sua resposta de 17/12 ("pode igualar o pacote ao plano"):** o pacote vendido "a receber" não dispara mais
+  "a cliente da oportunidade comprou". Como o plano, ele vira compra no primeiro pagamento, na data em que o dinheiro
+  entrou, uma vez só. Vale também para o "Comprou" do card e da ficha e para a linha do tempo da oportunidade; o pacote
+  cancelado sem nada pago não aparece como "cancelou a compra". A descrição do modelo "Marque o ganho" passou a dizer
+  "pacote ou plano no primeiro pagamento, ou pré-pago".
+- **Testes alterados, por essa fala:** em `e2e/crm-lembretes.spec.ts`, os casos "D5 e D4 da 48ª" e "A4 da 53ª" vendiam o
+  pacote sem pagamento e esperavam o "Comprou". Ganharam o pagamento no preparo; o que eles conferem não mudou.
+- **Uma pergunta (está na página): o pré-pago.** Ele ainda vira compra na venda, mesmo "a receber". Pela mesma fala de
+  18/11, o certo seria igualar ao plano também.
+
 ## 86. As regras que tinham ficado sem teste (17/12)
 
 O resultado está em `docs/conferencias/14-regras-sem-teste.md`. As 46 regras têm prova automática agora: 31 ganharam teste e o código já cumpria, 14 já tinham prova e 1 foi corrigida.
@@ -2105,9 +2117,9 @@ O resultado está em `docs/conferencias/09-indicadores.md`: 135 regras, 119 cump
 - **O que os agentes viram fora da lista** (não vira código sem você; o primeiro me parece o mais sério):
   - O pacote vendido "a receber" (nada pago) disparou "a cliente da oportunidade comprou". A sua fala de 18/11 ("Uma
     coisa só foi vendida se foi paga.") é a fonte da GT-08, e o plano já espera o primeiro recebimento pago. O pacote
-    não espera. Se você confirmar, igualo o pacote ao plano.
+    não espera. Se você confirmar, igualo o pacote ao plano. **Feito em 17/12 (§87).**
   - A descrição do modelo "Marque o ganho" diz "pacote, pré-pago ou plano aceito"; o plano só conta no primeiro
-    recebimento pago.
+    recebimento pago. **Feito em 17/12, junto do pacote (§87).**
   - O campo "No máximo" da busca de clientes vazio é recusado ("precisa ser maior que zero"); o catálogo fala em "200
     sem valor".
   - Os avisos do editor citam o tipo do passo e não o nome: com "Avisar a equipe" e "Avisar a equipe 2" sem mensagem,

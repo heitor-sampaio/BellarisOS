@@ -84,10 +84,14 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   renove" precisa ver isso. Prova:
   `e2e/atendimento-desistencia-evento-do-pacote.spec.ts`.
 - **`lead.cliente_comprou`**: a cliente ligada a uma oportunidade ABERTA (e
-  criada antes da compra) comprou — o pacote vendido (o trazido de fora não é
-  venda), o pré-pago, ou o plano no PRIMEIRO recebimento (migrations
-  `20261124100001` e `20261124700001`; uma linha por oportunidade e por
-  compra). O plano nascia no aceite (`aceito_em`, regra do Claude), e o aceite
+  criada antes da compra) comprou — o pacote e o plano no PRIMEIRO
+  recebimento pago (o pacote trazido de fora não é venda), ou o pré-pago
+  (migrations `20261124100001`, `20261124700001` e `20270206100001`; uma
+  linha por oportunidade e por compra). O pacote vendido "a receber" disparava
+  na venda (Conferência 2, GT-08); o Heitor, 17/12: "pode igualar o pacote ao
+  plano" — o gatilho é `trg_lead_cliente_comprou_pacote_pago`, no primeiro
+  lançamento de receita PAGO do pacote, na data do pagamento. Prova:
+  `e2e/crm-pacote-comprou-no-pagamento.spec.ts`. O plano nascia no aceite (`aceito_em`, regra do Claude), e o aceite
   não tem dinheiro; o Heitor, 18/11: "Uma coisa só foi vendida se foi paga."
   — o gatilho é o do lançamento de receita PAGO do plano
   (`trg_lead_cliente_comprou_plano_pago`, o primeiro que vale: sem o estorno

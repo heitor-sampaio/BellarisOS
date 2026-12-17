@@ -2163,8 +2163,10 @@ inteiro (`crm_sinais_do_quadro`, só `service_role`; `lib/crm/sinais-do-card.ts`
   ser feita através dos módulos de automações"; princípio 6). Até ali o cron
   `crm-lembretes` mandava "Marque o ganho" a todas as redes, sem desligar. Agora:
   o fato `lead.cliente_comprou` (gatilho no banco, migrations `20261124100001`
-  e `20261124700001`: a cliente ligada compra — o pacote vendido, não o
-  trazido de fora; o pré-pago; o plano no primeiro recebimento — com a
+  e `20261124700001`: a cliente ligada compra — o pacote e o plano no
+  primeiro recebimento pago (o pacote desde `20270206100001`; o Heitor, 17/12:
+  "pode igualar o pacote ao plano"), não o pacote trazido de fora; o
+  pré-pago — com a
   oportunidade aberta e criada antes, a régua da sugestão do card, A18 da 7ª;
   uma vez por oportunidade e por compra) e o modelo "Marque o ganho"
   (`lib/automacoes/modelos.ts`), que nasce rascunho: "Avisar a equipe" a
