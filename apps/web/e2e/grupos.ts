@@ -307,7 +307,6 @@ export const ISOLADOS = [
   'sistema-redes.spec.ts',
   // O acompanhamento das redes em teste grátis (02/12/2026).
   'sistema-em-teste.spec.ts',
-  'assinaturas-asaas.spec.ts',
   'suporte-clinico.spec.ts',
   'suporte-credenciais.spec.ts',
   'suporte-plataforma.spec.ts',
@@ -551,5 +550,10 @@ export function motivoDeNaoSerIsolado(texto: string): string | null {
   if (/api\/cron|expirar_pontos|fidelidade_bonus_aniversario|avisos_de_vencimento|varrerSobras|retomarPendentes|dispararAgendas/.test(texto)) {
     return 'chama cron ou função de todas as redes'
   }
+  // O app do E2E fala com o Asaas falso numa porta só (ASAAS_BASE_URL_TESTE,
+  // playwright.build.config.ts), e os compartilhados também o sobem nela: no CI
+  // as duas metades rodam juntas, e o segundo a subir dá EADDRINUSE (completa
+  // de 17/12, o Heitor: "pode passar o assinaturas-asaas para os compartilhados").
+  if (/subirAsaasFalso\(\s*[^)\s]/.test(texto)) return 'sobe o Asaas falso na porta fixa do app'
   return null
 }
