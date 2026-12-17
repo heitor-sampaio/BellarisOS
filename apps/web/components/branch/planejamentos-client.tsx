@@ -9,6 +9,7 @@ import { listarPlanejamentos, criarPlanoDoCliente, buscarClientesParaPlano } fro
 import { useFala } from '@/components/shared/uma-unidade'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { TEXTO_QUEM_MONTA, SITUACOES_COMERCIAIS, rotuloDaSituacaoComercial, corDaSituacaoComercial, type SituacaoComercial } from '@/lib/plano-de-tratamento/situacao'
+import { faltaNoNovoPlano } from '@/lib/plano-de-tratamento/falta-no-novo-plano'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { FiltroDeTags } from '@/components/shared/filtro-de-tags'
@@ -318,7 +319,13 @@ export function PlanejamentosClient({
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+              {/* O "Criar" desligado diz o que falta (o Heitor, 17/12, fora da lista da Conferência 2). */}
+              {!criando && faltaNoNovoPlano(novoNome, novaUnidade) && (
+                <span data-o-que-falta style={{ marginRight: 'auto', fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
+                  {faltaNoNovoPlano(novoNome, novaUnidade)}
+                </span>
+              )}
               <button type="button" onClick={() => setNovoAberto(false)} className="btn-ghost">Cancelar</button>
               <button type="button" onClick={criar} disabled={criando || !novoNome.trim() || !novaUnidade} className="btn-primary"
                 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>

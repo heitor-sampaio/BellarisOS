@@ -58,12 +58,12 @@ export async function planosComOProcedimento(
   return saida
 }
 
-/** "Rosana tem um plano proposto com Bioestimulador (2 sessões · R$ 3.600,00). Agendar pelo plano?" */
+/** O texto da regra (PL-23; o Heitor, 17/12, fora da lista: o fechado dizia outro). "Rosana tem um plano proposto com Bioestimulador (2 sessões · R$ 3.600,00). Agendar pelo plano?" */
 export function textoDoPlano(primeiroNome: string, p: PlanoComOProcedimento): string {
   const quem = primeiroNome || 'A cliente'
   const sessoes = `${p.sessoes} ${p.sessoes === 1 ? 'sessão' : 'sessões'}`
   return p.status === 'ACCEPTED'
-    ? `${quem} tem um plano fechado com ${p.procedimento} (${sessoes} ainda sem agendamento). Agendar pela sessão do plano? Avulso, ele é cobrado de novo.`
+    ? `${quem} tem um plano fechado com ${p.procedimento} (${sessoes} ainda sem agendamento). Agendar pelo plano? Avulso, ele é cobrado à parte.`
     : `${quem} tem um plano proposto com ${p.procedimento} (${sessoes} · ${formatBRL(p.valor)}). Agendar pelo plano? Avulso, ele é cobrado à parte.`
 }
 

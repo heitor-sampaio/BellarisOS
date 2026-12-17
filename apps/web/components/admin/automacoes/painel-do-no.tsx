@@ -19,7 +19,7 @@ import { partesDoDeslocamento, minutosDoDeslocamento, type PartesDoDeslocamento 
 import { semPedirResposta } from '@/lib/automacoes/modelos'
 import { SITUACOES_DO_AGENDAMENTO, ehSituacaoDoAgendamento, DESFECHOS_DA_ETAPA, ehDesfechoDaEtapa } from '@/lib/automacoes/resumo'
 import { conferirExpressao, ehCaminhoSimples, NOMES_DE_FUNCAO } from '@/lib/automacoes/expressao'
-import { conferirLimiteDaBusca, avisoDoLimiteDaBusca, LIMITE_PADRAO_DA_BUSCA } from '@/lib/automacoes/busca-do-passo'
+import { conferirLimiteDaBusca, avisoDoLimiteDaBusca, limiteDoCampo, LIMITE_PADRAO_DA_BUSCA } from '@/lib/automacoes/busca-do-passo'
 import { recusaDoDiaDoMes, dicaDoDiaDoMes } from '@/lib/automacoes/dia-do-mes'
 import { amostraDoEvento, contarBuscaDeClientes } from '@/actions/automacoes'
 import type { OpcoesDoEditor } from '@/actions/automacoes'
@@ -586,9 +586,10 @@ export function PainelDoNo({
                   teto de 500 era só do HTML, e a prévia e o motor cortavam calados. */}
               <input
                 type="number" min={1} step={1} className="field"
-                value={String(c.limite ?? LIMITE_PADRAO_DA_BUSCA)}
+                value={c.limite === undefined || c.limite === null ? '' : String(c.limite)}
+                placeholder={String(LIMITE_PADRAO_DA_BUSCA)}
                 disabled={somenteLeitura}
-                onChange={e => set({ limite: Number(e.target.value) })}
+                onChange={e => set({ limite: limiteDoCampo(e.target.value) })}
               />
               <AvisoDoLimite valor={c.limite} />
               <Dica>

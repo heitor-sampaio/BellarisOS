@@ -101,14 +101,15 @@ test('Relatórios: as despesas são o caixa (R$ 700) e o lucro desconta o insumo
   })
 })
 
-test('o financeiro da unidade e o da rede: "Lucro Líquido" e "Resultado líquido" R$ 770; as despesas, R$ 700', async ({ browser }) => {
+// O Heitor, 17/12, fora da lista: o Resumo tem os mesmos nomes na unidade e na rede ("Lucro líquido", "Receita bruta").
+test('o financeiro da unidade e o da rede: "Lucro líquido" R$ 770 nos dois; as despesas, R$ 700', async ({ browser }) => {
   await como(browser, dona!, async p => {
     await p.goto(`/${slug}/financeiro`)
-    await expect.poll(async () => dinheiro(await card(p, 'Lucro Líquido').innerText()), { timeout: 10_000 }).toBe(770)
+    await expect.poll(async () => dinheiro(await card(p, 'Lucro líquido').innerText()), { timeout: 10_000 }).toBe(770)
     await expect.poll(async () => dinheiro(await card(p, 'Despesas pagas (caixa)').innerText()), { timeout: 10_000 }).toBe(700)
 
     await p.goto('/admin/financeiro?period=month')
-    await expect.poll(async () => dinheiro(await card(p, 'Resultado líquido').innerText()), { timeout: 10_000 }).toBe(770)
+    await expect.poll(async () => dinheiro(await card(p, 'Lucro líquido').innerText()), { timeout: 10_000 }).toBe(770)
     await expect.poll(async () => dinheiro(await card(p, 'Despesas pagas (caixa)').innerText()), { timeout: 10_000 }).toBe(700)
   })
 })

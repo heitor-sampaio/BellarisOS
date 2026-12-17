@@ -31,7 +31,15 @@ export interface DocumentosDoPlano {
 export interface AndamentoDoPlano {
   documentos: DocumentosDoPlano
   contrato: SituacaoDoContrato
+  /** O PDV já lançou o plano (à vista ou no crediário): um lançamento de receita vivo. */
   recebido: boolean
+  /**
+   * Algum dinheiro do plano entrou: um lançamento de receita vivo e PAGO. É o
+   * que a situação comercial conta (o Heitor, 17/12, fora da lista, pela fala
+   * de 18/11: "Uma coisa só foi vendida se foi paga."): o crediário sem
+   * nenhuma parcela paga é "Falta pagar".
+   */
+  pago: boolean
 }
 
 function emLotes<T>(lista: T[], tamanho = 150): T[][] {
@@ -45,7 +53,7 @@ export async function andamentoDosPlanos(tenantId: string, planIds: string[]): P
   const admin = createAdminClient()
   const mapa = new Map<string, AndamentoDoPlano>()
   for (const id of planIds) {
-    mapa.set(id, { documentos: { total: 0, assinados: 0, abertos: 0, faltamDados: 0 }, contrato: 'SEM_CONTRATO', recebido: false })
+    mapa.set(id, { documentos: { total: 0, assinados: 0, abertos: 0, faltamDados: 0 }, contrato: 'SEM_CONTRATO', recebido: false, pago: false })
   }
   if (!planIds.length) return mapa
 
@@ -54,7 +62,7 @@ export async function andamentoDosPlanos(tenantId: string, planIds: string[]): P
     .eq('tenant_id', tenantId).eq('kind', 'CONTRATO_PLANO').eq('is_active', true).limit(1), 'conferir o contrato de plano da rede')) ?? []).length > 0
 
   type Doc = { treatment_plan_id: string; kind: string; status: string }
-  type Tx  = { treatment_plan_id: string }
+  type Tx  = { treatment_plan_id: string; is_paid: boolean | null }
   for (const lote of emLotes(planIds)) {
     const [docs, recebidos] = await Promise.all([
       temDocumentos
@@ -64,11 +72,16 @@ export async function andamentoDosPlanos(tenantId: string, planIds: string[]): P
         : Promise.resolve([] as Doc[]),
       // "Recebido" é o que o PDV já lançou do plano (à vista ou no crediário):
       // a mesma régua do `getResumoDoPlano` (um lançamento de receita vivo).
-      lerTodas<Tx>((de, ate) => admin.from('financial_transactions').select('treatment_plan_id')
+      lerTodas<Tx>((de, ate) => admin.from('financial_transactions').select('treatment_plan_id, is_paid')
         .in('treatment_plan_id', lote).eq('type', 'INCOME').is('estorno_de', null)
         .or('notes.is.null,notes.neq.Estornada').order('id').range(de, ate), 'ler o recebido dos planos'),
     ])
-    for (const t of recebidos) { const a = mapa.get(t.treatment_plan_id); if (a) a.recebido = true }
+    for (const t of recebidos) {
+      const a = mapa.get(t.treatment_plan_id)
+      if (!a) continue
+      a.recebido = true
+      if (t.is_paid) a.pago = true
+    }
     const contratoDe = new Map<string, Set<string>>()
     for (const d of docs) {
       const a = mapa.get(d.treatment_plan_id)
@@ -108,7 +121,7 @@ export async function situacoesDosPlanos(
     const a = andamento.get(p.id)
     mapa.set(p.id, situacaoComercialDoPlano({
       status: p.status,
-      recebido: a?.recebido ?? false,
+      recebido: a?.pago ?? false,
       documentosAbertos: a?.documentos.abertos ?? 0,
       contratoFalta: contratoFaltaAssinar(a?.contrato ?? 'SEM_CONTRATO'),
       sessoes: a ? sessoes.get(p.id) : undefined,

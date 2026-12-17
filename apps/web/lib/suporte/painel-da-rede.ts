@@ -1,6 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
-import { REGISTROS_SO_DA_PLATAFORMA, ROTULO_DO_REGISTRO, type TipoDeRegistroDaPlataforma } from '@/lib/plataforma/auditoria'
+import { REGISTROS_SO_DA_PLATAFORMA, rotuloDoRegistro, autorDoRegistro, type TipoDeRegistroDaPlataforma } from '@/lib/plataforma/auditoria'
 
 /**
  * O que a CLÍNICA vê do suporte em Configurações → Suporte: quem ela pode
@@ -30,7 +30,7 @@ export async function dadosDaAbaSuporte(tenantId: string): Promise<DadosDaAbaSup
       .eq('tenant_id', tenantId).neq('status', 'abrindo').order('started_at', { ascending: false }).limit(50), 'carregar as sessões do suporte'),
     // Sem o que fica só no sistema (o acompanhamento do teste grátis), na
     // consulta: filtrar depois do limit tiraria linhas das 50.
-    ler(admin.from('platform_audit_log').select('id, kind, at, platform_staff(name)')
+    ler(admin.from('platform_audit_log').select('id, kind, at, dados, platform_staff(name)')
       .eq('tenant_id', tenantId).not('kind', 'in', `(${REGISTROS_SO_DA_PLATAFORMA.map(k => `"${k}"`).join(',')})`)
       .order('at', { ascending: false }).limit(50), 'carregar o registro da plataforma'),
   ])
@@ -58,7 +58,7 @@ export async function dadosDaAbaSuporte(tenantId: string): Promise<DadosDaAbaSup
       inicio: s.started_at, fim: s.ended_at, status: s.status, motivoDoFim: s.end_reason,
       acessos: s.support_access_log?.[0]?.count ?? 0, clinico: s.includes_clinical,
     })),
-    registros: ((registros ?? []) as unknown as { id: string; kind: TipoDeRegistroDaPlataforma; at: string; platform_staff: { name: string } | null }[])
-      .map(r => ({ id: r.id, quem: r.platform_staff?.name ?? 'Suporte', oQue: ROTULO_DO_REGISTRO[r.kind] ?? r.kind, em: r.at })),
+    registros: ((registros ?? []) as unknown as { id: string; kind: TipoDeRegistroDaPlataforma; at: string; dados: Record<string, unknown> | null; platform_staff: { name: string } | null }[])
+      .map(r => ({ id: r.id, quem: autorDoRegistro(r), oQue: rotuloDoRegistro(r.kind, r.dados), em: r.at })),
   }
 }

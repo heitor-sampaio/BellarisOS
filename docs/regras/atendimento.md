@@ -429,6 +429,16 @@
     conferência) fica UMA mensagem ("Não foi agendado: …"/"Não foi remarcado:
     …"). Prova: `e2e/agenda-atritos-da-8.spec.ts` ("A21", "A58"),
     `e2e/agenda-encaixe-avisa.spec.ts`, `tests/agendar-choque-recusado-e-avisos.test.ts` ("R06").
+  - **Todo Confirmar desligado da Agenda diz por quê, junto dele** (o Heitor,
+    17/12, fora da lista: "Corrigir"; a Conferência 2 viu os três desligados
+    sem motivo). O motivo é um rótulo curto, em `--text-muted`, ao lado do
+    botão (no agendar, dentro da barra `.acao-presa`, que no celular fica
+    presa no rodapé): o choque, o bloqueio e a sala, como acima; no remarcar,
+    também "Escolha o novo horário." e "Escolha um horário diferente do
+    atual." (`motivoDoNovoHorarioDesligado`); no "Confirmar cancelamento", "Escreva
+    o motivo para confirmar." (`motivoDoCancelarDesligado`,
+    `[data-motivo-do-cancelar]`); à espera das salas, o "Conferindo o
+    horário…". Prova: `tests/agenda-confirmar-desligado-diz-por-que.test.ts`.
   - **O Confirmar espera os avisos DESTE horário** (D9 da 8ª simulação,
     2026-11-06): `avisosDoHorario` roda 200 ms depois de cada mudança, e o
     botão não esperava — a Ana às 23:55, nas férias e fora do expediente,
@@ -578,7 +588,12 @@
     havia agendamento em aberto ali); no servidor, `createTeamMember` e
     `updateTeamMember` (e o "Marcar no Atende" do Desativar, pelo mesmo
     núcleo) recusam com "O “Atende” só vale nas unidades da pessoa. Sul não
-    está entre as unidades dela: marque em “Unidades” ou tire do “Atende”."
+    está entre as unidades dela: marque em “Acesso às unidades” ou tire do
+    “Atende clientes”." (os controles pelo nome que a tela dá, AG-61: o
+    campo do acesso se chama "Acesso às unidades" — o Heitor, 17/12, fora da
+    lista: "Corrigir"; era "Unidades", ao lado do "Atende clientes", e os dois
+    se confundiam. Os avisos das Unidades e do plano citam o “Atende
+    clientes”. Prova: `tests/equipe-acesso-e-atende-clientes-pelo-nome.test.ts`)
     (`atendeForaDasUnidades`, `ATENDE_SO_NAS_UNIDADES_DA_PESSOA`,
     `lib/equipe/atende.ts`). Também a troca de abrangência que deixaria o
     "Atende" de fora é recusada (não se tira a marca calado — princípio 3,
@@ -819,11 +834,14 @@
   agendamento** (A25 da 6ª simulação,
   2026-11-04): a Admin da rede que atende, na agenda da unidade, chegava ao dela em
   quatro cliques e uma confirmação ("Check-in" → "Iniciar" → "mesmo assim"); a
-  janela (dos dois portais) oferece "Check-in e iniciar" quando o
-  agendamento é do membro logado e ele tem a agenda e o Atendimento em
-  Gerenciar (`meuId`, `podeAtenderEste`).
+  janela (dos dois portais) oferece "Check-in e iniciar" a quem tem a Agenda
+  e o Atendimento em Gerenciar, dentro da abrangência, em QUALQUER agendamento
+  que ainda não chegou (o Heitor, 17/12, fora da lista: "Corrigir"; era só no
+  agendamento do membro logado). Em destaque, só no agendamento dela (`meuId`):
+  é o próximo passo dela; no de outra, o destaque segue o caminho da recepção.
   O início adiantado continua perguntando (r2-age-06). Prova:
-  `e2e/agenda-dona-chega-e-inicia.spec.ts`.
+  `e2e/agenda-dona-chega-e-inicia.spec.ts`,
+  `tests/janela-check-in-e-iniciar-pela-permissao.test.ts`.
   **Um gesto de chegada em destaque** (A5 da 10ª simulação, 2026-11-10;
   princípio 3): no agendamento DELA a janela tinha "Confirmar agendamento",
   "Check-in" e "Check-in e iniciar", dois em rosé. Só o próximo passo é
@@ -985,9 +1003,9 @@
   lançamento passa ao preço da unidade nova (D2), o já pago fica com o dele;
   o histórico grava "Unidade mudada de Moinhos para Menino Deus"
   (`BRANCH_CHANGED`) e a troca de profissional; a cliente recebe o "Novo
-  horário … na unidade Menino Deus". A Equipe diz que "Unidade" (o acesso) e
-  "Atende clientes em" (onde agenda) são dois controles
-  (`[data-atende-e-unidade]`). Prova: `e2e/agenda-unidade-da-9.spec.ts` ("A33",
+  horário … na unidade Menino Deus". Na Equipe, os dois controles se
+  distinguem pelo nome, sem frase que explique: "Acesso às unidades" e
+  "Atende clientes" (AG-61; o Heitor, 17/12, fora da lista). Prova: `e2e/agenda-unidade-da-9.spec.ts` ("A33",
   "A6 da 65ª"), `tests/mudar-de-unidade-so-com-outra-ao-alcance.test.ts`.
 - **O remarcar da janela AVISA antes de confirmar** (A25 e cli-01, 2026-11-02):
   o horário novo fora do expediente da profissional e o choque (a conta do
@@ -1386,7 +1404,13 @@
   unidade da clínica"; A62/A65 da 5ª simulação). A ficha é da REDE: o portal
   de qualquer unidade ATIVA da rede da ficha abre a mesma ficha
   (`slugsDaRede` em `fichaDaRequisicao`, e o layout de `[slug]` confere a
-  rede e que a unidade está ATIVA — a de cadastro não tem exceção). **O
+  rede e que a unidade está ATIVA — a de cadastro não tem exceção). **A
+  unidade criada, reativada ou desativada abre (ou fecha) o portal na hora**
+  (o Heitor, 17/12, fora da lista da Conferência 2: "Corrigir"; levava até 5
+  minutos): as unidades da rede de cada ficha se leem no cache da REDE, com a
+  tag `branches:<rede>` que a unidade expira com `{ expire: 0 }`, e não no do
+  login (`getCachedFichasDoLogin`). Prova:
+  `tests/portal-da-unidade-nova-abre-na-hora.test.ts`. **O
   destino do login é a ÚLTIMA unidade usada no portal** (auditoria das
   regras, 2026-11-18; era a de cadastro): cada entrada anota a unidade do
   endereço em `clients.portal_ultima_unidade` (`registrarEntradaNoPortal`), e
@@ -1535,12 +1559,18 @@
   proposta que ele aprovou: cada bloco mostra "quem está sendo atendido, por
   quem, em qual sala, desde quando e até quando; só aparece quando houver
   algo; segue a abrangência e a permissão da Agenda (na Minha agenda, a vista
-  pessoal: só os dela)"). A regra é a mesma `emAndamento`; a leitura é uma,
-  `lerEmAndamento` (`lib/agenda/ler-em-andamento.ts`: as unidades da tela, os
-  em aberto já começados, de qualquer duração por `podemOcuparDesde`, e a
-  vista pessoal em `profissional`), e o bloco é um, `EmAndamentoAgora`
-  (`components/shared/em-andamento-agora.tsx`, `[data-em-andamento]`), que
-  roda a regra de novo com o relógio andando (o que acabou sai da tela aberta).
+  pessoal: só os dela)"). **Nas telas da equipe, conta só o atendimento
+  INICIADO e não concluído** (o Heitor, 17/12, fora da lista: "Corrigir"; era
+  a régua do app, `emAndamento`, que contava o check-in e o horário que passou
+  sem iniciar): `IN_PROGRESS`, de qualquer dia, também depois do horário
+  previsto; sai quando é concluído (`emAndamentoNaEquipe`,
+  `lib/agenda/em-andamento-da-equipe.ts`). O app da cliente segue com a regra
+  dele. A leitura é uma, `lerEmAndamento` (`lib/agenda/ler-em-andamento.ts`:
+  as unidades da tela, os iniciados, e a vista pessoal em `profissional`), e o
+  bloco é um, `EmAndamentoAgora` (`components/shared/em-andamento-agora.tsx`,
+  `[data-em-andamento]`). Na Minha agenda, o "também em andamento" do destaque
+  segue a mesma régua; o destaque continua dizendo "Atrasado" e "Check-in ·
+  atrasado". Prova: `tests/em-andamento-da-equipe-so-o-iniciado.test.ts`.
   Cada linha: a cliente, o procedimento, quem atende, a sala, a unidade
   (com mais de uma na tela) e "desde 14:00 · até 15:00" no relógio da unidade
   (de outro dia, com a data: "desde 09/12 10:00"); abre o atendimento só a
@@ -1814,7 +1844,16 @@
   mesmo texto da equipe e do recibo ("Desconto R$ 18,00 · aniversário",
   `descontosDosLancamentos`; D7 da 39ª, decisão do Claude, 27/11, por AG-56;
   o do plano segue na linha do plano). Prova:
-  `tests/app-da-cliente-desconto-no-pagamento.test.ts` e o mesmo spec ("AG-56"). O pago com pontos ou voucher
+  `tests/app-da-cliente-desconto-no-pagamento.test.ts` e o mesmo spec ("AG-56").
+  **O desconto da venda sem motivo também aparece** (AG-56; o Heitor, 17/12,
+  fora da lista: "Corrigir" — o pré-pago de R$ 180,00 com R$ 20,00 de
+  desconto, sem motivo, não dizia o desconto: o texto da venda só saía no
+  lançamento do motivo): "Desconto R$ 20,00", uma vez por venda, no primeiro
+  lançamento dela (a primeira parcela; o estorno não conta), lido no banco —
+  a lista e o recibo da parcela 2 não o repetem. Vale na equipe, no app e no
+  recibo (`descontosDosLancamentos`, `textosDosDescontos`). Prova:
+  `tests/desconto-da-venda-sem-motivo.test.ts`,
+  `e2e/portal-cliente-pre-pago-com-desconto.spec.ts`. O pago com pontos ou voucher
   também diz a forma embaixo do lançamento, no Financeiro e no Histórico → Pagamentos ("Pago com pontos:
   R$ 30,00", "Pago com o voucher “Drenagem”: R$ 120,00"), o texto da equipe (`pagosComFidelidade`), só com a
   fidelidade ligada (D1 da 82ª; AG-56, PD-03; prova `tests/correcoes-da-82.test.ts`). No crediário, o cobrado é
@@ -1978,7 +2017,15 @@
   isso está no procedimento escolhido.
 - O funil comercial passou a ser medido por `source = COMMERCIAL`, que é
   o que a métrica de "avaliações agendadas × comparecimento" sempre quis saber.
-- `clientNotes`: observações que o cliente envia ao agendar pelo app
+- `clientNotes`: observações que o cliente envia ao agendar pelo app (AG-47;
+  o Heitor, 17/12, fora da lista: "Corrigir" — o agendar não tinha o campo):
+  "Observações (opcional)" no Confirmar, gravada em `appointments.client_notes`
+  sem os espaços das pontas, até 500 caracteres (`observacaoDaCliente`,
+  `lib/appointments/observacao-da-cliente.ts`), pelo núcleo do agendamento e
+  pela sessão de pacote (`agendamento_criar_na_sessao_de_pacote`, migration
+  `20270207100002`). A equipe a lê como "Solicitação da cliente" na tela do
+  atendimento. Prova: `tests/portal-cliente-observacao-ao-agendar.test.ts`,
+  `e2e/portal-cliente-observacao-ao-agendar.spec.ts`.
 - `roomId`: sala/cabine opcional — uma sala não pode ter dois agendamentos simultâneos (validar no action)
 - **As salas da unidade** (D5, decisão do Heitor, 2026-10-30; migration
   `20261029001401`): Configurações → Unidades → a unidade, cartão "Salas"
@@ -2274,6 +2321,12 @@ de decisões) — **implementadas na F65 (2026-11-12)**:
   atendimento não tem o que cobrar" (`[data-preco-gratuito]`), e o servidor
   grava 0 (`dinheiroDoFormulario`; negativo e ilegível seguem recusados).
   Prova: `e2e/procedimento-preco-em-reais.spec.ts` ("A1").
+  **O preço negativo é recusado com o sinal à vista** (o Heitor, 17/12, fora
+  da lista: "Corrigir" — "-5" perdia o sinal no campo e gravava R$ 5,00): o
+  campo guarda o "-" (`precoDigitado`), diz "O preço não pode ser negativo."
+  embaixo dele (também no preço da unidade) e não envia; o servidor recusa com
+  a mesma frase (`PRECO_NEGATIVO`, `lib/procedimentos/preco-no-campo.ts`).
+  Prova: `tests/procedimento-preco-negativo.test.ts`.
 - **O preço DA UNIDADE vale em todo caminho de preço** (D2 da 9ª simulação,
   2026-11-07; decidido pelo princípio 3): o cadastro grava o preço próprio de
   cada unidade em `procedure_branch_pricing` ("1 unidade com preço próprio"), e
@@ -2731,13 +2784,14 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   informado". Prova: `e2e/prontuario-atritos-da-11.spec.ts`.
 - **O recorte do prontuário saiu** (SM1, 23/11): sem o "só os meus", quem tem
   o Prontuário em Ver vê os termos e os anexos clínicos de toda cliente da
-  rede; o aviso "não aparecem para você" (A35 da 11ª) não tem mais caso. Sem
-  o módulo, o aviso dos anexos clínicos fora fica na aba Documentos
-  (`[data-anexos-clinicos-fora]`) — só o número, nada do conteúdo. Com ele à
-  vista, o vazio não diz "Nenhum anexo" (nem a dica de onde moram os
-  clínicos): as duas frases se contradiziam; fica só o convite a anexar, a
-  quem pode (A7 da 44ª, princípios 3 e 7; decisão do Claude, 28/11). Prova:
-  `tests/anexos-o-vazio-nao-contradiz-os-clinicos-fora.test.ts`.
+  rede; o aviso "não aparecem para você" (A35 da 11ª) não tem mais caso.
+  **Sem o módulo, o anexo clínico não se anuncia** (o Heitor, 17/12, fora da
+  lista: "Corrigir"): quem não pode ver o clínico não fica sabendo que ele
+  existe. Saiu o aviso "Há 1 anexo clínico desta cliente … que a sua permissão
+  não abre" da aba Documentos, e a ficha nem conta os anexos clínicos de quem
+  não tem o Prontuário; sem anexo comum, o vazio diz "Nenhum anexo". Prova:
+  `tests/anexos-clinicos-fora-nao-se-anunciam.test.ts`,
+  `e2e/prontuario-fotos-e-anexos.spec.ts`.
 - **O modelo de perguntas de injetáveis** (A30 da 11ª: a ficha de
   saúde padrão não perguntava doença neuromuscular, toxina anterior,
   anticoagulante, herpes): no "Editar perguntas" da ficha de saúde,
@@ -3253,6 +3307,10 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     com o Prontuário em Gerenciar — sem ele, só o plano, como no "Finalizar".
   - No portal da rede, o "Novo plano" oferece só as unidades em que ela monta
     (`montaPlano`: as ao alcance dela; UM3).
+  - **O "Criar" desligado diz o que falta** (o Heitor, 17/12, fora da lista da
+    Conferência 2: "Corrigir"): "Falta: o nome do plano e a unidade.", junto do
+    botão (`faltaNoNovoPlano`, `[data-o-que-falta]`). Prova:
+    `tests/botao-desligado-diz-o-que-falta.test.ts`.
   - **A profissional responsável pelo plano** (R109, o Heitor, 16/12: "O plano
     mostra e deixa trocar a profissional (a proposta)"). A tela do plano (a
     ficha, o atendimento, a página do plano e o cartão "Tratamento" da
@@ -3397,7 +3455,19 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
   falta pagar."; `contratoFaltaAssinar`; era "por emitir/assinar"). O termo do
   plano nasce com o plano e não depende do pagamento: aberto, segue "falta
   assinar" (decisão do Claude, 27/11, pela mesma fala: é documento emitido). Com
-  dinheiro recebido, "Em andamento" (o recebido vence o documento aberto);
+  dinheiro recebido, "Em andamento" (o recebido vence o documento aberto).
+  **Recebido é o lançamento PAGO** (o Heitor, 17/12, fora da lista:
+  "Corrigir", pela fala de 18/11: "Uma coisa só foi vendida se foi paga."): o
+  plano no crediário sem nenhuma parcela paga é "Falta pagar"; paga a primeira,
+  "Em andamento" (`AndamentoDoPlano.pago`). O passo 3 da página do plano
+  ("Contrato e pagamento") tem a mesma régua: "Recebido" e "Recebido em
+  parte" só com lançamento pago; nada pago, "Falta receber"
+  (`PassosDoPlano.recebido` = o pago). A caixa "a comanda do plano está no
+  PDV" fica só para o plano que o PDV ainda não lançou (`PassosDoPlano.lancado`,
+  o `AndamentoDoPlano.recebido`). Prova:
+  `tests/plano-crediario-sem-nada-recebido-falta-pagar.test.ts`,
+  `tests/plano-passo-do-pagamento-so-o-pago.test.ts`,
+  `e2e/plano-crediario-sem-pagamento-falta-pagar.spec.ts`;
   recebido e com TODAS as sessões feitas, "Concluído" (D4 da 42ª; decisão do
   Claude, 28/11: o plano só passava a COMPLETED pela mão, e o aceito com as
   sessões todas feitas ficava em "Em andamento" para sempre). Sessão feita é a
@@ -3480,6 +3550,15 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     "Cancelar plano" aparecem quando ele existe.
   - Na página Tratamentos, o "Criar" (nome, cliente, unidade) continua gravando
     o plano e abrindo a página dele, onde o editor grava sozinho.
+  - **Trocar o procedimento de uma sessão avisa antes** (o Heitor, 17/12, fora
+    da lista da Conferência 2, etapa 4: "Corrigir"; o anterior saía calado,
+    com o valor e os insumos dele): escolher outro procedimento na linha já
+    preenchida abre "Trocar o procedimento?" ("Sai X, entra Y. O valor e os
+    insumos passam a ser os de Y.", com "Voltar" e "Trocar"); "Voltar"
+    deixa como estava e não grava nada. A linha vazia escolhe sem pergunta
+    (`trocaPedeConfirmacao`, `lib/plano-de-tratamento/troca-do-procedimento.ts`).
+    Prova: `tests/plano-trocar-procedimento-avisa.test.ts`,
+    `e2e/plano-trocar-procedimento-avisa.spec.ts`.
   - A sessão ainda sem procedimento não se grava (o servidor a recusa, A1(b) da
     25ª), mas não segura o resto (`sessoesParaGravar`): o plano que existe
     grava sem as sessões vazias, que ficam só na tela até ganharem um
@@ -3984,7 +4063,14 @@ const procedures = await comPrecoDaUnidade(admin, unidadeId,
     NOME (`motivo_da_perda`) e o id (`motivo_da_perda_id`, `on delete set
     null`): **excluir um motivo usado não apaga a história** (decisão do
     Claude, 26ª) — ele sai das opções, e a perda guarda o nome; renomear
-    junta no relatório as perdas do motivo sob o nome novo. A tabela nasce sem
+    junta no relatório as perdas do motivo sob o nome novo. **A perda diz o
+    nome de HOJE do motivo** (o Heitor, 17/12, fora da lista: "Corrigir" — o
+    motivo renomeado seguia com o nome velho no Histórico e nas Movimentações):
+    pelo id, o nome atual; o gravado só vale para o motivo excluído
+    (`motivoDaPerdaDeHoje`, `lib/estoque/perda.ts`; `metrics_movimentos_de_estoque`,
+    migration `20270207100001`). Prova:
+    `tests/estoque-motivo-de-perda-pelo-nome-de-hoje.test.ts`,
+    `e2e/estoque-motivo-renomeado-diz-o-nome-novo.spec.ts`. A tabela nasce sem
     política nenhuma para a sessão (o Heitor, 19/11: a sessão nunca grava e só
     lê sinais): o servidor lê e grava. Prova: `e2e/estoque-perda.spec.ts` ("os
     motivos de perda da rede…"), `tests/estoque-so-pelas-funcoes.test.ts`.
@@ -4910,6 +4996,15 @@ O resto do fluxo:
     com a lista inteira por lugar ("Na ficha de saúde", "Na ficha de
     atendimento") e "Responder agora" — SEM o "Confirmar conclusão". O
     gerar plano diz a mesma lista na frase do erro.
+  - **Fechada a janela, a página está no primeiro campo marcado** (o Heitor,
+    17/12, fora da lista da Conferência 2: "Corrigir"). A janela diz que os
+    campos "estão marcados na página", e a página ficava num ponto em que eles
+    não aparecem: a rolagem pedida ao marcar acontecia com a janela aberta. O
+    "Responder agora" (e o Esc) leva a página ao primeiro campo marcado, na
+    ordem da página, com o foco nele (`irAoPrimeiroCampoMarcado`,
+    `lib/atendimento/primeiro-campo-marcado.ts`). Prova:
+    `tests/atendimento-responder-agora-leva-ao-primeiro-campo.test.ts`,
+    `e2e/atendimento-responder-agora-leva-ao-campo.spec.ts`.
   - **O servidor recusa** (`oQueFaltaParaSeguir`,
     `lib/atendimento/obrigatorias-no-servidor.ts`) em `finishSession` e em
     `generateEvaluationPlan` — a trava não é só do navegador. A conta é UMA,
@@ -5120,7 +5215,16 @@ O resto do fluxo:
   atendimento e não há registro a editar — sem o "Editar registro", que é só
   do concluído (`textoDoRegistroTravado`, `lib/atendimento/registro-travado.ts`).
   Dizia "Atendimento concluído. Para corrigir, use…". Prova:
-  `tests/registro-travado.test.ts`.
+  `tests/registro-travado.test.ts`. **No cancelado nada se edita** (o Heitor,
+  17/12, fora da lista: "Corrigir" — o cancelado mostrava o "Anexar foto" e as
+  três caixas de texto ativas): a ficha de saúde e a ficha de atendimento ficam
+  só de leitura no cancelado e na falta (a falta pela mesma faixa, que diz que
+  não há registro a editar; decisão do Claude). **A foto do atendimento entra
+  no iniciado ou no concluído** (o mesmo item: o "Anexar foto" funcionava antes
+  de iniciar): antes de iniciar, no cancelado e na falta, sem o "Anexar foto";
+  e a action recusa ("A foto entra no atendimento iniciado ou concluído.",
+  `fotoDoAtendimentoAbre`, `RECUSA_DA_FOTO_FORA_DO_ATENDIMENTO`). Prova:
+  `tests/atendimento-cancelado-nada-se-edita.test.ts`.
 - **Gerar o plano na avaliação ABERTA (o "Aceitar plano" e o "Gerar plano ·
   a cliente vai pensar") é do Atendimento em Gerenciar** (UM3;
   `generateEvaluationPlan`, `montaPlano`). Pedia o Prontuário em Gerenciar (D9 da 5ª

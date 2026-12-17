@@ -54,3 +54,13 @@ export function dispensaDocumentos(ctx: TenantContext): boolean {
 export function assertVeOsDocumentos(ctx: TenantContext): void {
   if (!veOsDocumentos(ctx)) throw semAcesso()
 }
+
+/**
+ * O motivo da dispensa (e do cancelamento) do documento, só a quem vê os
+ * documentos da cliente (o Heitor, 17/12, fora da lista: "Corrigir" — a janela
+ * da agenda o mostrava a quem só vê a agenda). As telas de colher (o
+ * atendimento, a tela de assinar) passam a lista por aqui.
+ */
+export function semOMotivoSeNaoVe<T extends { motivo: string | null }>(ctx: TenantContext, itens: T[]): T[] {
+  return veOsDocumentos(ctx) ? itens : itens.map(i => ({ ...i, motivo: null }))
+}

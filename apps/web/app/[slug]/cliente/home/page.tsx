@@ -37,7 +37,7 @@ import { NotaDoFuso } from '@/components/shared/fuso'
 import { relogioForaDeBrasilia } from '@/lib/unidades/hora-da-unidade'
 import { falaDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import type { FalaDaRede } from '@/lib/clientes/fala-da-rede'
-import { textoDoParaAssinarNoApp, STATUS_ANTES_DO_ATENDIMENTO } from '@/lib/documentos/para-assinar-no-app'
+import { textoDoParaAssinarNoApp, STATUS_ANTES_DO_ATENDIMENTO, STATUS_PARA_ASSINAR_NO_APP } from '@/lib/documentos/para-assinar-no-app'
 
 // -- Helpers --------------------------------------------------------
 /** No relógio da unidade (F62). */
@@ -124,7 +124,7 @@ async function documentoAntesDeUmAtendimento(admin: ReturnType<typeof createAdmi
   type Aberto = { appointment_id: string | null; treatment_plan_id: string | null; client_package_id: string | null }
   const abertos = await lerTodas<Aberto>((de, fim) => admin.from('issued_documents')
     .select('appointment_id, treatment_plan_id, client_package_id')
-    .eq('client_id', clientId).in('status', ['A_GERAR', 'PENDENTE'])
+    .eq('client_id', clientId).in('status', [...STATUS_PARA_ASSINAR_NO_APP])
     .order('id').range(de, fim), 'ler os documentos para assinar')
   const unicos = (l: (string | null)[]) => [...new Set(l.filter((x): x is string => !!x))]
   const agendamentos = new Set(unicos(abertos.map(d => d.appointment_id)))
@@ -332,9 +332,9 @@ export default async function ClientHomePage({ params }: { params: Promise<{ slu
     }))
   }
 
-  // Termos e contratos esperando a assinatura dele (§9.4.1).
+  // Termos e contratos esperando a assinatura dele (§9.4.1), com o de "faltam dados" (o Heitor, 17/12, fora da lista).
   const paraAssinar = await contar(admin.from('issued_documents').select('id', { count: 'exact', head: true })
-    .eq('client_id', ctx.clientId!).in('status', ['A_GERAR', 'PENDENTE']), 'contar os documentos para assinar')
+    .eq('client_id', ctx.clientId!).in('status', [...STATUS_PARA_ASSINAR_NO_APP]), 'contar os documentos para assinar')
   const cartaoParaAssinar = paraAssinar > 0
     ? textoDoParaAssinarNoApp({ quantos: paraAssinar, antesDeUmAtendimento: await documentoAntesDeUmAtendimento(admin, ctx.clientId!) })
     : null

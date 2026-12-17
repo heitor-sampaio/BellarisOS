@@ -6,6 +6,7 @@ import { deriveLeadSource } from '@estetica-os/utils'
 import { emitirEventoDeConversa } from '@/lib/events/conversa'
 import { EVENTOS } from '@estetica-os/types'
 import { ler } from '@/lib/db'
+import { oportunidadeDoTelefone, type OportunidadeDoTelefone } from '@/lib/inbox/oportunidade-do-telefone'
 
 /**
  * A recusa do índice único `messages_external_id_unico` (migration
@@ -157,15 +158,17 @@ export async function resolveConversation(
   let nomeDoLead: string | null = null
 
   if (phone) {
+    // Duas pessoas no mesmo telefone: a da ficha (o Heitor, 17/12, fora da lista), nunca a primeira que vier.
     const { data, error } = await admin
       .from('leads')
-      .select('id, name')
+      .select('id, name, client_id, created_at, pessoa:contacts!leads_contato_id_fkey(client_id)')
       .eq('tenant_id', tenantId)
       .or(`phone.eq.${phone},phone.eq.+${phone}`)
-      .limit(1)
+      .limit(50)
     if (error) console.error('[resolveConversation] buscar lead:', error.message)
-    leadId     = data?.[0]?.id   ?? null
-    nomeDoLead = data?.[0]?.name ?? null
+    const escolhida = oportunidadeDoTelefone((data ?? []) as unknown as OportunidadeDoTelefone[])
+    leadId     = escolhida?.id   ?? null
+    nomeDoLead = escolhida?.name ?? null
   }
 
   // O nome do contato é fixado AQUI, e é a primeira mensagem que decide. Como

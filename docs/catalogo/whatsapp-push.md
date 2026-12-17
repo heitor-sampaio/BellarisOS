@@ -39,7 +39,7 @@ Este é o catálogo das regras de WhatsApp e push que valem HOJE: os números de
 - Onde: `docs/regras/whatsapp-push.md:111-115`; `docs/revisao.md:1523-1524`
 - Antes: KA-20, KC-03
 
-**WN-08.** O plano limita quantos números de WhatsApp a rede tem ativos: ligar um número além do limite é recusado em todos os caminhos (o formulário, o WhatsApp Web, o cadastro pela Meta). O que já está acima do limite não é apagado, só não cresce, e editar um número não confere o limite.
+**WN-08.** O plano limita quantos números de WhatsApp a rede tem ativos: ligar um número além do limite é recusado em todos os caminhos (o formulário, o WhatsApp Web, o cadastro pela Meta). O que já está acima do limite não cresce, e a Admin da rede escolhe quais números ficam (PN-23, o Heitor, 17/12: "Igual às unidades: a Admin escolhe quais ficam"); editar um número não confere o limite.
 - Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — ver a Q02
 - Onde: `docs/regras/plataforma.md:273-276`, `:314-327`; `docs/revisao.md:1590-1592`
 - Antes: KC-11

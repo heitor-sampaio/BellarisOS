@@ -6,6 +6,12 @@
    compila (o diretório de trabalho); os componentes do núcleo entram por aqui. */
 @source "..";
 
+/* A classe .overline (o rótulo em maiúsculas pequenas, abaixo) tem o nome de uma
+   utilidade do Tailwind que desenha um traço em cima do texto (text-decoration-line:
+   overline), e a utilidade vencia: os rótulos tinham o traço. A utilidade não é
+   gerada; a classe do sistema fica como está (o Heitor, 17/12, fora da lista). */
+@source not inline("overline");
+
 /* ============================================================
    BELLARISOS DESIGN SYSTEM — TOKENS
    Fonte: .claude/skills/lumiere-design/tokens/

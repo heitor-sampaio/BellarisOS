@@ -37,6 +37,11 @@ export interface RegistroDaAuditoria {
    * portal" no nome). O nome se lê agora por ela.
    */
   ator_cliente_id?: string | null
+  /**
+   * Por onde a escrita veio: `copilot` ou `importacao:<id>` (a importação de
+   * planilha; o Heitor, 17/12, fora da lista: as fichas dela se agrupam).
+   */
+  via?: string | null
 }
 
 /** Os nomes que a frase usa, lidos na hora (a anonimização da LGPD vale aqui). */

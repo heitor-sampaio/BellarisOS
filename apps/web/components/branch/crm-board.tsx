@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { PerguntaDaPerda, type OpcaoDeMotivo } from '@/components/branch/pergunta-da-perda'
-import { useState, useTransition, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react'
+import { useState, useTransition, useRef, useEffect, useLayoutEffect, useMemo, useCallback, useSyncExternalStore } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import {
   Plus, ArrowRight, ArrowRightLeft, UserCheck, Phone, Mail, X,
@@ -568,10 +568,20 @@ function LeadCard({
   // coluna (portal no body), em posição fixa medida do botão — como o
   // PickerCompacto. Na coluna da esquerda ele saía cortado ("ER PARA A ETAPA").
   const [posDoMenu, setPosDoMenu] = useState<PosicaoDoPainel | null>(null)
+  const botaoDoMenuRef = useRef<HTMLElement | null>(null)
   function abrirOuFecharOMenu(botao: HTMLElement) {
+    botaoDoMenuRef.current = botao
     if (!menuAberto) setPosDoMenu(posicaoDoPainel(botao.getBoundingClientRect(), LARGURA_DO_MENU, 320))
     setMenuAberto(v => !v)
   }
+  // Aberto, o menu se mede (o Heitor, 17/12, fora da lista: abria fora da tela): com muitas
+  // etapas ele passa da altura estimada, e o lugar se refaz pela altura que ele tem.
+  useLayoutEffect(() => {
+    if (!menuAberto || !painelDoMenuRef.current || !botaoDoMenuRef.current) return
+    const alturaDoMenu = painelDoMenuRef.current.offsetHeight
+    const nova = posicaoDoPainel(botaoDoMenuRef.current.getBoundingClientRect(), LARGURA_DO_MENU, alturaDoMenu)
+    setPosDoMenu(atual => atual && atual.left === nova.left && atual.top === nova.top && atual.bottom === nova.bottom ? atual : nova)
+  }, [menuAberto])
 
   // Aberto pela URL (`?lead=`): rola o card para a vista e abre o modal, uma
   // vez só — quem decide que já abriu é o quadro (`onAbertoAoMontar`).

@@ -1,6 +1,7 @@
 import { agendamentosNoDia } from '@/lib/agenda/trecho-do-agendamento'
 import type { AgendamentoNaGrade } from '@/lib/agenda/desenho'
 import { emAndamento } from '@/lib/agenda/em-andamento'
+import { emAndamentoNaEquipe } from '@/lib/agenda/em-andamento-da-equipe'
 import { fimDaOcupacao } from '@/lib/appointments/ocupacao'
 
 /**
@@ -68,7 +69,8 @@ export function destaqueDaMinhaAgenda<E extends AgendamentoNaGrade & { id: strin
     ev, label,
     continuaDeAntes: !!doDia.find(x => x.ev === ev)?.trecho.continuaDeAntes,
     ate: naRegra(ev) ? textoDoAte(fimDaOcupacao({ scheduled_at: ev.start, duration_min: ev.durationMin }), agora) : null,
-    tambemEmAndamento: emCurso.filter(e => e !== ev),
+    // O "Em andamento" da equipe é só o iniciado e não concluído (o Heitor, 17/12, fora da lista).
+    tambemEmAndamento: eventos.filter(e => e !== ev && emAndamentoNaEquipe(e)).sort((a, b) => inicio(a) - inicio(b)),
   })
   const hoje = doDia.map(x => x.ev)
   // O que ela iniciou e não concluiu segue "em atendimento", mesmo passado do horário.

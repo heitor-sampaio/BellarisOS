@@ -88,6 +88,7 @@ import {
   getUserName, logHistory, loadApptCtx, notifyNewAppointment, notifyCancelledAppointment, notifyRescheduledAppointment, notifyCheckin, notifyCompleted, notifyPayment,
 } from '@/lib/appointments/avisos'
 import { quandoNoAviso } from '@/lib/appointments/texto-do-aviso'
+import { observacaoDaCliente } from '@/lib/appointments/observacao-da-cliente'
 
 // --- Criar agendamento --------------------------------------------
 
@@ -1921,6 +1922,8 @@ export async function createClientAppointment(params: {
   professionalId: string | null
   scheduledAt:    string
   slug:           string
+  /** A observação da cliente (AG-47), opcional. */
+  observacao?:    string | null
 }): Promise<{ error?: string; id?: string; documentosParaAssinar?: number; /** Quem ficou com o horário (A48: o "Sem preferência" não dizia). */ quemAtende?: string }> {
   try {
     const ctx = await getTenantContext()
@@ -2067,6 +2070,8 @@ export async function createClientAppointment(params: {
       roomId:         salaDoEnvio,
       // "Sem preferência" (A59): o remarcar do app começa por aí.
       semPreferencia: !params.professionalId,
+      // AG-47 (o Heitor, 17/12, fora da lista): a observação da cliente, onde a equipe a lê.
+      clientNotes:    observacaoDaCliente(params.observacao),
     })
     let criado = await agendar(creditoDoPago, sala)
     if ('error' in criado && sala && criado.error === RECUSA_DA_SALA_OCUPADA) criado = await agendar(creditoDoPago, null)

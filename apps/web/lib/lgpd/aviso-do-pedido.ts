@@ -32,7 +32,7 @@ export async function quemResponde(admin: Admin, tenantId: string, comProntuario
   'listar quem responde à LGPD') as unknown as Quem[] | null ?? []) : []
   const admins = await adminsDaRede(admin, tenantId)
   const ativos = admins.size ? (await ler(admin.from('users').select('id')
-    .eq('tenant_id', tenantId).eq('is_active', true).in('id', [...admins]), 'as Admins ativas') as { id: string }[] | null ?? []).map(u => u.id) : []
+    .eq('tenant_id', tenantId).eq('is_active', true).in('id', [...admins]), 'as Admins da rede ativas') as { id: string }[] | null ?? []).map(u => u.id) : []
   const porId = new Map<string, string>()
   for (const id of ativos) porId.set(id, CAMINHO_DA_ABA_LGPD)
   for (const u of comConfig) {

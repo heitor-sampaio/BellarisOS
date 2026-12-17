@@ -15,15 +15,32 @@ import type { ReportTab } from '@estetica-os/types'
  */
 const FICAM = ['period', 'from', 'to', 'unidade', 'branch', 'tags'] as const
 
+/**
+ * Os outros nomes de uma aba no endereço (o Heitor, 17/12, fora da lista:
+ * "Corrigir"): `?tab=funil` é a aba do funil, a Oportunidades (`comercial`,
+ * FO-04), e leva a ela sem aviso, com o funil escolhido.
+ */
+const APELIDOS: Partial<Record<string, ReportTab>> = { funil: 'comercial' }
+
 export function destinoDaAbaPedida(
   caminho: string,
   busca: Partial<Record<string, string | undefined>>,
   abasDaPermissao: readonly string[],
 ): string | null {
-  const pedida = busca.tab
-  if (!pedida) return null
+  const comoVeio = busca.tab
+  if (!comoVeio) return null
   const primeira = ALL_REPORT_TABS.find(t => abasDaPermissao.includes(t))
   if (!primeira) return null
+  const apelido = Object.hasOwn(APELIDOS, comoVeio) ? APELIDOS[comoVeio] : undefined
+  const pedida = apelido ?? comoVeio
+  if (apelido && abasDaPermissao.includes(apelido)) {
+    const params = new URLSearchParams({ tab: apelido })
+    for (const chave of [...FICAM, 'funil'] as const) {
+      const valor = busca[chave]
+      if (valor) params.set(chave, valor)
+    }
+    return `${caminho}?${params.toString()}`
+  }
   if (abasDaPermissao.includes(pedida)) return null
   const params = new URLSearchParams({ tab: primeira })
   for (const chave of FICAM) {

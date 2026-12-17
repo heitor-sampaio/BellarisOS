@@ -203,8 +203,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:119`, `:157-164`; `docs/revisao.md:1818`; o gatilho `private.documentos_da_sessao_de_pacote` (`supabase/migrations/20261115200001_documentos_tipos_e_nascimento.sql`)
 - Antes: KA-18, KC-18; antes de 27/11: a sessão de pacote nascia avulsa, emitia os documentos do procedimento e o gatilho os cancelava em seguida
 
-**DE-15.** Nenhum caminho do sistema inicia o atendimento com um documento que "Bloqueia" ainda aberto. O documento dispensado, com motivo, conta como cumprido e libera o início. A tela mostra o motivo; quem dispensou fica na Auditoria. Na tela do atendimento, o "Iniciar" desligado por documento diz à vista o que falta ("Falta assinar: …"), não só na dica do botão.
-- Fonte: decisão do Claude; o que a tela mostra: decisão do Claude, 28/11 (43ª, Time D); o "Falta assinar" à vista: decisão do Claude, 28/11 (45ª simulação, A7), pelo princípio 7
+**DE-15.** Nenhum caminho do sistema inicia o atendimento com um documento que "Bloqueia" ainda aberto. O documento dispensado, com motivo, conta como cumprido e libera o início. A tela mostra o motivo a quem vê os documentos da cliente (os Clientes em Ver); a quem não vê, só "Dispensado". Quem dispensou fica na Auditoria. Na tela do atendimento, o "Iniciar" desligado por documento diz à vista o que falta ("Falta assinar: …"), não só na dica do botão.
+- Fonte: decisão do Claude; o que a tela mostra: decisão do Claude, 28/11 (43ª, Time D); o motivo só a quem vê os documentos: o Heitor, 17/12, fora da lista: "Corrigir"; o "Falta assinar" à vista: decisão do Claude, 28/11 (45ª simulação, A7), pelo princípio 7
 - Onde: `docs/regras/documentos.md:395-396`; `docs/revisao.md:798`, `:1811`; `docs/regras/atendimento.md:3062-3064`
 - Antes: KA-50, KC-26; antes de 28/11: o motivo do "Iniciar" desligado ficava só no `title` do botão
 
@@ -220,8 +220,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:380-383`; `docs/revisao.md:792`, `:2055`
 - Antes: KA-46, KC-21
 
-**DD-02.** Onde um documento está em "faltam dados" (a janela do agendamento, a tela Documentos, a tela de assinar, a ficha), a tela diz o que falta ("Faltam dados: CPF · bloqueia o início"; "Falta: …"). "Completar o cadastro", que leva à aba Dados, aparece só a quem tem Clientes em Gerenciar; quem não edita lê o que falta e "Quem tem os Clientes em Gerenciar completa o cadastro (…)". (O aviso na Visão geral da ficha é a CL-25 do catálogo de Clientes, CRM e inbox.)
-- Fonte: princípio 7
+**DD-02.** Onde um documento está em "faltam dados" (a janela do agendamento, a tela Documentos, a tela de assinar, a ficha), a tela diz o que falta ("Faltam dados: CPF · bloqueia o início"; "Falta: …"). "Completar o cadastro", que leva à aba Dados, aparece só a quem tem Clientes em Gerenciar; quem não edita lê o que falta e "Quem tem os Clientes em Gerenciar completa o cadastro (…)". (O aviso na Visão geral da ficha é a CL-25 do catálogo de Clientes, CRM e inbox.) O que falta se diz uma vez: sem documento nenhum na ficha, "CPF" (não o CPF e o documento com o tipo, que são o mesmo dado).
+- Fonte: princípio 7; o que falta uma vez: o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/documentos.md:505-511`, `:612-617`, `:743-746`; `docs/regras/crm-inbox.md:573`
 - Antes: KB-33, KC-21
 
@@ -272,8 +272,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:469-476`, `:545-568`
 - Antes: KB-12; antes de 26/11: o PDV recebia com outro pagamento num contrato assinado sem perguntar, e do combinado só vinha o meio (o "crédito 3x" voltava em 1x); antes de 01/12: no plano, "Manter" só fechava a pergunta, e o seletor ficava na forma nova (D06, A5 da 54ª)
 
-**DG-04.** Reabrir o pagamento de um plano com o contrato já assinado parte do pagamento e do desconto assinados, e a tela diz: "O contrato “X” já foi assinado com este pagamento: À vista, no Pix. Mudar as condições pede um contrato novo: a cliente assina de novo." Assinar um documento ali não leva a tela de volta ao começo.
-- Fonte: princípio 3
+**DG-04.** Reabrir o pagamento de um plano com o contrato já assinado parte do pagamento e do desconto assinados, e a tela diz: "O contrato “X” já foi assinado com este pagamento: À vista, no Pix. Mudar as condições pede um contrato novo: a cliente assina de novo." Assinar um documento ali não leva a tela de volta ao começo. Com o contrato emitido e ainda por assinar, reabrir parte do pagamento e do desconto dele: a forma escolhida não se perde.
+- Fonte: princípio 3; o contrato ainda por assinar: o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/documentos.md:477-495`
 - Antes: KB-13
 
@@ -339,8 +339,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/documentos.md:455-460`
 - Antes: KB-08
 
-**DA-11.** Quando a cliente é menor e tem responsável legal no cadastro, quem assina o documento é o responsável. O nome dele aparece no aceite, no "Conferi o documento de identidade de", na tela de assinar e na evidência ("Marta Lima, responsável legal de Beatriz Lima", com o CPF dele). A adulta, e a menor que ainda não tem responsável no cadastro, assinam por si.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-05: "concordo" (decisão 2 da 7ª simulação: "termo assinado pelo responsável (avisar, não barrar)")
+**DA-11.** Quando a cliente é menor e tem responsável legal no cadastro, quem assina o documento é o responsável. O nome dele aparece no aceite, no "Conferi o documento de identidade de", na tela de assinar e na evidência ("Marta Lima, responsável legal de Beatriz Lima", com o CPF dele). A adulta, e a menor que ainda não tem responsável no cadastro, assinam por si. Na menor com responsável, o CPF do documento (as variáveis do CPF e do documento da cliente) é o dele.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-05: "concordo" (decisão 2 da 7ª simulação: "termo assinado pelo responsável (avisar, não barrar)"); o CPF do responsável no documento da menor: o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/documentos.md:206-208`, `:215-221`; `docs/revisao.md:797`, `:2055`; `docs/regras/crm-inbox.md:55`
 - Antes: KA-24, KC-22
 
@@ -400,8 +400,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 
 ## No app da cliente (DC)
 
-**DC-01.** No app, em Documentos, a cliente vê o que espera a assinatura dela e os assinados, e assina todos os abertos de uma vez, com a própria sessão — só documento dela. Documentos tem entrada fixa no app (na barra ou no Perfil, onde couber no padrão do app), também quando não há nada a assinar. No Histórico, cada assinado abre o documento (só o dela). O assinado pelo app vai para a ficha ("A equipe já recebeu o documento assinado."), sem aviso no sino da equipe.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Concordo" (Portal e app da cliente: "O resto, como está"); o assinado pelo app sem aviso à equipe: decisão do Claude, 27/11 (36ª, Decisão D) — nenhuma regra pede o aviso (a NE-06 de WhatsApp e push lista os avisos da operação); a entrada fixa: decisão do Claude, 01/12 (54ª simulação, Time C, A4), pelo princípio 7 (o cartão do Início só aparece com algo a assinar, e os assinados ficavam sem caminho)
+**DC-01.** No app, em Documentos, a cliente vê o que espera a assinatura dela e os assinados, e assina todos os abertos de uma vez, com a própria sessão — só documento dela. Documentos tem entrada fixa no app (na barra ou no Perfil, onde couber no padrão do app), também quando não há nada a assinar. No Histórico, cada assinado abre o documento (só o dela). O assinado pelo app vai para a ficha ("A equipe já recebeu o documento assinado."), sem aviso no sino da equipe. O cartão "documentos para assinar" do Início conta também o documento em "faltam dados".
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Concordo"; o cartão conta o "faltam dados": o Heitor, 17/12, fora da lista: "Corrigir"; (Portal e app da cliente: "O resto, como está"); o assinado pelo app sem aviso à equipe: decisão do Claude, 27/11 (36ª, Decisão D) — nenhuma regra pede o aviso (a NE-06 de WhatsApp e push lista os avisos da operação); a entrada fixa: decisão do Claude, 01/12 (54ª simulação, Time C, A4), pelo princípio 7 (o cartão do Início só aparece com algo a assinar, e os assinados ficavam sem caminho)
 - Onde: `docs/regras/documentos.md:590-596`; `docs/revisao.md:1476`, `:1492`, `:1498`, `:2150`
 - Antes: KB-20, KC-42
 
@@ -415,8 +415,8 @@ Este é o catálogo das regras dos Documentos que valem HOJE: os tipos, os model
 - Onde: `docs/regras/atendimento.md:981`
 - Antes: KC-44
 
-**DC-04.** Quem agenda pelo app e tem documento a assinar vai direto para ele. O detalhe do agendamento no app tem "Documentos deste atendimento", com o título e a situação: "Falta a sua assinatura" (com "Assinar"), "Assinado em …" (com "Ver"), "Em preparação pela equipe", "Dispensado pela equipe". O que falta no cadastro e o motivo da dispensa ficam só com a equipe.
-- Fonte: decisão do Claude
+**DC-04.** Quem agenda pelo app e tem documento a assinar vai direto para ele. O detalhe do agendamento no app tem "Documentos deste atendimento", com o título e a situação: "Falta a sua assinatura" (com "Assinar"), "Assinado em …" (com "Ver"), "Em preparação pela equipe", "Dispensado pela equipe". O que falta no cadastro e o motivo da dispensa ficam só com a equipe, menos a data de nascimento: o documento que espera só por ela pede "Sua data de nascimento" no app, e a lista diz "Falta a sua data de nascimento".
+- Fonte: decisão do Claude; a data de nascimento no app: o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/documentos.md:618-624`
 - Antes: KB-22
 

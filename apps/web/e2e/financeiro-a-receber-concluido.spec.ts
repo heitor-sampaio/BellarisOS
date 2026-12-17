@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
-import { abrirVendaNoPdv } from './apoio/vender'
+import { abrirVendaNoPdv, oQueVender } from './apoio/vender'
 
 /**
  * O atendimento concluído e não pago tem caminho pela tela (D5 da simulação
@@ -182,6 +182,7 @@ test.describe.serial('o atendimento concluído a receber', () => {
 
       // Só se vende pelo PDV (PDV7, 2026-11-13): o aviso segue no formulário de lá.
       const venda = await abrirVendaNoPdv(p, `/${slug}`, joana)
+      await oQueVender(venda, 'Procedimento pré-pago')
       await venda.getByLabel('Procedimento').selectOption(procLimpeza)
       await expect(venda.locator('[data-aviso-a-receber]')).toContainText(/a receber/i)
       await expect(venda.locator('[data-aviso-a-receber]')).toContainText('180,00')

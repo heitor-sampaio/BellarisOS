@@ -16,9 +16,7 @@ import { AvisoDaAssinatura } from '@/components/shared/aviso-da-assinatura'
 import type { AvisoDaAssinatura as AvisoDaAssinaturaDados } from '@/lib/redes/aviso'
 import type { ResolvedPermissions, SuporteNoContexto } from '@estetica-os/types'
 import type { DaPessoa } from '@/lib/menu'
-import { useUmaUnidade } from '@/components/shared/uma-unidade'
 import { useFuso } from '@/components/shared/fuso'
-import { rotuloDoCargo } from '@/lib/unidades/vocabulario'
 import { SeletorDeUnidade } from '@/components/shared/seletor-de-unidade'
 
 interface TopbarProps {
@@ -89,7 +87,6 @@ export function Topbar({ userName, userRole, roleLabel, internalUserId, initialU
   const fuso       = useFuso()
   const ola        = useSyncExternalStore(assinarOMinuto, () => saudacao(new Date(), fuso), () => saudacaoInicial ?? saudacao(new Date(), fuso))
   const { toggle, isOpen } = useSidebar()
-  const umaUnidade = useUmaUnidade()
   const router     = useRouter()
 
   // No app Android: registra o aparelho e abre a tela do aviso tocado
@@ -189,7 +186,8 @@ export function Topbar({ userName, userRole, roleLabel, internalUserId, initialU
               {firstName}
             </p>
             <p style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
-              {rotuloDoCargo(roleLabel || ROLE_LABELS[userRole] || userRole, umaUnidade)}
+              {/* O Heitor, 17/12, fora da lista: "Admin da rede" em todo lugar, também com uma unidade. */}
+              {roleLabel || ROLE_LABELS[userRole] || userRole}
             </p>
           </div>
         </div>

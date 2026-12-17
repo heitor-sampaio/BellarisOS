@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { NOMES_DO_RESUMO } from '@/lib/financeiro/nomes-do-resumo'
 import { emAbertoSemVencimento, SEM_VENCIMENTO } from '@/lib/financeiro/vencimentos'
 import { NotaDoDebito } from '@/components/shared/nota-do-debito'
 import { useState, useTransition } from 'react'
@@ -950,11 +951,11 @@ export function AdminFinancialView({
       {/* -- Resumo (FI2): o período — entrou, saiu, resultado — e, embaixo, o que vem pela frente. */}
       {aba === 'resumo' && <>
         {/* A37 da 12ª: o resultado do período numa linha (sem esticar os vizinhos do
-            "Resultado líquido", que tem a conta embaixo) e o em aberto noutra. */}
+            lucro líquido, que tem a conta embaixo) e o em aberto noutra. */}
         <div className="kpi-grid" style={{ gap: 14, alignItems: 'start' }} data-aba-do-financeiro="resumo">
           <KpiCard
             chave="receita"
-            label={statDaUnidade ? 'Receita da unidade' : 'Receita total'}
+            label={statDaUnidade ? `${NOMES_DO_RESUMO.receita} da unidade` : NOMES_DO_RESUMO.receita}
             value={fmtBRL(revenue)}
             delta={deltaRevenue}
             comparadoCom={comparadoCom}
@@ -964,9 +965,9 @@ export function AdminFinancialView({
           {/* A24 da 10ª: o cartão é o CAIXA (com a compra de estoque e o pagamento das comissões). */}
           <KpiCard
             chave="despesas"
-            label={statDaUnidade ? 'Despesas pagas da unidade (caixa)' : 'Despesas pagas (caixa)'}
+            label={statDaUnidade ? 'Despesas pagas da unidade (caixa)' : NOMES_DO_RESUMO.despesas}
             // A5 da 28ª: quanto do caixa fica fora do resultado, com o valor (lib/metrics).
-            dica={<DespesasDoCaixa compraDeEstoque={daDespesa.compraDeEstoque} despesaDeComissoes={daDespesa.despesaDeComissoes} nomeDoLucro="Resultado líquido" />}
+            dica={<DespesasDoCaixa compraDeEstoque={daDespesa.compraDeEstoque} despesaDeComissoes={daDespesa.despesaDeComissoes} nomeDoLucro={NOMES_DO_RESUMO.lucro} />}
             value={fmtBRL(expenses)}
             delta={deltaExpenses}
             comparadoCom={comparadoCom}
@@ -974,7 +975,7 @@ export function AdminFinancialView({
           />
           <KpiCard
             chave="resultado"
-            label="Resultado líquido"
+            label={NOMES_DO_RESUMO.lucro}
             value={fmtBRL(result)}
             dica={<ContaDoResultado receita={revenue} resultado={conta} despesasDoCaixa={expenses} aPagar={aPagar} />}
             icon={<Wallet size={16} color="var(--brand)" />}

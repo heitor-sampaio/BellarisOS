@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
-import type { PedidoDaRede, SimulacaoDoPedido } from '@estetica-os/types'
+import type { EscolhaDoPlano, PedidoDaRede, SimulacaoDoPedido } from '@estetica-os/types'
 import { getTenantContext, assertPermission } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler, mensagemDoErro } from '@/lib/db'
@@ -16,6 +16,8 @@ import { lerClaims, marcaDaPlataforma } from '@/lib/plataforma/contexto'
 import { getCachedMember } from '@/lib/cached-queries'
 import { sessaoDeSuporteAtual } from '@/lib/suporte/requisicao'
 import { motivoDoBloqueio } from '@/lib/redes/situacao'
+import { ENTRADA_DA_ESCOLHA } from '@/lib/planos/entrada-da-escolha'
+import { aplicarEscolha } from '@/lib/planos/aplicar-escolha'
 
 /**
  * A REDE mexe na própria assinatura do BellarisOS (Configurações → Assinatura):
@@ -78,11 +80,21 @@ async function fazerOPedido(pedido: PedidoDaRede): Promise<ResultadoDoPedido> {
   const tenantId = ctx.tenantId!
   const cancelada = await redeAberta(tenantId)
   if (cancelada) return { error: cancelada }
-  const r = await pedirAoSistema(tenantId, pedido, { id: ctx.internalUserId!, nome: ctx.userName })
+  const ator = { id: ctx.internalUserId!, nome: ctx.userName }
+  // A escolha do que fica no plano menor leva quem escolheu (a Auditoria, quando o cron a aplica).
+  const comAtor = pedido.acao === 'plano' && pedido.escolha ? { ...pedido, escolha: { ...pedido.escolha, ator } } : pedido
+  const r = await pedirAoSistema(tenantId, comAtor, ator)
   if ('ok' in r) {
     // O limite, as funcionalidades e o plano mudam já na próxima tela.
     revalidateTag(tagDaRede(tenantId), { expire: 0 })
     revalidatePath('/admin/settings')
+    // A troca que já vale (subir, escolher no teste) desativa agora o que a Admin escolheu;
+    // a descida agendada, quando o cron a aplica (R122-2, o Heitor, 17/12: "Quando o plano
+    // menor começa a valer, no próximo ciclo").
+    if (pedido.acao === 'plano' && pedido.escolha) {
+      const feito = await aplicarEscolha(ctx, pedido.escolha)
+      if (feito.error) return { ok: true, ...(r.faturaUrl ? { faturaUrl: r.faturaUrl } : {}), aviso: feito.error }
+    }
   }
   return r
 }
@@ -113,10 +125,12 @@ async function simular(tenantId: string, pedido: PedidoDaRede): Promise<Simulaca
     const j = await ler(createAdminClient().rpc('assinatura_rede_simular', { p_tenant: tenantId, p_pedido: paraOBanco(valido) }), 'simular o pedido') as {
       tipo: SimulacaoDoPedido['tipo']; total_atual: number; total_novo: number; proporcional_centavos: number
       vale_em: string | null; perde: string[] | null; recusa: string | null; ciclo_fim?: string | null; dias?: number | null
+      excede?: SimulacaoDoPedido['excede'] | null
     }
     return {
       tipo: j.tipo, totalAtual: j.total_atual, totalNovo: j.total_novo, proporcionalCentavos: j.proporcional_centavos,
       valeEm: j.vale_em, perde: j.perde ?? [], recusa: j.recusa, cicloFim: j.ciclo_fim ?? null, dias: j.dias ?? null,
+      excede: j.excede ?? {},
     }
   } catch (e) {
     return { error: mensagemDoErro(e) }
@@ -128,9 +142,17 @@ function validarPedido(p: PedidoDaRede): PedidoDaRede | null {
   switch (p?.acao) {
     case 'plano': {
       if (!UUID.safeParse(p.planoId).success) return null
-      if (p.documento === undefined || p.documento === '') return { acao: 'plano', planoId: p.planoId }
+      // A escolha do que fica no plano menor (R120 e R122, o Heitor, 17/12).
+      let escolha: EscolhaDoPlano | undefined
+      if (p.escolha !== undefined) {
+        const e = ENTRADA_DA_ESCOLHA.safeParse(p.escolha)
+        if (!e.success) return null
+        escolha = { saem: e.data.saem }
+      }
+      const comEscolha = escolha ? { escolha } : {}
+      if (p.documento === undefined || p.documento === '') return { acao: 'plano', planoId: p.planoId, ...comEscolha }
       const d = DOCUMENTO.safeParse(p.documento)
-      return d.success ? { acao: 'plano', planoId: p.planoId, documento: d.data } : null
+      return d.success ? { acao: 'plano', planoId: p.planoId, documento: d.data, ...comEscolha } : null
     }
     case 'adicional':
       return ADICIONAIS.some(a => a.chave === p.chave) && Number.isInteger(p.quantidade) && p.quantidade >= 0 && p.quantidade <= 1000
@@ -146,7 +168,7 @@ function validarPedido(p: PedidoDaRede): PedidoDaRede | null {
 
 function paraOBanco(p: PedidoDaRede): Record<string, unknown> {
   switch (p.acao) {
-    case 'plano': return { acao: 'plano', plano_id: p.planoId }
+    case 'plano': return { acao: 'plano', plano_id: p.planoId, ...(p.escolha ? { escolha: p.escolha } : {}) }
     case 'adicional': return { acao: 'adicional', chave: p.chave, quantidade: p.quantidade }
     case 'cancelar': return { acao: 'cancelar', motivo: p.motivo }
     case 'desfazer': return { acao: 'desfazer' }
@@ -165,8 +187,8 @@ export async function assinarPlano(planoId: string, documento?: string): Promise
 }
 
 /** A rede troca de plano: sobe vale já (com o proporcional), desce vale no próximo ciclo. */
-export async function trocarPlano(planoId: string): Promise<ResultadoDoPedido> {
-  return pedir({ acao: 'plano', planoId })
+export async function trocarPlano(planoId: string, escolha?: EscolhaDoPlano): Promise<ResultadoDoPedido> {
+  return pedir({ acao: 'plano', planoId, ...(escolha ? { escolha } : {}) })
 }
 
 /** A rede cancela a assinatura: vale no fim do ciclo pago, com o motivo guardado. */

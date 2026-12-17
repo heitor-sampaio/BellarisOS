@@ -23,7 +23,7 @@ const SEM_RESPONSAVEL = '__sem__'
 /** "Cancelar este agendamento" (A10 da 8ª simulação): o que não se repassa também se cancela aqui. */
 export const CANCELAR = '__cancelar__'
 
-export function DesativarMembro({ membroId, nome, redirectPath, atende = true, contaExcluida = false }: {
+export function DesativarMembro({ membroId, nome, redirectPath, atende = true, contaExcluida = false, aoEscolher }: {
   membroId: string; nome: string; redirectPath: string
   /** A21 da 17ª: quem não atende nunca esteve na agenda — o texto não diz que sai dela. */
   atende?: boolean
@@ -32,6 +32,12 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true, c
    * desativada, e a mesma janela só repassa o que ficou com ela.
    */
   contaExcluida?: boolean
+  /**
+   * A escolha do que fica no plano menor (R122-3, o Heitor, 17/12: "A tela da
+   * escolha pede o repasse de cada um, como o Desativar de hoje"): a janela só
+   * GUARDA o repasse; quem desativa é a confirmação da escolha.
+   */
+  aoEscolher?: (repasse: { agendamentos: { id: string; para: string }[]; cancelar: string[]; oportunidades: { id: string; para: string | null }[] }) => void
 }) {
   const router = useRouter()
   const [aberta, setAberta] = useState(false)
@@ -106,6 +112,7 @@ export function DesativarMembro({ membroId, nome, redirectPath, atende = true, c
       cancelar: Object.entries(paraAg).filter(([, p]) => p === CANCELAR).map(([id]) => id),
       oportunidades: Object.entries(paraOp).filter(([, p]) => p).map(([id, p]) => ({ id, para: p === SEM_RESPONSAVEL ? null : p })),
     }
+    if (aoEscolher) { aoEscolher(repasse); setAberta(false); return }
     iniciar(async () => {
       try {
         const r = contaExcluida

@@ -2,7 +2,7 @@
 import { unidadesParaLer } from '@/lib/unidades/da-tela'
 import { Dica } from '@/components/shared/dica'
 import { DEFINICOES } from '@/lib/metrics/definicoes'
-import { baseDaOcupacao, descontosDaOcupacao, minutosAgendadosNoPeriodo } from '@/lib/metrics/ocupacao'
+import { baseDaOcupacao, descontosDaOcupacao, foraSemOQueOcupaAqui, minutosAgendadosNoPeriodo } from '@/lib/metrics/ocupacao'
 import { aindaHojeNaAgenda, agendaDoPeriodo } from '@/lib/metrics/agenda-do-dia'
 import { podemOcuparDesde } from '@/lib/appointments/core'
 import { lerEmAndamento } from '@/lib/agenda/ler-em-andamento'
@@ -202,7 +202,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
     mostraAgenda
       ? lerTodas((de, ate) => {
           let q = admin.from('appointments')
-            .select('id, client_id, branch_id, scheduled_at, duration_min, status, completed_at, price, clients(name), procedures(name), users!appointments_professional_id_fkey(name)')
+            .select('id, client_id, branch_id, professional_id, scheduled_at, duration_min, status, completed_at, price, clients(name), procedures(name), users!appointments_professional_id_fkey(name)')
             // "Meus agendamentos hoje": os dela nas unidades em que atende (D10).
             .in('branch_id', unidadesDaAgenda)
             .or(podemOcuparDesde(todayStart.getTime()))
@@ -289,7 +289,7 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
   // (`agendaDoPeriodo`: o que continua de ontem entra, com o início real); e
   // a ocupação, o que cada um ocupa HOJE (o trecho de hoje, lib/metrics).
   const lidos         = (todayAppts ?? []) as unknown as {
-    id: string; branch_id: string; scheduled_at: string; duration_min: number | null; status: string; completed_at: string | null
+    id: string; branch_id: string; professional_id: string | null; scheduled_at: string; duration_min: number | null; status: string; completed_at: string | null
     clients: unknown; procedures: unknown
   }[]
   const comecamHoje   = lidos.filter(a => new Date(a.scheduled_at).getTime() >= todayStart.getTime())
@@ -303,9 +303,9 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
   const emAndamentoAgora = mostraAgenda
     ? await lerEmAndamento({ tenantId: ctx.tenantId!, unidades: unidadesDaAgenda, profissional: proId, agora: now })
     : []
-  const scheduledMin  = minutosAgendadosNoPeriodo(
-    lidos.map(a => ({ start: a.scheduled_at, durationMin: a.duration_min ?? 0, status: a.status, completedAt: a.completed_at })),
-    todayStart, todayEnd)
+  // Com quem atende (o Heitor, 17/12, fora da lista): os dela que se sobrepõem contam a sobreposição uma vez.
+  const ocupamAqui    = lidos.map(a => ({ start: a.scheduled_at, durationMin: a.duration_min ?? 0, status: a.status, completedAt: a.completed_at, profissionalId: a.professional_id }))
+  const scheduledMin  = minutosAgendadosNoPeriodo(ocupamAqui, todayStart, todayEnd)
 
   // Capacidade do DIA (a agenda mostrada é a de hoje), não do mês.
   // A capacidade do DIA (a agenda mostrada é a de hoje), pelo HORÁRIO da
@@ -348,7 +348,9 @@ export default async function BranchDashboardPage({ params }: { params: Promise<
   const horarios = {
     unidade:       normalizarHorario((await ler(admin.from('branches').select('horario').eq('id', branchId).maybeSingle(), 'buscar o horário da unidade') as { horario?: unknown } | null)?.horario),
     profissionais: profissionais.map(p => normalizarHorario(p.horario)),
-    ocupadoFora:   profissionais.map(p => ocupadoFora[p.id] ?? []),
+    // O de fora e o bloqueio que caem sobre um agendamento dela AQUI não saem da
+    // capacidade: a hora já conta nos minutos agendados (o Heitor, 17/12, fora da lista).
+    ocupadoFora:   profissionais.map(p => foraSemOQueOcupaAqui(ocupadoFora[p.id] ?? [], ocupamAqui.filter(a => a.profissionalId === p.id))),
   }
   const capacityMin = capacidadeEmMinutos(horarios.unidade, horarios.profissionais, todayStart, todayEnd, horarios.ocupadoFora, fuso)
   // A9 da 13ª: o que saiu da capacidade de hoje (a outra unidade, o bloqueio), dito na base.

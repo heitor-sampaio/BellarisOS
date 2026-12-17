@@ -12,7 +12,10 @@ import { JanelaModal } from '@/components/shared/janela-modal'
 import { SegSelect } from '@/components/shared/seg-select'
 import { useNoApp } from '@/lib/app-nativo/no-app'
 import { linhaDaSimulacao } from '@/lib/assinatura/texto-da-simulacao'
-import type { SimulacaoDoPedido } from '@estetica-os/types'
+import type { EscolhaDoPlano as Escolha, SimulacaoDoPedido } from '@estetica-os/types'
+import { oQueEstaAtivoNaRede } from '@/actions/escolha-do-plano'
+import { EscolhaDoPlano } from '@/components/admin/escolha-do-plano'
+import { temExcedente, type Ativos } from '@/lib/planos/escolha-do-plano'
 
 /**
  * A confirmação de um pedido da rede sobre a própria assinatura (desenho de
@@ -48,6 +51,21 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
   const [conteMais, setConteMais] = useState('')
   const [fatura, setFatura] = useState<string | null>(null)
   const [pendente, iniciar] = useTransition()
+  // O plano novo tem menos do que a rede usa (R120 e R122, o Heitor, 17/12): a Admin escolhe o que fica.
+  const [ativos, setAtivos] = useState<{ ativos: Ativos; eu: string | null } | null>(null)
+  const [escolha, setEscolha] = useState<Escolha | null>(null)
+  const pedeEscolha = pedido.acao === 'plano' && !naContaSuspensa && temExcedente(simulacao?.excede)
+
+  useEffect(() => {
+    if (!pedeEscolha) return
+    let vale = true
+    oQueEstaAtivoNaRede().then(r => {
+      if (!vale) return
+      if ('error' in r) setErro(r.error)
+      else setAtivos(r)
+    }, () => { if (vale) setErro('Não deu para carregar a rede agora. Tente de novo em instantes.') })
+    return () => { vale = false }
+  }, [pedeEscolha])
 
   useEffect(() => {
     let vale = true
@@ -67,7 +85,7 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
   const precisaDocumento = assinando && pedirDocumento
   // "Motivo: o que a pessoa contou"; com "Outro", contar é obrigatório.
   const motivoCompleto = [motivo, conteMais.trim()].filter(Boolean).join(': ')
-  const falta = !simulacao || !!simulacao.recusa
+  const falta = !simulacao || (pedeEscolha ? !escolha : !!simulacao.recusa)
     || (precisaDocumento && documento.replace(/\D/g, '').length < 11)
     || (pedido.acao === 'cancelar' && (!motivo || (motivo === 'Outro' && !conteMais.trim())))
 
@@ -84,7 +102,7 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
         ? await cancelarAssinaturaPelaRede(motivoCompleto)
         : naContaSuspensa
           ? await assinarNaContaSuspensa(pedido.planoId, doc)
-          : pedido.assinar ? await assinarPlano(pedido.planoId, doc) : await trocarPlano(pedido.planoId)
+          : pedido.assinar ? await assinarPlano(pedido.planoId, doc) : await trocarPlano(pedido.planoId, escolha ?? undefined)
       if ('error' in r) { setErro(r.error); return }
       if (r.faturaUrl) {
         setFatura(r.faturaUrl)
@@ -137,7 +155,10 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
           </>
         )}
 
-        {simulacao?.recusa && <p className="adicionais-da-rede-erro" role="alert">{simulacao.recusa}</p>}
+        {pedeEscolha && simulacao?.excede && ativos && !fatura && (
+          <EscolhaDoPlano excede={simulacao.excede} ativos={ativos.ativos} eu={ativos.eu} aoMudar={setEscolha} />
+        )}
+        {simulacao?.recusa && !pedeEscolha && <p className="adicionais-da-rede-erro" role="alert">{simulacao.recusa}</p>}
         {erro && <p className="adicionais-da-rede-erro" role="alert">{erro}</p>}
 
         <div className="adicionais-da-rede-janela-acoes">

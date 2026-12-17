@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { falaDeUmaUnidade, vocabulario, rotuloDoCargo } from '@/lib/unidades/vocabulario'
+import { falaDeUmaUnidade, vocabulario } from '@/lib/unidades/vocabulario'
 
 /**
  * PO2 do plano de adaptação (a revisão do Heitor, 2026-11-13: "Clinica é a
@@ -31,11 +31,13 @@ describe('falaDeUmaUnidade', () => {
     expect(falaDeUmaUnidade('Rede', '  ')).toBe('Rede')
   })
 
-  it('o cargo "Admin da rede" é "Admin"', () => {
-    expect(falaDeUmaUnidade('O cargo Admin da rede tem acesso total')).toBe('O cargo Admin tem acesso total')
-    expect(rotuloDoCargo('Admin da rede', true)).toBe('Admin')
-    expect(rotuloDoCargo('Admin da rede', false)).toBe('Admin da rede')
-    expect(rotuloDoCargo('Recepcionista', true)).toBe('Recepcionista')
+  // O Heitor, 17/12, fora da lista ("Corrigir"): o cargo de sistema diz "Admin da rede" em todo lugar,
+  // também na rede de uma unidade (era "Admin" ali, r2-cfg-02).
+  it('o cargo "Admin da rede" fica "Admin da rede", também com uma unidade', () => {
+    expect(falaDeUmaUnidade('O cargo Admin da rede tem acesso total')).toBe('O cargo Admin da rede tem acesso total')
+    expect(falaDeUmaUnidade('Só quem é Admin da rede altera uma Admin da rede.', 'Estética Bella'))
+      .toBe('Só quem é Admin da rede altera uma Admin da rede.')
+    expect(vocabulario(true, 'Estética Bella')('Admin da rede')).toBe('Admin da rede')
   })
 })
 

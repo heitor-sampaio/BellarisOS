@@ -273,6 +273,12 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   cadastro" (A6 da 63ª, DA-11 e princípio 3; decisão do Claude, 02/12: dizia
   "é ele quem assina o termo", e sem ele quem assina é ela). Prova:
   `tests/janela-do-agendamento-menor-sem-responsavel.test.ts`.
+  **O CPF do documento da menor é o do responsável** (o Heitor, 17/12, fora
+  da lista: "Corrigir"): com a cliente menor e um responsável no cadastro,
+  `cliente.cpf` e `cliente.documento` saem com o CPF dele
+  (`documentoDaCliente`, `lib/documentos/valores.ts`), e o aviso do contrato
+  do plano sem documento (A35) confere o mesmo. A adulta e a menor sem
+  responsável seguem com o próprio. Prova: `tests/documentos-fora-da-lista.test.ts` ("1").
 - **Cada tipo com as suas variáveis** (`lib/documentos/variaveis.ts`,
   catálogo FECHADO): o termo também serve ao plano, então não usa
   `agendamento.*`; o Documento usa exatamente as do termo; o contrato do
@@ -519,7 +525,11 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
     (`quemCompleta`, `[data-quem-completa]`, os nomes de `quemCompletaOCadastro`
     da unidade do agendamento). Na Visão geral da ficha, a mesma frase fica à
     vista (era numa dica).
-  - **O dispensado diz o motivo**: "Dispensado — Assinou no papel" (A4).
+  - **O dispensado diz o motivo**: "Dispensado — Assinou no papel" (A4), só a
+    quem vê os documentos da cliente (`veOsDocumentos`: os Clientes em Ver,
+    com o recurso no plano); a quem não vê, "Dispensado". Vale na janela, na
+    tela do atendimento e na tela de assinar (`semOMotivoSeNaoVe`,
+    `lib/documentos/acesso.ts`; o Heitor, 17/12, fora da lista: "Corrigir").
   - **Gerar o link relê a janela** (A6): o link é um por momento, e o novo
     cancela o velho dos outros documentos — `EnviarLinkDeAssinatura` chama
     `aoGerar`, e a janela lê de novo (o "Já há um link valendo" do link velho
@@ -630,6 +640,9 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   contrato novo: a cliente assina de novo." (`[data-contrato-assinado-com]`); se
   mudar, a pergunta do A45 segue valendo. Prova:
   `e2e/plano-atritos-da-9.spec.ts` ("A36").
+  **O contrato emitido e ainda por assinar também** (o Heitor, 17/12, fora da
+  lista: "Corrigir"): reabrir o pagamento parte do retrato dele
+  (`contratoEmAbertoDoPlano`), e a forma escolhida não se perde.
   **O retrato vale ao ABRIR, não a cada refresh** (F46, a completa de
   2026-11-07): com o `contratoAssinado` nas dependências do efeito que relê o
   passo guardado, cada `router.refresh()` (assinar um documento chama um)
@@ -858,6 +871,11 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   não tem (`comOCaminhoDoCadastro`, `lib/documentos/caminho-do-cadastro.ts`;
   D2 da 66ª, DD-02). Prova: `tests/documentos-faltam-dados-o-caminho-da-66.test.ts`,
   `e2e/documentos-faltam-dados-o-caminho-da-66.spec.ts`.
+  **O que falta se diz uma vez** (o Heitor, 17/12, fora da lista: "Corrigir"):
+  sem documento nenhum na ficha, o CPF e o documento com o tipo eram o mesmo
+  dado dito duas vezes; fica "CPF" (`semODocumentoRepetido`,
+  `lib/documentos/o-que-falta.ts`, usado pelo `oQueFalta`, pela tela de
+  assinar e pelo link). Prova: `tests/documentos-fora-da-lista.test.ts` ("2").
   Quem agenda pelo portal e tem documento a assinar vai direto para ele.
   O detalhe do agendamento no portal tem "Documentos deste atendimento"
   (J-63, `documentosDoAgendamento`): o título e a situação — "Falta a sua
@@ -865,6 +883,18 @@ DEVLOG ("Termos e contratos", o nome da seção de lá).
   pela equipe", "Dispensado pela equipe". O que falta no cadastro e o
   motivo da dispensa ficam com a equipe. Prova:
   `e2e/portal-cliente-documentos-do-agendamento.spec.ts`.
+  **A data de nascimento a cliente completa no app** (o Heitor, 17/12, fora
+  da lista: "Corrigir"): o documento em "faltam dados" que pede a data de
+  nascimento, com a ficha sem ela, mostra no app "Sua data de nascimento" com
+  "Salvar" (`CompletarNascimentoNoApp`, `completarMeuNascimento` em
+  `actions/documentos-portal.ts`). Grava só a data, só na ficha DELA, só
+  quando falta e um documento dela a pede; salvar monta o documento de novo
+  (`atualizarClienteCore`). Na lista, "Falta a sua data de nascimento". O
+  resto do que falta segue com a equipe. **O cartão do Início conta o
+  "faltam dados"** (o Heitor, 17/12, fora da lista): A_GERAR, INCOMPLETO e
+  PENDENTE (`STATUS_PARA_ASSINAR_NO_APP`, na contagem, no "antes do seu
+  atendimento" e na lista). Prova: `tests/documentos-fora-da-lista.test.ts`,
+  `e2e/documentos-fora-da-lista.spec.ts`.
 - **Link público** (`/assinar/[token]`, rota pública; `gerarLinkDeAssinatura`
   na ficha): uso único, 7 dias. **Um link por cliente e momento** (DC3, leva 2):
   leva todos os abertos prontos do momento (`documentos_link_criar` — uma

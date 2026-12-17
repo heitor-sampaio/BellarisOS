@@ -14,8 +14,9 @@ import { fimDoCancelamento, quandoDaSessaoAgendada, type EscolhaDosAgendamentos,
 import { useOpcoesDeVezes } from '@/components/shared/use-maximo-de-vezes'
 import { Dica } from '@/components/shared/dica'
 import { formatarPontos } from '@/lib/fidelidade/formato'
+import { textoDoQueFalta } from '@/lib/o-que-falta'
 import {
-  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, usePagosDaDevolucao, type EscolhaDaDevolucaoEstado,
+  EscolhaDaDevolucao, ESCOLHA_INICIAL, escolhaCompleta, faltaNaDevolucao, escolhaParaAAcao, comOPagamentoInteiro, useFaltaAMaquininhaDoUsado, usePagosDaDevolucao, type EscolhaDaDevolucaoEstado,
 } from '@/components/shared/escolha-da-devolucao'
 
 /**
@@ -93,6 +94,13 @@ function CancelarConjunto({ tipo, id, onFechar, onCancelado }: { tipo: 'PACOTE' 
   const pronto = !!previa && motivo.trim().length > 0
     && escolhaCompleta(previa.devolver, previa.parcial, escolha) && !faltaMaquininha
     && (!temAgendadas || agendamentos !== null)
+  // O botão desligado diz o que falta (o Heitor, 17/12, fora da lista da Conferência 2).
+  const falta = previa ? textoDoQueFalta([
+    ...faltaNaDevolucao(previa.devolver, previa.parcial, escolha),
+    ...(faltaMaquininha ? ['a maquininha do cartão'] : []),
+    ...(temAgendadas && agendamentos === null ? ['o que fazer com as sessões agendadas'] : []),
+    ...(motivo.trim() ? [] : ['o motivo']),
+  ]) : null
 
   function confirmar() {
     if (!previa) return
@@ -240,7 +248,10 @@ function CancelarConjunto({ tipo, id, onFechar, onCancelado }: { tipo: 'PACOTE' 
           </>
         )}
 
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
+          {previa && !erro && !cancelando && falta && (
+            <span data-o-que-falta style={{ marginRight: 'auto', fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>{falta}</span>
+          )}
           <button type="button" className="btn-secondary" disabled={cancelando} onClick={onFechar}>Voltar</button>
           {previa && !erro && (
             <button type="button" className="btn-primary" disabled={cancelando || !pronto} onClick={confirmar}>

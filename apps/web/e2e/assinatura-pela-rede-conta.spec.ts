@@ -697,21 +697,35 @@ test.describe.serial('o banco: a revisão final', () => {
     expect((await linha()).valor_proximo_centavos).toBe(10000)
   })
 
-  test('trocar para um plano com menos números de WhatsApp do que os ligados é recusado', async () => {
+  // R120-3 e R122-2 (o Heitor, 17/12): membros e números, "Igual às unidades: a Admin escolhe
+  // quais ficam", e a descida guarda a escolha até valer ("Quando o plano menor começa a valer,
+  // no próximo ciclo"). Era recusado com "Desative um número antes de trocar de plano."
+  test('trocar para um plano com menos números de WhatsApp do que os ligados pede a escolha do que fica', async () => {
     await desligarNumeros()
     await redeNoPro()
     await fatura('2026-12-01', 'RECEIVED')
     await situacao('active')
     expect(await ligarNumeros(2)).toEqual([])
-    const texto = 'A rede tem 2 números de WhatsApp ativos e ficaria com até 1. Desative um número antes de trocar de plano.'
-    expect((await simular({ acao: 'plano', plano_id: umZap }, '2026-12-16')).recusa).toBe(texto)
+    const s = await simular({ acao: 'plano', plano_id: umZap }, '2026-12-16') as Simulacao & { excede?: unknown }
+    expect(s.recusa).toBe('Escolha o que fica no plano.')
+    expect(s.excede).toEqual({ whatsapp: { ativos: 2, limite: 1 } })
     const { error } = await db().rpc('assinatura_rede_pedir', { p_tenant: outra.tenantId, p_pedido: { acao: 'plano', plano_id: umZap }, p_hoje: '2026-12-16' })
-    expect(error?.message).toBe(texto)
+    expect(error?.message).toBe('Escolha o que fica no plano.')
     expect((await linha()).agendado).toBeNull()
+    // Com a escolha que faz caber, a descida se agenda e guarda a escolha; nada se desativa antes.
+    const { data: numeros } = await db().from('whatsapp_numbers').select('id').eq('tenant_id', outra.tenantId).order('label')
+    const escolha = { saem: { unidades: [], membros: [], whatsapp: [numeros![0]!.id] } }
+    const r = await pedir({ acao: 'plano', plano_id: umZap, escolha }, '2026-12-16')
+    expect(r.tipo).toBe('desce')
+    expect((await linha()).agendado?.escolha).toEqual(escolha)
+    const { count } = await db().from('whatsapp_numbers').select('id', { count: 'exact', head: true }).eq('tenant_id', outra.tenantId).eq('is_active', true)
+    expect(count).toBe(2)
     await desligarNumeros()
   })
 
-  test('trocar para um plano com menos unidades ou membros do que os ativos é recusado', async () => {
+  // R111-7 e R120-3 (o Heitor, 17/12): "precisa escolher qual manter". Era a recusa com "Desative
+  // uma unidade (um membro) antes de trocar de plano."
+  test('trocar para um plano com menos unidades ou membros do que os ativos pede a escolha do que fica', async () => {
     await redeNoPro()
     await fatura('2026-12-01', 'RECEIVED')
     await situacao('active')
@@ -719,10 +733,12 @@ test.describe.serial('o banco: a revisão final', () => {
     const { count: membros } = await db().from('users').select('id', { count: 'exact', head: true }).eq('tenant_id', outra.tenantId).eq('is_active', true)
     expect(unidades).toBe(1)
     expect(membros).toBe(1)
-    expect((await simular({ acao: 'plano', plano_id: semUnidade }, '2026-12-16')).recusa)
-      .toBe('A rede tem 1 unidade ativa e ficaria com até 0. Desative uma unidade antes de trocar de plano.')
-    expect((await simular({ acao: 'plano', plano_id: semMembro }, '2026-12-16')).recusa)
-      .toBe('A rede tem 1 membro ativo na equipe e ficaria com até 0. Desative um membro antes de trocar de plano.')
+    const u = await simular({ acao: 'plano', plano_id: semUnidade }, '2026-12-16') as Simulacao & { excede?: unknown }
+    expect(u.recusa).toBe('Escolha o que fica no plano.')
+    expect(u.excede).toEqual({ unidades: { ativos: 1, limite: 0 } })
+    const m = await simular({ acao: 'plano', plano_id: semMembro }, '2026-12-16') as Simulacao & { excede?: unknown }
+    expect(m.recusa).toBe('Escolha o que fica no plano.')
+    expect(m.excede).toEqual({ membros: { ativos: 1, limite: 0 } })
   })
 
   test('no teste, escolher um plano não dá a recusa falsa pelos adicionais que o sistema deu', async () => {

@@ -251,6 +251,12 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
     "Já existe um passo com esse nome.", e não o grava (A3 da 63ª; ED-02,
     princípio 7; decisão do Claude, 02/12; `nomeRepetido`, pela chave). Prova:
     `tests/automacoes-nome-de-passo-repetido.test.ts`.
+  - **Os avisos do editor citam o passo pelo nome** (o Heitor, 17/12, fora da
+    lista: "Corrigir"): com "Avisar a equipe" e "Avisar a equipe 2" sem
+    mensagem, as duas linhas diziam 'Falta a mensagem em "Avisar a equipe".',
+    o tipo do passo. Toda frase de `validarGrafo` usa `nomeDoPasso` (o nome
+    gravado; sem ele, o tipo numerado quando repete). Prova:
+    `tests/automacoes-avisos-pelo-nome-do-passo.test.ts`.
   - **O que cada node produz se declara em `DADOS_DO_NO`**, e o que cada evento
     carrega em `CAMPOS_DO_EVENTO` (`packages/types`). Node ou evento sem
     entrada ali funciona, mas fica invisível para quem monta o fluxo — que é o
@@ -590,7 +596,17 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
     unidade da mensagem) faz a mensagem ESPERAR o fim do silêncio, não a
     descarta;
   - o **teto** (3 por cliente por dia, por automação, na automação nova) faz
-    a execução PARAR quando passa dele; o ensaio não conta.
+    a execução PARAR quando passa dele; o ensaio não conta. **O teto conta
+    só as vezes em que a automação de fato falou com a cliente** (o Heitor,
+    17/12, fora da lista, R121: "Conta só as vezes em que a automação de
+    fato falou com a cliente"): o passo "Mandar mensagem" que mandou hoje
+    (`resumo.enviada`), uma vez por execução, sem a execução de agora
+    (`falouHojeCom`, `lib/automacoes/limites.ts`). Não contam o "Não mandou",
+    a parada pelo próprio teto, o envio que falhou, o aviso guardado no sino
+    (AX-04), a execução que espera sem ter mandado e o ensaio; a frase "já
+    falou N×" diz esse número. Era toda execução `ok`/`esperando` da cliente:
+    na Conferência 2, três paradas diziam "já falou 3×" com uma mensagem só
+    no dia. Prova: `tests/automacoes-teto-conta-so-quem-falou.test.ts`.
   - a opção **"Se cair de madrugada, mandar na véspera às 20:00"**
     (desligada; aparece com o silêncio preenchido) muda só a espera "antes
     de" que cairia no silêncio — ver o D17, abaixo.
@@ -691,6 +707,10 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   as execuções filhas se gravam em lotes de 500; o "O teto de N cortou a lista"
   diz o teto que valeu. Prova:
   `tests/automacoes-vale-o-numero-que-a-rede-escolheu.test.ts`.
+  **O campo vazio vale 200** (o Heitor, 17/12, fora da lista: "Corrigir";
+  AX-12): apagar o "No máximo" gravava 0 e a tela dizia "precisa ser maior que
+  zero". O vazio não grava número (`limiteDoCampo`), e o campo mostra os 200
+  no lugar. Prova: `tests/automacoes-no-maximo-vazio-vale-200.test.ts`.
 - **O filtro de Tags do público é E** (o Heitor, 19/11; `crm-inbox.md`, "O filtro de
   Tags é E em todo lugar"): no "Buscar clientes" e no público das campanhas
   (`clientes_do_publico`), com duas tags entra só quem tem as duas — era OU

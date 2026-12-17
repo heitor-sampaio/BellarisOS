@@ -19,13 +19,23 @@ import { AsyncLocalStorage } from 'node:async_hooks'
  * A LEITURA não leva nada: é o caminho quente de toda tela.
  */
 export const CABECALHO_DA_VIA = 'x-bellaris-via'
-export type ViaDaEscrita = 'copilot'
+/**
+ * `importacao:<id>`: a escrita da importação de planilha (o Heitor, 17/12,
+ * fora da lista: as fichas criadas por uma importação aparecem agrupadas na
+ * Auditoria). O gatilho grava a via na linha, e a tela junta as da mesma.
+ */
+export type ViaDaEscrita = 'copilot' | `importacao:${string}`
 
 const via = new AsyncLocalStorage<ViaDaEscrita>()
 
 /** Roda `fazer` com as escritas do cliente de serviço marcadas "pelo Copilot". */
 export function comViaDoCopilot<T>(fazer: () => T): T {
   return via.run('copilot', fazer)
+}
+
+/** Roda `fazer` com as escritas do cliente de serviço marcadas com a importação `id`. */
+export function comViaDaImportacao<T>(id: string, fazer: () => T): T {
+  return via.run(`importacao:${id}`, fazer)
 }
 
 /** A via da escrita em curso, ou nulo fora de `comViaDoCopilot`. */

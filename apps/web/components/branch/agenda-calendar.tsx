@@ -21,7 +21,7 @@ import { AgendaMonthView } from './agenda-month-view'
 import { rescheduleAppointment } from '@/actions/appointments'
 import type { CalendarEvent } from './agenda-month-view'
 import { ocupacaoEmPct, capacidadeEmMinutos, janelaDaGrade, intervalosDoDia, diaDaSemana, type Horario, type BlocoOcupado } from '@/lib/agenda/horario'
-import { baseDaOcupacao, descontosDaOcupacao, minutosAgendadosNoPeriodo, textoDaOcupacao } from '@/lib/metrics/ocupacao'
+import { baseDaOcupacao, descontosDaOcupacao, foraSemOQueOcupaAqui, minutosAgendadosNoPeriodo, textoDaOcupacao } from '@/lib/metrics/ocupacao'
 import { DEFINICOES } from '@/lib/metrics/definicoes'
 import { Dica } from '@/components/shared/dica'
 import { atendimentosPorExtenso } from '@/lib/agenda/grade'
@@ -143,10 +143,12 @@ function calcKPIs(
   // segue pelo dia de início.
   const bookedMin    = minutosAgendadosNoPeriodo(events, startOfDayTZ(from, fuso), endOfDayTZ(to, fuso))
   const horarios = professionals.map(p => horariosDosProfissionais[p.id] ?? null)
-  const ocupados = professionals.map(p => [
+  // O Heitor, 17/12 (fora da lista): o de fora e o bloqueio que caem sobre um
+  // agendamento dela AQUI não saem da capacidade — a hora já conta em cima.
+  const ocupados = professionals.map(p => foraSemOQueOcupaAqui([
     ...(ocupadoForaDosProfissionais[p.id] ?? []),
     ...blocosDosBloqueios(bloqueios.filter(b => b.professionalId === p.id)),
-  ])
+  ], events.filter(e => e.professionalId === p.id)))
   // Sem capacidade (ninguém atende), nulo: a tela diz "—", não 0% (D5 da 50ª; DI-06).
   const occupancy    = ocupacaoEmPct(bookedMin, horarioDaUnidade, horarios, from, to, ocupados, fuso)
   // A53 da 9ª: a base, para a tela dizer a conta (a mesma capacidade de ocupacaoEmPct).

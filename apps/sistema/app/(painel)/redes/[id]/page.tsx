@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
-import { registrarVisitaDaRede, ROTULO_DO_REGISTRO, type TipoDeRegistroDaPlataforma } from '@estetica-os/nucleo/lib/plataforma/auditoria'
+import { registrarVisitaDaRede, rotuloDoRegistro, autorDoRegistro, type TipoDeRegistroDaPlataforma } from '@estetica-os/nucleo/lib/plataforma/auditoria'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { ler } from '@estetica-os/nucleo/lib/db'
 import { lerAssinatura } from '@estetica-os/nucleo/lib/redes/assinatura'
@@ -33,7 +33,7 @@ export default async function RedeDoSistemaPage({ params }: { params: Promise<{ 
     ler(admin.from('platform_plans').select('id, nome, valor_centavos, ativo').order('ordem').order('nome'), 'carregar os planos'),
     ler(admin.from('users').select('id, name, email, is_active, branch_id, role_id').eq('tenant_id', id).order('name'), 'carregar a equipe da rede'),
     ler(admin.from('tenant_roles').select('id, label').eq('tenant_id', id), 'carregar os cargos'),
-    ler(admin.from('platform_audit_log').select('id, kind, at, platform_staff(name)').eq('tenant_id', id)
+    ler(admin.from('platform_audit_log').select('id, kind, at, dados, platform_staff(name)').eq('tenant_id', id)
       .order('at', { ascending: false }).limit(15), 'carregar o registro da rede'),
     // O consumo do Copilot no mês (só quando o plano o inclui).
     a.assinatura?.recursos && (a.assinatura.recursos.funcionalidades.includes('copilot') || a.assinatura.adicionais.copilot)
@@ -97,9 +97,9 @@ export default async function RedeDoSistemaPage({ params }: { params: Promise<{ 
         <h2 className="overline">Registro</h2>
         {(registros ?? []).length === 0 ? <p className="suporte-texto-fraco">Nada registrado.</p> : (
           <ul className="suporte-lista suporte-lista-densa">
-            {((registros ?? []) as unknown as { id: string; kind: TipoDeRegistroDaPlataforma; at: string; platform_staff: { name: string } | null }[]).map(r => (
-              <li key={r.id}>{ROTULO_DO_REGISTRO[r.kind] ?? r.kind}
-                <span className="suporte-texto-fraco"> · {quando(r.at)} · {r.platform_staff?.name ?? 'automático'}</span>
+            {((registros ?? []) as unknown as { id: string; kind: TipoDeRegistroDaPlataforma; at: string; dados: Record<string, unknown> | null; platform_staff: { name: string } | null }[]).map(r => (
+              <li key={r.id}>{rotuloDoRegistro(r.kind, r.dados)}
+                <span className="suporte-texto-fraco"> · {quando(r.at)} · {autorDoRegistro(r)}</span>
               </li>
             ))}
           </ul>

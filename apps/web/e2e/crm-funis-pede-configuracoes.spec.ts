@@ -68,6 +68,9 @@ test('"Configurar funis" só aparece para a Admin da rede', async ({ browser }) 
     await p.goto(tela())
     await expect(p.getByRole('heading', { name: 'Oportunidades' })).toBeVisible()
     await expect(p.getByTitle('Configurar funis'), 'com Configurações, sem ser a Admin da rede').toHaveCount(0)
+    // A frase só onde ela tenta configurar os funis (o Heitor, 17/12, fora da lista: "Corrigir").
+    await expect(p.locator('[data-aviso-dos-funis]'), 'sem tentar configurar, o quadro não diz a frase').toHaveCount(0)
+    await p.goto(`${tela()}?configurar=funis`)
     // R91 (o Heitor, 04/12, "A mesma frase das outras").
     await expect(p.locator('[data-aviso-dos-funis]')).toContainText('Esta configuração é só da Admin da rede.')
   })

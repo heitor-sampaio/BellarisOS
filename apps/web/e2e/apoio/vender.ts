@@ -138,3 +138,15 @@ export async function escolherFormaPorValor(janela: Locator, forma: string) {
 export function botaoDeReceber(janela: Locator): Locator {
   return janela.getByRole('button', { name: /^Receber R\$/ })
 }
+
+/**
+ * A "Nova venda" abre SEM o tipo escolhido (o Heitor, 17/12, fora da lista:
+ * "Corrigir"; abria sempre em "Procedimento pré-pago"). Nos specs que vendem
+ * pela tela, o tipo se escolhe aqui — no chip (computador) ou no menu do
+ * seletor (celular).
+ */
+export async function oQueVender(venda: Locator, tipo: 'Procedimento pré-pago' | 'Pacote' | 'Produto' | 'Crédito interno') {
+  const opcao = venda.getByRole('button', { name: tipo, exact: true }).filter({ visible: true })
+  if (await opcao.count() === 0) await venda.getByRole('button', { name: 'O que vender' }).click()
+  await opcao.first().click()
+}

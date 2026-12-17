@@ -3,6 +3,7 @@ import { idOu404 } from '@/lib/id-da-rota'
 import { getTenantContext, assertClient } from '@/lib/auth'
 import { documentoDoClienteParaExibir } from '@/lib/documentos/leitura'
 import { TelaDeAssinatura } from '@/components/shared/tela-de-assinatura'
+import { pedeONascimentoNoApp, faltaMaisQueONascimento } from '@/lib/clientes/nascimento-no-app'
 
 /**
  * Portal do cliente → um documento: ler e assinar (ou rever o assinado e
@@ -23,6 +24,8 @@ export default async function DocumentoDoClientePage({ params }: { params: Promi
       canal="PORTAL"
       // Os botões da equipe (gerar de novo, colher no papel) não são do cliente.
       podeColher={false}
+      // O Heitor, 17/12, fora da lista: a data de nascimento que falta, ela completa aqui.
+      nascimentoNoApp={pedeONascimentoNoApp(d.resumo) ? { maisQueEle: faltaMaisQueONascimento(d.resumo) } : null}
       voltar={`/${slug}/cliente/documentos`}
       doc={{
         id: d.resumo.id, titulo: d.resumo.titulo, tipo: d.resumo.tipo, status: d.resumo.status,

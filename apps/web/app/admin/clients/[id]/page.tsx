@@ -359,9 +359,8 @@ export default async function AdminClientProfilePage({
   type RawDoc = { id: string; name: string; category: string; file_path: string; file_name: string; file_size: number | null; mime_type: string | null; uploaded_by: { name: string } | null; created_at: string; enviado_em: string | null; enviado_por_nome: string | null; momento: string | null; atendimento: { id: string; scheduled_at: string; branch_id: string | null; procedures: { name: string } | null } | null }
   // Anexo clínico (exame, laudo…) é prontuário: sem o módulo, nem sai daqui.
   const rawDocs = ((docsRaw as RawDoc[] | null) ?? []).filter(d => canViewRecords || !ehAnexoClinico(d.category))
-  // A35 da 11ª: quantos anexos clínicos ficaram de fora (o recorte), para a aba
-  // não dizer "Nenhum documento" quando há — só a contagem, nada do conteúdo.
-  const anexosClinicosFora = canViewRecords ? 0 : ((docsRaw as RawDoc[] | null) ?? []).filter(d => ehAnexoClinico(d.category)).length
+  // O Heitor, 17/12, fora da lista: quem não pode ver o clínico não fica
+  // sabendo que ele existe — nem a contagem sai daqui.
   // PR1b (a revisão de 2026-11-13): o anexo CLÍNICO mora na aba Prontuário, e
   // a aba Documentos fica com o comum (RG, comprovante, "outro", contrato).
   // O link assinado só na aba que o mostra.
@@ -580,7 +579,6 @@ export default async function AdminClientProfilePage({
       recordForms={recordForms}
       lotesDosAtendimentos={lotesDosAtendimentosDaFicha}
       podeAbrirLote={can(ctx, 'stock', 'VIEW') && can(ctx, 'clients', 'VIEW')}
-      anexosClinicosFora={anexosClinicosFora}
       anexosClinicos={anexosClinicos}
       anotacoesEVersoes={anotacoesEVersoesDaFicha}
       anotacoesDosPlanos={anotacoesDosPlanosDaFicha}

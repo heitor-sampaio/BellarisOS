@@ -24,7 +24,7 @@ import { ResumoDoQuadro } from '@/components/branch/crm-resumo-do-quadro'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { UserPlus } from 'lucide-react'
 import { lerTodas } from '@/lib/db'
-import { avisoDosFunis, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { avisoDosFunis, mexeNaConfigDaRede, PEDIDO_DE_CONFIGURAR_FUNIS } from '@/lib/configuracao-da-rede'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -42,14 +42,14 @@ type LeadLido = Record<string, unknown> & {
 export default async function AdminOportunidadesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ funil?: string; lead?: string; contato?: string }>
+  searchParams: Promise<{ funil?: string; lead?: string; contato?: string; configurar?: string }>
 }) {
   const ctx = await portalDaRede()
   // A funcionalidade é do PLANO da rede (lib/planos/recursos.ts).
   assertRecurso(ctx, 'oportunidades')
   assertPermission(ctx, 'crm', 'VIEW')
 
-  const { funil: rawFunil, lead: rawLead, contato: rawContato } = await searchParams
+  const { funil: rawFunil, lead: rawLead, contato: rawContato, configurar: rawConfigurar } = await searchParams
   // `?lead=` abre o card (a busca universal entra por aqui). Só serve se for um
   // id; o alcance é o da lista abaixo — lead que ela não carrega não abre.
   const leadAberto = rawLead && UUID.test(rawLead) ? rawLead : null
@@ -68,7 +68,9 @@ export default async function AdminOportunidadesPage({
   // desde 18/11, só a Admin da rede ("só pela conta admin").
   const podeConfigurar = can(ctx, 'settings', 'MANAGE') && mexeNaConfigDaRede(ctx)
   // R91 (o Heitor, 04/12): a nota diz a frase da configuração da rede e quem muda.
-  const avisoFunis = avisoDosFunis(ctx, mexeNaConfigDaRede(ctx) ? [] : await adminsAtivasDaRede(ctx.tenantId!))
+  // Só onde a pessoa tenta configurar os funis, o `?configurar=funis` (o Heitor, 17/12, fora da lista).
+  const avisoFunis = rawConfigurar === PEDIDO_DE_CONFIGURAR_FUNIS
+    ? avisoDosFunis(ctx, mexeNaConfigDaRede(ctx) ? [] : await adminsAtivasDaRede(ctx.tenantId!)) : null
 
   // -- Funis e etapas --
   const funnels     = await seedDefaultFunnel(ctx.tenantId!)
@@ -180,7 +182,7 @@ export default async function AdminOportunidadesPage({
             <ResumoDoQuadro stats={stats} />
             {' · '}{branches.length} {branches.length === 1 ? 'unidade' : 'unidades'}
           </p>
-          {/* A18 da 18ª: sem o "Configurar funis", a frase diz de quem são os funis. */}
+          {/* A18 da 18ª: sem o "Configurar funis", a frase diz de quem são os funis; só a quem pediu para configurá-los (17/12). */}
           {avisoFunis && (
             <p data-aviso-dos-funis style={{ color: 'var(--text-faint)', fontSize: 'var(--text-2xs)', marginTop: 4 }}>
               {avisoFunis}

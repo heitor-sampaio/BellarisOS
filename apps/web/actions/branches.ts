@@ -15,7 +15,8 @@ import { umaVez, chaveDoEnvio } from '@/lib/envio-unico'
 import { FUSOS } from '@/lib/unidades/fuso'
 import { atendeAoMudarDeUnidade } from '@/lib/equipe/atende'
 import { equipeComAUnidade, unidadesAtivasDaRede } from '@/lib/unidades/desativar'
-import { soDestaUnidade, unidadesAoMudar, principalAoDesativar } from '@/lib/unidades/o-que-fica'
+import { desativarUnidade } from '@/lib/unidades/desativar-unidade'
+import { soDestaUnidade, unidadesAoMudar } from '@/lib/unidades/o-que-fica'
 
 /**
  * O fuso do formulário (F62): sem o campo, nada muda (undefined); fora da
@@ -245,9 +246,14 @@ export async function toggleBranchStatus(branchId: string, isActive: boolean): P
       if (limite) return { error: limite }
     }
   }
+  // Desativar: o mesmo da escolha do plano menor (lib/unidades/desativar-unidade).
+  if (!isActive) {
+    await desativarUnidade(ctx.tenantId!, branchId)
+    return {}
+  }
   const salvo = await supabase
     .from('branches')
-    .update({ is_active: isActive })
+    .update({ is_active: true })
     .eq('id', branchId)
     .eq('tenant_id', ctx.tenantId!)
   // Dois cliques ao mesmo tempo passam pela conta acima e param no banco
@@ -260,43 +266,8 @@ export async function toggleBranchStatus(branchId: string, isActive: boolean): P
   revalidatePath('/admin/branches')
   revalidatePath(`/admin/branches/${branchId}`)
   revalidateTag(`branches:${ctx.tenantId!}`, { expire: 0 })
-  if (isActive) await expirarQuemAtendeNaRedeInteira(ctx.tenantId!, branchId)
-  else await passarAPrincipalAdiante(ctx.tenantId!, branchId)
+  await expirarQuemAtendeNaRedeInteira(ctx.tenantId!, branchId)
   return {}
-}
-
-/**
- * Desativada a unidade, quem a tinha como a PRINCIPAL e tem outra ativa fica
- * onde está, e a próxima vira a principal (o Heitor, 28/11, à R51: "Só quem
- * tem só ela vai junto; quem tem outra fica, e a próxima vira a principal (a
- * proposta)"). A próxima é a primeira ativa das outras (`principalAoDesativar`),
- * e a desativada continua entre as dela: as unidades dela são as mesmas, então
- * o "Atende" não sai de nenhuma. A principal é a claim e o destino do login:
- * os claims se reemitem e o cache do membro expira na hora.
- */
-async function passarAPrincipalAdiante(tenantId: string, branchId: string): Promise<void> {
-  const admin = createAdminClient()
-  const [equipe, ativas] = await Promise.all([
-    equipeComAUnidade(admin, tenantId, branchId), unidadesAtivasDaRede(admin, tenantId),
-  ])
-  let mudou = false
-  for (const m of equipe) {
-    const nova = principalAoDesativar(m, branchId, ativas)
-    if (!nova) continue
-    await gravar(admin.from('users').update(nova)
-      .eq('id', m.id).eq('tenant_id', tenantId).eq('branch_id', branchId), 'passar a principal da pessoa adiante')
-    if (m.auth_id) {
-      await gravar(admin.rpc('set_user_claims', {
-        p_auth_id: m.auth_id, p_tenant_id: tenantId, p_branch_id: nova.branch_id, p_role_id: m.role_id,
-      }), 'atualizar o acesso da pessoa')
-      revalidateTag(`user:${m.auth_id}`, { expire: 0 })
-    }
-    mudou = true
-  }
-  if (mudou) {
-    revalidateTag(`professionals:${tenantId}`, { expire: 0 })
-    revalidatePath('/admin/team')
-  }
 }
 
 /**

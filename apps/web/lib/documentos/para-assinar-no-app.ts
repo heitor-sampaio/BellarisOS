@@ -10,6 +10,13 @@
 /** O atendimento por vir: o que ainda não começou (o iniciado já passou do "antes"). */
 export const STATUS_ANTES_DO_ATENDIMENTO = ['SCHEDULED', 'CONFIRMED', 'ARRIVED'] as const
 
+/**
+ * O que espera a assinatura dela no app: o cartão do Início e a seção "Para
+ * assinar" de Documentos contam os mesmos, inclusive o de "faltam dados" (o
+ * Heitor, 17/12, fora da lista: "Corrigir" — o cartão não o contava).
+ */
+export const STATUS_PARA_ASSINAR_NO_APP = ['A_GERAR', 'INCOMPLETO', 'PENDENTE'] as const
+
 export function textoDoParaAssinarNoApp(p: { quantos: number; antesDeUmAtendimento: boolean }): { titulo: string; linha: string } {
   return {
     titulo: p.quantos === 1 ? '1 documento para assinar' : `${p.quantos.toLocaleString('pt-BR')} documentos para assinar`,

@@ -68,3 +68,13 @@ export function perdasComOMotivo(motivos: { motivo: string; custo: number; movim
     .map(m => `${rotuloDoMotivo(m.motivo)} ${formatBRL(m.custo)}`)
     .join(' · ')
 }
+
+/**
+ * O nome do motivo da perda que a tela mostra (o Heitor, 17/12, fora da lista:
+ * "Corrigir"): o de HOJE, lido pelo id (`motivo_da_perda_id`), para o motivo
+ * renomeado dizer o nome novo no Histórico e nas Movimentações. O motivo
+ * excluído (o id vira nulo) continua com o nome gravado no movimento.
+ */
+export function motivoDaPerdaDeHoje(gravado: string | null, nomeDeHoje: string | null | undefined): string | null {
+  return nomeDeHoje?.trim() || gravado
+}

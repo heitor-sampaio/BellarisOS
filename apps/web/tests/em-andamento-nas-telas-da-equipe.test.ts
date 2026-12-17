@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { podemOcuparDesde } from '@/lib/appointments/core'
-import { STATUS_EM_ABERTO } from '@/lib/agenda/em-andamento'
 import * as daEquipe from '@/lib/agenda/em-andamento-da-equipe'
 import * as minhaAgenda from '@/lib/agenda/minha-agenda'
 
@@ -20,9 +18,11 @@ import * as minhaAgenda from '@/lib/agenda/minha-agenda'
  * acima da grade, no dia e na semana, na unidade e na rede) e a Minha agenda
  * (o que ela tem em andamento agora — junto do destaque, sem um segundo bloco).
  *
- * A regra é UMA: `emAndamento` (lib/agenda/em-andamento.ts). O atendimento de
- * 30 horas que começou anteontem entra; o que acabou, o concluído e o que
- * ainda vai começar, não.
+ * A regra das telas da equipe mudou (o Heitor, 17/12, fora da lista:
+ * "Corrigir"): conta só o atendimento INICIADO e não concluído (`IN_PROGRESS`),
+ * também o que passou do horário previsto; o check-in e o atrasado sem iniciar
+ * não. Era a régua do app da cliente (`emAndamento`). O atendimento de 30 horas
+ * iniciado anteontem entra; o concluído e o que ainda vai começar, não.
  */
 
 const fonte = (arquivo: string) => readFileSync(join(__dirname, '..', arquivo), 'utf8')
@@ -38,7 +38,7 @@ const linha = (id: string, inicio: string, duration_min: number | null, status: 
 })
 
 const LINHAS: Linha[] = [
-  linha('agora', '2026-12-10T14:00:00', 60, 'ARRIVED'),
+  linha('agora', '2026-12-10T14:00:00', 60, 'IN_PROGRESS'),
   // 30 h desde as 10:00 de 09/12: até as 16:00 de 10/12.
   linha('longo', '2026-12-09T10:00:00', 30 * 60, 'IN_PROGRESS', { rooms: null, branches: { name: 'Savassi', fuso: FUSO } }),
   linha('acabou', '2026-12-10T12:00:00', 60, 'CONFIRMED'),
@@ -48,7 +48,7 @@ const LINHAS: Linha[] = [
 ]
 
 describe('o que está em andamento agora, para as telas da equipe', () => {
-  it('é a regra de emAndamento: o longo de antes entra; o que acabou, o concluído, o cancelado e o que vem depois, não', () => {
+  it('só o iniciado: o longo de antes entra; o que passou sem iniciar, o concluído, o cancelado e o que vem depois, não', () => {
     const itens = daEquipe.paraOEmAndamento(LINHAS, AGORA)
     expect(itens.map(i => i.id), 'do início mais antigo ao mais novo').toEqual(['longo', 'agora'])
   })
@@ -67,10 +67,10 @@ describe('o que está em andamento agora, para as telas da equipe', () => {
     expect(daEquipe.quandoDoEmAndamento(longo!, AGORA)).toEqual({ desde: 'desde 09/12 10:00', ate: 'até 16:00' })
   })
 
-  it('na tela aberta, sai da lista quando o horário acaba (o relógio anda)', () => {
+  it('na tela aberta, o relógio não tira o iniciado: sai quando a equipe conclui', () => {
     const itens = daEquipe.paraOEmAndamento(LINHAS, AGORA)
-    expect(daEquipe.osEmAndamento(itens, new Date('2026-12-10T15:30:00-03:00')).map(i => i.id)).toEqual(['longo'])
-    expect(daEquipe.osEmAndamento(itens, new Date('2026-12-10T16:00:00-03:00'))).toEqual([])
+    expect(daEquipe.osEmAndamento(itens, new Date('2026-12-10T15:30:00-03:00')).map(i => i.id)).toEqual(['longo', 'agora'])
+    expect(daEquipe.osEmAndamento(itens, new Date('2026-12-10T16:00:00-03:00')).map(i => i.id)).toEqual(['longo', 'agora'])
   })
 })
 
@@ -90,14 +90,12 @@ describe('lerEmAndamento: a leitura que as quatro telas usam', () => {
   beforeEach(() => { chamadas.length = 0 })
   const de = (metodo: string) => chamadas.filter(c => c.metodo === metodo).map(c => c.args)
 
-  it('lê os em aberto das unidades pedidas, da rede, de qualquer duração (podemOcuparDesde) e já começados', async () => {
+  it('lê os iniciados das unidades pedidas, da rede, de qualquer horário', async () => {
     const { lerEmAndamento } = await import('@/lib/agenda/ler-em-andamento')
     const itens = await lerEmAndamento({ tenantId: 'rede-1', unidades: ['u1', 'u2'], agora: AGORA })
     expect(de('in')).toContainEqual(['branch_id', ['u1', 'u2']])
-    expect(de('in')).toContainEqual(['status', [...STATUS_EM_ABERTO]])
+    expect(de('in')).toContainEqual(['status', ['IN_PROGRESS']])
     expect(de('eq')).toContainEqual(['branches.tenant_id', 'rede-1'])
-    expect(de('or')).toContainEqual([podemOcuparDesde(AGORA.getTime())])
-    expect(de('lte')).toContainEqual(['scheduled_at', AGORA.toISOString()])
     expect(de('eq').some(([coluna]) => coluna === 'professional_id'), 'sem a vista pessoal, de todos').toBe(false)
     expect(itens.map(i => i.id)).toEqual(['longo', 'agora'])
   })
@@ -135,10 +133,10 @@ describe('a Minha agenda mostra o que ela tem em andamento no destaque', () => {
     expect(d).toMatchObject({ label: 'Próximo atendimento', ate: null, tambemEmAndamento: [] })
   })
 
-  it('o outro em andamento ao mesmo tempo vem junto do destaque, pela regra de emAndamento', () => {
+  it('o outro em andamento ao mesmo tempo vem junto do destaque, pela régua da equipe (só o iniciado)', () => {
     const d = minhaAgenda.destaqueDaMinhaAgenda([
       ev('a', '2026-12-10T14:00:00', 60, 'IN_PROGRESS'),
-      ev('b', '2026-12-10T14:15:00', 60, 'ARRIVED'),
+      ev('b', '2026-12-10T14:15:00', 60, 'IN_PROGRESS'),
       ev('acabou', '2026-12-10T13:00:00', 60, 'ARRIVED'),
       ev('feito', '2026-12-10T14:00:00', 60, 'COMPLETED'),
     ], agora)
@@ -161,7 +159,7 @@ describe('as quatro telas mostram o Em andamento pela mesma leitura e pelo mesmo
     expect(bloco).toContain('useAgora(')
     expect(bloco).toContain('data-em-andamento')
     expect(bloco).toMatch(/if \(!?\w+\.length( === 0)?\) return null|if \(\w+\.length === 0\) return null/)
-    expect(fonte('lib/agenda/em-andamento-da-equipe.ts')).toContain("from '@/lib/agenda/em-andamento'")
+    expect(fonte('lib/agenda/em-andamento-da-equipe.ts')).toContain('emAndamentoNaEquipe')
   })
 
   it('o painel da unidade: no topo da "Agenda de hoje", com a vista pessoal', () => {

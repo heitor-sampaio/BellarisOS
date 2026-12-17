@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
-import { abrirVendaNoPdv, receberPlanoNoPdv } from './apoio/vender'
+import { abrirVendaNoPdv, receberPlanoNoPdv, oQueVender } from './apoio/vender'
 import { venderPacotePelaAcao } from './apoio/contrato-do-pacote'
 
 /**
@@ -104,6 +104,7 @@ test('A45: o receber do plano (no PDV) mostra o CPF e o telefone com máscara', 
 test('A46: o "Quem vendeu" vazio cabe no celular — a explicação fica embaixo', async ({ browser }) => {
   await como(browser, recepcao, async p => {
     const dlg = await abrirVendaNoPdv(p, `/${slug}`, cliente)
+    await oQueVender(dlg, 'Procedimento pré-pago')
     await expect(dlg.getByLabel('Quem vendeu').locator('option[value=""]')).toHaveText('Escolha quem vendeu')
     // A explicação mora na dica ao lado de "Quem vendeu" (2026-11-16); no celular, abre no toque.
     await dlg.getByRole('button', { name: 'Sobre deixar sem ninguém' }).first().click()

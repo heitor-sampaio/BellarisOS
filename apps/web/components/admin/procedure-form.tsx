@@ -15,6 +15,7 @@ import { voltaQueReleia } from '@/lib/releitura-na-volta'
 import { useUmaUnidade } from '@/components/shared/uma-unidade'
 import { Dica } from '@/components/shared/dica'
 import { avisoDosPontosDoProcedimento } from '@/lib/fidelidade/pontos-acima-do-comum'
+import { precoDigitado, recusaDoPreco } from '@/lib/procedimentos/preco-no-campo'
 import {
   EditorDeComissao, entradaDaComissao, estadoInicialDaComissao, type DadosDaComissao,
 } from '@/components/admin/comissao-do-procedimento'
@@ -260,6 +261,17 @@ function AvisoDoDinheiro({ valor }: { valor: string }) {
   )
 }
 
+/** O preço negativo é impossível (o Heitor, 17/12, fora da lista): a frase junto do campo. */
+function RecusaDoPreco({ valor }: { valor: string }) {
+  const recusa = recusaDoPreco(valor)
+  if (!recusa) return null
+  return (
+    <p role="alert" data-recusa-do-preco style={{ fontSize: 'var(--text-2xs)', color: 'var(--danger)', fontWeight: 'var(--weight-semibold)' }}>
+      {recusa}
+    </p>
+  )
+}
+
 function formatPrice(raw: string | number) {
   const n = parseFloat(String(raw))
   if (isNaN(n)) return ''
@@ -396,7 +408,8 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
   }
 
   function branchOverrideInput(branchId: string, field: 'price' | 'labor_cost') {
-    return (e: React.ChangeEvent<HTMLInputElement>) => setBranchOverride(branchId, field, soDinheiro(e.target.value))
+    // O preço guarda o sinal (o Heitor, 17/12): o negativo se recusa à vista, não vira positivo calado.
+    return (e: React.ChangeEvent<HTMLInputElement>) => setBranchOverride(branchId, field, field === 'price' ? precoDigitado(e.target.value) : soDinheiro(e.target.value))
   }
   function branchOverrideBlur(branchId: string, field: 'price' | 'labor_cost') {
     return (e: React.FocusEvent<HTMLInputElement>) => setBranchOverride(branchId, field, fechaDinheiro(e.target.value))
@@ -453,7 +466,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
   // Dinheiro como em todo o sistema (D10): "180" é R$ 180,00. Escreve-se livre
   // e formata ao sair do campo.
   function handlePriceCalcInput(e: React.ChangeEvent<HTMLInputElement>) {
-    const texto = soDinheiro(e.target.value)
+    const texto = precoDigitado(e.target.value)
     const num   = parseBRL(texto)
     setAncora('price')
     setPrice(texto)
@@ -495,6 +508,8 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
         // Dinheiro que não se lê (D3): o aviso já está junto do campo; não envia
         // (o preço por unidade iria como R$ 0).
         if ([price, laborCost, otherCosts, ...branchPricing.map(b => b.price)].some(dinheiroInvalido)) return false
+        // O preço negativo (o Heitor, 17/12): a recusa já está junto do campo; não envia.
+        if (recusaDoPreco(price) || branchPricing.map(b => b.price).some(v => recusaDoPreco(v))) return false
         // Valor faltando na comissão: barra aqui, antes de criar o procedimento.
         if (lidaComissao && 'erro' in lidaComissao) { setErroComissao(lidaComissao.erro); return false }
         setErroComissao(null)
@@ -939,6 +954,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
           <input name="price" type="text" className="field" value={price} onChange={handlePriceCalcInput} onBlur={e => setPrice(fechaDinheiro(e.target.value))} inputMode="decimal" placeholder="0,00" style={{ paddingLeft: 30, fontWeight: 700 }} />
         </div>
         <AvisoDoDinheiro valor={price} />
+        <RecusaDoPreco valor={price} />
         {!dinheiroInvalido(price) && (!price.trim() || parseDinheiro(price) === 0) && (
           <p data-preco-gratuito style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)', fontWeight: 'var(--weight-semibold)' }}>
             {price.trim() ? 'R$ 0,00' : 'Sem preço, vale R$ 0,00'}: o procedimento fica gratuito — o atendimento não tem o que cobrar.
@@ -1002,6 +1018,7 @@ function ProcedureFormInner({ salas = [], profissionais = [], branches, products
                         placeholder={price || '—'}
                         style={{ paddingLeft: 26, fontSize: 'var(--text-sm-sz)', height: 32 }} />
                       <AvisoDoDinheiro valor={ov.price} />
+                      <RecusaDoPreco valor={ov.price} />
                     </div>
                   </div>
                 )

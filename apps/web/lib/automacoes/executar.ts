@@ -510,6 +510,8 @@ async function rodarNo(
         new Date(),
         // O silêncio e o "hoje" do teto no relógio da cliente (F62b).
         await fusoDaMensagem(run.tenant_id, contexto, evento),
+        // R121 (o Heitor, 17/12): o teto conta as execuções que falaram; esta não se conta.
+        run.id,
       )
       if (!veredito.liberado) {
         // Silêncio noturno ESPERA; teto recusa. Descartar a mensagem por causa

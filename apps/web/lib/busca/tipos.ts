@@ -29,6 +29,12 @@ export interface ResultadoDaBusca {
   acoes?:    AcaoDaBusca[]
   /** Só o cliente: a ficha está ARQUIVADA (A19) — a linha oferece "Reativar". */
   arquivada?: boolean
+  /**
+   * Só o cliente: achada por quem agenda e não abre a ficha (sem o Clientes e
+   * sem o Prontuário) — a linha leva ao novo agendamento com ela (o Heitor,
+   * 17/12, fora da lista da Conferência 2). Decide o servidor (`buscarTudo`).
+   */
+  paraAgendar?: boolean
   /** Só o agendamento: o dia dele no fuso da unidade (AAAA-MM-DD) e a unidade. */
   dia?:       string | null
   unidadeId?: string | null

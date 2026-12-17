@@ -72,6 +72,9 @@ const NOMES_VELHOS = /[Tt]ermos e contratos|TERMOS E CONTRATOS|(?<![\w-])Recebim
 // A49 da 24ª: "secretária" também é nome de função — a linha do Copilot na matriz dizia "A secretária virtual".
 const CARGO_FIXO = /(?<![\w-])(?:recep[çc][ãa]o|recepcionistas?|gerentes?|contadoras?|secret[áa]rias?)(?![\w-])/i
 
+/** "Admin" ou "Admins" sem o "da rede" (o Heitor, 17/12, fora da lista: "Admin da rede" em todo lugar). */
+const ADMIN_SOZINHO = /(?<![\w-])Admins?(?![\w-])(?! da rede)/
+
 /** A string é frase (texto que alguém lê) — e não chave, caminho ou id? */
 function ehFrase(s: string): boolean {
   if (/^[A-Z0-9_]+$/.test(s)) return false // a chave: 'CLINICA', 'FOTO_CLINICA'
@@ -135,6 +138,9 @@ const EXCECOES: readonly (readonly [string, string])[] = [
   ['apps/web/components/shared/topbar.tsx', 'Gerente comercial'],
   ['apps/sistema/app/(painel)/layout.tsx', 'Só para ver: o Gerente não edita.'],
   ['apps/sistema/components/suporte/equipe-da-plataforma.tsx', 'Gerente (só vê o sistema)'],
+  // O papel ADMIN da equipe da PLATAFORMA (não é o cargo de sistema da rede).
+  ['apps/sistema/components/suporte/equipe-da-plataforma.tsx', 'Admin da plataforma'],
+  ['apps/sistema/lib/plataforma/primeiro-admin.ts', 'Admin'],
 ]
 
 function errados(padrao: RegExp): string[] {
@@ -302,6 +308,23 @@ describe('Vocabulário: o texto que se lê fala o sistema revisado', { timeout: 
     expect(titulosComCargo('exemplo.spec.ts', exemplo).map(l => l.split(':')[0])).toEqual(['1', '2', '3', '8'])
     expect(TITULOS_DA_PLATAFORMA.test('apps/web/e2e/plataforma-gerente.spec.ts')).toBe(true)
     expect(TITULOS_DA_PLATAFORMA.test('apps/web/e2e/permissoes-config-de-quem-tem-uma-unidade.spec.ts')).toBe(false)
+  })
+
+  // O Heitor, 17/12, fora da lista ("Corrigir"): o cargo de sistema se chama "Admin da rede" em todo
+  // lugar — a rede de uma unidade dizia "Admin" (o topbar e as recusas passavam por `falaDeUmaUnidade`).
+  it('o cargo de sistema é "Admin da rede" em todo lugar: nenhum texto diz "Admin" sozinho', () => {
+    expect(errados(ADMIN_SOZINHO), 'é "Admin da rede"').toEqual([])
+  })
+
+  it('a trava do "Admin" sozinho enxerga o nome curto e deixa o nome inteiro', () => {
+    const exemplo = [
+      "const a = 'Só quem é Admin altera uma Admin.'",
+      "const b = texto.replace(/x/, 'Admin')",
+      "const c = 'Só quem é Admin da rede altera uma Admin da rede.'",
+      "const d = <p>As Admins da rede veem tudo</p>",
+      "const e = 'NETWORK_ADMIN'",
+    ].join('\n')
+    expect(achados('exemplo.tsx', exemplo, ADMIN_SOZINHO).map(l => l.split(':')[0])).toEqual(['1', '2'])
   })
 
   it('o crédito vendido tem UM nome na equipe: "Crédito interno" (o rótulo de INTERNAL_CREDIT), nunca "Crédito na rede"', () => {

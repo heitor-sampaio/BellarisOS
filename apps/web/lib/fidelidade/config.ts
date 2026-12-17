@@ -146,6 +146,19 @@ export function avisoDaFidelidade(campo: keyof typeof COMUM_DA_FIDELIDADE, valor
   return avisoAcimaDoComum(valor, comum, unidade)
 }
 
+/**
+ * O aviso de vencimento com mais dias que a validade dos pontos (o Heitor,
+ * 17/12, fora da lista da Conferência 2: "Corrigir"; princípio 2): o ponto já
+ * nasce dentro do prazo do aviso. Avisa e grava. O mês conta 365 ÷ 12 dias,
+ * arredondado (1 mês = 30, 12 meses = 365) — decisão do Claude, 17/12.
+ */
+export function avisoDoAvisoAlemDaValidade(dias: number, meses: number): string | null {
+  if (!Number.isFinite(dias) || !Number.isFinite(meses) || meses <= 0) return null
+  if (dias <= Math.round(meses * 365 / 12)) return null
+  const validade = meses === 1 ? '1 mês' : `${meses.toLocaleString('pt-BR')} meses`
+  return `Mais dias que a validade dos pontos (${validade}): o aviso sai assim que o ponto nasce. Confira: o valor vale como está.`
+}
+
 /** Uma linha de `loyalty_configs` (numeric chega como string) → a config tipada. */
 export function configDaLinha(linha: Record<string, unknown> | null | undefined): ConfigFidelidade {
   if (!linha) return { ...CONFIG_PADRAO }

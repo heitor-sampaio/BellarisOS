@@ -10,7 +10,7 @@ import { recusaDoCustoDaEntrada, recusaDoEstoqueAcimaDoRegistro } from '@/lib/es
 import { medidaNoPlural, recusaDaEmbalagem, recusaDoEstoqueNoPlural } from '@/lib/estoque/medidas'
 import { lerUso, RECUSA_SEM_USO, type UsoDoProduto } from '@/lib/estoque/uso'
 import { prefixoDoSku } from '@/lib/estoque/sku'
-import { lerMotivoDaPerda, rotuloDoMotivo } from '@/lib/estoque/perda'
+import { lerMotivoDaPerda, rotuloDoMotivo, motivoDaPerdaDeHoje } from '@/lib/estoque/perda'
 import { comissaoDoProdutoNoFormulario } from '@/lib/comissoes/gravacao'
 import { aplicacoesDoLote as aplicacoesDoLoteCore, type AplicacaoDoLote } from '@/lib/estoque/aplicacoes-do-lote'
 import { unidadeDoInsumo, type UnidadesDoProduto } from '@/lib/estoque/unidade-de-consumo'
@@ -853,7 +853,7 @@ export async function getProductMovements(
   const admin = createAdminClient()
   let query = admin
     .from('stock_movements')
-    .select('id, type, quantity, balance_after, notes, reference, created_at, unit_cost, motivo_da_perda, fornecedor, marca, nota_fiscal, desfeita_em, desfeita_motivo, desfeita_pelo, correcao_de_cadastro, custo_corrigido_de, custo_corrigido_em, branch_id, branches!inner(name, tenant_id), stock_movement_batches(quantity, product_batches(id, batch_number, expires_at, quantity))')
+    .select('id, type, quantity, balance_after, notes, reference, created_at, unit_cost, motivo_da_perda, estoque_motivos_de_perda(nome), fornecedor, marca, nota_fiscal, desfeita_em, desfeita_motivo, desfeita_pelo, correcao_de_cadastro, custo_corrigido_de, custo_corrigido_em, branch_id, branches!inner(name, tenant_id), stock_movement_batches(quantity, product_batches(id, batch_number, expires_at, quantity))')
     .eq('product_id', productId)
     .eq('branches.tenant_id', ctx.tenantId!)
     .order('created_at', { ascending: false })
@@ -886,6 +886,7 @@ export async function getProductMovements(
     notes: string | null; reference: string | null; created_at: string; branches: { name: string } | null
     unit_cost: number | string | null
     motivo_da_perda: string | null
+    estoque_motivos_de_perda: { nome: string } | null
     fornecedor: string | null; marca: string | null; nota_fiscal: string | null; desfeita_em: string | null; desfeita_motivo: string | null
     desfeita_pelo: string | null
     correcao_de_cadastro: boolean | null
@@ -1010,8 +1011,9 @@ export async function getProductMovements(
     type:         m.type,
     quantity:     Number(m.quantity),
     balanceAfter: Number(m.balance_after),
-    // A perda diz o motivo antes da observação (D-7): "Vencido · frasco aberto".
-    notes:        m.motivo_da_perda ? [rotuloDoMotivo(m.motivo_da_perda), notaVisivel(m)].filter(Boolean).join(' · ') : nota(m),
+    // A perda diz o motivo antes da observação (D-7): "Vencido · frasco aberto". O nome
+    // de hoje, pelo id: o renomeado diz o novo (o Heitor, 17/12, fora da lista).
+    notes:        m.motivo_da_perda ? [rotuloDoMotivo(motivoDaPerdaDeHoje(m.motivo_da_perda, m.estoque_motivos_de_perda?.nome)), notaVisivel(m)].filter(Boolean).join(' · ') : nota(m),
     createdAt:    m.created_at,
     branchName:   m.branches?.name ?? '—',
     unidade:      emConsumo ? consumo! : embalagem,

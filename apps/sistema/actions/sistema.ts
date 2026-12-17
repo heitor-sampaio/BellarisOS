@@ -183,6 +183,14 @@ export async function editarRede(tenantId: string, d: { nome: string; documento:
     const admin = createAdminClient()
     const antes = await ler(admin.from('tenants').select('name, document, email, phone').eq('id', tenantId).maybeSingle(), 'buscar a rede')
     if (!antes) return { ok: false, error: 'Rede não encontrada.' }
+    // O Heitor, 17/12, fora da lista: a rede com cobrança no Asaas (ligada, ou
+    // pausada pela cortesia, que religa sozinha) não fica sem CPF ou CNPJ.
+    if (!documento) {
+      const sub = await ler(admin.from('tenant_subscriptions').select('cobranca').eq('tenant_id', tenantId).maybeSingle(), 'buscar a cobrança da rede') as { cobranca: string } | null
+      if (sub && (sub.cobranca === 'ativa' || sub.cobranca === 'cortesia')) {
+        return { ok: false, error: 'A rede tem cobrança no Asaas: o CPF ou CNPJ não pode ficar em branco.' }
+      }
+    }
     const depois = { name: nome, document: documento, email, phone: texto(d.telefone, 30) || null }
     const { error } = await admin.from('tenants').update({ ...depois, updated_at: new Date().toISOString() }).eq('id', tenantId)
     if (error) return { ok: false, error: error.code === '23505' ? 'Já existe outra rede com este CPF/CNPJ.' : error.message }

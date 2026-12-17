@@ -53,6 +53,20 @@ export function escolhaCompleta(devolver: number, parcial: PagamentoEmParte | nu
     && (!emParte || (e.comoEstornar === 'PARCIAL' && !emParte.cartao) || (e.comoEstornar === 'INTEIRO' && e.novoMetodo !== ''))
 }
 
+/**
+ * O que falta escolher, na ordem da tela (o Heitor, 17/12, fora da lista: o
+ * botão desligado diz o que falta). Vazio exatamente quando `escolhaCompleta`.
+ */
+export function faltaNaDevolucao(devolver: number, parcial: PagamentoEmParte | null, e: EscolhaDaDevolucaoEstado): string[] {
+  if (devolver <= 0) return []
+  if (e.destino === null) return ['como devolver']
+  const emParte = pagamentoEmParte(devolver, parcial, e)
+  if (!emParte) return []
+  if (e.comoEstornar === 'INTEIRO') return e.novoMetodo === '' ? ['a forma do pagamento do usado'] : []
+  if (e.comoEstornar === 'PARCIAL' && !emParte.cartao) return []
+  return ['como estornar o pagamento']
+}
+
 /** O que vai à action: a forma de estornar e o pagamento novo. */
 export function escolhaParaAAcao(devolver: number, parcial: PagamentoEmParte | null, e: EscolhaDaDevolucaoEstado) {
   const emParte = pagamentoEmParte(devolver, parcial, e)

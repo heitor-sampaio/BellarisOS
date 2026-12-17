@@ -87,7 +87,8 @@ describe('D11: o "Abater do pacote" é a sessão usada (AD-20)', () => {
     const [g] = gruposDaAuditoria(abatimento(), nomes, '/admin/auditoria', null)
     expect(g!.unidade).toBe('Açailândia')
   })
-  it('a desistência que gasta a sessão segue "Cancelou o agendamento"', async () => {
+  // O Heitor, 17/12, fora da lista: a desistência diz que desistiu (era "Cancelou o agendamento").
+  it('a desistência que gasta a sessão segue "Desistiu do atendimento"', async () => {
     const { fraseDoGrupo } = await import('@/lib/auditoria/frase')
     const linhas = [
       r({ tabela: 'package_sessions', registro_id: 'ps2', client_id: 'cC', colunas: ['status', 'used_at'],
@@ -95,7 +96,7 @@ describe('D11: o "Abater do pacote" é a sessão usada (AD-20)', () => {
       r({ tabela: 'appointments', registro_id: 'ag1', branch_id: 'bA', client_id: 'cC', colunas: ['cancellation_reason', 'cancelled_at', 'status'],
         antes: { status: 'IN_PROGRESS' }, depois: { status: 'CANCELLED' } }),
     ]
-    expect(fraseDoGrupo(linhas, nomes)).toMatch(/^Cancelou o agendamento/)
+    expect(fraseDoGrupo(linhas, nomes)).toMatch(/^Desistiu do atendimento/)
   })
 })
 

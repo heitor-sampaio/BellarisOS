@@ -103,14 +103,14 @@ export async function recusaDaComissaoDaAdmin(
   const antes = procedimentoId
     ? ((await ler(admin.from('commission_rules').select('professional_id, type, value')
         .eq('tenant_id', ctx.tenantId!).eq('procedure_id', procedimentoId).eq('is_active', true)
-        .in('professional_id', [...admins]), 'ler a comissão das Admins no procedimento')) ?? []) as { professional_id: string; type: string; value: number | string }[]
+        .in('professional_id', [...admins]), 'ler a comissão das Admins da rede no procedimento')) ?? []) as { professional_id: string; type: string; value: number | string }[]
     : []
   const depois = entrada.modo === 'POR_PROFISSIONAL' ? entrada.profissionais.filter(p => admins.has(p.professional_id)) : []
   const chave = (id: string, tipo: string, valor: number | string) => `${id}|${tipo}|${Number(valor)}`
   const tinha = new Set(antes.map(r => chave(r.professional_id, r.type, r.value)))
   const fica  = new Set(depois.map(p => chave(p.professional_id, p.tipo, p.valor)))
   const igual = tinha.size === fica.size && [...tinha].every(k => fica.has(k))
-  // Na clínica de uma unidade, na fala dela ("Admin", r2-cfg-02).
+  // Na fala da rede de uma unidade (r2-cfg-02); o cargo segue "Admin da rede" (o Heitor, 17/12).
   return igual ? null : falaDaRede(ctx.tenantId, RECUSA_DA_COMISSAO_DA_ADMIN)
 }
 

@@ -3,6 +3,7 @@ import { contarMotivos } from '@/lib/importacao/motivo-da-recusa'
 import { randomUUID } from 'node:crypto'
 import type { TenantContext } from '@estetica-os/types'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { comViaDaImportacao } from '@estetica-os/nucleo/lib/supabase/via-da-escrita'
 import { gravar, ler, lerTodas } from '@/lib/db'
 import { criarOportunidadeCore } from '@/lib/crm/oportunidade'
 import { fichasDoTelefoneDoLead, fichaDaOportunidadeImportada } from '@/lib/crm/ficha-do-telefone'
@@ -109,7 +110,16 @@ export async function manterImportacoes(tenantId?: string): Promise<void> {
   }
 }
 
+/**
+ * Toda escrita da importação leva a via dela (`importacao:<id>`): a Auditoria
+ * junta as fichas criadas por ela numa linha só, sem perder cada registro (o
+ * Heitor, 17/12, fora da lista: "Corrigir").
+ */
 export async function processarImportacao(importacaoId: string, ctx: TenantContext): Promise<void> {
+  return comViaDaImportacao(importacaoId, () => processarNaViaDaImportacao(importacaoId, ctx))
+}
+
+async function processarNaViaDaImportacao(importacaoId: string, ctx: TenantContext): Promise<void> {
   const admin = createAdminClient()
   const execucao = randomUUID()
   const { data: p, error: erroDaVez } = await admin.from('importacoes')

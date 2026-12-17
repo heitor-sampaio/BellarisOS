@@ -30,6 +30,7 @@ import { CampoIndicadaPor } from '@/components/shared/campo-indicada-por'
 import { Dica } from '@/components/shared/dica'
 import { AvisoDoPacoteEmAberto } from '@/components/shared/aviso-do-pacote-em-aberto'
 import { creditosOferecidosNaUnidade } from '@/lib/creditos/oferecidos-na-unidade'
+import { escolhaDoIncluido } from '@/lib/creditos/escolha-do-incluido'
 
 /** "“A”", "“A” e “B”", "“A”, “B” e “C”". */
 const emListaDeNomes = (nomes: readonly string[]) => {
@@ -222,7 +223,11 @@ export function AppointmentModal({
   const creditosDoCliente = selectedClient && creditos.de === selectedClient.id
     ? creditosOferecidosNaUnidade(creditos.itens, procedimentosDaUnidade) : []
   const chaveDoCredito = (c: CreditoParaAgendar) => `${c.tipo}:${c.id}`
-  const creditoAutomatico = creditoSel === null && procId ? (creditosDoCliente.find(c => c.procedureId === procId) ?? null) : null
+  // O Heitor, 17/12, fora da lista ("Corrigir"): com pré-pago e pacote (ou plano) do mesmo
+  // procedimento, nenhum vem escolhido — a janela pergunta qual usar.
+  const escolhaAutomatica = creditoSel === null ? escolhaDoIncluido(creditosDoCliente, procId) : { automatico: null, perguntar: [] }
+  const creditoAutomatico = escolhaAutomatica.automatico
+  const perguntaDoIncluido = escolhaAutomatica.perguntar.length > 0
   const credito = creditoSel === null ? creditoAutomatico : (creditosDoCliente.find(c => chaveDoCredito(c) === creditoSel) ?? null)
 
   // Quem realiza o procedimento escolhido (por-01): o nome da escolhida que NÃO realiza.
@@ -797,8 +802,9 @@ export function AppointmentModal({
             // crediário têm parcelas em aberto (o app e a janela já diziam assim).
             <Field label="Incluído"
               dica={credito ? { rotulo: 'Sobre o que já está incluído', texto: <span data-credito-escolhido>O procedimento e o preço vêm do pacote, do pré-pago ou do plano da cliente; o PDV não cobra a sessão de novo.</span> } : null}>
-              <select className="field" aria-label="Usar o que já está incluído" value={credito ? chaveDoCredito(credito) : ''}
+              <select className="field" aria-label="Usar o que já está incluído" value={credito ? chaveDoCredito(credito) : perguntaDoIncluido ? '?' : ''}
                 onChange={e => setCreditoSel(e.target.value)}>
+                {perguntaDoIncluido && <option value="?" disabled>Qual usar?</option>}
                 <option value="">Não usar — cobrar no atendimento</option>
                 {creditosDoCliente.map(c => (
                   <option key={chaveDoCredito(c)} value={chaveDoCredito(c)}>
@@ -806,6 +812,12 @@ export function AppointmentModal({
                   </option>
                 ))}
               </select>
+              {perguntaDoIncluido && (
+                <p data-pergunta-do-incluido role="status" style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
+                  <AlertTriangle size={13} aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
+                  <span>Há mais de um incluído deste procedimento: escolha qual usar.</span>
+                </p>
+              )}
               {/* A2 da 37ª (PP-07): a frase acompanha o crédito escolhido, à mão também;
                   o porquê da escolha automática fica na dica dela. */}
               {credito && !credito.recusa && (
@@ -1071,23 +1083,26 @@ export function AppointmentModal({
             {/* R06 e R07 (o Heitor, 26/11): a janela já diz "Não vai ser agendado"
                 (o choque ou o bloqueio) — o Confirmar desliga, com o motivo ao
                 lado (o detalhe fica no aviso do campo, não se repete). O encaixe
-                fora do horário não desliga: é permitido. */}
-            {motivoDoConfirmar && (
-              <span data-motivo-do-confirmar style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)', marginRight: 4 }}>
-                {motivoDoConfirmar}
-              </span>
-            )}
+                fora do horário não desliga: é permitido. O motivo fica DENTRO da
+                barra do botão, à vista (o Heitor, 17/12, fora da lista:
+                "Corrigir"): no celular a barra fica presa no rodapé, e o motivo
+                solto ficava longe do botão. */}
             {/* D4 da 39ª: no celular, o Confirmar fica preso no rodapé da folha (`.acao-presa`, design.md). */}
             <div className="acao-presa">
+              {motivoDoConfirmar && (
+                <span data-motivo-do-confirmar style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', fontWeight: 'var(--weight-semibold)', marginRight: 4 }}>
+                  {motivoDoConfirmar}
+                </span>
+              )}
               <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
               <button
                 type="submit"
-                disabled={pending || !podeAgendar || carregandoSalas || conferindoOHorario || conferindoAAbertura || !!credito?.recusa || !!motivoDoConfirmar}
+                disabled={pending || !podeAgendar || carregandoSalas || conferindoOHorario || conferindoAAbertura || !!credito?.recusa || perguntaDoIncluido || !!motivoDoConfirmar}
                 className="btn-primary"
                 style={{ opacity: podeAgendar ? 1 : 0.5 }}
               >
                 <Calendar size={14} />
-                {pending ? 'Agendando…' : conferindoOHorario || conferindoAAbertura ? 'Conferindo o horário…' : 'Confirmar agendamento'}
+                {pending ? 'Agendando…' : conferindoOHorario || conferindoAAbertura || carregandoSalas ? 'Conferindo o horário…' : 'Confirmar agendamento'}
               </button>
             </div>
           </div>

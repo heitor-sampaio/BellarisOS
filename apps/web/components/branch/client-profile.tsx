@@ -471,8 +471,6 @@ export interface ClientProfileProps {
   lotesDosAtendimentos?: Record<string, LoteDoAtendimento[]>
   /** Abre o "Aplicado em" do lote no Estoque (o Estoque e as Clientes). */
   podeAbrirLote?:        boolean
-  /** A35 da 11ª: quantos anexos clínicos o cargo não abre (sem o Prontuário) — só o número. */
-  anexosClinicosFora?:   number
   /**
    * PR1b: os anexos clínicos (exame, laudo, receita, foto, termo) que quem vê
    * abre — moram na aba Prontuário. A foto ligada a um atendimento do
@@ -1662,7 +1660,7 @@ export function ClientProfile(props: ClientProfileProps) {
 function FichaDaCliente({
   soProntuario = false, client, branchId, stats, upcomingAppointments, recentAppointments, allAppointments = [],
   fidelidade, activePackage, outrosPacotes = [],
-  transactions, internalCredits, documents, recordForms = [], lotesDosAtendimentos = {}, podeAbrirLote = false, anexosClinicosFora = 0, anexosClinicos = [], anotacoesEVersoes = { anotacoes: {}, versoes: {} }, anotacoesDosPlanos = [], podeAnotar = false, pedidoLgpd = null, podeVerProntuario = false, planejamentosQueAbrem = [], acessosAoProntuario = null, generalAnamnesis = null, podeEditarFichaDeSaude = false, fichaDeSaudeAtual = null, alergias = null, canGrantCredit, branches, currentBranchId, slug, canManageProcedures, podeAnexarClinico = false, podeAnexarComum = false, portalNoPlano = false, veFinanceiro = false, isNetworkWide, unidadeDoPlano, unidadesDoPlano = [], perguntaAUnidade = false, clientHistory, opportunities = [], veOportunidades = true,
+  transactions, internalCredits, documents, recordForms = [], lotesDosAtendimentos = {}, podeAbrirLote = false, anexosClinicos = [], anotacoesEVersoes = { anotacoes: {}, versoes: {} }, anotacoesDosPlanos = [], podeAnotar = false, pedidoLgpd = null, podeVerProntuario = false, planejamentosQueAbrem = [], acessosAoProntuario = null, generalAnamnesis = null, podeEditarFichaDeSaude = false, fichaDeSaudeAtual = null, alergias = null, canGrantCredit, branches, currentBranchId, slug, canManageProcedures, podeAnexarClinico = false, podeAnexarComum = false, portalNoPlano = false, veFinanceiro = false, isNetworkWide, unidadeDoPlano, unidadesDoPlano = [], perguntaAUnidade = false, clientHistory, opportunities = [], veOportunidades = true,
   planProcedures = [], planProducts = [], podeReceber = false, podeMontarPlano = false, podeEditarInjetaveis = false, termos = null,
   prePagos = [], podeAgendar = false, abreOAtendimento = false, podeCancelarPacote = false, pacoteVencido = null, quemDesfaz = null, quemCancelaOPrePago = null, pagoComCredito = 0, podeRemarcar = false, podeEstornar = false, podeReceberParcela = false, podeEditarCadastro = false, quemCompletaOCadastro: quemCompleta = null, podeExportarProntuario = false, podeVerPlanos = false, podeIniciarAtendimento = false,
   aReceber = { itens: [], total: { n: 0, valor: 0 } }, comandaParaReceber = null, planosNaoRecebidos = [], podeReceberAtendimento = false,
@@ -2702,7 +2700,6 @@ function FichaDaCliente({
       {tab === 'documentos' && (
         <ClientDocumentsTab
           documents={documents}
-          anexosClinicosFora={anexosClinicosFora}
           clientId={client.id}
           branchId={branchId}
           slug={slug}

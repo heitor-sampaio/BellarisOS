@@ -59,7 +59,11 @@ const SITUACAO: Record<string, string> = {
 
 const ABERTO = ['A_GERAR', 'INCOMPLETO', 'PENDENTE']
 
-/** A4 da 46ª (DE-15: "A tela mostra o motivo"): o dispensado diz por quê. */
+/**
+ * A4 da 46ª (DE-15: "A tela mostra o motivo"): o dispensado diz por quê. O
+ * motivo só chega a quem vê os documentos da cliente: a action o tira antes
+ * (`semOMotivoSeNaoVe`; o Heitor, 17/12, fora da lista).
+ */
 function situacaoDe(d: ResumoDeDocumento): string {
   if (d.status === 'DISPENSADO' && d.motivo?.trim()) return `Dispensado — ${d.motivo.trim()}`
   return SITUACAO[d.status] ?? d.status

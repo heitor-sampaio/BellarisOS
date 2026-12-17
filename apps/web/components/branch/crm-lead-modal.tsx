@@ -619,7 +619,7 @@ export const CRMLeadModal = forwardRef<CRMLeadModalHandle, CRMLeadModalProps>(
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', minWidth: 80 }}>Rede social</span>
                     <input name="social_media" type="text" className="field" style={{ flex: 1 }} aria-label="Rede social"
-                      defaultValue={existing?.social_media ?? ''} placeholder={exemplo('@usuario ou link do perfil')} />
+                      defaultValue={existing?.social_media ?? pessoa?.social ?? ''} placeholder={exemplo('@usuario ou link do perfil')} />
                   </div>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { chamarAcao } from './apoio/acao-direta'
 import { haMinutosHoje } from './apoio/datas'
+import { oQueVender } from './apoio/vender'
 
 /**
  * Os atritos do PDV na 15ª simulação (2026-11-15).
@@ -73,6 +74,7 @@ test('A1/A17/A2/A4: a comanda do crediário diz o que está em aberto e quem est
     // A4: com entrada, as formas dela dizem "Débito" e "Crédito", como a lista ao lado.
     await p.goto(`/${slug}/pdv?nova=1&cliente=${cliente}`)
     const venda = p.getByRole('region', { name: 'Vender' })
+    await oQueVender(venda, 'Procedimento pré-pago')
     await venda.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
     await venda.getByRole('radiogroup', { name: /Forma de pagamento/ }).getByRole('radio', { name: 'Crediário', exact: true }).click()
     await venda.getByLabel('Entrada', { exact: true }).fill('50')

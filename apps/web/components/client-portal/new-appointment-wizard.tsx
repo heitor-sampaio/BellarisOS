@@ -14,6 +14,7 @@ import { instanteNoFuso } from '@/lib/datetime'
 import { useFalaDaRede } from '@/components/client-portal/rede-do-portal'
 import { formatBRL } from '@estetica-os/utils'
 import { textoDoCreditoNoConfirmar } from '@/lib/clientes/textos-do-app'
+import { OBSERVACAO_DA_CLIENTE_MAX } from '@/lib/appointments/observacao-da-cliente'
 import { descricaoDoHorarioMarcado } from '@/lib/appointments/texto-do-aviso'
 import { recusaDoDiaDepoisDaValidade, type CreditoComValidade } from '@/lib/creditos/validade'
 
@@ -102,6 +103,8 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
   const [slots,      setSlots]      = useState<string[]>([])
   const [time,       setTime]       = useState('')
   const [error,      setError]      = useState('')
+  // AG-47 (o Heitor, 17/12, fora da lista): a observação da cliente, opcional.
+  const [observacao, setObservacao] = useState('')
   // O "agora" do aviso do prazo (A52): quando a tela abriu, como no alterar.
   const [abertoEm] = useState(() => Date.now())
   const [isPending,  startTransition] = useTransition()
@@ -161,7 +164,7 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
 
     startTransition(async () => {
       const res = await createClientAppointment({
-        branchId, procedureId: procedure.id, professionalId: prof.id || null, scheduledAt, slug,
+        branchId, procedureId: procedure.id, professionalId: prof.id || null, scheduledAt, slug, observacao,
       })
       if (res.error) {
         setError(res.error)
@@ -559,6 +562,14 @@ export function NewAppointmentWizard({ slug, branchId, unidade, unidades = [], p
               Depois de confirmar, para mudar, {fala.faleCom}.
             </p>
           )}
+
+          <div style={{ marginBottom: 20 }}>
+            <label htmlFor="novo-agendamento-observacao" style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>
+              Observações (opcional)
+            </label>
+            <textarea id="novo-agendamento-observacao" data-observacao-da-cliente className="field" rows={3}
+              maxLength={OBSERVACAO_DA_CLIENTE_MAX} value={observacao} onChange={e => setObservacao(e.target.value)} />
+          </div>
 
           {error && (
             <p style={{

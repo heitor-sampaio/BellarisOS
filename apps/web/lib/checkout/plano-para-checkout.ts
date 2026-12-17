@@ -8,7 +8,7 @@ import { pacoteEquivalente } from '@/lib/checkout/pacote-equivalente'
 import { catalogoDePacotes } from '@/lib/pacotes/leitura'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { equipeDaVenda } from '@/lib/vendas/equipe-da-venda'
-import { contratoAssinadoDoPlano, contratoSemDocumentoDaCliente } from '@/lib/documentos/plano'
+import { contratoAssinadoDoPlano, contratoEmAbertoDoPlano, contratoSemDocumentoDaCliente } from '@/lib/documentos/plano'
 import { faltaParaOContratoDoPlano } from '@/lib/documentos/falta-no-cadastro'
 import { combinadoDoPlano } from '@/lib/plano-de-tratamento/desconto-combinado'
 
@@ -38,7 +38,7 @@ export async function montarCheckoutPlan(
 
   const planRaw = await ler(admin
     .from('treatment_plans')
-    .select('id, name, status, professional_notes, professional_id, client_id, branch_id, vendido_por, desconto_combinado_tipo, desconto_combinado_valor, clients(name, document, documento_numero, phone)')
+    .select('id, name, status, professional_notes, professional_id, client_id, branch_id, vendido_por, desconto_combinado_tipo, desconto_combinado_valor, clients(name, document, documento_numero, documento_tipo, birth_date, responsavel_nome, responsavel_cpf, phone)')
     .eq('id', planId)
     .eq('branch_id', branchId)
     .maybeSingle(), 'carregar o plano do checkout')
@@ -58,10 +58,13 @@ export async function montarCheckoutPlan(
     return { error: 'Este plano já foi recebido.', clientId: planRaw.client_id as string }
   }
 
-  type RawClient = { name: string; document: string | null; documento_numero: string | null; phone: string | null }
+  type RawClient = {
+    name: string; document: string | null; documento_numero: string | null; documento_tipo: string | null; phone: string | null
+    birth_date: string | null; responsavel_nome: string | null; responsavel_cpf: string | null
+  }
   const cli = planRaw.clients as unknown as RawClient | null
 
-  const [sessions, precos, professionalsRaw, medRecordRaw, branchesRaw, pacotes, equipe, contratoAssinado, contratoSemDocumento, configDaComissao, contratoFaltaDados] = await Promise.all([
+  const [sessions, precos, professionalsRaw, medRecordRaw, branchesRaw, pacotes, equipe, contratoAssinado, contratoSemDocumento, configDaComissao, contratoFaltaDados, contratoEmAberto] = await Promise.all([
     // D3 da 25ª: sem a trava do Atendimento — quem chama já conferiu quem recebe.
     // D2 da 25ª: ao preço de TABELA, que fecha com o subtotal; o desconto aparece à parte.
     sessoesDoPlanoParaCheckout(tenantId, planId, { precoDeTabela: true }),
@@ -84,6 +87,8 @@ export async function montarCheckoutPlan(
     ler(admin.from('commission_configs').select('plano_pct').eq('tenant_id', tenantId).maybeSingle(), 'ler a comissão de venda do plano'),
     // A2 da 73ª: o que o contrato do plano da rede pede do cadastro e falta.
     faltaParaOContratoDoPlano(tenantId, planRaw.client_id as string),
+    // O Heitor, 17/12, fora da lista: o contrato emitido e ainda não assinado — o checkout parte do pagamento dele.
+    contratoEmAbertoDoPlano(tenantId, planId),
   ])
 
   return {
@@ -112,6 +117,7 @@ export async function montarCheckoutPlan(
       vendidoPor:        (planRaw.vendido_por as string | null) ?? null,
       comissaoDoPlanoPct: configDaComissao?.plano_pct != null ? Number(configDaComissao.plano_pct) : null,
       contratoAssinado,
+      contratoEmAberto,
       contratoSemDocumento,
       contratoFaltaDados,
       // 22ª A20: o desconto do plano combinado no editor — o checkout parte dele.

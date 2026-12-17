@@ -19,6 +19,8 @@ import { useFuso } from '@/components/shared/fuso'
 import { textoDeQuemCompletaOCadastro } from '@/lib/equipe/textos-de-quem-pode'
 import { DefinirPagamento } from '@/components/shared/definir-pagamento'
 import type { PagamentoDoPlano } from '@/lib/checkout/pagamento'
+import { semODocumentoRepetido } from '@/lib/documentos/o-que-falta'
+import { CompletarNascimentoNoApp } from '@/components/client-portal/completar-nascimento-no-app'
 
 /**
  * Colher a assinatura na clínica.
@@ -77,8 +79,13 @@ export interface JuntosNaAssinatura {
   fora:       { id: string; titulo: string; faltando: string[] }[]
 }
 
-export function TelaDeAssinatura({ doc, podeColher, voltar, rotaDoCliente, podeCompletar = false, quemCompleta = null, aoTerminar, canal = 'CLINICA', assinarPorFora, juntos }: {
+export function TelaDeAssinatura({ doc, podeColher, voltar, rotaDoCliente, podeCompletar = false, quemCompleta = null, aoTerminar, canal = 'CLINICA', assinarPorFora, juntos, nascimentoNoApp = null }: {
   doc:            DocumentoNaTela
+  /**
+   * No app: o documento espera a data de nascimento, e ela a completa aqui (o
+   * Heitor, 17/12, fora da lista). `maisQueEle`: falta também o que só a equipe completa.
+   */
+  nascimentoNoApp?: { maisQueEle: boolean } | null
   /** Na clínica: os outros abertos do momento, assinados junto (DC3). */
   juntos?:        JuntosNaAssinatura
   podeColher:     boolean
@@ -109,6 +116,13 @@ export function TelaDeAssinatura({ doc, podeColher, voltar, rotaDoCliente, podeC
   const noPortal = canal !== 'CLINICA'
   const router = useRouter()
   const [modo, setModo] = useState<Modo>(noPortal && doc.status === 'PENDENTE' ? 'cliente' : 'equipe')
+  // No app, o documento que esperava a data de nascimento fica pronto depois
+  // que ela a salva (a página lê de novo): a tela passa a ser a de assinar.
+  const [statusVisto, setStatusVisto] = useState(doc.status)
+  if (statusVisto !== doc.status) {
+    setStatusVisto(doc.status)
+    if (noPortal && doc.status === 'PENDENTE' && modo === 'equipe') setModo('cliente')
+  }
   const [conferido, setConferido] = useState(false)
   const [aceite, setAceite] = useState(false)
   const [assinatura, setAssinatura] = useState<string | null>(null)
@@ -130,7 +144,8 @@ export function TelaDeAssinatura({ doc, podeColher, voltar, rotaDoCliente, podeC
 
   // O que falta no CADASTRO (a lista e o "Completar o cadastro") e o pagamento
   // do contrato, que não se completa no cadastro: define-se aqui (D4 da 43ª).
-  const doDoCadastro = doc.faltando.filter(f => !f.startsWith('Pagamento ·'))
+  // O CPF e o "Documento, com o tipo" são um campo só (o Heitor, 17/12, fora da lista).
+  const doDoCadastro = semODocumentoRepetido(doc.faltando.filter(f => !f.startsWith('Pagamento ·')))
   const faltaOPagamento = doc.faltando.some(f => f.startsWith('Pagamento ·'))
   const podeDefinirOPagamento = !noPortal && podeColher && faltaOPagamento && !!doc.pagamento?.pede
 
@@ -358,7 +373,8 @@ export function TelaDeAssinatura({ doc, podeColher, voltar, rotaDoCliente, podeC
           {doc.status === 'INCOMPLETO' && (
             <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span className="chip chip-warning" style={{ alignSelf: 'flex-start' }}>Faltam dados</span>
-              {(noPortal || doDoCadastro.length > 0) && (
+              {noPortal && nascimentoNoApp && <CompletarNascimentoNoApp />}
+              {((noPortal && (!nascimentoNoApp || nascimentoNoApp.maisQueEle)) || (!noPortal && doDoCadastro.length > 0)) && (
                 <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
                   {noPortal ? 'A equipe ainda está completando os seus dados para este documento. O aviso chega aqui quando ele estiver pronto para assinar.' : 'Complete o cadastro do cliente para gerar o documento:'}
                 </p>

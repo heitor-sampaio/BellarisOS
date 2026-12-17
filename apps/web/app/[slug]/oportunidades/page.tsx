@@ -5,7 +5,7 @@ import { assertPermission, can, assertRecurso, temRecurso, alcancaUnidade, unida
 import { portalDaUnidade } from '@/lib/abrangencia-do-portal'
 import { unidadesParaCriar } from '@/lib/unidades/da-tela'
 import { unidadesDaPessoa } from '@/lib/unidades/do-membro'
-import { avisoDosFunis, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
+import { avisoDosFunis, mexeNaConfigDaRede, PEDIDO_DE_CONFIGURAR_FUNIS } from '@/lib/configuracao-da-rede'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { seedDefaultFunnel, listAllStages } from '@/lib/crm/funis'
@@ -43,10 +43,10 @@ export default async function BranchOportunidadesPage({
   params, searchParams,
 }: {
   params:       Promise<{ slug: string }>
-  searchParams: Promise<{ funil?: string; lead?: string; contato?: string }>
+  searchParams: Promise<{ funil?: string; lead?: string; contato?: string; configurar?: string }>
 }) {
   const { slug }        = await params
-  const { funil: rawFunil, lead: rawLead, contato: rawContato } = await searchParams
+  const { funil: rawFunil, lead: rawLead, contato: rawContato, configurar: rawConfigurar } = await searchParams
   // `?lead=` abre o card (a busca universal entra por aqui). Só serve se for um
   // id; o alcance é o da lista abaixo — lead que ela não carrega não abre.
   const leadAberto = rawLead && UUID.test(rawLead) ? rawLead : null
@@ -194,7 +194,9 @@ export default async function BranchOportunidadesPage({
   // conta admin"; era quem tinha "A rede inteira", H7).
   const podeConfigurar = can(ctx, 'settings', 'MANAGE') && mexeNaConfigDaRede(ctx)
   // R91 (o Heitor, 04/12): a nota diz a frase da configuração da rede e quem muda.
-  const avisoFunis = avisoDosFunis(ctx, mexeNaConfigDaRede(ctx) ? [] : await adminsAtivasDaRede(ctx.tenantId!))
+  // Só onde a pessoa tenta configurar os funis, o `?configurar=funis` (o Heitor, 17/12, fora da lista).
+  const avisoFunis = rawConfigurar === PEDIDO_DE_CONFIGURAR_FUNIS
+    ? avisoDosFunis(ctx, mexeNaConfigDaRede(ctx) ? [] : await adminsAtivasDaRede(ctx.tenantId!)) : null
   const podeAgendar = can(ctx, 'crm', 'MANAGE') && can(ctx, 'agenda', 'MANAGE') && temRecurso(ctx, 'agenda')
   // O "Agendar" do card nas unidades da PESSOA (D2 da 41ª, OP-35): com duas
   // ou mais, a janela pede a unidade; com uma, é ela.
@@ -215,7 +217,7 @@ export default async function BranchOportunidadesPage({
           <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', marginTop: 4 }}>
             <ResumoDoQuadro stats={stats} />
           </p>
-          {/* A18 da 18ª: sem o "Configurar funis", a frase diz de quem são os funis. */}
+          {/* A18 da 18ª: sem o "Configurar funis", a frase diz de quem são os funis; só a quem pediu para configurá-los (17/12). */}
           {avisoFunis && (
             <p data-aviso-dos-funis style={{ color: 'var(--text-faint)', fontSize: 'var(--text-2xs)', marginTop: 4 }}>
               {avisoFunis}

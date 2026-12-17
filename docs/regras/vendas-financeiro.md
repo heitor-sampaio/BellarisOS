@@ -83,6 +83,14 @@ comanda (PDV-P1).
   `app/admin/pdv/page.tsx`). A ficha não tem o "Vender"; o "Vender" do inbox
   e o da busca universal levam a `/<portal>/pdv?nova=1&cliente=<id>` (no inbox, a pessoa sem ficha passa
   pelo cadastro e chega lá).
+  **A Nova venda abre sem o tipo escolhido** (o Heitor, 17/12, fora da lista
+  da Conferência 2, etapa 4: "Corrigir"; abria sempre em "Procedimento
+  pré-pago", mesmo para vender produto): o seletor "O que vender?" vem sem
+  nenhum marcado e nenhum formulário aparece até a pessoa escolher
+  (`abaInicialDaVenda`, `lib/vendas/aba-inicial.ts`). Com um tipo só à venda,
+  ele vem escolhido; a venda do pacote que esperava a assinatura volta na aba
+  dele (A6 da 34ª). Prova: `tests/nova-venda-abre-sem-tipo.test.ts`,
+  `e2e/vendas-fora-da-lista.spec.ts`.
   **A unidade desativada não vende** (D4 da 30ª; plataforma:UN-14, "de
   vender: só as ativas"): o PDV dela segue aberto para receber o que ficou
   (UN-13), sem o botão "Nova venda" e com o vazio dizendo por quê
@@ -1110,6 +1118,13 @@ plano").
     `components/shared/cancelar-pacote.tsx`) diz tudo isso; confirmar manda o
     "a devolver" que ela mostrou (`p_esperado`), e o banco recusa se mudou no
     meio ("Os valores do pacote mudaram…").
+  - **O botão desligado diz o que falta** (o Heitor, 17/12, fora da lista da
+    Conferência 2: "Corrigir"), no "Cancelar pacote" e no "Cancelar plano":
+    "Falta: como devolver e o motivo." junto do botão, na ordem da tela (como
+    devolver, como estornar o pagamento, a forma do pagamento do usado, a
+    maquininha do cartão, o que fazer com as sessões agendadas, o motivo;
+    `faltaNaDevolucao`, vazia exatamente quando `escolhaCompleta`;
+    `[data-o-que-falta]`). Prova: `tests/botao-desligado-diz-o-que-falta.test.ts`.
   - **O crediário cai antes de devolver qualquer coisa**: o a receber que
     passa do usado (`pago + a receber − usado`, até o a receber) cai do mais
     novo para o mais antigo — a parcela inteira sai marcada `Estornada` (sem
@@ -1512,6 +1527,17 @@ o procedimento avulso pago antes.
     empatando, o que vence antes (`creditosDoCliente`). **A frase acompanha o
     crédito escolhido à mão também** (A2 da 37ª, princípio 3); a dica é só da
     escolha automática.
+    **Com mais de um TIPO do mesmo procedimento, pergunta qual usar** (o
+    Heitor, 17/12, fora da lista da Conferência 2, etapa 4: "Corrigir"; o
+    pré-pago e o pacote juntos vinham com o mais antigo escolhido sozinho):
+    com pré-pago e pacote (ou plano) daquele procedimento, nenhum vem
+    escolhido, o campo diz "Qual usar?", a linha
+    `[data-pergunta-do-incluido]` pede a escolha e o "Confirmar agendamento"
+    espera (escolher um deles ou "Não usar"). Dois do mesmo tipo seguem com o
+    mais antigo escolhido (`escolhaDoIncluido`,
+    `lib/creditos/escolha-do-incluido.ts`). Prova:
+    `tests/agendar-incluido-pergunta-qual.test.ts`,
+    `e2e/agendar-incluido-pergunta-qual.spec.ts`.
   - **O avulso já marcado se liga depois** (A20): a janela do agendamento EM
     ABERTO, avulso (sem plano, sem crédito ligado, sem lançamento vivo), de
     quem tem crédito do MESMO procedimento, oferece "Usar o pacote X (sessão
@@ -1913,7 +1939,16 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     "O que vem pela frente" — o a receber da cliente, o da operadora e o a
     pagar, cada um com o link para a aba dele —, o fluxo de caixa, a evolução,
     as formas e as categorias (na rede, "Por unidade"). O Resumo não lê a
-    lista de lançamentos. **Na rede, os mesmos cartões** (D11 da 39ª, FN-02;
+    lista de lançamentos. **Os nomes dos cartões são os mesmos nos dois
+    portais** (o Heitor, 17/12, fora da lista da Conferência 2, etapa 4:
+    "Corrigir"; a unidade dizia "Receita Bruta" e "Lucro Líquido", a rede
+    "Receita total" e "Resultado líquido"): "Receita bruta", "Lucro líquido"
+    e "Despesas pagas (caixa)", de `NOMES_DO_RESUMO`
+    (`lib/financeiro/nomes-do-resumo.ts`; a escolha das palavras é decisão
+    do Claude: "Receita bruta" é o nome do painel da rede). O recorte por unidade da
+    rede só acrescenta "da unidade". Prova:
+    `tests/financeiro-resumo-mesmos-nomes.test.ts`, `e2e/vendas-fora-da-lista.spec.ts`.
+    **Na rede, os mesmos cartões** (D11 da 39ª, FN-02;
     decisão do Claude, 27/11): a evolução, as formas e as categorias (a
     despesa incluída) são o `DetalhesDoPeriodo`
     (`components/shared/detalhes-do-periodo.tsx`) nos dois portais — o gráfico
@@ -3624,6 +3659,12 @@ caixa): os R$ 300 não entraram no caixa, no fechamento nem no faturamento.
     pagamento (o contrato assinado para ele fica; `prepararDocumentosDoCheckout`
     confere). Fechar ou cancelar o checkout o apaga. Prova:
     `e2e/financeiro-atritos-da-7.spec.ts` ("A45").
+  - **Reabrir o "Receber o plano" mantém a forma escolhida** (o Heitor, 17/12,
+    fora da lista: "Corrigir"; a conferência viu o pagamento voltar ao começo).
+    Sem o passo guardado na aba, com o contrato do plano emitido e ainda por
+    assinar, o pagamento e o desconto vêm do retrato dele
+    (`contratoEmAbertoDoPlano`, `lib/documentos/plano.ts`), como o assinado já
+    vinha (A36 da 9ª). Prova: `tests/documentos-fora-da-lista.test.ts` ("6").
 - **A assinatura que trava o checkout se diz pelo botão** ("Falta assinar: …",
   com o "Colher assinatura" em cada documento). O parágrafo da A28 da 10ª
   ("Quem exige a assinatura de “X” é o modelo do documento: em Configurações →

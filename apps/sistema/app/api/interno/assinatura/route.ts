@@ -19,11 +19,31 @@ export const dynamic = 'force-dynamic'
 
 const UUID = z.string().uuid()
 
+/**
+ * O que sai no plano menor (R120 e R122, o Heitor, 17/12): só ids, o repasse
+ * de cada membro e quem escolheu. O sistema só guarda com a descida; quem
+ * confere tudo de novo e desativa é o app da rede, quando ela vale.
+ */
+const REPASSE = z.object({
+  agendamentos: z.array(z.object({ id: UUID, para: UUID })).max(2000),
+  cancelar: z.array(UUID).max(2000),
+  oportunidades: z.array(z.object({ id: UUID, para: UUID.nullable() })).max(5000),
+})
+const ESCOLHA = z.object({
+  saem: z.object({
+    unidades: z.array(UUID).max(200),
+    membros: z.array(z.object({ id: UUID, repasse: REPASSE.optional() })).max(1000),
+    whatsapp: z.array(UUID).max(200),
+  }),
+  ator: z.object({ id: UUID, nome: z.string().trim().min(1).max(200) }).optional(),
+})
+
 const PEDIDO: z.ZodType<PedidoDaRede> = z.discriminatedUnion('acao', [
   z.object({
     acao: z.literal('plano'), planoId: UUID,
     // CPF (11) ou CNPJ (14) dígitos: o Asaas recusa outro formato.
     documento: z.string().transform(d => d.replace(/\D/g, '')).refine(d => d.length === 11 || d.length === 14).optional(),
+    escolha: ESCOLHA.optional(),
   }),
   z.object({ acao: z.literal('adicional'), chave: z.string().min(1).max(40), quantidade: z.number().int().min(0).max(1000) }),
   z.object({ acao: z.literal('cancelar'), motivo: z.string().trim().min(1).max(500) }),

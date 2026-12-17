@@ -67,6 +67,6 @@ export async function recusaDeMexerNaAdmin(
   if (!(await cargoEhAdminDaRede(admin, ctx.tenantId!, membro.role_id))) return null
   if (membro.id === ctx.internalUserId) return null
   if (await souAdminDaRede(admin, ctx)) return null
-  // Na clínica de uma unidade, "Só quem é Admin altera uma Admin." (r2-cfg-02).
+  // "Admin da rede" também na rede de uma unidade (o Heitor, 17/12, fora da lista; era "Admin", r2-cfg-02).
   return falaDaRede(ctx.tenantId, 'Só quem é Admin da rede altera uma Admin da rede.')
 }

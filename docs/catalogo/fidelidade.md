@@ -234,8 +234,8 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/revisao.md:673`, `:2028`; `docs/regras/fidelidade.md:238-246`
 - Antes: KA-44, KB-16
 
-**SA-06.** O aviso de vencimento no celular é opcional e só existe com a validade: um aviso por lote novo de pontos que entra na janela, nunca um por dia nem dois de uma vez. O "vencem até" é o dia em que vence o último deles. O link leva ao portal da unidade dos pontos que vencem; se ela não está ativa, à última unidade que a cliente usou no portal; senão, à primeira unidade ativa da rede — nunca à unidade de cadastro.
-- Fonte: decisão do Claude
+**SA-06.** O aviso de vencimento no celular é opcional e só existe com a validade: um aviso por lote novo de pontos que entra na janela, nunca um por dia nem dois de uma vez. O "vencem até" é o dia em que vence o último deles. O link leva ao portal da unidade dos pontos que vencem; se ela não está ativa, à última unidade que a cliente usou no portal; senão, à primeira unidade ativa da rede — nunca à unidade de cadastro. O aviso com mais dias que a validade dos pontos avisa ("Mais dias que a validade dos pontos (1 mês): o aviso sai assim que o ponto nasce. Confira: o valor vale como está.") e grava.
+- Fonte: decisão do Claude; o aviso além da validade: o Heitor, 17/12, fora da lista ("Corrigir"), e o princípio 2
 - Onde: `docs/regras/fidelidade.md:314-322`; `docs/regras/atendimento.md:983`; `docs/revisao.md:673`
 - Antes: KA-46, KB-16, KC-22
 
@@ -280,7 +280,7 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Onde: `docs/regras/fidelidade.md:373-382`
 - Antes: KA-58
 
-**BO-07.** A configuração do prêmio diz quando ele sai e o que o estorno faz ("Se esse pagamento for estornado por inteiro, o prêmio sai junto; o estorno de uma parte não tira o prêmio."), e o número que vem ao ligar é sugestão ("300 pontos é uma sugestão: ajuste ao seu programa.").
+**BO-07.** A configuração do prêmio diz quando ele sai e o que o estorno faz ("Se esse pagamento for estornado por inteiro, o prêmio sai junto; o estorno de uma parte não tira o prêmio."), e o número que vem ao ligar é sugestão ("300 pontos é uma sugestão: ajuste ao seu programa."), dito sempre que o prêmio é em pontos, também depois de salvo (o Heitor, 17/12, fora da lista).
 - Fonte: princípio 3
 - Onde: `docs/regras/fidelidade.md:382-388`
 - Antes: KA-59

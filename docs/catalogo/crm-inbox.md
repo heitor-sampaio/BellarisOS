@@ -653,7 +653,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 
 ### Funis e etapas
 
-**OP-11.** Montar o funil é só da Admin da rede: criar, renomear, reordenar, arquivar e apagar funis e etapas, o funil padrão, a cor e o desfecho da etapa, os motivos de perda e as origens. Para mais ninguém aparece o "Configurar funis" (nem no quadro nem na busca universal), e o quadro diz "Esta configuração é só da Admin da rede." e "Quem muda: …" (R91, o Heitor, 04/12: "A mesma frase das outras").
+**OP-11.** Montar o funil é só da Admin da rede: criar, renomear, reordenar, arquivar e apagar funis e etapas, o funil padrão, a cor e o desfecho da etapa, os motivos de perda e as origens. Para mais ninguém aparece o "Configurar funis" (nem no quadro nem na busca universal), e o quadro diz "Esta configuração é só da Admin da rede." e "Quem muda: …" (R91, o Heitor, 04/12: "A mesma frase das outras") só onde a pessoa tenta configurar os funis, o endereço com `?configurar=funis` (o Heitor, 17/12, fora da lista).
 - Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin"
 - Onde: `docs/regras/crm-inbox.md:1406-1418`, `:1523`
 - Antes: KE-01, KE-03

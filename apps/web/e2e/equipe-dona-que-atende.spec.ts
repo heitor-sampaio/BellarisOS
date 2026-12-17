@@ -103,7 +103,7 @@ test('a Admin da rede não muda o próprio cargo pela Equipe', async ({ browser 
     const r = await chamarAcaoComFormulario(p, 'actions/team.ts', 'updateTeamMember', '/admin/team', [undefined], {
       userId: dona!.userId, roleId: gerenteDaUnidade!.roleId, scope: 'network', redirectPath: '/admin/team',
     })
-    expect(r.texto, 'a action recusa').toMatch(/próprio cargo de Admin: peça/)
+    expect(r.texto, 'a action recusa').toMatch(/próprio cargo de Admin da rede: peça/)
   })
   expect((await membro(dona!.userId))?.role_id, 'nada mudou').toBe(dona!.roleId)
 })
@@ -152,7 +152,7 @@ test('a última Admin da rede ativa não se desativa', async ({ browser }) => {
   try {
     await como(browser, gestora.estado, async p => {
       const r = await chamarAcao(p, 'actions/team.ts', 'deactivateTeamMember', '/admin/team', [dona!.userId, '/admin/team'])
-      expect(r.texto, 'a action diz por quê').toMatch(/única Admin ativa: a rede/)
+      expect(r.texto, 'a action diz por quê').toMatch(/única Admin da rede ativa: a rede/)
     })
     expect((await membro(dona!.userId))?.is_active, 'a última admin segue ativa').toBe(true)
   } finally {
@@ -200,11 +200,11 @@ test.describe.serial('só a Admin da rede mexe na Admin da rede', () => {
       await p.getByTitle(`Editar ${PREFIXO} Colega dac${marca}`).click()
       const opcoes = p.getByRole('dialog').locator(`#tme-role-${colega!.userId} option`)
       await expect(opcoes.first()).toBeAttached()
-      expect(await opcoes.allTextContents(), 'a gerente não vê o cargo de Admin').not.toContain('Admin')
+      expect(await opcoes.allTextContents(), 'a gerente não vê o cargo de Admin').not.toContain('Admin da rede')
       const r = await chamarAcaoComFormulario(p, ARQ, 'updateTeamMember', '/admin/team', [undefined], {
         userId: colega!.userId, roleId: dona!.roleId, scope: 'network', redirectPath: '/admin/team',
       })
-      expect(r.texto, 'a action recusa').toMatch(/Só quem é Admin (dá|altera)/)
+      expect(r.texto, 'a action recusa').toMatch(/Só quem é Admin da rede (dá|altera)/)
     })
     expect((await membro(colega!.userId))?.role_id, 'a colega segue no cargo dela').toBe(colega!.roleId)
 
@@ -214,7 +214,7 @@ test.describe.serial('só a Admin da rede mexe na Admin da rede', () => {
       await p.getByTitle(`Editar ${PREFIXO} Colega dac${marca}`).click()
       const opcoes = p.getByRole('dialog').locator(`#tme-role-${colega!.userId} option`)
       await expect(opcoes.first()).toBeAttached()
-      expect(await opcoes.allTextContents()).toContain('Admin') // "Admin da rede" na clínica de uma unidade (F8)
+      expect(await opcoes.allTextContents()).toContain('Admin da rede') // o Heitor, 17/12: "Admin da rede" também com uma unidade
       const r = await chamarAcaoComFormulario(p, ARQ, 'updateTeamMember', '/admin/team', [undefined], {
         userId: colega!.userId, roleId: dona!.roleId, scope: 'branch', branchId: rede!.branchId, redirectPath: '/admin/team',
       })
@@ -236,12 +236,12 @@ test.describe.serial('só a Admin da rede mexe na Admin da rede', () => {
       const r = await chamarAcaoComFormulario(p, ARQ, 'updateTeamMember', '/admin/team', [undefined], {
         userId: socia!.userId, roleId: socia!.roleId, scope: 'network', providesServices: 'on', redirectPath: '/admin/team',
       })
-      expect(r.texto, '"atende"').toMatch(/Só quem é Admin (dá|altera)/)
+      expect(r.texto, '"atende"').toMatch(/Só quem é Admin da rede (dá|altera)/)
       const d = await chamarAcao(p, ARQ, 'deactivateTeamMember', '/admin/team', [socia!.userId, '/admin/team'])
-      expect(d.texto, 'desativar').toMatch(/Só quem é Admin (dá|altera)/)
+      expect(d.texto, 'desativar').toMatch(/Só quem é Admin da rede (dá|altera)/)
       const c = await chamarAcao(p, 'actions/comissoes.ts', 'salvarRegrasDoProfissional', '/admin/team',
         [socia!.userId, { padrao: { tipo: 'PERCENTAGE', valor: 40 }, excecoes: [] }])
-      expect(c.texto, 'comissão').toMatch(/Só quem é Admin (dá|altera)/)
+      expect(c.texto, 'comissão').toMatch(/Só quem é Admin da rede (dá|altera)/)
     })
     const s = await membro(socia!.userId)
     expect(s?.provides_services, 'o "atende" não mudou').toBe(false)
@@ -289,7 +289,7 @@ test.describe.serial('só a Admin da rede mexe na Admin da rede', () => {
       const eu = await chamarAcaoComFormulario(p, ARQ, 'updateTeamMember', '/admin/team', [undefined], {
         userId: dona!.userId, roleId: gerenteDaUnidade!.roleId, scope: 'network', redirectPath: '/admin/team',
       })
-      expect(eu.texto, 'a si mesma não').toMatch(/próprio cargo de Admin: peça/)
+      expect(eu.texto, 'a si mesma não').toMatch(/próprio cargo de Admin da rede: peça/)
     })
     expect((await membro(colega!.userId))?.role_id, 'a colega voltou ao cargo dela').toBe(colega!.roleId)
     expect((await membro(dona!.userId))?.role_id, 'a dona segue Admin').toBe(dona!.roleId)
@@ -324,7 +324,7 @@ test('eq-01: a Admin cadastra a sócia já como Admin, sem unidade fixa; o gesto
       await expect(janela.locator('#tm-branch')).toHaveCount(0)
       // O porquê mora na dica do Cargo (2026-11-16).
       await janela.getByRole('button', { name: 'Sobre a escolha do acesso' }).hover()
-      await expect(janela.getByText(/Admin tem acesso à rede toda/)).toBeVisible()
+      await expect(janela.getByText(/Admin da rede tem acesso à rede toda/)).toBeVisible()
       await janela.locator('#tm-password').fill('Senha-forte-123')
       await janela.getByRole('button', { name: 'Criar membro' }).click()
       await expect(janela).toBeHidden({ timeout: 20_000 })

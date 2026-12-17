@@ -11,7 +11,7 @@ import { linhasDoHistoricoParaQuemVe, rotuloDaAcao } from '@/lib/clients/histori
 import { semAcesso } from '@/lib/sem-acesso'
 import { montaPlano } from '@/lib/plano-de-tratamento/quem-monta'
 import { quemDesfazNoCaixa, quemMarcaAChegada, quemRecebeNaUnidade, quemConcluiOAtendimento, quemRespondeAFichaDeSaude } from '@/lib/equipe/quem-desfaz'
-import { colheOsDocumentos, dispensaDocumentos } from '@/lib/documentos/acesso'
+import { colheOsDocumentos, dispensaDocumentos, semOMotivoSeNaoVe } from '@/lib/documentos/acesso'
 import { documentosDoAgendamento } from '@/lib/documentos/leitura'
 import { documentosDaJanela } from '@/actions/documentos-da-janela'
 import { envioPelaConversaLigado } from '@/lib/documentos/link-pela-conversa'
@@ -766,7 +766,8 @@ export async function SessaoDeAtendimento({
         // 2026-11-16: colher não pede o módulo Documentos, que é o dos
         // MODELOS) — com os Documentos no plano da rede.
         documentos={colheOsDocumentos(ctx)
-          ? { itens: await documentosDoAgendamento(ctx.tenantId!, appointment.id),
+          // O motivo da dispensa, só a quem vê os documentos da cliente (o Heitor, 17/12, fora da lista).
+          ? { itens: semOMotivoSeNaoVe(ctx, await documentosDoAgendamento(ctx.tenantId!, appointment.id)),
               podeDispensar: dispensaDocumentos(ctx),
             pelaConversa: await envioPelaConversaLigado(ctx.tenantId!),
             // "Pedir no portal" só para quem tem o app (A26 da 7ª simulação) —

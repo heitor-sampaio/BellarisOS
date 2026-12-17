@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { banco } from './apoio/banco'
 import { FUNCIONALIDADES } from '@estetica-os/nucleo/lib/planos/recursos'
 import { clienteComSessao, criarMembro, type MembroDeTeste } from './apoio/sessao'
-import { abrirVendaNoPdv } from './apoio/vender'
+import { abrirVendaNoPdv, oQueVender } from './apoio/vender'
 import { expirarRede } from './apoio/copilot'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 
@@ -197,6 +197,7 @@ test('PG-02: o plano da assinatura sem a fidelidade não mostra pontos no app, n
         const noApp = await a.getByTestId('cartao-de-pontos').count()
         const p = await equipe.newPage()
         const venda = await abrirVendaNoPdv(p, `/${un.slug}`, c)
+        await oQueVender(venda, 'Procedimento pré-pago')
         const naVenda = await venda.locator('[data-pontos-da-venda]').count()
         await p.goto(`/${un.slug}/clients/${c}?aba=financeiro`)
         await expect(p.locator('[data-lancamento]').first()).toBeVisible()

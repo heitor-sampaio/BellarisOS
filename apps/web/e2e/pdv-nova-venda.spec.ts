@@ -3,7 +3,7 @@ import { banco, PREFIXO } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { chamarAcao } from './apoio/acao-direta'
-import { euVendi, pagoNoPix } from './apoio/vender'
+import { euVendi, pagoNoPix, oQueVender } from './apoio/vender'
 
 /**
  * A venda nova no PDV (a revisão do Heitor, 2026-11-13 — PDV2, PDV5, PDV6 e
@@ -63,6 +63,7 @@ test('PDV2/PDV5: a "Nova venda" escolhe a cliente, vende e a venda vira uma coma
     await venda.getByRole('button', { name: new RegExp(`Compra ${marca}`) }).click()
     await expect(venda.locator('[data-cliente-da-venda]')).toContainText(`Compra ${marca}`)
 
+    await oQueVender(venda, 'Procedimento pré-pago')
     await venda.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
     await venda.getByLabel('Quantidade').fill('2')
     await pagoNoPix(venda)
@@ -173,6 +174,7 @@ test.describe('o troco no dinheiro', () => {
     await como(caixa!, browser, async p => {
       await p.goto(`/${slug}/pdv?nova=1&cliente=${cliente}`)
       const venda = p.getByRole('region', { name: 'Vender' })
+      await oQueVender(venda, 'Procedimento pré-pago')
       await venda.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
       await euVendi(venda)
       // No Pix, nada de valor entregue.

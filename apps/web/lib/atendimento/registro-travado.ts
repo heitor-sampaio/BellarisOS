@@ -36,3 +36,15 @@ export function textoDoRegistroTravado(status: string, podeCorrigir: boolean): {
     podeEditar: podeCorrigir,
   }
 }
+
+/**
+ * A foto do atendimento (o Heitor, 17/12, fora da lista: "Corrigir"): entra no
+ * atendimento iniciado ou concluído. Antes de iniciar, o "Anexar foto" não
+ * aparece; no cancelado e na falta não houve atendimento, e nada se edita. A
+ * tela e a action leem daqui.
+ */
+export const RECUSA_DA_FOTO_FORA_DO_ATENDIMENTO = 'A foto entra no atendimento iniciado ou concluído.'
+
+export function fotoDoAtendimentoAbre(status: string): boolean {
+  return status === 'IN_PROGRESS' || status === 'COMPLETED'
+}

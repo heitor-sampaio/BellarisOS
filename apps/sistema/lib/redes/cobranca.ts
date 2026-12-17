@@ -9,6 +9,7 @@ import {
 import { depoisDaMudanca, lerAssinatura, registrarAutomatico, type AssinaturaLida, type Expirar } from '@estetica-os/nucleo/lib/redes/assinatura'
 import { lerAdicionais, pendentesNoAsaas, type AdicionaisContratados } from '@estetica-os/nucleo/lib/planos/adicionais'
 import { tagDaRede } from '@estetica-os/nucleo/lib/redes/cache'
+import { aplicarEscolhaNoAppDaRede } from '@estetica-os/nucleo/lib/plataforma/escolha-no-app-da-rede'
 import { avisarQuemAdministraARede } from '@estetica-os/nucleo/lib/suporte/avisos'
 import { oQueMudouNosAdicionais } from '@/lib/redes/texto-do-agendado'
 
@@ -436,6 +437,13 @@ export async function aplicarAgendadas(
         }
       }
       if (l.para === null) continue
+      // A descida com a escolha do que fica (R122-2, o Heitor, 17/12): o app da rede desativa o
+      // resto ('/api/interno/escolha-do-plano'). Falhou, o portão dele leva a Admin da rede à escolha.
+      const escolha = ag?.agendado?.escolha
+      if (escolha && typeof escolha === 'object') {
+        const falha = await aplicarEscolhaNoAppDaRede(l.tenant_id, escolha)
+        if (falha) console.error('[assinatura] a escolha do plano menor:', l.tenant_id, falha)
+      }
       await registrarAutomatico('assinatura.agendado_aplicado', l.tenant_id, { de: l.de, para: l.para, agendado: ag?.agendado ?? null, origem })
       if (l.de !== l.para) await depoisDaMudanca(l.tenant_id, l.de, l.para, origem, expirar)
       if (l.para === 'canceled' && l.de !== 'canceled') {

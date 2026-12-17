@@ -230,14 +230,14 @@ test.describe.serial('a clínica de uma unidade só', () => {
     })
   })
 
-  test('r2-cfg-02: com UMA unidade, a recusa de mexer na Admin diz "Admin", não "Admin da rede"', async ({ browser }) => {
+  // O Heitor, 17/12, fora da lista ("Corrigir"): "Admin da rede" em todo lugar (era "Admin" aqui, r2-cfg-02).
+  test('com UMA unidade, a recusa de mexer na Admin da rede diz "Admin da rede"', async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: gerente!.estado })
     try {
       const p = await ctx.newPage()
       await p.goto('/admin/team')
       const r = await chamarAcao(p, 'actions/team.ts', 'reactivateTeamMember', '/admin/team', [dona!.userId, '/admin/team'])
-      expect(r.texto).toContain('Só quem é Admin altera uma Admin.')
-      expect(r.texto).not.toMatch(/\brede\b/)
+      expect(r.texto).toContain('Só quem é Admin da rede altera uma Admin da rede.')
     } finally { await ctx.close() }
   })
 

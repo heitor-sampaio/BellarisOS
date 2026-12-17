@@ -46,8 +46,8 @@ Este é o catálogo das regras da busca que valem HOJE: a busca da barra do topo
 
 ## Quem acha o quê (AL)
 
-**AL-01.** A busca não abre exceção: quem não acha um registro na tela dele não o acha aqui. Cada tipo de registro só aparece a quem tem o módulo da tela daquele tipo, e só nas unidades ao alcance da pessoa. Sem o Clientes (quem acha a cliente pelo Prontuário em Ver), a cliente se acha só pelo nome — nem pelo telefone, nem pelo CPF, nem pelo e-mail, que ela não vê —, nas ativas e nas arquivadas; com o Clientes em Ver, pelo nome, e-mail, telefone e CPF.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1; o resto fica como está); só pelo nome sem o Clientes: decisão do Claude, 30/11 (51ª simulação, D2), pela CG-17 (o resumo do cargo promete "só pelo nome")
+**AL-01.** A busca não abre exceção: quem não acha um registro na tela dele não o acha aqui. Cada tipo de registro só aparece a quem tem o módulo da tela daquele tipo, e só nas unidades ao alcance da pessoa. Sem o Clientes (quem acha a cliente pelo Prontuário em Ver), a cliente se acha só pelo nome — nem pelo telefone, nem pelo CPF, nem pelo e-mail, que ela não vê —, nas ativas e nas arquivadas; com o Clientes em Ver, pelo nome, e-mail, telefone e CPF. Quem tem a Agenda em Gerenciar e não abre a ficha (sem o Clientes e sem o Prontuário) acha a cliente para agendar: só pelo nome, só as ativas, e a linha leva ao novo agendamento com ela, não à ficha (que continua pedindo Clientes em Ver).
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1; o resto fica como está); só pelo nome sem o Clientes: decisão do Claude, 30/11 (51ª simulação, D2), pela CG-17 (o resumo do cargo promete "só pelo nome"); quem agenda acha para agendar: o Heitor, 17/12, fora da lista da Conferência 2: "Corrigir"
 - Onde: `docs/regras/busca.md:16-20`, `:23-30`, `:178`; `apps/web/tests/busca-sem-clientes-acha-so-pelo-nome.test.ts`; `docs/revisao.md:1555-1556`, `:2158`
 - Antes: KA-03
 
@@ -132,8 +132,8 @@ Este é o catálogo das regras da busca que valem HOJE: a busca da barra do topo
 - Onde: `docs/regras/busca.md:121`, `:149-151`; `docs/revisao.md:1560-1561`, `:2157`; `DEVLOG.md:3417-3419`
 - Antes: KA-31
 
-**AO-05.** Quando nenhuma cliente casou, o fim da lista oferece "Cadastrar «termo» como cliente", com o nome (ou o telefone) já preenchido. Fica no fim para o Enter abrir a conversa ou a oportunidade achada, não cadastrar.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1; o resto fica como está)
+**AO-05.** Quando nenhuma cliente casou, o fim da lista oferece "Cadastrar «termo» como cliente", com o nome (ou o telefone) já preenchido. Fica no fim para o Enter abrir a conversa ou a oportunidade achada, não cadastrar. O termo que é o nome, ou o começo do nome (a partir de 4 letras), de uma página ou de uma ação do sistema ("agend", "cadastro", "PDV") não vira a oferta.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Ok" (BU1; o resto fica como está); o nome e o começo do nome de página ou ação: o Heitor, 17/12, fora da lista da Conferência 2: "Corrigir" (as 3 letras: decisão do Claude, 17/12)
 - Onde: `docs/regras/busca.md:122`, `:142-143`
 - Antes: KA-32
 
@@ -152,8 +152,8 @@ Este é o catálogo das regras da busca que valem HOJE: a busca da barra do topo
 - Onde: `docs/regras/busca.md:131-136`, `:183`
 - Antes: KA-35
 
-**AO-09.** O PDV aberto pelo "Vender" confere a cliente do endereço: tem de ser uma ficha ativa da rede, e a unidade, uma ao alcance da pessoa. O que não passa abre a venda sem cliente, com a busca de cliente.
-- Fonte: decisão do Claude
+**AO-09.** O PDV aberto pelo "Vender" confere a cliente do endereço: tem de ser uma ficha ativa da rede; a que não passa abre a venda sem cliente, com a busca de cliente. A unidade do endereço fora do alcance da pessoa não abre o PDV: o portal leva ao painel dela, com o aviso do motivo, como em toda tela da unidade.
+- Fonte: decisão do Claude; o texto da unidade fora do alcance, o Heitor, 17/12 (fora da lista, R113-5: "AO-09 sim, pode corrigir")
 - Onde: `docs/regras/busca.md:152-159`; `DEVLOG.md:3420-3424`
 - Antes: KA-39
 

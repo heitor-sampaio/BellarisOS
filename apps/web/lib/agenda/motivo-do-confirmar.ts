@@ -24,3 +24,23 @@ export function motivoDoConfirmarDesligado(o: { choque?: boolean; bloqueio?: boo
   if (o.salaDoAgendamento) return 'Escolha outro horário: a sala do agendamento está ocupada.'
   return null
 }
+
+/**
+ * O "Confirmar novo horário" sem horário novo, ou no mesmo horário de agora: o
+ * botão desligava sem dizer por quê (o Heitor, 17/12, fora da lista:
+ * "Corrigir"). `novo` e `atual` no formato do campo (`AAAA-MM-DDTHH:MM`).
+ */
+export function motivoDoNovoHorarioDesligado(o: { novo: string; atual: string }): string | null {
+  if (!o.novo) return 'Escolha o novo horário.'
+  if (o.novo === o.atual) return 'Escolha um horário diferente do atual.'
+  return null
+}
+
+/**
+ * O "Confirmar cancelamento" sem o motivo escrito (o motivo é obrigatório e
+ * vai no aviso à cliente): o botão desligava sem dizer por quê (o Heitor,
+ * 17/12, fora da lista: "Corrigir"). A mesma frase do cancelar do voucher.
+ */
+export function motivoDoCancelarDesligado(motivo: string): string | null {
+  return motivo.trim() ? null : 'Escreva o motivo para confirmar.'
+}

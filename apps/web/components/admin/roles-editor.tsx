@@ -14,6 +14,7 @@ import {
 } from '@/lib/cargos/cargo-escolhido'
 import { acessosDoSalvo, resumoDoCargo } from '@/lib/cargos/acessos-salvos'
 import { rotuloDosRelatorios } from '@/lib/cargos/relatorios-no-resumo'
+import { permissoesDoResumo } from '@/lib/cargos/fora-do-plano'
 import {
   ALL_MODULES, MODULOS_DO_CARGO, MODULE_LABELS, MODULE_HINTS, MODULE_LEVELS, LEVEL_LABELS,
   ALL_REPORT_TABS, REPORT_TAB_LABELS, REPORT_TAB_HINTS, abasQueValem, motivoDaAbaFechada, nivelAceito,
@@ -1052,10 +1053,8 @@ function MenuPreview({ levels, reportTabs, foraDoPlano, plano }: { levels: Level
   // Relatórios sem nenhuma aba marcada não abre nada — o contexto de
   // autorização faz a mesma conta (`buildContext`), e aqui ela precisa
   // aparecer, senão a prévia promete uma entrada de menu que não existe.
-  const permissions = {
-    ...levels,
-    reports: reportTabs.length === 0 ? 'NONE' : levels.reports,
-  } as ResolvedPermissions
+  // E o módulo fora do plano da rede não aparece (o Heitor, 17/12, fora da lista).
+  const permissions = permissoesDoResumo(levels, reportTabs, foraDoPlano) as ResolvedPermissions
   // A7 da 7ª simulação: "Configurações" sem Configurações em Gerenciar é só a
   // aba dos outros módulos (o Financeiro, só Comissões e taxas) — o resumo diz.
   // O nível de cada aba (D1 da 51ª): a LGPD abre com Clientes em Ver.

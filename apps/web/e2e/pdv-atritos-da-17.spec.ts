@@ -4,6 +4,7 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { chamarAcao } from './apoio/acao-direta'
 import { haMinutosHoje } from './apoio/datas'
+import { oQueVender } from './apoio/vender'
 
 /**
  * O PDV na 17ª simulação (a regra em `docs/regras/vendas-financeiro.md`, PDV):
@@ -170,6 +171,7 @@ test('D1: "Quem vendeu" traz quem tem esta unidade entre as outras, e a venda co
     await p.goto(`/${slug}/pdv?nova=1&cliente=${cliente}`)
     const venda = p.getByRole('region', { name: 'Vender' })
     await expect(venda.locator('[data-cliente-da-venda]')).toBeVisible()
+    await oQueVender(venda, 'Procedimento pré-pago')
     await venda.getByLabel('Procedimento', { exact: true }).selectOption(procLimpeza)
     const quem = venda.getByLabel('Quem vendeu')
     const opcao = quem.locator('option', { hasText: nome })
@@ -192,6 +194,7 @@ test('A5: a Entrada do crediário ganha a máscara de dinheiro ao sair do campo'
     await p.goto(`/${slug}/pdv?nova=1&cliente=${cliente}`)
     const venda = p.getByRole('region', { name: 'Vender' })
     await expect(venda.locator('[data-cliente-da-venda]')).toBeVisible()
+    await oQueVender(venda, 'Procedimento pré-pago')
     await venda.getByLabel('Procedimento', { exact: true }).selectOption(procLimpeza)
     await venda.getByRole('radiogroup', { name: /Forma de pagamento/ }).getByRole('radio', { name: 'Crediário', exact: true }).click()
     const entrada = venda.getByLabel('Entrada', { exact: true })

@@ -35,7 +35,8 @@ describe('a desistência no meio do atendimento sai na unidade do agendamento', 
   it('a linha da gravação: a unidade do agendamento, não "Da rede"', async () => {
     const { gruposDaAuditoria } = await import('@/lib/auditoria/frase')
     const [g] = gruposDaAuditoria(desistencia(), nomes, '/admin/auditoria', null)
-    expect(g!.oQue).toMatch(/^Cancelou o agendamento/)
+    // O Heitor, 17/12, fora da lista: a desistência diz que desistiu (era "Cancelou o agendamento").
+    expect(g!.oQue).toMatch(/^Desistiu do atendimento/)
     expect(g!.unidade).toBe('Gloxínia Tabatinga')
   })
 

@@ -17,7 +17,7 @@ import { emitNavStart } from '@/components/shared/navigation-progress'
 import { paginasDaBusca, paginasQueCasam, termoEhDeUmaPagina } from '@/lib/busca/paginas'
 import { destinoDoResultado } from '@/lib/busca/destino'
 import { EVENTO_DE_ABRIR_A_BUSCA } from '@/lib/busca/abrir'
-import { acaoDeCadastrar, acoesDaArquivada, acoesDoCliente, acoesGerais, type AcaoDaBusca, type IdDaAcao } from '@/lib/busca/acoes'
+import { acaoDeCadastrar, acoesDaArquivada, acoesDoCliente, acoesGerais, termoEhDeUmaAcao, type AcaoDaBusca, type IdDaAcao } from '@/lib/busca/acoes'
 import {
   GRUPOS, TERMO_MAXIMO, TERMO_MINIMO,
   type GrupoDaBusca, type ResultadoDaBusca, type TipoDaBusca,
@@ -151,8 +151,9 @@ export function BuscaUniversal({ slug, permissions, pessoa, plano = null, agenda
     // Não achou cliente nenhum (com a busca já de volta): o atalho de cadastrar
     // o termo, no FIM — no topo, o Enter cadastraria em vez de abrir a conversa achada.
     const achouCliente = doServidor.some(g => g.tipo === 'cliente' && g.itens.length > 0)
-    // A6 da 15ª: o termo que é o nome de uma página ("PDV", "Agenda") não vira cadastro.
-    const cadastrar = !curto && !procurando && !achouCliente && !termoEhDeUmaPagina(paginas, limpo) ? acaoDeCadastrar(quem, limpo) : null
+    // A6 da 15ª: o termo que é o nome de uma página ("PDV", "Agenda") não vira cadastro; desde
+    // 17/12 (o Heitor, fora da lista da Conferência 2), nem o de uma ação, nem o começo deles ("agend", "cadastro").
+    const cadastrar = !curto && !procurando && !achouCliente && !termoEhDeUmaPagina(paginas, limpo) && !termoEhDeUmaAcao(limpo) ? acaoDeCadastrar(quem, limpo) : null
     const todos = [
       ...(gerais.length > 0 ? [{ tipo: 'acao' as const, itens: gerais }] : []),
       ...doServidor,

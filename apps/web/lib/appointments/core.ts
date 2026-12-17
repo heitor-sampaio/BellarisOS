@@ -43,6 +43,8 @@ export interface CreateAppointmentInput {
   scheduledAt:    string                 // ISO UTC
   roomId?:        string | null
   notes?:         string | null
+  /** A observação da cliente ao agendar pelo app (AG-47): a "Solicitação da cliente". */
+  clientNotes?:   string | null
   source?:        'INTERNAL' | 'ONLINE' | 'CLIENT_APP' | 'COMMERCIAL'
   /**
    * Usar o que o cliente JÁ PAGOU (unidade pré-paga ou sessão de pacote): o
@@ -380,6 +382,7 @@ export async function createAppointmentCore(
       // Com crédito, o preço é a parte dele na venda (já paga); sem, o da unidade.
       price:           doCredito ? doCredito.preco : precoNaUnidade(procedure?.price, daUnidade.get(input.procedureId)),
       notes:           input.notes ?? null,
+      client_notes:    input.clientNotes ?? null,
       status:          'SCHEDULED',
       source:          origem,
       created_by_id:   ctx.internalUserId,

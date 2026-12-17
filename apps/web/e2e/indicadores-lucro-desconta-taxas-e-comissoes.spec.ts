@@ -115,32 +115,33 @@ test('Relatórios: o lucro desconta as taxas e as comissões, e o DRE as mostra 
   })
 })
 
-test('o financeiro da unidade e o da rede: "Lucro Líquido" e "Resultado líquido" R$ 1.762; as despesas, o caixa (R$ 300)', async ({ browser }) => {
+// O Heitor, 17/12, fora da lista: o Resumo tem os mesmos nomes na unidade e na rede ("Lucro líquido", "Receita bruta").
+test('o financeiro da unidade e o da rede: "Lucro líquido" R$ 1.762 nos dois; as despesas, o caixa (R$ 300)', async ({ browser }) => {
   await como(browser, dona!, async p => {
     await p.goto(`/${slug}/financeiro`)
-    await expect.poll(async () => dinheiro(await card(p, 'Lucro Líquido').innerText()), { timeout: 15_000 }).toBe(1762)
+    await expect.poll(async () => dinheiro(await card(p, 'Lucro líquido').innerText()), { timeout: 15_000 }).toBe(1762)
     await expect.poll(async () => dinheiro(await card(p, 'Despesas pagas (caixa)').innerText()), { timeout: 15_000 }).toBe(300)
 
     await p.goto('/admin/financeiro?period=month')
-    await expect.poll(async () => dinheiro(await card(p, 'Resultado líquido').innerText()), { timeout: 15_000 }).toBe(1762)
+    await expect.poll(async () => dinheiro(await card(p, 'Lucro líquido').innerText()), { timeout: 15_000 }).toBe(1762)
     await expect.poll(async () => dinheiro(await card(p, 'Despesas pagas (caixa)').innerText()), { timeout: 15_000 }).toBe(300)
   })
 })
 
-test('D8 da 8ª: o resultado se explica — a conta na dica do "Lucro Líquido" e do "Resultado líquido" fecha', async ({ browser }) => {
+test('D8 da 8ª: o resultado se explica — a conta na dica do "Lucro líquido" (unidade e rede) fecha', async ({ browser }) => {
   // "Receita R$ 89 · Despesas R$ 0 · Comissões R$ 0 · Resultado líquido R$ 9":
   // o insumo e as taxas entravam no resultado, e nenhum cartão os mostrava.
   const conta = /Receita R\$\s*2\.100,00\s*− despesas operacionais R\$\s*200,00\s*− insumos e produtos R\$\s*0,00\s*− taxas da maquininha R\$\s*38,00\s*− comissões lançadas R\$\s*100,00\s*= R\$\s*1\.762,00/
   await como(browser, dona!, async p => {
     await p.goto(`/${slug}/financeiro`)
     // A conta mora na dica do cartão (2026-11-16): abre ao passar o mouse.
-    await card(p, 'Lucro Líquido').locator('[data-dica-botao]').hover()
-    await expect(card(p, 'Lucro Líquido').locator('[data-conta-do-resultado]')).toHaveText(conta, { timeout: 15_000 })
+    await card(p, 'Lucro líquido').locator('[data-dica-botao]').hover()
+    await expect(card(p, 'Lucro líquido').locator('[data-conta-do-resultado]')).toHaveText(conta, { timeout: 15_000 })
     await p.goto('/admin/financeiro?period=month')
-    await card(p, 'Resultado líquido').locator('[data-dica-botao]').hover()
-    const daRede = card(p, 'Resultado líquido').locator('[data-conta-do-resultado]')
+    await card(p, 'Lucro líquido').locator('[data-dica-botao]').hover()
+    const daRede = card(p, 'Lucro líquido').locator('[data-conta-do-resultado]')
     await expect(daRede).toHaveText(conta, { timeout: 15_000 })
     // As despesas do cartão são o caixa (R$ 300): a conta diz por que só R$ 200 entram.
-    await expect(card(p, 'Resultado líquido')).toContainText('a compra de estoque e o pagamento das comissões ficam no caixa')
+    await expect(card(p, 'Lucro líquido')).toContainText('a compra de estoque e o pagamento das comissões ficam no caixa')
   })
 })

@@ -145,8 +145,8 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:563-564`, `:572-575`
 - Antes: KB-22
 
-**ED-08.** O editor fala português. Os campos aparecem pelo nome e o mesmo rótulo não se repete ("Situação do agendamento", "Procedimento (do gatilho)"). O card escreve "Procedimento é Botox" e "1 dia antes de “Data e hora do agendamento”". As situações aparecem pelo nome ("Cancelado, Não compareceu, Concluído") e o relógio diz o dia ("Todo mês, dia 1, às 09:00"). O painel explica que o nome do passo "aparece na lista de campos dos passos seguintes" e o que acontece com o momento que já passou ("Marcado com menos de 1 dia de antecedência: sai na hora"). A expressão escrita à mão aparece como foi escrita.
-- Fonte: princípio 7
+**ED-08.** O editor fala português. Os campos aparecem pelo nome e o mesmo rótulo não se repete ("Situação do agendamento", "Procedimento (do gatilho)"). O card escreve "Procedimento é Botox" e "1 dia antes de “Data e hora do agendamento”". As situações aparecem pelo nome ("Cancelado, Não compareceu, Concluído") e o relógio diz o dia ("Todo mês, dia 1, às 09:00"). O painel explica que o nome do passo "aparece na lista de campos dos passos seguintes" e o que acontece com o momento que já passou ("Marcado com menos de 1 dia de antecedência: sai na hora"). A expressão escrita à mão aparece como foi escrita. Os avisos do editor citam o passo pelo nome dele ('Falta a mensagem em "Avisar a equipe 2".'), não pelo tipo.
+- Fonte: princípio 7; os avisos pelo nome do passo: o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/automacoes.md:485-489`, `:563-572`, `:606-611`
 - Antes: KB-20
 
@@ -219,8 +219,8 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:430-436`; `docs/revisao.md:1086`, `:1112-1116`
 - Antes: KB-17
 
-**AX-12.** O passo "Buscar clientes" diz "Hoje, a busca acharia N clientes", e essa conta não grava nada. O "No máximo" vale o número que a rede gravou, na conta e no motor (200 sem valor); acima de 500 a tela avisa "Acima do comum (mais de 500 clientes). Confira: o valor vale como está.", e só o impossível (zero, negativo, fracionário, acima do registro) se recusa. O painel do passo oferece o filtro de Tags (várias, E entre elas: TG-12 de Clientes), e as tags do filtro vão todas. Quando o teto corta, o passo diz o teto que valeu.
-- Fonte: princípio 3; o "No máximo" e as tags, decisão do Claude, 25/11, pelos princípios 2 e 3 (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito.") — cortavam em 500 e em 50, calados; o filtro de Tags no painel: a TG-12 (o Heitor, 2026-11-19: "Quem tem TODAS (E)") e a regra das Tags (CLAUDE.md §1) — faltava na tela (40ª simulação, D4)
+**AX-12.** O passo "Buscar clientes" diz "Hoje, a busca acharia N clientes", e essa conta não grava nada. O "No máximo" vale o número que a rede gravou, na conta e no motor (200 sem valor: o campo vazio vale 200, não é recusado); acima de 500 a tela avisa "Acima do comum (mais de 500 clientes). Confira: o valor vale como está.", e só o impossível (zero, negativo, fracionário, acima do registro) se recusa. O painel do passo oferece o filtro de Tags (várias, E entre elas: TG-12 de Clientes), e as tags do filtro vão todas. Quando o teto corta, o passo diz o teto que valeu.
+- Fonte: princípio 3; o "No máximo" e as tags, decisão do Claude, 25/11, pelos princípios 2 e 3 (o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito.") — cortavam em 500 e em 50, calados; o filtro de Tags no painel: a TG-12 (o Heitor, 2026-11-19: "Quem tem TODAS (E)") e a regra das Tags (CLAUDE.md §1) — faltava na tela (40ª simulação, D4); o campo vazio vale 200: o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/automacoes.md:581-586`
 - Antes: KB-32
 
@@ -256,8 +256,8 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:355-357`, `:450-451`; `docs/revisao.md:1103-1104`; `apps/web/components/admin/automacoes/painel-de-limites.tsx`, `editor.tsx`
 - Antes: KB-07, KC-11
 
-**EV-07.** O teto é de 3 mensagens por cliente por dia, por automação, na automação nova. Quando passa do teto, a execução para. O ensaio não conta, e o teto não tem máximo. O teto conta as execuções do dia concluídas ou esperando; o envio que falhou não falou com a cliente e não conta (como o aviso guardado no sino, AX-04).
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo, o resto fica como está"; o envio que falhou: decisão do Claude, 27/11 (38ª, Decisão 15), pela própria EV-07 ("por cliente") e pela AX-04
+**EV-07.** O teto é de 3 mensagens por cliente por dia, por automação, na automação nova. Quando passa do teto, a execução para. O ensaio não conta, e o teto não tem máximo. O teto conta só as vezes em que a automação de fato falou com a cliente: as execuções do dia em que o "Mandar mensagem" mandou, uma vez por execução. Não contam o "Não mandou", a parada pelo próprio teto, o envio que falhou, o aviso guardado no sino (AX-04), a execução que espera sem ter mandado nada e o ensaio. A frase do teto ("já falou N×") diz esse número.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo, o resto fica como está"; o envio que falhou: decisão do Claude, 27/11 (38ª, Decisão 15), pela própria EV-07 ("por cliente") e pela AX-04; o que conta: o Heitor, 17/12, fora da lista, R121: "Conta só as vezes em que a automação de fato falou com a cliente"
 - Onde: `docs/regras/automacoes.md:358-359`, `:369`; `docs/revisao.md:1103-1104`; `apps/web/lib/automacoes/limites.ts` (`falouHojeCom`)
 - Antes: KB-08, KC-11
 

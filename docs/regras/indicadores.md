@@ -225,6 +225,12 @@
     decorrido. O já encerrado compara com os mesmos dias antes, inteiros.
     O `to` do personalizado segue o fim do último dia (o
     `tests/fuso-da-unidade.test.ts` o fixa).
+  - **"Esta semana" compara com o mesmo pedaço da semana passada** (o
+    Heitor, 17/12, fora da lista: "Corrigir"): da segunda passada até o mesmo
+    dia e hora (na sexta às 10:00, "vs 07/09 a 11/09 até 10:00"); o anterior
+    inteiro é a semana passada até o domingo. Comparava com os dias logo antes
+    desta segunda, do mesmo tamanho. Teste:
+    `tests/esta-semana-compara-o-mesmo-trecho.test.ts`.
   - **O personalizado sem as duas datas é o "Este mês"** (D4 da 55ª; PI-01,
     decisão do Claude, 01/12): o rótulo já dizia o mês, e a comparação era a
     janela logo antes ("ontem 16:27 a ontem"). Vale a janela, o fim e o
@@ -421,8 +427,8 @@
     `metrics_series_do_resultado` (`getSeriesDoResultado` → o 3º argumento de
     `pontosDaEvolucao`); migration `20261029001104`. Valem no lucro dos
     Relatórios (visão geral e financeiro, com o DRE "Receita − Despesas
-    operacionais − Insumos consumidos = Lucro"), no "Lucro Líquido" do
-    financeiro da unidade, no "Resultado líquido" do da rede, na evolução
+    operacionais − Insumos consumidos = Lucro"), no "Lucro líquido" do
+    financeiro da unidade e no do da rede, na evolução
     (dashboard da rede e Relatórios: o custo do gráfico é o do lucro) e no
     Copilot. Na vista pessoal do dinheiro (SM2), o lucro não aparece. A margem do
     catálogo (por procedimento) já descontava o insumo. Até 2026-10-29 o lucro
@@ -483,16 +489,15 @@
       somadas às do estoque em `getResultadoDoEstoque`/`getSeriesDoResultado`
       e descontadas em `resultadoDoPeriodo`/`pontosDaEvolucao` — valem nos
       Relatórios (visão geral, financeiro e o DRE, que ganhou "− Taxas da
-      maquininha" e "− Comissões"), no "Lucro Líquido" do financeiro da
-      unidade, no "Resultado líquido" do da rede (e de cada unidade), no
+      maquininha" e "− Comissões"), no "Lucro líquido" do financeiro da
+      unidade e no do da rede (e de cada unidade), no
       "Custo do lucro" da evolução (dashboard e Relatórios) e no Copilot. A
       "taxa estimada" do Fechamento continua informativa (não sai do saldo).
       **O resultado do Financeiro se explica na tela** (D8 da 8ª simulação,
       2026-11-06; princípio 3): o da rede dizia "Receita R$ 89 · Despesas
       R$ 0 · Comissões R$ 0 · Resultado líquido R$ 9", e os R$ 80 de insumo e
       de custo do produto não apareciam em cartão nenhum. Embaixo do
-      "Resultado líquido" (rede, e cada unidade no recorte) e do "Lucro
-      Líquido" (unidade), a conta: "Receita R$ 89,00 − despesas operacionais
+      "Lucro líquido" (rede, e cada unidade no recorte; e unidade), a conta: "Receita R$ 89,00 − despesas operacionais
       R$ 0,00 − insumos e produtos R$ 80,00 − taxas da maquininha R$ 0,00 −
       comissões lançadas R$ 0,00 = R$ 9,00" (`ContaDoResultado`,
       `[data-conta-do-resultado]`, as parcelas de `resultadoDoPeriodo`); quando
@@ -584,6 +589,17 @@
     soma na página) e na Minha agenda (`ocupacaoDoDia`). A definição não muda;
     a contagem dos atendimentos do dia segue pelo dia de início. Prova:
     `tests/o-dia-conta-o-atendimento-que-continua-de-antes.test.ts`.
+    **A sobreposição conta uma vez** (o Heitor, 17/12, fora da lista:
+    "Corrigir"): os atendimentos da MESMA pessoa que se sobrepõem contam o
+    trecho comum uma vez (`minutosAgendadosNoPeriodo` funde os trechos por
+    `profissionalId`; sem ele, cada um conta o seu), e o que ela tem em outra
+    unidade ou bloqueou no horário de um atendimento dela AQUI não sai da
+    capacidade daqui (`foraSemOQueOcupaAqui`, `lib/metrics/ocupacao.ts`): a
+    hora já conta nos minutos agendados. Com um atendimento dela às 10:00 em
+    cada unidade, cada unidade somava a hora em cima e a tirava embaixo. Vale
+    na agenda da unidade, no dashboard da unidade e na Minha agenda
+    (`ocupacaoDoDia`); a base e os descontos ("menos 70 min de …") saem dos
+    mesmos blocos. Teste: `tests/ocupacao-sem-somar-a-sobreposicao.test.ts`.
     **Na agenda, a base mora na dica** (A15 da 21ª; princípio 7: com os
     descontos, a linha quebrava com parênteses aninhados): o topo diz "3% de
     ocupação" e a dica "Como a ocupação é contada" traz a base e a definição.
@@ -1155,7 +1171,7 @@ para a rede" nem o seletor de unidade. Os números não mudam — só o que só
 faz sentido com duas. Seletor de unidade que já some com `length > 1` (agenda
 da rede, filtro dos Relatórios, estoque) segue a mesma regra. Prova:
 `e2e/rede-de-uma-unidade.spec.ts`. O VOCABULÁRIO das outras telas (o menu,
-o cargo "Admin", Equipe, Configurações…) segue a mesma régua desde a F8 da 5ª
+Equipe, Configurações…; o cargo de sistema é "Admin da rede" em todo lugar, o Heitor, 17/12) segue a mesma régua desde a F8 da 5ª
 simulação (refeita pelo PO2, 16/11): `docs/regras/design.md`, "A rede de UMA
 unidade fala o nome dela no rótulo que é só a rede".
 
@@ -2021,6 +2037,16 @@ Prova: `tests/relatorios-filtro-de-tags.test.ts`,
   dividem a mesma (`navegar`). Teste:
   `tests/seletores-esperam-a-troca-terminar.test.ts`; prova:
   `e2e/relatorios-unidade-na-url.spec.ts` ("A9").
+
+## Correções de 17/12 (o Heitor, fora da lista: "Corrigir")
+
+- **`?tab=funil` abre a aba Oportunidades** (FO-04): `destinoDaAbaPedida`
+  (`lib/relatorios/aba-pedida.ts`) troca o apelido pela chave `comercial` e
+  leva o período, a unidade, as tags e o `funil`, sem aviso; sem a aba na
+  permissão, a primeira da pessoa com o aviso de fora da permissão. Caía na
+  Visão geral com "essa aba não existe". Teste:
+  `tests/relatorios-tab-funil-leva-ao-funil.test.ts`.
+- "Esta semana" e a sobreposição na ocupação: acima, no período e na ocupação.
 
 ## O que nunca fazer aqui
 

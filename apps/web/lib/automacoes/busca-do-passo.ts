@@ -30,6 +30,15 @@ export function conferirLimiteDaBusca(valor: unknown): { limite: number } | { re
   return { limite: n }
 }
 
+/**
+ * O que o campo "No máximo" grava a partir do texto digitado. O vazio fica sem
+ * valor (e vale os 200): `Number('')` gravava 0, e a tela recusava o campo que
+ * a pessoa só tinha apagado (o Heitor, 17/12, fora da lista: "Corrigir"; AX-12).
+ */
+export function limiteDoCampo(texto: string): number | undefined {
+  return texto.trim() === '' ? undefined : Number(texto)
+}
+
 /** O aviso ao lado do campo, acima do comum — ou `null`. */
 export function avisoDoLimiteDaBusca(valor: unknown): string | null {
   const r = conferirLimiteDaBusca(valor)

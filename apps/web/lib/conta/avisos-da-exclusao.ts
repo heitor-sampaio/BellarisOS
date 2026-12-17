@@ -50,7 +50,7 @@ export async function avisarEquipeDoMembroQueExcluiu(m: MembroDaConta): Promise<
     'listar quem tem a Equipe em Gerenciar') as unknown as Quem[] | null ?? []) : []
     const admins = await adminsDaRede(admin, m.tenant_id)
     const ativas = new Set(admins.size ? (await ler(admin.from('users').select('id')
-      .eq('tenant_id', m.tenant_id).eq('is_active', true).in('id', [...admins]), 'as Admins ativas') as { id: string }[] | null ?? []).map(a => a.id) : [])
+      .eq('tenant_id', m.tenant_id).eq('is_active', true).in('id', [...admins]), 'as Admins da rede ativas') as { id: string }[] | null ?? []).map(a => a.id) : [])
     const recebem = quemRecebeOAvisoDaExclusao(m, comEquipe, ativas)
     const caminhoDe = (id: string) => {
       if (ativas.has(id)) return '/admin/team'

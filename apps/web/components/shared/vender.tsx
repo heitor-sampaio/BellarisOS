@@ -23,6 +23,7 @@ import { SessionScheduler } from '@/components/branch/treatment-sessions-modal'
 import { SegSelect } from '@/components/shared/seg-select'
 import { FormularioDoPacote, type PacoteAVenda, type ContratoQuePedeCadastro } from '@/components/shared/vender-pacote'
 import { lerVendaDoPacote } from '@/lib/vendas/venda-do-pacote-na-aba'
+import { abaInicialDaVenda } from '@/lib/vendas/aba-inicial'
 import { CamposDoPagamento, estadoDoPagamento, montarPagamento, useRecusaDoPagamento, recusaForaDoCampo, MotivoDoBotao } from '@/components/shared/campos-do-pagamento'
 import { CampoDoDesconto, SEM_DESCONTO, contaDoDesconto, descontoDoEstado } from '@/components/shared/campo-do-desconto'
 import { useEnvioUnico } from '@/lib/use-envio-unico'
@@ -104,13 +105,6 @@ export function VendaNaTela({ clienteId, branchId, pacotes, procedimentos, produ
   contratoDoPacote?: ContratoQuePedeCadastro | null
   onFim:         () => void
 }) {
-  const [aba, setAba] = useState<Aba>(procedimentos.length ? 'PROCEDIMENTO' : pacotes.length ? 'PACOTE' : produtos.length ? 'PRODUTO' : 'CREDITO')
-  // A6 da 34ª: a venda do pacote que esperava a assinatura do contrato volta na aba dele.
-  useEffect(() => {
-    if (pacotes.length && lerVendaDoPacote(branchId, clienteId)) setAba('PACOTE') // eslint-disable-line react-hooks/set-state-in-effect -- o sessionStorage só existe no navegador
-    // Só ao montar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
   const abas = [
     // A7 da 16ª (princípios 3 e 7): a aba vende o PRÉ-PAGO (a cliente agenda depois); o avulso se cobra na comanda do atendimento.
     ...(procedimentos.length ? [{ key: 'PROCEDIMENTO', label: 'Procedimento pré-pago' }] : []),
@@ -118,12 +112,26 @@ export function VendaNaTela({ clienteId, branchId, pacotes, procedimentos, produ
     ...(produtos.length ? [{ key: 'PRODUTO', label: 'Produto' }] : []),
     ABA_DO_CREDITO,
   ]
+  // O Heitor, 17/12, fora da lista ("Corrigir"): abre SEM o tipo escolhido — abria em
+  // "Procedimento pré-pago", mesmo para vender produto. Com um tipo só, ele.
+  const [aba, setAba] = useState<Aba | null>(() => abaInicialDaVenda(abas.map(a => a.key as Aba)))
+  // A6 da 34ª: a venda do pacote que esperava a assinatura do contrato volta na aba dele.
+  useEffect(() => {
+    if (pacotes.length && lerVendaDoPacote(branchId, clienteId)) setAba('PACOTE') // eslint-disable-line react-hooks/set-state-in-effect -- o sessionStorage só existe no navegador
+    // Só ao montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {abas.length > 1 && (
-        <SegSelect ariaLabel="O que vender" options={abas} value={aba} onSelect={k => setAba(k as Aba)} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {aba === null && <span className="field-label" data-o-que-vender-sem-escolha>O que vender?</span>}
+          <SegSelect ariaLabel="O que vender" options={abas} value={aba ?? ''} placeholder="O que vender?" onSelect={k => setAba(k as Aba)} />
+        </div>
       )}
-      {aba === 'CREDITO'
+      {aba === null
+        ? null
+        : aba === 'CREDITO'
         ? <FormularioDoCredito key={aba} clienteId={clienteId} branchId={branchId} onFim={onFim} fidelidadeLigada={fidelidadeLigada} />
         : aba === 'PRODUTO' && produtos.length > 0
         ? <FormularioDoProduto key={aba} clienteId={clienteId} branchId={branchId} produtos={produtos} onFim={onFim} equipe={equipe} fidelidade={fidelidade} podeDarEntradaNoEstoque={podeDarEntradaNoEstoque} />

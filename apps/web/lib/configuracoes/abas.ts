@@ -22,7 +22,9 @@ export const ABAS_DE_CONFIGURACAO = [
   // A unidade do PORTAL (H7, 2026-11-01): os dados, o horário e as salas dela.
   // Só no portal da unidade — na rede, cada unidade se abre em Unidades.
   { key: 'unidade',       label: 'Unidade',      module: 'settings' },
-  { key: 'permissions',   label: 'Cargos',       module: 'roles'    },
+  // Os Cargos são do PLANO ("Cargos personalizados"): fora dele, a aba pedida
+  // pelo endereço diz o plano, não a permissão (o Heitor, 17/12, fora da lista).
+  { key: 'permissions',   label: 'Cargos',       module: 'roles',     recurso: 'cargos' },
   // Personalizar fichas é do PLANO da rede (2026-10-07).
   { key: 'fichas',        label: 'Fichas',       module: 'forms',     recurso: 'fichas' },
   // Os modelos de documento (termos e contratos): o módulo deles, `documents`

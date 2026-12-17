@@ -14,8 +14,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:30-37`
 - Antes: KA-02
 
-**SI-03.** O papel GERENTE da plataforma vê o sistema inteiro e não edita nada: as telas mostram o aviso "Só para ver", com os controles travados, sem "Nova rede" nem o link para o suporte. O GERENTE não entra no suporte nem abre sessão de suporte numa rede.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — "pedido do Heitor, 2026-10-07"
+**SI-03.** O papel GERENTE da plataforma vê o sistema inteiro e não edita nada: as telas mostram o aviso "Só para ver", com os controles travados, sem "Nova rede" nem o link para o suporte. O GERENTE não entra no suporte nem abre sessão de suporte numa rede. Quem é GERENTE e digita o endereço de "Nova rede" lê "Você não tem acesso a esta área", em português, no lugar da tela.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — "pedido do Heitor, 2026-10-07"; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:38-44`, `:1500-1502`
 - Antes: KA-03, KD-39
 
@@ -34,8 +34,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:97-100`
 - Antes: KA-08
 
-**SI-07.** Tudo o que a plataforma faz fica registrado na auditoria da plataforma, que só acrescenta — inclusive abrir o painel de uma rede ou um chamado. O que ela fez numa rede, a rede vê (SU-11).
-- Fonte: decisão do Claude
+**SI-07.** Tudo o que a plataforma faz fica registrado na auditoria da plataforma, que só acrescenta — inclusive abrir o painel de uma rede ou um chamado. O que ela fez numa rede, a rede vê (SU-11). Todo registro aparece com o rótulo em português, nunca pelo nome técnico: o pedido da rede na Assinatura diz o que ela pediu ("Pediu para descer de plano", "Pediu o cancelamento da assinatura"), e o que o cron fez diz o fato ("A mudança agendada da assinatura passou a valer (automático)", "Cobrança religada: o cancelamento agendado saiu (automático)").
+- Fonte: decisão do Claude; o rótulo de todo registro: o Heitor, 17/12: "pode ... corrigir os rótulos da assinatura"
 - Onde: `docs/regras/plataforma.md:115-119`
 - Antes: KA-09
 
@@ -101,8 +101,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:644-650`
 - Antes: KB-26
 
-**SU-11.** O suporte entrar e sair de uma conta avisa no sino a pessoa da conta e a Admin da rede, e a Admin vê em Configurações → Suporte (aba da rede toda) cada sessão, o que foi aberto e feito nela e o que a plataforma fez na rede.
-- Fonte: decisão do Claude (a aba Suporte é da rede toda: a regra do Heitor de 18/11, "Configuração da rede toda só pela conta admin")
+**SU-11.** O suporte entrar e sair de uma conta avisa no sino a pessoa da conta e a Admin da rede, e a Admin vê em Configurações → Suporte (aba da rede toda) cada sessão, o que foi aberto e feito nela e o que a plataforma fez na rede. Quem fez: a pessoa da plataforma pelo nome; o que a própria rede pediu, pelo nome de quem pediu; o que o sistema fez sozinho, "automático" (assim também na página da rede e na auditoria do sistema).
+- Fonte: decisão do Claude (a aba Suporte é da rede toda: a regra do Heitor de 18/11, "Configuração da rede toda só pela conta admin"); o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:115-119`, `:551-552`, `:658-660`
 - Antes: KB-27, KA-09
 
@@ -163,8 +163,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:442-447`, `:456-464`
 - Antes: KB-02
 
-**AS-07.** Quando a rede volta a ter o que pagar (a cortesia acabou, ela contratou algo pago, o plano mudou), a cobrança religa sozinha, com o primeiro vencimento em 3 dias. Se não der para religar (falta CPF/CNPJ, o Asaas recusou), a rede fica "sem cobrança", o caso fica registrado e quem pediu a mudança vê o erro.
-- Fonte: decisão do Claude
+**AS-07.** Quando a rede volta a ter o que pagar (a cortesia acabou, ela contratou algo pago, o plano mudou), a cobrança religa sozinha, com o primeiro vencimento em 3 dias. Se não der para religar (falta CPF/CNPJ, o Asaas recusou), a rede fica "sem cobrança", o caso fica registrado e quem pediu a mudança vê o erro. Por isso a rede com a cobrança ligada (ou pausada pela cortesia) não fica sem CPF ou CNPJ: apagá-lo nos dados da rede, no sistema, é recusado ("A rede tem cobrança no Asaas: o CPF ou CNPJ não pode ficar em branco.").
+- Fonte: decisão do Claude; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:444-447`, `:465-470`
 - Antes: KB-03
 
@@ -213,8 +213,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:517-520`
 - Antes: KB-15
 
-**AS-17.** Toda mudança na situação da assinatura (em atraso, suspensa, paga de novo) avisa no sino a Admin da rede, e a mudança automática (do Asaas ou das regras de tempo) fica na auditoria da plataforma, sem pessoa.
-- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin" (é o aviso da assinatura, AS-15)
+**AS-17.** Toda mudança na situação da assinatura (em atraso, suspensa, paga de novo) avisa no sino a Admin da rede, e a mudança automática (do Asaas ou das regras de tempo) fica na auditoria da plataforma, sem pessoa. A passagem automática para o atraso se lê "A assinatura ficou em atraso (automático)", também nos registros de antes.
+- Fonte: o Heitor, 2026-11-18: "Configuração da rede toda só pela conta admin" (é o aviso da assinatura, AS-15); o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:514-516`
 - Antes: KB-14
 
@@ -285,10 +285,10 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:334-336`
 - Antes: KA-37
 
-**PN-11.** Os limites do plano contam os ativos e valem ao criar e ao reativar unidade, membro e número de WhatsApp (também quando há dois cliques ao mesmo tempo); a tela diz o limite — também ao reativar: o aviso do limite aparece ao lado do botão Reativar (da unidade e do membro), e a tela não vira a de erro. O que já está acima do limite não é apagado, só não cresce; editar o que existe não confere o limite. A Admin da rede conta como membro. (Os caminhos de ligar um número: WN-08.)
+**PN-11.** Os limites do plano contam os ativos e valem ao criar e ao reativar unidade, membro e número de WhatsApp (também quando há dois cliques ao mesmo tempo); a tela diz o limite — também ao reativar: o aviso do limite aparece ao lado do botão Reativar (da unidade e do membro), e a tela não vira a de erro. O que já está acima do limite não cresce, e a Admin da rede escolhe o que fica (PN-23); editar o que existe não confere o limite. A Admin da rede conta como membro. (Os caminhos de ligar um número: WN-08.)
 - Fonte: decisão do Claude; o reativar com o aviso no lugar: decisão do Claude, 26/11 (33ª simulação, D10 e o arremate), pelo CLAUDE.md §14
 - Onde: `docs/regras/plataforma.md:312-328`, `:328-345`
-- Antes: KA-38; antes de 26/11: reativar no limite trocava a tela inteira por "Limite do plano atingido" (a unidade) ou dizia "Não deu certo" (o membro)
+- Antes: KA-38; antes de 26/11: reativar no limite trocava a tela inteira por "Limite do plano atingido" (a unidade) ou dizia "Não deu certo" (o membro); antes de 17/12: o que estava acima do limite ficava ativo
 
 **PN-12.** As funcionalidades do plano têm os nomes da revisão — "Documentos (assinatura eletrônica)", "Fichas de atendimento personalizadas", "Portal e app da cliente" —, os mesmos no sistema, na aba Assinatura, no comparativo e no site.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "Sim" (PL1)
@@ -300,8 +300,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:363-371`
 - Antes: KA-42
 
-**PN-14.** Os adicionais são as conexões de WhatsApp além do limite e o Copilot avulso, somados à mensalidade numa assinatura só. O preço de cada adicional mora no plano, e contratam tanto o sistema quanto a rede.
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — "Do Heitor: o preço de cada adicional mora no plano, contratam o sistema E a rede, o valor soma na mensalidade e o Copilot avulso já se vende"
+**PN-14.** Os adicionais são as conexões de WhatsApp além do limite e o Copilot avulso, somados à mensalidade numa assinatura só. O preço de cada adicional mora no plano, e contratam tanto o sistema quanto a rede. "O que pode usar", no sistema, soma o contratado: o limite de números de WhatsApp conta as conexões extras.
+- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — "Do Heitor: o preço de cada adicional mora no plano, contratam o sistema E a rede, o valor soma na mensalidade e o Copilot avulso já se vende"; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:372-376`
 - Antes: KA-43
 
@@ -344,6 +344,11 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Fonte: decisão do Claude
 - Onde: `docs/regras/plataforma.md:414-418`
 - Antes: KA-50
+
+**PN-23.** O plano com menos unidades, membros ou números de WhatsApp do que a rede tem ativos: a Admin da rede escolhe o que fica, e o resto é desativado (nada se apaga; o histórico, a caixa e o Atende ficam). Pela Assinatura (Mudar plano), a janela pede a escolha antes de confirmar; a troca que já vale desativa na hora, e a descida desativa quando passa a valer, no próximo ciclo. Quando a troca vem do sistema ou do fim do teste, a equipe inteira fica parada até a escolha: a Admin da rede cai na tela da escolha, e o resto da equipe vê "A Admin da rede precisa escolher o que fica no plano." De cada membro que sai, a tela pede o repasse, como o Desativar; o número da uazapi desconecta, o da Cloud API desliga. A Admin da rede não se desmarca, fica pelo menos uma unidade e a última Admin ativa não sai. A escolha fica no registro da plataforma, com quem escolheu, e cada desativação na Auditoria da rede.
+- Fonte: o Heitor, 17/12 (R111-7): "precisa escolher qual manter, as outras são deletadas, com cuidado de não apagar nada alem dos acessos"; R120-1: "Sim, desativar (a proposta)"; R120-3: "Igual às unidades: a Admin escolhe quais ficam"; R122-1: "A equipe inteira fica parada até a escolha"; R122-2: "Quando o plano menor começa a valer, no próximo ciclo"; R122-3: "A tela da escolha pede o repasse de cada um, como o Desativar de hoje"; R122-4: "Desconecta, e as mensagens para ele param de chegar"; R122-5: "Mantém o Atende, como no desativar de hoje"
+- Onde: `docs/regras/plataforma.md` ("O plano com menos do que a rede usa")
+- Antes: trocar para um plano que não comportava o que a rede usa era recusado ("Desative uma unidade antes de trocar de plano."), e o que ficava acima do limite pelo sistema seguia ativo
 
 ## A criação da rede e o /setup (RB)
 
@@ -489,8 +494,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/revisao.md:1173-1179`, `:2115`
 - Antes: KE-14
 
-**EQ-02.** O cadastro da Equipe tem "Unidades": "A rede inteira" (todas, inclusive as que vierem) ou as unidades marcadas, uma ou mais. A pessoa vê e opera só nas unidades dela (e é membro de cada uma delas, também da que não é a principal).
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13/14 (EQ1): "Concord."
+**EQ-02.** O cadastro da Equipe tem "Unidades": "A rede inteira" (todas, inclusive as que vierem) ou as unidades marcadas, uma ou mais. A pessoa vê e opera só nas unidades dela (e é membro de cada uma delas, também da que não é a principal). A lista da Equipe diz a abrangência pelo mesmo nome: "A rede inteira".
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13/14 (EQ1): "Concord."; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:1011-1025`; `docs/revisao.md:1165-1167`, `:1185-1193`, `:2111`; CLAUDE.md §11 (`:620`); `docs/regras/vendas-financeiro.md:3265`
 - Antes: KC-24, KE-01
 
@@ -646,8 +651,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/revisao.md:1270-1275`, `:2195`
 - Antes: KE-45
 
-**CG-15.** A tela de Cargos mostra o resumo "O que essa pessoa vai ver" do cargo escolhido.
-- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo, o resto fica como está"
+**CG-15.** A tela de Cargos mostra o resumo "O que essa pessoa vai ver" do cargo escolhido. O módulo fora do plano da rede não entra no resumo.
+- Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "concordo, o resto fica como está"; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/revisao.md:1260`, `:2195`
 - Antes: KE-43
 
@@ -696,8 +701,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:945-952`, `:1116-1119`; CLAUDE.md §11
 - Antes: KC-18
 
-**CG-25.** Na rede de uma unidade, o cargo de sistema aparece como "Admin". Os rótulos que são só a rede ("Rede", "Da rede", o grupo "A rede" das Configurações) mostram o nome da rede, e "A rede inteira" continua com esse nome.
-- Fonte: decisão do Claude (o PO2, aprovado com "Sim", trocou "clínica" pelo nome da rede)
+**CG-25.** O cargo de sistema se chama "Admin da rede" em todo lugar, também na rede de uma unidade (era "Admin" ali). Os rótulos que são só a rede ("Rede", "Da rede", o grupo "A rede" das Configurações) mostram o nome da rede, e "A rede inteira" continua com esse nome.
+- Fonte: decisão do Claude (o PO2, aprovado com "Sim", trocou "clínica" pelo nome da rede); o nome do cargo: o Heitor, 17/12, fora da lista ("Corrigir")
 - Onde: `docs/regras/design.md:160-169`; `docs/revisao.md:1463-1466`, `:2140`
 - Antes: KE-46
 
@@ -753,8 +758,8 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:826-827`
 - Antes: KC-02
 
-**CU-08.** A aba pedida que a pessoa não alcança não abre em silêncio: a tela abre a primeira aba que ela alcança e diz por quê e onde ela está, sem "abrimos" — "A aba Cargos pede Cargos e permissões em Gerenciar no cargo, e o seu não tem. Você está na aba Tags.", ou que é da rede toda ("A aba X é da rede toda: quem muda é a Admin da rede. Você está na aba Y."), que fica nas Configurações da rede, que não está no plano, que não existe ("A aba “x” não existe. Você está na aba Unidade."). O lugar dito é o certo para o portal em que a pessoa está: a aba Unidade pedida nas Configurações da rede diz que ela fica no portal da unidade (CU-04), nunca "fica nas Configurações da rede". Link antigo com o nome da aba em inglês vale pela aba.
-- Fonte: princípio 3; o "Você está na…" no lugar do "abrimos": decisão do Claude (16/11 — o aviso diz onde a pessoa está, sem a leitura de que algo foi criado); a aba Unidade pedida no portal da rede: decisão do Claude, 01/12 (55ª simulação, Time A, D3), pela própria CU-08 e pela CU-04
+**CU-08.** A aba pedida que a pessoa não alcança não abre em silêncio: a tela abre a primeira aba que ela alcança e diz por quê e onde ela está, sem "abrimos" — "A aba Cargos pede Cargos e permissões em Gerenciar no cargo, e o seu não tem. Você está na aba Tags.", ou que é da rede toda ("A aba X é da rede toda: quem muda é a Admin da rede. Você está na aba Y."), que fica nas Configurações da rede, que não está no plano, que não existe ("A aba “x” não existe. Você está na aba Unidade."). O lugar dito é o certo para o portal em que a pessoa está: a aba Unidade pedida nas Configurações da rede diz que ela fica no portal da unidade (CU-04), nunca "fica nas Configurações da rede". Link antigo com o nome da aba em inglês vale pela aba. A aba Cargos é do plano ("Cargos personalizados"): fora dele, pedida pelo endereço, diz que não está no plano.
+- Fonte: princípio 3; o "Você está na…" no lugar do "abrimos": decisão do Claude (16/11 — o aviso diz onde a pessoa está, sem a leitura de que algo foi criado); a aba Unidade pedida no portal da rede: decisão do Claude, 01/12 (55ª simulação, Time A, D3), pela própria CU-08 e pela CU-04; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:828-835`; `apps/web/lib/configuracoes/abas.ts:233-247`, `:297` (`motivoDaAbaFechada`); `apps/web/tests/decisoes-de-16-11.test.ts:43-60`
 - Antes: KC-03; antes de 01/12: `/admin/settings?tab=unidade` dizia "A aba Unidade fica nas Configurações da rede", na própria tela da rede (D3 da 55ª)
 
@@ -835,13 +840,13 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:1264-1273`
 - Antes: KD-13
 
-**AD-13.** A gravação se lê pelo FATO, com a unidade e o link dele: a venda ("Vendeu o pacote X (R$ …) — cliente"), o início (também o da avaliação sem comanda, de R$ 0), a conclusão e a desistência do atendimento (na unidade do agendamento, não na do pacote usado nem "Da rede"), o recebimento, a exportação dos dados pela ficha (LG-10 de Clientes, CRM e inbox), dizendo se levou o prontuário. Recebido é o lançamento que ficou pago naquela gravação. Vale também na gravação de uma linha só (o recebimento sem linha de comissão, de quem atende sem comissão): ela diz "Recebeu R$ X (forma)", como a de várias linhas, e não "Criou a receita". A receita lançada a receber diz que ficou a receber: "Lançou R$ 150,00 a receber (Serviços) — cliente" (R80, o Heitor, 02/12). O pacote trazido não é venda (PA-24 de Vendas): a frase é "Registrou o pacote de antes X — cliente", nunca "Vendeu". O cancelamento e o estorno da venda de produto (PR-05, PR-06 de Vendas) se leem como cancelamento, não como "Editou a venda de produto": a frase diz que cancelou (ou estornou) a venda, o motivo, o estorno e o que voltou ao estoque (AD-16). A mudança de quem realiza o procedimento diz quem saiu e quem entrou (nunca só "Apagou quem faz o procedimento"), e a remarcação do vencimento e o estorno de uma conta dizem o nome da conta.
-- Fonte: decisão do Claude; quem saiu e quem entrou do procedimento e o nome da conta: decisão do Claude, 27/11 (39ª simulação, A15 e A16), pela própria AD-13; o início sem comanda: decisão do Claude, 27/11 (40ª simulação, D8), pela própria AD-13; a gravação de uma linha só: decisão do Claude, 25/11 (o Heitor revisa), pela AD-16 (D10 da 29ª simulação); a desistência: decisão do Claude, 26/11 (33ª simulação, D15), pela própria AD-13; o pacote trazido: decisão do Claude, 27/11 (37ª, D10), pela AD-13 e pela PA-24 de Vendas; o cancelamento da venda de produto: decisão do Claude, 27/11 (D8 da 38ª), pela AD-13 e pela AD-16; a exportação dos dados pela ficha: decisão do Claude, 28/11 (44ª simulação, A9), pela própria AD-13
+**AD-13.** A gravação se lê pelo FATO, com a unidade e o link dele: a venda ("Vendeu o pacote X (R$ …) — cliente"), o início (também o da avaliação sem comanda, de R$ 0), a conclusão e a desistência do atendimento (na unidade do agendamento, não na do pacote usado nem "Da rede"), o recebimento, a exportação dos dados pela ficha (LG-10 de Clientes, CRM e inbox), dizendo se levou o prontuário. Recebido é o lançamento que ficou pago naquela gravação. Vale também na gravação de uma linha só (o recebimento sem linha de comissão, de quem atende sem comissão): ela diz "Recebeu R$ X (forma)", como a de várias linhas, e não "Criou a receita". A receita lançada a receber diz que ficou a receber: "Lançou R$ 150,00 a receber (Serviços) — cliente" (R80, o Heitor, 02/12). O pacote trazido não é venda (PA-24 de Vendas): a frase é "Registrou o pacote de antes X — cliente", nunca "Vendeu". O cancelamento e o estorno da venda de produto (PR-05, PR-06 de Vendas) se leem como cancelamento, não como "Editou a venda de produto": a frase diz que cancelou (ou estornou) a venda, o motivo, o estorno e o que voltou ao estoque (AD-16). A mudança de quem realiza o procedimento diz quem saiu e quem entrou (nunca só "Apagou quem faz o procedimento"), e a remarcação do vencimento e o estorno de uma conta dizem o nome da conta. A desistência no meio do atendimento diz "Desistiu do atendimento de … (motivo: …)", não "Cancelou o agendamento"; a venda de produto a receber diz o valor ("Vendeu 1 X, a receber (R$ 89,00) — cliente").
+- Fonte: decisão do Claude; quem saiu e quem entrou do procedimento e o nome da conta: decisão do Claude, 27/11 (39ª simulação, A15 e A16), pela própria AD-13; o início sem comanda: decisão do Claude, 27/11 (40ª simulação, D8), pela própria AD-13; a gravação de uma linha só: decisão do Claude, 25/11 (o Heitor revisa), pela AD-16 (D10 da 29ª simulação); a desistência: decisão do Claude, 26/11 (33ª simulação, D15), pela própria AD-13; o pacote trazido: decisão do Claude, 27/11 (37ª, D10), pela AD-13 e pela PA-24 de Vendas; o cancelamento da venda de produto: decisão do Claude, 27/11 (D8 da 38ª), pela AD-13 e pela AD-16; a exportação dos dados pela ficha: decisão do Claude, 28/11 (44ª simulação, A9), pela própria AD-13; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:1274-1292`, `:1386-1398`; `apps/web/lib/auditoria/frase.ts` (`fatoDaGravacao`), `:1771-1776`
 - Antes: KD-14; antes de 26/11: a desistência no meio do atendimento saía "Da rede"; antes de 27/11: o pacote trazido saía "Vendeu o pacote … (pacote de antes)"
 
-**AD-14.** Todo campo aparece pelo nome em português ("percentual da comissão de venda", "maquininha"), nunca pelo nome técnico, e toda coisa tem o seu plural ("Criou 2 links de assinatura") — cada parte da frase com o seu ("Criou 2 regras e apagou 1 regra de comissão", "Criou 1 maquininha e apagou 1 maquininha").
-- Fonte: decisão do Claude; cada parte com o seu plural: o Heitor, 27/11 (R40, 40ª simulação): "Cada parte com o seu plural (a proposta)"
+**AD-14.** Todo campo aparece pelo nome em português ("percentual da comissão de venda", "maquininha"), nunca pelo nome técnico, e toda coisa tem o seu plural ("Criou 2 links de assinatura") — cada parte da frase com o seu ("Criou 2 regras e apagou 1 regra de comissão", "Criou 1 maquininha e apagou 1 maquininha"). O verbo concorda com o que voltou ao estoque ("2 un de Creme voltaram ao estoque"), e preencher a maquininha vazia com que a rede nasce é criar ("Criou a maquininha Stone").
+- Fonte: decisão do Claude; cada parte com o seu plural: o Heitor, 27/11 (R40, 40ª simulação): "Cada parte com o seu plural (a proposta)"; o Heitor, 17/12, fora da lista: "Corrigir"
 - Onde: `docs/regras/plataforma.md:1293-1298`, `:1376-1379`, `:1395-1396`, `:1413`, `:1419-1420`
 - Antes: KD-15
 

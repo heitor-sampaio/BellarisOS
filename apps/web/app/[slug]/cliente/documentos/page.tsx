@@ -8,6 +8,8 @@ import { ler } from '@/lib/db'
 import { fusoValido } from '@/lib/unidades/fuso'
 import { linkDoDocumentoNoApp, ROTULO_DOS_ARQUIVOS_NO_APP } from '@/lib/clientes/textos-do-app'
 import { nomeDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
+import { STATUS_PARA_ASSINAR_NO_APP } from '@/lib/documentos/para-assinar-no-app'
+import { pedeONascimentoNoApp } from '@/lib/clientes/nascimento-no-app'
 
 /**
  * Portal do cliente → Documentos: os termos e contratos que pedem a assinatura
@@ -30,7 +32,8 @@ export default async function DocumentosDoClientePage({
   // O dia da assinatura no relógio da unidade do endereço (F62b).
   const fuso = fusoValido((await ler(createAdminClient().from('branches').select('fuso').eq('slug', slug).maybeSingle(),
     'buscar o fuso da unidade') as { fuso: string | null } | null)?.fuso)
-  const paraAssinar = docs.filter(d => d.status === 'PENDENTE' || d.status === 'A_GERAR' || d.status === 'INCOMPLETO')
+  // O mesmo que o cartão do Início conta (o Heitor, 17/12, fora da lista).
+  const paraAssinar = docs.filter(d => (STATUS_PARA_ASSINAR_NO_APP as readonly string[]).includes(d.status))
   const assinados = docs.filter(d => d.status === 'ASSINADO')
   const doAgendamento = agendamento ? paraAssinar.filter(d => d.agendamentoId === agendamento) : []
   // CA4/DC3: com dois ou mais prontos, "Assinar todos" — uma assinatura para todos.
@@ -95,6 +98,8 @@ function Cartao({ slug, doc, fuso }: { slug: string; doc: Awaited<ReturnType<typ
   const Icone = doc.tipo === 'CONTRATO_PLANO' || doc.tipo === 'CONTRATO_PACOTE' ? ScrollText : doc.tipo === 'CONTRATO' ? FileText : doc.tipo === 'DOCUMENTO' ? FileCheck : FileSignature
   const situacao = doc.status === 'ASSINADO'
     ? `Assinado em ${doc.assinadoEm ? formatDate(doc.assinadoEm, fuso) : '—'}`
+    // O Heitor, 17/12, fora da lista: a data de nascimento que falta, ela completa no documento.
+    : pedeONascimentoNoApp(doc) ? 'Falta a sua data de nascimento'
     : doc.status === 'INCOMPLETO' ? 'Em preparação pela equipe' : 'Esperando a sua assinatura'
   return (
     <Link href={`/${slug}/cliente/documentos/${doc.id}`} data-documento={doc.id} className="card"

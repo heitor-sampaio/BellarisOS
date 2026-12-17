@@ -381,8 +381,49 @@ um muro que não depende de cada trava do código.
     mais o limite; a
     que fosse chamada por formulário que não lê o retorno lançaria `limiteDoPlano`
     (digest `BELLARIS_LIMITE_DO_PLANO`, em `limite-digest.ts`, que a tela de
-    erro e `erroParaTela` reconhecem). O que já existe acima do limite não é
-    apagado — só não cresce. EDITAR o que existe não confere limite.
+    erro e `erroParaTela` reconhecem). EDITAR o que existe não confere limite.
+    O que já existe acima do limite não cresce, e a Admin da rede escolhe o
+    que fica (abaixo, "O plano com menos do que a rede usa").
+    - **O plano com menos do que a rede usa** (R111-7, R120 e R122, o Heitor,
+      17/12). "Pode fazer mais de uma unidade, se no teste ele criar mais de
+      uma e regredir para um plano com menos unidades, precisa escolher qual
+      manter, as outras são deletadas, com cuidado de não apagar nada alem dos
+      acessos" (R111-7). Deletar é DESATIVAR (R120-1, "Sim, desativar (a
+      proposta)"): a unidade, o histórico e a caixa ficam. Membros e números
+      também: "Igual às unidades: a Admin escolhe quais ficam" (R120-3).
+      Quem escolhe é a Admin da rede (o cargo de sistema gravado), fora da
+      sessão de suporte; ela não se desmarca, e fica pelo menos uma unidade.
+      - **Pela Assinatura** ("Mudar plano"): a simulação devolve o que passa
+        (`excede`, de `private.excedente_no_retrato`) e a recusa "Escolha o
+        que fica no plano." até a escolha fazer caber; a janela mostra o que
+        está ativo e a Admin desmarca o que sai. A troca que já vale (subir,
+        escolher) desativa na hora; a descida guarda a escolha com o agendado
+        e desativa quando passa a valer (R122-2, "Quando o plano menor começa
+        a valer, no próximo ciclo"): o cron do sistema aplica a descida e pede
+        ao app da rede (`/api/interno/escolha-do-plano`, pelo segredo entre os
+        apps) que desative, em nome de quem escolheu (`comoOAtor`).
+      - **Pelo sistema ou no fim do teste**: "A equipe inteira fica parada
+        até a escolha" (R122-1). O portão do `buildContext`
+        (`destinoPeloPlano`, pela situação da rede em cache, que leva o
+        `excede` de `rede_excedente_do_plano`) leva a Admin da rede a
+        `/escolha-do-plano` e o resto da equipe ao aviso "A Admin da rede
+        precisa escolher o que fica no plano."; páginas e actions, como a rede
+        bloqueada. Os webhooks e a cobrança da plataforma seguem.
+      - **Como desativa**: pelos núcleos do Desativar de hoje, sem duplicar:
+        `desativarUnidade` (`lib/unidades/desativar-unidade.ts`, a principal
+        passa adiante, R51), `desativarMembro` (`lib/equipe/desativar.ts`: o
+        repasse, o bloqueio no Auth, a autorização de suporte, o evento) e
+        `desligarNumero` (`lib/whatsapp/desligar.ts`). De cada membro que sai,
+        a tela pede o repasse (R122-3, "A tela da escolha pede o repasse de
+        cada um, como o Desativar de hoje"); o número da uazapi desconecta
+        (R122-4, "Desconecta, e as mensagens para ele param de chegar"), o da
+        Cloud API só desliga; o "Atende" fica (R122-5, "Mantém o Atende, como
+        no desativar de hoje"). A última Admin ativa não sai.
+      - **O registro**: `assinatura.escolha_do_plano` na plataforma, com quem
+        escolheu e o que saiu; cada desativação na Auditoria da rede, em nome
+        dela. Núcleo: `aplicarEscolha` (`lib/planos/aplicar-escolha.ts`).
+        Prova: `tests/plano-menor-a-admin-escolhe.test.ts`,
+        `e2e/assinatura-pela-rede-plano-menor.spec.ts`.
     - **O banco é a segunda linha** (`private.limite_do_plano`, gatilho
       `trg_limite_do_plano` em `branches`, `users` e `whatsapp_numbers`):
       toda linha que FICA ativa (insert ativo, ou inativa → ativa) trava a
@@ -702,8 +743,9 @@ cancela nem desfaz) e nunca a sessão de suporte (`bloqueioDoSuporte`).
 - **Rede com condição, preço especial ou plano fora do catálogo** troca e
   cancela como as outras: a tela diz o que ela perde antes de confirmar e
   compara os totais (princípios 2 e 3). Trocar para um plano que não comporta o
-  que a rede usa (unidades, membros ou números de WhatsApp ativos) é recusado,
-  com a frase de qual desativar (decisão do Claude).
+  que a rede usa (unidades, membros ou números de WhatsApp ativos) pede a
+  escolha do que fica (R120 e R122, o Heitor, 17/12; acima, "O plano com menos
+  do que a rede usa"). Era recusado, com a frase de qual desativar.
 - **A equipe do sistema vence o pedido da rede**: definir assinatura, ativar
   cobrança, cancelar e estender o teste no sistema limpam o agendado e o
   proporcional ainda sem fatura (decisão do Claude: o que a equipe faz por
@@ -1105,7 +1147,7 @@ auditoria das regras, pergunta 8: "só pela conta admin"; antes, H7 de
   `tests/automacoes-e-notificacoes-dizem-quem-muda.test.ts`.
 - **A frase da recusa é uma só, também na rede de uma unidade** (A3 da 40ª;
   decisão do Claude, 27/11): o texto que passa pela fala da rede de uma
-  unidade ("Admin da rede" vira "Admin") deixa `CONFIG_DA_REDE` inteira
+  unidade deixa `CONFIG_DA_REDE` inteira
   (`falaQueGuardaARecusa`, `lib/configuracao-da-rede.ts`) — o aviso da aba
   fechada dizia "só da Admin" e o cartão da mesma tela "só da Admin da rede".
   Prova: `tests/config-da-rede-a-recusa-numa-frase-so.test.ts`.
@@ -1646,7 +1688,9 @@ abaixo entraram na F70, 2026-11-12):
 **A pessoa de VÁRIAS unidades (EQ1a, EQ1b, EQ1c e PO1 — Bloco Equipe e
 Portais, 2026-11-14; o Heitor, 2026-11-13: "permitir linkar a pessoa em mais
 de uma unidade"):**
-- O cadastro da Equipe tem **"Unidades"**: "A rede inteira" (todas, inclusive
+- O cadastro da Equipe tem **"Acesso às unidades"** (era "Unidades": o nome diz
+  que é acesso, ao lado do "Atende clientes" — o Heitor, 17/12, fora da lista,
+  AG-61): "A rede inteira" (todas, inclusive
   as que vierem) ou as unidades marcadas, uma ou mais
   (`components/shared/unidades-do-membro.tsx`). No banco, `users.branch_id`
   nulo = a rede inteira; preenchido = a principal, e `users.outras_unidades`
@@ -2815,6 +2859,52 @@ highlights e cartoes". Desenho em
   `tests/tour-estado.test.ts`, `tests/tour-paradas.test.ts`,
   `tests/tour-maquina.test.ts`, `tests/tour-reivindicar.test.ts`,
   `tests/tour-ler-estado.test.ts`, `tests/tour-teclado-e-marcas.test.ts`.
+
+### Os vistos fora da lista da Conferência 2, etapa 9 (o Heitor, 17/12, fora da lista: "Corrigir")
+
+Eram os "vistos fora da lista" de `docs/para-o-heitor.md` §82, que não feriam regra
+escrita. Passam a ser regra:
+
+- **O GERENTE que digita o endereço de uma tela do ADMIN** (`/redes/nova`) lê "Você não
+  tem acesso a esta área", em português, no lugar da página: `app/(painel)/error.tsx`
+  do sistema reconhece o `semAcesso()` pelo `digest`.
+- **A passagem automática para o atraso** grava `assinatura.em_atraso` ("A assinatura
+  ficou em atraso (automático)", `tipoDaMudancaAutomatica`); o registro de antes
+  (`assinatura.alterada`, sem ADMIN, para `past_due`) se lê igual (`rotuloDoRegistro`).
+- **Todo tipo de registro tem rótulo** (o Heitor, 17/12: "pode ... corrigir os rótulos da
+  assinatura"): `registrarAutomatico` recebe `TipoDeRegistroDaPlataforma` (tipo novo
+  sem rótulo não compila), e `tests/plataforma-rotulo-de-todo-registro.test.ts` varre o
+  código que grava. O `assinatura.pela_rede` se lê pelo `dados.tipo` da decisão
+  ("Pediu para descer de plano"). Eram crus `assinatura.pela_rede`,
+  `agendado_aplicado`, `agendado_com_erro`, `cobranca_religada`,
+  `cobranca_encerrada_pelo_cron` e `proporcional_orfao_removido`.
+- **Quem fez, no registro da plataforma** (`autorDoRegistro`, nas três telas: Configurações
+  → Suporte, a página da rede e a auditoria do sistema): a pessoa da plataforma pelo
+  nome; o que a rede pediu (`dados.origem = 'clinica'`), pelo nome de quem pediu
+  (`dados.ator.nome`); o resto, "automático". Era "Suporte" na rede e "automático"
+  no sistema.
+- **A aba Cargos é do plano** (`recurso: 'cargos'`, "Cargos personalizados"): fora dele,
+  pedida pelo endereço, diz "A aba Cargos não está no plano da rede.", não a permissão.
+- **O resumo do cargo** ("O que essa pessoa vai ver") conta o módulo fora do plano da rede
+  como "Sem acesso" (`permissoesDoResumo`, `lib/cargos/fora-do-plano.ts`).
+- **O CPF ou CNPJ da rede com cobrança no Asaas** (a cobrança ligada, ou pausada pela
+  cortesia, que religa sozinha) não fica em branco: `editarRede` recusa "A rede tem
+  cobrança no Asaas: o CPF ou CNPJ não pode ficar em branco.".
+- **"O que pode usar"**, no bloco da assinatura do sistema, é o EFETIVO
+  (`recursosEfetivos`): o limite de números de WhatsApp soma as conexões contratadas.
+- **"Mudar plano" com o valor em branco** diz "Diga o valor mensal."; o valor que não é
+  número segue "Valor inválido." (`recusaDoValorMensal`).
+- **A Equipe e o cadastro dizem "A rede inteira"**, o mesmo nome.
+- **Na Auditoria da rede:** o verbo concorda com o que voltou ao estoque ("2 un de Creme
+  voltaram", a partir de 2 ou com mais de um produto); a venda de produto a receber diz
+  o valor ("Vendeu 1 X, a receber (R$ 89,00) — cliente"); preencher a "Maquininha"
+  vazia de fábrica (o "+ Adicionar maquininha" da rede que só tem ela) é "Criou a
+  maquininha X" (o gatilho guarda as taxas e o limite de vezes desde
+  `20270207900001`; a gravação de antes segue "Editou"); cancelar o agendamento Em
+  atendimento é "Desistiu do atendimento de … (motivo: …)".
+- **O rótulo em maiúsculas pequenas** (`.overline`) não tem traço: `docs/regras/design.md`.
+- Provas: `apps/web/tests/plataforma-fora-da-lista.test.ts`,
+  `apps/sistema/tests/plataforma-fora-da-lista.test.ts`.
 
 ---
 

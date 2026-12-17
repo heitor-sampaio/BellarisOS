@@ -4,6 +4,7 @@ import { gravar, ler, tentar } from '@/lib/db'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { pagamentoNormalizado, mesmoPagamento, frasesDoPagamento, pagamentoDoRetrato, descontoDoRetrato, type PagamentoDoPlano, type FidelidadeDoContrato } from '@/lib/checkout/pagamento'
 import { garantirRenderizado, COLUNAS_DO_DOCUMENTO, type DocumentoEmitido } from './renderizar'
+import { documentoDaCliente, type DadosDoDocumento } from './valores'
 
 /**
  * Os documentos do plano: um termo por procedimento distinto (e os outros
@@ -83,15 +84,36 @@ export async function contratoAssinadoDoPlano(
 }
 
 /**
+ * O contrato de plano emitido e AINDA NÃO assinado, e o pagamento que ele cita
+ * (o Heitor, 17/12, fora da lista: "Corrigir" — reabrir o Pagamento do plano
+ * voltava sem a forma escolhida, com o contrato esperando a assinatura). O
+ * checkout parte dele, como parte do assinado (A36 da 9ª). Nulo: nenhum em
+ * aberto com o pagamento guardado.
+ */
+export async function contratoEmAbertoDoPlano(
+  tenantId: string, planId: string,
+): Promise<{ pagamento: PagamentoDoPlano | null; desconto: number } | null> {
+  if (!(await redeTemRecurso(tenantId, 'documentos'))) return null
+  const aberto = await ler(createAdminClient().from('issued_documents').select('payment_snapshot')
+    .eq('tenant_id', tenantId).eq('treatment_plan_id', planId).is('appointment_id', null)
+    .eq('kind', 'CONTRATO_PLANO').in('status', ['A_GERAR', 'INCOMPLETO', 'PENDENTE'])
+    .not('payment_snapshot', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+  'buscar o contrato do plano em aberto') as { payment_snapshot: unknown } | null
+  if (!aberto) return null
+  return { pagamento: pagamentoDoRetrato(aberto.payment_snapshot), desconto: descontoDoRetrato(aberto.payment_snapshot) }
+}
+
+/**
  * A35 da 9ª: o contrato do plano vai sem o documento da cliente? A rede tem um
  * contrato de plano ativo e a ficha não tem CPF, passaporte nem RNE. Só aviso
  * (princípio 2; cli-09, o Heitor, 2026-11-02: "contrato sem documento da
  * cliente vale menos") — o contrato padrão não trava por ele, e a rede decide.
  */
 export async function contratoSemDocumentoDaCliente(
-  tenantId: string, cliente: { document: string | null; documento_numero: string | null } | null,
+  tenantId: string, cliente: Pick<DadosDoDocumento['cliente'], 'document' | 'documento_tipo' | 'documento_numero' | 'birth_date' | 'responsavel_nome' | 'responsavel_cpf'> | null,
 ): Promise<boolean> {
-  if (!cliente || cliente.document?.trim() || cliente.documento_numero?.trim()) return false
+  // O documento que o contrato vai citar: da menor com responsável, o CPF dele (o Heitor, 17/12, fora da lista).
+  if (!cliente || documentoDaCliente(cliente, new Date()).cpf || cliente.documento_numero?.trim()) return false
   return redeTemContratoDePlano(tenantId)
 }
 

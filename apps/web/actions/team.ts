@@ -12,12 +12,13 @@ import { getTenantContext, assertPermission, can, temRecurso, unidadesDoContexto
 import { parseDinheiro } from '@estetica-os/utils'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { membroCriado, membroDesativado, membroReativado } from '@/lib/events/cadastro'
+import { membroCriado, membroReativado } from '@/lib/events/cadastro'
 import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { cargoEhAdminDaRede, souAdminDaRede, recusaDeMexerNaAdmin } from '@/lib/equipe/admin-da-rede'
 import { comLoginNovo } from '@/lib/login-novo'
 import { EntradaDoRepasse, aplicarRepasse, pendenciasDoMembro, type PendenciasDoMembro } from '@/lib/equipe/repasse'
 import { falaDaRede } from '@/lib/unidades/uma-so'
+import { desativarMembro, ehAUltimaAdminAtiva, ULTIMA_ADMIN } from '@/lib/equipe/desativar'
 import { atendeDoFormulario, atendeQueGrava, atendeForaDasUnidades, atendeTodasDoFormulario, pedidoNoModo, listaDeUnidades, ATENDE_SO_NAS_UNIDADES_DA_PESSOA } from '@/lib/equipe/atende'
 import { alcancaOMembro, mantemAAbrangencia } from '@/lib/equipe/alcance-do-membro'
 import { unidadesDoFormulario, unidadesDoMembro, unidadesQueGrava, FORA_DO_ALCANCE_PARA_DESATIVAR, CARGO_DE_QUEM_TEM_OUTRA_UNIDADE } from '@/lib/unidades/do-membro'
@@ -36,7 +37,7 @@ async function recusaDoAtendeFora(admin: ReturnType<typeof createAdminClient>, t
   const nomes = ((await ler(admin.from('branches').select('name').eq('tenant_id', tenantId).in('id', fora).order('name'),
     'buscar as unidades do “Atende”')) ?? []).map(b => b.name as string)
   if (!nomes.length) return ATENDE_SO_NAS_UNIDADES_DA_PESSOA
-  return `${ATENDE_SO_NAS_UNIDADES_DA_PESSOA} ${listaDeUnidades(nomes)} ${nomes.length > 1 ? 'não estão' : 'não está'} entre as unidades dela: marque em “Unidades” ou tire do “Atende”.`
+  return `${ATENDE_SO_NAS_UNIDADES_DA_PESSOA} ${listaDeUnidades(nomes)} ${nomes.length > 1 ? 'não estão' : 'não está'} entre as unidades dela: marque em “Acesso às unidades” ou tire do “Atende clientes”.`
 }
 
 /**
@@ -379,7 +380,7 @@ export async function updateTeamMember(
   // si mesma, e nunca da última Admin ativa — a rede ficaria sem ninguém com
   // acesso total.
   if (await cargoEhAdminDaRede(admin, ctx.tenantId!, member.role_id as string | null) && roleId !== member.role_id) {
-    if (member.id === ctx.internalUserId) return { error: await falaDaRede(ctx.tenantId, 'Você não muda o próprio cargo de Admin da rede: peça a outra Admin.') }
+    if (member.id === ctx.internalUserId) return { error: await falaDaRede(ctx.tenantId, 'Você não muda o próprio cargo de Admin da rede: peça a outra Admin da rede.') }
     if (await ehAUltimaAdminAtiva(admin, ctx.tenantId!, member as { id: string; is_active: boolean; role_id: string | null })) {
       return { error: await falaDaRede(ctx.tenantId, ULTIMA_ADMIN) }
     }
@@ -582,26 +583,6 @@ async function membroDaRede(
 const RECUSA_DA_CONTA_EXCLUIDA = 'Essa pessoa excluiu a própria conta: o login dela não existe mais. O que ficou com ela se repassa pelo "Repassar".'
 
 /**
- * Desativar (ou rebaixar) a ÚLTIMA Admin da rede ativa deixa a rede sem
- * ninguém de cargo de sistema — e só uma Admin dá esse cargo (revisão do
- * Heitor, 2026-10-29). Quem desativa é outra pessoa (ninguém se desativa).
- */
-const ULTIMA_ADMIN = 'Essa é a única Admin da rede ativa: a rede ficaria sem ninguém com acesso total.'
-
-async function ehAUltimaAdminAtiva(
-  admin: ReturnType<typeof createAdminClient>,
-  tenantId: string,
-  membro: { id: string; is_active: boolean; role_id: string | null },
-): Promise<boolean> {
-  if (!membro.is_active || !membro.role_id) return false
-  if (!(await cargoEhAdminDaRede(admin, tenantId, membro.role_id))) return false
-  const outras = await ler(admin.from('users').select('id')
-    .eq('tenant_id', tenantId).eq('role_id', membro.role_id).eq('is_active', true).neq('id', membro.id)
-    .limit(1), 'contar as admins da rede')
-  return (outras ?? []).length === 0
-}
-
-/**
  * O que fica com o membro ao desativá-lo — os agendamentos futuros e as
  * oportunidades abertas — e para quem pode ir (H6, decisão do Heitor,
  * 2026-11-01). A janela do "Desativar" mostra isso antes de confirmar.
@@ -638,63 +619,8 @@ export async function deactivateTeamMember(
   const membro = await membroDaRede(admin, ctx, userId)
   if (!membro) return { error: MEMBRO_NAO_ENCONTRADO }
   if (typeof membro === 'string') return { error: membro }
-  if (await ehAUltimaAdminAtiva(admin, ctx.tenantId!, membro)) {
-    return { error: await falaDaRede(ctx.tenantId, ULTIMA_ADMIN) }
-  }
-  // Só outra Admin da rede desativa uma Admin (revisão do Heitor, 2026-10-29).
-  const recusa = await recusaDeMexerNaAdmin(admin, ctx, membro)
-  if (recusa) return { error: recusa }
-
-  // O repasse escolhido na janela (H6), ANTES de desativar: cada item é
-  // conferido de novo; o que falhar volta à tela e a pessoa segue ativa até
-  // o repasse escolhido valer (a janela recarrega o que sobrou).
-  if (repasse.data.agendamentos.length || repasse.data.cancelar.length || repasse.data.oportunidades.length) {
-    const falhas = await aplicarRepasse(admin, ctx, { id: membro.id, nome: membro.name }, repasse.data)
-    if (falhas.length) {
-      revalidatePath(redirectPath)
-      return { error: `A pessoa continua ativa: ${falhas.join(' ')} O resto do repasse já foi feito.` }
-    }
-  }
-
-  {
-    const { error } = await admin.from('users').update({ is_active: false }).eq('id', userId).eq('tenant_id', ctx.tenantId!)
-    // A trava do banco, para a corrida que a conferência acima não vê.
-    if (error?.message?.includes('ultima_admin')) return { error: await falaDaRede(ctx.tenantId, ULTIMA_ADMIN) }
-    if (error) await gravar(Promise.resolve({ data: null, error }), 'desativar o membro')
-  }
-  let aviso: string | null = null
-
-  // Desativar TIRA o acesso — até 2026-09-27 era só uma coluna que nada lia.
-  // O bloqueio no Auth impede renovar o token e entrar de novo; o `updateTag`
-  // faz o contexto (`buildContext`) ver o `is_active` já na próxima requisição,
-  // e é ele que barra o token que ainda está na mão.
-  if (membro.auth_id) {
-    // Resposta do Auth, não do PostgREST: o erro é tratado aqui, e alto.
-    // O resto segue (o contexto já barra pelo is_active), e a tela diz.
-    const { error: erroBloqueio } = await admin.auth.admin.updateUserById(membro.auth_id, { ban_duration: '876000h' })
-    if (erroBloqueio) aviso = `Desativado, mas não consegui bloquear o login: ${erroBloqueio.message}. Tente desativar de novo.`
-    revalidateTag(`user:${membro.auth_id}`, { expire: 0 })
-  }
-
-  // Quem sai da equipe leva junto a autorização de suporte que tinha dado (e
-  // a sessão de suporte em curso na conta dele cai).
-  const vigente = await ler(admin.from('support_grants').select('id')
-    .eq('target_user_id', userId).eq('tenant_id', ctx.tenantId!).is('revoked_at', null).maybeSingle(), 'buscar a autorização de suporte')
-  if (vigente) {
-    const sessoes = await gravar(admin.rpc('suporte_revogar_autorizacao', {
-      p_grant: vigente.id, p_tenant: ctx.tenantId!, p_por_user: ctx.internalUserId, p_por_staff: null, p_motivo: 'membro desativado',
-    }), 'revogar a autorização de suporte') as string[] | null
-    for (const s of sessoes ?? []) revalidateTag(`suporte-sessao:${s}`, { expire: 0 })
-  }
-
-  // O retrato leva o cargo e a abrangência que a pessoa tinha — é o que uma
-  // automação de "revogar o que ela ainda alcança" precisa saber, e depois de
-  // desativada essa informação vira arqueologia.
-  await membroDesativado(userId, ctx)
-
-  revalidatePath(redirectPath)
-  revalidateTag(`professionals:${ctx.tenantId!}`, { expire: 0 })
-  if (aviso) return { error: aviso }
+  // O mesmo desativar da escolha do plano menor (R122-3): lib/equipe/desativar.
+  return desativarMembro(admin, ctx, membro, repasse.data, redirectPath)
 }
 
 /**

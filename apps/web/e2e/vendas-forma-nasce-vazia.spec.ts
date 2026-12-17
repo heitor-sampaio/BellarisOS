@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco, PREFIXO } from './apoio/banco'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
-import { abrirVendaNoPdv, receberPlanoNoPdv, receberAtendimentoNoPdv, botaoDeReceber } from './apoio/vender'
+import { abrirVendaNoPdv, receberPlanoNoPdv, receberAtendimentoNoPdv, botaoDeReceber, oQueVender } from './apoio/vender'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 
 /**
@@ -98,6 +98,7 @@ test('o receber do plano no PDV e a venda no PDV: o meio nasce vazio e o botão 
 
     // A venda no PDV (procedimento pré-pago; era o "Vender" da ficha até o PDV7): a forma nasce vazia.
     const dlg = await abrirVendaNoPdv(p, '/admin', c, rede!.branchId)
+    await oQueVender(dlg, 'Procedimento pré-pago')
     await dlg.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
     await expect(dlg.getByRole('radiogroup', { name: /Forma de pagamento/ }).getByRole('radio', { checked: true })).toHaveCount(0)
     await expect(dlg.getByRole('button', { name: /Vender por/ })).toBeDisabled()

@@ -19,12 +19,14 @@ const ler = (f: string) => readFileSync(path.resolve(__dirname, '..', f), 'utf8'
 describe('a recusa da configuração da rede não muda na rede de uma unidade', () => {
   const umaUnidade = vocabulario(true, 'Estética Bella')
 
+  // O Heitor, 17/12, fora da lista ("Corrigir"): "Admin da rede" em todo lugar — a frase fora da
+  // recusa também fica com o nome inteiro do cargo (era "quem muda é a Admin.").
   it('a frase do CU-03 passa inteira, e o resto da fala muda', () => {
     const fala = falaQueGuardaARecusa(umaUnidade)
     expect(fala(`A aba Tags: ${CONFIG_DA_REDE} Quem muda: Ana. Você está na aba Geral.`))
       .toBe('A aba Tags: Esta configuração é só da Admin da rede. Quem muda: Ana. Você está na aba Geral.')
     expect(fala('A aba Fidelidade é da rede toda: quem muda é a Admin da rede. Você está na aba Geral.'))
-      .toBe('A aba Fidelidade é da rede toda: quem muda é a Admin. Você está na aba Geral.')
+      .toBe('A aba Fidelidade é da rede toda: quem muda é a Admin da rede. Você está na aba Geral.')
     expect(fala('Rede')).toBe('Estética Bella')
   })
 

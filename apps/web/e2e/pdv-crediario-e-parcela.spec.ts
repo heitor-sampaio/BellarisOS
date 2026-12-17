@@ -3,7 +3,7 @@ import { banco, PREFIXO } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { chamarAcao } from './apoio/acao-direta'
-import { euVendi } from './apoio/vender'
+import { euVendi, oQueVender } from './apoio/vender'
 
 /**
  * O PDV, fase 5a (o plano de adaptação, `docs/revisao.md`): PDV8 e o resto
@@ -94,6 +94,7 @@ test('PDV8: o Crediário é uma forma — sem entrada nada a escolher, com entra
     await p.goto(`/${slug}/pdv?nova=1&cliente=${cliente}`)
     const venda = p.getByRole('region', { name: 'Vender' })
     await expect(venda.locator('[data-cliente-da-venda]')).toBeVisible()
+    await oQueVender(venda, 'Procedimento pré-pago')
     await venda.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
     await venda.getByLabel('Quantidade').fill('3')
 
@@ -139,6 +140,7 @@ test('PDV8: o "A receber" não pede meio, e o servidor não aceita o meio dele n
   await como(balcao!, browser, async p => {
     await p.goto(`/${slug}/pdv?nova=1&cliente=${cliente}`)
     const venda = p.getByRole('region', { name: 'Vender' })
+    await oQueVender(venda, 'Procedimento pré-pago')
     await venda.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
     await venda.getByRole('radio', { name: 'A receber', exact: true }).click()
     await expect(venda.getByLabel('Vencimento')).toBeVisible()

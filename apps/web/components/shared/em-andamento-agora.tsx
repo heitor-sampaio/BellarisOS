@@ -16,10 +16,10 @@ import { nomeDoFuso } from '@/lib/unidades/fuso'
  *
  * Cada linha: quem está sendo atendido, por quem, em qual sala, desde quando e
  * até quando. Só aparece quando houver algo. Os itens vêm do servidor
- * (`lerEmAndamento`, já pela abrangência e pela vista pessoal); aqui a regra
- * única (`emAndamento`, por `osEmAndamento`) roda de novo com o relógio que
- * anda — o que acabou sai da tela aberta sem recarregar. Até hidratar, o
- * instante do servidor (`agora`): sem erro de hidratação.
+ * (`lerEmAndamento`, já pela abrangência e pela vista pessoal). Conta só o
+ * atendimento iniciado e não concluído (o Heitor, 17/12, fora da lista;
+ * `osEmAndamento`): o relógio não tira ninguém. Até hidratar, o instante do
+ * servidor (`agora`): sem erro de hidratação.
  */
 export function EmAndamentoAgora({ itens, agora, base, mostrarUnidade = false, relogioDaTela, style }: {
   itens: EmAndamentoNaTela[]
@@ -54,9 +54,8 @@ export function EmAndamentoAgora({ itens, agora, base, mostrarUnidade = false, r
           </span>
         )}
         <Dica rotulo="Sobre o Em andamento">
-          Os agendamentos em aberto (agendado, confirmado, check-in ou em atendimento) com o início já passado e o fim
-          ainda por vir, de qualquer dia: o atendimento longo que começou ontem também aparece. Sai daqui quando é
-          concluído ou quando o horário acaba.
+          Os atendimentos iniciados e ainda não concluídos, de qualquer dia: o atendimento longo que começou ontem
+          também aparece. Sai daqui quando é concluído.
         </Dica>
       </p>
       <ul style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

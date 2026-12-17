@@ -15,6 +15,7 @@ import { assinaturasDosDocumentos } from './assinaturas-dos-documentos'
 import { documentosDosLinks } from './documentos-dos-links'
 import { fusoValido } from '@/lib/unidades/fuso'
 import { LOTE_DE_IDS, lerEmLotes } from './em-lotes'
+import { importacaoDaVia } from './importacao-agrupada'
 
 /**
  * A leitura da auditoria (CF3a) — pelo servidor, só para a Admin da rede
@@ -33,7 +34,7 @@ import { LOTE_DE_IDS, lerEmLotes } from './em-lotes'
 export const POR_PAGINA = 50
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const COLUNAS = 'id, criado_em, branch_id, client_id, tabela, operacao, registro_id, colunas, antes, depois, ator_user_id, ator_cliente_id, ator_nome, ator_tipo, incompleto'
+const COLUNAS = 'id, criado_em, branch_id, client_id, tabela, operacao, registro_id, colunas, antes, depois, ator_user_id, ator_cliente_id, ator_nome, ator_tipo, incompleto, via'
 const baseDaAuditoria = (admin: ReturnType<typeof createAdminClient>) => admin.from('auditoria').select(COLUNAS)
 type Consulta = ReturnType<typeof baseDaAuditoria>
 
@@ -203,11 +204,13 @@ async function lerPorGravacao(
   let registros = (await ler(primeira.order('id', { ascending: false }).limit(porPagina), 'ler a auditoria') ?? []) as RegistroDaAuditoria[]
   let temMais = await haMaisDepoisDe(consulta, registros, porPagina)
   if (temMais && registros.length) {
+    const lidas = registros.length
+    registros = await comAImportacaoInteira(consulta, registros)
     const ultima = registros[registros.length - 1]!
     // Revisão da 62ª: o resto inteiro, paginado (uma importação grande passa de 1.000 linhas numa gravação).
     const resto = await lerTodas<RegistroDaAuditoria>((de, ate) => consulta().eq('criado_em', ultima.criado_em).lt('id', ultima.id)
       .order('id', { ascending: false }).range(de, ate), 'ler o resto da gravação')
-    if (resto.length) {
+    if (resto.length || registros.length > lidas) {
       registros = [...registros, ...resto]
       const menor = registros[registros.length - 1]!.id
       const depois = await ler(consulta().lt('id', menor).limit(1), 'ver se há mais auditoria') ?? []
@@ -222,6 +225,29 @@ async function lerPorGravacao(
     proximo: temMais && registros.length ? String(registros[registros.length - 1]!.id) : null,
     antes:   cursor,
   }
+}
+
+/**
+ * As fichas de uma importação são um grupo só na tela (o Heitor, 17/12, fora
+ * da lista), e uma importação grande passa da página. A importação que a página
+ * começou vem inteira: todas as linhas desde a primeira dela, inclusive as de
+ * outras gravações no meio (o cursor da próxima página vai para antes da
+ * menor, e elas não podem ficar para trás).
+ */
+async function comAImportacaoInteira(consulta: () => Consulta, registros: RegistroDaAuditoria[]): Promise<RegistroDaAuditoria[]> {
+  const ultima = registros[registros.length - 1]!
+  const vias = [...new Set(registros.map(r => r.via).filter((v): v is string => !!importacaoDaVia(v)))]
+  let desde: number | null = null
+  for (const via of vias) {
+    const [primeira] = (await ler(consulta().eq('via', via).lt('id', ultima.id).order('id', { ascending: true }).limit(1),
+      'achar o começo da importação') ?? []) as RegistroDaAuditoria[]
+    if (primeira && (desde === null || primeira.id < desde)) desde = primeira.id
+  }
+  if (desde === null) return registros
+  const ate = desde
+  const resto = await lerTodas<RegistroDaAuditoria>((de, fim) => consulta().lt('id', ultima.id).gte('id', ate)
+    .order('id', { ascending: false }).range(de, fim), 'completar a importação da página')
+  return [...registros, ...resto]
 }
 
 /** Os nomes que as frases usam, lidos agora (só os da página). */
@@ -392,7 +418,9 @@ async function nomesDa20(ctx: TenantContext, registros: readonly RegistroDaAudit
   const sessoesDoPrePago = ids(r => r.tabela === 'procedure_sale_units' && r.operacao === 'editou' && r.colunas.includes('cancelled_at'))
   // D8 da 38ª (AD-13, AD-16): a venda de produto cancelada — o motivo, lido agora.
   const vendasDeProdutoCanceladas = ids(r => r.tabela === 'product_sales' && r.operacao === 'editou' && r.colunas.includes('estornada_em'))
-  const importacoes = ids(r => r.tabela === 'importacoes')
+  // A importação também pela via (o grupo das fichas dela diz o arquivo; o Heitor, 17/12, fora da lista).
+  const importacoes = [...new Set([...ids(r => r.tabela === 'importacoes'),
+    ...registros.map(r => importacaoDaVia(r.via)).filter((v): v is string => !!v)])]
   const entradas = ids(r => r.tabela === 'stock_movements' && r.operacao === 'criou' && r.depois?.type === 'PURCHASE')
   const procedimentos = [...new Set([
     ...registros.filter(r => r.tabela === 'appointments' && r.operacao === 'criou').map(r => r.depois?.procedure_id),

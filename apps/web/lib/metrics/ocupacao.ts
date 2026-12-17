@@ -20,12 +20,20 @@ export function ocupacaoDoDia(
   fuso?: string,
 ): number | null {
   const de = startOfDayTZ(dia, fuso), ate = endOfDayTZ(dia, fuso)
-  const minutos = minutosAgendadosNoPeriodo(eventos, de, ate)
-  return ocupacaoEmPct(minutos, horarios.unidade, [horarios.profissional], de, ate, [horarios.ocupadoFora ?? []], fuso)
+  // Todos são dela: a sobreposição conta uma vez, e o de fora (ou o bloqueio)
+  // que cai sobre um deles não sai da capacidade (o Heitor, 17/12, fora da lista).
+  const dela = eventos.map(e => ({ ...e, profissionalId: e.profissionalId ?? 'ela' }))
+  const minutos = minutosAgendadosNoPeriodo(dela, de, ate)
+  return ocupacaoEmPct(minutos, horarios.unidade, [horarios.profissional], de, ate,
+    [foraSemOQueOcupaAqui(horarios.ocupadoFora ?? [], dela)], fuso)
 }
 
 /** Um agendamento como as agendas o têm: o início, a duração, a situação e a conclusão. */
-export interface AgendamentoQueOcupa { start: string; durationMin: number; status: string; completedAt?: string | null }
+export interface AgendamentoQueOcupa {
+  start: string; durationMin: number; status: string; completedAt?: string | null
+  /** Quem atende: os da MESMA pessoa que se sobrepõem contam a sobreposição uma vez (o Heitor, 17/12, fora da lista). */
+  profissionalId?: string | null
+}
 
 /**
  * Os minutos que UM agendamento ocupa dentro do período [de, ate] (`ate` é o
@@ -47,9 +55,77 @@ export function minutosNoPeriodo(a: AgendamentoQueOcupa, de: Date, ate: Date): n
   return dentro > 0 ? dentro / 60_000 : 0
 }
 
-/** Os minutos agendados no período (a parte de cima da ocupação): a soma dos trechos, sem cancelados nem faltas. */
+/** O trecho [início, fim) em ms que o agendamento ocupa no período; nulo se nada (o cancelado e a falta, nada). */
+function trechoNoPeriodo(a: AgendamentoQueOcupa, de: Date, ate: Date): [number, number] | null {
+  if (a.status === 'CANCELLED' || a.status === 'NO_SHOW') return null
+  const ini = new Date(a.start).getTime()
+  if (Number.isNaN(ini)) return null
+  const fimDele = ini + (a.durationMin || 0) * 60_000
+  const comeco = Math.max(ini, de.getTime()), fim = Math.min(fimDele, ate.getTime() + 1)
+  return fim > comeco ? [comeco, fim] : null
+}
+
+/** Os trechos fundidos: o que se sobrepõe vira um só. */
+function fundir(trechos: [number, number][]): [number, number][] {
+  const ordem = [...trechos].sort((a, b) => a[0] - b[0])
+  const saida: [number, number][] = []
+  for (const [i, f] of ordem) {
+    const ultimo = saida[saida.length - 1]
+    if (ultimo && i <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], f)
+    else saida.push([i, f])
+  }
+  return saida
+}
+
+/**
+ * Os minutos agendados no período (a parte de cima da ocupação), sem
+ * cancelados nem faltas. Da MESMA pessoa, o tempo ocupado: os que se
+ * sobrepõem contam a sobreposição uma vez (o Heitor, 17/12, fora da lista:
+ * "Corrigir"; dois atendimentos dela às 10:00 somavam 2 h numa hora). Sem
+ * quem atende, cada um conta o seu trecho.
+ */
 export function minutosAgendadosNoPeriodo(eventos: readonly AgendamentoQueOcupa[], de: Date, ate: Date): number {
-  return eventos.reduce((s, e) => s + minutosNoPeriodo(e, de, ate), 0)
+  const porPessoa = new Map<string, [number, number][]>()
+  let soltos = 0
+  for (const e of eventos) {
+    if (!e.profissionalId) { soltos += minutosNoPeriodo(e, de, ate); continue }
+    const t = trechoNoPeriodo(e, de, ate)
+    if (t) porPessoa.set(e.profissionalId, [...(porPessoa.get(e.profissionalId) ?? []), t])
+  }
+  let ms = 0
+  for (const trechos of porPessoa.values()) for (const [i, f] of fundir(trechos)) ms += f - i
+  return soltos + ms / 60_000
+}
+
+/**
+ * O "ocupado fora" de UMA pessoa (o que ela tem em outra unidade, o tempo
+ * bloqueado) sem o que ela já tem agendado AQUI no mesmo horário (o Heitor,
+ * 17/12, fora da lista: "Corrigir"). A hora ocupada aqui já conta nos minutos
+ * agendados; tirá-la também da capacidade a contava duas vezes — com um
+ * atendimento dela em cada unidade às 10:00, as duas somavam a hora em cima e
+ * a tiravam embaixo. `aqui` são os agendamentos DELA nesta unidade; o
+ * cancelado e a falta não protegem nada. O bloco que não cruza nenhum segue
+ * igual; o que cruza vira os pedaços de fora.
+ */
+export function foraSemOQueOcupaAqui<B extends BlocoOcupado>(blocos: readonly B[], aqui: readonly AgendamentoQueOcupa[]): B[] {
+  const ocupados = fundir(aqui.map(a => trechoNoPeriodo(a, new Date(-8.64e15), new Date(8.64e15 - 1))).filter((t): t is [number, number] => t !== null))
+  if (!ocupados.length) return [...blocos]
+  const saida: B[] = []
+  for (const b of blocos) {
+    const ini = new Date(b.inicio).getTime()
+    if (Number.isNaN(ini) || !(b.minutos > 0)) { saida.push(b); continue }
+    const fim = ini + b.minutos * 60_000
+    if (!ocupados.some(([i, f]) => i < fim && f > ini)) { saida.push(b); continue }
+    let cursor = ini
+    for (const [i, f] of ocupados) {
+      if (f <= cursor || i >= fim) continue
+      if (i > cursor) saida.push({ ...b, inicio: new Date(cursor).toISOString(), minutos: (i - cursor) / 60_000 })
+      cursor = Math.max(cursor, f)
+      if (cursor >= fim) break
+    }
+    if (cursor < fim) saida.push({ ...b, inicio: new Date(cursor).toISOString(), minutos: (fim - cursor) / 60_000 })
+  }
+  return saida
 }
 
 /**

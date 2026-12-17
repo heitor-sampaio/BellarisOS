@@ -13,6 +13,8 @@ import { getTenantContext, assertClient } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { sha256 } from '@/lib/documentos/renderizar'
+import { atualizarClienteCore } from '@/lib/clients/atualizar'
+import { nascimentoDigitado } from '@/lib/clientes/nascimento-no-app'
 import {
   ipEAparelho, dadosDoAssinante, depoisDeAssinar, assinarJuntos, itensDaAssinatura, recusaDaImagem,
   COLUNAS_ASSINAVEIS, type DocumentoAssinavel,
@@ -93,6 +95,44 @@ export async function assinarJuntosNoPortal(input: {
       conduzidoPor: null, linkHash: null, ator: null,
     })
     return { documentos }
+  } catch (e) {
+    return { error: mensagemDoErro(e) }
+  }
+}
+
+/**
+ * A data de nascimento que falta para um documento dela, completada pelo app
+ * (o Heitor, 17/12, fora da lista: "Corrigir"). Só a que FALTA (a que já está
+ * no cadastro é da equipe) e só com um documento dela esperando por ela ("faltam
+ * dados", com a data na lista). Grava pelo núcleo da ficha, como o "Contato e
+ * endereço" do Perfil: o evento "dados alterados" e os documentos com "faltam
+ * dados" montados de novo (D1 da 15ª).
+ */
+export async function completarMeuNascimento(
+  _prev: { error?: string; success?: boolean } | undefined,
+  formData: FormData,
+): Promise<{ error?: string; success?: boolean }> {
+  try {
+    const ctx = await getTenantContext()
+    assertClient(ctx)
+    if (!ctx.clientId) return { error: 'Cadastro não encontrado.' }
+    const digitado = nascimentoDigitado(String(formData.get('birth_date') ?? ''))
+    if ('error' in digitado) return { error: digitado.error }
+
+    const admin = createAdminClient()
+    // A ficha é a da rede do ENDEREÇO (ctx.clientId, CLAUDE.md §5); a rede sai dela.
+    const ficha = await ler(admin.from('clients').select('tenant_id, birth_date').eq('id', ctx.clientId).maybeSingle(),
+      'buscar o cadastro da cliente') as { tenant_id: string; birth_date: string | null } | null
+    if (!ficha) return { error: 'Cadastro não encontrado.' }
+    if (ficha.birth_date) return { error: 'A data de nascimento já está no cadastro.' }
+    const espera = await ler(admin.from('issued_documents').select('id')
+      .eq('tenant_id', ficha.tenant_id).eq('client_id', ctx.clientId).eq('status', 'INCOMPLETO')
+      .contains('missing_fields', ['cliente.nascimento']).limit(1), 'buscar o documento que pede a data de nascimento')
+    if (!(espera ?? []).length) return { error: 'Nenhum documento esperando a data de nascimento.' }
+
+    const r = await atualizarClienteCore(admin, { ...ctx, tenantId: ficha.tenant_id }, ctx.clientId, { birth_date: digitado.data })
+    if (r.error) return { error: r.error }
+    return { success: true }
   } catch (e) {
     return { error: mensagemDoErro(e) }
   }

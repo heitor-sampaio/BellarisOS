@@ -3,6 +3,7 @@ import { rotaAgenda, rotaCliente, rotaNoPortal } from '@/lib/rotas'
 import { recebe } from '@/lib/menu'
 import { casaComTermo } from '@/lib/busca/texto'
 import { TERMO_MINIMO } from '@/lib/busca/tipos'
+import { comecaUmNome } from '@/lib/busca/nome-do-sistema'
 
 /**
  * As AÇÕES da busca universal (fase 2, 2026-10-08). Cada uma é um ATALHO para
@@ -36,6 +37,20 @@ export interface QuemAge {
   agendaPropria: boolean
 }
 
+/** Os nomes pelos quais cada ação sem registro se acha. */
+const TEXTOS_DO_NOVO_AGENDAMENTO = ['novo agendamento', 'agendar', 'marcar horário', 'agenda']
+const TEXTOS_DO_CADASTRAR_CLIENTE = ['cadastrar cliente', 'novo cliente', 'novo paciente', 'cadastro']
+
+/**
+ * O termo é o nome, ou o começo do nome, de uma ação do sistema ("agend",
+ * "cadastro"): não vira "Cadastrar … como cliente" (o Heitor, 17/12, fora da
+ * lista da Conferência 2: "Corrigir"). Vale o nome da ação, tenha a pessoa a
+ * ação ou não.
+ */
+export function termoEhDeUmaAcao(termo: string): boolean {
+  return comecaUmNome(termo, [...TEXTOS_DO_NOVO_AGENDAMENTO, ...TEXTOS_DO_CADASTRAR_CLIENTE])
+}
+
 const podeAgendar  = (q: QuemAge) => q.permissoes.agenda === 'MANAGE' && !q.agendaPropria
 const podeCadastrar = (q: QuemAge) => q.permissoes.clients === 'MANAGE'
 
@@ -44,11 +59,11 @@ export function acoesGerais(q: QuemAge & { termo: string }): AcaoDaBusca[] {
   const todas: (AcaoDaBusca & { textos: string[] })[] = []
   if (podeAgendar(q)) {
     todas.push({ id: 'novo-agendamento', rotulo: 'Novo agendamento', href: `${rotaAgenda(q.pathname, q.slug)}?novo=1`,
-      textos: ['novo agendamento', 'agendar', 'marcar horário', 'agenda'] })
+      textos: TEXTOS_DO_NOVO_AGENDAMENTO })
   }
   if (podeCadastrar(q)) {
     todas.push({ id: 'cadastrar-cliente', rotulo: 'Cadastrar cliente', href: rotaNoPortal(q.pathname, q.slug, '/clients/new'),
-      textos: ['cadastrar cliente', 'novo cliente', 'novo paciente', 'cadastro'] })
+      textos: TEXTOS_DO_CADASTRAR_CLIENTE })
   }
   const termo = q.termo.trim()
   return todas

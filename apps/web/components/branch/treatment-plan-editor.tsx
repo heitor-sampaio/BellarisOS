@@ -14,6 +14,8 @@ import { CampoDoDesconto, contaDoDesconto, descontoDoEstado, type EstadoDoDescon
 import { estadoDoCombinado, totalComOCombinado, type DescontoCombinado } from '@/lib/plano-de-tratamento/desconto-combinado'
 import type { Desconto } from '@/lib/vendas/desconto'
 import { criarGravacaoAutomatica, sessoesParaGravar, type EstadoDaGravacao, type GravacaoAutomatica, type ResultadoDaGravacao } from '@/lib/plano-de-tratamento/gravacao-automatica'
+import { trocaPedeConfirmacao, textoDaTroca } from '@/lib/plano-de-tratamento/troca-do-procedimento'
+import { JanelaModal } from '@/components/shared/janela-modal'
 
 export interface TreatmentPlanEditorRef {
   getSessions: () => PlanSessionInput[]
@@ -213,9 +215,31 @@ function ProcRow({
   onAddProduct:       (procLocalId: string, productId: string, name: string, unit: string) => void
 }) {
   const [showProducts, setShowProducts] = useState(proc.products.length > 0)
+  // O Heitor, 17/12, fora da lista ("Corrigir"): trocar o procedimento já escolhido avisa antes.
+  const [troca, setTroca] = useState<TreatmentProcedure | null>(null)
+
+  function aplicar(found: TreatmentProcedure) {
+    const newProds: EditorProduct[] = (found.products ?? []).map(pr => ({
+      localId: uid(), productId: pr.productId, name: pr.name, unit: pr.unit, quantity: pr.quantity,
+    }))
+    onChangeProcedure(proc.localId, found.id, found.name, found.price, newProds)
+    if (newProds.length > 0) setShowProducts(true)
+  }
 
   return (
     <div style={{ borderRadius: 10, border: '1px solid var(--hairline)', overflow: 'hidden' }}>
+      {troca && (
+        <JanelaModal rotulo="Trocar o procedimento?" largura={440} onFechar={() => setTroca(null)}>
+          <div data-confirmar-troca-do-procedimento style={{ padding: 'var(--card-pad)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)' }}>Trocar o procedimento?</h2>
+            <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', lineHeight: 1.5 }}>{textoDaTroca(proc.name, troca.name)}</p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type="button" className="btn-secondary" onClick={() => setTroca(null)}>Voltar</button>
+              <button type="button" className="btn-primary" onClick={() => { aplicar(troca); setTroca(null) }}>Trocar</button>
+            </div>
+          </div>
+        </JanelaModal>
+      )}
       {/* Linha do procedimento — A29 da 11ª: no celular o nome longo empurrava
           o valor para fora da tela (só o "R$" aparecia); a linha quebra, e o
           valor desce inteiro. */}
@@ -224,13 +248,9 @@ function ProcRow({
           value={proc.procedureId}
           onChange={e => {
             const found = procedures.find(p => p.id === e.target.value)
-            if (found) {
-              const newProds: EditorProduct[] = (found.products ?? []).map(pr => ({
-                localId: uid(), productId: pr.productId, name: pr.name, unit: pr.unit, quantity: pr.quantity,
-              }))
-              onChangeProcedure(proc.localId, found.id, found.name, found.price, newProds)
-              if (newProds.length > 0) setShowProducts(true)
-            }
+            if (!found) return
+            if (trocaPedeConfirmacao(proc.procedureId, found.id)) setTroca(found)
+            else aplicar(found)
           }}
           style={{
             flex: '1 1 180px', minWidth: 0, padding: '7px 10px', borderRadius: 8,

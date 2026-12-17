@@ -25,7 +25,7 @@ import { Dica } from '@/components/shared/dica'
 import { textoDeQuemConclui } from '@/lib/equipe/textos-de-quem-pode'
 import { TEXTO_DA_SESSAO_NA_DESISTENCIA, TEXTO_DO_PAGO_QUE_VOLTA } from '@/lib/atendimento/desistencia'
 import { naParede, daParede } from '@/lib/datetime'
-import { motivoDoConfirmarDesligado } from '@/lib/agenda/motivo-do-confirmar'
+import { motivoDoConfirmarDesligado, motivoDoNovoHorarioDesligado, motivoDoCancelarDesligado } from '@/lib/agenda/motivo-do-confirmar'
 import { buscaDoReagendar } from '@/components/shared/novo-agendamento-da-url'
 
 interface AppointmentEvent {
@@ -189,7 +189,11 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
     : ''
   const motivoDoConfirmar = motivoDoConfirmarDesligado({ choque: !!conflitoRemarcar, passou: avisosLidos.de === novoDT && !!avisosLidos.passou, bloqueio: !!bloqueioRemarcar })
     ?? motivoDoConfirmarDesligado({ salaDoAgendamento: !!salaRemarcar })
+    // O Heitor, 17/12, fora da lista ("Corrigir"): sem horário novo, ou no mesmo, o botão também diz por quê.
+    ?? motivoDoNovoHorarioDesligado({ novo: novoDT, atual: inicioLocal })
   const conferindoRemarcar = remarcando && !!novoDT && novoDT !== inicioLocal && avisosLidos.de !== novoDT
+  // O motivo do cancelamento é obrigatório: sem ele, o Confirmar diz por quê, junto dele.
+  const motivoDoCancelar = motivoDoCancelarDesligado(cancelReason)
   useEffect(() => {
     if (!remarcando || !novoDT) return
     let vivo = true
@@ -289,7 +293,10 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   // 10ª: eram três quase iguais, dois em rosé). No agendamento DELA, o gesto
   // dela; chegou, iniciar; confirmado, a chegada; agendado, confirmar.
   const aindaNaoChegou = appointment.status === 'SCHEDULED' || appointment.status === 'CONFIRMED'
-  const mostraChegarEIniciar = aindaNaoChegou && ehMeu && ehODia && podeAtenderEste
+  // O "Check-in e iniciar" é de quem pode as duas coisas: a Agenda em Gerenciar (o check-in) e o
+  // Atendimento em Gerenciar (iniciar), na abrangência (o Heitor, 17/12, fora da lista: era só no
+  // agendamento DELA). Em destaque, só no dela: é o próximo passo dela.
+  const mostraChegarEIniciar = aindaNaoChegou && podeGerenciar && !isProfessional && ehODia && podeAtenderEste
   const mostraConfirmar = appointment.status === 'SCHEDULED' && !isProfessional && podeGerenciar
   const mostraChegou = aindaNaoChegou && !isProfessional && ehODia && podeGerenciar
   const chegaAoInicio = appointment.status === 'ARRIVED' || (appointment.status === 'CONFIRMED' && !isProfessional)
@@ -297,7 +304,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
   // D12 da 51ª (§14): o termo que bloqueia por assinar desliga o Iniciar, como na tela do atendimento (A7 da 45ª).
   const [documentosDaJanela, setDocumentosDaJanela] = useState<DocumentoDaJanela[] | null>(null)
   const faltaAssinar = faltaAssinarNaJanela(documentosDaJanela)
-  const principal = mostraChegarEIniciar ? 'chegarEIniciar'
+  const principal = mostraChegarEIniciar && ehMeu ? 'chegarEIniciar'
     : appointment.status === 'ARRIVED' ? 'iniciar'
     : appointment.status === 'CONFIRMED' && mostraChegou ? 'chegou'
     : mostraConfirmar ? 'confirmar'
@@ -567,7 +574,7 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                     (o choque, o bloqueio ou o horário que passou) — o Confirmar
                     desliga, com o motivo ao lado. O encaixe fora do horário não desliga. */}
                 {motivoDoConfirmar && (
-                  <span data-motivo-do-confirmar style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-faint)' }}>
+                  <span data-motivo-do-confirmar style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', fontWeight: 'var(--weight-semibold)' }}>
                     {motivoDoConfirmar}
                   </span>
                 )}
@@ -670,8 +677,13 @@ export function AppointmentSheet({ appointment, slug, vistaDela = false, podeGer
                 )}
                 {/* D4 da 39ª: no celular, o Confirmar fica preso no rodapé da folha (`.acao-presa`, design.md). */}
                 <div className="acao-presa">
+                  {motivoDoCancelar && (
+                    <span data-motivo-do-cancelar style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)', fontWeight: 'var(--weight-semibold)' }}>
+                      {motivoDoCancelar}
+                    </span>
+                  )}
                   <button
-                    disabled={!cancelReason.trim() || loading}
+                    disabled={!!motivoDoCancelar || loading}
                     onClick={() => changeStatus('CANCELLED')}
                     className="btn-primary"
                     style={{ justifyContent: 'center' }}

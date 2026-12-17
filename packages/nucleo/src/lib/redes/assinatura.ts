@@ -7,6 +7,7 @@ import { gravar, ler } from '../db'
 import { tagDaRede } from './cache'
 import { avisarQuemAdministraARede } from '../suporte/avisos'
 import { rotuloDaSituacao } from './situacao'
+import { tipoDaMudancaAutomatica, type TipoDeRegistroDaPlataforma } from '../plataforma/auditoria'
 
 /**
  * A ASSINATURA de uma rede — a LEITURA (a clínica e a plataforma) e o que vem
@@ -136,7 +137,7 @@ export function faturaEmAberto(a: AssinaturaLida | null): AssinaturaLida['fatura
 }
 
 /** Registro automático (sem pessoa da plataforma): pagamento, regra do cron. */
-export async function registrarAutomatico(kind: string, tenantId: string, dados: Record<string, unknown>) {
+export async function registrarAutomatico(kind: TipoDeRegistroDaPlataforma, tenantId: string, dados: Record<string, unknown>) {
   await gravar(createAdminClient().from('platform_audit_log').insert({ staff_id: null, tenant_id: tenantId, kind, dados }),
     'registrar a mudança automática da assinatura')
 }
@@ -152,9 +153,8 @@ export async function depoisDaMudanca(tenantId: string, de: string | null, para:
   try { await expirar(tagDaRede(tenantId)) } catch (e) { console.error('[assinatura] cache da rede:', (e as Error).message) }
   try {
     if (origem !== 'admin') {
-      const kind = para === 'suspended' ? 'rede.suspensa_automatico'
-        : para === 'active' ? 'rede.reativada_pagamento' : 'assinatura.alterada'
-      await registrarAutomatico(kind, tenantId, { de, para, origem })
+      // A passagem para o atraso diz o fato (o Heitor, 17/12, fora da lista).
+      await registrarAutomatico(tipoDaMudancaAutomatica(para), tenantId, { de, para, origem })
     }
     const aviso = para === 'past_due'
       ? { title: 'Assinatura do BellarisOS em atraso', body: 'Há uma fatura em aberto. Regularize para não ter o acesso suspenso.' }

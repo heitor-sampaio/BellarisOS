@@ -10,7 +10,9 @@ import type { ReportTab } from '@estetica-os/types'
 import { oQueOPedidoLeva } from '@/lib/lgpd/situacao-do-prontuario'
 import { nomeDePacote } from '@/lib/pacotes/nome-de-pacote'
 import { nomeDadoAoPlano } from '@/lib/plano-de-tratamento/nome'
+import { NOME_DA_MAQUININHA_DE_FABRICA } from '@/lib/financeiro/maquininha-de-fabrica'
 import type { LinhaDaAuditoria, NomesDaAuditoria, RegistroDaAuditoria } from './tipos'
+import { chaveDaImportacao, fraseDaImportacaoAgrupada, principalDaImportacao } from './importacao-agrupada'
 
 /**
  * A frase da auditoria, em português, montada na hora de ler (CF3a). O banco
@@ -1195,7 +1197,16 @@ export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria
   if (r.tabela === 'appointments' && r.operacao === 'editou' && texto(r.depois.status) === 'CANCELLED'
     && texto(r.antes.status) !== 'CANCELLED') {
     const motivo = r.registro_id ? texto(nomes.motivosDoCancelamento?.[r.registro_id]) : null
-    return `Cancelou o agendamento${cliente ? ` de ${cliente}` : ''}${motivo ? ` (motivo: ${motivo})` : ''}`
+    // Cancelar o Em atendimento é desistir dele (o Heitor, 17/12, fora da lista: dizia "Cancelou o agendamento").
+    const fato = texto(r.antes.status) === 'IN_PROGRESS' ? 'Desistiu do atendimento' : 'Cancelou o agendamento'
+    return `${fato}${cliente ? ` de ${cliente}` : ''}${motivo ? ` (motivo: ${motivo})` : ''}`
+  }
+  // Preencher a maquininha de fábrica (a "Maquininha" vazia com que a rede nasce) é
+  // criar a primeira (o Heitor, 17/12, fora da lista: dizia "Editou"). O gatilho guarda
+  // as taxas e o limite de antes desde a migration 20270207900001.
+  if (r.tabela === 'maquininhas' && r.operacao === 'editou' && preencheuADeFabrica(r)) {
+    const nome = texto(r.depois.nome)
+    return `Criou a maquininha${nome ? ` ${nome}` : ''}`
   }
   // A34 da 19ª: o remarcar e o repasse são o fato ("Editou o agendamento (confirmação, sala, horário…)" não dizia).
   if (r.tabela === 'appointments' && r.operacao === 'editou') {
@@ -1601,7 +1612,8 @@ export function agruparAuditoria(registros: readonly RegistroDaAuditoria[]): Reg
   const grupos = new Map<string, RegistroDaAuditoria[]>()
   for (const r of registros) {
     // A entrada e a abertura do prontuário são fatos sozinhos.
-    const chave = r.operacao === 'entrou' || r.operacao === 'abriu' ? `#${r.id}` : chaveDaGravacao(r)
+    // As linhas de uma importação (de instantes diferentes) são um grupo só (o Heitor, 17/12, fora da lista).
+    const chave = r.operacao === 'entrou' || r.operacao === 'abriu' ? `#${r.id}` : chaveDaImportacao(r) ?? chaveDaGravacao(r)
     const g = grupos.get(chave)
     if (g) g.push(r)
     else grupos.set(chave, [r])
@@ -1811,6 +1823,29 @@ function fraseDaParcelaDaOperadora(r: RegistroDaAuditoria, nomes: NomesDaAuditor
   return `Editou ${parcela} (${camposMudados(r.colunas, r.tabela)})${deQuem}`
 }
 
+/**
+ * A edição que preencheu a maquininha de fábrica: o nome de antes era o de
+ * fábrica e trocou, e as taxas de antes estavam vazias (ou zeradas), sem limite
+ * de vezes. Sem as taxas de antes (as gravações de antes da migration
+ * 20270207900001), segue "Editou".
+ */
+function preencheuADeFabrica(r: RegistroDaAuditoria): boolean {
+  if (texto(r.antes.nome) !== NOME_DA_MAQUININHA_DE_FABRICA || !r.colunas.includes('nome') || !r.colunas.includes('taxas')) return false
+  const taxas = r.antes.taxas
+  if (!taxas || typeof taxas !== 'object') return false
+  const vazias = Object.values(taxas as Record<string, unknown>).every(v => v == null || v === '' || Number(v) === 0)
+  return vazias && (!('max_vezes' in r.antes) || r.antes.max_vezes == null)
+}
+
+/**
+ * O verbo concorda com o que voltou (o Heitor, 17/12, fora da lista: "2 un de
+ * Creme voltou ao estoque"): no plural com mais de um produto ou a partir de 2
+ * do mesmo, a régua da medida no plural (`medidaNoPlural`).
+ */
+function voltouOuVoltaram(linhas: readonly RegistroDaAuditoria[]): 'voltou' | 'voltaram' {
+  return linhas.length > 1 || Math.abs(numero(linhas[0]?.depois.quantity) ?? 0) >= 2 ? 'voltaram' : 'voltou'
+}
+
 /** O estorno lido como o fato: o que foi estornado, quanto, e o que voltou ao estoque. */
 function fraseDoEstorno(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string | null {
   const saidas = linhas.filter(l => l.tabela === 'financial_transactions' && l.operacao === 'criou' && texto(l.depois.category) === 'Estorno')
@@ -1833,12 +1868,13 @@ function fraseDoEstorno(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAu
   const despesa = daConta?.tipo === 'EXPENSE' && daConta.descricao ? `a despesa ${daConta.descricao}` : null
   const alvo = fechamento ? `o fechamento da comissão${deQuem ? ` de ${deQuem}` : ''}`
     : ALVO.find(([t]) => linhas.some(l => l.tabela === t))?.[1] ?? (doAtendimento ? 'o atendimento' : despesa ?? 'um pagamento')
-  const voltas = linhas.filter(l => l.tabela === 'stock_movements' && texto(l.depois.type) === 'SALE_RETURN').map(l => doProduto(l, nomes))
+  const linhasDaVolta = linhas.filter(l => l.tabela === 'stock_movements' && texto(l.depois.type) === 'SALE_RETURN')
+  const voltas = linhasDaVolta.map(l => doProduto(l, nomes))
   // A24 da 26ª: a devolução de PARTE da venda (a venda segue, não foi estornada) é "Devolveu 1 de 2 Protetor".
   const devolucoes = linhas.filter(l => l.tabela === 'product_sale_returns' && l.operacao === 'criou')
   const vendaEstornada = linhas.some(l => l.tabela === 'product_sales' && l.colunas.includes('estornada_em'))
   const devolveu = devolucoes.length && !vendaEstornada && !fechamento ? oQueDevolveu(devolucoes, linhas, nomes) : null
-  const volta = voltas.length ? `, e ${emLista(voltas)} ${voltas.length === 1 ? 'voltou' : 'voltaram'} ao estoque` : ''
+  const volta = voltas.length ? `, e ${emLista(voltas)} ${voltouOuVoltaram(linhasDaVolta)} ao estoque` : ''
   // A33 da 19ª: o voucher que o pagamento estornado usou volta a ativo, e a frase diz.
   const vouchers = linhas.map(voucherDevolvido).filter((v): v is string => !!v)
   const ativos = vouchers.length ? `${volta ? ' e' : ', e'} ${emLista(vouchers)} ${vouchers.length === 1 ? 'voltou' : 'voltaram'} a ativo` : ''
@@ -1877,10 +1913,10 @@ function fraseDaVendaDeProdutoCancelada(linhas: readonly RegistroDaAuditoria[], 
   const lidos = aReceber.map(l => nomes.lancamentos?.[l.registro_id!]).filter((x): x is NonNullable<typeof x> => !!x)
   const valor = Math.round(lidos.reduce((t, x) => t + (x.valor ?? 0), 0) * 100) / 100
   const quanto = lidos.length && valor > 0 ? ` (${brl(valor)} a receber)` : ''
-  const voltas = linhas.filter(l => l.tabela === 'stock_movements' && l.operacao === 'criou' && texto(l.depois.type) === 'SALE_RETURN')
-    .map(l => doProduto(l, nomes))
+  const linhasDaVolta = linhas.filter(l => l.tabela === 'stock_movements' && l.operacao === 'criou' && texto(l.depois.type) === 'SALE_RETURN')
+  const voltas = linhasDaVolta.map(l => doProduto(l, nomes))
   const volta = voltas.length
-    ? `, e ${emLista(voltas)} ${voltas.length === 1 ? 'voltou' : 'voltaram'} ao estoque`
+    ? `, e ${emLista(voltas)} ${voltouOuVoltaram(linhasDaVolta)} ao estoque`
     : venda.colunas.includes('devolucao_movement_id') ? '' : ', e o produto não voltou ao estoque'
   const motivo = lidos.map(x => texto(x.motivoDoEstorno ?? null)).find((m): m is string => !!m)
     ?? (venda.registro_id ? texto(nomes.motivosDaVendaCancelada?.[venda.registro_id]) : null)
@@ -2225,7 +2261,8 @@ function fatoDaGravacao(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAu
   if (vendaDeProduto && !linhas.some(l => l.tabela === 'comanda_itens') && soProduto) {
     return {
       principal: vendaDeProduto,
-      frase: `Vendeu ${produtos ?? 'produto'}${eRecebeu}${clienteDaGravacao(linhas, nomes, vendaDeProduto)}`,
+      // A venda a receber diz o valor (o Heitor, 17/12, fora da lista: saía "Vendeu 1 X — Cliente").
+      frase: `Vendeu ${produtos ?? 'produto'}${eRecebeu || pagamentoDaVenda(linhas, nomes, [])}${clienteDaGravacao(linhas, nomes, vendaDeProduto)}`,
     }
   }
 
@@ -2483,6 +2520,9 @@ function fraseDaTrocaDoContratoAtivo(linhas: readonly RegistroDaAuditoria[], nom
 }
 
 export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: NomesDaAuditoria): string {
+  // As fichas de uma importação, numa linha só (o Heitor, 17/12, fora da lista).
+  const daImportacao = fraseDaImportacaoAgrupada(linhas, nomes)
+  if (daImportacao) return daImportacao
   // D5 da 68ª: a exclusão da conta revoga junto a autorização do suporte; o fato é a exclusão.
   if (linhas.some(ehExclusaoDaConta) && linhas.every(l => ['users', 'clients', 'support_grants'].includes(l.tabela))) {
     return 'Excluiu a própria conta'
@@ -2604,7 +2644,7 @@ export function fraseDoGrupo(linhas: readonly RegistroDaAuditoria[], nomes: Nome
   if (abatimento) return abatimento
   // A34 da 19ª: o remarcar, o repasse e o cancelamento gravados com outros registros.
   const doAgendamento = linhas.map(l => (l.tabela === 'appointments' && l.operacao === 'editou' ? fraseDaAuditoria(l, nomes) : null))
-    .find(f => f && /^(Remarcou|Repassou|Mudou de unidade|Cancelou|Marcou a falta|Confirmou|Fez o check-in) /.test(f))
+    .find(f => f && /^(Remarcou|Repassou|Mudou de unidade|Cancelou|Desistiu do atendimento|Marcou a falta|Confirmou|Fez o check-in)( |$)/.test(f))
   if (doAgendamento) return doAgendamento
   // A36 da 20ª: o agendamento criado com outros registros (o link da ficha, a oportunidade) é o fato.
   const agendou = [...linhas].reverse().find(l => l.tabela === 'appointments' && l.operacao === 'criou')
@@ -2705,7 +2745,7 @@ export function gruposDaAuditoria(
     // D6 da 16ª: a unidade e o link são os do FATO (o agendamento, a venda, o
     // recebimento), não os do primeiro registro com cliente (a sessão do pacote
     // vendido em outra unidade puxava a conclusão para lá).
-    const principal = principalDaGravacao(linhas, nomes)
+    const principal = principalDaImportacao(linhas) ?? principalDaGravacao(linhas, nomes)
     return { grupo: { ...linhaDaAuditoria(principal, nomes, pathname, slug, fuso), id: linhas[0]!.id, oQue: fraseDoGrupo(linhas, nomes), detalhes }, criadoEm: principal.criado_em }
   }))
 }

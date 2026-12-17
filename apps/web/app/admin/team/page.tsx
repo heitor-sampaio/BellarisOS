@@ -280,7 +280,7 @@ export default async function AdminTeamPage({
                 const outras = ((m as { outras_unidades?: string[] | null }).outras_unidades ?? []).map(u => branchMap[u]).filter(Boolean) as string[]
                 const branchName = m.branch_id
                   ? unidadesDaLinhaDaEquipe(principal ?? '—', outras)
-                  : fala('Rede inteira')
+                  : fala('A rede inteira')
                 const label = (m.role_id ? roleLabel[m.role_id] : null) ?? '—'
 
                 return (

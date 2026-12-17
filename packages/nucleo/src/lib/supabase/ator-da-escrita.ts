@@ -36,6 +36,17 @@ export function escritaDoSistema(): boolean {
   return doSistema.getStore() === true
 }
 
+const doAtor = new AsyncLocalStorage<string>()
+
+/**
+ * Roda `fazer` com as escritas do cliente de serviço em nome de `login` (auth id),
+ * fora de uma requisição com sessão: a escolha do plano menor que o cron
+ * aplica fica na Auditoria com quem escolheu (R120, o Heitor, 17/12).
+ */
+export function comoOAtor<T>(login: string, fazer: () => T): T {
+  return doAtor.run(login, fazer)
+}
+
 export function comAtor(
   base: typeof fetch,
   loginDaRequisicao: () => Promise<string | null>,
@@ -44,7 +55,7 @@ export function comAtor(
     const metodo = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     if (SO_LE.has(metodo) || escritaDoSistema()) return base(input, init)
     let login: string | null = null
-    try { login = await loginDaRequisicao() } catch { login = null }
+    try { login = doAtor.getStore() ?? await loginDaRequisicao() } catch { login = null }
     if (!login) return base(input, init)
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
     headers.set(CABECALHO_DO_ATOR, login)

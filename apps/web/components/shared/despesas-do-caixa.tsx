@@ -19,7 +19,7 @@ export function foraDoLucro(e: EstoqueNoResultado): ForaDoLucro {
 export function DespesasDoCaixa({ compraDeEstoque, despesaDeComissoes, nomeDoLucro }: {
   compraDeEstoque: number
   despesaDeComissoes: number
-  /** "Lucro Líquido" (a unidade) ou "Resultado líquido" (a rede). */
+  /** O nome do cartão do lucro: "Lucro líquido" nos dois portais (`NOMES_DO_RESUMO`, o Heitor, 17/12). */
   nomeDoLucro: string
 }) {
   const partes = [

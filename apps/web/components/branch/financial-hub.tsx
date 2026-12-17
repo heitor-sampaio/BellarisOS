@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { NOMES_DO_RESUMO } from '@/lib/financeiro/nomes-do-resumo'
 import { NotaDoDebito } from '@/components/shared/nota-do-debito'
 import { useTransition, createContext, useContext } from 'react'
 import type { PontoDaSerie } from '@/lib/financeiro/barras'
@@ -581,7 +582,7 @@ export function FinancialHub({
         <div className="kpi-grid-auto" data-aba-do-financeiro="resumo">
           <KpiCardFull
             chave="lucro"
-            label="Lucro Líquido"
+            label={NOMES_DO_RESUMO.lucro}
             curr={saldo} prev={prevSaldo}
             // D8 da 8ª: a conta do resultado — na dica (2026-11-16).
             dica={<ContaDoResultado receita={income} resultado={resultado} despesasDoCaixa={expense} aPagar={pendingExpense} />}
@@ -591,7 +592,7 @@ export function FinancialHub({
           />
           <KpiCardFull
             chave="receita"
-            label="Receita Bruta"
+            label={NOMES_DO_RESUMO.receita}
             curr={income} prev={prevIncome}
             icon={<TrendingUp size={13} style={{ color: 'var(--success)' }} />}
             iconBg="var(--success-bg)"
@@ -601,9 +602,9 @@ export function FinancialHub({
               das comissões, que ficam fora do lucro. */}
           <KpiCardFull
             chave="despesas"
-            label="Despesas pagas (caixa)"
+            label={NOMES_DO_RESUMO.despesas}
             // A5 da 28ª: quanto do caixa fica fora do lucro, com o valor (lib/metrics).
-            dica={<DespesasDoCaixa compraDeEstoque={estoqueNoResultado.compraDeEstoque} despesaDeComissoes={estoqueNoResultado.despesaDeComissoes ?? 0} nomeDoLucro="Lucro Líquido" />}
+            dica={<DespesasDoCaixa compraDeEstoque={estoqueNoResultado.compraDeEstoque} despesaDeComissoes={estoqueNoResultado.despesaDeComissoes ?? 0} nomeDoLucro={NOMES_DO_RESUMO.lucro} />}
             curr={expense} prev={prevExpense}
             icon={<TrendingDown size={13} style={{ color: 'var(--danger)' }} />}
             iconBg="var(--danger-soft)"

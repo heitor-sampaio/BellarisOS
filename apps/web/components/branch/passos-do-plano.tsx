@@ -204,7 +204,8 @@ export function PassosDoPlano({
           <>
             {/* O estado do contrato fica à vista; o "sai no PDV" (que não é estado) foi para a dica. */}
             {contrato && passos.contrato !== 'NO_PDV' && texto(contrato)}
-            {!pago && !cancelado && (
+            {/* Só o plano que o PDV ainda não lançou tem a comanda lá (o crediário lançado e não pago já saiu). */}
+            {!passos.lancado && !cancelado && (
               <div data-plano-falta-receber style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 14px', borderRadius: 'var(--radius-field-token)', background: 'var(--brand-soft)', border: '1px solid var(--brand-soft-border)' }}>
                 <p style={{ flex: 1, minWidth: 220, fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
                   <b>Plano aceito. Falta receber:</b> a comanda do plano está no PDV — lá se escolhe a forma, a cliente assina o contrato e paga.

@@ -10,7 +10,7 @@ import {
 } from '@/actions/sistema'
 import { JanelaModal } from '@estetica-os/nucleo/components/shared/janela-modal'
 import { Dica } from '@estetica-os/nucleo/components/dica'
-import { resumirRecursos, type OfertaDosAdicionais, type RecursosDoPlano } from '@estetica-os/nucleo/lib/planos/recursos'
+import { type OfertaDosAdicionais, type RecursosDoPlano } from '@estetica-os/nucleo/lib/planos/recursos'
 import { totalDosAdicionais, type AdicionaisContratados } from '@estetica-os/nucleo/lib/planos/adicionais'
 import { descreverCondicao, ITENS_DA_ASSINATURA, type Condicoes } from '@estetica-os/nucleo/lib/planos/condicoes'
 import { diaNoFuso, vencimentoSugerido } from '@estetica-os/nucleo/lib/redes/dias-do-teste'
@@ -19,6 +19,7 @@ import { AdicionaisDaRede } from '@/components/sistema/adicionais-da-rede'
 import { CondicoesDaRede } from '@/components/sistema/condicoes-da-rede'
 import { DadosDaRede } from '@/components/sistema/dados-da-rede'
 import { AcessoDaRede } from '@/components/sistema/acesso-da-rede'
+import { oQuePodeUsar, recusaDoValorMensal } from '@/lib/redes/bloco-da-assinatura'
 
 /**
  * A tela da rede no sistema, em BLOCOS DE LEITURA (2026-10-07, pedido do
@@ -140,8 +141,9 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
     })
   }
   function salvarPlano() {
+    const recusa = recusaDoValorMensal(valor)
     const centavos = centavosDe(valor)
-    if (centavos == null) { toast.error('Valor inválido.'); return }
+    if (recusa || centavos == null) { toast.error(recusa ?? 'Valor inválido.'); return }
     rodar(() => definirAssinatura(tenantId, { planoId: planoId || null, valorCentavos: centavos }), 'Plano e valor salvos.')
   }
 
@@ -196,7 +198,7 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
             {assinatura.proporcionalPendente.url && <> · <a href={assinatura.proporcionalPendente.url} target="_blank" rel="noreferrer" className="suporte-voltar">Fatura ↗</a></>}
           </p>
         )}
-        <p className="suporte-texto-fraco">O que pode usar: {resumirRecursos(assinatura?.recursos ?? null)}</p>
+        <p className="suporte-texto-fraco">O que pode usar: {oQuePodeUsar(assinatura ?? null)}</p>
         {copilot && <p className="suporte-texto-fraco">Copilot este mês: {copilot}</p>}
       </Bloco>
 

@@ -34,9 +34,9 @@ export async function falaDaTela(tenantId: string | null | undefined): Promise<(
 
 /**
  * O texto que o SERVIDOR devolve à tela (a recusa de uma action) na fala da
- * rede de uma unidade: "Admin da rede" vira "Admin" (r2-cfg-02, revisão do
- * Heitor de 2026-11-03: "Só quem é Admin da rede…" escapava, porque a recusa
- * nasce na action e a tela a mostra como veio).
+ * rede de uma unidade (r2-cfg-02, revisão do Heitor de 2026-11-03: a recusa
+ * nasce na action e a tela a mostra como veio). O cargo segue "Admin da rede"
+ * (o Heitor, 17/12, fora da lista: era "Admin" aqui).
  */
 export async function falaDaRede(tenantId: string | null | undefined, texto: string): Promise<string> {
   return (await falaDaTela(tenantId))(texto)

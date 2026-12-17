@@ -213,8 +213,9 @@ test.describe.serial('PR1: as fotos e os anexos clínicos moram no Prontuário',
     })
   })
 
-  // Princípios 3 e 7: "Há 1 anexo clínico… que a sua permissão não abre" ao lado de "Nenhum anexo" se contradiziam.
-  test('sem o Prontuário, com só o anexo clínico, a aba não diz "Nenhum anexo" ao lado do aviso', async ({ browser }) => {
+  // O Heitor, 17/12, fora da lista ("Corrigir"): quem não pode ver o clínico não fica sabendo que ele existe.
+  // Era o aviso "Há 1 anexo clínico… que a sua permissão não abre" (A35 da 11ª).
+  test('sem o Prontuário, com só o anexo clínico, a aba não diz que ele existe', async ({ browser }) => {
     const semProntuario = await criarMembro(`pfas${marca}`, {
       tenant: rede!.tenantId, rotulo: 'Clientes em Ver', permissoes: [{ modulo: 'clients', nivel: 'VIEW' }],
     })
@@ -228,8 +229,8 @@ test.describe.serial('PR1: as fotos e os anexos clínicos moram no Prontuário',
       })).error).toBeNull()
       await como(semProntuario, browser, async p => {
         await p.goto(`/admin/clients/${so}?aba=documentos`)
-        await expect(p.locator('[data-anexos-clinicos-fora]')).toContainText('Há 1 anexo clínico desta cliente')
-        await expect(p.getByText('Nenhum anexo', { exact: true }), 'o vazio não contradiz o aviso').toHaveCount(0)
+        await expect(p.getByText(/anexos? clínicos? desta cliente/), 'nada diz que o anexo clínico existe').toHaveCount(0)
+        await expect(p.getByText('Nenhum anexo', { exact: true }), 'para ela, a cliente não tem anexo').toBeVisible()
         await expect(p.getByText(`Laudo ${marca}`), 'o conteúdo clínico segue fora (PT-02)').toHaveCount(0)
       })
     } finally { await semProntuario.limpar() }

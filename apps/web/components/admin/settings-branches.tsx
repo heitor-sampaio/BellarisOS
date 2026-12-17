@@ -158,7 +158,7 @@ export async function SettingsBranches() {
                     <Link href="/admin/team" data-quem-atende-na-unidade style={{
                       fontSize: 'var(--text-xs-sz)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)', textDecoration: 'none',
                     }}>
-                      Ninguém atende nesta unidade ainda: marque-a no “Atende” de quem atende, em Equipe.
+                      Ninguém atende nesta unidade ainda: marque-a no “Atende clientes” de quem atende, em Equipe.
                     </Link>
                   ) : (
                     <span data-quem-atende-na-unidade style={{ fontSize: 'var(--text-xs-sz)', color: 'var(--text-muted)' }}>

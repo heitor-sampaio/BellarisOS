@@ -2522,7 +2522,10 @@ export interface PassosDoPlano {
   unidadeId:   string
   documentos:  DocumentosDoPlano
   contrato:    SituacaoDoContrato
+  /** Há lançamento PAGO do plano (PL-20; o Heitor, 17/12, fora da lista): o passo 3 diz "Recebido" só por ele. */
   recebido:    boolean
+  /** O PDV já lançou o plano (pago ou a receber): a comanda saiu do PDV. */
+  lancado:     boolean
   /** D7 da 31ª (DP-03): o que falta receber do plano (`metrics_financeiro_do_plano`). */
   aReceber:    number
   /** A comanda do plano no PDV (nasce no aceite). */
@@ -2585,8 +2588,9 @@ export async function getPassosDoPlano(planId: string): Promise<{ passos?: Passo
     return {
       passos: {
         status:      plan.status as string,
+        // Só o pago conta para a situação (o Heitor, 17/12, fora da lista): o crediário sem parcela paga é "Falta pagar".
         situacao:    situacaoComercialDoPlano({
-          status: plan.status as string, recebido: a.recebido, documentosAbertos: a.documentos.abertos,
+          status: plan.status as string, recebido: a.pago, documentosAbertos: a.documentos.abertos,
           contratoFalta: contratoFaltaAssinar(a.contrato),
           // D4 da 42ª (PL-20): todas as sessões feitas é "Concluído" — a contagem da fonte única.
           sessoes: { total: financeiro.sessoes.total, feitas: financeiro.sessoes.feitas },
@@ -2596,7 +2600,8 @@ export async function getPassosDoPlano(planId: string): Promise<{ passos?: Passo
         unidadeId:   plan.branch_id as string,
         documentos:  a.documentos,
         contrato:    a.contrato,
-        recebido:    a.recebido,
+        recebido:    a.pago,
+        lancado:     a.recebido,
         aReceber:    financeiro.aReceber,
         comandaId:   (comanda?.id as string | undefined) ?? null,
         podeReceber: podeReceber(ctx),

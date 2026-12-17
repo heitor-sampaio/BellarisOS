@@ -105,9 +105,14 @@ describe('desativar a unidade: quem é só dela', () => {
     const mover = c.slice(c.indexOf('export async function moverEquipeDaUnidade('))
     expect(mover.slice(0, mover.indexOf('\n}\n'))).toMatch(/soDestaUnidade\(/)
     expect(mover.slice(0, mover.indexOf('\n}\n'))).toMatch(/unidadesAoMudar\(/)
+    // O desativar mora num núcleo só, que a escolha do plano menor também usa
+    // (R122-2, o Heitor, 17/12: os efeitos do desativar vão para onde o cron alcança, sem duplicar).
     const desativar = c.slice(c.indexOf('export async function toggleBranchStatus('))
-    expect(desativar.slice(0, desativar.indexOf('\n}\n'))).toMatch(/passarAPrincipalAdiante\(/)
-    const adiante = c.slice(c.indexOf('async function passarAPrincipalAdiante('))
+    expect(desativar.slice(0, desativar.indexOf('\n}\n'))).toMatch(/desativarUnidade\(/)
+    const nucleo = fonte('lib/unidades/desativar-unidade.ts')
+    const desativarUnidade = nucleo.slice(nucleo.indexOf('export async function desativarUnidade('))
+    expect(desativarUnidade.slice(0, desativarUnidade.indexOf('\n}\n'))).toMatch(/passarAPrincipalAdiante\(/)
+    const adiante = nucleo.slice(nucleo.indexOf('async function passarAPrincipalAdiante('))
     expect(adiante.slice(0, adiante.indexOf('\n}\n'))).toMatch(/principalAoDesativar\(/)
     expect(adiante.slice(0, adiante.indexOf('\n}\n'))).toMatch(/revalidateTag\(`user:\$\{m\.auth_id\}`, \{ expire: 0 \}\)/)
   })

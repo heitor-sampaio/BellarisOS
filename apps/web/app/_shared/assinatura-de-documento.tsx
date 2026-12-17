@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getTenantContext, alcancaUnidade, can } from '@/lib/auth'
 import { quemCompletaOCadastro } from '@/lib/equipe/quem-desfaz'
-import { assertColheOsDocumentos } from '@/lib/documentos/acesso'
+import { assertColheOsDocumentos, veOsDocumentos } from '@/lib/documentos/acesso'
 import { documentoParaExibir } from '@/lib/documentos/leitura'
 import { TelaDeAssinatura } from '@/components/shared/tela-de-assinatura'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -71,7 +71,8 @@ export async function AssinaturaDeDocumento({ id, base, voltar }: {
         status:     doc.resumo.status,
         faltando:   doc.resumo.faltando,
         codigo:     doc.resumo.codigo,
-        motivo:     doc.resumo.motivo,
+        // O motivo da dispensa, só a quem vê os documentos da cliente (o Heitor, 17/12, fora da lista).
+        motivo:     veOsDocumentos(ctx) ? doc.resumo.motivo : null,
         cliente:    { nome: doc.cliente.nome, assinante: doc.cliente.assinante },
         conteudo:   doc.conteudo,
         pdfUrl:     doc.pdfUrl,

@@ -61,9 +61,10 @@ export function UnidadesDoMembro({ unidades, editaveis, valor, aoMudar, id = 'un
       <input type="hidden" name="unidades" value={marcadas.join(',')} />
       {/* A5 da 44ª: as desativadas que a tela mostrou — desmarcada aqui, ela sai. */}
       <input type="hidden" name="unidadesDesativadas" value={unidades.filter(u => u.ativa === false).map(u => u.id).join(',')} />
-      {/* O "o que vale" de cada escolha mora na dica (2026-11-16). */}
+      {/* O "o que vale" de cada escolha mora na dica (2026-11-16). O rótulo diz que é ACESSO, ao lado
+          do "Atende clientes" (AG-61; o Heitor, 17/12, fora da lista: era "Unidades", e os dois se confundiam). */}
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
-        <span id={titulo} className="overline">Unidades</span>
+        <span id={titulo} className="overline">Acesso às unidades</span>
         {(valor === 'rede' || unidades.length > 1) && (
           <Dica rotulo="Sobre o acesso às unidades">
             {valor === 'rede'
@@ -121,7 +122,7 @@ export function UnidadesTravadasNaRede({ id = 'unidades' }: { id?: string }) {
   return (
     <div role="group" aria-labelledby={titulo} data-unidades-travadas
       style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span id={titulo} className="overline" style={{ color: 'var(--text-muted)' }}>Unidades</span>
+      <span id={titulo} className="overline" style={{ color: 'var(--text-muted)' }}>Acesso às unidades</span>
       <input className="field" aria-labelledby={titulo} value={fala('A rede inteira')} disabled readOnly />
     </div>
   )

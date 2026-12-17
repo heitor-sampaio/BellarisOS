@@ -6,7 +6,7 @@ import { SegSelect } from '@/components/shared/seg-select'
 import { salvarConfigFidelidade } from '@/actions/fidelidade'
 import { erroParaTela } from '@/lib/erro-na-tela'
 import { parseDecimal, NUMERO_INVALIDO } from '@estetica-os/utils'
-import { avisoDaFidelidade, type ConfigFidelidade, type ModoDeGanho, type PremioDeIndicacao } from '@/lib/fidelidade/config'
+import { avisoDaFidelidade, avisoDoAvisoAlemDaValidade, type ConfigFidelidade, type ModoDeGanho, type PremioDeIndicacao } from '@/lib/fidelidade/config'
 import { Fala } from '@/components/shared/uma-unidade'
 import { Dica } from '@/components/shared/dica'
 
@@ -240,6 +240,12 @@ export function FidelidadeConfig({ inicial, podeEditar, recompensas = [] }: {
             <CampoNumero rotulo="Dias antes" nome="expiry_notice_days" valor={diasAviso} onChange={setDiasAviso}
               desabilitado={!podeEditar} sobre="Sobre o prazo do aviso" dica="Quantos dias antes de vencer: de 1 para cima."
               aviso={avisoDaFidelidade('expiry_notice_days', inteiroOuNada(diasAviso))} />
+            {/* Mais dias que a validade (o Heitor, 17/12, fora da lista; princípio 2): avisa e grava. */}
+            {avisoDoAvisoAlemDaValidade(inteiroOuNada(diasAviso), inteiroOuNada(meses)) && (
+              <span role="status" data-aviso-alem-da-validade style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-2xs)', color: 'var(--warning)', fontWeight: 'var(--weight-semibold)' }}>
+                {avisoDoAvisoAlemDaValidade(inteiroOuNada(diasAviso), inteiroOuNada(meses))}
+              </span>
+            )}
           </Opcional>
         )}
       </Bloco>
@@ -299,12 +305,11 @@ export function FidelidadeConfig({ inicial, podeEditar, recompensas = [] }: {
             <div style={{ maxWidth: 260 }}>
               <CampoNumero rotulo="Pontos para quem indicou" nome="indicacao_pontos" valor={pontosIndicacao} onChange={setPontosIndicacao}
                 desabilitado={!podeEditar} aviso={avisoDaFidelidade('indicacao_pontos', inteiroOuNada(pontosIndicacao))} />
-              {/* A6 da 12ª: o 300 é sugestão, não regra (princípio 3). */}
-              {!inicial.indicacao_pontos && (
-                <span data-sugestao-de-pontos style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>
-                  300 pontos é uma sugestão: ajuste ao seu programa.
-                </span>
-              )}
+              {/* A6 da 12ª: o 300 é sugestão, não regra (princípio 3). Sempre com o prêmio em
+                  pontos (o Heitor, 17/12, fora da lista): só saía antes de a rede salvar a primeira vez. */}
+              <span data-sugestao-de-pontos style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)' }}>
+                300 pontos é uma sugestão: ajuste ao seu programa.
+              </span>
             </div>
           )}
           {indicacao === 'RECOMPENSA' && (

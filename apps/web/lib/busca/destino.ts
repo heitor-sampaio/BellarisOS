@@ -19,7 +19,10 @@ export function destinoDoResultado(
   switch (r.tipo) {
     case 'acao':         return r.href ?? rotaNoPortal(pathname, slug, '/dashboard')
     case 'pagina':       return r.href ?? rotaNoPortal(pathname, slug, '/dashboard')
-    case 'cliente':      return rotaCliente(pathname, slug, r.id)
+    // Quem só agenda (sem o Clientes nem o Prontuário) não abre a ficha: a linha agenda para ela.
+    case 'cliente':      return r.paraAgendar
+      ? `${rotaAgenda(pathname, slug)}?novo=1&cliente=${encodeURIComponent(r.id)}`
+      : rotaCliente(pathname, slug, r.id)
     case 'conversa':     return rotaInbox(pathname, slug, r.id)
     case 'oportunidade': return rotaOportunidade(pathname, slug, r.id, r.funilId)
     // A pessoa sem oportunidade (A15): o "Novo lead" do quadro, com os dados dela.

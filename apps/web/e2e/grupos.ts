@@ -25,6 +25,22 @@
  * roda neste banco (DEVLOG, "O cron de produção e o banco do E2E").
  */
 export const ISOLADOS = [
+  // O plano menor: a Admin da rede escolhe o que fica (R120 e R122, o Heitor, 17/12).
+  'assinatura-pela-rede-plano-menor.spec.ts',
+  // Vendas, Financeiro, o plano e o Incluído do agendar (17/12, fora da lista da Conferência 2, etapa 4).
+  'vendas-fora-da-lista.spec.ts',
+  'plano-trocar-procedimento-avisa.spec.ts',
+  'agendar-incluido-pergunta-qual.spec.ts',
+  // Atendimento, Agenda, Estoque e o app da cliente (17/12, fora da lista).
+  'plano-crediario-sem-pagamento-falta-pagar.spec.ts',
+  'estoque-motivo-renomeado-diz-o-nome-novo.spec.ts',
+  'portal-cliente-observacao-ao-agendar.spec.ts',
+  'portal-cliente-pre-pago-com-desconto.spec.ts',
+  // Duas pessoas no mesmo telefone: a mensagem cai na da ficha (17/12, fora da lista).
+  'contato-mesmo-telefone-cai-na-ficha.spec.ts',
+  // A busca e o "Responder agora" (fora da lista da Conferência 2, 17/12).
+  'busca-universal-agenda-sem-clientes.spec.ts',
+  'atendimento-responder-agora-leva-ao-campo.spec.ts',
   // O pacote é compra no primeiro pagamento (17/12).
   'crm-pacote-comprou-no-pagamento.spec.ts',
   'crm-pre-pago-comprou-no-pagamento.spec.ts',
@@ -186,6 +202,8 @@ export const ISOLADOS = [
   'documentos-link-publico.spec.ts',
   'documentos-modelos.spec.ts',
   'documentos-portal.spec.ts',
+  // Documentos (o Heitor, 17/12, fora da lista).
+  'documentos-fora-da-lista.spec.ts',
   'documentos-de-todas-as-clientes.spec.ts',
   'documentos-verificacao.spec.ts',
   'equipe-comissao-ao-criar.spec.ts',

@@ -144,6 +144,6 @@ test('A9: o dashboard diz "1 cliente", e o seletor de cargo põe a Admin primeir
     await p.getByRole('button', { name: 'Adicionar membro' }).click()
     const opcoes = await p.locator('#tm-role option').allTextContents()
     expect(opcoes[0]).toBe('Selecione…')
-    expect(opcoes[1], 'a Admin vem primeiro').toBe('Admin')
+    expect(opcoes[1], 'a Admin da rede vem primeiro').toBe('Admin da rede')
   })
 })

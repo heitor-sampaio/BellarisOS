@@ -42,11 +42,6 @@ export interface ClientDocumentItem {
 interface Props {
   /** Só o anexo COMUM (RG, comprovante, "outro"): o clínico mora na aba Prontuário (PR1b). */
   documents: ClientDocumentItem[]
-  /**
-   * A35 da 11ª: quantos anexos clínicos o cargo não abre — só para quem não
-   * tem o Prontuário (quem tem vê todos, na aba Prontuário — PR1b).
-   */
-  anexosClinicosFora?: number
   clientId:  string
   branchId:  string
   slug:      string
@@ -271,23 +266,11 @@ export function UploadForm({
   )
 }
 
-/**
- * A35 da 11ª: o anexo clínico que o cargo não abre não some calado — diz
- * quantos ficam de fora (só o número, nada do conteúdo). Aparece na aba
- * Documentos, para quem não tem o Prontuário.
+/*
+ * O anexo clínico que a permissão não abre não se anuncia (o Heitor, 17/12,
+ * fora da lista: "Corrigir"): quem não pode ver o clínico não fica sabendo
+ * que ele existe. Era o aviso da A35 da 11ª, que contava os anexos clínicos fora.
  */
-export function AvisoDosAnexosClinicosFora({ quantos }: { quantos: number }) {
-  return (
-    <p data-anexos-clinicos-fora style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)', margin: 0, padding: '12px 20px' }}>
-      {quantos === 1 ? 'Há 1 anexo clínico desta cliente' : `Há ${quantos} anexos clínicos desta cliente`} (fotos, exames, laudos)
-      que a sua permissão não abre.{' '}
-      {/* O "de quem é" mora na dica (2026-11-16); à vista, quantos ficam de fora. */}
-      <Dica rotulo="Por que os anexos clínicos não abrem">
-        Os anexos clínicos são prontuário: abrem para quem tem o Prontuário.
-      </Dica>
-    </p>
-  )
-}
 
 // -- Document row --------------------------------------------------------------
 
@@ -438,7 +421,7 @@ export function DocumentRow({
 
 // -- Main component ------------------------------------------------------------
 
-export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAnexarComum = false, anexosClinicosFora = 0, portalNoPlano, abreOAtendimento = false }: Props) {
+export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAnexarComum = false, portalNoPlano, abreOAtendimento = false }: Props) {
   const router = useRouter()
   const [showForm, setShowForm]   = useState(false)
   // A lista vem das PROPS a cada render; localmente só se guarda o que acabou
@@ -447,8 +430,6 @@ export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAn
   // recarregando a página. Visto no E2E de prontuário, 2026-09-27.
   const [removidos, setRemovidos] = useState<Set<string>>(() => new Set())
   const localDocs = documents.filter(d => !removidos.has(d.id))
-  // A7 da 44ª (princípios 3 e 7): com anexo clínico fora, "Nenhum anexo" contradizia o aviso logo acima.
-  const semClinicosFora = anexosClinicosFora === 0
 
   // Group by category
   const grouped = CATEGORIES.reduce<Record<string, ClientDocumentItem[]>>((acc, cat) => {
@@ -514,10 +495,8 @@ export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAn
           )}
         </div>
 
-        {anexosClinicosFora > 0 && <AvisoDosAnexosClinicosFora quantos={anexosClinicosFora} />}
-
         {/* Empty state */}
-        {localDocs.length === 0 && !showForm && (semClinicosFora || podeAnexarComum) && (
+        {localDocs.length === 0 && !showForm && (
           <div style={{ padding: '40px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
             <div style={{
               width: 48, height: 48, borderRadius: 'var(--radius-squircle)',
@@ -527,14 +506,12 @@ export function ClientDocumentsTab({ documents, clientId, branchId, slug, podeAn
               <FileText size={22} style={{ color: 'var(--brand)' }} />
             </div>
             {/* PR1b: o exame, o laudo, a receita e a foto moram no Prontuário — e isso mora na dica (2026-11-16). */}
-            {semClinicosFora && (
-              <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>Nenhum anexo</span>
-                <Dica rotulo="Onde ficam os anexos clínicos">
-                  Exames, laudos, receitas, fotos e termos anexados ficam na aba Prontuário, em Anexos clínicos.
-                </Dica>
-              </p>
-            )}
+            <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span>Nenhum anexo</span>
+              <Dica rotulo="Onde ficam os anexos clínicos">
+                Exames, laudos, receitas, fotos e termos anexados ficam na aba Prontuário, em Anexos clínicos.
+              </Dica>
+            </p>
             {/* Só quem pode anexar ganha o convite (A23, 2026-11-01): sem o
                 cadastro nem o prontuário em Gerenciar, o botão abria um
                 formulário que a action recusava. */}

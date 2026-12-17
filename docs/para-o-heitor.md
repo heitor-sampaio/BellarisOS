@@ -1859,6 +1859,38 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 88. Os achados fora da lista das conferências (17/12)
+
+Corrigido o que você marcou "Corrigir" na página (R110 a R122), com teste antes de cada correção. A completa local rodou
+contra o build: 3.162 de 3.164 passaram. As duas falhas foram corrigidas e os testes delas, com os vizinhos, passam.
+
+- **O que ficou fora:** a R123 (recompensas fora do alcance), a R124 (as dores na tela do plano), a R125 (o pré-pago com
+  100% de desconto) e a R126 (a tag arquivada) esperam a sua resposta na página. A R112-3 (a automação das 19:30 que
+  "falhou sem mensagem"), a R115-7 ("Entrada + 3 parcelas") e a R118-1 (a venda sem aviso de taxa) não se reproduziram.
+- **R122-4 no número oficial:** o número da uazapi desconecta, e as mensagens param. O da Meta só se desliga, e as
+  mensagens para ele continuam chegando ao inbox. Fazer parar também lá é uma mudança a mais no webhook da Meta.
+- **Uma decisão minha:** a falta (NO_SHOW) trava o atendimento como o cancelado (R111). E os três scripts da rede de
+  demonstração saíram do lint, como os roteiros da simulação: já falhavam na main.
+- **Teste apagado:** `tests/anexos-o-vazio-nao-contradiz-os-clinicos-fora.test.ts` (R111, o anexo clínico fora não se
+  anuncia mais).
+- **Testes alterados, cada um pela resposta do item:**
+  - R110: `tests/marque-o-ganho-compra-paga.test.ts` (o pré-pago também no primeiro pagamento).
+  - R111: `e2e/prontuario-fotos-e-anexos.spec.ts`, `tests/em-andamento-nas-telas-da-equipe.test.ts`,
+    `e2e/agenda-dona-chega-e-inicia.spec.ts`.
+  - R114-2 (a Nova venda abre sem tipo): doze specs passaram a escolher o tipo pelo apoio `e2e/apoio/vender.ts`.
+  - R114-6 (os mesmos nomes no Resumo da unidade e da rede): `indicadores-lucro-desconta-insumo`,
+    `indicadores-lucro-desconta-taxas-e-comissoes`, `indicadores-dashboard-e-agenda`,
+    `financeiro-da-rede-unidade-filtrada-compara`, `e2e-capturas/telas-do-site` e `relatorios-coerencia` ("Receita bruta").
+  - R114-7 ("Admin da rede" no texto): `vocabulario-de-uma-unidade`, `config-da-rede-a-recusa-numa-frase-so`,
+    `equipe-dona-que-atende`, `configuracoes-atritos-da-7`, `rede-de-uma-unidade`.
+  - R115-2 (o aviso dos funis só ao configurar): `e2e/crm-funis-pede-configuracoes.spec.ts`,
+    `e2e/permissoes-config-de-quem-tem-uma-unidade.spec.ts`.
+  - R119-12 (desistir diz "Cancelou o agendamento"): `tests/auditoria-desistencia-na-unidade-do-agendamento.test.ts`,
+    `tests/auditoria-o-trazido-o-abatimento-o-brinde-e-o-ajuste.test.ts`.
+  - R120 e R122 (o plano menor, a Admin escolhe): `e2e/assinatura-pela-rede-conta.spec.ts` (a recusa agora é "Escolha o
+    que fica no plano."), `tests/equipe-unidades-atende-e-comissao.test.ts` (o desativar mudou de arquivo),
+    `tests/formularios-nao-se-limpam-na-recusa.test.ts` (a página nova) e `e2e/api-sem-credencial.spec.ts` (a rota nova).
+
 ## 87. O pacote é compra no primeiro pagamento (17/12)
 
 - **Feito, pela sua resposta de 17/12 ("pode igualar o pacote ao plano"):** o pacote vendido "a receber" não dispara mais

@@ -64,3 +64,11 @@ export function avisoDosFunis(ctx: QuemMexe, quemMuda: readonly string[] = []): 
   const quem = quemMudaNaFrase(quemMuda)
   return quem ? `${CONFIG_DA_REDE} ${quem}` : CONFIG_DA_REDE
 }
+
+/**
+ * O pedido de configurar os funis no endereço do quadro (`?configurar=funis`:
+ * a busca, o link guardado). A frase dos funis só aparece com ele: é onde a
+ * pessoa TENTA configurar (o Heitor, 17/12, fora da lista: "Corrigir" — ela
+ * aparecia no topo a todo mundo que não é a Admin da rede).
+ */
+export const PEDIDO_DE_CONFIGURAR_FUNIS = 'funis'

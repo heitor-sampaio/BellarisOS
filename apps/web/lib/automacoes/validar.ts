@@ -1,4 +1,4 @@
-import { NODES, TIPOS_DE_GATILHO, ROTULOS_DE_NO, INTERVALO_MINIMO_MIN, CAMPOS_DO_EVENTO } from '@estetica-os/types'
+import { NODES, TIPOS_DE_GATILHO, INTERVALO_MINIMO_MIN, CAMPOS_DO_EVENTO } from '@estetica-os/types'
 import type {
   GrafoDeAutomacao, NoDoGrafo, TipoDeNo, GrupoDeCondicao, ConfigGatilhoAgenda, ConfigCondicaoSe,
 } from '@estetica-os/types'
@@ -73,7 +73,7 @@ export function validarGrafo(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
       if (v === undefined || v === null || v === '') {
         problemas.push({
           grau: 'erro', noId: no.id,
-          mensagem: `Falta ${exigido.rotulo} em "${rotuloCurto(no)}".`,
+          mensagem: `Falta ${exigido.rotulo} em "${nomeDoPasso(no, grafo)}".`,
         })
       }
     }
@@ -86,7 +86,7 @@ export function validarGrafo(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
     if (c.semConversa === 'abrir_pelo_padrao' && c.canal && c.canal !== 'whatsapp') {
       problemas.push({
         grau: 'erro', noId: no.id,
-        mensagem: `Em "${rotuloCurto(no)}", "Abrir pelo número padrão" só existe no WhatsApp: escolha outra opção para quem não tem conversa aberta.`,
+        mensagem: `Em "${nomeDoPasso(no, grafo)}", "Abrir pelo número padrão" só existe no WhatsApp: escolha outra opção para quem não tem conversa aberta.`,
       })
     }
   }
@@ -98,7 +98,7 @@ export function validarGrafo(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
     if (!alcancados.has(no.id)) {
       problemas.push({
         grau: 'erro', noId: no.id,
-        mensagem: `"${rotuloCurto(no)}" não está ligado ao fluxo — nunca vai acontecer.`,
+        mensagem: `"${nomeDoPasso(no, grafo)}" não está ligado ao fluxo — nunca vai acontecer.`,
       })
     }
   }
@@ -144,7 +144,7 @@ export function validarGrafo(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
         if (!semValor) continue
         problemas.push({
           grau: 'erro', noId: no.id,
-          mensagem: `Em "${rotuloCurto(no)}", a regra de "${rotuloDoCampoDaRegra(r.campo, grafo)}" está sem o valor com que comparar.`,
+          mensagem: `Em "${nomeDoPasso(no, grafo)}", a regra de "${rotuloDoCampoDaRegra(r.campo, grafo)}" está sem o valor com que comparar.`,
         })
       }
     }
@@ -161,7 +161,7 @@ export function validarGrafo(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
         if (!Number.isFinite(n) || n <= 0) {
           problemas.push({
             grau: 'erro', noId: no.id,
-            mensagem: `Falta de quanto em quanto disparar em "${rotuloCurto(no)}".`,
+            mensagem: `Falta de quanto em quanto disparar em "${nomeDoPasso(no, grafo)}".`,
           })
         } else if (cfg.frequencia === 'minutos' && n < INTERVALO_MINIMO_MIN) {
           // Não é preciosismo: o cron passa de cinco em cinco minutos, e
@@ -176,19 +176,19 @@ export function validarGrafo(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
       } else if (!cfg?.hora) {
         problemas.push({
           grau: 'erro', noId: no.id,
-          mensagem: `Falta o horário em "${rotuloCurto(no)}".`,
+          mensagem: `Falta o horário em "${nomeDoPasso(no, grafo)}".`,
         })
       }
       // De 1 a 31 (princípio 2): o dia que não existe em mês nenhum nunca
       // dispararia, calado. O 29, o 30 e o 31 valem — a tela diz o mês sem eles.
       const recusaDoDia = cfg?.frequencia === 'mensal' && cfg.diaDoMes !== undefined ? recusaDoDiaDoMes(cfg.diaDoMes) : null
-      if (recusaDoDia) problemas.push({ grau: 'erro', noId: no.id, mensagem: `${recusaDoDia} (em "${rotuloCurto(no)}")` })
+      if (recusaDoDia) problemas.push({ grau: 'erro', noId: no.id, mensagem: `${recusaDoDia} (em "${nomeDoPasso(no, grafo)}")` })
     }
 
     if (no.tipo === NODES.BUSCAR_CLIENTES) {
       // O "No máximo" vale o gravado; só o impossível não liga (princípio 2).
       const limite = conferirLimiteDaBusca((no.config as { limite?: unknown } | undefined)?.limite)
-      if ('recusa' in limite) problemas.push({ grau: 'erro', noId: no.id, mensagem: `${limite.recusa} (em "${rotuloCurto(no)}")` })
+      if ('recusa' in limite) problemas.push({ grau: 'erro', noId: no.id, mensagem: `${limite.recusa} (em "${nomeDoPasso(no, grafo)}")` })
       const veioDeAgenda = ligacoes.some(l =>
         l.para === no.id &&
         nos.find(n => n.id === l.de)?.tipo === NODES.GATILHO_AGENDA,
@@ -226,7 +226,7 @@ function conferirExpressoes(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
       if (!erro) continue
       problemas.push({
         grau: 'erro', noId: no.id,
-        mensagem: `Em "${rotuloCurto(no)}", a expressão \`${texto.trim()}\` tem um problema: ${erro}`,
+        mensagem: `Em "${nomeDoPasso(no, grafo)}", a expressão \`${texto.trim()}\` tem um problema: ${erro}`,
       })
     }
   }
@@ -322,7 +322,7 @@ function conferirReferencias(grafo: GrafoDeAutomacao): ProblemaDoGrafo[] {
       if (!chave || antes.has(chave)) continue
       problemas.push({
         grau: 'erro', noId: no.id,
-        mensagem: `"${rotuloCurto(no)}" usa o resultado do passo "${chave}", `
+        mensagem: `"${nomeDoPasso(no, grafo)}" usa o resultado do passo "${chave}", `
           + 'que não acontece antes dele.',
       })
     }
@@ -463,10 +463,6 @@ function rotuloDoCampoDaRegra(campo: string, grafo: GrafoDeAutomacao): string {
     if (item) return item.rotulo
   }
   return campo
-}
-
-function rotuloCurto(no: NoDoGrafo): string {
-  return ROTULOS_DE_NO[no.tipo as TipoDeNo] ?? no.tipo
 }
 
 /**

@@ -62,7 +62,12 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
     // O "quando" do agendamento no fuso do recorte (F62b).
     const fuso = await fusoDoRecorte(ctx.tenantId, unidade ? [unidade] : null)
 
-    const tipos = tiposPermitidos(ctx.permissions, c => temRecurso(ctx, c as ChaveDeFuncionalidade))
+    const doCargo = tiposPermitidos(ctx.permissions, c => temRecurso(ctx, c as ChaveDeFuncionalidade))
+    // Quem agenda e não tem como abrir a ficha (nem o Clientes, nem o Prontuário) acha a cliente PARA
+    // AGENDAR: o modal de agendar dela já a acha (o Heitor, 17/12, fora da lista da Conferência 2:
+    // "Corrigir"). A linha leva ao novo agendamento com ela, não à ficha (`paraAgendar`, lib/busca/destino.ts).
+    const paraAgendar = !doCargo.includes('cliente') && can(ctx, 'agenda', 'MANAGE')
+    const tipos = paraAgendar ? (['cliente', ...doCargo] as typeof doCargo) : doCargo
     const doBanco = tipos.filter(t => t !== 'conversa' && t !== 'contato')
     // A pessoa do CRM sem oportunidade nem conversa (A15): o destino é criar a
     // oportunidade dela, então só para quem cria (o CRM em Gerenciar).
@@ -90,7 +95,8 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
       tipos.includes('conversa')
         ? conversasQueCasam(admin, ctx, busca)
         : Promise.resolve([] as ResultadoDaBusca[]),
-      tipos.includes('cliente')
+      // A arquivada não se agenda (AO-06): quem só agenda não a acha.
+      tipos.includes('cliente') && !paraAgendar
         ? ler(admin.rpc('busca_clientes_arquivados', {
             p_tenant: ctx.tenantId, p_termo: busca, p_limite: POR_TIPO, ...(soPeloNome ? { p_so_nome: true } : {}),
           }),
@@ -117,7 +123,8 @@ export async function buscarTudo(termo: string, slug: string | null): Promise<
       ...(pessoas ?? []).map(a => resultadoDaLinha({ ...a, tipo: 'contato' })).filter((r): r is ResultadoDaBusca => r !== null),
     ]
     // Quem acha a cliente pelo Prontuário, sem o Clientes, vê só o nome (a ficha dela também).
-    const comCadastro = can(ctx, 'clients', 'VIEW') ? todos : todos.map(semOCadastro)
+    const comCadastro = can(ctx, 'clients', 'VIEW') ? todos
+      : todos.map(semOCadastro).map(r => paraAgendar && r.tipo === 'cliente' ? { ...r, paraAgendar: true } : r)
     // D5 da 29ª (AL-01, decisão do Claude): o agendamento se acha pela Agenda;
     // sem o Atendimento em Ver, a tela do atendimento não abre — ele abre na
     // agenda, no dia dele (lib/busca/destino.ts).

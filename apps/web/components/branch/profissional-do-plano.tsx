@@ -53,7 +53,7 @@ export function ProfissionalDoPlano({ planId, onTrocou }: { planId: string; onTr
           </select>
           {!dados.atual && (
             <p role="status" style={{ fontSize: 'var(--text-xs-sz)', fontWeight: 600, color: 'var(--warning)' }}>
-              {dados.opcoes.length ? 'Escolha quem atende este plano.' : 'Ninguém atende nesta unidade. Marque o “Atende” em Equipe.'}
+              {dados.opcoes.length ? 'Escolha quem atende este plano.' : 'Ninguém atende nesta unidade. Marque o “Atende clientes” em Equipe.'}
             </p>
           )}
         </>

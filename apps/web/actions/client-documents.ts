@@ -1,5 +1,6 @@
 'use server'
 
+import { fotoDoAtendimentoAbre, RECUSA_DA_FOTO_FORA_DO_ATENDIMENTO } from '@/lib/atendimento/registro-travado'
 import { recusaDaFichaArquivada } from '@/lib/clientes/ficha-arquivada'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { getTenantContext, alcancaUnidade, alcancaOAgendamento, can, temRecurso } from '@/lib/auth'
@@ -101,11 +102,13 @@ export async function uploadClientDocument(
   // unidade ao alcance — senão a foto iria para o atendimento de outra pessoa.
   let unidadeDoAtendimento: string | null = null
   if (appointmentId) {
-    const ag = await ler(admin.from('appointments').select('id, client_id, branch_id, professional_id, branches!inner(tenant_id)')
+    const ag = await ler(admin.from('appointments').select('id, client_id, branch_id, professional_id, status, branches!inner(tenant_id)')
       .eq('id', appointmentId).maybeSingle(), 'conferir o atendimento do anexo')
     const redeDoAtendimento = (ag?.branches as unknown as { tenant_id: string } | null)?.tenant_id
     if (!ag || redeDoAtendimento !== ctx.tenantId || !alcancaOAgendamento(ctx, ag.branch_id as string, ag.professional_id as string | null)) return { error: 'Atendimento não encontrado.' }
     if (ag.client_id !== clientId) return { error: 'Este atendimento não é desta cliente.' }
+    // Antes de iniciar, no cancelado e na falta, não (o Heitor, 17/12, fora da lista).
+    if (!fotoDoAtendimentoAbre(ag.status as string)) return { error: RECUSA_DA_FOTO_FORA_DO_ATENDIMENTO }
     unidadeDoAtendimento = ag.branch_id as string
   }
 

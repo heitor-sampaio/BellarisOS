@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco } from './apoio/banco'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
-import { abrirVendaNoPdv, receberPlanoNoPdv, receberAtendimentoNoPdv, escolherFormaPorValor, botaoDeReceber } from './apoio/vender'
+import { abrirVendaNoPdv, receberPlanoNoPdv, receberAtendimentoNoPdv, escolherFormaPorValor, botaoDeReceber, oQueVender } from './apoio/vender'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { chamarAcao } from './apoio/acao-direta'
 
@@ -185,6 +185,7 @@ test('com mais de uma, todo caminho do cartão pergunta "Qual maquininha?" e esp
 
     // A venda no PDV (era o "Vender" da ficha até o PDV7; pacote, pré-pago, produto, crédito e o contrato usam os mesmos campos).
     const vender = await abrirVendaNoPdv(p, '/admin', c, rede!.branchId)
+    await oQueVender(vender, 'Procedimento pré-pago')
     await vender.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
     await vender.getByRole('radio', { name: 'Débito', exact: true }).click()
     await expect(vender.getByLabel('Qual maquininha?')).toBeVisible()

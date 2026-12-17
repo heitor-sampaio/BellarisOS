@@ -172,6 +172,13 @@ export function resolvePeriod(
     // Mesmo trecho do mês anterior, sem estourar o fim dele.
     prevTo   = new Date(Math.min(prevFrom.getTime() + elapsed, endOfMonthTZ(prevFrom).getTime()))
     prevFullTo = endOfMonthTZ(prevFrom)
+  } else if (key === 'week') {
+    // O mesmo trecho da semana passada (o Heitor, 17/12, fora da lista:
+    // "Corrigir"): da segunda passada até o mesmo dia e hora. Era a janela
+    // logo antes desta segunda, do mesmo tamanho (na sexta, de quarta a domingo).
+    prevFrom   = startOfDayTZ(addDaysTZ(from, -7))
+    prevFullTo = new Date(from.getTime() - 1)
+    prevTo     = new Date(Math.min(prevFrom.getTime() + elapsed, prevFullTo.getTime()))
   } else if (key === 'today') {
     const yesterday = addDaysTZ(now, -1)
     prevFrom = startOfDayTZ(yesterday)

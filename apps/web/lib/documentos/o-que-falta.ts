@@ -7,8 +7,28 @@
  */
 export function oQueFalta(faltando: readonly string[]): string[] {
   const saida: string[] = []
-  for (const f of faltando) {
+  for (const f of semODocumentoRepetido(faltando)) {
     const t = f.startsWith('Pagamento ·') ? FALTA_O_PAGAMENTO : f.replace(/^Cliente · /, '')
+    if (!saida.includes(t)) saida.push(t)
+  }
+  return saida
+}
+
+/**
+ * O CPF e o "Documento, com o tipo" são o MESMO dado do cadastro (`cliente.cpf`
+ * e `cliente.documento` saem do CPF, ou do passaporte ou RNE): com os dois na
+ * lista, fica só o CPF, no lugar do primeiro (o Heitor, 17/12, fora da lista:
+ * "Falta no cadastro: CPF, Documento, com o tipo (CPF, passaporte ou RNE)."
+ * repetia). Sobre os rótulos com o grupo ("Cliente · CPF").
+ */
+const FALTA_O_CPF = 'Cliente · CPF'
+const FALTA_O_DOCUMENTO = 'Cliente · Documento, com o tipo (CPF, passaporte ou RNE)'
+
+export function semODocumentoRepetido(faltando: readonly string[]): string[] {
+  if (!faltando.includes(FALTA_O_CPF) || !faltando.includes(FALTA_O_DOCUMENTO)) return [...faltando]
+  const saida: string[] = []
+  for (const f of faltando) {
+    const t = f === FALTA_O_DOCUMENTO ? FALTA_O_CPF : f
     if (!saida.includes(t)) saida.push(t)
   }
   return saida

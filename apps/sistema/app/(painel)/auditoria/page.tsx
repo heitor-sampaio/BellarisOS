@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
-import { ROTULO_DO_REGISTRO, type TipoDeRegistroDaPlataforma } from '@estetica-os/nucleo/lib/plataforma/auditoria'
+import { rotuloDoRegistro, autorDoRegistro, type TipoDeRegistroDaPlataforma } from '@estetica-os/nucleo/lib/plataforma/auditoria'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { ler } from '@estetica-os/nucleo/lib/db'
 import { Dica } from '@estetica-os/nucleo/components/dica'
@@ -37,8 +37,8 @@ export default async function AuditoriaPage() {
               {registros.map(r => (
                 <tr key={r.id}>
                   <td data-label="Quando" data-par>{quando(r.at)}</td>
-                  <td data-label="Quem" data-par>{r.platform_staff?.name ?? '—'}</td>
-                  <td data-label="O quê">{ROTULO_DO_REGISTRO[r.kind] ?? r.kind}</td>
+                  <td data-label="Quem" data-par>{autorDoRegistro(r)}</td>
+                  <td data-label="O quê">{rotuloDoRegistro(r.kind, r.dados)}</td>
                   <td data-label="Rede">
                     {r.tenant_id ? <Link href={`/redes/${r.tenant_id}`}>{r.tenants?.name ?? 'rede'}</Link> : '—'}
                   </td>

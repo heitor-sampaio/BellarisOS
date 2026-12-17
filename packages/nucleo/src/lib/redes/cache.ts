@@ -12,7 +12,14 @@ import { lerAdicionais, recursosEfetivos } from '../planos/adicionais'
 // corta as permissões por ele, e mudar o plano expira a mesma tag.
 // `recursos` aqui é o EFETIVO: o retrato mais os adicionais contratados (o
 // WhatsApp extra no limite, o Copilot avulso nas funcionalidades).
-export type CachedRede = { id: string; nome: string; ativa: boolean; planStatus: string | null; recursos: RecursosDoPlano | null }
+// `excede`: o que a rede tem ATIVO acima do plano (unidades, membros, números). Não
+// vazio, a equipe inteira fica parada até a Admin da rede escolher o que fica
+// (R122-1, o Heitor, 17/12: "A equipe inteira fica parada até a escolha").
+export type ExcedenteDaRede = Partial<Record<'unidades' | 'membros' | 'whatsapp', { ativos: number; limite: number }>>
+export type CachedRede = {
+  id: string; nome: string; ativa: boolean; planStatus: string | null; recursos: RecursosDoPlano | null
+  excede?: ExcedenteDaRede
+}
 
 export const tagDaRede = (tenantId: string) => `rede:${tenantId}`
 
@@ -26,7 +33,9 @@ export function getCachedRede(tenantId: string) {
       // Um para um (a PK de tenant_subscriptions é o tenant_id): objeto, ou nulo.
       const sub = (Array.isArray(data.tenant_subscriptions) ? data.tenant_subscriptions[0] : data.tenant_subscriptions) as { recursos: unknown; adicionais: unknown } | null
       const recursos = recursosEfetivos(lerRecursos(sub?.recursos ?? null), lerAdicionais(sub?.adicionais ?? null))
-      return { id: data.id, nome: data.name, ativa: data.is_active !== false, planStatus: data.plan_status ?? null, recursos }
+      const excede = await ler(createAdminClient().rpc('rede_excedente_do_plano', { p_tenant: tenantId }),
+        'conferir o que passa do plano') as ExcedenteDaRede | null
+      return { id: data.id, nome: data.name, ativa: data.is_active !== false, planStatus: data.plan_status ?? null, recursos, excede: excede ?? {} }
     },
     [`rede-${tenantId}`],
     { revalidate: 60, tags: [tagDaRede(tenantId)] },

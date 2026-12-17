@@ -116,9 +116,12 @@ export type FichaDoLoginCacheada = FichaDoLogin & { unidade: string; rede: strin
 
 export const tagDasFichasDoLogin = (authId: string) => `fichas-do-login:${authId}`
 
-export function getCachedFichasDoLogin(authId: string) {
-  return unstable_cache(
-    async (): Promise<FichaDoLoginCacheada[]> => {
+type FichaCrua = { clientId: string; tenantId: string; ultimaUnidade: string | null; rede: string }
+type UnidadeDoPortal = { id: string; slug: string; name: string; tenant_id: string }
+
+export async function getCachedFichasDoLogin(authId: string): Promise<FichaDoLoginCacheada[]> {
+  const fichas = await unstable_cache(
+    async (): Promise<FichaCrua[]> => {
       const admin = createAdminClient()
       const data = await ler(admin
         .from('clients')
@@ -128,32 +131,49 @@ export function getCachedFichasDoLogin(authId: string) {
         .select('id, tenant_id, portal_ultima_unidade')
         .eq('auth_id', authId)
         .order('created_at'), 'buscar as fichas do login')
-      // As unidades ATIVAS da clínica de cada ficha: o portal de qualquer uma
-      // abre esta ficha (H5, 2026-11-02). O endereço de entrada é a última que
-      // ela usou, senão a primeira ativa — nunca a unidade de cadastro
-      // (auditoria das regras, 18/11; `unidadeDoPortal`).
       const redes = [...new Set((data ?? []).map(c => c.tenant_id as string))]
-      const unidades = redes.length
-        ? ((await ler(admin.from('branches').select('id, slug, name, tenant_id')
-            .in('tenant_id', redes).eq('is_active', true).order('name').order('id'), 'buscar as unidades das redes da cliente')) ?? []) as { id: string; slug: string; name: string; tenant_id: string }[]
-        : []
       const nomesDasRedes = new Map(redes.length
         ? (((await ler(admin.from('tenants').select('id, name').in('id', redes), 'buscar as redes da cliente')) ?? []) as { id: string; name: string }[])
             .map(t => [t.id, t.name] as const)
         : [])
-      return (data ?? []).map(c => {
-        const daRede = unidades.filter(u => u.tenant_id === c.tenant_id)
-        const entrada = unidadeDoPortal((c.portal_ultima_unidade as string | null) ?? null, daRede)
-        return {
-          clientId: c.id as string, tenantId: c.tenant_id as string,
-          slugsDaRede: daRede.map(u => u.slug),
-          slug: entrada?.slug ?? null, unidade: entrada?.name ?? '',
-          rede: nomesDasRedes.get(c.tenant_id as string) ?? '',
-        }
-      })
+      return (data ?? []).map(c => ({
+        clientId: c.id as string, tenantId: c.tenant_id as string,
+        ultimaUnidade: (c.portal_ultima_unidade as string | null) ?? null,
+        rede: nomesDasRedes.get(c.tenant_id as string) ?? '',
+      }))
     },
-    [`fichas-do-login-${authId}`],
+    // `v2`: as unidades saíram daqui para o cache da rede (17/12).
+    [`fichas-do-login-v2-${authId}`],
     { revalidate: 300, tags: [tagDasFichasDoLogin(authId)] },
+  )()
+  // As unidades ATIVAS da rede de cada ficha: o portal de qualquer uma abre
+  // esta ficha (H5, 2026-11-02). Moram no cache da REDE, com a tag
+  // `branches:<rede>`, que criar, reativar e desativar a unidade expiram na
+  // hora (o Heitor, 17/12, fora da lista da Conferência 2: no cache do login,
+  // a unidade nova levava até 5 minutos para abrir às clientes). O endereço de
+  // entrada é a última que ela usou, senão a primeira ativa — nunca a unidade
+  // de cadastro (auditoria das regras, 18/11; `unidadeDoPortal`).
+  const redes = [...new Set(fichas.map(f => f.tenantId))]
+  const unidadesPorRede = new Map(await Promise.all(redes.map(async r => [r, await unidadesDoPortalDaRede(r)] as const)))
+  return fichas.map(f => {
+    const daRede = unidadesPorRede.get(f.tenantId) ?? []
+    const entrada = unidadeDoPortal(f.ultimaUnidade, daRede)
+    return {
+      clientId: f.clientId, tenantId: f.tenantId,
+      slugsDaRede: daRede.map(u => u.slug),
+      slug: entrada?.slug ?? null, unidade: entrada?.name ?? '',
+      rede: f.rede,
+    }
+  })
+}
+
+/** As unidades ativas de uma rede, na ordem do portal (nome, id), no cache da rede. */
+function unidadesDoPortalDaRede(tenantId: string): Promise<UnidadeDoPortal[]> {
+  return unstable_cache(
+    async () => ((await ler(createAdminClient().from('branches').select('id, slug, name, tenant_id')
+      .eq('tenant_id', tenantId).eq('is_active', true).order('name').order('id'), 'buscar as unidades das redes da cliente')) ?? []) as UnidadeDoPortal[],
+    [`unidades-do-portal-${tenantId}`],
+    { revalidate: 600, tags: [`branches:${tenantId}`] },
   )()
 }
 

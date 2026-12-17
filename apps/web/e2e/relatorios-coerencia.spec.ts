@@ -170,7 +170,7 @@ test('financeiro da unidade bate com o núcleo do mês', async ({ page }) => {
       .locator('xpath=ancestor::div[contains(@class,"card")][1]')
 
   await expect
-    .poll(async () => brl(await cartao('Receita Bruta').innerText()),
+    .poll(async () => brl(await cartao('Receita bruta').innerText()),
       { message: 'receita da unidade × núcleo', timeout: 10_000 })
     .toBe(receita)
 

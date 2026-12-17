@@ -12,6 +12,7 @@ import { redeAbreParaCliente, fichasQueAbrem } from '@/lib/clientes/disponibilid
 import { ROTA_DO_SELETOR } from '@/lib/clientes/entrada'
 import { DEPOIS_DE_EXCLUIR } from '@/lib/conta/depois-de-excluir'
 import { redeBloqueada } from '@/lib/redes/situacao'
+import { destinoPeloPlano } from '@/lib/planos/escolha-do-plano'
 import {
   resolvePermissions, resolveReportTabs, hasLevel, abaDeRelatorioVale, abasQueValem,
   NO_PERMISSIONS, ALL_PERMISSIONS, ALL_REPORT_TABS, MODULOS_SO_DA_ADMIN,
@@ -102,6 +103,15 @@ async function buildContext(authId: string, meta: Partial<JwtClaims>): Promise<T
   const redeDoContexto = isClient ? redeDaCliente : tenantId
   const rede = redeDoContexto ? await getCachedRede(redeDoContexto) : null
   if (rede && redeBloqueada(rede)) redirect('/conta-suspensa')
+  // O plano tem menos unidades, membros ou números do que a rede usa (a troca
+  // feita pelo sistema, o fim do teste com plano menor): a equipe inteira fica
+  // parada até a Admin da rede escolher o que fica (R122-1, o Heitor, 17/12: "A
+  // equipe inteira fica parada até a escolha"). Ela cai na tela da escolha; o
+  // resto da equipe, no aviso. Páginas E actions, como a rede bloqueada.
+  if (!isClient && rede) {
+    const destino = destinoPeloPlano({ excede: rede.excede, ehAdminDaRede: isNetworkAdmin, caminho: await caminhoDaRequisicao() })
+    if (destino) redirect(destino)
+  }
   // O PLANO da rede (o retrato; null = sem plano = tudo liberado).
   const plano = rede?.recursos ?? null
   // O portal do cliente é uma funcionalidade do plano: fora dele, o paciente

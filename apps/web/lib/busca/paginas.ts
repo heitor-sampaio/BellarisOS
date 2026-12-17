@@ -3,7 +3,7 @@ import { ADMIN_MENU, BRANCH_MENU, SO_NO_MENU_DA_REDE, menuEntriesFor, soLeriaAsC
 import { ABAS_DE_CONFIGURACAO, ABAS_DA_REDE, ABAS_DA_UNIDADE, abaNoPlano, abaLiberada, nivelQueAbreAAba } from '@/lib/configuracoes/abas'
 import { hasLevel } from '@/lib/permissions'
 import { casaComTermo } from '@/lib/busca/texto'
-import { semAcento } from '@/lib/texto'
+import { comecaUmNome } from '@/lib/busca/nome-do-sistema'
 import type { ResultadoDaBusca } from '@/lib/busca/tipos'
 
 /**
@@ -286,12 +286,11 @@ function apelidoQueCasou(p: PaginaDaBusca, termo: string): string | null {
 
 /**
  * O termo é o NOME de uma página (o título ou um apelido, sem acento e sem
- * caixa): "PDV", "Agenda". A busca não oferece "Cadastrar 'PDV' como
- * cliente" (A6 da 15ª simulação, princípio 7) — quem digitou o nome de uma
- * tela queria a tela.
+ * caixa), ou o começo dele: "PDV", "Agenda", "agend". A busca não oferece
+ * "Cadastrar 'PDV' como cliente" (A6 da 15ª simulação, princípio 7) — quem
+ * digitou o nome de uma tela queria a tela. O começo do nome desde 17/12 (o
+ * Heitor, fora da lista da Conferência 2: "Corrigir").
  */
 export function termoEhDeUmaPagina(paginas: readonly PaginaDaBusca[], termo: string): boolean {
-  const t = semAcento(termo).trim().replace(/\s+/g, ' ')
-  if (!t) return false
-  return paginas.some(p => palavrasDa(p).some(x => semAcento(x).trim() === t))
+  return paginas.some(p => comecaUmNome(termo, palavrasDa(p)))
 }

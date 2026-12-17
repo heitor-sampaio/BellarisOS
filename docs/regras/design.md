@@ -17,6 +17,11 @@ Princípios inegociáveis:
 - **Hierarquia por preenchimento** — o elemento mais importante de um grupo é preenchido em `--brand` (rosé). Todo o resto fica branco com borda. Vale em toda tela que mostra um grupo de números: seis KPIs iguais não têm hierarquia nenhuma, e o olho não sabe onde pousar.
 - **Nada de cor, sombra, raio ou tamanho de fonte escrito à mão** — todo valor vem de `var(--token)`. A paleta fechou em 2026-09-24 com `--danger`, `--info`, a escala categórica `--cat-1…6`, `--shadow-overlay`, `--shadow-popover` e `--gradient-brand`: antes faltava como pintar um erro, e a falta produziu 143 tons inventados e 587 usos da paleta do Tailwind. Cor de marca de terceiro (Facebook, Instagram, WhatsApp, Google) é a única exceção.
 - **Tipografia única** — Hanken Grotesk em todo o sistema. Títulos e números em `800` com tracking negativo; overlines em `700` uppercase.
+  A classe `.overline` não tem traço: o Tailwind tem uma utilidade com o mesmo nome
+  (`text-decoration-line: overline`) que vencia a nossa e riscava os rótulos ("E-MAIL",
+  "SENHA") desde outubro. O `globals.css` do núcleo não a gera
+  (`@source not inline("overline")`), nos três apps (o Heitor, 17/12, fora da lista:
+  "Corrigir"). Prova: `apps/web/tests/plataforma-fora-da-lista.test.ts`.
 - **Ícones** — Lucide, linha, `currentColor`. O `✦` é motivo de marca, não ícone funcional.
 - **Sombras apenas em elementos de marca** — botão primário, KPI hero, nav ativo. Superfícies neutras usam borda, nunca sombra. O que **flutua** sobre a página é a exceção e tem token: `--shadow-overlay` (modal, drawer) e `--shadow-popover` (dropdown, tooltip).
 - **Sem gradientes de fundo** — único gradiente permitido é o card "Pacote ativo" (`--brand` → `--brand-deep`).
@@ -35,7 +40,10 @@ Princípios inegociáveis:
     tela**: vai num portal (no `body`, ou no `<dialog>` aberto), em posição
     fixa medida do gatilho — para o lado e para cima/baixo que cabem —, e foca
     a busca sem rolar (`preventScroll`). Dentro da coluna, ele era cortado e a
-    coluna vizinha era desenhada por cima. E vai à camada de cima do navegador
+    coluna vizinha era desenhada por cima. Inteiro na tela também quando o
+    gatilho está em parte fora dela (o "Ações" do card na coluna que a borda
+    da janela corta, o Heitor, 17/12, fora da lista): `posicaoDoPainel` prende
+    o painel entre as bordas, e o menu do card se mede depois de abrir. E vai à camada de cima do navegador
     (`popover="manual"`, A17 da 27ª): o `transform` e o `overflow` do
     `dialog.modal` cortavam o painel das tags da oportunidade. Em teste, as opções se acham em
     `[data-painel-picker]`, não dentro da linha do gatilho.
@@ -205,8 +213,12 @@ Princípios inegociáveis:
   texto passa por `lib/unidades/vocabulario.ts` (`falaDeUmaUnidade`): o
   rótulo que é SÓ a rede ("Rede", "A rede", "Da rede", "Toda a rede", o grupo
   das Configurações) vira o NOME dela, a frase continua dizendo "rede" ("A
-  rede inteira" fica: é o nome da abrangência), e o cargo de sistema "Admin da
-  rede" se chama **"Admin"** — só o rótulo; a chave `NETWORK_ADMIN` é a mesma.
+  rede inteira" fica: é o nome da abrangência), e o cargo de sistema se chama
+  **"Admin da rede" em todo lugar**, também com uma unidade (o Heitor, 17/12,
+  fora da lista da Conferência 2, etapa 4: "Corrigir"; até ali a rede de uma
+  unidade dizia "Admin", e outras telas "a Admin" ou "a administradora").
+  A trava é `tests/vocabulario-no-texto.test.ts` ("Admin" sozinho no texto
+  da tela é recusado; a plataforma, que tem o seu ADMIN, fica nas exceções).
   Até o PO2 a frase trocava "rede" por outra palavra. Com a segunda unidade, o
   texto volta como foi escrito.
   - No servidor: `(await falaDaTela(ctx.tenantId))(texto)` (`lib/unidades/uma-so.ts`).
@@ -224,7 +236,7 @@ Princípios inegociáveis:
     (`recusaDeMexerNaAdmin`, a comissão da Admin, a Equipe) e as de abrangência
     ("vale para a rede inteira: quem muda é quem administra a rede", nas
     comissões, taxas, pacotes, fidelidade, documentos e planos); a dica, por
-    `fala()`. Na rede de uma unidade: "Só quem é Admin altera uma Admin.".
+    `fala()`. Na rede de uma unidade: "Só quem é Admin da rede altera uma Admin da rede." (17/12).
     Ficaram como estão as recusas de id que não é da rede ("…não encontrada
     nesta rede"), que a tela não oferece. Prova: `e2e/rede-de-uma-unidade.spec.ts`
     (as dicas de cada tela, a recusa da Admin e, com duas unidades, nenhum

@@ -183,6 +183,13 @@ test('o pedido de assinatura da rede ao sistema exige o segredo', async ({ reque
   expect((await request.post('/api/interno/assinatura', { data })).status()).toBe(404)
 })
 
+test('a escolha do plano menor (o sistema pede ao app da rede) exige o segredo', async ({ request }) => {
+  const id = '2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091'
+  const data = { tenantId: id, escolha: { saem: { unidades: [id], membros: [], whatsapp: [] }, ator: { id, nome: 'x' } } }
+  expect((await request.post('/api/interno/escolha-do-plano', { data })).status()).toBe(401)
+  expect((await request.post('/api/interno/escolha-do-plano', { data, headers: { authorization: `Bearer ${'x'.repeat(40)}` } })).status()).toBe(401)
+})
+
 test('o token do Realtime no suporte exige a sessão de lá', async ({ request }) => {
   test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build')
   const r = await request.get(`${urlDaPlataforma('suporte')}/api/auth/token`, { maxRedirects: 0 })

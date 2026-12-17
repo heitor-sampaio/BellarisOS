@@ -8,7 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { UazapiConfig, NumeroDeWhatsApp } from '@/lib/whatsapp/types'
 import {
   conexaoGerenciadaDisponivel, criarInstancia, removerInstancia, configurarWebhook,
-  definirRitmo, conectarInstancia, statusDaInstancia, desconectarInstancia,
+  definirRitmo, conectarInstancia, statusDaInstancia,
   lerProxy, definirProxy,
 } from '@/lib/whatsapp/uazapi-admin'
 import { telefoneDoJid } from '@/lib/whatsapp/uazapi'
@@ -18,6 +18,7 @@ import { gravar, ler, tentar, mensagemDoErro } from '@/lib/db'
 import { cifrarSegredos } from '@/lib/integracoes/cofre'
 import { MAX_ROTULO } from '@/lib/whatsapp/rotulo'
 import { marcarNumeroComoRemovido } from '@/lib/whatsapp/remover'
+import { desligarNumero } from '@/lib/whatsapp/desligar'
 import { dispararHistoricoUazapi, ultimaImportacaoDoHistorico } from '@/lib/whatsapp/historico-uazapi'
 import { urlDoAppDaRede } from '@/lib/plataforma/destino'
 
@@ -542,26 +543,14 @@ export async function desconectarUazapi(
 
   const numero = await numeroDaRede(ctx.tenantId!, numeroId)
   if (!numero?.managed) return { ok: false, error: 'Conexão não encontrada nesta rede.' }
-  const config = numero.config as UazapiConfig
 
+  // O mesmo desligar da escolha do plano menor (R122-4): lib/whatsapp/desligar.
   try {
-    await desconectarInstancia(baseDa(config), config.token)
+    const r = await desligarNumero(ctx, numero.id)
+    return r.error ? { ok: false, error: r.error } : { ok: true }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? mensagemDoErro(e) : 'Falha ao desconectar.' }
+    return { ok: false, error: mensagemDoErro(e) }
   }
-
-  const { error } = await createAdminClient()
-    .from('whatsapp_numbers')
-    .update({ is_active: false, updated_at: new Date().toISOString() })
-    .eq('id', numero.id)
-
-  if (error) return { ok: false, error: error.message }
-
-  await integracaoDesconectada('uazapi', ctx, 'pedido', numero.label, numero.id)
-
-  revalidatePath('/admin/settings')
-  revalidatePath('/admin/inbox')
-  return { ok: true }
 }
 
 /**

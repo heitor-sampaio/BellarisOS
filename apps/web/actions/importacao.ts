@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { camposDoDestino, colunasQueFaltam, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
 import { processarImportacao, manterImportacoes, fatosDaPrevia, contatosSemMudanca, outrasFichasDoTelefone } from '@/lib/importacao/processar'
+import { IMPORTACAO_DESCARTADA } from '@/lib/importacao/descartada'
 
 import type { FichaDaPrevia } from '@/lib/importacao/mudanca-na-ficha'
 import { variantesDoTelefone, pacotesDaLinha, type DadosDaLinha } from '@/lib/importacao/normalizar'
@@ -163,7 +164,9 @@ export async function importarContatos(pedido: PedidoDeImportacao): Promise<{ ok
       ), 'guardar as linhas da importação')
     }
   } catch (e) {
-    await admin.from('importacoes').delete().eq('id', imp.id)
+    const { error: naoApagou } = await admin.from('importacoes').delete().eq('id', imp.id)
+    // Descartada, a tela diz (o Heitor, 17/12, fora da lista); sem apagar, não diz o que não aconteceu.
+    if (!naoApagou) return { ok: false, error: IMPORTACAO_DESCARTADA }
     return { ok: false, error: e instanceof Error ? mensagemDoErro(e) : 'Não foi possível guardar o arquivo.' }
   }
 

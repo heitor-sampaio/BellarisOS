@@ -5,7 +5,7 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { responderAnamnese } from './apoio/anamnese'
 import { chamarAcao } from './apoio/acao-direta'
-import { abrirVendaNoPdv, euVendi, pagoNoPix } from './apoio/vender'
+import { abrirVendaNoPdv, euVendi, pagoNoPix, oQueVender } from './apoio/vender'
 import { leOSinalDaRede } from './apoio/sinais'
 
 /**
@@ -109,6 +109,7 @@ test.describe.serial('procedimento pré-pago', () => {
     cliente = await rede!.criarCliente('Pré-pago')
     await comSessao(browser, gestor!, async p => {
       const dlg = await abrirVendaNoPdv(p, '/admin', cliente, rede!.branchId)
+      await oQueVender(dlg, 'Procedimento pré-pago')
       await dlg.getByLabel('Procedimento', { exact: true }).selectOption(rede!.procedureId)
       await dlg.getByLabel('Quantidade').fill('3')
       await expect(dlg.locator('[data-resumo-do-procedimento]')).toContainText('900,00')

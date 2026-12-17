@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { COLUNAS_DO_DOCUMENTO, renderizarPendentes, type DocumentoEmitido } from './renderizar'
 import { documentoParaExibir, rotuloDoQueFalta, type DocumentoParaExibir } from './leitura'
+import { semODocumentoRepetido } from './o-que-falta'
 import type { DocumentoNaTela } from '@/components/shared/tela-de-assinatura'
 
 /**
@@ -46,7 +47,7 @@ export async function documentosDoMomento(tenantId: string, doc: Ancora): Promis
   return {
     abertos: montados.filter(d => d.status === 'PENDENTE'),
     fora: montados.filter(d => d.status === 'INCOMPLETO')
-      .map(d => ({ id: d.id, titulo: d.title, faltando: (d.missing_fields ?? []).map(rotuloDoQueFalta) })),
+      .map(d => ({ id: d.id, titulo: d.title, faltando: semODocumentoRepetido((d.missing_fields ?? []).map(rotuloDoQueFalta)) })),
   }
 }
 

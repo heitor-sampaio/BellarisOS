@@ -381,7 +381,7 @@ test('planejador de injetáveis', async ({ browser }) => {
 test('financeiro do mês', async ({ browser }) => {
   const { ctx, page } = await comoDona(browser, COMPUTADOR)
   await page.goto('/admin/financeiro')
-  await expect(page.getByText('Receita total').filter({ visible: true }).first()).toBeVisible()
+  await expect(page.getByText('Receita bruta').filter({ visible: true }).first()).toBeVisible()
   await fotografar(page, 'financeiro', true)
   await ctx.close()
 })

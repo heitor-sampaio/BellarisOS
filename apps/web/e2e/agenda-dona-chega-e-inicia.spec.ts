@@ -52,7 +52,9 @@ test.afterAll(async () => {
   await dona?.limpar(); await rede?.limpar()
 })
 
-test('no agendamento DELA, a dona marca a chegada e inicia num gesto; no de outra, não', async ({ browser }) => {
+// O Heitor, 17/12, fora da lista ("Corrigir"): o "Check-in e iniciar" é de quem tem a Agenda e o Atendimento em
+// Gerenciar, também no agendamento de outra profissional (era só no DELA). Em destaque, só no dela.
+test('no agendamento DELA, a dona marca a chegada e inicia num gesto, em destaque; no de outra, o gesto também está, sem destaque', async ({ browser }) => {
   const dela = await agendar(dona!.userId)
   const deOutra = await agendar(rede!.professionalId)
   const ctx = await browser.newContext({ storageState: dona!.estado })
@@ -63,7 +65,8 @@ test('no agendamento DELA, a dona marca a chegada e inicia num gesto; no de outr
     const janela = p.getByRole('dialog', { name: 'Agendamento' })
     // O nome é "Check-in" (o Heitor, 27/11: "Fica "Check-in"" — "Fica Check-in em todos os lugares"); era "Chegou"/"Marcar chegada e iniciar".
     await expect(janela.getByRole('button', { name: 'Check-in', exact: true })).toBeVisible()
-    await expect(janela.getByRole('button', { name: 'Check-in e iniciar' }), 'no de outra, o caminho da recepção').toHaveCount(0)
+    await expect(janela.getByRole('button', { name: 'Check-in e iniciar' }), 'no de outra, também (pela permissão)').toHaveCount(1)
+    await expect(janela.getByRole('button', { name: 'Check-in e iniciar' }), 'sem destaque: o destaque é o passo dela').toHaveClass(/btn-secondary/)
     await p.keyboard.press('Escape')
 
     await p.locator(`[data-agendamento="${dela}"]`).click()

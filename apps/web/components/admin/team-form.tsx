@@ -134,7 +134,7 @@ function NovoMembro({ branches, roles, isNetworkAdmin, podeComissao = false, car
                         Admin da rede (eq-01): explicação, mora na dica (2026-11-16). */}
                     {(ehAdmin || roles.some(r => r.acimaDoMeu)) && (
                       <Dica rotulo="Sobre a escolha do acesso">
-                        {ehAdmin && <span data-dica-admin-da-rede style={{ display: 'block' }}>A Admin tem acesso à rede toda, em todas as unidades, e pode dar e alterar o cargo de Admin.</span>}
+                        {ehAdmin && <span data-dica-admin-da-rede style={{ display: 'block' }}>A Admin da rede tem acesso à rede toda, em todas as unidades, e pode dar e alterar o cargo de Admin da rede.</span>}
                         {roles.some(r => r.acimaDoMeu) && <span style={{ display: 'block', marginTop: ehAdmin ? 6 : 0 }}>{DICA_DO_CARGO_ACIMA_TEXTO}</span>}
                       </Dica>
                     )}

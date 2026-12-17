@@ -44,7 +44,7 @@ function tela(unidade: { prevRevenue: number; prevExpenses: number }) {
     unidadeInicial: 'u1', aba: 'resumo', comComissoes: false,
   } as Parameters<typeof AdminFinancialView>[0]))
   const cartao = (rotulo: string) => html.slice(html.indexOf(rotulo), html.indexOf(rotulo) + 200)
-  return { receita: cartao('Receita da unidade'), despesas: cartao('Despesas pagas da unidade') }
+  return { receita: cartao('Receita bruta da unidade'), despesas: cartao('Despesas pagas da unidade') }
 }
 
 describe('PI-01: o Financeiro da rede com uma unidade filtrada compara com o anterior DELA', () => {

@@ -355,7 +355,7 @@ function EdicaoDoMembro({ member, branches, roles, canChooseScope, unidadesDeQue
                     </button>
                     <button type="button" className="btn-secondary" disabled={pending}
                       onClick={() => setCargo(cargoInicial)}>
-                      Manter como Admin
+                      Manter como Admin da rede
                     </button>
                   </div>
                 </div>

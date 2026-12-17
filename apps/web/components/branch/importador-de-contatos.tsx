@@ -11,6 +11,7 @@ import { decodificar, lerCsv } from '@/lib/importacao/csv'
 import { tituloDaImportacao } from '@/lib/importacao/titulo'
 import { camposDoDestino, sugerirMapeamento, colunasQueFaltam, type ChaveDeCampo, type Destino } from '@/lib/importacao/campos'
 import { validarLinha, marcarRepetidas, nomeDiferente, telefoneNaPrevia, avisoDaMenorNaPlanilha, avisoDoResponsavelNaoGravado, pacotesDaLinha, type LinhaValidada, type Referencias } from '@/lib/importacao/normalizar'
+import { IMPORTACAO_DESCARTADA } from '@/lib/importacao/descartada'
 import { importarContatos, andamentoDaImportacao, cruzamentoDaImportacao, type AndamentoDaImportacao, type CruzamentoDaLinha, type FatosDaPreviaDasFichas } from '@/actions/importacao'
 import type { ImportacaoAnterior } from '@/lib/importacao/historico'
 import { contarMotivos } from '@/lib/importacao/motivo-da-recusa'
@@ -303,14 +304,21 @@ export function ImportadorDeContatos(p: Props) {
     if (!arquivo) return
     setErroEnvio(null)
     startTransition(async () => {
-      const r = await importarContatos({
-        destino, branchId: destino === 'clientes' && comPacote ? branchId : null, nomeArquivo: arquivo.nome,
-        mapeamento: mapa, linhas: arquivo.linhas, numeros: arquivo.numeros,
-        oportunidade: comOportunidade && etapaId ? { etapaId, responsavelId: responsavelId || null } : null,
-        naoCompletar: destino === 'clientes' ? [...naoCompletar] : [],
-        // As de outro nome que a pessoa marcou: sem a marca, o servidor não as junta pelo telefone.
-        juntar: destino === 'clientes' ? linhasDeOutroNomeQueJuntam({ prontas: validadas.filter(l => !l.erros.length), cruzados: cruzados ?? [], escolhas: escolhasDoArquivo ?? new Map() }) : [],
-      })
+      // O envio que cai no meio (a rede, o servidor fora): a importação não começou (o Heitor, 17/12, fora da lista).
+      let r: Awaited<ReturnType<typeof importarContatos>>
+      try {
+        r = await importarContatos({
+          destino, branchId: destino === 'clientes' && comPacote ? branchId : null, nomeArquivo: arquivo.nome,
+          mapeamento: mapa, linhas: arquivo.linhas, numeros: arquivo.numeros,
+          oportunidade: comOportunidade && etapaId ? { etapaId, responsavelId: responsavelId || null } : null,
+          naoCompletar: destino === 'clientes' ? [...naoCompletar] : [],
+          // As de outro nome que a pessoa marcou: sem a marca, o servidor não as junta pelo telefone.
+          juntar: destino === 'clientes' ? linhasDeOutroNomeQueJuntam({ prontas: validadas.filter(l => !l.erros.length), cruzados: cruzados ?? [], escolhas: escolhasDoArquivo ?? new Map() }) : [],
+        })
+      } catch {
+        setErroEnvio(IMPORTACAO_DESCARTADA)
+        return
+      }
       if (!r.ok) { setErroEnvio(r.error); return }
       setImportacaoId(r.importacaoId)
       setAndamento(null)

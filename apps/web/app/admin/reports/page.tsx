@@ -19,7 +19,7 @@ export default async function AdminReportsPage({
   assertPermission(ctx, 'reports', 'VIEW')
   // A21 da 26ª: a aba fora da permissão leva à primeira dela, com a URL certa e o aviso.
   const destino = destinoDaAbaPedida('/admin/reports', {
-    tab: rawTab, period: rawPeriod, from: rawFrom, to: rawTo, unidade: rawUnidade, branch: rawBranch, tags: rawTags,
+    tab: rawTab, period: rawPeriod, from: rawFrom, to: rawTo, unidade: rawUnidade, branch: rawBranch, tags: rawTags, funil: rawFunil,
   }, ctx.reportTabs)
   if (destino) redirect(destino)
 

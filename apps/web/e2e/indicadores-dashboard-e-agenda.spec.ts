@@ -65,7 +65,7 @@ test('Noronha (PI-01/PI-02): o Financeiro da rede, sem dinheiro no anterior, diz
 
     // PI-01: com a unidade filtrada, o cartão compara com o anterior DELA (era nenhuma comparação).
     await p.goto(`/admin/financeiro?period=today&unidade=${rede!.branchId}`)
-    await expect(p.locator('[data-kpi="receita"]')).toContainText('Receita da unidade')
+    await expect(p.locator('[data-kpi="receita"]')).toContainText('Receita bruta da unidade')
     await expect(p.locator('[data-kpi="receita"]')).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2}/)
     await expect(p.locator('[data-kpi="despesas"]')).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2}/)
   } finally { await ctx.close() }
@@ -108,7 +108,7 @@ test('D1 (65ª): o Financeiro da rede recortado em Noronha compara no relógio d
     const p = await ctx.newPage()
     await p.goto(`/admin/financeiro?period=today&unidade=${slugN}`)
     const receita = p.locator('[data-kpi="receita"]')
-    await expect(receita).toContainText('Receita da unidade')
+    await expect(receita).toContainText('Receita bruta da unidade')
     await expect(receita).toContainText(/sem dados anteriores \(ontem até \d{2}:\d{2} · Horário de Fernando de Noronha\)/)
     const hora = (await receita.innerText()).match(/ontem até (\d{2}:\d{2}) · Horário de Fernando de Noronha/)![1]!
     expect(perto(hora, horaEm('America/Noronha')), `${hora} é a hora de Noronha`).toBe(true)

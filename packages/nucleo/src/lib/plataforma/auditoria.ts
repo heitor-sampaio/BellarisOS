@@ -35,6 +35,7 @@ export type TipoDeRegistroDaPlataforma =
   | 'rede.suspensa_automatico'
   | 'rede.reativada_pagamento'
   | 'assinatura.alterada'
+  | 'assinatura.em_atraso'
   | 'assinatura.plano_aplicado'
   | 'assinatura.adicional'
   | 'assinatura.condicao'
@@ -49,6 +50,13 @@ export type TipoDeRegistroDaPlataforma =
   | 'assinatura.cobranca_ativada'
   | 'assinatura.sincronizada'
   | 'assinatura.contestacao'
+  | 'assinatura.pela_rede'
+  | 'assinatura.agendado_aplicado'
+  | 'assinatura.agendado_com_erro'
+  | 'assinatura.cobranca_religada'
+  | 'assinatura.cobranca_encerrada_pelo_cron'
+  | 'assinatura.proporcional_orfao_removido'
+  | 'assinatura.escolha_do_plano'
   | 'plano.salvo'
   | 'plataforma.configurada'
   | 'teste.anotado'
@@ -141,6 +149,7 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'rede.suspensa_automatico': 'Rede suspensa por atraso (automático)',
   'rede.reativada_pagamento': 'Rede reativada pelo pagamento (automático)',
   'assinatura.alterada':        'Alterou o plano ou o valor da assinatura',
+  'assinatura.em_atraso':       'A assinatura ficou em atraso (automático)',
   'assinatura.plano_aplicado':   'Aplicou a versão atual do plano à rede',
   'assinatura.adicional':        'Mudou um adicional da assinatura (WhatsApp extra, Copilot)',
   'assinatura.condicao':         'Deu ou tirou cortesia ou desconto na assinatura',
@@ -155,6 +164,16 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'assinatura.cobranca_ativada': 'Ativou a cobrança no Asaas',
   'assinatura.sincronizada':    'Sincronizou a cobrança com o Asaas',
   'assinatura.contestacao':     'Estorno ou contestação de um pagamento (automático)',
+  // Os da rede e do cron que a tela mostrava com o nome técnico (o Heitor, 17/12:
+  // "pode ... corrigir os rótulos da assinatura").
+  'assinatura.pela_rede':       'Mudou a assinatura pela Assinatura da rede',
+  'assinatura.agendado_aplicado': 'A mudança agendada da assinatura passou a valer (automático)',
+  'assinatura.agendado_com_erro': 'A mudança agendada da assinatura não se aplicou (automático)',
+  'assinatura.cobranca_religada': 'Cobrança religada: o cancelamento agendado saiu (automático)',
+  'assinatura.cobranca_encerrada_pelo_cron': 'Cobrança encerrada no Asaas: a assinatura foi cancelada (automático)',
+  'assinatura.proporcional_orfao_removido': 'Cobrança do proporcional removida: a troca mudou antes de ser guardada (automático)',
+  // O plano menor (R120, o Heitor, 17/12): a Admin da rede escolheu o que fica, e o resto foi desativado.
+  'assinatura.escolha_do_plano': 'Escolheu o que fica no plano e desativou o resto',
   'plano.salvo':        'Salvou um plano do catálogo',
   'plataforma.configurada': 'Alterou as configurações da plataforma',
   'teste.anotado':      'Anotou o acompanhamento do período de teste',
@@ -165,4 +184,56 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'webhook.apagado':    'Apagou um webhook do sistema',
   'webhook.reenviado':  'Reenviou um envio de webhook que falhou',
   'webhook.teste':      'Enviou um teste de webhook',
+}
+
+/**
+ * O tipo do registro da mudança AUTOMÁTICA da situação da assinatura (o
+ * pagamento, a regra do cron). A passagem para o atraso era
+ * `assinatura.alterada`, que se lê "Alterou o plano ou o valor da assinatura"
+ * (o Heitor, 17/12, fora da lista): agora é o fato, `assinatura.em_atraso`.
+ */
+export function tipoDaMudancaAutomatica(para: string): TipoDeRegistroDaPlataforma {
+  return para === 'suspended' ? 'rede.suspensa_automatico'
+    : para === 'active' ? 'rede.reativada_pagamento'
+    : para === 'past_due' ? 'assinatura.em_atraso'
+    : 'assinatura.alterada'
+}
+
+type DadosDoRegistro = Record<string, unknown> | null | undefined
+
+const ROTULO_DO_PEDIDO_DA_REDE: Record<string, string> = {
+  escolha:  'Escolheu o plano da assinatura',
+  sobe:     'Trocou de plano',
+  desce:    'Pediu para descer de plano',
+  cancela:  'Pediu o cancelamento da assinatura',
+  desfaz:   'Desfez a mudança agendada da assinatura',
+}
+
+/**
+ * O rótulo do registro para a tela. O registro de antes de 17/12 da passagem
+ * automática para o atraso (`assinatura.alterada`, sem ADMIN, para `past_due`)
+ * diz o fato, como o de agora.
+ */
+export function rotuloDoRegistro(kind: string, dados: DadosDoRegistro): string {
+  const origem = dados?.origem
+  if (kind === 'assinatura.alterada' && dados?.para === 'past_due' && (origem === 'regra' || origem === 'pagamento')) {
+    return ROTULO_DO_REGISTRO['assinatura.em_atraso']
+  }
+  // O pedido da rede diz o que ela pediu (o tipo de `private.assinatura_rede_decidir`).
+  const pedido = typeof dados?.tipo === 'string' ? ROTULO_DO_PEDIDO_DA_REDE[dados.tipo] : undefined
+  if (kind === 'assinatura.pela_rede' && pedido) return pedido
+  return ROTULO_DO_REGISTRO[kind as TipoDeRegistroDaPlataforma] ?? kind
+}
+
+/**
+ * Quem fez (o Heitor, 17/12, fora da lista): a pessoa da plataforma pelo nome;
+ * o que a própria rede pediu (origem `clinica`), pelo nome de quem pediu; o
+ * que o sistema fez sozinho, "automático". Configurações → Suporte dizia
+ * "Suporte" no automático, e o sistema dizia "automático" no da rede.
+ */
+export function autorDoRegistro(r: { platform_staff: { name: string } | null; dados?: DadosDoRegistro }): string {
+  if (r.platform_staff?.name) return r.platform_staff.name
+  const ator = r.dados?.ator as { nome?: unknown } | undefined
+  if (r.dados?.origem === 'clinica' && typeof ator?.nome === 'string' && ator.nome.trim()) return ator.nome.trim()
+  return 'automático'
 }

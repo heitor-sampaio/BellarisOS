@@ -2,7 +2,7 @@ import { test, expect, devices, type Browser, type Page } from '@playwright/test
 import { banco } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
-import { abrirVendaNoPdv } from './apoio/vender'
+import { abrirVendaNoPdv, oQueVender } from './apoio/vender'
 
 /**
  * A1 da 10ª simulação (2026-11-10), da F49: no Vender a 412 px, tocar em
@@ -47,6 +47,7 @@ test.afterAll(async () => {
 test('A1: sem "Quem vendeu", a pergunta do Vender aparece inteira na tela do celular, e "Vender assim" vende', async ({ browser }) => {
   await noCelular(browser, dona!, async p => {
     const dlg = await abrirVendaNoPdv(p, `/${slug}`, cliente)
+    await oQueVender(dlg, 'Procedimento pré-pago')
     await dlg.getByRole('radio', { name: 'Pix', exact: true }).click()
     await expect(dlg.getByLabel('Quem vendeu')).toHaveValue('')
     await dlg.getByRole('button', { name: /^Vender por R\$\s220,00/ }).click()

@@ -2,8 +2,8 @@ import { formatBRL } from '@estetica-os/utils'
 import type { ResultadoDoPeriodo } from '@/lib/metrics/resultado'
 
 /**
- * A conta do resultado, embaixo do "Lucro Líquido" (financeiro da unidade) e
- * do "Resultado líquido" (o da rede) — D8 da 8ª simulação (2026-11-06;
+ * A conta do resultado, na dica do "Lucro líquido" (o financeiro da unidade e
+ * o da rede; o mesmo nome desde 17/12) — D8 da 8ª simulação (2026-11-06;
  * princípio 3, "o que a tela mostra é o que vale na conta"): a tela dizia
  * "Receita R$ 89 · Despesas R$ 0 · Comissões R$ 0 · Resultado líquido R$ 9",
  * e os R$ 80 de insumo e de custo do produto, que entram no resultado, não

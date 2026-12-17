@@ -484,7 +484,14 @@ ela. Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("PG-02").
     calava o lote novo que vencia antes dela, SA-06, 16/12) — um aviso por
     lote novo na janela, nunca um por dia nem dois por passagem concorrente.
     O "vencem até" é o dia do último lote que vence, não o fim da janela.
-    Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("SA-06"). O link do push vai ao portal
+    Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("SA-06").
+    **O aviso com mais dias que a validade avisa** (o Heitor, 17/12, fora da
+    lista da Conferência 2: "Corrigir"; princípio 2): "Mais dias que a validade
+    dos pontos (1 mês): o aviso sai assim que o ponto nasce. Confira: o valor
+    vale como está." embaixo do "Dias antes", e grava
+    (`avisoDoAvisoAlemDaValidade`, `[data-aviso-alem-da-validade]`). O mês conta
+    365 ÷ 12 dias, arredondado (1 mês = 30 dias, 12 meses = 365): decisão do
+    Claude, 17/12. Prova: `tests/fidelidade-fora-da-lista-da-conferencia-2.test.ts`. O link do push vai ao portal
     da unidade dos PONTOS que vencem (o lançamento mais recente na janela);
     sem ela ativa, a última unidade que a cliente usou no portal; senão a
     primeira ativa da rede — nunca a unidade de cadastro (auditoria das
@@ -554,8 +561,11 @@ ela. Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("PG-02").
     venda de pacote, pré-pago, produto ou crédito interno também conta)… Se esse pagamento for estornado por inteiro, o prêmio sai junto; o
     estorno de uma parte não tira o prêmio." **E o número que vem é sugestão**
     (A6): os 300 pontos que o campo traz ao ligar dizem "300 pontos é uma
-    sugestão: ajuste ao seu programa." (`[data-sugestao-de-pontos]`). Prova:
-    `e2e/configuracoes-atritos-da-12.spec.ts` ("A6/A24").
+    sugestão: ajuste ao seu programa." (`[data-sugestao-de-pontos]`) — sempre
+    que o prêmio é em pontos, também depois de salvo (o Heitor, 17/12, fora da
+    lista da Conferência 2: "Corrigir"; só aparecia antes de a rede salvar a
+    primeira vez). Prova: `e2e/configuracoes-atritos-da-12.spec.ts` ("A6/A24"),
+    `tests/fidelidade-fora-da-lista-da-conferencia-2.test.ts`.
   - **A ficha diz**: na Visão geral (`[data-indicacao-da-ficha]`), "Indicada
     por: Ana Clara" (o link da ficha; o texto da planilha sem ficha diz "ligar
     na aba Dados") e "Indicou: Marina (prêmio dado em 10/11)" — ou "prêmio

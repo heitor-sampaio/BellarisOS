@@ -1778,6 +1778,35 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-17 — Os achados fora da lista das conferências
+
+Os ~70 achados que as conferências deixaram "fora da lista" foram à página de perguntas (R110 a R119), e o Heitor marcou
+cada um "Corrigir" ou "Deixar". Corrigido, com TDD, numa entrega só (`entrega/fora-da-lista`):
+
+- **R110:** o pré-pago vira compra no primeiro pagamento, como o pacote e o plano (migration `20270206200001`).
+- **R111, Atendimento:** o passo do pagamento do plano conta só o pago; o motivo de perda renomeado diz o nome novo
+  (`20270207100001`); a sessão do pacote grava a observação da cliente (`20270207100002`); o cancelado e a falta não se
+  editam; o pré-pago com desconto no app.
+- **R112 e R121, Automações:** o "No máximo" vazio vale 200; os avisos citam o passo; os "Confirmar" da Agenda dizem por
+  que estão desligados; o teto conta só as vezes em que a automação falou com a cliente.
+- **R113, Busca:** nome de página não vira cadastro (a partir de 4 letras); quem tem a Agenda acha a cliente para agendar;
+  o "Responder agora" leva ao primeiro campo marcado.
+- **R114, Comissões e vendas:** a Nova venda abre sem tipo; o Resumo do Financeiro tem os mesmos nomes na unidade e na
+  rede; o texto diz "Admin da rede"; trocar o procedimento do plano avisa; o agendar do incluído pergunta qual.
+- **R115, CRM:** a mensagem do mesmo telefone cai na pessoa com ficha (`20270207500001`); a importação vira um registro
+  só na Auditoria (`20270207500002`).
+- **R116, Documentos; R117, Fidelidade; R118, Indicadores; R119, Plataforma:** os itens marcados, entre eles o "Esta
+  semana" que compara o mesmo trecho, a ocupação sem somar a sobreposição, a maquininha que guarda as taxas na Auditoria
+  (`20270207900001`) e o rótulo em português de todo registro da assinatura.
+- **R120 e R122, o plano menor:** a rede que passa do limite do plano (unidades, equipe, números de WhatsApp) leva a Admin
+  da rede a `/escolha-do-plano`; a equipe vê o aviso e fica parada até a escolha. O que não fica é desativado (com o
+  repasse de cada membro, a uazapi desconectada, o "Atende" mantido) quando o plano menor começa a valer, no ciclo
+  seguinte, pelo cron (`/api/interno/escolha-do-plano`). Migration `20270207900002`.
+
+A completa local passou depois de duas correções: a tela de assinatura do app não mudava para "assinar" quando o
+documento ficava pronto, e um teste ainda procurava "Receita Bruta". Ficam na página a R123 a R126. Os testes alterados,
+com a resposta de cada um, estão em `docs/para-o-heitor.md` §88.
+
 ### 2026-12-17 — O pacote é compra no primeiro pagamento
 
 Na Conferência 2 (Automações), o pacote vendido "a receber" disparou o fato `lead.cliente_comprou`: o gatilho era o da

@@ -53,7 +53,8 @@ const COLUNAS_DO_PEDIDO = 'plan_id, valor_centavos, recursos, adicionais, condic
 
 function paraOBanco(p: PedidoDaRede): Record<string, unknown> {
   switch (p.acao) {
-    case 'plano': return { acao: 'plano', plano_id: p.planoId }
+    // A escolha do que fica no plano menor vai junto (R122-2): o banco a guarda com a descida.
+    case 'plano': return { acao: 'plano', plano_id: p.planoId, ...(p.escolha ? { escolha: p.escolha } : {}) }
     case 'adicional': return { acao: 'adicional', chave: p.chave, quantidade: p.quantidade }
     case 'cancelar': return { acao: 'cancelar', motivo: p.motivo }
     case 'desfazer': return { acao: 'desfazer' }

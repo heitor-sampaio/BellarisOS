@@ -2084,6 +2084,11 @@ escolher a etapa) e no modal da oportunidade.
   "Quem muda: …" (R91, o Heitor, 04/12: "A mesma frase das outras") —
   `avisoDosFunis`, `lib/configuracao-da-rede.ts`.
   Prova: `tests/crm-atritos-da-18.test.ts`.
+  **Só onde a pessoa tenta configurar** (o Heitor, 17/12, fora da lista:
+  "Corrigir"): no quadro, com o pedido de configurar no endereço
+  (`?configurar=funis`, o de "Oportunidades → Configurar funis");
+  aberto sem ele, o quadro não diz a frase. Prova:
+  `tests/crm-aviso-dos-funis-so-ao-configurar.test.ts`.
 - No modal da oportunidade, o lembrete "Escolha o motivo da perda para salvar." é neutro até o salvar
   barrar (o `invalid` do campo), e só então vermelho (A31 da 19ª).
 - Sem escolher o motivo o botão "Marcar como perdido" não fica apagado: o clique não grava e diz
@@ -2707,6 +2712,41 @@ O que a conferência regra por regra corrigiu (`docs/conferencias/06-crm-inbox.m
   `tests/importacao-origem-e-valor-da-linha.test.ts`.
 - **O "Agendar" do inbox abre com o telefone formatado** (A25). Prova:
   `e2e/telefone-formatado.spec.ts`.
+
+### Fora da lista (o Heitor, 17/12: "Corrigir")
+
+- **Duas pessoas no mesmo telefone, uma com ficha e outra sem: a mensagem
+  nova cai na da ficha**, sempre. O gatilho `fn_conversa_ganha_contato` acha a
+  pessoa pela ficha primeiro, depois a mais antiga (era `limit 1` sem ordem;
+  migration `20270207500001`), e a oportunidade da conversa nova, em
+  `resolveConversation`, vai pela mesma ordem (`oportunidadeDoTelefone`,
+  `lib/inbox/oportunidade-do-telefone.ts`). Provas:
+  `tests/mensagem-cai-na-pessoa-com-ficha.test.ts` e
+  `e2e/contato-mesmo-telefone-cai-na-ficha.spec.ts`.
+- **A frase dos funis só onde a pessoa tenta configurá-los** (ver A18 da 18ª,
+  acima).
+- **O menu "Ações" do card abre dentro da tela**, também na coluna que a
+  borda da janela corta: o painel fica entre as bordas, mesmo com o botão
+  fora delas, e se mede depois de abrir (`posicaoDoPainel`,
+  `components/shared/picker-compacto.tsx`). Prova:
+  `tests/menu-do-card-dentro-da-tela.test.ts`.
+- **A "Nova oportunidade" aberta pela busca traz a rede social do contato**,
+  como a aberta pelo inbox (`pessoaParaNovoLead`). Prova:
+  `tests/nova-oportunidade-da-busca-traz-a-rede-social.test.ts`.
+- **As fichas criadas por uma importação aparecem agrupadas na Auditoria**:
+  uma linha da importação ("Importou a planilha X: criou N fichas, completou
+  M fichas e criou K oportunidades") que abre cada registro. A escrita da
+  importação leva a via `importacao:<id>` (`comViaDaImportacao`), o gatilho a
+  grava na coluna `via` (migration `20270207500002`), a tela junta as linhas da
+  mesma via (`lib/auditoria/importacao-agrupada.ts`) e a leitura por gravação
+  traz a importação inteira que a página começou. Prova:
+  `tests/auditoria-importacao-agrupada.test.ts`.
+- **O envio da planilha que falha no meio diz que a importação foi
+  descartada** ("O envio da planilha falhou e a importação foi descartada.
+  Envie de novo."): a falha ao guardar as linhas, depois de apagada a
+  importação, e o envio que cai no navegador (`IMPORTACAO_DESCARTADA`,
+  `lib/importacao/descartada.ts`). Prova:
+  `tests/importacao-envio-falho-diz-descartada.test.ts`.
 
 ## O que nunca fazer aqui
 

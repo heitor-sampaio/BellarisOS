@@ -1,4 +1,3 @@
-import { emAndamento } from '@/lib/agenda/em-andamento'
 import { fimDaOcupacao } from '@/lib/appointments/ocupacao'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 import { dayKeyTZ, BUSINESS_TZ } from '@/lib/datetime'
@@ -13,10 +12,21 @@ import { FUSO_PADRAO, fusoValido } from '@/lib/unidades/fuso'
  * desde quando e até quando; só aparece quando houver algo; segue a
  * abrangência e a permissão da Agenda (na Minha agenda, só os dela).
  *
- * Puro (roda no servidor e no navegador). A regra é a de `emAndamento`
- * (lib/agenda/em-andamento.ts) — aqui só se monta a linha da tela. A leitura
- * do banco é `lerEmAndamento` (lib/agenda/ler-em-andamento.ts).
+ * O que conta (o Heitor, 17/12, fora da lista: "Corrigir"): só o atendimento
+ * INICIADO e não concluído (`IN_PROGRESS`), também depois do horário previsto.
+ * O check-in e o horário que passou sem iniciar não estão em andamento. O app
+ * da cliente segue com a regra dele (`emAndamento`, lib/agenda/em-andamento.ts).
+ *
+ * Puro (roda no servidor e no navegador). A leitura do banco é `lerEmAndamento`
+ * (lib/agenda/ler-em-andamento.ts).
  */
+
+/** O status que está em andamento nas telas da equipe: o iniciado, até concluir. */
+export const STATUS_EM_ANDAMENTO_DA_EQUIPE = 'IN_PROGRESS'
+
+export function emAndamentoNaEquipe(a: { status: string }): boolean {
+  return a.status === STATUS_EM_ANDAMENTO_DA_EQUIPE
+}
 
 /** A linha como o servidor a lê (o agendamento com os nomes). */
 export interface LinhaDoEmAndamento {
@@ -49,16 +59,16 @@ export interface EmAndamentoNaTela {
   ate: string
 }
 
-const comoNaRegra = (i: { status: string; scheduledAt: string; durationMin: number | null }) =>
-  ({ status: i.status, scheduled_at: i.scheduledAt, duration_min: i.durationMin })
-
-/** Os que estão em andamento AGORA, do início mais antigo ao mais novo. */
-export function osEmAndamento<T extends { status: string; scheduledAt: string; durationMin: number | null }>(itens: readonly T[], agora: Date): T[] {
-  return itens.filter(i => emAndamento(comoNaRegra(i), agora))
+/**
+ * Os que estão em andamento, do início mais antigo ao mais novo. O relógio
+ * não tira ninguém: sai quem a equipe conclui (`agora` fica pela assinatura).
+ */
+export function osEmAndamento<T extends { status: string; scheduledAt: string; durationMin: number | null }>(itens: readonly T[], _agora: Date): T[] {
+  return itens.filter(emAndamentoNaEquipe)
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
 }
 
-/** As linhas lidas viram as do bloco — só as em andamento (`emAndamento`). */
+/** As linhas lidas viram as do bloco — só as em andamento (`emAndamentoNaEquipe`). */
 export function paraOEmAndamento(linhas: readonly LinhaDoEmAndamento[], agora: Date): EmAndamentoNaTela[] {
   return osEmAndamento(linhas.map(l => ({
     id: l.id,

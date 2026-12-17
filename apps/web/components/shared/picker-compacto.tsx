@@ -41,7 +41,10 @@ const ALTURA_ESTIMADA = 260
 export function posicaoDoPainel(gatilho: DOMRect, larguraPainel: number, alturaEstimada = ALTURA_ESTIMADA): Posicao {
   const largura = Math.min(larguraPainel, window.innerWidth - 16)
   let left = gatilho.left
-  if (left + largura > window.innerWidth - 8) left = Math.max(8, gatilho.right - largura)
+  if (left + largura > window.innerWidth - 8) left = gatilho.right - largura
+  // O gatilho cortado pela borda (o "Ações" do card na coluna da direita, 17/12): o painel
+  // fica dentro da janela, mesmo com a borda do gatilho fora dela.
+  left = Math.max(8, Math.min(left, window.innerWidth - 8 - largura))
   const embaixo = window.innerHeight - gatilho.bottom
   return embaixo < alturaEstimada && gatilho.top > embaixo
     ? { left, largura, bottom: window.innerHeight - gatilho.top + 4 }

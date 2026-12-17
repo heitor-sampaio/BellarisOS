@@ -103,7 +103,7 @@ export default async function ExcluirConta({ searchParams }: { searchParams: Pro
             <>Você fica desativada(o) na rede, e o seu nome continua no que você fez: agenda,
               atendimentos, comissões e o registro de auditoria.</>,
             <>Os agendamentos e as oportunidades que estavam com você são repassados pela rede.</>,
-            <>A única Admin ativa de uma rede não exclui a conta. Para encerrar a rede, fale com o
+            <>A única Admin da rede ativa não exclui a conta. Para encerrar a rede, fale com o
               BellarisOS pela Ajuda, dentro do sistema.</>,
           ]} />
         </Secao>

@@ -8,6 +8,7 @@ import { gravar, ler, mensagemDoErro } from '@/lib/db'
 import { parseDinheiro, DINHEIRO_INVALIDO } from '@estetica-os/utils'
 import { procedimentoCriado, procedimentoPrecoAlterado } from '@/lib/events/cadastro'
 import { marcaSemInsumo } from '@/lib/procedimentos/sem-insumo'
+import { PRECO_NEGATIVO } from '@/lib/procedimentos/preco-no-campo'
 import { diferencaDasLigacoes } from '@/lib/procedimentos/ligacoes'
 import { lerPontosDoProcedimento } from '@/lib/fidelidade/pontos-acima-do-comum'
 import { TIPOS_DE_OUTROS_DOCUMENTOS, type TipoDeModelo } from '@/lib/documentos/variaveis'
@@ -104,7 +105,8 @@ function dinheiroDoFormulario(formData: FormData): { price: number; laborCost: n
   // princípios 2 e 4: o valor é da clínica, e a tela avisa que fica gratuito).
   const price = lerCampo('price', 'Preço')
   if (typeof price !== 'number') return price
-  if (price < 0) return { error: 'Preço inválido.' }
+  // Negativo é impossível (o Heitor, 17/12, fora da lista): a frase curta, sem gravar.
+  if (price < 0) return { error: PRECO_NEGATIVO }
   const laborCost = lerCampo('labor_cost', 'Mão de obra')
   if (typeof laborCost !== 'number') return laborCost
   const otherCosts = lerCampo('other_costs', 'Outros custos')
@@ -244,7 +246,8 @@ async function addProcedureInterno(
 
   if (!name || !category)                        return { error: 'Nome e categoria são obrigatórios.' }
   if (isNaN(durationMin) || durationMin < 1)     return { error: 'Duração inválida.' }
-  if (isNaN(price) || price < 0)                 return { error: 'Preço inválido.' }
+  if (isNaN(price))                              return { error: 'Preço inválido.' }
+  if (price < 0 || branchPricing.some(b => b.price != null && b.price < 0)) return { error: PRECO_NEGATIVO }
   // A comissão do procedimento (2026-10-15) vem junto, mas é do financeiro:
   // conferida aqui, antes de qualquer gravação.
   const comissao = comissaoDoFormulario(ctx, formData)
@@ -402,7 +405,8 @@ async function updateProcedureInterno(
   const changedBy     = ctx.internalUserId
 
   if (!name || !category)                    return { error: 'Nome e categoria são obrigatórios.' }
-  if (isNaN(price) || price < 0)             return { error: 'Preço inválido.' }
+  if (isNaN(price))                          return { error: 'Preço inválido.' }
+  if (price < 0 || branchPricing.some(bp => bp.price != null && bp.price < 0)) return { error: PRECO_NEGATIVO }
   const comissao = comissaoDoFormulario(ctx, formData)
   if (comissao.error) return { error: comissao.error }
   // O valor de uma Admin da rede só outra Admin muda (CLAUDE.md §11).

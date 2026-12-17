@@ -54,6 +54,7 @@ import { TreatmentPlanEditor } from '@/components/branch/treatment-plan-editor'
 import { ProfissionalDoPlano } from '@/components/branch/profissional-do-plano'
 import type { TreatmentProcedure, TreatmentPackage, ExistingPlan, TreatmentPlanEditorRef } from '@/components/branch/treatment-plan-editor'
 import { JanelaModal } from '@/components/shared/janela-modal'
+import { irAoPrimeiroCampoMarcado } from '@/lib/atendimento/primeiro-campo-marcado'
 import { dosesDoMapaDoAtendimento, perguntaDoPlanejamentoVazioDaTela } from '@/actions/injectable-map'
 import { conclusaoSemLancar } from '@/lib/atendimento/conclusao-na-tela'
 import { divergenciasDaBaixa, totaisQueSeComparam, textoDaDivergencia, formatarDose, type TotalDoMapa, type DivergenciaDaBaixa, type OrigemDoTotal } from '@/lib/injetaveis/dose'
@@ -63,7 +64,7 @@ import { rotuloDaForma } from '@/lib/financeiro/formas'
 import { pagamentoConfirmadoEmTexto, rotuloDaFormaDoPagamento, type FormaDoPagamento } from '@/lib/financeiro/pagamento-do-atendimento'
 import { Dica } from '@/components/shared/dica'
 import { avisoDoMenor, ehMenorDeIdade, linhaDoResponsavel, type ResponsavelLegal } from '@/lib/clients/menor'
-import { textoDoRegistroTravado, TEXTO_DO_CLINICO_SO_LEITURA } from '@/lib/atendimento/registro-travado'
+import { textoDoRegistroTravado, TEXTO_DO_CLINICO_SO_LEITURA, fotoDoAtendimentoAbre } from '@/lib/atendimento/registro-travado'
 import { TEXTO_DA_SESSAO_NA_DESISTENCIA, TEXTO_DO_PAGO_QUE_VOLTA, insumosDaDesistencia } from '@/lib/atendimento/desistencia'
 import { lotesDaBaixa, textoDosLotesDaBaixa, baixaPedeAtencao, type LoteParaBaixa, type ParteDaBaixa } from '@/lib/estoque/fefo'
 import { textoDoPlanoDoConcluido } from '@/lib/plano-de-tratamento/textos'
@@ -1431,6 +1432,9 @@ export function AppointmentSession({
   const respostasIniciaisDaFicha = !isDone && fichaDoRascunho ? fichaDoRascunho : respostasDaFicha
   // Corrigir o concluído: o Prontuário em Gerenciar (`canEditRecords`).
   const registroTravado = textoDoRegistroTravado(status, canEditRecords)
+  // O Heitor, 17/12, fora da lista: no cancelado nada se edita (e na falta, que a faixa
+  // também diz "não há registro a editar"). A foto, só no iniciado ou no concluído.
+  const semAtendimento = status === 'CANCELLED' || status === 'NO_SHOW'
 
   // Observações (controladas, o estado acima) + salvar unificado da ficha
   const fichaRef = useRef<AnamnesisFormHandle>(null)
@@ -1467,6 +1471,14 @@ export function AppointmentSession({
     if (daFicha?.error) grupos.push({ onde: ONDE_NA_FICHA, rotulos: daFicha.faltam ?? [] })
     const mensagem = grupos.map(g => `${g.onde.toLowerCase()}: ${g.rotulos.map(r => `"${r}"`).join(', ')}`).join('; ')
     return { mensagem: `Falta responder ${mensagem}.`, grupos }
+  }
+
+  // Fechada a janela do que falta ("Responder agora", Esc), a página vai ao primeiro campo marcado (o
+  // Heitor, 17/12, fora da lista da Conferência 2: "Corrigir"). A rolagem pedida ao marcar acontecia com
+  // a janela aberta, e a página ficava num ponto em que os campos não aparecem.
+  function fecharOQueFalta() {
+    setOQueFalta(null)
+    requestAnimationFrame(() => irAoPrimeiroCampoMarcado())
   }
 
   // O rascunho das anotações (A31, 2026-10-27): recarregar a página perdia o
@@ -1759,7 +1771,7 @@ export function AppointmentSession({
     <AttendanceRecordCard
       client={{ name: client.name, document: client.document, birthDate: client.birthDate, phone: client.phone }}
       generalAnamnesis={canViewRecords ? (
-        <AnamneseGeralCartao ref={anamneseDoCartao} embedded anamnese={anamnesis} fichaAtual={fichaPreAtendimento} clientId={client.id} canEdit={canEditRecords}
+        <AnamneseGeralCartao ref={anamneseDoCartao} embedded anamnese={anamnesis} fichaAtual={fichaPreAtendimento} clientId={client.id} canEdit={canEditRecords && !semAtendimento}
           key={anamneseDoRascunho ? 'rascunho' : 'gravada'} rascunho={anamneseDoRascunho} onMudou={setAnamneseDigitada} semPendencia={isDone} />
       ) : null}
       procedureNode={procedureNode}
@@ -1772,7 +1784,7 @@ export function AppointmentSession({
             appointmentId={appointment.id} slug={slug}
             formName={ficha.name} rows={ficha.rows}
             key={chaveDaFicha}
-            initial={respostasIniciaisDaFicha as AnamnesisAnswers} canEdit={canEditRecords}
+            initial={respostasIniciaisDaFicha as AnamnesisAnswers} canEdit={canEditRecords && !semAtendimento}
             saveAction={salvarFicha}
             // A5 da 34ª: o botão diz qual ficha salva (ao lado, a ficha de saúde vai no "Finalizar").
             rotuloSalvar="Salvar ficha de atendimento"
@@ -1936,7 +1948,7 @@ export function AppointmentSession({
           estoque={availableProducts}
           pagoVolta={status !== 'IN_PROGRESS' && (isPartOfPlan || isPackageSession || isPrePago)} />
       )}
-      {oQueFalta   && <OQueFaltaParaFinalizar grupos={oQueFalta} onFechar={() => setOQueFalta(null)} quemResponde={canEditRecords ? null : quemRespondeAFicha ?? faltaSemVerOClinico?.quem ?? []} leAFicha={canViewRecords} />}
+      {oQueFalta   && <OQueFaltaParaFinalizar grupos={oQueFalta} onFechar={fecharOQueFalta} quemResponde={canEditRecords ? null : quemRespondeAFicha ?? faltaSemVerOClinico?.quem ?? []} leAFicha={canViewRecords} />}
       {showFinish  && (
         <FinishModal
           appointmentId={appointment.id} slug={slug}
@@ -3069,7 +3081,7 @@ export function AppointmentSession({
                 branchId={branchId}
                 slug={slug}
                 appointmentId={appointment.id}
-                podeAnexar={canEditRecords}
+                podeAnexar={canEditRecords && fotoDoAtendimentoAbre(status)}
                 portalNoPlano={portalNoPlano}
               />
             )}

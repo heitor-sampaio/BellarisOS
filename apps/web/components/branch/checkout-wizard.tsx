@@ -100,6 +100,8 @@ export interface CheckoutPlan {
    * a tela parte dele e diz que mudar as condições pede um contrato novo.
    */
   contratoAssinado?: { titulo: string; pagamento: PagamentoDoPlano | null; desconto: number; frase: string } | null
+  /** O Heitor, 17/12, fora da lista: o contrato emitido e ainda não assinado, e o pagamento que ele cita. */
+  contratoEmAberto?: { pagamento: PagamentoDoPlano | null; desconto: number } | null
   /** 22ª A20: o desconto do plano combinado no editor — o checkout parte dele (e ainda se ajusta). */
   descontoCombinado?: { tipo: 'VALOR' | 'PERCENTUAL'; valor: number } | null
   /** A35 da 9ª: a rede tem contrato de plano e a ficha não tem CPF, passaporte nem RNE (só aviso — princípio 2). */
@@ -417,8 +419,8 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
     const r = lerPassoDoCheckout(plan.id)
     /* eslint-disable react-hooks/set-state-in-effect -- o sessionStorage só existe no navegador: ler na renderização desencontraria a hidratação */
     // No passo 0 nada do pagamento foi escolhido ainda: o guardado não diz nada,
-    // e o contrato assinado (A36) vale.
-    if (r && (r.step > 0 || !plan.contratoAssinado)) {
+    // e o contrato assinado (A36) vale — ou o emitido ainda não assinado (o Heitor, 17/12, fora da lista).
+    if (r && (r.step > 0 || (!plan.contratoAssinado && !plan.contratoEmAberto))) {
       setFormaPgto(r.formaPgto); setPaymentMethod(r.paymentMethod); setEntrada(r.entrada); setParcelas(r.parcelas)
       setVezesCartao(r.vezesCartao); setBandeira(r.bandeira); setMaquininha(r.maquininha ?? ''); if (r.primeiroVenc) setPrimeiroVenc(r.primeiroVenc)
       setDesconto(r.desconto); setVendedorId(r.vendedorId); setSemVendedor(r.semVendedor)
@@ -429,10 +431,14 @@ export function CheckoutWizard({ plan, slug, podeAgendar = true, podeCobrar = tr
       // que a cliente ASSINOU — não o "Receber no atendimento" de nascença.
       aplicarOPagamentoAssinado(plan.contratoAssinado.pagamento)
       if (plan.contratoAssinado.desconto > 0) setDesconto(estadoDoDesconto(plan.contratoAssinado.desconto))
+    } else if (plan.contratoEmAberto) {
+      // O Heitor, 17/12, fora da lista: o contrato emitido e ainda não assinado guarda a forma escolhida.
+      aplicarOPagamentoAssinado(plan.contratoEmAberto.pagamento)
+      if (plan.contratoEmAberto.desconto > 0) setDesconto(estadoDoDesconto(plan.contratoEmAberto.desconto))
     }
     // A13 da 13ª: sem o passo guardado (outra aba, outro dia), quem vendeu é o
     // que ficou no plano na documentação — o que a pessoa escolheu continua escolhido.
-    if (!(r && (r.step > 0 || !plan.contratoAssinado)) && plan.vendidoPor && (plan.equipe ?? []).some(m => m.id === plan.vendidoPor)) {
+    if (!(r && (r.step > 0 || (!plan.contratoAssinado && !plan.contratoEmAberto))) && plan.vendidoPor && (plan.equipe ?? []).some(m => m.id === plan.vendidoPor)) {
       setVendedorId(plan.vendidoPor)
     }
     setPassoLido(true)

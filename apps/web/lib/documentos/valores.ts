@@ -1,4 +1,5 @@
 import { formatBRL, formatDate, formatTime, maskCPF, maskCNPJ, maskPhone } from '@estetica-os/utils'
+import { ehMenorDeIdade } from '@/lib/clients/menor'
 
 /**
  * Os dados do banco → o valor de cada variável do documento, já formatado.
@@ -117,11 +118,30 @@ export function validadeDoPacote(dias: number | null, expiraEm: string | null, f
   return `${dias} ${dias === 1 ? 'dia' : 'dias'}, até ${formatDate(expiraEm, fuso)}`
 }
 
+/**
+ * O documento da cliente no termo e no contrato: `cliente.cpf` e
+ * `cliente.documento`. Da menor com o responsável e o CPF dele no cadastro, o
+ * CPF do RESPONSÁVEL (o Heitor, 17/12, fora da lista: "Corrigir" — o termo da
+ * menor travava até a ficha ter o CPF dela, mesmo com o do responsável; quem
+ * assina é ele, `quemAssina`). Senão, o dela: o CPF ou, sem CPF, o passaporte
+ * (ou o RNE) com o tipo (cli-09). Nulo: nenhum.
+ */
+export function documentoDaCliente(
+  c: Pick<DadosDoDocumento['cliente'], 'document' | 'documento_tipo' | 'documento_numero' | 'birth_date' | 'responsavel_nome' | 'responsavel_cpf'>,
+  agora: Date,
+): { cpf: string | null; comOTipo: string | null } {
+  const doResponsavel = vazio(c.responsavel_nome) && ehMenorDeIdade(c.birth_date, agora) ? formatarDocumento(c.responsavel_cpf) : null
+  const cpf = doResponsavel ?? formatarDocumento(c.document)
+  const estrangeiro = documentoSemCpf(c.documento_tipo, c.documento_numero)
+  return { cpf: cpf ?? estrangeiro, comOTipo: cpf ? `CPF ${cpf}` : estrangeiro }
+}
+
 const sessoesPorExtenso = (n: number) => `${n} ${n === 1 ? 'sessão' : 'sessões'}`
 
 export function valoresDoDocumento(d: DadosDoDocumento): Record<string, string | null> {
   const c = d.cliente
   const a = d.agendamento
+  const documento = documentoDaCliente(c, d.agora)
   return {
     'data.hoje':           dataPorExtenso(d.agora, d.fuso),
     'data.hoje_curta':     formatDate(d.agora, d.fuso),
@@ -129,8 +149,9 @@ export function valoresDoDocumento(d: DadosDoDocumento): Record<string, string |
     'cliente.nome':        vazio(c.name),
     // Sem CPF, o passaporte (ou o RNE), com o tipo: o contrato não sai sem
     // documento da cliente (cli-09). `cliente.documento` diz sempre o tipo.
-    'cliente.cpf':         formatarDocumento(c.document) ?? documentoSemCpf(c.documento_tipo, c.documento_numero),
-    'cliente.documento':   formatarDocumento(c.document) ? `CPF ${formatarDocumento(c.document)}` : documentoSemCpf(c.documento_tipo, c.documento_numero),
+    // Da menor com responsável, o CPF dele (o Heitor, 17/12, fora da lista).
+    'cliente.cpf':         documento.cpf,
+    'cliente.documento':   documento.comOTipo,
     'cliente.nascimento':  formatarDataCivil(c.birth_date),
     'cliente.telefone':    formatarTelefone(c.phone),
     'cliente.email':       vazio(c.email),

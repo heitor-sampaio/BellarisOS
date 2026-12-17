@@ -31,6 +31,16 @@ embaixo da topbar. Desde a fase 2 (2026-10-08) também tem AÇÕES (abaixo).
   `buscarTudo` pede o tipo `cliente_pelo_nome` à `busca_universal` e
   `p_so_nome` à `busca_clientes_arquivados` (migration `20261230100001`).
   Prova: `tests/busca-sem-clientes-acha-so-pelo-nome.test.ts`.
+- **Quem agenda acha a cliente para agendar** (o Heitor, 17/12, fora da lista
+  da Conferência 2: "Corrigir"). Com a Agenda em Gerenciar e sem como abrir a
+  ficha (nem o Clientes, nem o Prontuário em Ver), a cliente se acha como no
+  modal de agendar dela: só pelo nome, só as ativas (a arquivada não se
+  agenda), a linha só com o nome. Abrir a linha leva ao novo agendamento com
+  ela (`paraAgendar`, decidido em `buscarTudo`; o destino em
+  `destinoDoResultado`), e a linha tem a ação "Agendar". A ficha continua
+  pedindo Clientes em Ver (ou o Prontuário). A Agenda só em Ver não agenda: não
+  acha. Prova: `tests/busca-agenda-sem-clientes-acha-para-agendar.test.ts`,
+  `e2e/busca-universal-agenda-sem-clientes.spec.ts`.
 - **Conversas passam por `idsDaPaginaDoInbox`** (`lib/inbox/pagina.ts`), a
   MESMA conta da lista do inbox (as caixas do cargo; sem dono nem modo desde a SM3)
   — não por uma consulta à parte.
@@ -182,6 +192,17 @@ URL — a busca não grava nada, e a tela de destino confere tudo de novo:
   (criaria a duplicata).
 - **"Cadastrar «termo»" vai no FIM**: no topo, o Enter cadastraria em vez de
   abrir a conversa ou a oportunidade achada.
+- **O nome do sistema não vira cadastro** (A6 da 15ª; o começo do nome e as
+  ações: o Heitor, 17/12, fora da lista da Conferência 2, "Corrigir"): o termo
+  que é o nome, ou o começo do nome, de uma página (o título ou um apelido) ou
+  de uma ação ("agend", "cadastro", "estoq") não oferece "Cadastrar «termo»
+  como cliente". O começo conta a partir de 4 letras; o nome inteiro, com
+  qualquer tamanho ("PDV") — decisão do Claude, 17/12: com menos, nome curto
+  de gente ("Ana", que começa o apelido "anamnese") perdia a oferta. Vale o nome da ação, tenha a pessoa a ação
+  ou não (`termoEhDeUmaAcao`, `lib/busca/acoes.ts`; `termoEhDeUmaPagina`,
+  `lib/busca/paginas.ts`; a conta em `comecaUmNome`,
+  `lib/busca/nome-do-sistema.ts`). Prova:
+  `tests/busca-nome-do-sistema-nao-vira-cadastro.test.ts`.
 - **Teclado**: ↑↓ entre as linhas, → entra nas ações da linha (só com o cursor
   no fim do texto), ← volta, Enter abre a escolhida, e um Esc limpa e fecha (também
   com texto digitado: o rodapé diz "Esc para fechar"). Cada ação é uma opção da
@@ -195,9 +216,11 @@ URL — a busca não grava nada, e a tela de destino confere tudo de novo:
   página do PDV confere o id da URL antes do banco: `ehUuid`
   (`lib/id-da-rota.ts` — o `/^[0-9a-f-]{36}$/` de antes deixava passar 36
   hífens, e o 22P02 dava a tela de erro), a cliente DA REDE da sessão (a
-  ficha é da rede, H5) e ativa; a unidade, pela abrangência (`alcancaUnidade`
-  no portal da unidade, a lista recortada no da rede). O que não passa abre a
-  venda sem cliente, com a busca de cliente. A ficha não tem mais o
+  ficha é da rede, H5) e ativa; a que não passa abre a venda sem cliente,
+  com a busca de cliente. A unidade fora da abrangência nem abre o PDV: o
+  portal da unidade leva ao painel, com o aviso (`portalDaUnidade`, como em
+  toda tela da unidade; o Heitor, 17/12, R113-5); no da rede, a lista vem
+  recortada. A ficha não tem mais o
   `?acao=vender` (saiu com o "Vender" dela). Prova:
   `e2e/busca-vender-no-pdv.spec.ts`.
 - Prova: `e2e/busca-acoes.spec.ts`, `e2e/busca-vender-no-pdv.spec.ts` e

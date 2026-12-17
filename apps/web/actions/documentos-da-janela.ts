@@ -8,7 +8,7 @@ import { ler } from '@/lib/db'
 import { documentosDoAgendamento } from '@/lib/documentos/leitura'
 import { documentoNaJanela, type DocumentoDaJanela } from '@/lib/documentos/na-janela'
 import { faltandoDoCadastro, COLUNAS_DA_CLIENTE_NOS_DOCUMENTOS } from '@/lib/documentos/falta-no-cadastro'
-import { colheOsDocumentos } from '@/lib/documentos/acesso'
+import { colheOsDocumentos, semOMotivoSeNaoVe } from '@/lib/documentos/acesso'
 import { quemCompletaOCadastro } from '@/lib/equipe/quem-desfaz'
 import { textoDeQuemCompletaOCadastro } from '@/lib/equipe/textos-de-quem-pode'
 
@@ -30,7 +30,8 @@ export async function documentosDaJanela(appointmentId: string): Promise<Documen
     { id: string; branch_id: string; client_id: string | null; professional_id: string | null } | null
   if (!ap || !alcancaUnidade(ctx, ap.branch_id)) return []
   if (pessoal && ap.professional_id !== pessoal) return []
-  const docs = await documentosDoAgendamento(ctx.tenantId!, ap.id)
+  // O motivo da dispensa, só a quem vê os documentos da cliente (o Heitor, 17/12, fora da lista).
+  const docs = semOMotivoSeNaoVe(ctx, await documentosDoAgendamento(ctx.tenantId!, ap.id))
   // Colhe quem está na janela (o Heitor, 2026-11-16: colher não pede o módulo
   // Documentos, que é o dos modelos) — com os Documentos no plano da rede.
   const colhe = colheOsDocumentos(ctx)
