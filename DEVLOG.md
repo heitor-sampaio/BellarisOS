@@ -1778,6 +1778,23 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-18 — As respostas R123 a R126: as dores na tela do plano
+
+- **R124 (o Heitor, 18/12: "Também edita, para quem tem Atendimento e Prontuário em Gerenciar, gravando como correção
+  no histórico do registro"):** o plano que saiu de um atendimento mostra as dores/queixas do registro desse
+  atendimento a quem tem o Prontuário em Ver (com o acesso registrado), e quem tem o Atendimento e o Prontuário em
+  Gerenciar, com a unidade do plano ao alcance, edita ali ("Salvar dores"). Na avaliação concluída a gravação é a
+  correção do registro: `prontuario_corrigir_registro` aceita `queixas` e a versão de antes guarda as dores
+  (`prontuario_versoes.queixas`, migration `20270208100001`), com uma linha no histórico do agendamento. Na aberta,
+  grava no registro, como o atendimento. O "Enviar o plano" lê o mesmo campo e passa depois de salvar. O plano sem
+  atendimento não tem o campo (o envio dele já não pedia as dores). Decisões do Claude: o cancelado e a falta recusam;
+  na janela de Planejamento aberta sobre o próprio atendimento, o campo do plano não aparece (o do atendimento já está
+  ali). Regra em `docs/regras/atendimento.md` ("As dores na tela do plano"), PL-25 no catálogo.
+- **R123 e R126 confirmam o que o sistema já fazia:** as recompensas fora do alcance aparecem todas com o "Faltam N
+  pontos" (AP-02), e a tag arquivada segue nos filtros enquanto alguém a tem (TG-08, TG-14). Só a fonte da regra mudou.
+- **R125** era uma pergunta do Heitor; a resposta foi à página como R127 (dar sessões de presente: o pré-pago com 100%
+  de desconto ou o "Conceder crédito").
+
 ### 2026-12-17 — Os achados fora da lista das conferências
 
 Os ~70 achados que as conferências deixaram "fora da lista" foram à página de perguntas (R110 a R119), e o Heitor marcou
@@ -1804,7 +1821,7 @@ cada um "Corrigir" ou "Deixar". Corrigido, com TDD, numa entrega só (`entrega/f
   seguinte, pelo cron (`/api/interno/escolha-do-plano`). Migration `20270207900002`.
 
 A completa local passou depois de duas correções: a tela de assinatura do app não mudava para "assinar" quando o
-documento ficava pronto, e um teste ainda procurava "Receita Bruta". Ficam na página a R123 a R126. Os testes alterados,
+documento ficava pronto, e um teste ainda procurava "Receita Bruta". A R123 a R126 foram respondidas em 18/12 (entrada acima). Os testes alterados,
 com a resposta de cada um, estão em `docs/para-o-heitor.md` §88.
 
 ### 2026-12-17 — O pacote é compra no primeiro pagamento

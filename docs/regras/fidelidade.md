@@ -468,7 +468,7 @@ ela. Prova: `e2e/fidelidade-conferencia-2.spec.ts` ("PG-02").
     chama "Recompensas", não "Troque seus pontos" (AP-01; A5 da 42ª, o título
     prometia o que a tela não faz; `tituloDasRecompensasNoApp`,
     `tests/fidelidade-app-titulo-das-recompensas.test.ts`).
-  - **A recompensa fora do alcance diz quanto falta** (J-52, 2026-10-30):
+  - **A recompensa fora do alcance diz quanto falta** (J-52, 2026-10-30; confirmada pelo Heitor, 18/12, R123: "Nos dois casos todas com o “Faltam N pontos”"):
     "Faltam 120 pontos" embaixo do "Trocar" desabilitado, no app e na ficha —
     o texto é UM, `faltamPontos` (`lib/fidelidade/formato.ts`). Sem a troca pelo
     app (`client_redeem` desligado), o app mostra o "Faltam N pontos" embaixo do

@@ -713,7 +713,9 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
 - **Arquivar** tira das opções; quem já tem continua com ela, e a ficha a
   mostra marcada. Não há apagar.
   **Como FILTRO, a arquivada segue oferecida em toda tela enquanto alguém a
-  tiver** (A6 e Decisão D da 33ª simulação — decisão do Claude, 26/11, pela
+  tiver** (o Heitor, 18/12, R126: "Se alguem possui uma tag, ela precisa estar
+  nos filtros. Arquivar uma tag só impede de colocar ela em alguem."; antes, A6
+  e Decisão D da 33ª simulação — decisão do Claude, 26/11, pela
   regra das Tags do Heitor de 13/11, "onde tiver for passível de filtro, um dos
   filtros que ela pode usar são as tags", e o princípio 3): arquivar tira das
   opções de MARCAR, não do filtro. A Agenda, o Quadro, o Financeiro, as

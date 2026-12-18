@@ -27,6 +27,7 @@ import { useFuso, NotaDoFuso } from '@/components/shared/fuso'
 import { PassosDoPlano } from '@/components/branch/passos-do-plano'
 import { DocumentosDoPlano } from '@/components/branch/documentos-do-plano'
 import { ProfissionalDoPlano } from '@/components/branch/profissional-do-plano'
+import { DoresDoPlano } from '@/components/branch/dores-do-plano'
 import { Dica } from '@/components/shared/dica'
 import { planoFechado } from '@/lib/plano-de-tratamento/fechado'
 import type { PlanSessionInput } from '@/actions/treatment-plans'
@@ -652,6 +653,9 @@ export function PlanejamentoTratamento({
 
       {/* R109: a profissional do termo e do contrato; troca-se até o contrato ser assinado. */}
       {!ehNovo && <ProfissionalDoPlano key={`profissional-${aberto.id}-${aberto.status}`} planId={aberto.id} />}
+
+      {/* R124 (o Heitor, 18/12): as dores do registro de onde o plano veio — o aceite as pede. */}
+      {!ehNovo && <DoresDoPlano key={`dores-${aberto.id}`} planId={aberto.id} atendimentoDaTela={appointmentId} />}
 
       {/* O editor é o mesmo da avaliação; aqui ele salva por planId, não por
           atendimento — daí `hideActions` e os botões abaixo. */}

@@ -5289,6 +5289,32 @@ O resto do fluxo:
   `gerar_plano_da_avaliacao`) grava nelas; o envio do plano em rascunho (o
   "Enviar ao PDV" do editor e o aceite, `recusaDoEnvioDoPlano`) aceita as
   dores OU a observação, como antes.
+  **As dores na tela do plano** (R114-4 + R124; o Heitor, 18/12: "Também
+  edita, para quem tem Atendimento e Prontuário em Gerenciar, gravando como
+  correção no histórico do registro"). O aceite e o "Cliente vai pensar" do
+  plano que veio de um atendimento pediam as dores, e a tela do plano não tinha
+  o campo. Agora o plano aberto (a ficha, Tratamentos, a página do plano) mostra
+  as dores do registro do atendimento de onde ele veio
+  (`evaluation_appointment_id`) a quem vê o clínico (`veAsDoresNoPlano`, o
+  Prontuário em Ver), e registra o acesso (`registrarAcessoAoProntuario`, ponto
+  `plano`). Edita quem tem o Atendimento E o Prontuário em Gerenciar, com a
+  unidade do plano ao alcance (`editaAsDoresNoPlano`,
+  `lib/plano-de-tratamento/dores-do-plano.ts`); a action
+  (`salvarDoresDoPlano`, `actions/dores-do-plano.ts`) confere a rede, o
+  alcance do plano e do atendimento e os dois módulos, e recusa com "Editar as
+  dores pede o Atendimento e o Prontuário em Gerenciar.". Com o atendimento
+  CONCLUÍDO, a gravação é a correção do registro (`corrigirRegistro` com
+  `queixas`; `prontuario_corrigir_registro` guarda as dores de antes em
+  `prontuario_versoes.queixas`, migration `20270208100001`), e o histórico do
+  agendamento diz a correção; a versão de antes mostra as dores ("ver a
+  anterior") e vai ao pacote LGPD. Com o atendimento em aberto, grava no
+  registro dele, como o atendimento grava. Decisões do Claude (18/12): no
+  cancelado e na falta não há registro a escrever (recusa); o plano sem
+  atendimento não tem o campo (o envio dele não pede as dores); aberto por cima
+  do próprio atendimento (a janela Planejamento), o campo é o da tela do
+  atendimento, e o do plano não aparece. Prova:
+  `e2e/plano-dores-na-tela-do-plano.spec.ts`,
+  `tests/plano-dores-na-tela-do-plano.test.ts`.
 - **A evolução escrita tem rascunho, e ele morre com a aba** (A31 da
   simulação de 2026-10-27, decisão do Heitor): a evolução e a intercorrência
   da tela do atendimento (dos dois formulários) — e, desde o D3 de 2026-10-28,
@@ -5735,6 +5761,7 @@ O resto do fluxo:
 ❌ Um segundo botão de aplicação ao lado do "Registrar aplicação" (o Heitor, 27/11: "Um botão só") — a dose prevista vira a aplicada no registrar (aplicadoAoRegistrar)
 ❌ Trava de permissão (assertPermission/semAcesso) num LAYOUT fora do Suspense da página: vira HTTP 500 — o layout só passa a página, que trava por si (D17 da 9ª)
 ❌ Gravar as dores do cliente em appointments.notes (é a observação interna; as dores são medical_record_entries.queixas)
+❌ Trocar as dores do atendimento CONCLUÍDO sem prontuario_corrigir_registro (a versão de antes se perde; R124, o Heitor, 18/12)
 ❌ Cancelar ou marcar falta num atendimento concluído — o que se desfaz é o pagamento (estorno)
 ❌ Dizer "Chegou" ou "chegada" na tela pela situação ARRIVED ou pelo gesto que a marca: é "Check-in" em todo lugar (o Heitor, 27/11: "Fica Check-in em todos os lugares"; tests/check-in-em-todos-os-lugares.test.ts trava)
 ❌ Deixar a falta só na janela da agenda: a tela do atendimento também oferece o "Não compareceu" (a Agenda em Gerenciar, a partir do horário, de Agendado, Confirmado ou Check-in — mostraAFalta, lib/agenda/falta.ts), com a mesma pergunta (perguntaDaFalta) e a mesma action (A8 da 34ª; decisão do Claude, 26/11, pelo princípio 7)

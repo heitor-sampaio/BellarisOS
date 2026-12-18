@@ -188,7 +188,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Antes: KB-11, KB-12, KB-17, KE-55; antes de 26/11: a campanha oferecia só as ativas
 
 **TG-08.** Arquivar uma tag a tira das opções de marcar (como filtro, ela segue enquanto alguém a tiver: TG-14); quem já a tem continua com ela, e a ficha a mostra marcada (assim como qualquer tag que a pessoa tenha fora do catálogo). Não existe apagar tag.
-- Fonte: decisão do Claude; o filtro: decisão do Claude, 26/11 (33ª simulação, A6 e Decisão D)
+- Fonte: o Heitor, 18/12 (R126): "Se alguem possui uma tag, ela precisa estar nos filtros. Arquivar uma tag só impede de colocar ela em alguem." Era decisão do Claude (26/11, 33ª simulação, A6 e Decisão D).
 - Onde: `docs/regras/crm-inbox.md:387`, `:528`, `:622-640`
 - Antes: KB-13; antes de 26/11: "a tira das opções", e a Agenda, o quadro, o Financeiro e os Relatórios a tiravam também do filtro
 
@@ -218,7 +218,7 @@ Este é o catálogo das regras da área de Clientes, CRM e inbox que valem HOJE:
 - Antes: KB-07
 
 **TG-14.** Como FILTRO, a tag arquivada segue oferecida em toda tela que filtra por tag enquanto alguém a tiver — a lista de Clientes, o inbox, a Agenda, o quadro, o Financeiro (também as Comissões), os Documentos, os Relatórios e o público da campanha —, todas pela mesma lista de opções: as tags ativas mais as arquivadas que alguém tem. Ela só sai das opções de MARCAR (TG-08). A arquivada que ninguém mais tem não aparece no filtro.
-- Fonte: decisão do Claude, 26/11 (33ª simulação, Decisão D) — pela regra das Tags do Heitor (CLAUDE.md §1, 2026-11-13: "onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags") e pelo princípio 3: o mesmo filtro não pode existir numa tela e sumir na outra (A6 da 33ª: arquivada a "Noiva 2027", com três clientes marcadas, ela ficava no filtro de Clientes e do inbox e sumia da Agenda, do quadro, do Financeiro e dos Relatórios); o público da campanha: decisão do Claude, 26/11 (33ª simulação, arremate)
+- Fonte: o Heitor, 18/12 (R126): "Se alguem possui uma tag, ela precisa estar nos filtros." Antes, decisão do Claude, 26/11 (33ª simulação, Decisão D) — pela regra das Tags do Heitor (CLAUDE.md §1, 2026-11-13: "onde tiver for passível de filtro, um dos filtros que ela pode usar são as tags") e pelo princípio 3: o mesmo filtro não pode existir numa tela e sumir na outra (A6 da 33ª: arquivada a "Noiva 2027", com três clientes marcadas, ela ficava no filtro de Clientes e do inbox e sumia da Agenda, do quadro, do Financeiro e dos Relatórios); o público da campanha: decisão do Claude, 26/11 (33ª simulação, arremate)
 - Onde: `docs/regras/crm-inbox.md:622-640`; TG-08, TG-09, TG-12; `apps/web/components/shared/filtro-de-tags.tsx`, `apps/web/lib/tags/`
 - Antes: (nova, 26/11)
 

@@ -1859,6 +1859,20 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 89. As respostas R123 a R126 (18/12)
+
+- **R124 feita:** o plano que saiu de um atendimento mostra as dores dele a quem tem o Prontuário em Ver. Quem tem o
+  Atendimento e o Prontuário em Gerenciar edita ali; com o atendimento já concluído, a edição vira correção, e a versão
+  de antes fica no histórico do registro ("ver a anterior") e no pacote da LGPD. Depois de salvar, o "Enviar o plano"
+  passa. O plano criado sem atendimento ("Novo plano") não tem o campo, e o envio dele nunca pediu as dores.
+- **Decisões minhas:** no atendimento cancelado ou com falta, a edição é recusada (não há registro). Na janela de
+  Planejamento aberta sobre o próprio atendimento, o campo não se repete, porque o do atendimento já está na tela.
+- **R123 e R126:** o sistema já fazia assim. Só troquei a fonte das regras para a sua fala.
+- **R125:** respondida na página como R127.
+- **Migration:** `20270208100001` (a correção do registro aceita as dores), aplicada no banco local; vai à produção no
+  merge.
+- Nenhum teste alterado nem apagado.
+
 ## 88. Os achados fora da lista das conferências (17/12)
 
 Corrigido o que você marcou "Corrigir" na página (R110 a R122), com teste antes de cada correção. A completa local rodou

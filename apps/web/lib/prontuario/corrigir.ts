@@ -9,8 +9,8 @@ import { ler } from '@/lib/db'
  *
  * O "Editar registro" trocava a evolução e a ficha, e o de antes sumia. Agora
  * a troca passa por `prontuario_corrigir_registro`, UMA transação: guarda em
- * `prontuario_versoes` o que estava (a evolução, a intercorrência e a ficha do
- * procedimento), com quem corrigiu — o nome do ctx, com a marca "via
+ * `prontuario_versoes` o que estava (a evolução, a intercorrência, as dores e a
+ * ficha do procedimento), com quem corrigiu — o nome do ctx, com a marca "via
  * suporte" — e quando, e só então troca. Sem mudança, nada se grava.
  *
  * Quem chama já conferiu a permissão, a rede e o alcance; a função confere de
@@ -19,6 +19,8 @@ import { ler } from '@/lib/db'
 export interface CamposDaCorrecao {
   notes?:          string | null
   intercurrences?: string | null
+  /** As dores/queixas: a tela do plano as corrige (R124, o Heitor, 18/12). */
+  queixas?:        string | null
   /** A `form_data.ficha` inteira, já retratada no servidor. */
   ficha?:          Record<string, unknown>
 }

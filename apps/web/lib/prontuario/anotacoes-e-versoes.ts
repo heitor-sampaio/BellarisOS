@@ -12,7 +12,7 @@ import { ler } from '@/lib/db'
  *   escreveu, que não se edita nem se apaga ("a cliente ligou três dias depois
  *   com vermelhidão").
  * - A VERSÃO de antes (`prontuario_versoes`, PR2b): o que o "Editar registro"
- *   trocou — a evolução, a intercorrência e a ficha do procedimento —, com
+ *   trocou — a evolução, a intercorrência, as dores e a ficha do procedimento —, com
  *   quem corrigiu e quando.
  *
  * Só o servidor lê (as tabelas não têm política para a sessão). Quem chama já
@@ -31,6 +31,8 @@ export interface VersaoDoRegistro {
   id:              string
   evolucao:        string | null
   intercorrencias: string | null
+  /** As dores/queixas como estavam (R124: a tela do plano as corrige). */
+  queixas?:        string | null
   /** A ficha do procedimento como estava (nula = não havia). */
   ficha:           { nome: string; rows: AnamnesisRow[]; respostas: Record<string, unknown> } | null
   /** Quem corrigiu (e assim substituiu esta versão) e quando. */
@@ -67,7 +69,7 @@ export async function anotacoesEVersoes(
     const [anotacoes, versoes] = await Promise.all([
       ler(admin.from('prontuario_anotacoes').select('id, appointment_id, texto, autor_nome, criada_em')
         .eq('tenant_id', tenantId).in('appointment_id', lote).order('criada_em').order('id'), 'carregar as anotações do prontuário'),
-      ler(admin.from('prontuario_versoes').select('id, appointment_id, evolucao, intercorrencias, ficha, editada_por_nome, substituida_em')
+      ler(admin.from('prontuario_versoes').select('id, appointment_id, evolucao, intercorrencias, queixas, ficha, editada_por_nome, substituida_em')
         .eq('tenant_id', tenantId).in('appointment_id', lote).order('substituida_em').order('id'), 'carregar as versões do prontuário'),
     ])
     for (const a of anotacoes ?? []) {
@@ -80,6 +82,7 @@ export async function anotacoesEVersoes(
         id: v.id as string,
         evolucao: (v.evolucao as string | null) ?? null,
         intercorrencias: (v.intercorrencias as string | null) ?? null,
+        queixas: (v.queixas as string | null) ?? null,
         ficha: fichaDaVersao(v.ficha),
         editadaPorNome: v.editada_por_nome as string,
         substituidaEm: v.substituida_em as string,

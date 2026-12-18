@@ -298,7 +298,7 @@ Este é o catálogo das regras da Fidelidade que valem HOJE: o programa e quem m
 - Antes: KA-52, KB-11, KB-19
 
 **AP-02.** A recompensa fora do alcance diz quanto falta ("Faltam 120 pontos") embaixo do "Trocar" desabilitado, no app e na ficha. Sem a troca pelo app, o app mostra o "Faltam N pontos" embaixo do custo e, com o saldo que alcança, "Você já pode trocar: peça à equipe."
-- Fonte: decisão do Claude
+- Fonte: o Heitor, 18/12 (R123): "Nos dois casos todas com o “Faltam N pontos”" (a ficha e o app mostram todas as recompensas). Era decisão do Claude.
 - Onde: `docs/regras/fidelidade.md:304-313`
 - Antes: KA-53
 

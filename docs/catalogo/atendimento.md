@@ -633,6 +633,10 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Fonte: o Heitor, 16/12 (R109): "O plano mostra e deixa trocar a profissional (a proposta)"; aceitar por escolher, quem troca, a escolhida que a gravação não desfaz e o concluído que não troca: decisão do Claude, 16/12
 - Onde: `docs/regras/atendimento.md` ("A profissional responsável pelo plano"); `e2e/plano-profissional-responsavel.spec.ts`
 
+**PL-25.** O plano que veio de um atendimento mostra as dores/queixas do registro dele (as que o aceite e o "Cliente vai pensar" pedem), a quem vê o prontuário. Quem tem o Atendimento e o Prontuário em Gerenciar, com a unidade do plano ao alcance, edita ali: com o atendimento em aberto, grava no registro dele como o atendimento grava; com o atendimento concluído, é a correção do registro (PT-11), e a versão de antes (com as dores) fica guardada, com quem corrigiu. Quem só vê lê; sem o Prontuário, o campo não aparece. Preenchidas ali, o aceite passa. No cancelado e na falta não há registro a escrever. O plano sem atendimento não pede as dores e não tem o campo. Aberto por cima do próprio atendimento, o campo é o da tela do atendimento.
+- Fonte: o Heitor, 18/12 (R124): "Também edita, para quem tem Atendimento e Prontuário em Gerenciar, gravando como correção no histórico do registro"; o atendimento em aberto, o cancelado e a falta, e o campo que não se repete por cima do atendimento: decisão do Claude, 18/12
+- Onde: `docs/regras/atendimento.md` ("As dores na tela do plano"); `apps/web/actions/dores-do-plano.ts`; `e2e/plano-dores-na-tela-do-plano.spec.ts`; `tests/plano-dores-na-tela-do-plano.test.ts`
+
 ## Prontuário (PT)
 
 ### O registro, quem vê e quem abriu
@@ -686,7 +690,7 @@ linha do documento; "Antes" lista os números do rascunho que a regra junta.
 - Onde: `docs/regras/atendimento.md:2528`, `docs/revisao.md:1978`
 - Antes: PT-21
 
-**PT-11.** Corrigir o registro concluído guarda a versão de antes, com quem corrigiu e quando ("Editado por X em dd/mm — ver a anterior": o dia, sem a hora); sem mudança, nada se grava; a versão não se altera nem se apaga. Corrigir não muda o autor: a evolução fica com o nome de quem a escreveu, e o "Editado por X" diz quem corrigiu. Corrigir pede o Prontuário em Gerenciar, e só ele (UM4; confirmado em 23/11); a ficha do cancelado ou da falta não se preenche. O pacote LGPD leva as anotações e as versões anteriores.
+**PT-11.** Corrigir o registro concluído guarda a versão de antes, com quem corrigiu e quando ("Editado por X em dd/mm — ver a anterior": o dia, sem a hora); sem mudança, nada se grava; a versão não se altera nem se apaga. Corrigir não muda o autor: a evolução fica com o nome de quem a escreveu, e o "Editado por X" diz quem corrigiu. Corrigir pede o Prontuário em Gerenciar, e só ele (UM4; confirmado em 23/11), menos as dores pela tela do plano, que pedem também o Atendimento em Gerenciar (PL-25); a ficha do cancelado ou da falta não se preenche. O pacote LGPD leva as anotações e as versões anteriores.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 13/11: "Concordo com tudo"; o autor que fica: decisão do Claude, 01/12 (54ª simulação, Time B, Decisão B2), pela própria PT-11
 - Onde: `docs/regras/atendimento.md:2539`, `:2557`, `docs/revisao.md:1979-1980`
 - Antes: PT-22, PT-23

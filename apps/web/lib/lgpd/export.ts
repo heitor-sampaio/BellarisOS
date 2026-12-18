@@ -131,7 +131,7 @@ function nomeDaFichaDeSaude(nome: string | null | undefined): string {
 }
 
 type AnotacaoLida = { appointment_id: string; texto: string; autor_nome: string; criada_em: string }
-type VersaoLida = { appointment_id: string; evolucao: string | null; intercorrencias: string | null; ficha: unknown; editada_por_nome: string; substituida_em: string }
+type VersaoLida = { appointment_id: string; evolucao: string | null; intercorrencias: string | null; queixas?: string | null; ficha: unknown; editada_por_nome: string; substituida_em: string }
 
 /**
  * O prontuário liberado, legível: cada atendimento por extenso, a ficha pergunta a pergunta.
@@ -181,6 +181,8 @@ export function prontuarioLegivel(medical: Json | null): Json | null {
         anotacoes: ((e.anotacoes_do_atendimento ?? []) as AnotacaoLida[]).map(a => ({ texto: a.texto, por: a.autor_nome, em: a.criada_em })),
         versoesAnteriores: ((e.versoes_do_registro ?? []) as VersaoLida[]).map(v => ({
           evolucao: v.evolucao, intercorrencias: v.intercorrencias,
+          // R124: as dores que a tela do plano corrigiu.
+          doresRelatadas: v.queixas ?? null,
           fichaDoProcedimento: fichaDoProcedimentoLegivel(v.ficha, links),
           por: v.editada_por_nome, substituidaEm: v.substituida_em,
         })),
@@ -344,7 +346,7 @@ export async function buildClientExport(
     const [anotacoesRes, versoesRes] = await Promise.all([
       admin.from('prontuario_anotacoes').select('appointment_id, texto, autor_nome, criada_em')
         .eq('tenant_id', client.tenant_id).eq('client_id', clientId).order('criada_em').order('id'),
-      admin.from('prontuario_versoes').select('appointment_id, evolucao, intercorrencias, ficha, editada_por_nome, substituida_em')
+      admin.from('prontuario_versoes').select('appointment_id, evolucao, intercorrencias, queixas, ficha, editada_por_nome, substituida_em')
         .eq('tenant_id', client.tenant_id).eq('client_id', clientId).order('substituida_em').order('id'),
     ])
     const anotacoesLidas = (unwrap('as anotações do prontuário', anotacoesRes) ?? []) as AnotacaoLida[]

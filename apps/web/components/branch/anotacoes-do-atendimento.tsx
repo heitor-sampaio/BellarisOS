@@ -138,6 +138,8 @@ export function RegistroEditado({ versoes, appointmentId, slug }: {
           </p>
           <TextoDaVersao rotulo="Evolução" texto={v.evolucao} />
           <TextoDaVersao rotulo="Intercorrências" texto={v.intercorrencias} />
+          {/* R124 (o Heitor, 18/12): as dores corrigidas pela tela do plano. */}
+          <TextoDaVersao rotulo="Dores/queixas" texto={v.queixas ?? null} />
           {v.ficha && v.ficha.rows.length > 0 && (
             <div>
               <p style={{ ...overline, color: 'var(--text-faint)', marginBottom: 6 }}>{v.ficha.nome}</p>
