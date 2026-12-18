@@ -135,7 +135,7 @@ Este é o catálogo das regras de Vendas e financeiro que valem HOJE: o PDV e as
 
 ### O desconto
 
-**VD-08.** Toda venda aceita desconto (o pacote, o pré-pago, o produto, o plano e o atendimento avulso no PDV), em R$ ou %, sem teto, e fica registrado quem deu.
+**VD-08.** Toda venda aceita desconto (o pacote, o pré-pago, o produto, o plano e o atendimento avulso no PDV), em R$ ou %, sem teto, e fica registrado quem deu. A exceção é o pré-pago, que recusa o desconto de 100% (PP-02).
 - Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
 - Onde: `docs/regras/vendas-financeiro.md:2899`
 - Antes: KF-35
@@ -462,8 +462,8 @@ Aceitar o plano, as sessões e o contrato junto do pagamento são do catálogo d
 - Onde: `docs/regras/vendas-financeiro.md:1042-1045`, `:3206`
 - Antes: KC-02, KF-52
 
-**PP-02.** A venda do pré-pago guarda o retrato do que foi vendido: preço unitário e total de tabela, desconto, valor vendido, validade (opcional) e quem vendeu; cada sessão fica com a sua parte do valor vendido, dividida por igual em centavos. Quantas sessões é o que quem vende escolhe: acima de 100 a tela avisa ("Acima do comum (mais de 100 sessões). Confira: o valor vale como está.") e a venda grava; só o impossível é recusado — zero, fracionário e acima de 32.767 sessões (cada sessão é uma linha no registro). O atendimento feito com uma sessão do pré-pago não se cobra de novo: concluir marca a sessão como usada, o recebimento recusa cobrar e a tela não mostra o botão de receber.
-- Fonte: decisão do Claude; as sessões: o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito." (o "comum", 100, e o impossível, 32.767: decisão do Claude, 25/11); o retrato vale igual em todas as telas depois de mudar o catálogo: decisão do Claude, 27/11 (39ª simulação, Decisão E)
+**PP-02.** A venda do pré-pago guarda o retrato do que foi vendido: preço unitário e total de tabela, desconto, valor vendido, validade (opcional) e quem vendeu; cada sessão fica com a sua parte do valor vendido, dividida por igual em centavos. Quantas sessões é o que quem vende escolhe: acima de 100 a tela avisa ("Acima do comum (mais de 100 sessões). Confira: o valor vale como está.") e a venda grava; só o impossível é recusado — zero, fracionário e acima de 32.767 sessões (cada sessão é uma linha no registro). O pré-pago recusa 100% de desconto (em % ou em R$, o desconto que zera a venda), na tela e no servidor: dar sessões de presente é pelo "Conceder crédito" da ficha. O atendimento feito com uma sessão do pré-pago não se cobra de novo: concluir marca a sessão como usada, o recebimento recusa cobrar e a tela não mostra o botão de receber.
+- Fonte: decisão do Claude; o desconto de 100%: o Heitor, 18/12 (R127): "Dar presente é só pelo \"Conceder crédito\": o pré-pago recusa 100% de desconto"; as sessões: o Heitor, 25/11: "Se não for impossível, ainda que improvável, pode ser feito." (o "comum", 100, e o impossível, 32.767: decisão do Claude, 25/11); o retrato vale igual em todas as telas depois de mudar o catálogo: decisão do Claude, 27/11 (39ª simulação, Decisão E)
 - Onde: `docs/regras/vendas-financeiro.md:1047-1059`
 - Antes: KC-03, KC-04
 

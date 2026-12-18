@@ -1778,7 +1778,7 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
-### 2026-12-18 — As respostas R123 a R126: as dores na tela do plano
+### 2026-12-18 — As respostas R123 a R127: as dores na tela do plano e o pré-pago sem 100% de desconto
 
 - **R124 (o Heitor, 18/12: "Também edita, para quem tem Atendimento e Prontuário em Gerenciar, gravando como correção
   no histórico do registro"):** o plano que saiu de um atendimento mostra as dores/queixas do registro desse
@@ -1792,8 +1792,11 @@ Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
   ali). Regra em `docs/regras/atendimento.md` ("As dores na tela do plano"), PL-25 no catálogo.
 - **R123 e R126 confirmam o que o sistema já fazia:** as recompensas fora do alcance aparecem todas com o "Faltam N
   pontos" (AP-02), e a tag arquivada segue nos filtros enquanto alguém a tem (TG-08, TG-14). Só a fonte da regra mudou.
-- **R125** era uma pergunta do Heitor; a resposta foi à página como R127 (dar sessões de presente: o pré-pago com 100%
-  de desconto ou o "Conceder crédito").
+- **R125 e R127 (o Heitor, 18/12: "Dar presente é só pelo \"Conceder crédito\": o pré-pago recusa 100% de
+  desconto"):** o pré-pago com o desconto que zera a venda (em % ou em R$) é recusado na tela (o alerta no campo, o
+  "Vender" desligado) e na action (`recusaDoPrePagoDeGraca`, `lib/vendas/desconto.ts`). Até aqui passava e gravava
+  um pagamento de R$ 0,00 (o achado da R118-2). As outras vendas seguem aceitando o desconto inteiro. Prova
+  `e2e/pre-pago-sem-100-de-desconto.spec.ts`.
 
 ### 2026-12-17 — Os achados fora da lista das conferências
 

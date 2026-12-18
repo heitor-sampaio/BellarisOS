@@ -31,7 +31,7 @@ import type { EscolhaDaFidelidade } from '@/lib/fidelidade/conta-na-venda'
 import { recusaDasParcelasDaRede } from '@/lib/financeiro/crediario-da-rede'
 import { recusaDasVezesDoPagamento } from '@/lib/financeiro/vezes-da-rede'
 import { recusaDoPagamentoDoUsado, pagamentoDoUsadoParaOBanco } from '@/lib/financeiro/pagamento-do-usado'
-import { EntradaDoDesconto, descontoEmReais, recusaDoDesconto, ratear, motivoDoDesconto } from '@/lib/vendas/desconto'
+import { EntradaDoDesconto, descontoEmReais, recusaDoDesconto, recusaDoPrePagoDeGraca, ratear, motivoDoDesconto } from '@/lib/vendas/desconto'
 import { createAppointmentCore } from '@/lib/appointments/core'
 import { notifyNewAppointment } from '@/lib/appointments/avisos'
 import { FORMAS_DE_PAGAMENTO } from '@/lib/financeiro/lancamento'
@@ -132,6 +132,9 @@ async function venderProcedimentoUmaVez(
     const tabela = Math.round(unitario * 100) * qtd / 100
     const recusa = recusaDoDesconto(tabela, d.data)
     if (recusa) return { error: recusa }
+    // R127 (o Heitor, 18/12): presente é pelo "Conceder crédito"; o pré-pago recusa 100% de desconto.
+    const deGraca = recusaDoPrePagoDeGraca(tabela, d.data)
+    if (deGraca) return { error: deGraca }
     const reais = descontoEmReais(tabela, d.data)
     const vendido = Math.round((tabela - reais) * 100) / 100
     // FD2a: os pontos e o voucher (à vista), conferidos aqui e de novo no banco.

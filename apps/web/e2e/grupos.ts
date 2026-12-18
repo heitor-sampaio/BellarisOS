@@ -25,6 +25,8 @@
  * roda neste banco (DEVLOG, "O cron de produção e o banco do E2E").
  */
 export const ISOLADOS = [
+  // O pré-pago recusa 100% de desconto (R127, o Heitor, 18/12).
+  'pre-pago-sem-100-de-desconto.spec.ts',
   // As dores na tela do plano (R114-4 + R124, o Heitor, 18/12).
   'plano-dores-na-tela-do-plano.spec.ts',
   // O plano menor: a Admin da rede escolhe o que fica (R120 e R122, o Heitor, 17/12).

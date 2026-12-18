@@ -55,6 +55,19 @@ export function recusaDoDesconto(total: number, d: Desconto | null | undefined):
 }
 
 /**
+ * R127 (o Heitor, 18/12): "Dar presente é só pelo \"Conceder crédito\": o
+ * pré-pago recusa 100% de desconto". Vale só para o pré-pago: as outras vendas
+ * seguem aceitando o desconto inteiro.
+ */
+export const RECUSA_DO_PRE_PAGO_DE_GRACA = 'O pré-pago não aceita 100% de desconto. Para dar de presente, use o "Conceder crédito" da ficha.'
+
+/** A recusa do pré-pago que sairia de graça pelo desconto, ou null. */
+export function recusaDoPrePagoDeGraca(total: number, d: Desconto | null | undefined): string | null {
+  const reais = descontoEmReais(total, d)
+  return reais > 0 && emCentavos(reais) >= emCentavos(total) ? RECUSA_DO_PRE_PAGO_DE_GRACA : null
+}
+
+/**
  * Reparte `alvo` entre as partes na proporção de cada uma, em centavos, e a
  * soma fecha exatamente. É o rateio do desconto do plano pelos procedimentos.
  *

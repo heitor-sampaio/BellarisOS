@@ -1859,7 +1859,7 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
-## 89. As respostas R123 a R126 (18/12)
+## 89. As respostas R123 a R127 (18/12)
 
 - **R124 feita:** o plano que saiu de um atendimento mostra as dores dele a quem tem o Prontuário em Ver. Quem tem o
   Atendimento e o Prontuário em Gerenciar edita ali; com o atendimento já concluído, a edição vira correção, e a versão
@@ -1868,7 +1868,9 @@ O que você precisa saber:
 - **Decisões minhas:** no atendimento cancelado ou com falta, a edição é recusada (não há registro). Na janela de
   Planejamento aberta sobre o próprio atendimento, o campo não se repete, porque o do atendimento já está na tela.
 - **R123 e R126:** o sistema já fazia assim. Só troquei a fonte das regras para a sua fala.
-- **R125:** respondida na página como R127.
+- **R127 feita:** o pré-pago recusa 100% de desconto, em % ou em R$. A tela mostra o aviso no campo e desliga o
+  "Vender", e o servidor também recusa. As outras vendas seguem aceitando o desconto inteiro. Presente é pelo
+  "Conceder crédito".
 - **Migration:** `20270208100001` (a correção do registro aceita as dores), aplicada no banco local; vai à produção no
   merge.
 - Nenhum teste alterado nem apagado.

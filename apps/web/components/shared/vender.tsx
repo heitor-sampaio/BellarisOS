@@ -469,7 +469,8 @@ function FormularioDoProcedimento({ clienteId, branchId, procedimentos, onFim, p
   const proc = procedimentos.find(p => p.id === procId) ?? procedimentos[0]!
   const qtd = quantidadeDoCampo(quantidade)
   const tabela = Math.round(proc.price * 100) * qtd / 100
-  const conta = contaDoDesconto(tabela, desconto)
+  // R127 (o Heitor, 18/12): presente é pelo "Conceder crédito"; o pré-pago recusa 100% de desconto.
+  const conta = contaDoDesconto(tabela, desconto, { semDescontoInteiro: true })
   // FD2a: o voucher e os pontos, à vista; o pagamento é o que sobra.
   const fid = useFidelidadeNaVenda(fidelidade, conta.liquido, estado.forma)
   // R68 (o Heitor, 30/11: "Botão desligado, frase 'Crédito insuficiente'"): o crédito que não cobre desliga o Vender.
@@ -576,7 +577,7 @@ function FormularioDoProcedimento({ clienteId, branchId, procedimentos, onFim, p
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--hairline)', paddingTop: 14 }}>
         <p className="overline">Pagamento</p>
-        <CampoDoDesconto estado={desconto} aoMudar={setDesconto} total={tabela} comMotivo />
+        <CampoDoDesconto estado={desconto} aoMudar={setDesconto} total={tabela} comMotivo semDescontoInteiro />
         <CamposDoPagamento estado={estado} aoMudar={setEstado} formas={['AVISTA', 'PARCELADO', 'A_RECEBER']} total={fid.aPagar} clienteId={clienteId} variasFormas />
         {fid.bloco}
         {estado.forma === 'A_RECEBER' && (

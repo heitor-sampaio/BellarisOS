@@ -2,7 +2,7 @@
 
 import { formatBRL, parseDinheiro } from '@estetica-os/utils'
 import { SegSelect } from '@/components/shared/seg-select'
-import { descontoEmReais, recusaDoDesconto, type Desconto } from '@/lib/vendas/desconto'
+import { descontoEmReais, recusaDoDesconto, recusaDoPrePagoDeGraca, type Desconto } from '@/lib/vendas/desconto'
 
 /**
  * O desconto de uma venda (2026-09-30): em R$ ou em %, sem teto. O mesmo campo
@@ -35,15 +35,19 @@ export function descontoDoEstado(e: EstadoDoDesconto): Desconto | null {
 }
 
 /** O desconto em reais e o que sobra, para a tela mostrar o total. */
-export function contaDoDesconto(total: number, e: EstadoDoDesconto): { reais: number; liquido: number; recusa: string | null } {
+export function contaDoDesconto(
+  total: number, e: EstadoDoDesconto,
+  /** O pré-pago recusa o desconto que zera a venda (R127, o Heitor, 18/12). */
+  { semDescontoInteiro = false }: { semDescontoInteiro?: boolean } = {},
+): { reais: number; liquido: number; recusa: string | null } {
   const d = descontoDoEstado(e)
   const invalido = Number.isNaN(numero(e.texto)) ? 'Desconto inválido.' : null
-  const recusa = invalido ?? recusaDoDesconto(total, d)
+  const recusa = invalido ?? recusaDoDesconto(total, d) ?? (semDescontoInteiro ? recusaDoPrePagoDeGraca(total, d) : null)
   const reais = recusa ? 0 : descontoEmReais(total, d)
   return { reais, liquido: Math.round((total - reais) * 100) / 100, recusa }
 }
 
-export function CampoDoDesconto({ estado, aoMudar, total, comMotivo = false, rotulo: titulo = 'Desconto (opcional)' }: {
+export function CampoDoDesconto({ estado, aoMudar, total, comMotivo = false, rotulo: titulo = 'Desconto (opcional)', semDescontoInteiro = false }: {
   estado:  EstadoDoDesconto
   aoMudar: (e: EstadoDoDesconto) => void
   /** O valor sobre o qual o desconto é dado. */
@@ -55,8 +59,10 @@ export function CampoDoDesconto({ estado, aoMudar, total, comMotivo = false, rot
   comMotivo?: boolean
   /** O rótulo do campo (o desconto do plano, 22ª A20). */
   rotulo?: string
+  /** O pré-pago: o desconto que zera a venda é recusado (R127). */
+  semDescontoInteiro?: boolean
 }) {
-  const { reais, liquido, recusa } = contaDoDesconto(total, estado)
+  const { reais, liquido, recusa } = contaDoDesconto(total, estado, { semDescontoInteiro })
   const rotulo = { fontSize: 'var(--text-2xs)', fontWeight: 'var(--weight-bold)', color: 'var(--text-muted)' } as const
   return (
     <div data-campo-desconto style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

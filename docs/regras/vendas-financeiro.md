@@ -1469,7 +1469,13 @@ o procedimento avulso pago antes.
   `DISPONIVEL | USADA | CANCELADA` e o agendamento que a usa). O dinheiro leva
   `financial_transactions.procedure_sale_id`. Uma transação:
   `procedimento_vender` (`venderProcedimento`, `actions/pre-pago.ts`, para
-  quem recebe). Desconto como toda venda (§9.6).
+  quem recebe). Desconto como toda venda (§9.6), menos o inteiro: **o
+  pré-pago recusa 100% de desconto** (o Heitor, 18/12, R127: "Dar presente é
+  só pelo \"Conceder crédito\": o pré-pago recusa 100% de desconto"). O
+  desconto que zera a venda, em % ou em R$, é recusado na tela (o alerta do
+  campo, com o "Vender" desligado) e na action (`recusaDoPrePagoDeGraca`,
+  `lib/vendas/desconto.ts`); até aqui passava e gravava um pagamento de
+  R$ 0,00 (o achado da R118-2). Prova `e2e/pre-pago-sem-100-de-desconto.spec.ts`.
 - **Quantas sessões é o que quem vende escolhe** (o Heitor, 25/11: "Se não
   for impossível, ainda que improvável, pode ser feito."; era de 1 a 100):
   acima de 100 a tela avisa ao lado do campo
