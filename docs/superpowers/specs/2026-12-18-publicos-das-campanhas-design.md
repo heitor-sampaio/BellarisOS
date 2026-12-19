@@ -148,6 +148,14 @@ resto das datas do sistema: "há mais de 60 dias" é antes do início do dia de
 Claude: o dia da rede é o que a tela diz; a diferença só alcança quem teve a
 última visita no próprio dia do corte.)
 
+**"Última visita" nunca fica vazia.** O Heitor (18/12): "Como que alguem vai
+ser cliente sem ter ido a uma clinica?". A ficha existe porque ela passou
+pela clínica, então a última visita é o último atendimento concluído; sem
+ele, a última visita de antes do sistema (`ultima_visita_antes`); sem ela, o
+dia em que virou cliente ("Cliente desde"). É a régua de hoje do "sem visita
+há N dias" e do "Reativar clientes", num campo só: "Última visita há mais de
+60 dias" pega também quem não tem atendimento no sistema.
+
 Os números calculados (última visita, total pago…) seguem as definições de
 `docs/regras/indicadores.md` (a visita é o atendimento concluído, e a última
 visita considera `ultima_visita_antes`, como o "Reativar clientes").
@@ -257,6 +265,12 @@ O nome das tabelas e da função, o formato exato do jsonb, os índices que a
 consulta pedir, como a tela reaproveita o construtor da condição "Se" das
 Automações e a ordem das entregas.
 
-## Em aberto para o Heitor
+## Decisões do Claude (para o Heitor conferir)
 
-(preenchido depois da leitura do revisor)
+- "Clientes específicas" viram o campo "Cliente é uma de [busca]", sem teto.
+- O campo vazio fica de fora de toda comparação, inclusive "não é" e
+  "diferente"; só "está vazio" e "não tem nenhuma" o pegam.
+- "Cliente desde" sem a data gravada vale a do cadastro.
+- "Há N dias" conta dias do relógio da rede.
+- O envio guarda as regras com que a campanha saiu.
+- O público que alguma campanha usa ou usou só se arquiva.
