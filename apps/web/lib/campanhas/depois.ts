@@ -5,7 +5,7 @@ import { enviarNaConversa } from '@/lib/inbox/enviar'
 import { efeitoDaFalha, falhaEhDaCliente, FALHAS_SEGUIDAS_QUE_PAUSAM } from './falhas'
 import { lerPalavra } from './palavras'
 import { gravarPreferencia } from './preferencia'
-import { pausarSozinha } from './rodada'
+import { pausarPorFalhas, pausarSozinha } from './rodada'
 
 /**
  * O que chega depois do envio: a resposta da cliente e a falha que a Meta avisa
@@ -46,25 +46,24 @@ export async function atenderPalavra(tenantId: string, conversationId: string, r
 export async function tratarStatusDaCampanha(tenantId: string, externalId: string): Promise<void> {
   try {
     const admin = createAdminClient()
-    const m = await ler(admin.from('messages').select('campanha_destinatario_id, erro_codigo, erro_texto, provider')
+    const m = await ler(admin.from('messages').select('id, campanha_destinatario_id, erro_codigo, erro_texto, provider')
       .eq('tenant_id', tenantId).eq('external_id', externalId).eq('status', 'failed').not('campanha_destinatario_id', 'is', null).limit(1).maybeSingle(),
-    'buscar a mensagem da campanha') as { campanha_destinatario_id: string; erro_codigo: number | null; erro_texto: string | null; provider: string | null } | null
+    'buscar a mensagem da campanha') as { id: string; campanha_destinatario_id: string; erro_codigo: number | null; erro_texto: string | null; provider: string | null } | null
     if (!m) return
     const efeito = efeitoDaFalha(m.erro_codigo, m.erro_texto ?? '', m.provider === 'official')
     const texto = m.erro_texto ?? 'A mensagem não foi entregue.'
     const r = await ler(admin.rpc('campanha_falhou_depois', {
       p_destinatario: m.campanha_destinatario_id,
       p_situacao: efeito === 'saiu' ? 'PULADA' : efeito === 'cliente' ? 'FALHOU' : 'FILA',
-      p_motivo: efeito === 'saiu' ? 'saiu' : texto, p_erro: m.erro_codigo, p_conta: !falhaEhDaCliente(m.erro_codigo),
+      p_motivo: efeito === 'saiu' ? 'saiu' : texto, p_erro: m.erro_codigo, p_conta: !falhaEhDaCliente(m.erro_codigo), p_mensagem: m.id,
     }), 'corrigir o envio da campanha') as { rodada_id: string; viva: boolean; seguidas: number } | null
     if (!r) return
     if (efeito === 'saiu') {
       const d = await ler(admin.from('campanha_destinatarios').select('telefone, client_id').eq('id', m.campanha_destinatario_id).single(), 'ler a cliente da campanha') as { telefone: string; client_id: string }
       await gravarPreferencia({ tenantId, telefone: d.telefone, situacao: 'SAIU', origem: 'meta', clientId: d.client_id })
     }
-    if (r.viva && (efeito === 'pausar' || r.seguidas >= FALHAS_SEGUIDAS_QUE_PAUSAM)) {
-      await pausarSozinha(r.rodada_id, efeito === 'pausar' ? texto : `Cinco envios seguidos falharam. ${texto}`)
-    }
+    if (r.viva && efeito === 'pausar') await pausarSozinha(r.rodada_id, texto)
+    else if (r.viva && r.seguidas >= FALHAS_SEGUIDAS_QUE_PAUSAM) await pausarPorFalhas(r.rodada_id, m.campanha_destinatario_id, texto)
   } catch (e) {
     console.error('[campanha] falha tardia:', (e as Error).message)
   }

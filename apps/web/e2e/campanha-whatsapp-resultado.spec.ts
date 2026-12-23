@@ -194,3 +194,21 @@ test('a de todo ano tem um bloco por envio; a lista soma os dois canais', async 
     await expect(l.locator('[data-canais]')).toHaveText('Aviso no celular e WhatsApp')
   })
 })
+
+test('a tela do envio: a situação alinha com e sem conversa, e a janela de editar tem margem', async ({ browser }) => {
+  const n = await numero(), c = await campanha({ whatsapp: { numeroId: n, mensagem: { tipo: 'texto', texto: 'Oi, {{first_name}}!', imagem: null, foraDaJanela: null },
+    intervaloMin: 30, intervaloMax: 60, horaInicio: '09:00', horaFim: '20:00', maxPorDia: 200, quemRecebe: 'nao_saiu' } })
+  await linhas(await rodada(c.id, n, { situacao: 'PAUSADA' }), n, [{ nome: 'Ana Paula Ribeiro', situacao: 'ENVIADA', status: 'read' }, { nome: 'Fernanda Dias', situacao: 'FILA' }])
+  for (const largura of [1280, 375]) await como(browser, admin, async p => {
+    await p.setViewportSize({ width: largura, height: 900 })
+    await p.goto(`/admin/notificacoes/${c.id}`)
+    const linha = p.locator('[data-destinatario]')
+    await expect(linha).toHaveCount(2)
+    const x = await linha.evaluateAll(ls => ls.map(l => Math.round(l.children[1]!.getBoundingClientRect().left)))
+    expect(x[0]).toBe(x[1])
+    await p.getByRole('button', { name: 'Editar envio' }).click()
+    const janela = p.getByRole('dialog', { name: 'Editar envio' })
+    const [fora, titulo] = [await janela.boundingBox(), await janela.getByRole('heading', { name: 'Editar envio' }).boundingBox()]
+    expect(titulo!.x - fora!.x).toBeGreaterThanOrEqual(12)
+  })
+})

@@ -74,6 +74,15 @@ export async function pausarSozinha(rodadaId: string, motivo: string): Promise<v
   })))
 }
 
+/**
+ * Cinco clientes diferentes em seguida: o problema é do número. As que
+ * certamente não receberam voltam para a fila.
+ */
+export async function pausarPorFalhas(rodadaId: string, destinatarioId: string, motivo: string): Promise<void> {
+  await pausarSozinha(rodadaId, `Cinco envios seguidos falharam. ${motivo}`)
+  await ler(createAdminClient().rpc('campanha_devolver_seguidas', { p_destinatario: destinatarioId }), 'devolver as que falharam à fila')
+}
+
 /** Só os campos conhecidos: o que veio a mais do navegador não se grava. */
 export function limparConfig(c: ConfigDoWhatsapp): ConfigDoWhatsapp {
   const modelo = (m: ModeloDaCampanha): ModeloDaCampanha => ({

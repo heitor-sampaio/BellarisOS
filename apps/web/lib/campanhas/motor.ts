@@ -16,7 +16,7 @@ import { ESPERA_DO_EXCESSO_MS, FALHAS_SEGUIDAS_QUE_PAUSAM, falhaEhDaCliente } fr
 import { gravarPreferencia } from './preferencia'
 import { limiteDoNumero } from '@/lib/whatsapp/limite'
 import { proximaAbertura, sortearIntervalo } from './ritmo'
-import { pausarSozinha, type MotivoDaEspera, type Rodada } from './rodada'
+import { pausarPorFalhas, pausarSozinha, type MotivoDaEspera, type Rodada } from './rodada'
 import type { Classificada } from './tipos'
 
 /**
@@ -169,13 +169,7 @@ async function enviarUma(
     return 'esperar'
   }
   const seguidas = await concluir(r.situacao, { motivo: r.texto, erro: r.codigo, conversa: r.conversaId, conta: !falhaEhDaCliente(r.codigo) })
-  if (seguidas >= FALHAS_SEGUIDAS_QUE_PAUSAM) {
-    // Cinco clientes diferentes: o problema é do número. As que certamente não receberam voltam.
-    await pausarSozinha(rodada.id, `Cinco envios seguidos falharam. ${r.texto}`)
-    const ultimas = await ler(admin.from('campanha_destinatarios').select('id, situacao').eq('rodada_id', rodada.id).in('situacao', ['FALHOU', 'INCERTA'])
-      .order('concluida_em', { ascending: false }).limit(FALHAS_SEGUIDAS_QUE_PAUSAM), 'listar as últimas falhas') as { id: string; situacao: string }[] | null
-    await rpc(admin, 'campanha_devolver', { p_ids: (ultimas ?? []).filter(u => u.situacao === 'FALHOU').map(u => u.id) })
-  }
+  if (seguidas >= FALHAS_SEGUIDAS_QUE_PAUSAM) await pausarPorFalhas(rodada.id, destinatarioId, r.texto)
   return 'seguir'
 }
 

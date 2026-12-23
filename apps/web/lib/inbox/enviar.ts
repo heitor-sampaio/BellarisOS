@@ -96,6 +96,17 @@ function falhaDoProvedor(e: unknown): NonNullable<ResultadoDoEnvio['falha']> {
   return { ...falhaDoEnvio(e), bruto: e instanceof Error ? e.message : String(e), incerta: envioIncerto(e) }
 }
 
+/**
+ * O provedor ACEITOU: nada daqui em diante pode dar a mensagem por falhada, ou
+ * alguém a manda de novo a quem já recebeu. Se o id não se grava, fica o status.
+ */
+async function registrarAceita(admin: ReturnType<typeof createAdminClient>, mensagemId: string, externalId: string, provider: string): Promise<void> {
+  const { error } = await admin.from('messages').update({ status: 'sent', external_id: externalId, provider }).eq('id', mensagemId)
+  if (!error) return
+  console.error('[enviar] registrar a mensagem aceita:', error.message)
+  await tentar(admin.from('messages').update({ status: 'sent', provider }).eq('id', mensagemId), 'marcar a mensagem como enviada')
+}
+
 export async function enviarNaConversa(
   tenantId: string,
   conversationId: string,
@@ -241,10 +252,7 @@ export async function enviarNaConversa(
     const { externalId } = await canal.provider.send(destino, texto.trim(), {
       replyToExternalId: opcoes?.replyToExternalId ?? undefined,
     })
-    await gravar(admin
-      .from('messages')
-      .update({ status: 'sent', external_id: externalId, provider: canal.nome })
-      .eq('id', mensagemId), 'registrar a resposta do provedor')
+    await registrarAceita(admin, mensagemId, externalId, canal.nome)
 
     // A conversa ADQUIRE a caixa no primeiro envio bem-sucedido — e só se ainda
     // não tiver uma. É assim que a conversa nascida em `createConversationForLead`
@@ -429,10 +437,7 @@ export async function enviarModeloNaConversa(
       language:   t.language,
       components: montarParametrosEnvio(t, valores, imagem ? await idDaImagemNaMeta(canal, imagem) : null),
     })
-    await gravar(admin
-      .from('messages')
-      .update({ status: 'sent', external_id: externalId, provider: canal.nome })
-      .eq('id', mensagemId), 'registrar a mensagem enviada')
+    await registrarAceita(admin, mensagemId, externalId, canal.nome)
 
     // A conversa sem caixa adquire a de saída no primeiro envio que deu certo —
     // a regra de `enviarNaConversa`. `tentar`: a mensagem JÁ saiu.
@@ -586,9 +591,7 @@ export async function enviarMidiaNaConversa(
       kind, bytes: midia.bytes, url: guardado.url, mimeType: midia.mimeType,
       filename: midia.filename, caption: midia.legenda || undefined,
     })
-    await gravar(admin.from('messages')
-      .update({ status: 'sent', external_id: externalId, provider: canal.nome })
-      .eq('id', mensagemId), 'registrar a mensagem enviada')
+    await registrarAceita(admin, mensagemId, externalId, canal.nome)
     // A conversa sem caixa adquire a de saída (regra de `enviarNaConversa`);
     // `tentar` porque o arquivo JÁ saiu.
     if (!caixaDaConversa && canal.numeroId) {

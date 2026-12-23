@@ -1988,6 +1988,8 @@ português, o link e a unidade; filtros de período (`resolvePeriod`, até o
   linhas que o comando mude. A lista das tabelas (e as que ficam de fora, com
   o porquê) está na migration. Tabela nova que guarda o que alguém FAZ entra
   na lista; a que só registra andamento (fila, sinal, cache, log) não.
+  As colunas de andamento de uma tabela auditada (o placar da importação, a
+  reserva do envio de campanha em `whatsapp_numbers`) o gatilho ignora.
   A função roda com `plan_cache_mode = force_generic_plan` (migration
   `20261116300002`). Com o plano personalizado, cada gravação custava 1,7 ms,
   contra 0,54 ms agora, e o banco cedeu sob a completa. Um `create or replace`

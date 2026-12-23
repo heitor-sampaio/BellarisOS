@@ -105,7 +105,7 @@ export function EnvioDoWhatsapp({ rodada, resultado: r, primeira, reenvio, opcoe
       {erro && <p role="alert" style={{ color: 'var(--danger)', fontWeight: 700 }}>{erro}</p>}
       {ficam.length > 0 && <p style={texto}>{`Ficam de fora: ${ficam.join(', ')}.`}</p>}
 
-      <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '14px 16px', margin: 0 }}>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(110px, 20%), 1fr))', gap: '14px 16px', margin: 0 }}>
         {contas.map(([nome, valor]) => (
           <div key={nome}>
             <dt className="overline" style={{ color: 'var(--text-muted)' }}>{nome}</dt>

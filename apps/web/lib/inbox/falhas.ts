@@ -61,13 +61,16 @@ export function textoDaFalhaDaMeta(codigo: number | null, titulo: string | null)
 }
 
 /**
- * A conexão caiu no meio do pedido: o provedor pode ter mandado ou não. A que
- * nem chegou a conectar certamente não saiu, e a que teve resposta também não
- * é dúvida (a mensagem de erro dela traz o status).
+ * O provedor pode ter mandado ou não: a conexão caiu no meio do pedido, um
+ * proxy respondeu por ele (502, 504) ou a resposta não se lê. A que nem chegou
+ * a conectar certamente não saiu, e a recusa com o motivo dito não é dúvida.
  */
 export function envioIncerto(err: unknown): boolean {
-  const e = err as { name?: string; cause?: { code?: string } } | null
-  if (e?.name === 'AbortError' || e?.name === 'TimeoutError') return true
+  const e = err as { name?: string; message?: string; cause?: { code?: string } } | null
+  if (e?.name === 'AbortError' || e?.name === 'TimeoutError' || err instanceof SyntaxError) return true
+  // `uazapi <caminho> <status>: <motivo>` e `WhatsApp API <status>: <motivo>` (o upload da mídia vem antes do envio).
+  const resposta = /^(?:uazapi \S+|WhatsApp API) (5\d\d): ?([\s\S]*)$/.exec(e?.message ?? '')
+  if (resposta) return ['502', '504'].includes(resposta[1]!) || /^(\s*|\{\}|undefined|<[\s\S]*)$/.test(resposta[2]!)
   if (!(err instanceof TypeError)) return false
   return !['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN'].includes(e?.cause?.code ?? '')
 }

@@ -83,6 +83,9 @@ create index if not exists campanha_destinatarios_fila_idx on public.campanha_de
 create index if not exists campanha_destinatarios_conversa_idx on public.campanha_destinatarios (conversa_id, enviada_em desc) where conversa_id is not null;
 create index if not exists campanha_destinatarios_cliente_idx on public.campanha_destinatarios (client_id);
 alter table public.campanha_destinatarios add column if not exists concluida_em timestamptz;
+-- A falha pode ser do número (não é culpa da cliente): é ela que conta nas cinco seguidas.
+alter table public.campanha_destinatarios add column if not exists do_numero boolean not null default false;
+create index if not exists campanha_destinatarios_celular_idx on public.campanha_destinatarios (tenant_id, telefone_chave);
 create index if not exists campanha_destinatarios_tenant_idx on public.campanha_destinatarios (tenant_id);
 
 create table if not exists public.campanha_preferencias (
@@ -318,6 +321,23 @@ begin
   return jsonb_build_object('id', v_linha.id, 'client_id', v_linha.client_id);
 end $$;
 
+-- As falhas do número que estão juntas desta, na ordem em que as mensagens
+-- saíram. Pela situação de AGORA: na oficial a falha chega depois do aceite.
+create or replace function private.campanha_falhas_juntas(p_destinatario uuid)
+returns table (id uuid, situacao text) language sql stable set search_path to '' as $$
+  with esta as (
+    select d.rodada_id, d.concluida_em from public.campanha_destinatarios d
+     where d.id = p_destinatario and d.do_numero and d.situacao in ('FALHOU', 'INCERTA')
+  ), feitas as (
+    select d.id, d.situacao, d.concluida_em, d.do_numero, e.concluida_em as desta
+      from public.campanha_destinatarios d join esta e on e.rodada_id = d.rodada_id where d.situacao in ('ENVIADA', 'FALHOU', 'INCERTA')
+  )
+  select f.id, f.situacao from feitas f
+   where f.do_numero
+     and f.concluida_em > coalesce((select max(x.concluida_em) from feitas x where not x.do_numero and x.concluida_em < x.desta), '-infinity')
+     and f.concluida_em < coalesce((select min(x.concluida_em) from feitas x where not x.do_numero and x.concluida_em > x.desta), 'infinity')
+$$;
+
 -- Devolve quantas falharam em seguida (a falha que é da cliente, `p_conta`
 -- falso, mostra que o número funciona e zera a conta). A recusa que chegou pelo webhook antes
 -- da confirmação vence: a mensagem já está como falhada.
@@ -345,12 +365,13 @@ begin
   end if;
   update public.campanha_destinatarios d
      set situacao = v_situacao, motivo = v_motivo, erro_codigo = v_erro, reservada_em = null, concluida_em = now(),
+         do_numero = v_situacao in ('FALHOU', 'INCERTA') and p_conta,
          conversa_id = coalesce(p_conversa, d.conversa_id),
          enviada_em = case when v_situacao = 'ENVIADA' then now() else d.enviada_em end
    where d.id = p_destinatario and d.situacao = 'ENVIANDO' returning d.rodada_id into v_rodada;
   if v_rodada is null then return 0; end if;
   update public.campanha_rodadas r
-     set falhas_seguidas = case when v_situacao = 'ENVIADA' then 0 when v_situacao in ('FALHOU', 'INCERTA') then case when p_conta then r.falhas_seguidas + 1 else 0 end else r.falhas_seguidas end
+     set falhas_seguidas = case when v_situacao in ('ENVIADA', 'FALHOU', 'INCERTA') then (select count(*) from private.campanha_falhas_juntas(p_destinatario)) else r.falhas_seguidas end
    where r.id = v_rodada returning r.falhas_seguidas into v_seguidas;
   return v_seguidas;
 end $$;
@@ -363,7 +384,7 @@ declare v_n integer; v_rodadas uuid[];
 begin
   with alvo as (
     update public.campanha_destinatarios d
-       set situacao = 'FILA', motivo = null, erro_codigo = null, reservada_em = null, enviada_em = null,
+       set situacao = 'FILA', motivo = null, erro_codigo = null, reservada_em = null, enviada_em = null, do_numero = false,
            ordem = d.ordem + (select max(x.ordem) from public.campanha_destinatarios x where x.rodada_id = d.rodada_id)
       from public.campanha_rodadas r
      where r.id = d.rodada_id and r.situacao <> 'CANCELADA' and d.id = any(p_ids) and d.situacao in ('FALHOU', 'ENVIANDO')
@@ -376,6 +397,12 @@ begin
   return v_n;
 end $$;
 
+-- As que falharam em seguida voltam juntas; a incerta fica, porque pode ter recebido.
+create or replace function public.campanha_devolver_seguidas(p_destinatario uuid)
+returns integer language sql security definer set search_path to '' as $$
+  select public.campanha_devolver(array(select f.id from private.campanha_falhas_juntas(p_destinatario) f where f.situacao = 'FALHOU'))
+$$;
+
 create or replace function public.campanha_cancelar(p_tenant uuid, p_rodada uuid)
 returns boolean language plpgsql security definer set search_path to '' as $$
 begin
@@ -387,14 +414,14 @@ begin
   return true;
 end $$;
 
-revoke execute on function private.campanha_terminar(uuid, text) from public, anon, authenticated;
+revoke execute on function private.campanha_terminar(uuid, text), private.campanha_falhas_juntas(uuid) from public, anon, authenticated;
 revoke execute on function public.campanha_pegar_numero(uuid, uuid, timestamptz), public.campanha_soltar_numero(uuid, uuid),
   public.campanha_rodada_da_vez(uuid), public.campanha_proxima(uuid, uuid, timestamptz, integer, boolean),
-  public.campanha_concluir_envio(uuid, text, text, integer, uuid, boolean), public.campanha_devolver(uuid[]),
+  public.campanha_concluir_envio(uuid, text, text, integer, uuid, boolean), public.campanha_devolver(uuid[]), public.campanha_devolver_seguidas(uuid),
   public.campanha_cancelar(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.campanha_pegar_numero(uuid, uuid, timestamptz), public.campanha_soltar_numero(uuid, uuid),
   public.campanha_rodada_da_vez(uuid), public.campanha_proxima(uuid, uuid, timestamptz, integer, boolean),
-  public.campanha_concluir_envio(uuid, text, text, integer, uuid, boolean), public.campanha_devolver(uuid[]),
+  public.campanha_concluir_envio(uuid, text, text, integer, uuid, boolean), public.campanha_devolver(uuid[]), public.campanha_devolver_seguidas(uuid),
   public.campanha_cancelar(uuid, uuid) to service_role;
 
 notify pgrst, 'reload schema';

@@ -43,6 +43,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  // A lista não se montou e nada saiu: devolve a vez, e a próxima passagem tenta.
+  const devolverAVez = async (camp: NotificationCampaign, erro: string | undefined) => {
+    console.error(`[cron] ${camp.type} ${camp.id}`, erro)
+    await gravar(admin.from('notification_campaigns').update({ last_run_at: camp.last_run_at }).eq('id', camp.id), 'devolver a vez da campanha')
+    results.push({ id: camp.id, type: camp.type, sent: 0, skipped: true })
+  }
+
   const results: { id: string; type: string; sent: number; skipped: boolean }[] = []
 
   for (const raw of campaigns ?? []) {
@@ -78,7 +85,8 @@ export async function GET(req: NextRequest) {
         .or(`last_run_at.is.null,last_run_at.lt.${relogio.inicioDoDia.toISOString()}`)
         .select('id'), 'reivindicar a campanha')
       if (!doDia?.length) { results.push({ id: camp.id, type: 'ANNUAL_DATE', sent: 0, skipped: true }); continue }
-      const { sent, error: dispErr, publico } = await dispatchCampaignInline(camp, camp.tenant_id)
+      const { sent, error: dispErr, publico, naoMontou } = await dispatchCampaignInline(camp, camp.tenant_id)
+      if (naoMontou) { await devolverAVez(camp, dispErr); continue }
       await gravar(admin
         .from('notification_campaigns')
         .update({ last_run_at: now.toISOString(), total_sent: camp.total_sent + sent, ...(publico && { publico_enviado: publico }) })
@@ -104,7 +112,8 @@ export async function GET(req: NextRequest) {
       .select('id'), 'reivindicar a campanha')
     if (!minha?.length) { results.push({ id: camp.id, type: 'SCHEDULED', sent: 0, skipped: true }); continue }
 
-    const { sent, error: dispErr, publico, naFila } = await dispatchCampaignInline(camp, camp.tenant_id)
+    const { sent, error: dispErr, publico, naFila, naoMontou } = await dispatchCampaignInline(camp, camp.tenant_id)
+    if (naoMontou) { await devolverAVez(camp, dispErr); continue }
     // Com o WhatsApp na fila, quem termina a campanha é o envio.
     await gravar(admin
       .from('notification_campaigns')

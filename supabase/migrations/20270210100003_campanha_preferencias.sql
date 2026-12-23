@@ -33,15 +33,29 @@ returns jsonb language sql stable security definer set search_path to '' as $$
 $$;
 
 -- Ela escreveu numa conversa: marca a campanha respondida (até 7 dias) e
--- devolve o telefone e a ficha para onde a última foi. Nulo = nunca recebeu ali.
+-- devolve o telefone e a ficha para onde a última foi. Nulo = nunca recebeu.
+-- Pela conversa ou pelo celular naquele número: o WhatsApp responde muitas vezes
+-- sem o nono dígito. A incerta vale (pode ter chegado), e a da campanha excluída,
+-- que perdeu a linha, vale pela mensagem que ficou na conversa.
 create or replace function public.campanha_resposta(p_tenant uuid, p_conversa uuid, p_em timestamptz)
 returns jsonb language plpgsql security definer set search_path to '' as $$
-declare d record;
+declare d record; c record;
 begin
-  select x.id, x.telefone, x.client_id, x.enviada_em, x.respondida_em into d from public.campanha_destinatarios x
-   where x.tenant_id = p_tenant and x.conversa_id = p_conversa and x.situacao = 'ENVIADA' order by x.enviada_em desc limit 1;
+  select cv.contact_phone, cv.client_id, cv.whatsapp_number_id into c from public.conversations cv where cv.id = p_conversa and cv.tenant_id = p_tenant;
   if not found then return null; end if;
-  if d.respondida_em is null and p_em <= d.enviada_em + interval '7 days' then
+  select x.id, x.telefone, x.client_id, x.situacao, x.enviada_em, x.respondida_em into d
+    from public.campanha_destinatarios x join public.campanha_rodadas r on r.id = x.rodada_id
+   where x.tenant_id = p_tenant and x.situacao in ('ENVIADA', 'INCERTA')
+     and (x.conversa_id = p_conversa or (r.numero_id = c.whatsapp_number_id and x.telefone_chave = private.telefone_chave(c.contact_phone)))
+   order by coalesce(x.enviada_em, x.concluida_em) desc nulls last limit 1;
+  if not found then
+    if c.contact_phone is not null and exists (select 1 from public.messages m where m.conversation_id = p_conversa and m.de_campanha
+                                                 and m.direction = 'outbound' and m.status <> 'failed') then
+      return jsonb_build_object('telefone', c.contact_phone, 'client_id', c.client_id);
+    end if;
+    return null;
+  end if;
+  if d.situacao = 'ENVIADA' and d.respondida_em is null and p_em <= d.enviada_em + interval '7 days' then
     update public.campanha_destinatarios set respondida_em = greatest(p_em, d.enviada_em) where id = d.id;
   end if;
   return jsonb_build_object('telefone', d.telefone, 'client_id', d.client_id);
@@ -49,7 +63,10 @@ end $$;
 
 -- A falha que chega depois do "enviada". De volta à fila só com a rodada viva:
 -- na terminada fica como falha, e na cancelada só a linha se corrige.
-create or replace function public.campanha_falhou_depois(p_destinatario uuid, p_situacao text, p_motivo text, p_erro integer, p_conta boolean)
+-- `p_mensagem`: só vale a falha da ÚLTIMA mensagem dela. A Meta repete avisos, e
+-- o da mensagem antiga devolveria à fila quem já recebeu o reenvio.
+drop function if exists public.campanha_falhou_depois(uuid, text, text, integer, boolean);
+create or replace function public.campanha_falhou_depois(p_destinatario uuid, p_situacao text, p_motivo text, p_erro integer, p_conta boolean, p_mensagem uuid)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare v_rodada uuid; v_viva boolean; v_seguidas integer;
 begin
@@ -57,26 +74,26 @@ begin
   select r.id, r.situacao in ('NA_FILA', 'ENVIANDO', 'PAUSADA') into v_rodada, v_viva
     from public.campanha_destinatarios d join public.campanha_rodadas r on r.id = d.rodada_id where d.id = p_destinatario for update of r;
   if v_rodada is null then return null; end if;
+  if exists (select 1 from public.messages m join public.messages nova on nova.campanha_destinatario_id = p_destinatario and nova.created_at > m.created_at
+              where m.id = p_mensagem) then return null; end if;
   update public.campanha_destinatarios d
      set situacao = case when p_situacao = 'FILA' and not v_viva then 'FALHOU' else p_situacao end,
          motivo = case when p_situacao = 'FILA' and v_viva then null else p_motivo end,
          erro_codigo = case when p_situacao = 'FILA' and v_viva then null else p_erro end,
-         enviada_em = null, concluida_em = now(),
+         enviada_em = null, concluida_em = coalesce(d.concluida_em, now()),
+         do_numero = p_conta and (p_situacao = 'FALHOU' or p_situacao = 'FILA' and not v_viva),
          ordem = case when p_situacao = 'FILA' and v_viva then d.ordem + (select max(x.ordem) from public.campanha_destinatarios x where x.rodada_id = d.rodada_id) else d.ordem end
    where d.id = p_destinatario and d.situacao = 'ENVIADA';
   if not found then return null; end if;
-  if p_situacao = 'FALHOU' and p_conta and v_viva then
-    update public.campanha_rodadas set falhas_seguidas = falhas_seguidas + 1 where id = v_rodada returning falhas_seguidas into v_seguidas;
-  else
-    -- Muda a rodada para a tela receber o sinal.
-    update public.campanha_rodadas set falhas_seguidas = falhas_seguidas where id = v_rodada;
-  end if;
-  return jsonb_build_object('rodada_id', v_rodada, 'viva', v_viva, 'seguidas', coalesce(v_seguidas, 0));
+  -- Muda a rodada também quando a conta não muda, para a tela receber o sinal.
+  select count(*) into v_seguidas from private.campanha_falhas_juntas(p_destinatario);
+  update public.campanha_rodadas set falhas_seguidas = v_seguidas where id = v_rodada;
+  return jsonb_build_object('rodada_id', v_rodada, 'viva', v_viva, 'seguidas', v_seguidas);
 end $$;
 
 revoke execute on function public.campanha_preferencia_gravar(uuid, text, text, text, uuid, uuid, text), public.campanha_preferencia_de(uuid, text),
-  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean) from public, anon, authenticated;
+  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean, uuid) from public, anon, authenticated;
 grant execute on function public.campanha_preferencia_gravar(uuid, text, text, text, uuid, uuid, text), public.campanha_preferencia_de(uuid, text),
-  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean) to service_role;
+  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean, uuid) to service_role;
 
 notify pgrst, 'reload schema';

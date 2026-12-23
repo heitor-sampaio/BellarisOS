@@ -2412,7 +2412,13 @@ o contato junto.
   confirma uma vez, e o "PARAR" não põe em "aguardando". Parar pelo próprio
   WhatsApp (131050, `user_preferences`) tem o mesmo efeito. A planilha e o
   cadastro não desfazem a saída.
-- Prova: `e2e/campanha-whatsapp-inbox.spec.ts`, `e2e/campanha-whatsapp-descadastro.spec.ts`.
+- **A palavra se reconhece pela conversa ou pelo celular naquele número**
+  (`campanha_resposta`): o WhatsApp responde muitas vezes sem o nono dígito, e a
+  mensagem cai na conversa que já existe com ele (`resolveConversation`,
+  `variantesDoTelefone`). Vale também para quem ficou sem confirmação e para a
+  campanha já excluída.
+- Prova: `e2e/campanha-whatsapp-inbox.spec.ts`, `e2e/campanha-whatsapp-descadastro.spec.ts`,
+  `e2e/campanha-whatsapp-excecoes.spec.ts`.
 
 ## Correções de 26/11 no inbox e no CRM (decisões do Claude)
 

@@ -882,6 +882,17 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
     da Meta sem pagamento, número segurado por reclamação, template que deixou de
     valer e cinco falhas seguidas. A cliente da vez volta à fila. O horário, o
     máximo do dia, o limite da Meta e a rede bloqueada só esperam.
+  - **As cinco seguidas** se contam na ordem em que as mensagens saíram, pela
+    situação de agora (`do_numero`, `private.campanha_falhas_juntas`): na oficial a
+    falha chega pelo webhook, depois do aceite. As que falharam voltam à fila; a
+    sem confirmação não, porque pode ter recebido.
+  - **Sem confirmação** é a que o provedor pode ter mandado: a conexão caiu no
+    meio, um proxy respondeu 502 ou 504, ou o erro 5xx veio sem motivo
+    (`envioIncerto`). Aceita pelo provedor, a mensagem nunca vira falha, mesmo que
+    o registro do id dela não se grave (`registrarAceita`).
+  - **A falha tardia vale só para a última mensagem** daquela cliente: a Meta
+    repete avisos, e o da antiga devolveria à fila quem já recebeu o reenvio.
+  - **A agendada que não montou a lista** segue ativa e o cron tenta de novo.
   - **Enviar de novo para as que falharam** ("reenviar as que falharam" no
     desenho): por 7 dias, com a rodada concluída. Ficam de fora a sem WhatsApp com
     o mesmo telefone, a que a Meta segurou há menos de 24 horas, quem pediu para
@@ -893,7 +904,7 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
     conversa só a quem tem o CRM e alcança o número.
   - O consentimento e o descadastro moram em `crm-inbox.md`; o limite e o custo
     da Meta, em `whatsapp-push.md`.
-  - Prova: `e2e/campanha-whatsapp-{lista,fila,inbox,envio,descadastro,limite,formulario,resultado}.spec.ts`.
+  - Prova: `e2e/campanha-whatsapp-{lista,fila,inbox,envio,descadastro,limite,formulario,resultado,excecoes}.spec.ts`.
 - **O "Revisar" da campanha diz o público** (A15 da 7ª simulação: só "0
   clientes", sem dizer que era a tag VIP): o nome e as regras por extenso
   (`fraseDoPublico`, `lib/publicos/frase.ts`, `data-filtros-do-publico`); sem

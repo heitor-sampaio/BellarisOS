@@ -7,6 +7,7 @@ import { deriveLeadSource } from '@estetica-os/utils'
 import { emitirEventoDeConversa } from '@/lib/events/conversa'
 import { EVENTOS } from '@estetica-os/types'
 import { ler } from '@/lib/db'
+import { variantesDoTelefone } from '@/lib/importacao/normalizar'
 import { oportunidadeDoTelefone, type OportunidadeDoTelefone } from '@/lib/inbox/oportunidade-do-telefone'
 
 /**
@@ -130,13 +131,17 @@ export async function resolveConversation(
   // os identificadores), e a mensagem do número novo não achava a conversa: criar
   // outra batia no único do telefone, e a mensagem se perdia sem registro
   // (Conferência 2, etapa 5). `completarIdentidade` aprende o número abaixo.
+  //
+  // Com ou sem o nono dígito: a conversa que a rede abre nasce com o telefone
+  // da ficha, e o WhatsApp responde muitas vezes sem ele (23/12, campanha).
   if (!jaExiste && phone) {
-    const { data: porTelefone, error } = await naCaixa().eq('contact_phone', phone).limit(1)
+    const { data: porTelefone, error } = await naCaixa().in('contact_phone', variantesDoTelefone(phone)).limit(2)
     if (error) {
       console.error('[resolveConversation] buscar por telefone:', error.message)
       return null
     }
-    jaExiste = porTelefone?.[0] as Existente | undefined
+    const achadas = (porTelefone ?? []) as Existente[]
+    jaExiste = achadas.find(c => c.contact_phone === phone) ?? achadas[0]
   }
 
   if (jaExiste) {

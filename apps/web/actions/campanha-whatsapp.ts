@@ -6,7 +6,7 @@ import { getTenantContext, assertPermission, assertRecurso, can } from '@/lib/au
 import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { ler } from '@/lib/db'
+import { gravar, ler } from '@/lib/db'
 import { limparConfig, lerRodada, recusaDoWhatsappNaRede, type Rodada } from '@/lib/campanhas/rodada'
 import { falhasParaReenviar } from '@/lib/campanhas/reenvio'
 import { FILTROS, lerDestinatarios, type FiltroDosDestinatarios, type PaginaDeDestinatarios } from '@/lib/campanhas/destinatarios'
@@ -61,6 +61,8 @@ export async function continuarEnvio(rodadaId: string, config?: ConfigDoWhatsapp
   const recusa = await recusaDoWhatsappNaRede(r.tenant_id, nova)
   if (recusa) return { error: recusa }
   const limpa = limparConfig(nova)
+  // A conta das falhas seguidas recomeça.
+  await gravar(createAdminClient().from('campanha_destinatarios').update({ do_numero: false }).eq('rodada_id', r.id).eq('do_numero', true), 'recomeçar a conta das falhas')
   const voltou = await ler(createAdminClient().from('campanha_rodadas')
     .update({ situacao: 'NA_FILA', motivo: null, pausada_por_sistema: false, falhas_seguidas: 0, espera_ate: null, espera_motivo: null, config: limpa, numero_id: limpa.numeroId })
     .eq('id', r.id).eq('situacao', 'PAUSADA').select('id'), 'continuar o envio') as { id: string }[] | null

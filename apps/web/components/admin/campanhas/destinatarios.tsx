@@ -69,11 +69,14 @@ export function DestinatariosDoEnvio({ rodadaId, primeira }: { rodadaId: string;
             {linhas.map(l => (
               <li key={l.id} data-destinatario style={{ display: 'flex', alignItems: 'center', gap: '4px 12px', flexWrap: 'wrap', padding: '9px 0', borderTop: '1px solid var(--hairline)', fontSize: 'var(--text-base-sz)' }}>
                 <span style={{ flex: '1 1 160px', minWidth: 0, fontWeight: 'var(--weight-bold)', color: 'var(--text)', overflowWrap: 'anywhere' }}>{l.nome}</span>
-                <span style={{ flex: '2 1 180px', minWidth: 0, color: 'var(--text-muted)' }}>
+                <span style={{ flex: '2 1 140px', minWidth: 0, color: 'var(--text-muted)' }}>
                   <span style={{ color: COR[l.tom], fontWeight: 'var(--weight-bold)' }}>{l.rotulo}</span>
                   {l.motivo && `: ${l.motivo}`}
                 </span>
-                {l.conversaId && <Link href={rotaInbox(pathname, null, l.conversaId)} style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)', textDecoration: 'none' }}>Abrir conversa</Link>}
+                {/* O lugar do link fica também sem ele: a situação alinha em todas as linhas. */}
+                <span style={{ flex: '0 0 108px', textAlign: 'right' }}>
+                  {l.conversaId && <Link href={rotaInbox(pathname, null, l.conversaId)} style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)', textDecoration: 'none' }}>Abrir conversa</Link>}
+                </span>
               </li>
             ))}
           </ul>

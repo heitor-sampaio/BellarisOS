@@ -26,8 +26,11 @@ import { criarRodada } from '@/lib/campanhas/rodada'
 export async function dispatchCampaignInline(
   campaign: NotificationCampaign,
   tenantId: string,
-  /** `naFila`: o WhatsApp ainda vai sair, no ritmo; a campanha só termina com ele. */
-): Promise<{ sent: number; error?: string; publico?: PublicoEnviado; naFila?: boolean }> {
+  /**
+   * `naFila`: o WhatsApp ainda vai sair, no ritmo; a campanha só termina com ele.
+   * `naoMontou`: a lista não se montou e nada saiu; quem agenda tenta de novo.
+   */
+): Promise<{ sent: number; error?: string; publico?: PublicoEnviado; naFila?: boolean; naoMontou?: boolean }> {
   // Rede bloqueada (assinatura): campanha não sai.
   if (await redeEstaBloqueada(tenantId)) return { sent: 0, error: 'A rede está bloqueada (assinatura).' }
   if (!(await redeTemRecurso(tenantId, 'campanhas'))) return { sent: 0, error: 'Campanhas não estão no plano da rede.' }
@@ -44,7 +47,7 @@ export async function dispatchCampaignInline(
     // envio. Editar o público depois não muda o que já saiu.
     enviado = { nome, juncao: publico.juncao, regras: publico.regras, enviado_em: agora.toISOString() }
   } catch (e) {
-    return { sent: 0, error: e instanceof Error ? e.message : String(e) }
+    return { sent: 0, error: e instanceof Error ? e.message : String(e), naoMontou: true }
   }
   if (eligibleClients.length === 0) return { sent: 0, publico: enviado }
 
@@ -58,7 +61,7 @@ export async function dispatchCampaignInline(
     try {
       naFila = !!(await criarRodada({ id: campaign.id, tenant_id: tenantId, whatsapp: campaign.whatsapp }, dia, eligibleClients.map(c => c.id)))
     } catch (e) {
-      return { sent: 0, error: e instanceof Error ? e.message : String(e) }
+      return { sent: 0, error: e instanceof Error ? e.message : String(e), naoMontou: true }
     }
   }
   const sent = canais.celular ? await enviarCampanha(createAdminClient(), campaign, eligibleClients, dia) : 0

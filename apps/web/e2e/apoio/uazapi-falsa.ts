@@ -48,7 +48,9 @@ export interface UazapiFalsa {
   chamadas: ChamadaRecebida[]
   modo: 'ok' | 'erro'
   /** Os próximos `/send/*` respondem esta recusa; `null` volta ao normal. */
-  recusa: { status: number; error: string } | null
+  recusa: { status: number; error: string; /** A página do proxy, no lugar do JSON. */ html?: string } | null
+  /** O `messageid` do próximo envio aceito; depois dele, volta a ser um novo por chamada. */
+  proximoId: string | null
   /** O que `/instance/wa_messages_limits` diz, por token da instância. */
   limites: Map<string, Record<string, unknown>>
   /** Token da instância → o número pareado. Fora daqui, a instância espera o QR. */
@@ -71,6 +73,7 @@ export async function subirUazapiFalsa(porta = 0): Promise<UazapiFalsa> {
     chamadas: [],
     modo: 'ok',
     recusa: null,
+    proximoId: null,
     limites: new Map(),
     conectadas: new Map(),
     historico: { chats: [], mensagens: {} },
@@ -124,8 +127,13 @@ export async function subirUazapiFalsa(porta = 0): Promise<UazapiFalsa> {
 
       const enviando = caminho.startsWith('/send/') || caminho === '/message/edit'
       if (enviando && estado.modo === 'erro') return responder(500, { error: 'fora do ar (uazapi falsa)' })
+      if (enviando && estado.recusa?.html) { res.writeHead(estado.recusa.status, { 'content-type': 'text/html' }); return res.end(estado.recusa.html) }
       if (enviando && estado.recusa) return responder(estado.recusa.status, { error: estado.recusa.error })
-      if (enviando) return responder(200, { messageid: `falsa-${++contador}` })
+      if (enviando) {
+        const id = estado.proximoId ?? `falsa-${++contador}`
+        estado.proximoId = null
+        return responder(200, { messageid: id })
+      }
       responder(200, {})
     })
   })

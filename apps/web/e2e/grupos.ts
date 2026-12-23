@@ -27,6 +27,7 @@
 export const ISOLADOS = [
   // A campanha por WhatsApp (o Heitor, 23/12). O envio e o limite chamam o cron: ficam nos compartilhados.
   'campanha-whatsapp-descadastro.spec.ts',
+  'campanha-whatsapp-excecoes.spec.ts',
   'campanha-whatsapp-fila.spec.ts',
   'campanha-whatsapp-formulario.spec.ts',
   'campanha-whatsapp-inbox.spec.ts',
