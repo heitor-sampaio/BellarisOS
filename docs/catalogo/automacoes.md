@@ -377,8 +377,8 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 
 ## O público da campanha (PU)
 
-**PU-01.** O público da campanha se filtra por gênero, tags, procedimentos que a cliente já fez e "sem visita há mais de N dias" (e também pelos filtros de PU-03 e PU-05).
-- Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele)
+**PU-01.** O público é um grupo de clientes com nome, montado pela rede em Marketing → Públicos e reaproveitado em quantas campanhas ela quiser. As regras usam os dados da cliente e dos registros dela (atendimentos, pacotes, planos, compras…), com as comparações do tipo do dado, e o público atende a todas as regras ou a qualquer uma. Quem entra se calcula a cada prévia e a cada envio. Sem público, a campanha vai a todas as clientes ativas.
+- Fonte: o Heitor, 2026-12-18: "desenvolver um sistema de criação de publicos, para as campanhas de notificações"; "pode seguir com a regra viva"; "não criamos nada engessado, damos os meios"; "pode ser E/OU por público"
 - Onde: `docs/revisao.md:1042`, `:1053-1056`, `:2085`
 - Antes: KC-23
 
@@ -397,12 +397,12 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:423-429`, `:535-539`
 - Antes: KB-16
 
-**PU-05.** O público também pode ser de clientes escolhidas uma a uma pela busca, quantas a rede quiser, sem teto. Elas valem junto com os outros filtros, e o "Revisar" e o detalhe mostram os nomes ("Clientes: Ana, Bia").
-- Fonte: princípio 2 (a escolha uma a uma é o princípio 1); o teto de 200 saiu na revisão de 24/11 (ele cortava em silêncio — princípio 3)
+**PU-05.** O público também pode ser de clientes escolhidas uma a uma pela busca, quantas a rede quiser, sem teto (o dado "Cliente"). O "Revisar" e o detalhe mostram os nomes ("Cliente: é Ana ou Bia").
+- Fonte: princípio 2 (a escolha uma a uma é o princípio 1); o teto de 200 saiu na revisão de 24/11 (ele cortava em silêncio, princípio 3)
 - Onde: `docs/regras/automacoes.md:549-556`
 - Antes: KB-29
 
-**PU-06.** O "Revisar" da campanha diz os filtros do público ("Filtros do público: Tags: VIP · Só quem tem o app"). Sem filtro nenhum, diz "todas as clientes ativas".
+**PU-06.** O "Revisar" da campanha diz o nome do público e as regras dele por extenso. Sem público, diz "Todas as clientes ativas".
 - Fonte: princípio 3
 - Onde: `docs/regras/automacoes.md:513-517`
 - Antes: KB-26
@@ -411,6 +411,14 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Fonte: princípio 3
 - Onde: `docs/regras/automacoes.md:581-586`
 - Antes: KB-32
+
+**PU-08.** O público que uma campanha usa não se apaga: se arquiva. O arquivado some das opções da campanha nova, e a campanha que já o usa segue com ele. Criar, editar, arquivar e apagar público é só da Admin da rede.
+- Fonte: decisão do Claude, 18/12 (o Heitor revisa); a parte da Admin da rede é a regra dele de 18/11
+- Onde: `docs/regras/automacoes.md` ("Os públicos das campanhas")
+
+**PU-09.** O detalhe da campanha mostra as regras com que ela saiu e a data: editar o público depois não muda o que já foi enviado.
+- Fonte: princípio 3
+- Onde: `docs/regras/automacoes.md` ("Os públicos das campanhas")
 
 ## Quem vê e quem mexe (QM)
 

@@ -1778,6 +1778,23 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-22 — Os públicos das campanhas
+
+O Heitor (18/12): "quero desenvolver um sistema de criação de publicos, para as campanhas de notificações". A rede monta
+grupos de clientes em Marketing → Públicos e os reaproveita nas campanhas, que perderam os sete filtros fixos de dentro.
+
+- **O construtor é genérico** ("não criamos nada engessado, damos os meios"): os dados da cliente e dos registros dela
+  vêm de um catálogo no banco, com as comparações do tipo de cada dado, e as regras se juntam por E ou por OU. A data se
+  compara com o dia do disparo (o dia, o mês, há N dias, daqui a N dias) ou com um valor fixo.
+- **O motor mora no banco** (`publico_clientes`, migration `20270209100001`): confere a regra contra o catálogo e
+  responde por prévia, disparo e cron. Quem entra se calcula na hora; o que saiu fica em `publico_enviado`.
+- **As campanhas que tinham filtros viraram campanhas com público** (`20270209100002`), com o mesmo resultado: a
+  tradução é provada filtro a filtro em `e2e/publicos-migracao.spec.ts`.
+- A Admin da rede cria, edita, arquiva e apaga; quem tem o Marketing em Ver lê. O público em uso só se arquiva.
+- No menu, só o item de endereço mais específico fica aceso (`hrefAtivo`): Públicos mora sob `/admin/notificacoes`.
+
+Regra em `docs/regras/automacoes.md` ("Os públicos das campanhas"), PU-01 a PU-09 no catálogo.
+
 ### 2026-12-18 — As respostas R123 a R127: as dores na tela do plano e o pré-pago sem 100% de desconto
 
 - **R124 (o Heitor, 18/12: "Também edita, para quem tem Atendimento e Prontuário em Gerenciar, gravando como correção

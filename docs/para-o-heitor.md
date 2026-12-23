@@ -1859,6 +1859,28 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 90. Os públicos das campanhas (22/12)
+
+Pelo seu pedido de 18/12: "quero desenvolver um sistema de criação de publicos, para as campanhas de notificações". O que
+o Claude decidiu sozinho está em `docs/regras/automacoes.md` ("Os públicos das campanhas"), marcado como decisão dele.
+
+**Testes alterados.** A regra que mudou em todos: os filtros saíram de dentro da campanha e viraram um público salvo.
+- `e2e/campanha-cada-filtro-chega.spec.ts`: cada regra vira um público, e a prévia e o disparo recebem o público
+- `e2e/crm-atritos-da-7.spec.ts` (A15): o texto do "Revisar" é a frase da regra ("Tags: tem todas: VIP")
+- `e2e/campanha-seletor-de-tags.spec.ts`: a mesma prova do seletor de tags, na tela de Públicos
+- `e2e/listas-sem-corte.spec.ts`: a prévia conta um público salvo
+- `e2e/tags-sem-unidade.spec.ts` (MK2): a mesma regra (sem a unidade da cliente, "Tags" com esse nome), no construtor
+- `tests/campanha-filtros-chegam-ao-disparo.test.ts`: a conta única passou a ser a de `lib/publicos/ler.ts`
+- `tests/campanha-clientes-especificas-sem-teto.test.ts`: as 250 clientes numa regra do público
+- `tests/campanha-publico-com-a-tag-arquivada.test.ts`: a lista de tags é a do construtor
+- `tests/pendencias-area-3.test.ts` (A37): as clientes específicas são o dado "Cliente"
+- `tests/atritos-da-15.test.ts` (A37): saiu só a linha do "Fez", que não existe mais no formulário
+- `tests/menu.test.ts` e `tests/configuracoes-e-menu-da-14.test.ts`: o grupo Marketing ganhou "Públicos"
+- `tests/auditoria-e-grupos.test.ts`: só acréscimo (a tabela e as duas colunas novas)
+
+**APAGADO**: `tests/campanha-filtros-do-publico.test.ts`, o texto do resumo dos filtros antigos. O texto de agora é provado
+em `tests/publicos-frase.test.ts`.
+
 ## 89. As respostas R123 a R127 (18/12)
 
 - **R124 feita:** o plano que saiu de um atendimento mostra as dores dele a quem tem o Prontuário em Ver. Quem tem o

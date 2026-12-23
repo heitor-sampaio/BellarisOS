@@ -726,8 +726,8 @@ ficha oferecia oito tags fixas no código, e a tag que vinha de fora
   tem não se oferece. Prova: `tests/tag-arquivada-no-filtro.test.ts`,
   `e2e/tags-da-rede.spec.ts` ("a arquivada segue como filtro").
   O PÚBLICO DA CAMPANHA por tag também é filtro (decisão do Claude, 26/11, no
-  arremate da 33ª): `useTagsDaRede(true, 'filtro')` lê `listarTagsDoFiltro`
-  (`actions/tags.ts`), a mesma lista. Marcar — a ficha, o cadastro, o card, a
+  arremate da 33ª): o construtor de públicos (18/12) oferece a mesma lista
+  (`opcoesDoPublico`, `lib/publicos/ler.ts`). Marcar — a ficha, o cadastro, o card, a
   ação "Pôr a tag" e "Remover tag" da automação — segue só com as ativas. Prova:
   `tests/campanha-publico-com-a-tag-arquivada.test.ts`.
 - **As sobras do arquivar** (A19 da 5ª simulação, 2026-11-02):

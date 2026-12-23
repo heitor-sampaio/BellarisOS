@@ -717,8 +717,8 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   (`&&`) —, sem distinguir a caixa. A prévia da campanha diz "Tags (todas):
   …". Prova: `e2e/campanha-cada-filtro-chega.spec.ts` ("duas tags (E)").
   O passo tem o campo "Tags" (D4 da 40ª, TG-12 e AX-12: o tipo e o motor já
-  liam `tags`, e a tela não as oferecia): o `TagPicker` do público da
-  campanha, com a lista do filtro (`useTagsDaRede(true, 'filtro')`: as ativas
+  liam `tags`, e a tela não as oferecia): o `TagPicker`,
+  com a lista do filtro (`useTagsDaRede(true, 'filtro')`: as ativas
   e as arquivadas que alguém tem, TG-14); com mais de uma, o rótulo diz
   "Tags (todas)". Prova: `tests/automacoes-vale-o-numero-que-a-rede-escolheu.test.ts`.
 - **"Buscar clientes" é da rede, sem unidade** (T1 do Bloco Tags, 2026-11-14:
@@ -811,46 +811,59 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   "Rascunho", "Desligada" ou "Ligada" ao lado do nome
   (`data-situacao-da-automacao`; o círculo apagado não dizia nada). Prova:
   `e2e/crm-atritos-da-7.spec.ts` ("A12/A13").
-- **O "Revisar" da campanha diz o filtro do público** (A15 da 7ª simulação: só
-  "0 clientes", sem dizer que era a tag VIP): "Filtros do público: Tags: VIP ·
-  Só quem tem o app" (`filtrosDoPublico`, `lib/notifications/resumo-do-publico.ts`,
-  `data-filtros-do-publico`); sem filtro, "todas as clientes ativas". Prova: o
-  mesmo spec ("A15"), `tests/campanha-filtros-do-publico.test.ts`.
-- **O público da campanha não tem filtro de unidade** (MK2 do Bloco Tags,
-  2026-11-14: "as tags e o filtro de tag já cobrem o caso"). A seção
-  "Unidades" do público saiu, e "Tags do CRM" passou a ser "Tags" (as da rede,
-  Configurações → Tags). `branch_ids` saiu de `AudienceRules`, de
-  `filtrosDaCampanha` e de `clientes_do_publico` (migration
-  `20261114800001`); a regra de unidade gravada numa campanha antiga não
-  recorta mais, e o detalhe não a mostra. Prova:
+- **Os públicos das campanhas** (o Heitor, 2026-12-18: "quero desenvolver um
+  sistema de criação de publicos, para as campanhas de notificações"). A rede
+  monta grupos de clientes em Marketing → Públicos
+  (`/admin/notificacoes/publicos`), com nome, e a campanha aponta para um
+  (`notification_campaigns.publico_id`; nulo = todas as clientes ativas). Os
+  filtros de dentro da campanha saíram.
+  - **A regra é viva** ("pode seguir com a regra viva, a ideia é poder
+    reaproveitar mesmo"): o público guarda as regras, e quem entra se calcula a
+    cada prévia e a cada envio. O que saiu fica guardado em `publico_enviado`
+    (nome, regras e data): editar o público não muda o que já foi.
+  - **Nada de filtro pronto** ("não criamos nada engessado, damos os meios"): o
+    construtor oferece os DADOS do catálogo do banco (`publico_catalogo()`) com
+    as comparações do tipo de cada um. O dado novo é uma linha no catálogo, por
+    migration, sem tela nova. A data se compara com o dia do disparo (dia e
+    mês, só o mês, há N dias, daqui a N dias) ou com um valor fixo.
+  - **E ou OU por público** ("pode ser E/OU por público, como nas
+    automações"); não há grupos dentro do público.
+  - A conta é UMA, no banco: `publico_clientes` (e `publico_com_aparelho_de`),
+    lida por `lib/publicos/ler.ts` pela prévia, pelo disparo e pelo cron. O
+    banco confere a regra contra o catálogo (`publico_conferir`); campo ou
+    comparação de fora é recusado.
+  - Público com campanha não se apaga, só se arquiva (decisão do Claude): o
+    arquivado some das opções da campanha nova, e a campanha que já o usa
+    segue. Criar, editar, arquivar e apagar é só da Admin da rede; quem tem o
+    Marketing em Ver lê as regras e a contagem.
+  - A campanha que ainda tem as regras de antes (`audience_rules` com
+    `publico_id` nulo) é traduzida na leitura (`publicoDaCampanha`), nunca vira
+    "todas". Editá-la sem trocar o público mantém as regras. A aba aberta antes
+    da mudança, que manda regras soltas, recebe "Recarregue a página".
+  - Decisões do Claude no motor: "há menos de N dias" inclui o próprio dia, "há
+    mais de N" não; quem nasceu em 29/02 só casa com o "dia e mês do disparo"
+    em ano bissexto; a venda estornada inteira não conta como compra.
+  - Prova: `e2e/publicos-motor.spec.ts` (as comparações), `publicos-migracao`,
+    `publicos-permissoes`, `publicos-tela`, `campanha-com-publico`;
+    `tests/publicos-frase.test.ts`, `tests/publicos-regra-incompleta.test.ts`.
+- **O "Revisar" da campanha diz o público** (A15 da 7ª simulação: só "0
+  clientes", sem dizer que era a tag VIP): o nome e as regras por extenso
+  (`fraseDoPublico`, `lib/publicos/frase.ts`, `data-filtros-do-publico`); sem
+  público, "Todas as clientes ativas". Prova: o mesmo spec ("A15").
+- **O público não tem o filtro de unidade de antes** (MK2 do Bloco Tags,
+  2026-11-14: "as tags e o filtro de tag já cobrem o caso"): a regra de unidade
+  gravada numa campanha antiga não recorta nada. Prova:
   `e2e/campanha-cada-filtro-chega.spec.ts` ("unidade gravada antes"),
   `e2e/tags-sem-unidade.spec.ts` ("MK2").
-- **Cada regra gravada do público chega à prévia E ao disparo** (D1 da 9ª
-  simulação, 2026-11-07, ALTA: a "Reativação 60 dias" gravava
-  `max_days_since_visit: 60` e nem a prévia nem o disparo o liam — ativada,
-  iria a TODA cliente, e o "Revisar" dizia "Vieram nos últimos 60 dias"). A
-  conta é UMA, `filtrosDaCampanha` (`lib/notifications/filtros-da-campanha.ts`),
-  usada pela prévia (`previewAudienceCount`), pelo disparo
-  (`dispatchCampaignInline`: a imediata, a agendada e a de todo ano — as
-  automáticas de antes saíram com o MK1). **"Sem visita há mais de N dias"** =
-  nenhum atendimento concluído desde N dias atrás (nem a última visita do
-  sistema de antes) E cliente da rede de antes disso
-  (`cliente_desde_antes`: `coalesce(cliente_desde, created_at)` — a cadastrada
-  ontem não "sumiu", a régua do "Reativar clientes"); o resumo diz "Sem visita
-  há mais de 60 dias". "Com ao menos N visitas" (`min_visits`) conta os
-  concluídos. Migration `20261107004301`. Regra nova em `AudienceRules` sem
-  leitor em `filtrosDaCampanha` quebra
-  `tests/campanha-filtros-chegam-ao-disparo.test.ts`. Prova (uma regra por
-  teste, a prévia e o disparo): `e2e/campanha-cada-filtro-chega.spec.ts`; a
-  de todo ano pelo cron: `e2e/campanha-data-anual.spec.ts`.
-- **"Clientes específicas"** (A37 da 15ª, 2026-11-17; princípio 1): o público
-  também mira clientes escolhidas uma a uma, pela busca (`buscarClientesParaCampanha`,
-  a regra única `buscar_clientes`), sem teto (PU-05; decisão do Claude, catálogo de 24/11,
-  pelo princípio 2, o teto de 200 saiu — ele cortava em silêncio). Gravadas em
-  `audience_rules.client_ids`, viram o `client_ids` do público em
-  `filtrosDaCampanha` (só uuid; a rede, o `clientes_do_publico` recorta) e
-  valem JUNTO com os outros filtros. O "Revisar" e o detalhe dizem os nomes
-  ("Clientes: Ana, Bia" — `clientesDaCampanha`). Prova:
+- **Cada regra do público chega à prévia E ao disparo** (D1 da 9ª simulação,
+  2026-11-07, ALTA: a "Reativação 60 dias" gravava `max_days_since_visit: 60` e
+  ninguém o lia: ativada, iria a TODA cliente). Prova (uma regra por teste, a
+  prévia e o disparo): `e2e/campanha-cada-filtro-chega.spec.ts`; a de todo ano
+  pelo cron: `e2e/campanha-data-anual.spec.ts`;
+  `tests/campanha-filtros-chegam-ao-disparo.test.ts`.
+- **As clientes escolhidas uma a uma** (A37 da 15ª, 2026-11-17; princípio 1) são
+  o dado "Cliente" do público, pela busca (`buscarClientesParaCampanha`), sem
+  teto (PU-05). A frase diz os nomes ("Cliente: é Ana ou Bia"). Prova:
   `tests/pendencias-area-3.test.ts`.
 - **A campanha de todo ano diz quando sai** (D8 da 11ª simulação,
   2026-11-10; refeito no MK1): a revisão e os detalhes dizem "Dispara: todo
@@ -949,7 +962,8 @@ o fato se grava e não vai ao motor (`emitirEvento` com `semDespachar`).
 ```
 ❌ Avaliar expressão de automação com eval/new Function (o texto vem do banco)
 ❌ Hidratar a entidade do fato e seguir com ela nula quando a leitura falhou — o passo falha, e a condição sobre entidade ausente só vale para "vazio" (D3 da 16ª)
-❌ Montar o filtro do público da campanha à mão (genders: rules.genders…) — é filtrosDaCampanha, senão a regra nova fica sem leitor e a campanha vai a todas (D1 da 9ª)
+❌ Montar o público da campanha à mão, ou ler as clientes dele fora de lib/publicos/ler.ts — a prévia e o disparo passariam a contar coisas diferentes (D1 da 9ª)
+❌ Pôr um filtro pronto ("aniversariantes") no construtor de públicos — o dado novo é uma linha no catálogo do banco, e o caso a rede monta (o Heitor, 18/12)
 ❌ Decidir "hoje é a data" da campanha de todo ano fora de lib/notifications/gatilho-de-hoje (o cron e o detalhe dividem a escolha — D10 da 12ª)
 ❌ Dizer quando a campanha de todo ano sai fora de quandoDispara (a hora é a do cron, jaEhHoraDeDisparar — D8 da 11ª)
 ❌ Trazer de volta o gatilho de cliente na campanha (aniversário, lembrete, pós-visita…) — é modelo nas Automações; recusaDoTipoDaCampanha e o check do banco travam (MK1)
