@@ -25,7 +25,7 @@ export interface EnvioParaCliente {
 export type ResultadoNaCliente =
   | { situacao: 'ENVIADA'; conversaId: string }
   | { situacao: 'PULADA'; motivo: MotivoDePular }
-  | { situacao: 'FALHOU' | 'INCERTA'; efeito: EfeitoDaFalha; texto: string; codigo: number | null; conversaId: string | null }
+  | { situacao: 'FALHOU' | 'INCERTA'; efeito: EfeitoDaFalha; texto: string; codigo: number | null; conversaId: string | null; recusada?: true }
 
 /** A mensagem da campanha para UMA cliente, pela conversa dela naquele número. */
 export async function mandarParaACliente(d: EnvioParaCliente): Promise<ResultadoNaCliente> {
@@ -65,7 +65,7 @@ export async function mandarParaACliente(d: EnvioParaCliente): Promise<Resultado
   if (r.ok) return { situacao: 'ENVIADA', conversaId: aberta.conversaId }
   // Recusada antes de tentar (o template deixou de ser aprovado, o canal saiu):
   // seria igual para todas.
-  if (!r.falha) return { ...daCampanha(r.error ?? 'Não foi possível enviar.'), conversaId: aberta.conversaId }
+  if (!r.falha) return { ...daCampanha(r.error ?? 'Não foi possível enviar.'), conversaId: aberta.conversaId, recusada: true }
   const codigo = codigoDaFalha(r.falha.codigo, r.falha.bruto)
   return {
     situacao: r.falha.incerta ? 'INCERTA' : 'FALHOU',

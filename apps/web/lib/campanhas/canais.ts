@@ -15,7 +15,23 @@ export function canaisEscolhidos(channels: unknown): CanalDaCampanha[] {
   return (['in_app', 'whatsapp'] as const).filter(c => lista.includes(c))
 }
 
+export const NOME_DO_CANAL = { celular: 'Aviso no celular', whatsapp: 'WhatsApp' } as const
+export interface ContaDoCanal { canal: keyof typeof NOME_DO_CANAL; enviadas: number; lidas: number }
+
+/**
+ * As enviadas de cada canal, nunca somadas (o Heitor, 23/12: "separa o enviada
+ * por canais"). O canal tirado da campanha depois de enviar ainda mostra o que mandou.
+ */
+export function contasPorCanal(channels: readonly string[] | null | undefined, celular: { enviadas: number; lidas: number }, whatsapp: { enviadas: number; lidas: number } | undefined): ContaDoCanal[] {
+  const c = canaisDaCampanha(channels), w = whatsapp ?? { enviadas: 0, lidas: 0 }
+  return [
+    ...(c.celular || celular.enviadas ? [{ canal: 'celular' as const, ...celular }] : []),
+    ...(c.whatsapp || w.enviadas ? [{ canal: 'whatsapp' as const, ...w }] : []),
+  ]
+}
+export const taxaDeLeitura = (c: { enviadas: number; lidas: number }): string => c.enviadas > 0 ? `${Math.round(c.lidas / c.enviadas * 100)}%` : '—'
+
 export function nomeDosCanais(channels: readonly string[] | null | undefined): string {
   const { celular, whatsapp } = canaisDaCampanha(channels)
-  return [celular && 'Aviso no celular', whatsapp && 'WhatsApp'].filter(Boolean).join(' e ')
+  return [celular && NOME_DO_CANAL.celular, whatsapp && NOME_DO_CANAL.whatsapp].filter(Boolean).join(' e ')
 }

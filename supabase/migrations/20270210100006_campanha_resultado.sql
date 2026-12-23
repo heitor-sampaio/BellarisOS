@@ -32,7 +32,7 @@ returns jsonb language sql stable security definer set search_path to '' as $$
     from linhas l having count(*) > 0
 $$;
 
--- As enviadas e as lidas por WhatsApp de cada campanha, para a lista somar os dois canais.
+-- As enviadas e as lidas por WhatsApp de cada campanha, ao lado das do aviso no celular, sem somar.
 create or replace function public.metrics_campanhas_whatsapp(p_tenant uuid)
 returns table (campanha_id uuid, enviadas bigint, lidas bigint) language sql stable security definer set search_path to '' as $$
   select r.campanha_id, count(*), count(*) filter (where exists (select 1 from public.messages x where x.campanha_destinatario_id = d.id and x.status = 'read'))

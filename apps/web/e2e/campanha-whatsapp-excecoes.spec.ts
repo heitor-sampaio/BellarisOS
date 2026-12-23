@@ -86,14 +86,14 @@ const acao = async (browser: Browser, arquivo: string, nome: string, rota: strin
 const semONono = (fone: string) => `${fone.slice(0, 2)}${fone.slice(3)}`
 const situacaoDa = async (rodada: string) => (await db().from('campanha_rodadas').select('situacao').eq('id', rodada).single()).data!.situacao as string
 /** Uma campanha de verdade, em rascunho, para `quantas` clientes só dela. */
-async function campanha(n: Numero, quantas: number) {
+async function campanha(n: Numero, quantas: number, config: Record<string, unknown> = {}) {
   const tag = `T${randomUUID().slice(0, 8)}`, cs: { id: string; fone: string }[] = []
   for (let i = 0; i < quantas; i++) cs.push(await cliente(novoFone(), { tags: [tag] }))
   const { data: pub } = await db().from('publicos').insert({ tenant_id: rede.tenantId, nome: `${PREFIXO} ${tag}`, juncao: 'e',
     regras: [{ campo: 'cliente.tags', operador: 'tem_todas', valor: [tag] }] }).select('id').single<{ id: string }>()
   const { data, error } = await db().from('notification_campaigns').insert({ tenant_id: rede.tenantId, name: `${PREFIXO} ${tag}`, status: 'DRAFT', type: 'IMMEDIATE', title: 'Oi', body: 'Corpo',
     notification_type: 'promotion', publico_id: pub!.id, channels: ['whatsapp'], whatsapp: { numeroId: n.id, mensagem: { tipo: 'texto', texto: 'Oi', imagem: null, foraDaJanela: null },
-      intervaloMin: 1, intervaloMax: 1, horaInicio: '00:00', horaFim: '23:59', maxPorDia: null, quemRecebe: 'nao_saiu' } }).select('id').single<{ id: string }>()
+      intervaloMin: 1, intervaloMax: 1, horaInicio: '00:00', horaFim: '23:59', maxPorDia: null, quemRecebe: 'nao_saiu', ...config } }).select('id').single<{ id: string }>()
   expect(error).toBeNull()
   return { id: data!.id, clientes: cs }
 }
@@ -191,4 +191,63 @@ test('o andamento do envio no número não enche a Auditoria', async () => {
   expect(await quantas()).toBe(antes)
   await db().from('whatsapp_numbers').update({ label: `${PREFIXO} outro nome` }).eq('id', n.id)
   expect(await quantas()).toBe(antes! + 1)
+})
+
+// Os menores da revisão (o Heitor, 23/12: "tambem ja resolve os pequenos problemas que ficaram").
+const rpc = async (funcao: string, args: Record<string, unknown>) => { const { data, error } = await db().rpc(funcao, args); expect(error).toBeNull(); return data }
+const doBanco = async (rodada: string) => (await db().from('campanha_rodadas').select('situacao, espera_ate, espera_motivo').eq('id', rodada).single()).data!
+
+test('o excesso de velocidade que chega depois devolve à fila e faz o envio esperar cinco minutos', async ({ request }) => {
+  const n = await numero('official'), c = await cliente()
+  const { rodada, envios: [e] } = await recebeu(n, [c], 'ENVIADA', 'ENVIANDO')
+  await falha(request, n, e!.externo, 130429)
+  expect((await linha(e!.destinatario)).situacao).toBe('FILA')
+  const r = await doBanco(rodada)
+  expect(r).toMatchObject({ situacao: 'ENVIANDO', espera_motivo: 'velocidade' })
+  const falta = new Date(r.espera_ate as string).getTime() - Date.now()
+  expect(falta).toBeGreaterThan(4 * 60_000)
+  expect(falta).toBeLessThanOrEqual(5 * 60_000)
+})
+
+test('a falha do número que chegou antes da conclusão devolve a cliente à fila; o aviso repetido, não', async () => {
+  const n = await numero('official'), cs = [await cliente(), await cliente()]
+  const { envios } = await recebeu(n, cs, 'FALHOU', 'ENVIANDO')
+  const chamar = async (i: number, naConclusao: boolean) => rpc('campanha_falhou_depois', { p_destinatario: envios[i]!.destinatario, p_situacao: 'FILA', p_motivo: 'x', p_erro: 131048, p_conta: true,
+    p_mensagem: (await db().from('messages').select('id').eq('campanha_destinatario_id', envios[i]!.destinatario).single()).data!.id, p_na_conclusao: naConclusao })
+  expect(await chamar(0, true)).toMatchObject({ viva: true })
+  expect((await linha(envios[0]!.destinatario)).situacao).toBe('FILA')
+  expect(await chamar(1, false)).toBeNull()
+  expect((await linha(envios[1]!.destinatario)).situacao).toBe('FALHOU')
+})
+
+test('cancelada com o servidor caído no meio de um envio: ninguém fica em "Faltam"', async ({ request }) => {
+  const n = await numero(), cs = await Promise.all([cliente(), cliente(), cliente()])
+  const { rodada, envios } = await recebeu(n, cs, 'ENVIANDO', 'ENVIANDO')
+  // A 0 saiu; a 1 não chegou a gravar a mensagem; a 2 está saindo agora.
+  expect((await db().from('messages').delete().eq('campanha_destinatario_id', envios[1]!.destinatario)).error).toBeNull()
+  for (const [i, ha] of [600, 600, 0].entries()) {
+    await db().from('campanha_destinatarios').update({ reservada_em: new Date(Date.now() - ha * 1000).toISOString() }).eq('id', envios[i]!.destinatario)
+    await db().from('messages').update({ created_at: new Date(Date.now() - ha * 1000 + 500).toISOString() }).eq('campanha_destinatario_id', envios[i]!.destinatario)
+  }
+  expect(await rpc('campanha_cancelar', { p_tenant: rede.tenantId, p_rodada: rodada })).toBe(true)
+  expect((await request.get('/api/cron/automacoes', { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } })).status()).toBe(200)
+  expect(await Promise.all(envios.map(async e => (await linha(e.destinatario)).situacao))).toEqual(['ENVIADA', 'CANCELADA', 'ENVIANDO'])
+})
+
+test('quem nunca saiu e escreve "quero receber" não lê que "volta" a receber', async ({ request }) => {
+  const n = await numero(), c = await cliente()
+  await recebeu(n, [c])
+  await escreve(request, n, c.fone, 'Quero receber')
+  expect(await pref(c.fone)).toMatchObject({ situacao: 'ACEITOU' })
+  const textos = uazapi.chamadas.filter(x => x.token === n.token && x.caminho === '/send/text').map(x => x.corpo.text)
+  expect(textos).toEqual(['Pronto, você vai receber as nossas campanhas por aqui.'])
+})
+
+test('excluir a campanha não tira as de hoje do máximo por dia', async ({ browser }) => {
+  const n = await numero(), velha = await recebeu(n, [await cliente()], 'ENVIADA', 'CONCLUIDA')
+  expect((await db().from('notification_campaigns').delete().eq('id', velha.campanha)).error).toBeNull()
+  const c = await campanha(n, 1, { maxPorDia: 1 })
+  expect(await acao(browser, CAMPANHAS, 'activateCampaign', '/admin/notificacoes/nova', [c.id])).not.toContain('"error"')
+  await expect.poll(async () => (await db().from('campanha_rodadas').select('espera_motivo').eq('campanha_id', c.id).single()).data?.espera_motivo, { timeout: 15_000 }).toBe('maximo_do_dia')
+  expect(await situacoes(c.id)).toEqual(['FILA'])
 })

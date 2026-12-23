@@ -107,7 +107,10 @@ comment on table public.campanha_preferencias is
 
 alter table public.messages
   add column if not exists de_campanha boolean not null default false,
-  add column if not exists campanha_destinatario_id uuid references public.campanha_destinatarios(id) on delete set null;
+  add column if not exists campanha_destinatario_id uuid;
+-- Sem chave estrangeira de propósito: a campanha excluída leva a lista dela, e a
+-- mensagem que saiu continua contando no máximo por dia do número.
+alter table public.messages drop constraint if exists messages_campanha_destinatario_id_fkey;
 create index if not exists messages_campanha_destinatario_idx on public.messages (campanha_destinatario_id) where campanha_destinatario_id is not null;
 -- O máximo por dia conta o que as campanhas mandaram por aquele número.
 create index if not exists messages_campanha_do_numero_idx on public.messages (whatsapp_number_id, created_at) where campanha_destinatario_id is not null;
@@ -265,6 +268,44 @@ begin
    where id = v_campanha and status = 'ACTIVE' and trigger_type is null;
 end $$;
 
+-- Quem ficou no meio de um envio interrompido (o servidor caiu): a mensagem se
+-- grava ANTES de sair, então sem mensagem ela certamente não recebeu.
+create or replace function private.campanha_resolver_interrompidas(p_rodada uuid, p_agora timestamptz)
+returns void language plpgsql set search_path to '' as $$
+begin
+  update public.campanha_destinatarios d
+     set situacao = case when m.status is null then 'FILA' when m.status in ('sent', 'delivered', 'read') then 'ENVIADA'
+                         when m.status = 'failed' then 'FALHOU' else 'INCERTA' end,
+         enviada_em = case when m.status in ('sent', 'delivered', 'read') then m.created_at end,
+         motivo = case when m.status = 'failed' then m.erro_texto end, erro_codigo = m.erro_codigo,
+         conversa_id = coalesce(m.conversation_id, d.conversa_id),
+         reservada_em = null
+    from public.campanha_destinatarios o
+    left join lateral (select x.status, x.created_at, x.erro_texto, x.erro_codigo, x.conversation_id from public.messages x
+                        where x.campanha_destinatario_id = o.id and x.created_at >= o.reservada_em - interval '10 seconds'
+                        order by x.created_at desc limit 1) m on true
+   where o.id = d.id and d.rodada_id = p_rodada and d.situacao = 'ENVIANDO' and d.reservada_em < p_agora - interval '120 seconds';
+end $$;
+
+-- Na cancelada ninguém mais pede a vez: o cron fecha quem estava saindo quando o
+-- servidor caiu. Quem não recebeu fica cancelada, não na fila.
+create or replace function public.campanha_fechar_canceladas(p_agora timestamptz)
+returns integer language plpgsql security definer set search_path to '' as $$
+declare v uuid; v_n integer := 0;
+begin
+  for v in select distinct r.id from public.campanha_rodadas r join public.campanha_destinatarios d on d.rodada_id = r.id
+            where r.situacao = 'CANCELADA' and d.situacao = 'ENVIANDO' and d.reservada_em < p_agora - interval '120 seconds' loop
+    perform private.campanha_resolver_interrompidas(v, p_agora);
+    update public.campanha_destinatarios set situacao = 'CANCELADA' where rodada_id = v and situacao = 'FILA';
+    -- A rodada não muda; a gravação avisa a tela (o sinal).
+    update public.campanha_rodadas set terminada_em = terminada_em where id = v;
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end $$;
+revoke execute on function private.campanha_resolver_interrompidas(uuid, timestamptz), public.campanha_fechar_canceladas(timestamptz) from public, anon, authenticated;
+grant execute on function public.campanha_fechar_canceladas(timestamptz) to service_role;
+
 -- `p_so_janela`: a conta chegou ao limite da Meta, e só sai quem escreveu nas
 -- últimas 24 horas (essas não gastam o limite).
 drop function if exists public.campanha_proxima(uuid, uuid, timestamptz, integer);
@@ -282,20 +323,7 @@ begin
   perform 1 from public.campanha_rodadas r where r.id = p_rodada and r.numero_id = v_numero and r.situacao = 'ENVIANDO' for update;
   if not found then return null; end if;
 
-  -- Quem ficou no meio de um envio interrompido (o servidor caiu): a mensagem
-  -- se grava ANTES de sair, então sem mensagem ela certamente não recebeu.
-  update public.campanha_destinatarios d
-     set situacao = case when m.status is null then 'FILA' when m.status in ('sent', 'delivered', 'read') then 'ENVIADA'
-                         when m.status = 'failed' then 'FALHOU' else 'INCERTA' end,
-         enviada_em = case when m.status in ('sent', 'delivered', 'read') then m.created_at end,
-         motivo = case when m.status = 'failed' then m.erro_texto end, erro_codigo = m.erro_codigo,
-         conversa_id = coalesce(m.conversation_id, d.conversa_id),
-         reservada_em = null
-    from public.campanha_destinatarios o
-    left join lateral (select x.status, x.created_at, x.erro_texto, x.erro_codigo, x.conversation_id from public.messages x
-                        where x.campanha_destinatario_id = o.id and x.created_at >= o.reservada_em - interval '10 seconds'
-                        order by x.created_at desc limit 1) m on true
-   where o.id = d.id and d.rodada_id = p_rodada and d.situacao = 'ENVIANDO' and d.reservada_em < p_agora - interval '120 seconds';
+  perform private.campanha_resolver_interrompidas(p_rodada, p_agora);
 
   select * into v_linha from public.campanha_destinatarios d
    where d.rodada_id = p_rodada and d.situacao = 'FILA'

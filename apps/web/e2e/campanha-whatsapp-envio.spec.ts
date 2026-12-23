@@ -241,7 +241,10 @@ test('na oficial, texto livre só com a janela aberta; fora dela, nada ou o temp
   expect((await db().from('conversations').insert({ tenant_id: rede.tenantId, channel: 'whatsapp', status: 'open', client_id: c.clientes[0]!.id, contact_phone: f,
     contact_external_id: f, contact_aliases: [f], whatsapp_number_id: n.id, last_inbound_at: new Date().toISOString() })).error).toBeNull()
   await ativar(browser, c.id); await espera(c.id, 'CONCLUIDA')
-  expect(await situacoes(c.id)).toEqual(['ENVIADA', 'PULADA:fora_da_janela'])
+  // Por cliente: a ordem da lista é a do id, sorteado.
+  const daCliente = async (i: number) => (await db().from('campanha_destinatarios').select('situacao, motivo').eq('client_id', c.clientes[i]!.id).single()).data
+  expect(await daCliente(0)).toEqual({ situacao: 'ENVIADA', motivo: null })
+  expect(await daCliente(1)).toEqual({ situacao: 'PULADA', motivo: 'fora_da_janela' })
   expect(naMeta(n).map(x => x.corpo.type)).toEqual(['text'])
   expect((await db().from('conversations').select('id').eq('client_id', c.clientes[1]!.id)).data).toEqual([])
   await ativar(browser, comTemplate.id); await espera(comTemplate.id, 'CONCLUIDA')

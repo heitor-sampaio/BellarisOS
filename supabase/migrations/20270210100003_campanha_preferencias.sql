@@ -65,8 +65,11 @@ end $$;
 -- na terminada fica como falha, e na cancelada só a linha se corrige.
 -- `p_mensagem`: só vale a falha da ÚLTIMA mensagem dela. A Meta repete avisos, e
 -- o da mensagem antiga devolveria à fila quem já recebeu o reenvio.
+-- `p_na_conclusao`: a falha chegou antes de o envio concluir, e a conclusão já a
+-- gravou como FALHOU; quem concluiu aplica o efeito. O webhook repetido, não.
 drop function if exists public.campanha_falhou_depois(uuid, text, text, integer, boolean);
-create or replace function public.campanha_falhou_depois(p_destinatario uuid, p_situacao text, p_motivo text, p_erro integer, p_conta boolean, p_mensagem uuid)
+drop function if exists public.campanha_falhou_depois(uuid, text, text, integer, boolean, uuid);
+create or replace function public.campanha_falhou_depois(p_destinatario uuid, p_situacao text, p_motivo text, p_erro integer, p_conta boolean, p_mensagem uuid, p_na_conclusao boolean default false)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare v_rodada uuid; v_viva boolean; v_seguidas integer;
 begin
@@ -83,7 +86,7 @@ begin
          enviada_em = null, concluida_em = coalesce(d.concluida_em, now()),
          do_numero = p_conta and (p_situacao = 'FALHOU' or p_situacao = 'FILA' and not v_viva),
          ordem = case when p_situacao = 'FILA' and v_viva then d.ordem + (select max(x.ordem) from public.campanha_destinatarios x where x.rodada_id = d.rodada_id) else d.ordem end
-   where d.id = p_destinatario and d.situacao = 'ENVIADA';
+   where d.id = p_destinatario and (d.situacao = 'ENVIADA' or p_na_conclusao and d.situacao = 'FALHOU');
   if not found then return null; end if;
   -- Muda a rodada também quando a conta não muda, para a tela receber o sinal.
   select count(*) into v_seguidas from private.campanha_falhas_juntas(p_destinatario);
@@ -92,8 +95,8 @@ begin
 end $$;
 
 revoke execute on function public.campanha_preferencia_gravar(uuid, text, text, text, uuid, uuid, text), public.campanha_preferencia_de(uuid, text),
-  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean, uuid) from public, anon, authenticated;
+  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean, uuid, boolean) from public, anon, authenticated;
 grant execute on function public.campanha_preferencia_gravar(uuid, text, text, text, uuid, uuid, text), public.campanha_preferencia_de(uuid, text),
-  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean, uuid) to service_role;
+  public.campanha_resposta(uuid, uuid, timestamptz), public.campanha_falhou_depois(uuid, text, text, integer, boolean, uuid, boolean) to service_role;
 
 notify pgrst, 'reload schema';

@@ -1,7 +1,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
-import { getNumero, resolveProvider } from './factory'
+import { lerNumero, resolveProvider } from './factory'
 import { lerNivel } from './limite-nivel'
 import type { OfficialAPIProvider } from './official'
 
@@ -22,7 +22,7 @@ export interface LimiteDaMeta {
 
 /** O limite da conta oficial deste número. Nulo quando o número não é oficial. */
 export async function limiteDoNumero(numeroId: string, opcoes: { reler?: boolean } = {}): Promise<LimiteDaMeta | null> {
-  const numero = await getNumero(numeroId)
+  const numero = await lerNumero(numeroId)
   if (!numero || numero.provider !== 'official') return null
   const admin = createAdminClient()
   const guardado = await ler(admin.from('whatsapp_numbers').select('meta_limite, meta_limite_em').eq('id', numeroId).single(), 'ler o limite guardado') as

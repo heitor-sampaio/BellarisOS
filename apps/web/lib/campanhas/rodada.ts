@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { imagemEhDaRede } from '@/lib/inbox/imagem'
 import { ESCOLHA_A_IMAGEM } from '@/lib/templates/imagem-no-envio'
-import { getNumero } from '@/lib/whatsapp/factory'
+import { lerNumero } from '@/lib/whatsapp/factory'
 import { extrairVariaveis } from '@/lib/templates/core'
 import { notifyUser } from '@/lib/notifications/notify'
 import { adminsDaRede } from '@/lib/equipe/admin-da-rede'
@@ -109,7 +109,7 @@ export const pastaDasImagens = (tenantId: string) => `${tenantId}/campanhas/`
 export async function recusaDoWhatsappNaRede(tenantId: string, c: ConfigDoWhatsapp | null | undefined): Promise<string | null> {
   const forma = recusaDaConfig(c, false)
   if (forma || !c) return forma ?? 'Configure o WhatsApp da campanha.'
-  const numero = UUID.test(c.numeroId) ? await getNumero(c.numeroId) : null
+  const numero = UUID.test(c.numeroId) ? await lerNumero(c.numeroId) : null
   if (!numero || numero.tenantId !== tenantId || numero.removido) return 'Escolha o número.'
   if (!numero.isActive) return 'Este número está desligado. Escolha outro.'
   const oficial = numero.provider === 'official'

@@ -2055,8 +2055,12 @@ o Heitor, 23/12: "Descadastro e resultado ok"). A lida conta como entregue, e a
 entregue, como enviada; a falha que chega depois tira a cliente das enviadas.
 Respondida é quem escreveu em até 7 dias do envio, e "pediram para sair", quem saiu
 nesses 7 dias (propostas do Claude; a primeira, aprovada). O custo é a estimativa da
-tabela sobre o que a Meta marcou como cobrado. O "Enviadas" da lista e do detalhe
-soma os dois canais (`metrics_campanhas_whatsapp`): cada canal é um envio. Prova:
+tabela sobre o que a Meta marcou como cobrado. As enviadas e as
+lidas da lista e do detalhe são de cada canal, nunca somadas (o Heitor, 23/12: "o
+enviadas nao pode somar os dois canais se nao pode gerar erro de interpretacao,
+entao separa o enviada por canais"): o aviso no celular vem de `total_sent`, o
+WhatsApp de `metrics_campanhas_whatsapp`, e `contasPorCanal`
+(`lib/campanhas/canais.ts`) põe um ao lado do outro. Prova:
 `e2e/campanha-whatsapp-resultado.spec.ts`.
 
 ## O que nunca fazer aqui

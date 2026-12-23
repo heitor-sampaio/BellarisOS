@@ -14,7 +14,7 @@ import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { instanteDaCampanha } from '@/lib/notifications/hora-da-campanha'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { recusaDoTipoDaCampanha, type TipoDeCampanha } from '@/lib/notifications/tipo-da-campanha'
-import { canaisDaCampanha, canaisEscolhidos } from '@/lib/campanhas/canais'
+import { canaisDaCampanha, canaisEscolhidos, contasPorCanal, type ContaDoCanal } from '@/lib/campanhas/canais'
 import { campanhasComEnvioAberto, limparConfig, recusaDoWhatsappNaRede, rodadaViva } from '@/lib/campanhas/rodada'
 import { enviadasPorWhatsapp } from '@/lib/metrics/campanhas'
 import { rodarNumero } from '@/lib/campanhas/motor'
@@ -67,7 +67,7 @@ export type NotificationCampaign = {
 }
 
 /** A campanha na lista: os dois canais somados, e se há envio por WhatsApp aberto. */
-export type CampanhaNaLista = NotificationCampaign & { enviadas: number; lidas: number; envio_aberto: boolean }
+export type CampanhaNaLista = NotificationCampaign & { contas: ContaDoCanal[]; envio_aberto: boolean }
 
 export type CreateCampaignInput = {
   name:              string
@@ -90,7 +90,7 @@ export type CreateCampaignInput = {
 
 export async function listCampaigns(): Promise<{
   campaigns: CampanhaNaLista[]
-  totalSent: number
+  totalSent: Record<ContaDoCanal['canal'], number>
   activeCount: number
 }> {
   const ctx = await getTenantContext()
@@ -108,11 +108,11 @@ export async function listCampaigns(): Promise<{
   const [doWhatsapp, abertas] = await Promise.all([enviadasPorWhatsapp(ctx.tenantId!), campanhasComEnvioAberto(ctx.tenantId!)])
   const campaigns = ((data ?? []) as NotificationCampaign[]).map(c => ({
     ...c,
-    enviadas:     c.total_sent + (doWhatsapp.get(c.id)?.enviadas ?? 0),
-    lidas:        c.total_read + (doWhatsapp.get(c.id)?.lidas ?? 0),
+    contas:       contasPorCanal(c.channels, { enviadas: c.total_sent, lidas: c.total_read }, doWhatsapp.get(c.id)),
     envio_aberto: abertas.has(c.id),
   }))
-  const totalSent  = campaigns.reduce((s, c) => s + c.enviadas, 0)
+  const total = (canal: ContaDoCanal['canal']) => campaigns.reduce((s, c) => s + (c.contas.find(x => x.canal === canal)?.enviadas ?? 0), 0)
+  const totalSent = { celular: total('celular'), whatsapp: total('whatsapp') }
   const activeCount = campaigns.filter(c => c.status === 'ACTIVE').length
 
   return { campaigns, totalSent, activeCount }

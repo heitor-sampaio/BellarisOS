@@ -4,7 +4,7 @@ import { after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { addDaysTZ, dayKeyTZ, instanteNoFuso, startOfDayTZ } from '@/lib/datetime'
-import { getNumero } from '@/lib/whatsapp/factory'
+import { lerNumero } from '@/lib/whatsapp/factory'
 import type { NumeroDeWhatsApp } from '@/lib/whatsapp/types'
 import { resolverCanal } from '@/lib/channels/factory'
 import type { WhatsAppProvider } from '@/lib/whatsapp/types'
@@ -14,6 +14,7 @@ import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { mandarParaACliente } from './mensagem'
 import { ESPERA_DO_EXCESSO_MS, FALHAS_SEGUIDAS_QUE_PAUSAM, falhaEhDaCliente } from './falhas'
 import { gravarPreferencia } from './preferencia'
+import { aplicarFalhaTardia } from './depois'
 import { limiteDoNumero } from '@/lib/whatsapp/limite'
 import { proximaAbertura, sortearIntervalo } from './ritmo'
 import { pausarPorFalhas, pausarSozinha, type MotivoDaEspera, type Rodada } from './rodada'
@@ -30,6 +31,7 @@ import type { Classificada } from './tipos'
 
 const FATIA_MS = 30_000        // renova a reserva (90 s) bem antes de vencer
 const CADA_QUANTAS_CONFERE = 20
+const ESPERA_DA_RECUSADA_MS = 2_000
 
 type Admin = ReturnType<typeof createAdminClient>
 const dormir = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
@@ -44,6 +46,8 @@ async function rpc<T>(admin: Admin, funcao: string, args: Record<string, unknown
 export async function retomarCampanhas(): Promise<number> {
   const admin = createAdminClient()
   const agora = new Date()
+  await rpc(admin, 'campanha_fechar_canceladas', { p_agora: agora.toISOString() })
+    .catch(e => console.error('[campanha] fechar as canceladas:', (e as Error).message))
   const linhas = await ler(admin.from('campanha_rodadas').select('numero_id, whatsapp_numbers!inner(campanha_dono, campanha_dono_ate)')
     .in('situacao', ['NA_FILA', 'ENVIANDO']).or(`espera_ate.is.null,espera_ate.lte.${agora.toISOString()}`).order('criada_em').limit(1000),
     'procurar os envios parados') as unknown as { numero_id: string; whatsapp_numbers: { campanha_dono: string | null; campanha_dono_ate: string | null } }[] | null
@@ -66,7 +70,7 @@ export async function rodarNumero(numeroId: string): Promise<void> {
       const rodada = await ler(admin.from('campanha_rodadas').select('*, notification_campaigns(name)').eq('id', rodadaId).single(), 'ler o envio') as
         Rodada & { notification_campaigns: { name: string } | null }
 
-      const numero = await getNumero(numeroId)
+      const numero = await lerNumero(numeroId)
       if (!numero || numero.removido || !numero.isActive) {
         await pausarSozinha(rodada.id, 'O número da campanha não está mais ativo.')
         continue
@@ -145,12 +149,19 @@ async function enviarUma(
   if (repetido) throw new Error(repetido.message)
 
   const cliente = await ler(admin.from('clients').select('name').eq('id', clientId).single(), 'ler a cliente') as { name: string }
-  const r = await mandarParaACliente({
+  const mandar = () => mandarParaACliente({
     tenantId: rodada.tenant_id, clientId, nome: cliente.name, telefone: agora.telefone, destinatarioId,
     numero, config: rodada.config, campanha: rodada.notification_campaigns?.name ?? '',
   })
+  let r = await mandar()
+  // Recusada antes de sair: um tropeço do banco parece um canal que não existe. Só a segunda recusa pausa.
+  if (r.situacao === 'FALHOU' && r.recusada) { await dormir(ESPERA_DA_RECUSADA_MS); r = await mandar() }
 
-  if (r.situacao === 'ENVIADA') { await concluir('ENVIADA', { conversa: r.conversaId }); return 'seguir' }
+  if (r.situacao === 'ENVIADA') {
+    // Acima de zero: a falha chegou pelo webhook antes desta conclusão, e o efeito dela é daqui.
+    if (await concluir('ENVIADA', { conversa: r.conversaId }) > 0) await aplicarFalhaTardia(rodada.tenant_id, { destinatarioId }, true)
+    return 'seguir'
+  }
   if (r.situacao === 'PULADA') return pular(r.motivo)
   if (r.efeito === 'saiu') {
     // Parou o marketing pelo próprio WhatsApp: vale para o celular, na rede toda.

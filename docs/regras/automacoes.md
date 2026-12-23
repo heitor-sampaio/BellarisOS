@@ -891,7 +891,17 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
     (`envioIncerto`). Aceita pelo provedor, a mensagem nunca vira falha, mesmo que
     o registro do id dela não se grave (`registrarAceita`).
   - **A falha tardia vale só para a última mensagem** daquela cliente: a Meta
-    repete avisos, e o da antiga devolveria à fila quem já recebeu o reenvio.
+    repete avisos, e o da antiga devolveria à fila quem já recebeu o reenvio. O
+    efeito é o mesmo da falha na hora: o excesso de velocidade espera 5 minutos, e
+    a que chega antes de o envio concluir também pausa e devolve
+    (`aplicarFalhaTardia`, `p_na_conclusao`).
+  - **O banco que falha por um instante não pausa a campanha**: `lerNumero` lança
+    o erro (o `getNumero` devolve nulo, igual a "não existe"), e o cron retoma. A
+    recusada antes de sair tenta mais uma vez; só a segunda recusa pausa.
+  - **Cancelada com o servidor caído no meio**: o cron fecha quem estava saindo
+    (`campanha_fechar_canceladas`), e ninguém fica em "Faltam".
+  - **O máximo por dia conta o que saiu**, mesmo com a campanha excluída:
+    `messages.campanha_destinatario_id` não tem chave estrangeira, de propósito.
   - **A agendada que não montou a lista** segue ativa e o cron tenta de novo.
   - **Enviar de novo para as que falharam** ("reenviar as que falharam" no
     desenho): por 7 dias, com a rodada concluída. Ficam de fora a sem WhatsApp com

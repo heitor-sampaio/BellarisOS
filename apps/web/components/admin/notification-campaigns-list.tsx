@@ -11,7 +11,7 @@ import { SegSelect } from '@/components/shared/seg-select'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
-import { nomeDosCanais } from '@/lib/campanhas/canais'
+import { NOME_DO_CANAL, nomeDosCanais, taxaDeLeitura, type ContaDoCanal } from '@/lib/campanhas/canais'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
 
 // -- Constants ----------------------------------------------------------
@@ -38,7 +38,7 @@ const TRIGGER_LABELS: Record<string, string> = {
 
 interface Props {
   campaigns:    CampanhaNaLista[]
-  totalSent:    number
+  totalSent:    { celular: number; whatsapp: number }
   activeCount:  number
   /**
    * Cria, ativa, pausa e arquiva: a campanha é configuração da rede toda, só
@@ -100,7 +100,8 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
 
       {/* -- KPI strip -------------------------------------------- */}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-        <KpiCard label="Total enviadas" value={totalSent.toLocaleString('pt-BR')} />
+        <KpiCard label={`Enviadas · ${NOME_DO_CANAL.celular}`} value={totalSent.celular.toLocaleString('pt-BR')} />
+        <KpiCard label={`Enviadas · ${NOME_DO_CANAL.whatsapp}`} value={totalSent.whatsapp.toLocaleString('pt-BR')} />
         <KpiCard label="Campanhas ativas" value={String(activeCount)} />
         <KpiCard
           label="Último disparo"
@@ -152,12 +153,12 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
       ) : (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
                   {['Campanha', 'Tipo', 'Status', 'Enviadas', 'Lidas', 'Última execução', 'Ações'].map(h => (
                     <th key={h} style={{
-                      padding: '10px 16px',
+                      padding: '10px 10px',
                       fontSize: 'var(--text-xs-sz)', fontWeight: 'var(--weight-bold)',
                       color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em',
                       textAlign: h === 'Campanha' ? 'left' : 'center',
@@ -178,7 +179,6 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                 {filtered.map(c => {
                   const statusCfg = STATUS_CFG[c.status] ?? STATUS_CFG.DRAFT
                   const typeCfg   = TYPE_CFG[c.type]
-                  const readRate  = c.enviadas > 0 ? Math.round(c.lidas / c.enviadas * 100) : 0
                   const isLoading = loadingId === c.id && isPending
 
                   return (
@@ -189,7 +189,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                       onMouseLeave={e => (e.currentTarget.style.background = '')}
                     >
                       {/* Name */}
-                      <td style={{ padding: '13px 16px' }}>
+                      <td style={{ padding: '13px 10px' }}>
                         <p style={{ fontWeight: 700, fontSize: 'var(--text-base-sz)', color: 'var(--text)', marginBottom: 2 }}>
                           {c.name}
                         </p>
@@ -207,7 +207,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                       </td>
 
                       {/* Type */}
-                      <td style={{ padding: '13px 16px', textAlign: 'center' }}>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
                         <span style={{
                           display: 'inline-flex', alignItems: 'center', gap: 5,
                           padding: '3px 10px', borderRadius: 99,
@@ -221,7 +221,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                       </td>
 
                       {/* Status */}
-                      <td style={{ padding: '13px 16px', textAlign: 'center' }}>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
                         <span style={{
                           display: 'inline-block', padding: '3px 10px', borderRadius: 99,
                           fontSize: 'var(--text-sm-sz)', fontWeight: 700,
@@ -233,30 +233,24 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                       </td>
 
                       {/* Sent */}
-                      <td data-enviadas style={{ padding: '13px 16px', textAlign: 'center', fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>
-                        {c.enviadas.toLocaleString('pt-BR')}
+                      <td data-enviadas style={{ padding: '13px 10px' }}>
+                        <PorCanal contas={c.contas} valor={x => x.enviadas.toLocaleString('pt-BR')} />
                       </td>
 
                       {/* Read rate */}
-                      <td style={{ padding: '13px 16px', textAlign: 'center' }}>
-                        {c.enviadas > 0 ? (
-                          <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: readRate >= 40 ? 'var(--success)' : 'var(--text-muted)' }}>
-                            {readRate}%
-                          </span>
-                        ) : (
-                          <span style={{ color: 'var(--text-faint)', fontSize: 'var(--text-sm-sz)' }}>—</span>
-                        )}
+                      <td data-lidas style={{ padding: '13px 10px' }}>
+                        <PorCanal contas={c.contas} valor={taxaDeLeitura} semNome />
                       </td>
 
                       {/* Last run */}
-                      <td style={{ padding: '13px 16px', textAlign: 'center', fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)' }}>
+                      <td style={{ padding: '13px 10px', textAlign: 'center', fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)' }}>
                         {c.last_run_at
                           ? new Date(c.last_run_at).toLocaleDateString('pt-BR', { timeZone: fuso })
                           : '—'}
                       </td>
 
                       {/* Actions */}
-                      <td style={{ padding: '13px 16px', textAlign: 'center' }}>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                           <IconBtn
                             icon={<Eye size={14} />}
@@ -310,9 +304,19 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
 
 // -- Sub-components ----------------------------------------------------
 
+/** Uma linha por canal, nunca somados. `semNome`: a coluna ao lado, na mesma linha, já mostra o nome. */
+function PorCanal({ contas, valor, semNome }: { contas: readonly ContaDoCanal[]; valor: (c: ContaDoCanal) => string; semNome?: boolean }) {
+  return contas.map(c => (
+    <p key={c.canal} data-canal={c.canal} style={{ display: 'flex', justifyContent: semNome ? 'center' : 'space-between', gap: semNome ? 0 : 10, whiteSpace: 'nowrap' }}>
+      <span className={semNome ? 'sr-only' : undefined} style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>{NOME_DO_CANAL[c.canal]}</span>
+      <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>{valor(c)}</span>
+    </p>
+  ))
+}
+
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card" style={{ flex: '1 1 160px', padding: '16px 20px', minWidth: 140 }}>
+    <div data-indicador={label} className="card" style={{ flex: '1 1 160px', padding: '16px 20px', minWidth: 140 }}>
       <p style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
         {label}
       </p>

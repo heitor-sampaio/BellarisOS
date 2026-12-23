@@ -1,4 +1,5 @@
 ﻿import Link from 'next/link'
+import { Fragment } from 'react'
 import { idOu404 } from '@/lib/id-da-rota'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, Zap, Clock, Users, Send, BookOpen, Pencil } from 'lucide-react'
@@ -9,7 +10,7 @@ import { getCampaign, activateCampaign, pauseCampaign, archiveCampaign, deleteCa
 import type { CampaignStatus, CampaignType } from '@/actions/notification-campaigns'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { DeleteCampaignButton } from '@/components/admin/delete-campaign-button'
-import { canaisDaCampanha, nomeDosCanais } from '@/lib/campanhas/canais'
+import { canaisDaCampanha, contasPorCanal, NOME_DO_CANAL, nomeDosCanais, taxaDeLeitura } from '@/lib/campanhas/canais'
 import { quandoDispara } from '@/lib/notifications/quando-dispara'
 import { quemReceberiaHoje } from '@/lib/notifications/gatilho-de-hoje'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
@@ -93,10 +94,8 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
     : campaign.whatsapp.mensagem.tipo === 'texto' ? campaign.whatsapp.mensagem.texto || 'Só a imagem'
     : (await opcoesDoWhatsapp(ctx.tenantId!)).templates.find(t => t.id === doModelo)?.texto ?? 'Template excluído'
   const TypeIcon  = TYPE_ICON[campaign.type] ?? Zap
-  // Os dois canais somados, como na lista.
-  const doWhatsapp = canais.whatsapp ? (await enviadasPorWhatsapp(ctx.tenantId!)).get(id) : undefined
-  const enviadas  = campaign.total_sent + (doWhatsapp?.enviadas ?? 0)
-  const readRate  = enviadas > 0 ? Math.round((campaign.total_read + (doWhatsapp?.lidas ?? 0)) / enviadas * 100) : 0
+  // Cada canal com a sua conta, como na lista.
+  const contas = contasPorCanal(campaign.channels, { enviadas: campaign.total_sent, lidas: campaign.total_read }, (await enviadasPorWhatsapp(ctx.tenantId!)).get(id))
   const envios = await Promise.all(rodadas.map(async r => {
     const [resultado, primeira, falhas, opcoes] = await Promise.all([
       resultadoDaRodada(r, fuso),
@@ -178,8 +177,12 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
 
       {/* Stats row */}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-        <StatCard icon={<Send size={16} />} label="Enviadas" value={enviadas.toLocaleString('pt-BR')} />
-        <StatCard icon={<BookOpen size={16} />} label="Taxa de leitura" value={enviadas > 0 ? `${readRate}%` : '—'} />
+        {contas.map(c => (
+          <Fragment key={c.canal}>
+            <StatCard icon={<Send size={16} />} label={`Enviadas · ${NOME_DO_CANAL[c.canal]}`} value={c.enviadas.toLocaleString('pt-BR')} />
+            <StatCard icon={<BookOpen size={16} />} label={`Lidas · ${NOME_DO_CANAL[c.canal]}`} value={taxaDeLeitura(c)} />
+          </Fragment>
+        ))}
         <StatCard icon={<Users size={16} />} label="Último disparo"
           value={campaign.last_run_at ? new Date(campaign.last_run_at).toLocaleDateString('pt-BR', { timeZone: fuso }) : '—'} />
       </div>
@@ -307,7 +310,7 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="card" style={{ flex: '1 1 140px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div data-indicador={label} className="card" style={{ flex: '1 1 140px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
       <div style={{ color: 'var(--brand)' }}>{icon}</div>
       <div>
         <p style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{label}</p>

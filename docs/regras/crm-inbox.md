@@ -2406,7 +2406,8 @@ o contato junto.
   (`campanha_preferencias`, `lib/campanhas/preferencia.ts`). Quem pediu para sair
   nunca recebe; na campanha, "Quem não pediu para sair" (o padrão) ou "Só quem
   aceitou". Registra-se na ficha e no cadastro (Clientes em Gerenciar), no perfil
-  do portal, na importação e respondendo "quero receber".
+  do portal, na importação e respondendo "quero receber" (a confirmação só diz
+  "volta a receber" a quem tinha saído).
 - **Sair**: quem já recebeu campanha responde só "parar", "pare", "sair", "stop"
   ou "descadastrar". Vale para todas as fichas daquele celular. O sistema
   confirma uma vez, e o "PARAR" não põe em "aguardando". Parar pelo próprio

@@ -1786,6 +1786,7 @@ uma fila nossa no Postgres, um remetente por número, retomada pelo cron de 5 mi
 e reenvia as que falharam. A conversa aparece no inbox na hora do envio, sem contar como resposta da equipe.
 Entraram junto o descadastro por "PARAR", o consentimento por celular, o limite de pessoas da Meta e o
 template com imagem. O resultado (entregues, lidas, respostas, saídas, custo) fica no detalhe da campanha.
+As enviadas e as lidas aparecem por canal, nunca somadas.
 Migrations `20270210100001` a `20270210100007`. O envio real pela Meta não foi provado: na produção não há
 número oficial. Regras em `docs/regras/automacoes.md` ("A campanha por WhatsApp").
 

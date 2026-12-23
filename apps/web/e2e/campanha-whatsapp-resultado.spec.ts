@@ -178,19 +178,32 @@ test('quem só vê acompanha sem botões; o link da conversa é de quem tem o CR
   await ve(comCrm, async p => { await expect(p.getByRole('link', { name: 'Abrir conversa' })).toHaveAttribute('href', `/admin/inbox?c=${l!.conversa}`) })
 })
 
-test('a de todo ano tem um bloco por envio; a lista soma os dois canais', async ({ browser }) => {
+test('a de todo ano tem um bloco por envio; a lista e o detalhe separam os dois canais', async ({ browser }) => {
   const n = await numero()
-  const c = await campanha({ type: 'SCHEDULED', trigger_type: 'ANNUAL_DATE', trigger_config: { month: 5, day: 10 }, channels: ['in_app', 'whatsapp'], total_sent: 3, body: 'Corpo' })
+  const c = await campanha({ type: 'SCHEDULED', trigger_type: 'ANNUAL_DATE', trigger_config: { month: 5, day: 10 }, channels: ['in_app', 'whatsapp'], total_sent: 4, total_read: 1, body: 'Corpo' })
   const velha = await rodada(c.id, n, { situacao: 'CONCLUIDA', dia: '2025-05-10', criada_em: '2025-05-10T12:00:00Z' }), nova = await rodada(c.id, n, { situacao: 'CONCLUIDA', dia: '2026-05-10', criada_em: '2026-05-10T12:00:00Z' })
-  await linhas(velha, n, [{ situacao: 'ENVIADA' }, { situacao: 'ENVIADA' }])
+  await linhas(velha, n, [{ situacao: 'ENVIADA', status: 'read' }, { situacao: 'ENVIADA', status: 'read' }])
   await linhas(nova, n, [{ situacao: 'ENVIADA' }])
+  const so = await campanha({ channels: ['in_app'], total_sent: 7 })
   await como(browser, admin, async p => {
     await p.goto(`/admin/notificacoes/${c.id}`)
     await expect(p.locator('[data-envio]')).toHaveCount(2)
     await expect(p.locator('[data-envio]').first()).toContainText('10/05/2026')
+    const cartao = (rotulo: string) => p.locator(`[data-indicador="${rotulo}"]`)
+    await expect(cartao('Enviadas · Aviso no celular')).toContainText('4')
+    await expect(cartao('Lidas · Aviso no celular')).toContainText('25%')
+    await expect(cartao('Enviadas · WhatsApp')).toContainText('3')
+    await expect(cartao('Lidas · WhatsApp')).toContainText('67%')
     await p.goto('/admin/notificacoes')
     const l = p.getByRole('row', { name: new RegExp(c.name) })
-    await expect(l.locator('[data-enviadas]')).toHaveText('6')
+    // O Heitor, 23/12: "separa o enviada por canais" (quem recebe nos dois contava duas vezes).
+    await expect(l.locator('[data-enviadas] [data-canal]')).toHaveText([/Aviso no celular\s*4$/, /WhatsApp\s*3$/])
+    await expect(l.locator('[data-lidas] [data-canal]')).toHaveText([/Aviso no celular\s*25%$/, /WhatsApp\s*67%$/])
+    // Em 1280 px a tabela cabe inteira, com os botões à vista.
+    expect(await p.locator('table').evaluate(t => t.scrollWidth - t.parentElement!.clientWidth)).toBeLessThanOrEqual(0)
+    await expect(p.getByRole('row', { name: new RegExp(so.name) }).locator('[data-enviadas] [data-canal]')).toHaveText([/Aviso no celular\s*7$/])
+    await expect(cartao('Enviadas · Aviso no celular')).toContainText('11')
+    await expect(cartao('Enviadas · WhatsApp')).toContainText(/\d/)
     await expect(l.locator('[data-canais]')).toHaveText('Aviso no celular e WhatsApp')
   })
 })

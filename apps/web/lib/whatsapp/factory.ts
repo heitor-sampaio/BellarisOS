@@ -74,6 +74,11 @@ function numeroDaLinha(l: LinhaDoNumero): NumeroDeWhatsApp {
  * conversa antiga mesmo depois de a conexão cair.
  */
 export async function getNumero(numeroId: string): Promise<NumeroDeWhatsApp | null> {
+  try { return await lerNumero(numeroId) } catch (e) { console.error('[getNumero]', (e as Error).message); return null }
+}
+
+/** A mesma, para quem decide pela falta dela: o erro do banco é erro, não "o número não existe". */
+export async function lerNumero(numeroId: string): Promise<NumeroDeWhatsApp | null> {
   if (!numeroId) return null
   const { createAdminClient } = await import('@/lib/supabase/admin')
 
@@ -83,7 +88,7 @@ export async function getNumero(numeroId: string): Promise<NumeroDeWhatsApp | nu
     .eq('id', numeroId)
     .maybeSingle<LinhaDoNumero>()
 
-  if (error) { console.error('[getNumero]', error.message); return null }
+  if (error) throw new Error(`ler o número: ${error.message}`)
   return data ? numeroDaLinha(data) : null
 }
 
