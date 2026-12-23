@@ -20,6 +20,8 @@ export interface WhatsAppProvider extends SendProvider {
   parseInbound(payload: unknown): InboundMsg | null
   parseStatus(payload: unknown): StatusUpdate | null
   testConnection(): Promise<{ ok: boolean; detail?: string }>
+  /** O número pode abrir conversas novas? Só o WhatsApp Web diz; nulo = não deu para saber. */
+  podeAbrirConversas?(): Promise<boolean | null>
 }
 
 // -- Config shapes stored in integration_configs.config (jsonb) --

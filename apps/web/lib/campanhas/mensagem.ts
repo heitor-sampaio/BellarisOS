@@ -6,7 +6,7 @@ import { baixarDoBucket } from '@/lib/inbox/media'
 import { enviarMidiaNaConversa, enviarModeloNaConversa, enviarNaConversa, type ResultadoDoEnvio } from '@/lib/inbox/enviar'
 import { conversaDoTelefone, conversaNoNumero, telefoneDoWhatsapp } from '@/lib/automacoes/abrir-pelo-padrao'
 import type { NumeroDeWhatsApp } from '@/lib/whatsapp/types'
-import { efeitoDaFalha, type EfeitoDaFalha } from './falhas'
+import { codigoDaFalha, efeitoDaFalha, SEM_WHATSAPP, type EfeitoDaFalha } from './falhas'
 import { oQueSai, type TemplateDaCampanha } from './o-que-sai'
 import type { ConfigDoWhatsapp, MotivoDePular } from './tipos'
 
@@ -53,7 +53,7 @@ export async function mandarParaACliente(d: EnvioParaCliente): Promise<Resultado
   const campanha = { destinatarioId: d.destinatarioId }
   let r: ResultadoDoEnvio
   if (sai.tipo === 'modelo') {
-    r = await enviarModeloNaConversa(d.tenantId, aberta.conversaId, sai.templateId, sai.valores, remetente, { userId: null, campanha })
+    r = await enviarModeloNaConversa(d.tenantId, aberta.conversaId, sai.templateId, sai.valores, remetente, { userId: null, campanha, imagem: sai.imagem })
   } else if (sai.imagem) {
     const arquivo = await baixarDoBucket(sai.imagem)
     if (!arquivo) return daCampanha('A imagem da campanha não está mais disponível.')
@@ -66,16 +66,17 @@ export async function mandarParaACliente(d: EnvioParaCliente): Promise<Resultado
   // Recusada antes de tentar (o template deixou de ser aprovado, o canal saiu):
   // seria igual para todas.
   if (!r.falha) return { ...daCampanha(r.error ?? 'Não foi possível enviar.'), conversaId: aberta.conversaId }
+  const codigo = codigoDaFalha(r.falha.codigo, r.falha.bruto)
   return {
     situacao: r.falha.incerta ? 'INCERTA' : 'FALHOU',
     efeito: r.falha.incerta ? 'cliente' : efeitoDaFalha(r.falha.codigo, r.falha.bruto, oficial),
-    texto: r.falha.texto, codigo: r.falha.codigo, conversaId: aberta.conversaId,
+    texto: codigo === SEM_WHATSAPP ? 'O número não tem WhatsApp.' : r.falha.texto, codigo, conversaId: aberta.conversaId,
   }
 }
 
 const daCampanha = (texto: string) => ({ situacao: 'FALHOU' as const, efeito: 'pausar' as const, texto, codigo: null, conversaId: null })
 
 async function templateDaRede(tenantId: string, id: string): Promise<TemplateDaCampanha | null> {
-  return await ler(createAdminClient().from('message_templates').select('id, header_text, body_text, footer_text')
+  return await ler(createAdminClient().from('message_templates').select('id, header_text, body_text, footer_text, header_imagem_path')
     .eq('id', id).eq('tenant_id', tenantId).maybeSingle(), 'buscar o template da campanha') as TemplateDaCampanha | null
 }

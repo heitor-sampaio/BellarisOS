@@ -35,6 +35,7 @@ interface EntregaCloud {
       errors?: { code?: number; title?: string }[]
     }[]
     contacts?: { wa_id?: string; user_id?: string; profile?: { name?: string } }[]
+    user_preferences?: { wa_id?: string; category?: string; value?: string }[]
   } }[] }[]
 }
 
@@ -90,6 +91,16 @@ export class OfficialAPIProvider implements WhatsAppProvider {
     this.graph  = (config.graphBase ?? GRAPH).replace(/\/$/, '')
   }
 
+  /** O nível de mensagens da conta, como a Meta o escreve. Nulo = ela não respondeu. */
+  async lerLimite(): Promise<unknown> {
+    try {
+      const res = await fetch(`${this.graph}/${this.config.phoneNumberId}?fields=whatsapp_business_manager_messaging_limit`,
+        { headers: { Authorization: `Bearer ${this.config.accessToken}` }, cache: 'no-store', signal: AbortSignal.timeout(8_000) })
+      if (!res.ok) return null
+      return (await res.json() as { whatsapp_business_manager_messaging_limit?: unknown }).whatsapp_business_manager_messaging_limit ?? null
+    } catch { return null }
+  }
+
   async send(
     to: string, content: string, options?: SendOptions,
   ): Promise<{ externalId: string }> {
@@ -122,18 +133,12 @@ export class OfficialAPIProvider implements WhatsAppProvider {
     return { externalId: data.messages?.[0]?.id ?? '' }
   }
 
-  /**
-   * Envia um arquivo.
-   *
-   * Dois passos, e o primeiro não é opcional: a Cloud API até aceita um `link`,
-   * mas então ela precisa alcançar a nossa URL de fora, e o bucket é privado.
-   * Subir os bytes e usar o id devolvido tira a rede do caminho.
-   */
-  async sendMedia(to: string, media: OutboundMedia): Promise<{ externalId: string }> {
+  /** Os bytes vão para a Meta e voltam como um id, que vale para qualquer envio deste número. */
+  async subirMidia(arquivo: { bytes: ArrayBuffer; mimeType: string; filename: string }): Promise<string> {
     const form = new FormData()
     form.append('messaging_product', 'whatsapp')
-    form.append('type', media.mimeType)
-    form.append('file', new Blob([media.bytes], { type: media.mimeType }), media.filename)
+    form.append('type', arquivo.mimeType)
+    form.append('file', new Blob([arquivo.bytes], { type: arquivo.mimeType }), arquivo.filename)
 
     const upload = await fetch(`${this.graph}/${this.config.phoneNumberId}/media`, {
       method:  'POST',
@@ -146,6 +151,18 @@ export class OfficialAPIProvider implements WhatsAppProvider {
     }
     const { id } = await upload.json() as { id?: string }
     if (!id) throw new Error('WhatsApp media: upload sem id')
+    return id
+  }
+
+  /**
+   * Envia um arquivo.
+   *
+   * Dois passos, e o primeiro não é opcional: a Cloud API até aceita um `link`,
+   * mas então ela precisa alcançar a nossa URL de fora, e o bucket é privado.
+   * Subir os bytes e usar o id devolvido tira a rede do caminho.
+   */
+  async sendMedia(to: string, media: OutboundMedia): Promise<{ externalId: string }> {
+    const id = await this.subirMidia(media)
 
     // Cada tipo tem seu objeto, e o que ele aceita muda: áudio não tem legenda,
     // documento é o único com nome de arquivo.
@@ -298,6 +315,16 @@ export class OfficialAPIProvider implements WhatsAppProvider {
     const erro = statusObj.errors?.[0]
     if (erro) out.erro = { codigo: typeof erro.code === 'number' ? erro.code : null, titulo: erro.title ?? null }
     return out
+  }
+
+  /** Parou (`stop`) ou retomou (`resume`) o marketing pelo próprio WhatsApp. Nulo = a entrega não é disso. */
+  parsePreferencias(payload: unknown): { telefone: string; parar: boolean }[] | null {
+    const mudancas = ((payload as EntregaCloud | null)?.entry ?? []).flatMap(e => e.changes ?? [])
+    const lista = mudancas.flatMap(c => c.value?.user_preferences ?? [])
+    if (!lista.length) return null
+    // O `wa_id` pode faltar (quem usa nome de usuário): sem telefone não há o que marcar.
+    return lista.filter(p => p.wa_id && p.category === 'marketing_messages' && (p.value === 'stop' || p.value === 'resume'))
+      .map(p => ({ telefone: p.wa_id!, parar: p.value === 'stop' }))
   }
 
   // Verify webhook subscription (GET request from Meta)

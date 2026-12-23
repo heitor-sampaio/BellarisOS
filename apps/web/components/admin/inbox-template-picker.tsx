@@ -8,6 +8,8 @@ import {
 } from '@/actions/inbox'
 import { interpolar } from '@/lib/templates/core'
 import { avisoDoTemplate } from '@/lib/whatsapp/cobranca'
+import { subirImagemDoTemplate } from '@/actions/message-templates'
+import { EscolherImagem } from '@/components/shared/escolher-imagem'
 import { JanelaModal } from '@/components/shared/janela-modal'
 
 /**
@@ -32,6 +34,7 @@ export function InboxTemplatePicker({
   const [templates, setTemplates] = useState<TemplateDaConversa[] | null>(null)
   const [selId,     setSelId]     = useState<string | null>(null)
   const [valores,   setValores]   = useState<Record<string, string>>({})
+  const [imagem,    setImagem]    = useState<{ path: string; url: string } | null>(null)
   const [erro,      setErro]      = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -51,6 +54,7 @@ export function InboxTemplatePicker({
     setSelId(t.id)
     // O que dá para saber do card já vem preenchido; o resto fica em branco.
     setValores({ ...t.sugestoes })
+    setImagem(null)
     setErro(null)
   }
 
@@ -58,13 +62,17 @@ export function InboxTemplatePicker({
     if (!sel) return
     setErro(null)
     startTransition(async () => {
-      const res = await sendTemplateMessage(conversationId, sel.id, valores)
+      const res = await sendTemplateMessage(conversationId, sel.id, valores, imagem?.path)
       if (res.ok && res.message) { onSent(res.message); onClose(); return }
       setErro(res.error ?? 'Não foi possível enviar.')
     })
   }
 
-  const faltando = sel?.variaveis.filter(v => !valores[v]?.trim()) ?? []
+  const imagemUrl = imagem?.url ?? sel?.imagemUrl ?? null
+  const faltando = [
+    ...(sel?.temImagem && !imagemUrl ? ['a imagem'] : []),
+    ...(sel?.variaveis.filter(v => !valores[v]?.trim()) ?? []),
+  ]
 
   return (
     <JanelaModal onFechar={onClose} rotulo="Enviar template" largura={520}>
@@ -141,6 +149,10 @@ export function InboxTemplatePicker({
                     )
                   })()}
 
+                  {sel.temImagem && (
+                    <EscolherImagem key={sel.id} nome="imagem-do-template" rotulo="Imagem" url={imagemUrl} subir={subirImagemDoTemplate} aoEscolher={setImagem} semMiniatura />
+                  )}
+
                   {sel.variaveis.length > 0 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <label className="overline" style={{ color: 'var(--text-muted)' }}>
@@ -173,6 +185,10 @@ export function InboxTemplatePicker({
                       background: '#d9fdd3', borderRadius: '10px 10px 2px 10px',
                       padding: '8px 10px', fontSize: 'var(--text-base-sz)', lineHeight: 1.45, color: '#111b21',
                     }}>
+                      {sel.temImagem && imagemUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element -- link temporário do bucket privado
+                        <img src={imagemUrl} alt="Imagem do template" style={{ width: '100%', borderRadius: 6, marginBottom: 6, display: 'block' }} />
+                      )}
                       {sel.header_text && (
                         <p style={{ margin: '0 0 4px', fontWeight: 800 }}>
                           {interpolar(sel.header_text, valores)}

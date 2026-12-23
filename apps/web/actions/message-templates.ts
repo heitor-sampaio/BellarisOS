@@ -1,7 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
+import { getTenantContext, assertPermission, assertRecurso, can } from '@/lib/auth'
+import { guardarImagemDaRede, imagemEhDaRede } from '@/lib/inbox/imagem'
+import { urlDaMidia } from '@/lib/inbox/media'
 import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
@@ -33,6 +35,9 @@ export interface MessageTemplate {
   submitted_at: string | null
   /** A conta (WABA) dona do template — é por ela que se sabe de qual número é. */
   waba_id:     string | null
+  header_formato:     'TEXT' | 'IMAGE'
+  header_imagem_path: string | null
+  header_imagem_url?: string | null
   /** Importado da Meta e que o BellarisOS não envia: o motivo (só leitura). */
   nao_suportado: string | null
 }
@@ -47,13 +52,15 @@ export interface TemplateInput {
   footer_text: string | null
   buttons:     TemplateButton[]
   example_values: Record<string, string>
+  header_formato?:     'TEXT' | 'IMAGE'
+  header_imagem_path?: string | null
   /** No template NOVO: o número (oficial, ligado) em cuja conta ele nasce. */
   numeroId?:   string | null
 }
 
 const CAMPOS = `id, name, category, language, header_text, body_text, footer_text,
                 buttons, example_values, status, meta_template_id, rejection_reason,
-                created_at, submitted_at, waba_id, nao_suportado`
+                created_at, submitted_at, waba_id, nao_suportado, header_formato, header_imagem_path`
 
 /**
  * Template é coisa da API oficial: a uazapi manda pelo WhatsApp Web, que não
@@ -80,7 +87,15 @@ export async function listTemplates(): Promise<MessageTemplate[]> {
     .order('created_at', { ascending: false })
 
   if (error) throw new Error(`Falha ao carregar os templates: ${error.message}`)
-  return (data ?? []) as unknown as MessageTemplate[]
+  return Promise.all(((data ?? []) as unknown as MessageTemplate[]).map(async t =>
+    ({ ...t, header_imagem_url: t.header_imagem_path ? await urlDaMidia(t.header_imagem_path) : null })))
+}
+
+/** A imagem do cabeçalho: na tela de templates e, no importado sem imagem, na hora de enviar pelo inbox. */
+export async function subirImagemDoTemplate(form: FormData): Promise<{ path: string; url: string } | { error: string }> {
+  const ctx = await getTenantContext()
+  if (!can(ctx, 'marketing', 'MANAGE') && !can(ctx, 'crm', 'MANAGE')) return { error: 'Você não pode escolher a imagem do template.' }
+  return guardarImagemDaRede(ctx.tenantId!, 'templates', form.get('imagem'))
 }
 
 export interface NumeroDoTemplate { id: string; label: string; phone: string | null; wabaId: string }
@@ -117,11 +132,17 @@ export async function saveTemplate(
   assertPermission(ctx, 'marketing', 'MANAGE')
   const admin = createAdminClient()
 
+  const comImagem = input.header_formato === 'IMAGE'
+  if (comImagem && input.header_imagem_path && !imagemEhDaRede(ctx.tenantId!, 'templates', input.header_imagem_path)) {
+    return { ok: false, error: 'Escolha a imagem de novo.' }
+  }
   const rascunho: TemplateRascunho = {
     name:        normalizarNome(input.name),
     category:    input.category,
     language:    input.language || 'pt_BR',
-    header_text: input.header_text?.trim() || null,
+    header_formato:     comImagem ? 'IMAGE' : 'TEXT',
+    header_imagem_path: comImagem ? input.header_imagem_path || null : null,
+    header_text: comImagem ? null : input.header_text?.trim() || null,
     body_text:   input.body_text?.trim() ?? '',
     footer_text: input.footer_text?.trim() || null,
     buttons:     input.buttons ?? [],
@@ -164,7 +185,7 @@ export async function saveTemplate(
 
   const { data: atual, error: erroAtual } = await admin
     .from('message_templates')
-    .select('status, meta_template_id, waba_id, nao_suportado')
+    .select('status, meta_template_id, waba_id, nao_suportado, header_formato, header_text, body_text, footer_text, buttons, example_values')
     .eq('id', input.id)
     .eq('tenant_id', ctx.tenantId!)
     .maybeSingle()
@@ -172,12 +193,18 @@ export async function saveTemplate(
   if (erroAtual) return { ok: false, error: erroAtual.message }
   if (!atual)    return { ok: false, error: 'Template não encontrado.' }
 
-  const t = atual as { meta_template_id: string | null; waba_id: string | null; nao_suportado: string | null }
+  const t = atual as { meta_template_id: string | null; waba_id: string | null; nao_suportado: string | null } & Pick<TemplateRascunho, 'header_formato' | 'header_text' | 'body_text' | 'footer_text' | 'buttons' | 'example_values'>
   if (t.nao_suportado) return { ok: false, error: `Este template não se edita pelo BellarisOS: ${t.nao_suportado}` }
   const jaFoiParaMeta = !!t.meta_template_id
+  // Trocar só a imagem não muda o template na Meta: ela vai em cada envio.
+  const igualNaMeta = (['header_formato', 'header_text', 'body_text', 'footer_text'] as const).every(k => (t[k] ?? null) === (rascunho[k] ?? null))
+    && JSON.stringify((t.buttons ?? []).map(b => [b.type, b.text, b.url ?? ''])) === JSON.stringify(rascunho.buttons.map(b => [b.type, b.text, b.url ?? '']))
+  const soAImagem = comImagem && igualNaMeta
 
   const patch: Record<string, unknown> = {
     header_text: rascunho.header_text,
+    header_formato:     rascunho.header_formato,
+    header_imagem_path: rascunho.header_imagem_path,
     body_text:   rascunho.body_text,
     footer_text: rascunho.footer_text,
     buttons:     rascunho.buttons,
@@ -200,7 +227,7 @@ export async function saveTemplate(
 
   // Editar um template que já vive na Meta só vale se a mudança chegar lá —
   // senão a rede edita o texto, a tela mostra o novo e o cliente recebe o velho.
-  if (jaFoiParaMeta) {
+  if (jaFoiParaMeta && !soAImagem) {
     const config = await configDaWaba(ctx.tenantId!, t.waba_id)
     if (!config) return { ok: false, error: 'Nenhum número oficial desta conta está conectado.' }
     try {

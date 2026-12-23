@@ -207,6 +207,8 @@ export interface SendProvider {
    * WhatsApp troca). Sem atualizar, a edição seguinte aponta para um id morto.
    */
   editMessage?(externalId: string, texto: string): Promise<{ externalId?: string }>
+  /** Sobe um arquivo ao provedor e devolve o id (o cabeçalho de imagem do template oficial). */
+  subirMidia?(arquivo: { bytes: ArrayBuffer; mimeType: string; filename: string }): Promise<string>
   /**
    * Envia um template aprovado — o único caminho para falar com alguém fora da
    * janela de 24h.

@@ -126,7 +126,8 @@ export async function modelosDoNumeroPadrao(
   const linhas = await ler(createAdminClient().from('message_templates')
     .select('id, name, header_text, body_text, footer_text')
     .eq('tenant_id', tenantId).eq('waba_id', padrao.wabaId).eq('status', 'APPROVED')
-    .is('nao_suportado', null).order('name'), 'buscar os modelos aprovados') as
+    // Com imagem no cabeçalho, só o que já tem a dela: na automação não há quem a escolha.
+    .is('nao_suportado', null).or('header_formato.eq.TEXT,header_imagem_path.not.is.null').order('name'), 'buscar os modelos aprovados') as
     { id: string; name: string; header_text: string | null; body_text: string; footer_text: string | null }[] | null
   return (linhas ?? []).map(t => ({
     id: t.id, nome: t.name,

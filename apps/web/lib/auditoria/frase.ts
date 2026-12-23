@@ -77,6 +77,7 @@ export const COISA_DA_AUDITORIA: Record<string, string> = {
   message_templates: 'o template de mensagem',
   notification_campaigns: 'a campanha',
   publicos: 'o público',
+  campanha_preferencias: 'a preferência de campanhas por WhatsApp',
   package_sessions: 'a sessão do pacote',
   payment_fees: 'a taxa de pagamento',
   pre_atendimento_links: 'o link da ficha de saúde',
@@ -225,7 +226,7 @@ const CAMPO: Record<string, string> = {
   fechado_por_nome: 'quem fechou', ficha: 'ficha', file_name: 'arquivo', file_path: 'arquivo', file_size: 'tamanho do arquivo',
   footer_text: 'rodapé', form_data: 'respostas da ficha', fornecedor_id: 'fornecedor', fundo_de_troco: 'fundo de troco', fuso: 'fuso horário',
   ganho_lembrado_em: 'lembrete do ganho', gclid: 'anúncio de origem', grant_id: 'liberação', granted_by_user_id: 'quem liberou',
-  header_text: 'cabeçalho', identity_method: 'como confirmou a identidade', include_medical: 'com o prontuário',
+  header_text: 'cabeçalho', header_formato: 'tipo do cabeçalho', header_imagem_path: 'imagem do cabeçalho', identity_method: 'como confirmou a identidade', include_medical: 'com o prontuário',
   includes_clinical: 'com o prontuário', indicacao_pontos: 'pontos da indicação', indicacao_premio: 'prêmio da indicação',
   indicacao_recompensa_id: 'recompensa da indicação', indicada_id: 'indicada', indicada_por: 'indicada por', indicadora_id: 'quem indicou',
   informado_em: 'quando informou', informado_por: 'quem informou', informado_por_nome: 'quem informou', ip: 'IP', is_system: 'do sistema',
@@ -1104,6 +1105,15 @@ function fraseDasSessoesRegravadas(linhas: readonly RegistroDaAuditoria[], nomes
   return `Editou as sessões do plano de tratamento (${sessoes(agora)})${deQuem}`
 }
 
+/** Quem aceitou e quem saiu das campanhas por WhatsApp (23/12): o fato, com a ficha de onde veio. */
+function fraseDaPreferencia(r: RegistroDaAuditoria, cliente: string | null): string {
+  const quem = cliente ?? 'um celular'
+  const como: Record<string, string> = { importacao: ' (pela planilha)', resposta: ' (respondendo à campanha)', meta: ' (pelo WhatsApp)', portal: ' (pelo app)' }
+  if (r.operacao === 'apagou') return `Tirou o registro de campanhas por WhatsApp de ${quem}`
+  const origem = como[texto(r.depois.origem) ?? ''] ?? ''
+  return texto(r.depois.situacao) === 'SAIU' ? `Tirou ${quem} das campanhas por WhatsApp${origem}` : `Registrou que ${quem} aceita campanhas por WhatsApp${origem}`
+}
+
 export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria): string {
   const cliente = r.client_id ? nomes.clientes[r.client_id] ?? null : null
   if (r.operacao === 'entrou') return 'Entrou no sistema'
@@ -1123,6 +1133,7 @@ export function fraseDaAuditoria(r: RegistroDaAuditoria, nomes: NomesDaAuditoria
     const resto = camposMudados(r.colunas.filter(c => c !== 'is_active'))
     return `${r.depois.is_active ? 'Reativou' : 'Desativou'} ${quem}${resto ? ` (e editou: ${resto})` : ''}`
   }
+  if (r.tabela === 'campanha_preferencias') return fraseDaPreferencia(r, cliente)
   const daOperadora = fraseDaParcelaDaOperadora(r, nomes, cliente)
   if (daOperadora) return daOperadora
   const situacao = fraseDaSituacao(r, nomes, cliente)
@@ -1593,7 +1604,7 @@ export const PLURAL_DA_AUDITORIA: Record<string, string> = {
   injectable_applications: 'aplicações de injetável', injectable_maps: 'mapas de injetáveis', integration_configs: 'integrações',
   internal_credits: 'créditos internos', lgpd_requests: 'pedidos de LGPD', loyalty_configs: 'configurações da fidelidade',
   loyalty_vouchers: 'vouchers', marcas: 'marcas', estoque_motivos_de_perda: 'motivos de perda do estoque', medical_record_entries: 'evoluções do prontuário', medical_records: 'prontuários',
-  notification_campaigns: 'campanhas', publicos: 'públicos', pre_atendimento_links: 'links da ficha de saúde', pre_atendimentos: 'fichas de saúde',
+  notification_campaigns: 'campanhas', publicos: 'públicos', campanha_preferencias: 'preferências de campanhas por WhatsApp', pre_atendimento_links: 'links da ficha de saúde', pre_atendimentos: 'fichas de saúde',
   procedure_branch_availability: 'disponibilidades do procedimento nas unidades', procedure_branch_pricing: 'preços do procedimento nas unidades',
   procedure_sales: 'vendas de procedimento', product_batches: 'lotes', product_sale_items: 'itens da venda de produto',
   product_sale_returns: 'devoluções de produto', product_sales: 'vendas de produto', prontuario_anotacoes: 'anotações do prontuário',

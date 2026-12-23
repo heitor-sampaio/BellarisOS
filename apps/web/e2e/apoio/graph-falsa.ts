@@ -21,6 +21,8 @@ export interface ChamadaAGraph {
   metodo: string; caminho: string; corpo: Record<string, unknown>
   /** O token do `Authorization: Bearer`, quando veio (qual credencial falou com a Meta). */
   token?: string | null
+  /** Os parâmetros do endereço (num POST; num GET eles já são o corpo). */
+  busca?: Record<string, string>
 }
 
 export interface GraphFalsa {
@@ -29,6 +31,8 @@ export interface GraphFalsa {
   terminadasEm(sufixo: string): ChamadaAGraph[]
   /** Resposta de um GET cujo caminho termina em `sufixo` (contas, pixels, campanhas). */
   responder(sufixo: string, corpo: unknown): void
+  /** O mesmo para um POST (`/uploads`, `/media`). */
+  responderPost(sufixo: string, corpo: unknown): void
   /** Os próximos POST `…/messages` respondem 400 com este erro; `null` volta ao normal. */
   falharMensagens(erro: { code: number; message: string } | null): void
   /** Os POST cujo caminho termina em `sufixo` (`/register`, `/subscribed_apps`) respondem 400 com este erro; `null` volta ao normal. */
@@ -39,6 +43,7 @@ export interface GraphFalsa {
 export async function subirGraphFalsa(porta = 0): Promise<GraphFalsa> {
   let contador = 0
   const respostas = new Map<string, unknown>()
+  const respostasDePost = new Map<string, unknown>()
   let falha: { code: number; message: string } | null = null
   const falhasDePost = new Map<string, { code: number; message: string }>()
   const estado: GraphFalsa = {
@@ -46,6 +51,7 @@ export async function subirGraphFalsa(porta = 0): Promise<GraphFalsa> {
     chamadas: [],
     terminadasEm: sufixo => estado.chamadas.filter(c => c.caminho.endsWith(sufixo)),
     responder: (sufixo, corpo) => { respostas.set(sufixo, corpo) },
+    responderPost: (sufixo, corpo) => { respostasDePost.set(sufixo, corpo) },
     falharMensagens: erro => { falha = erro },
     falharPost: (sufixo, erro) => { if (erro) falhasDePost.set(sufixo, erro); else falhasDePost.delete(sufixo) },
     fechar: () => new Promise(resolve => servidor.close(() => resolve())),
@@ -60,7 +66,7 @@ export async function subirGraphFalsa(porta = 0): Promise<GraphFalsa> {
       // Num GET, os parâmetros (o token, por exemplo) contam como o corpo.
       if (req.method === 'GET') corpo = Object.fromEntries(new URL(req.url ?? '/', 'http://x').searchParams)
       const token = String(req.headers.authorization ?? '').replace(/^Bearer /, '') || null
-      estado.chamadas.push({ metodo: req.method ?? '', caminho, corpo, token })
+      estado.chamadas.push({ metodo: req.method ?? '', caminho, corpo, token, busca: Object.fromEntries(new URL(req.url ?? '/', 'http://x').searchParams) })
       if (falha && req.method === 'POST' && caminho.endsWith('/messages')) {
         res.writeHead(400, { 'content-type': 'application/json' })
         return res.end(JSON.stringify({ error: { ...falha, type: 'OAuthException', fbtrace_id: 'e2e' } }))
@@ -76,6 +82,8 @@ export async function subirGraphFalsa(porta = 0): Promise<GraphFalsa> {
         const achado = [...respostas.keys()].sort((a, b) => b.length - a.length).find(s => caminho.endsWith(s))
         if (achado) return res.end(JSON.stringify(respostas.get(achado)))
       }
+      const doPost = req.method === 'POST' ? [...respostasDePost.keys()].find(s => caminho.endsWith(s)) : undefined
+      if (doPost) return res.end(JSON.stringify(respostasDePost.get(doPost)))
       if (req.method === 'POST' && caminho.endsWith('/messages')) return res.end(JSON.stringify({ messages: [{ id: `wamid.falsa-${++contador}` }] }))
       if (req.method === 'POST' && caminho.endsWith('/events')) return res.end(JSON.stringify({ events_received: 1 }))
       res.end('{}')

@@ -39,6 +39,7 @@ export interface ImportadoDaMeta {
   category:    TemplateCategoria
   language:    string
   header_text: string | null
+  header_formato: 'TEXT' | 'IMAGE'
   body_text:   string
   footer_text: string | null
   buttons:     TemplateButton[]
@@ -64,7 +65,7 @@ const CATEGORIAS = new Set<TemplateCategoria>(['MARKETING', 'UTILITY', 'AUTHENTI
 const NUMERADA = /\{\{\s*\d+\s*\}\}/
 
 const MIDIA: Record<string, string> = {
-  IMAGE: 'imagem', VIDEO: 'vídeo', DOCUMENT: 'documento', LOCATION: 'localização',
+  VIDEO: 'vídeo', DOCUMENT: 'documento', LOCATION: 'localização',
 }
 const BOTOES: Record<string, string> = {
   PHONE_NUMBER: 'telefone', COPY_CODE: 'copiar código', OTP: 'código de verificação',
@@ -87,8 +88,8 @@ export function daMeta(t: TemplateDaMetaCompleto): ImportadoDaMeta | null {
   if (t.category === 'AUTHENTICATION') {
     motivos.push('Template de autenticação (código de verificação): o BellarisOS não envia este tipo.')
   }
-  if (header?.format && header.format !== 'TEXT') {
-    motivos.push(`Cabeçalho com ${MIDIA[header.format] ?? header.format.toLowerCase()}: o BellarisOS ainda não envia mídia no template.`)
+  if (header?.format && header.format !== 'TEXT' && header.format !== 'IMAGE') {
+    motivos.push(`Cabeçalho com ${MIDIA[header.format] ?? header.format.toLowerCase()}: o BellarisOS só envia texto ou imagem no cabeçalho.`)
   }
   for (const c of comps) {
     if (['HEADER', 'BODY', 'FOOTER', 'BUTTONS'].includes(c.type)) continue
@@ -120,6 +121,7 @@ export function daMeta(t: TemplateDaMetaCompleto): ImportadoDaMeta | null {
     category:    CATEGORIAS.has(t.category as TemplateCategoria) ? t.category as TemplateCategoria : 'UTILITY',
     language:    t.language,
     header_text: header?.format === 'TEXT' || (!header?.format && header?.text) ? header?.text ?? null : null,
+    header_formato: header?.format === 'IMAGE' ? 'IMAGE' : 'TEXT',
     body_text:   body?.text ?? '',
     footer_text: footer?.text ?? null,
     buttons:     botoes

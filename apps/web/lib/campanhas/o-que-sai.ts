@@ -2,7 +2,7 @@ import { textoDoEnvio } from '@/lib/templates/core'
 import { aplicarNome } from '@/lib/campanhas/nome'
 import type { MensagemDaCampanha, ModeloDaCampanha } from './tipos'
 
-export interface TemplateDaCampanha { id: string; header_text: string | null; body_text: string; footer_text: string | null }
+export interface TemplateDaCampanha { id: string; header_text: string | null; body_text: string; footer_text: string | null; header_imagem_path?: string | null }
 
 export type OQueSai =
   | { tipo: 'texto'; texto: string; imagem: string | null }
@@ -21,8 +21,9 @@ export function oQueSai(
 ): OQueSai {
   const modelo = (x: ModeloDaCampanha): OQueSai => {
     const valores = Object.fromEntries(Object.entries(x.valores).map(([k, v]) => [k, aplicarNome(v, d.nome)]))
-    if (d.oficial) return { tipo: 'modelo', templateId: x.templateId, valores, imagem: x.imagem }
-    return { tipo: 'texto', texto: d.template ? textoDoEnvio(d.template, valores) : '', imagem: x.imagem }
+    const imagem = x.imagem ?? d.template?.header_imagem_path ?? null
+    if (d.oficial) return { tipo: 'modelo', templateId: x.templateId, valores, imagem }
+    return { tipo: 'texto', texto: d.template ? textoDoEnvio(d.template, valores) : '', imagem }
   }
   if (m.tipo === 'modelo') return modelo(m.modelo)
   if (d.oficial && !d.janelaAberta) return m.foraDaJanela ? modelo(m.foraDaJanela) : { tipo: 'nada', motivo: 'fora_da_janela' }

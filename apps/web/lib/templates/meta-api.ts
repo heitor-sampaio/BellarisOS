@@ -1,6 +1,7 @@
 import type { OfficialConfig } from '@/lib/whatsapp/types'
 import { montarComponentesMeta, type TemplateRascunho, type TemplateStatus } from './core'
 import type { TemplateDaMetaCompleto } from './importar'
+import { baixarDoBucket } from '@/lib/inbox/media'
 
 const GRAPH = 'https://graph.facebook.com/v25.0'
 
@@ -87,11 +88,38 @@ export function exigirWaba(config: OfficialConfig): string {
  * rede escrever e reescrever sem gastar submissão nem poluir a conta com
  * template recusado.
  */
+/**
+ * O exemplo da imagem, que a Meta exige para revisar o template: abre uma
+ * sessão de upload no APP, manda os bytes e devolve o identificador
+ * (developers.facebook.com, Resumable Upload API, lida em 23/12). O app é o dono
+ * do token do número; se ela não disser, o nosso.
+ */
+export async function subirExemploNaMeta(config: OfficialConfig, arquivo: { bytes: ArrayBuffer; mimeType: string; nome: string }): Promise<string> {
+  const doToken = await chamar(`${graph(config)}/app`, { method: 'GET', headers: auth(config) }).catch(() => null)
+  const app = doToken?.id ?? process.env.META_APP_ID
+  if (!app) throw new Error('Não foi possível enviar a imagem à Meta.')
+  const dados = new URLSearchParams({ file_name: arquivo.nome, file_length: String(arquivo.bytes.byteLength), file_type: arquivo.mimeType })
+  const sessao = await chamar(`${graph(config)}/${app}/uploads?${dados}`, { method: 'POST', headers: auth(config) })
+  const r = await chamar(`${graph(config)}/${sessao.id}`, {
+    method: 'POST', headers: { Authorization: `OAuth ${config.accessToken}`, file_offset: '0' }, body: arquivo.bytes,
+  }) as { h?: string }
+  if (!r.h) throw new Error('A Meta não aceitou a imagem.')
+  return r.h
+}
+
+async function exemploDaImagem(config: OfficialConfig, t: TemplateRascunho): Promise<string | undefined> {
+  if (t.header_formato !== 'IMAGE') return undefined
+  const a = t.header_imagem_path ? await baixarDoBucket(t.header_imagem_path) : null
+  if (!a) throw new Error('A imagem do cabeçalho não está mais guardada. Escolha outra.')
+  return subirExemploNaMeta(config, { bytes: a.bytes, mimeType: a.mimeType, nome: a.filename })
+}
+
 export async function criarTemplateNaMeta(
   config: OfficialConfig,
   t: TemplateRascunho,
 ): Promise<{ id: string; status: TemplateStatus }> {
   const waba = exigirWaba(config)
+  const exemplo = await exemploDaImagem(config, t)
 
   const body = await chamar(`${graph(config)}/${waba}/message_templates`, {
     method:  'POST',
@@ -101,7 +129,7 @@ export async function criarTemplateNaMeta(
       category:         t.category,
       language:         t.language,
       parameter_format: 'named',
-      components:       montarComponentesMeta(t),
+      components:       montarComponentesMeta(t, exemplo),
     }),
   })
 
@@ -123,10 +151,11 @@ export async function editarTemplateNaMeta(
   metaTemplateId: string,
   t: TemplateRascunho,
 ): Promise<void> {
+  const exemplo = await exemploDaImagem(config, t)
   await chamar(`${graph(config)}/${metaTemplateId}`, {
     method:  'POST',
     headers: auth(config),
-    body: JSON.stringify({ components: montarComponentesMeta(t) }),
+    body: JSON.stringify({ components: montarComponentesMeta(t, exemplo) }),
   })
 }
 

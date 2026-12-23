@@ -24,6 +24,7 @@ import { falhaDoEnvio, mensagemDeFalha } from '@/lib/inbox/falhas'
 import {
   urlDaMidia, guardarUpload, classificarArquivo, validarArquivo,
 } from '@/lib/inbox/media'
+import { imagemEhDaRede } from '@/lib/inbox/imagem'
 import type { ChannelKind } from '@/lib/channels/types'
 import { registrarEventoLead } from '@/lib/lead-events'
 import { propagarDadosDaPessoa, telefoneParaGravar } from '@/lib/contatos/propagar'
@@ -1891,6 +1892,9 @@ export interface TemplateDaConversa {
   variaveis:   string[]
   /** Valores que dá para adivinhar do card — o resto é digitado na hora. */
   sugestoes:   Record<string, string>
+  /** O cabeçalho é uma imagem; `imagemUrl` nula = escolhe-se ao enviar. */
+  temImagem:   boolean
+  imagemUrl:   string | null
 }
 
 /**
@@ -1942,7 +1946,7 @@ export async function getTemplatesParaConversa(
 
   const { data, error } = await admin
     .from('message_templates')
-    .select('id, name, category, language, header_text, body_text, footer_text')
+    .select('id, name, category, language, header_text, body_text, footer_text, header_formato, header_imagem_path')
     .eq('tenant_id', ctx.tenantId!)
     .eq('waba_id', numero.wabaId)
     .eq('status', 'APPROVED')
@@ -1962,10 +1966,11 @@ export async function getTemplatesParaConversa(
   // Só o primeiro nome: "Olá, Ana Paula Ribeiro da Silva" soa a mala direta.
   const primeiroNome = nome.trim().split(/\s+/)[0] ?? ''
 
-  return (data ?? []).map(t => {
-    const row = t as unknown as {
+  return Promise.all((data ?? []).map(async t => {
+    const { header_formato, header_imagem_path, ...row } = t as unknown as {
       id: string; name: string; category: string; language: string
       header_text: string | null; body_text: string; footer_text: string | null
+      header_formato: string; header_imagem_path: string | null
     }
     const variaveis = extrairVariaveis(row.header_text, row.body_text)
     const sugestoes: Record<string, string> = {}
@@ -1974,8 +1979,12 @@ export async function getTemplatesParaConversa(
         sugestoes[v] = primeiroNome
       }
     }
-    return { ...row, variaveis, sugestoes }
-  })
+    return {
+      ...row, variaveis, sugestoes,
+      temImagem: header_formato === 'IMAGE',
+      imagemUrl: header_imagem_path ? await urlDaMidia(header_imagem_path) : null,
+    }
+  }))
 }
 
 /**
@@ -1989,6 +1998,8 @@ export async function sendTemplateMessage(
   conversationId: string,
   templateId:     string,
   valores:        Record<string, string>,
+  /** A imagem escolhida na hora (`subirImagemDoTemplate`). */
+  imagem?:        string | null,
 ): Promise<{ ok: boolean; message?: Message; error?: string }> {
   const ctx   = await getTenantContext()
   assertRecurso(ctx, 'inbox')
@@ -1996,6 +2007,7 @@ export async function sendTemplateMessage(
   // No modo suporte nada sai para o paciente (decisão do Heitor).
   const travado = bloqueioDoSuporte(ctx, 'mandar mensagem ao cliente')
   if (travado) return { ok: false, error: travado }
+  if (imagem && !imagemEhDaRede(ctx.tenantId!, 'templates', imagem)) return { ok: false, error: 'Escolha a imagem de novo.' }
   const admin = createAdminClient()
   if (!(await conversaAoAlcance(admin, ctx, conversationId))) return { ok: false, error: 'Conversa não encontrada' }
 
@@ -2012,7 +2024,7 @@ export async function sendTemplateMessage(
   const r = await enviarModeloNaConversa(
     ctx.tenantId!, conversationId, templateId, valores,
     { id: membro?.id ?? null, nome: ctx.userName || membro?.name || null },
-    { userId: ctx.internalUserId },
+    { userId: ctx.internalUserId, imagem },
   )
   if (!r.ok) return { ok: false, error: r.error }
 

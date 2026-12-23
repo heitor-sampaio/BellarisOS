@@ -7,7 +7,7 @@ import {
   Plus, Trash2, Send, RefreshCw, AlertCircle, CheckCircle2, X, Braces,
 } from 'lucide-react'
 import {
-  saveTemplate, submitTemplate, deleteTemplate, syncTemplates,
+  saveTemplate, submitTemplate, deleteTemplate, syncTemplates, subirImagemDoTemplate,
   type MessageTemplate, type TemplateInput, type NumeroDoTemplate,
 } from '@/actions/message-templates'
 import { PickerCompacto } from '@/components/shared/picker-compacto'
@@ -16,6 +16,7 @@ import {
   type TemplateButton, type TemplateCategoria, type TemplateStatus,
 } from '@/lib/templates/core'
 import { categoriaDoTemplate, precoDaCategoria, formatarPreco } from '@/lib/whatsapp/cobranca'
+import { EscolherImagem } from '@/components/shared/escolher-imagem'
 import { Dica } from '@/components/shared/dica'
 
 const IDIOMAS = [
@@ -61,12 +62,13 @@ function paraInput(t: MessageTemplate): TemplateInput {
     id: t.id, name: t.name, category: t.category, language: t.language,
     header_text: t.header_text, body_text: t.body_text, footer_text: t.footer_text,
     buttons: t.buttons ?? [], example_values: t.example_values ?? {},
+    header_formato: t.header_formato, header_imagem_path: t.header_imagem_path,
   }
 }
 
 // --- Pré-visualização --------------------------------------------------------
 
-function Previa({ form }: { form: TemplateInput }) {
+function Previa({ form, imagemUrl }: { form: TemplateInput; imagemUrl: string | null }) {
   const valores = form.example_values ?? {}
   return (
     <div style={{
@@ -80,7 +82,11 @@ function Previa({ form }: { form: TemplateInput }) {
         boxShadow: 'none',
         fontSize: 'var(--text-base-sz)', lineHeight: 1.45, color: '#111b21',
       }}>
-        {form.header_text && (
+        {form.header_formato === 'IMAGE' && imagemUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- link temporário do bucket privado
+          <img src={imagemUrl} alt="" style={{ width: '100%', borderRadius: 6, marginBottom: 6, display: 'block' }} />
+        )}
+        {form.header_formato !== 'IMAGE' && form.header_text && (
           <p style={{ margin: '0 0 4px', fontWeight: 800 }}>
             {interpolar(form.header_text, valores)}
           </p>
@@ -189,6 +195,7 @@ export function TemplatesManager({
   const idNumero = useId()
   const [selId,  setSelId]  = useState<string | 'novo' | null>(null)
   const [form,   setForm]   = useState<TemplateInput>(() => novoRascunho(numeros))
+  const [imagemUrl, setImagemUrl] = useState<string | null>(null)
   /** O filtro da lista: o id de um número, ou '' para todos. */
   const [filtroNumero, setFiltroNumero] = useState('')
   const [erros,  setErros]  = useState<string[]>([])
@@ -209,14 +216,14 @@ export function TemplatesManager({
   const lista = wabaDoFiltro ? initial.filter(t => t.waba_id === wabaDoFiltro) : initial
 
   const variaveis = useMemo(
-    () => extrairVariaveis(form.header_text, form.body_text),
-    [form.header_text, form.body_text],
+    () => extrairVariaveis(form.header_formato === 'IMAGE' ? null : form.header_text, form.body_text),
+    [form.header_formato, form.header_text, form.body_text],
   )
 
   function abrir(t: MessageTemplate | 'novo') {
     setErros([]); setAviso(null)
-    if (t === 'novo') { setSelId('novo'); setForm(novoRascunho(numeros)) }
-    else              { setSelId(t.id);   setForm(paraInput(t)) }
+    if (t === 'novo') { setSelId('novo'); setForm(novoRascunho(numeros)); setImagemUrl(null) }
+    else              { setSelId(t.id);   setForm(paraInput(t)); setImagemUrl(t.header_imagem_url ?? null) }
   }
 
   function set<K extends keyof TemplateInput>(k: K, v: TemplateInput[K]) {
@@ -540,15 +547,28 @@ export function TemplatesManager({
                   </select>
                 </div>
 
-                <Campo
-                  label="Cabeçalho (opcional)"
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span className="overline" style={{ color: 'var(--text-muted)' }}>Cabeçalho</span>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {([['TEXT', 'Texto'], ['IMAGE', 'Imagem']] as const).map(([v, r]) => {
+                      const ativo = (form.header_formato ?? 'TEXT') === v
+                      return <button key={v} type="button" disabled={!editavel} aria-pressed={ativo} className={ativo ? 'chip-filtro is-ativo' : 'chip-filtro'} onClick={() => set('header_formato', v)}>{r}</button>
+                    })}
+                  </div>
+                </div>
+
+                {form.header_formato === 'IMAGE' ? (
+                  <EscolherImagem nome="imagem-do-cabecalho" rotulo="Imagem do cabeçalho" url={imagemUrl} desligado={!editavel} subir={subirImagemDoTemplate}
+                    aoEscolher={i => { set('header_imagem_path', i?.path ?? null); setImagemUrl(i?.url ?? null) }} />
+                ) : <Campo
+                  label="Texto do cabeçalho (opcional)"
                   value={form.header_text ?? ''}
                   onChange={v => set('header_text', v || null)}
                   placeholder="Sua consulta está chegando"
                   max={LIMITES.cabecalho}
                   disabled={!editavel}
                   dica="Uma linha em negrito no topo. Aceita no máximo uma variável."
-                />
+                />}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                   <Campo
@@ -637,7 +657,7 @@ export function TemplatesManager({
 
               {/* Coluna direita: prévia e exemplos */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'sticky', top: 12 }}>
-                <Previa form={form} />
+                <Previa form={form} imagemUrl={imagemUrl} />
 
                 {variaveis.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

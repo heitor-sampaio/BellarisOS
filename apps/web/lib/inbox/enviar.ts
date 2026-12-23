@@ -7,6 +7,7 @@ import { gravar, ler, mensagemDoErro, tentar } from '@/lib/db'
 import { falhaDoEnvio, envioIncerto } from '@/lib/inbox/falhas'
 import { classificarArquivo, guardarUpload, urlDaMidia, validarArquivo } from '@/lib/inbox/media'
 import { numeroRemovidoDaConversa, recusaDoNumeroRemovido } from '@/lib/inbox/numero-removido'
+import { ESCOLHA_A_IMAGEM, idDaImagemNaMeta } from '@/lib/templates/imagem-no-envio'
 import { extrairVariaveis, montarParametrosEnvio, textoDoEnvio } from '@/lib/templates/core'
 
 /**
@@ -84,7 +85,10 @@ export interface ResultadoDoEnvio {
 }
 
 /** A campanha que manda (23/12): a mensagem não conta como resposta da equipe. */
-export interface EnvioDeCampanha { destinatarioId: string }
+export interface EnvioDeCampanha {
+  /** Nulo: a confirmação de quem saiu ou voltou, que não é de nenhum envio. */
+  destinatarioId: string | null
+}
 
 const daCampanha = (c?: EnvioDeCampanha) => (c ? { de_campanha: true, campanha_destinatario_id: c.destinatarioId } : {})
 
@@ -315,6 +319,8 @@ export async function enviarModeloNaConversa(
      */
     userId: string | null
     campanha?: EnvioDeCampanha
+    /** A imagem do cabeçalho, no nosso bucket. Sem ela, a do template. */
+    imagem?: string | null
   },
 ): Promise<ResultadoDoEnvio> {
   const admin = createAdminClient()
@@ -337,13 +343,14 @@ export async function enviarModeloNaConversa(
 
   const t = await ler(admin
     .from('message_templates')
-    .select('id, name, language, status, header_text, body_text, footer_text, waba_id, nao_suportado')
+    .select('id, name, language, status, header_text, body_text, footer_text, waba_id, nao_suportado, header_formato, header_imagem_path')
     .eq('id', templateId)
     .eq('tenant_id', tenantId)
     .maybeSingle(), 'buscar o template') as {
       id: string; name: string; language: string; status: string
       header_text: string | null; body_text: string; footer_text: string | null
       waba_id: string | null; nao_suportado: string | null
+      header_formato: string; header_imagem_path: string | null
     } | null
 
   if (!t) return { ok: false, error: 'Template não encontrado.' }
@@ -351,6 +358,8 @@ export async function enviarModeloNaConversa(
     return { ok: false, error: 'Este template ainda não foi aprovado pela Meta.' }
   }
   if (t.nao_suportado) return { ok: false, error: t.nao_suportado }
+  const imagem = t.header_formato === 'IMAGE' ? opcoes.imagem ?? t.header_imagem_path : null
+  if (t.header_formato === 'IMAGE' && !imagem) return { ok: false, error: ESCOLHA_A_IMAGEM }
 
   // Variável em branco vira um buraco visível na mensagem do cliente
   // ("Olá, , seu horário"). Melhor barrar aqui.
@@ -403,6 +412,7 @@ export async function enviarModeloNaConversa(
       sent_by_id:      remetente.id,
       sent_by_name:    remetente.nome,
       template_id:     t.id,
+      ...(imagem ? { media_type: 'image', media_path: imagem } : {}),
       // A caixa que ENVIA, na mensagem (§9.8.0).
       whatsapp_number_id: canal.numeroId ?? null,
       ...daCampanha(opcoes.campanha),
@@ -417,7 +427,7 @@ export async function enviarModeloNaConversa(
     const { externalId } = await canal.provider.sendTemplate(destino, {
       name:       t.name,
       language:   t.language,
-      components: montarParametrosEnvio(t, valores),
+      components: montarParametrosEnvio(t, valores, imagem ? await idDaImagemNaMeta(canal, imagem) : null),
     })
     await gravar(admin
       .from('messages')

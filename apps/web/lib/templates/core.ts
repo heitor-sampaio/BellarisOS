@@ -28,6 +28,9 @@ export interface TemplateRascunho {
   footer_text: string | null
   buttons:     TemplateButton[]
   example_values: Record<string, string>
+  /** O cabeçalho é texto (padrão) ou imagem. */
+  header_formato?:     'TEXT' | 'IMAGE'
+  header_imagem_path?: string | null
 }
 
 export const LIMITES = {
@@ -131,6 +134,8 @@ export function validarTemplate(t: TemplateRascunho): string[] {
     erros.push('Duas variáveis não podem ficar lado a lado; separe com texto.')
   }
 
+  if (t.header_formato === 'IMAGE' && !t.header_imagem_path) erros.push('Escolha a imagem do cabeçalho.')
+
   if (t.header_text) {
     if (t.header_text.length > LIMITES.cabecalho) {
       erros.push(`O cabeçalho passa de ${LIMITES.cabecalho} caracteres.`)
@@ -187,7 +192,7 @@ export function validarTemplate(t: TemplateRascunho): string[] {
 
 interface ComponenteMeta {
   type: 'HEADER' | 'BODY' | 'FOOTER' | 'BUTTONS'
-  format?: 'TEXT'
+  format?: 'TEXT' | 'IMAGE'
   text?: string
   example?: Record<string, unknown>
   buttons?: Array<Record<string, unknown>>
@@ -199,10 +204,12 @@ interface ComponenteMeta {
  * O formato nomeado (`{{nome}}` em vez de `{{1}}`) é escolha deliberada: quem
  * preenche o template na conversa vê "nome" e "horario", não "1" e "2".
  */
-export function montarComponentesMeta(t: TemplateRascunho): ComponenteMeta[] {
+export function montarComponentesMeta(t: TemplateRascunho, exemploDaImagem?: string): ComponenteMeta[] {
   const componentes: ComponenteMeta[] = []
 
-  if (t.header_text?.trim()) {
+  if (t.header_formato === 'IMAGE') {
+    componentes.push({ type: 'HEADER', format: 'IMAGE', example: { header_handle: [exemploDaImagem ?? ''] } })
+  } else if (t.header_text?.trim()) {
     const vars = extrairVariaveis(t.header_text)
     componentes.push({
       type: 'HEADER',
@@ -258,8 +265,11 @@ export function montarComponentesMeta(t: TemplateRascunho): ComponenteMeta[] {
 export function montarParametrosEnvio(
   t: Pick<TemplateRascunho, 'header_text' | 'body_text'>,
   valores: Record<string, string>,
+  /** O id da imagem do cabeçalho, já subida à Meta. */
+  imagemId?: string | null,
 ): Array<Record<string, unknown>> {
   const componentes: Array<Record<string, unknown>> = []
+  if (imagemId) componentes.push({ type: 'header', parameters: [{ type: 'image', image: { id: imagemId } }] })
 
   const varsCabecalho = extrairVariaveis(t.header_text)
   if (varsCabecalho.length > 0) {

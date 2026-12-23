@@ -9,6 +9,7 @@ import { numeroRemovidoDaConversa, recusaDoNumeroRemovido } from '@/lib/inbox/nu
 import { ultimoInboundNaCaixa, type Remetente } from '@/lib/inbox/enviar'
 import { numeroDoReenvio } from '@/lib/inbox/numero-do-reenvio'
 import { urlDaMidia } from '@/lib/inbox/media'
+import { ESCOLHA_A_IMAGEM, idDaImagemNaMeta } from '@/lib/templates/imagem-no-envio'
 import { montarParametrosEnvio, valoresDoTextoDoModelo } from '@/lib/templates/core'
 
 /**
@@ -205,11 +206,12 @@ async function envioDoModelo(
   msg: LinhaDaMensagem, canal: CanalResolvido,
 ): Promise<{ enviar: Envio } | { erro: string }> {
   const tpl = await ler(admin.from('message_templates')
-    .select('id, name, language, status, header_text, body_text, footer_text, waba_id, nao_suportado')
+    .select('id, name, language, status, header_text, body_text, footer_text, waba_id, nao_suportado, header_formato, header_imagem_path')
     .eq('id', msg.template_id!).eq('tenant_id', tenantId).maybeSingle(), 'buscar o template') as {
       id: string; name: string; language: string; status: string
       header_text: string | null; body_text: string; footer_text: string | null
       waba_id: string | null; nao_suportado: string | null
+      header_formato: string; header_imagem_path: string | null
     } | null
   if (!tpl) return { erro: 'Template não encontrado.' }
   if (tpl.status !== 'APPROVED') return { erro: 'Este template ainda não foi aprovado pela Meta.' }
@@ -225,10 +227,14 @@ async function envioDoModelo(
   const valores = valoresDoTextoDoModelo(tpl, msg.content ?? '')
   if (!valores) return { erro: 'Não deu para refazer este modelo a partir da mensagem: mande-o de novo pela lista de modelos.' }
 
+  // A mesma imagem que a mensagem levava.
+  const imagem = tpl.header_formato === 'IMAGE' ? msg.media_path ?? tpl.header_imagem_path : null
+  if (tpl.header_formato === 'IMAGE' && !imagem) return { erro: ESCOLHA_A_IMAGEM }
+
   const sendTemplate = canal.provider.sendTemplate.bind(canal.provider)
   return {
-    enviar: (_c, destino) => sendTemplate(destino, {
-      name: tpl.name, language: tpl.language, components: montarParametrosEnvio(tpl, valores),
+    enviar: async (_c, destino) => sendTemplate(destino, {
+      name: tpl.name, language: tpl.language, components: montarParametrosEnvio(tpl, valores, imagem ? await idDaImagemNaMeta(canal, imagem) : null),
     }),
   }
 }

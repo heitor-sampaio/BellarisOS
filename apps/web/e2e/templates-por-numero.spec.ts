@@ -56,7 +56,7 @@ test.beforeAll(async () => {
     { id: '7001', name: 'boas_vindas', status: 'APPROVED', category: 'UTILITY', language: 'pt_BR',
       components: [{ type: 'BODY', text: 'Olá, {{nome}}!', example: { body_text_named_params: [{ param_name: 'nome', example: 'Ana' }] } }] },
     { id: '7002', name: 'promo_foto', status: 'APPROVED', category: 'MARKETING', language: 'pt_BR',
-      components: [{ type: 'HEADER', format: 'IMAGE' }, { type: 'BODY', text: 'Promoção da semana' }] },
+      components: [{ type: 'HEADER', format: 'VIDEO' }, { type: 'BODY', text: 'Promoção da semana' }] },
   ] })
   graph.responder(`/${W2}/message_templates`, { data: [] })
   n1 = await caixa(rotulo1, W1, `81${marca.length}${String(Date.now()).slice(-7)}`)
@@ -101,7 +101,7 @@ test('ligar um número puxa os templates da conta dele, e o que não dá para en
     await expect.poll(async () => (await templates()).map(t => t.name)).toEqual(['boas_vindas', 'promo_foto'])
     const [boas, promo] = await templates()
     expect(boas).toMatchObject({ waba_id: W1, status: 'APPROVED', meta_template_id: '7001', nao_suportado: null })
-    expect(promo!.nao_suportado).toMatch(/imagem/i)
+    expect(promo!.nao_suportado).toMatch(/vídeo/i)
 
     await p.goto('/admin/templates')
     const linha = p.locator('[data-template]', { hasText: 'boas_vindas' })
