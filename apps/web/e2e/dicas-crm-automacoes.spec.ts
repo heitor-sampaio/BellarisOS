@@ -7,8 +7,8 @@ import { test, expect } from '@playwright/test'
  * passar o mouse em cima. Aproveita e faz esse ajuste pra todo sistema").
  *
  * Em cada tela: o parágrafo não está à vista, e aparece ao passar o mouse no
- * "i" ao lado do título. O que pede ação fica à vista (o canal da campanha:
- * "não vai pelo WhatsApp").
+ * "i" ao lado do título. O que pede ação fica à vista (o canal da
+ * campanha, que desde 23/12 se escolhe: aviso no celular, WhatsApp ou os dois).
  */
 test.describe('CRM e automações: a explicação fica na dica', () => {
   test('Automações: a apresentação e o "modelo nasce desligado" moram na dica', async ({ page }) => {
@@ -38,16 +38,16 @@ test.describe('CRM e automações: a explicação fica na dica', () => {
   test('Notificações: o "como chega" na dica, o canal à vista', async ({ page }) => {
     await page.goto('/admin/notificacoes')
     await expect(page.getByRole('heading', { name: 'Notificações', exact: true })).toBeVisible()
-    await expect(page.getByText('Campanhas de aviso no celular para as clientes')).toBeHidden()
+    await expect(page.getByText('Campanhas de aviso no celular e de WhatsApp para as clientes')).toBeHidden()
     await page.getByRole('button', { name: 'Sobre as notificações' }).hover()
-    await expect(page.getByText('Campanhas de aviso no celular para as clientes')).toBeVisible()
+    await expect(page.getByText('Campanhas de aviso no celular e de WhatsApp para as clientes')).toBeVisible()
 
-    // O canal fica à vista (sem ler, a rede achava que ia pelo WhatsApp); o detalhe, na dica.
-    const canal = page.getByRole('note').filter({ hasText: 'Aviso no celular' })
-    await expect(canal).toContainText('não vai pelo WhatsApp')
-    await expect(canal.getByText(/fica no sino do portal da cliente/)).toBeHidden()
-    await canal.getByRole('button', { name: 'Como a campanha chega' }).hover()
-    await expect(canal.getByText(/fica no sino do portal da cliente/)).toBeVisible()
+    // O canal se escolhe à vista (o Heitor, 23/12); o detalhe, na dica.
+    await page.goto('/admin/notificacoes/nova')
+    await expect(page.getByRole('group', { name: 'Canais da campanha' })).toBeVisible()
+    await expect(page.getByText(/fica no sino do portal da cliente/)).toBeHidden()
+    await page.getByRole('button', { name: 'Como a campanha chega' }).hover()
+    await expect(page.getByText(/fica no sino do portal da cliente/)).toBeVisible()
   })
 
   test('Templates: a apresentação mora na dica', async ({ page }) => {

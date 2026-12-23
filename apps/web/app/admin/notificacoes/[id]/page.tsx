@@ -9,7 +9,7 @@ import { getCampaign, activateCampaign, pauseCampaign, archiveCampaign, deleteCa
 import type { CampaignStatus, CampaignType } from '@/actions/notification-campaigns'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { DeleteCampaignButton } from '@/components/admin/delete-campaign-button'
-import { CanalDaCampanha } from '@/components/admin/canal-da-campanha'
+import { canaisDaCampanha, nomeDosCanais } from '@/lib/campanhas/canais'
 import { quandoDispara } from '@/lib/notifications/quando-dispara'
 import { quemReceberiaHoje } from '@/lib/notifications/gatilho-de-hoje'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
@@ -26,7 +26,12 @@ import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
 import { SinoOuCelular } from '@/components/shared/sino-ou-celular'
 import { NotaDoFuso } from '@/components/shared/fuso'
 import { EnvioDoWhatsapp } from '@/components/admin/campanhas/envio-do-whatsapp'
+import { BotaoDaCampanha } from '@/components/admin/campanhas/botao-da-campanha'
 import { lerRodadasDaCampanha } from '@/lib/campanhas/rodada'
+import { lerDestinatarios } from '@/lib/campanhas/destinatarios'
+import { falhasParaReenviar } from '@/lib/campanhas/reenvio'
+import { opcoesDoWhatsapp } from '@/lib/campanhas/opcoes'
+import { enviadasPorWhatsapp, resultadoDaRodada } from '@/lib/metrics/campanhas'
 import { campanhaSeArquiva } from '@/lib/notifications/acoes-da-campanha'
 
 export const dynamic = 'force-dynamic'
@@ -81,10 +86,30 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
   const deHoje = mostraQuemReceberia ? await quemReceberiaHoje(campaign) : null
   // A1 da 72ª (CU-03): a quem não muda, o mesmo aviso da lista (a frase e quem muda).
   const quemMuda = mexeNaConfigDaRede(ctx) ? null : await adminsAtivasDaRede(ctx.tenantId!)
+  const canais = canaisDaCampanha(campaign.channels)
+  // O que ela manda no WhatsApp: o texto, ou o do template escolhido.
+  const doModelo = campaign.whatsapp?.mensagem.tipo === 'modelo' ? campaign.whatsapp.mensagem.modelo.templateId : null
+  const textoDoWhatsapp = !canais.whatsapp || !campaign.whatsapp ? null
+    : campaign.whatsapp.mensagem.tipo === 'texto' ? campaign.whatsapp.mensagem.texto || 'Só a imagem'
+    : (await opcoesDoWhatsapp(ctx.tenantId!)).templates.find(t => t.id === doModelo)?.texto ?? 'Template excluído'
   const TypeIcon  = TYPE_ICON[campaign.type] ?? Zap
-  const readRate  = campaign.total_sent > 0
-    ? Math.round(campaign.total_read / campaign.total_sent * 100)
-    : 0
+  // Os dois canais somados, como na lista.
+  const doWhatsapp = canais.whatsapp ? (await enviadasPorWhatsapp(ctx.tenantId!)).get(id) : undefined
+  const enviadas  = campaign.total_sent + (doWhatsapp?.enviadas ?? 0)
+  const readRate  = enviadas > 0 ? Math.round((campaign.total_read + (doWhatsapp?.lidas ?? 0)) / enviadas * 100) : 0
+  const envios = await Promise.all(rodadas.map(async r => {
+    const [resultado, primeira, falhas, opcoes] = await Promise.all([
+      resultadoDaRodada(r, fuso),
+      lerDestinatarios(ctx, r, 'todas', 0),
+      podeEditar && r.situacao === 'CONCLUIDA' ? falhasParaReenviar(r) : null,
+      podeEditar && r.situacao === 'PAUSADA' ? opcoesDoWhatsapp(ctx.tenantId!, r.config) : null,
+    ])
+    return { rodada: r, resultado, primeira, opcoes, reenvio: falhas && { quantas: falhas.ids.length, ficam: falhas.ficam } }
+  }))
+  // Com o envio aberto nada se edita nem se arquiva; a de todo ano ainda se desliga.
+  const envioAberto = rodadas.some(r => ['NA_FILA', 'ENVIANDO', 'PAUSADA'].includes(r.situacao))
+  const mexe = podeEditar && !envioAberto
+  const ligaEDesliga = podeEditar && (!envioAberto || !!campaign.trigger_type)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -126,44 +151,35 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
         {/* Actions */}
         <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
           {/* Os mesmos estados em que o servidor aceita a edição. */}
-          {podeEditar && ['DRAFT', 'PAUSED'].includes(campaign.status) && (
+          {mexe && ['DRAFT', 'PAUSED'].includes(campaign.status) && (
             <Link href={`/admin/notificacoes/${id}/editar`} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Pencil size={14} /> Editar
             </Link>
           )}
-          {podeEditar && ['DRAFT', 'PAUSED'].includes(campaign.status) && (
-            <form action={async () => { 'use server'; await activateCampaign(id) }}>
-              <button type="submit" className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Send size={14} />
-                {campaign.type === 'IMMEDIATE' ? 'Enviar agora' : 'Ativar'}
-              </button>
-            </form>
+          {ligaEDesliga && ['DRAFT', 'PAUSED'].includes(campaign.status) && (
+            <BotaoDaCampanha acao={activateCampaign.bind(null, id)} className="btn-primary">
+              <Send size={14} />
+              {campaign.type === 'IMMEDIATE' ? 'Enviar agora' : 'Ativar'}
+            </BotaoDaCampanha>
           )}
-          {podeEditar && campaign.status === 'ACTIVE' && (
-            <form action={async () => { 'use server'; await pauseCampaign(id) }}>
-              <button type="submit" className="btn-secondary">Pausar</button>
-            </form>
+          {ligaEDesliga && campaign.status === 'ACTIVE' && (
+            <BotaoDaCampanha acao={pauseCampaign.bind(null, id)} className="btn-secondary">{envioAberto ? 'Pausar campanha' : 'Pausar'}</BotaoDaCampanha>
           )}
-          {podeEditar && campanhaSeArquiva(campaign.status) && (
-            <form action={async () => { 'use server'; await archiveCampaign(id) }}>
-              <button type="submit" className="btn-ghost" style={{ color: 'var(--text-muted)' }}>Arquivar</button>
-            </form>
+          {mexe && campanhaSeArquiva(campaign.status) && (
+            <BotaoDaCampanha acao={archiveCampaign.bind(null, id)} className="btn-ghost">Arquivar</BotaoDaCampanha>
           )}
-          {podeEditar && ['DRAFT', 'ARCHIVED'].includes(campaign.status) && (
+          {mexe && ['DRAFT', 'ARCHIVED'].includes(campaign.status) && (
             <DeleteCampaignButton action={deleteCampaign.bind(null, id)} />
           )}
         </div>
       </div>
 
-      {/* O canal, junto do "Enviar agora" (D-3). */}
-      <CanalDaCampanha />
-
-      {rodadas.map(r => <EnvioDoWhatsapp key={r.id} rodada={r} podeMexer={podeEditar} />)}
+      {envios.map(e => <EnvioDoWhatsapp key={e.rodada.id} {...e} podeMexer={podeEditar} />)}
 
       {/* Stats row */}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-        <StatCard icon={<Send size={16} />} label="Enviadas" value={campaign.total_sent.toLocaleString('pt-BR')} />
-        <StatCard icon={<BookOpen size={16} />} label="Taxa de leitura" value={campaign.total_sent > 0 ? `${readRate}%` : '—'} />
+        <StatCard icon={<Send size={16} />} label="Enviadas" value={enviadas.toLocaleString('pt-BR')} />
+        <StatCard icon={<BookOpen size={16} />} label="Taxa de leitura" value={enviadas > 0 ? `${readRate}%` : '—'} />
         <StatCard icon={<Users size={16} />} label="Último disparo"
           value={campaign.last_run_at ? new Date(campaign.last_run_at).toLocaleDateString('pt-BR', { timeZone: fuso }) : '—'} />
       </div>
@@ -187,10 +203,11 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
               <InfoRow label="Dispara" value={quandoDispara('ANNUAL_DATE', campaign.trigger_config as { month?: number; day?: number } | null, fuso)} />
             </div>
           )}
-          <InfoRow label="Título"   value={campaign.title} />
-          <InfoRow label="Mensagem" value={campaign.body} />
-          {/* A25 da 30ª: um nome só para o canal — o do aviso acima (CP-04). */}
-          <InfoRow label="Canal"    value="Aviso no celular" />
+          {/* A25 da 30ª: um nome só para cada canal (CP-04). */}
+          <InfoRow label="Canal"    value={nomeDosCanais(campaign.channels)} />
+          {canais.celular && <InfoRow label="Título"   value={campaign.title} />}
+          {canais.celular && <InfoRow label="Mensagem" value={campaign.body} />}
+          {textoDoWhatsapp && <InfoRow label="Mensagem do WhatsApp" value={textoDoWhatsapp} />}
         </div>
 
         {/* Audience */}
@@ -222,7 +239,7 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
                 </p>
               )}
               {deHoje && <p className="overline" style={{ marginTop: 6 }}>Público da campanha</p>}
-              {doPublico.soDaCampanha ? <AlcanceDaCampanha campanhaId={campaign.id} /> : <AudiencePreview publicoId={campaign.publico_id} />}
+              {doPublico.soDaCampanha ? <AlcanceDaCampanha campanhaId={campaign.id} semCelular={!canais.celular} /> : <AudiencePreview publicoId={campaign.publico_id} semCelular={!canais.celular} />}
             </div>
           )}
         </div>
@@ -304,7 +321,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p style={{ fontSize: 'var(--text-overline)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{label}</p>
-      <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text)' }}>{value}</p>
+      <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{value}</p>
     </div>
   )
 }

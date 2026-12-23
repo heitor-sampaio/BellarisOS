@@ -15,7 +15,8 @@ import { instanteDaCampanha } from '@/lib/notifications/hora-da-campanha'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { recusaDoTipoDaCampanha, type TipoDeCampanha } from '@/lib/notifications/tipo-da-campanha'
 import { canaisDaCampanha, canaisEscolhidos } from '@/lib/campanhas/canais'
-import { limparConfig, recusaDoWhatsappNaRede, rodadaViva } from '@/lib/campanhas/rodada'
+import { campanhasComEnvioAberto, limparConfig, recusaDoWhatsappNaRede, rodadaViva } from '@/lib/campanhas/rodada'
+import { enviadasPorWhatsapp } from '@/lib/metrics/campanhas'
 import { rodarNumero } from '@/lib/campanhas/motor'
 import type { ConfigDoWhatsapp } from '@/lib/campanhas/tipos'
 
@@ -65,6 +66,9 @@ export type NotificationCampaign = {
   last_run_at:       string | null
 }
 
+/** A campanha na lista: os dois canais somados, e se há envio por WhatsApp aberto. */
+export type CampanhaNaLista = NotificationCampaign & { enviadas: number; lidas: number; envio_aberto: boolean }
+
 export type CreateCampaignInput = {
   name:              string
   description?:      string
@@ -85,7 +89,7 @@ export type CreateCampaignInput = {
 // -- List ---------------------------------------------------------------
 
 export async function listCampaigns(): Promise<{
-  campaigns: NotificationCampaign[]
+  campaigns: CampanhaNaLista[]
   totalSent: number
   activeCount: number
 }> {
@@ -101,8 +105,14 @@ export async function listCampaigns(): Promise<{
 
   if (error) throw new Error(error.message)
 
-  const campaigns = (data ?? []) as NotificationCampaign[]
-  const totalSent  = campaigns.reduce((s, c) => s + c.total_sent, 0)
+  const [doWhatsapp, abertas] = await Promise.all([enviadasPorWhatsapp(ctx.tenantId!), campanhasComEnvioAberto(ctx.tenantId!)])
+  const campaigns = ((data ?? []) as NotificationCampaign[]).map(c => ({
+    ...c,
+    enviadas:     c.total_sent + (doWhatsapp.get(c.id)?.enviadas ?? 0),
+    lidas:        c.total_read + (doWhatsapp.get(c.id)?.lidas ?? 0),
+    envio_aberto: abertas.has(c.id),
+  }))
+  const totalSent  = campaigns.reduce((s, c) => s + c.enviadas, 0)
   const activeCount = campaigns.filter(c => c.status === 'ACTIVE').length
 
   return { campaigns, totalSent, activeCount }
@@ -161,6 +171,13 @@ async function recusaDosCanais(tenantId: string, channels: unknown, whatsapp: Co
   return canais.includes('whatsapp') ? recusaDoWhatsappNaRede(tenantId, whatsapp) : null
 }
 
+/** O aviso no celular tem título e mensagem; sem ele, a campanha guarda o nome no título. */
+function textoDoAviso(channels: readonly string[], nome: string, title: string, body: string): { title: string; body: string } | { error: string } {
+  if (!channels.includes('in_app')) return { title: nome.trim(), body: '' }
+  if (!title?.trim() || !body?.trim()) return { error: 'Escreva o título e a mensagem do aviso no celular.' }
+  return { title: title.trim(), body: body.trim() }
+}
+
 const PUBLICO_NAO_ENCONTRADO = 'Público não encontrado.'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const publicoDaRede = async (tenantId: string, id: unknown) =>
@@ -187,6 +204,8 @@ export async function createCampaign(
   const channels = canaisEscolhidos(input.channels ?? ['in_app'])
   const dosCanais = await recusaDosCanais(ctx.tenantId!, channels, input.whatsapp)
   if (dosCanais) return { error: dosCanais }
+  const aviso = textoDoAviso(channels, input.name, input.title, input.body)
+  if ('error' in aviso) return aviso
 
   // F64 (D4): a hora digitada é a do relógio da REDE — ia crua e o banco a lia como UTC.
   let agendada: string | null = null
@@ -207,8 +226,7 @@ export async function createCampaign(
       name:              input.name.trim(),
       description:       input.description?.trim() ?? null,
       type:              input.type,
-      title:             input.title.trim(),
-      body:              input.body.trim(),
+      ...aviso,
       notification_type: input.notification_type,
       scheduled_at:      agendada,
       trigger_type:      input.trigger_type ?? null,
@@ -243,7 +261,7 @@ export async function updateCampaign(
   // encontrado", não exceção dentro de `ler` (erro 500).
   const existing = await ler(admin
     .from('notification_campaigns')
-    .select('status, tenant_id, type, scheduled_at, trigger_type, trigger_config, publico_id, channels, whatsapp')
+    .select('status, tenant_id, type, scheduled_at, trigger_type, trigger_config, publico_id, channels, whatsapp, name, title, body')
     .eq('id', id)
     .maybeSingle(), 'buscar a campanha')
 
@@ -268,6 +286,8 @@ export async function updateCampaign(
     const dosCanais = await recusaDosCanais(ctx.tenantId!, channels, whatsapp)
     if (dosCanais) return { error: dosCanais }
   }
+  const aviso = textoDoAviso(channels, input.name ?? existing.name, input.title ?? existing.title, input.body ?? existing.body)
+  if ('error' in aviso) return aviso
 
   // F64 (D4): a hora digitada é a do relógio da REDE (a mesma conta do criar).
   let agendada: string | null | undefined = input.scheduled_at
@@ -281,8 +301,7 @@ export async function updateCampaign(
     .update({
       ...(input.name              !== undefined && { name: input.name.trim() }),
       ...(input.description       !== undefined && { description: input.description?.trim() ?? null }),
-      ...(input.title             !== undefined && { title: input.title.trim() }),
-      ...(input.body              !== undefined && { body: input.body.trim() }),
+      ...aviso,
       ...(input.notification_type !== undefined && { notification_type: input.notification_type }),
       // A agendada é numa data e hora OU todo ano: escolher uma limpa a outra.
       ...(input.scheduled_at      !== undefined && { scheduled_at: agendada || null }),

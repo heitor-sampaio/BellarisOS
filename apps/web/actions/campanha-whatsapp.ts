@@ -2,14 +2,19 @@
 
 import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
+import { getTenantContext, assertPermission, assertRecurso, can } from '@/lib/auth'
 import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { limparConfig, lerRodada, recusaDoWhatsappNaRede, type Rodada } from '@/lib/campanhas/rodada'
 import { falhasParaReenviar } from '@/lib/campanhas/reenvio'
+import { FILTROS, lerDestinatarios, type FiltroDosDestinatarios, type PaginaDeDestinatarios } from '@/lib/campanhas/destinatarios'
 import { rodarNumero } from '@/lib/campanhas/motor'
+import { revisar, type RevisaoDoWhatsapp } from '@/lib/campanhas/revisao'
+import { guardarImagemDaRede } from '@/lib/inbox/imagem'
+import { lerPublicoGravado, publicoDaCampanha } from '@/lib/publicos/ler'
+import { TODAS_AS_CLIENTES, type Publico } from '@/lib/publicos/tipos'
 import type { ConfigDoWhatsapp } from '@/lib/campanhas/tipos'
 
 /**
@@ -86,4 +91,45 @@ export async function reenviarFalhas(rodadaId: string): Promise<{ error?: string
   after(() => rodarNumero(r.numero_id))
   revalidar(r)
   return {}
+}
+
+/** A imagem da campanha: só guarda o arquivo; a campanha aponta para ela ao salvar. */
+export async function subirImagemDaCampanha(form: FormData): Promise<{ path: string; url: string } | { error: string }> {
+  const ctx = await getTenantContext()
+  assertRecurso(ctx, 'campanhas')
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { error: daRede }
+  if (!can(ctx, 'marketing', 'MANAGE')) return { error: 'Você não pode mudar a campanha.' }
+  return guardarImagemDaRede(ctx.tenantId!, 'campanhas', form.get('imagem'))
+}
+
+/** Quem recebe, quando termina, quanto custa e o limite da Meta, antes de disparar. */
+export async function revisarWhatsapp(publicoId: string | null, config: ConfigDoWhatsapp, campanhaId: string | null = null): Promise<RevisaoDoWhatsapp | { error: string }> {
+  const ctx = await getTenantContext()
+  assertRecurso(ctx, 'campanhas')
+  const daRede = recusaDaConfigDaRede(ctx)
+  if (daRede) return { error: daRede }
+  assertPermission(ctx, 'marketing', 'MANAGE')
+  const recusa = await recusaDoWhatsappNaRede(ctx.tenantId!, config)
+  if (recusa) return { error: recusa }
+  let publico: Publico | null = TODAS_AS_CLIENTES
+  if (publicoId) publico = UUID.test(publicoId) ? await lerPublicoGravado(ctx.tenantId!, publicoId) : null
+  else if (campanhaId) {
+    const camp = UUID.test(campanhaId) ? await ler(createAdminClient().from('notification_campaigns').select('tenant_id, publico_id, audience_rules')
+      .eq('id', campanhaId).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'ler a campanha') as { tenant_id: string; publico_id: string | null; audience_rules: unknown } | null : null
+    publico = camp ? (await publicoDaCampanha(camp)).publico : null
+  }
+  return publico ? revisar(ctx.tenantId!, publico, limparConfig(config)) : { error: 'Público não encontrado.' }
+}
+
+/** Quem está no envio, em partes: a lista do resultado. Ver é de quem tem o Marketing em Ver. */
+export async function verDestinatarios(rodadaId: string, filtro: FiltroDosDestinatarios, depoisDe: number): Promise<PaginaDeDestinatarios | { error: string }> {
+  const ctx = await getTenantContext()
+  assertRecurso(ctx, 'campanhas')
+  assertPermission(ctx, 'marketing', 'VIEW')
+  // A campanha é da rede: quem só tem unidades não abre o /admin, nem por aqui.
+  if (ctx.branchId !== null) return { error: 'Envio não encontrado.' }
+  const rodada = typeof rodadaId === 'string' && UUID.test(rodadaId) ? await lerRodada(ctx.tenantId!, rodadaId) : null
+  if (!rodada || !FILTROS.includes(filtro)) return { error: 'Envio não encontrado.' }
+  return lerDestinatarios(ctx, rodada, filtro, Number.isInteger(depoisDe) ? depoisDe : 0)
 }

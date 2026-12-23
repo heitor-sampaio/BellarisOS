@@ -11,7 +11,13 @@ import { createCampaign, updateCampaign, activateCampaign } from '@/actions/noti
 import { AudiencePreview } from '@/components/admin/audience-preview'
 import { ContagemAoVivo } from '@/components/admin/publicos/contagem-ao-vivo'
 import { RegrasPorExtenso } from '@/components/admin/publicos/regras-por-extenso'
-import { CanalDaCampanha } from '@/components/admin/canal-da-campanha'
+import { CanaisDaCampanha } from '@/components/admin/campanhas/canais'
+import { CamposDoWhatsapp } from '@/components/admin/campanhas/campos-do-whatsapp'
+import { RevisaoDoWhatsapp } from '@/components/admin/campanhas/revisao-do-whatsapp'
+import { estadoInicial, faltaNoWhatsapp, paraConfig } from '@/components/admin/campanhas/estado'
+import { canaisEscolhidos, nomeDosCanais } from '@/lib/campanhas/canais'
+import type { OpcoesDoWhatsapp } from '@/lib/campanhas/opcoes'
+import type { CanalDaCampanha } from '@/lib/campanhas/tipos'
 import { FRASE_DE_TODAS } from '@/lib/publicos/frase'
 import type { Juncao, Publico } from '@/lib/publicos/tipos'
 import { quandoDispara } from '@/lib/notifications/quando-dispara'
@@ -42,6 +48,8 @@ const NOTIF_TYPES = [
 interface Props {
   /** Os públicos da rede; o arquivado só vem quando é o da campanha que se edita. */
   publicos: PublicoParaEscolher[]
+  /** Os números e os templates por onde ela pode sair no WhatsApp. */
+  whatsapp: OpcoesDoWhatsapp
   /** As regras que a campanha guarda nela mesma, sem público (a criada pelo código de antes de 18/12). */
   regrasDaCampanha?: { publico: Publico; frases: string[] } | null
   /** Editar em vez de criar. O TIPO fica travado: o servidor não o muda (é outra campanha). */
@@ -56,7 +64,7 @@ type Step = 1 | 2 | 3 | 4
 
 const SO_DA_CAMPANHA = 'so-da-campanha'
 
-export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, existing, podeVerAutomacoes = false, fidelidadeLigada = false }: Props) {
+export function NotificationCampaignForm({ publicos, whatsapp, regrasDaCampanha = null, existing, podeVerAutomacoes = false, fidelidadeLigada = false }: Props) {
   const router = useRouter()
   // A campanha é da rede: a hora digitada é a do relógio comum das unidades (F64, D4).
   const fuso   = useFuso()
@@ -91,6 +99,15 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
   const [annualDay,     setAnnualDay]     = useState(gatilho.day ?? 8)
   const ehTodoAno = campType === 'SCHEDULED' && todoAno
 
+  // Por onde sai: um canal ou os dois (o Heitor, 23/12).
+  const [canais, setCanais] = useState<CanalDaCampanha[]>(() => {
+    const dela = canaisEscolhidos(existing?.channels)
+    return dela.length ? dela : ['in_app']
+  })
+  const noCelular = canais.includes('in_app')
+  const noWhatsapp = canais.includes('whatsapp')
+  const [whats, setWhats] = useState(() => estadoInicial(whatsapp, existing?.whatsapp))
+
   // Step 2
   const [name,          setName]          = useState(existing?.name ?? '')
   const [title,         setTitle]         = useState(existing?.title ?? '')
@@ -104,8 +121,8 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
   // Arquivado ou apagado em outra aba: pede outro, nunca cai em "todas" sozinho.
   const sumiu = escolha !== '' && !publico && !soDaCampanha
   const alcance = sumiu ? null : soDaCampanha
-    ? <ContagemAoVivo publico={soDaCampanha.publico} />
-    : <AudiencePreview publicoId={publico?.id ?? null} />
+    ? <ContagemAoVivo publico={soDaCampanha.publico} semCelular={!noCelular} />
+    : <AudiencePreview publicoId={publico?.id ?? null} semCelular={!noCelular} />
 
   // A19 da 11ª: "Sentimos sua falta, Ana" parecia o texto de verdade — é um
   // nome de EXEMPLO no lugar do {{first_name}}, e a tela diz.
@@ -114,12 +131,15 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
   const previewTitle = title.replace(/\{\{first_name\}\}/g, NOME_DE_EXEMPLO)
 
   function canAdvance(): boolean {
+    if (!canais.length) return false
     if (step === 1) {
       if (campType === 'SCHEDULED' && !todoAno && !scheduledAt) return false
       if (ehTodoAno && !(annualDay >= 1 && annualDay <= 31)) return false
       return true
     }
-    if (step === 2) return name.trim().length > 0 && title.trim().length > 0 && body.trim().length > 0
+    if (step === 2) return name.trim().length > 0
+      && (!noCelular || (title.trim().length > 0 && body.trim().length > 0))
+      && (!noWhatsapp || !faltaNoWhatsapp(whats, whatsapp))
     if (step === 3) return !sumiu
     return true
   }
@@ -135,7 +155,8 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
         notification_type: notifType,
         // Sem mexer nas regras que a campanha guarda, elas ficam como estão.
         ...(!soDaCampanha && { publico_id: escolha || null }),
-        channels:          ['in_app'],
+        channels:          canais,
+        whatsapp:          noWhatsapp ? paraConfig(whats) : null,
         ...(campType === 'SCHEDULED' && !todoAno && { scheduled_at: scheduledAt }),
         ...(ehTodoAno && {
           trigger_type:   'ANNUAL_DATE' as const,
@@ -169,8 +190,7 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
 
   return (
     <div style={{ maxWidth: 680, margin: '0 auto' }}>
-      {/* O canal, antes de qualquer passo (D-3): a campanha é aviso no celular. */}
-      <div style={{ marginBottom: 20 }}><CanalDaCampanha /></div>
+      <CanaisDaCampanha canais={canais} mudar={setCanais} />
 
       {/* -- Step indicator --------------------------------------- */}
       <StepIndicator current={step} total={4} labels={['Tipo', 'Conteúdo', 'Público', 'Revisar']} />
@@ -310,13 +330,15 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
       {/* -- Step 2: Content -------------------------------------- */}
       {step === 2 && (
         <div className="card" style={{ padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <h2 className="card-title">Conteúdo da notificação</h2>
+          <h2 className="card-title">Conteúdo da campanha</h2>
 
           <div>
             <SectionLabel>Nome interno da campanha</SectionLabel>
             <input className="field" placeholder="ex: Dia das Mães" value={name} onChange={e => setName(e.target.value)} />
           </div>
 
+          {noCelular && (<>
+          {noWhatsapp && <h3 style={{ fontSize: 'var(--text-name)', fontWeight: 'var(--weight-extrabold)' }}>Aviso no celular</h3>}
           <div>
             {/* A37 da 15ª: a dica fora da caixa alta — em maiúsculas, a variável virava {{FIRST_NAME}}. */}
             <SectionLabel dica={{ rotulo: 'Como pôr o nome da cliente', texto: <>Para pôr o primeiro nome da cliente, escreva {'{{first_name}}'}.</> }}>Título</SectionLabel>
@@ -371,6 +393,12 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
               })}
             </div>
           </div>
+          </>)}
+
+          {noWhatsapp && (<>
+          {noCelular && <h3 style={{ fontSize: 'var(--text-name)', fontWeight: 'var(--weight-extrabold)', borderTop: '1px solid var(--hairline)', paddingTop: 20 }}>WhatsApp</h3>}
+          <CamposDoWhatsapp estado={whats} mudar={setWhats} opcoes={whatsapp} />
+          </>)}
         </div>
       )}
 
@@ -421,9 +449,11 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
               <ReviewRow label="Dispara" value={quandoDispara('ANNUAL_DATE', { month: annualMonth, day: annualDay }, fuso)} />
             </div>
           )}
-          <ReviewRow label={usaNome ? `Título (exemplo com o nome ${NOME_DE_EXEMPLO})` : 'Título'} value={previewTitle} />
-          <ReviewRow label="Mensagem"   value={body} />
-          <ReviewRow label="Canal"      value="Aviso no celular (push) · fica no sino do portal · não vai pelo WhatsApp" />
+          {noCelular && <ReviewRow label={usaNome ? `Título (exemplo com o nome ${NOME_DE_EXEMPLO})` : 'Título'} value={previewTitle} />}
+          {noCelular && <ReviewRow label="Mensagem"   value={body} />}
+          <ReviewRow label="Canal"      value={nomeDosCanais(canais)} />
+          {noWhatsapp && <ReviewRow label="Número do WhatsApp" value={whatsapp.numeros.find(n => n.id === whats.numeroId)?.nome ?? ''} />}
+          {noWhatsapp && <ReviewRow label="Mensagem do WhatsApp" value={whats.tipo === 'texto' ? whats.texto || 'Só a imagem' : `Template ${whatsapp.templates.find(t => t.id === whats.modelo.templateId)?.nome ?? ''}`} />}
           {/* A15 da 7ª simulação: o público estimado vinha sem o filtro que o explica. */}
           <div data-filtros-do-publico>
             <ReviewRow label="Público" value={publico ? publico.nome : soDaCampanha ? 'As regras desta campanha' : FRASE_DE_TODAS} />
@@ -440,6 +470,13 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
             </p>
             {alcance}
           </div>
+
+          {noWhatsapp && (
+            <div style={{ borderTop: '1px solid var(--hairline)', paddingTop: 16 }}>
+              <p className="overline" style={{ color: 'var(--text-muted)', marginBottom: 10 }}>WhatsApp</p>
+              <RevisaoDoWhatsapp publicoId={publico?.id ?? null} campanhaId={soDaCampanha && existing ? existing.id : null} config={paraConfig(whats)} comInicio={campType === 'IMMEDIATE'} />
+            </div>
+          )}
 
           {error && (
             <p style={{ color: 'var(--danger)', background: 'color-mix(in srgb, var(--danger) 9%, transparent)', borderRadius: 8, padding: '10px 14px', fontSize: 'var(--text-base-sz)', fontWeight: 700 }}>
@@ -560,7 +597,7 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
       <span style={{ fontSize: 'var(--text-2xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
         {label}
       </span>
-      <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 500, color: 'var(--text)' }}>{value}</span>
+      <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{value}</span>
     </div>
   )
 }

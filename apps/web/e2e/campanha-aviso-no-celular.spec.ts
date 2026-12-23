@@ -11,6 +11,9 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
  * ligados), e a tela não dizia que nada ia pelo WhatsApp. Aqui: duas clientes
  * no público, uma com aparelho — a tela diz o canal e quantas vão receber.
  *
+ * O Heitor, 23/12: a campanha também sai por WhatsApp ("podemos manter a selecao
+ * dos dois canais mesmo"). O "não vai pelo WhatsApp" sai; a tela diz por onde ela vai.
+ *
  * Rede `[e2e]` própria, membro com Marketing em Gerenciar.
  */
 
@@ -45,16 +48,13 @@ async function comoMembro(browser: Browser, fn: (p: Page) => Promise<void>) {
   try { await fn(await ctx.newPage()) } finally { await ctx.close() }
 }
 
-test('a campanha diz que é aviso no celular, não WhatsApp, e quantas clientes vão receber', async ({ browser }) => {
+test('a campanha diz por onde sai, e quantas clientes vão receber', async ({ browser }) => {
   await comoMembro(browser, async page => {
-    // A lista já diz o canal.
-    await page.goto('/admin/notificacoes')
-    await expect(page.getByText('Aviso no celular', { exact: false }).first()).toBeVisible()
-    await expect(page.getByText(/não vai pelo WhatsApp/i).first()).toBeVisible()
-
     await page.goto('/admin/notificacoes/nova')
     // Logo no começo da criação, antes de escrever qualquer coisa.
-    await expect(page.getByText(/não vai pelo WhatsApp/i)).toBeVisible()
+    const canais = page.getByRole('group', { name: 'Canais da campanha' })
+    await expect(canais.getByRole('button', { name: 'Aviso no celular' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(canais.getByRole('button', { name: 'WhatsApp' })).toHaveAttribute('aria-pressed', 'false')
 
     await page.getByRole('button', { name: 'Próximo' }).click()
     await page.getByPlaceholder('ex: Dia das Mães').fill(`[e2e] campanha ${marca}`)
@@ -68,7 +68,12 @@ test('a campanha diz que é aviso no celular, não WhatsApp, e quantas clientes 
     await expect(alcance).toContainText('1 vai receber o aviso no celular')
 
     await page.getByRole('button', { name: 'Próximo' }).click()
-    await expect(page.getByText('Aviso no celular (push)')).toBeVisible()
+    await expect(page.getByText('Aviso no celular', { exact: true }).last()).toBeVisible()
     await expect(page.getByTestId('alcance-da-campanha')).toContainText('1 vai receber o aviso no celular')
+
+    // A lista diz o canal de cada campanha.
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click()
+    await page.waitForURL(/\/admin\/notificacoes$/)
+    await expect(page.getByRole('row', { name: new RegExp(`campanha ${marca}`) }).locator('[data-canais]')).toHaveText('Aviso no celular')
   })
 })

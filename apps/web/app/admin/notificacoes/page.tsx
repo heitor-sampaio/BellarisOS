@@ -3,7 +3,6 @@ import { assertPermission, assertRecurso, can, temRecurso } from '@/lib/auth'
 import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { listCampaigns } from '@/actions/notification-campaigns'
 import { NotificationCampaignsList } from '@/components/admin/notification-campaigns-list'
-import { CanalDaCampanha } from '@/components/admin/canal-da-campanha'
 import { Dica } from '@/components/shared/dica'
 import { CONFIG_DA_REDE, mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
@@ -37,21 +36,19 @@ export default async function AdminNotificacoesPage() {
           }}>
             Notificações
           </h1>
-          <Dica rotulo="Sobre as notificações">Campanhas de aviso no celular para as clientes</Dica>
+          <Dica rotulo="Sobre as notificações">Campanhas de aviso no celular e de WhatsApp para as clientes</Dica>
         </div>
         {/* A9 da 14ª: a campanha parecia repetir as Automações, e nada dizia a
             diferença. Desde o MK1 (2026-11-14) o gatilho de cada cliente
             (aniversário, lembrete, pós-visita…) é um modelo nas Automações. */}
         <p data-campanha-ou-automacao style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', marginTop: 8, lineHeight: 1.5 }}>
-          Campanha é um aviso a um público de uma vez — agora, numa data, ou todo ano numa data (todas as clientes, uma tag);
+          Campanha é uma mensagem a um público de uma vez: agora, numa data, ou todo ano numa data;
           para reagir a um fato de cada cliente (aniversário, agendou, faltou, pagou), use as{' '}
           {veAutomacoes
             ? <Link href="/admin/automacoes" style={{ color: 'var(--brand)', fontWeight: 'var(--weight-bold)' }}>Automações</Link>
             : 'Automações'}.
         </p>
       </div>
-
-      <div style={{ marginBottom: 20 }}><CanalDaCampanha /></div>
 
       <NotificationCampaignsList
         campaigns={campaigns}

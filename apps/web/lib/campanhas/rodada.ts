@@ -37,6 +37,12 @@ export async function rodadaViva(tenantId: string, campanhaId: string): Promise<
     .in('situacao', VIVAS).limit(1).maybeSingle(), 'procurar o envio aberto') as { id: string } | null
 }
 
+/** As campanhas da rede com envio aberto agora. */
+export async function campanhasComEnvioAberto(tenantId: string): Promise<Set<string>> {
+  const linhas = await ler(createAdminClient().from('campanha_rodadas').select('campanha_id').eq('tenant_id', tenantId).in('situacao', VIVAS), 'listar os envios abertos') as { campanha_id: string }[] | null
+  return new Set((linhas ?? []).map(l => l.campanha_id))
+}
+
 /** Cria a lista de hoje, congelada. Nulo = a campanha já saiu neste dia. */
 export async function criarRodada(campanha: { id: string; tenant_id: string; whatsapp: ConfigDoWhatsapp }, dia: string, clientes: string[]): Promise<string | null> {
   const { data, error } = await createAdminClient().rpc('campanha_criar_rodada', {

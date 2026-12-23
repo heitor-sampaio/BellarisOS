@@ -1,3 +1,4 @@
+import { canaisDaCampanha } from '@/lib/campanhas/canais'
 import { alcanceDoPublico, publicoDaCampanha } from '@/lib/publicos/ler'
 import { partsInTZ } from '@/lib/datetime'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
@@ -22,6 +23,7 @@ export interface CampanhaDoGatilho {
   trigger_config: Record<string, unknown> | null
   publico_id?:    string | null
   audience_rules: RegrasAntigas | null
+  channels?:      string[]
 }
 
 /** Hoje (mês e dia no relógio da rede) é a data de todo ano da campanha? */
@@ -56,5 +58,5 @@ export async function quemReceberiaHoje(camp: CampanhaDoGatilho, agora = new Dat
   const recebem = comAparelho === 0
     ? 'nenhuma tem o aviso no celular ligado'
     : `${comAparelho} ${comAparelho === 1 ? 'vai' : 'vão'} receber o aviso no celular`
-  return { hoje: n, comAparelho, texto: `Hoje é a data: ${n} ${n === 1 ? 'cliente no público' : 'clientes no público'} · ${recebem}.` }
+  return { hoje: n, comAparelho, texto: `Hoje é a data: ${n} ${n === 1 ? 'cliente no público' : 'clientes no público'}${canaisDaCampanha(camp.channels).celular ? ` · ${recebem}` : ''}.` }
 }

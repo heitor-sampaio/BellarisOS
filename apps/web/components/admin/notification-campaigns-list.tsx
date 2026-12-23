@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation'
 import { Plus, Archive, Eye, Pause, Play, Clock, Zap } from 'lucide-react'
 import { archiveCampaign, pauseCampaign, activateCampaign } from '@/actions/notification-campaigns'
 import { campanhaSeArquiva } from '@/lib/notifications/acoes-da-campanha'
-import type { NotificationCampaign, CampaignStatus, CampaignType } from '@/actions/notification-campaigns'
+import type { CampanhaNaLista, CampaignStatus, CampaignType } from '@/actions/notification-campaigns'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
 import { SegSelect } from '@/components/shared/seg-select'
 import { useFuso } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
 import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
+import { nomeDosCanais } from '@/lib/campanhas/canais'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
 
 // -- Constants ----------------------------------------------------------
@@ -36,7 +37,7 @@ const TRIGGER_LABELS: Record<string, string> = {
 // -- Component ----------------------------------------------------------
 
 interface Props {
-  campaigns:    NotificationCampaign[]
+  campaigns:    CampanhaNaLista[]
   totalSent:    number
   activeCount:  number
   /**
@@ -177,7 +178,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                 {filtered.map(c => {
                   const statusCfg = STATUS_CFG[c.status] ?? STATUS_CFG.DRAFT
                   const typeCfg   = TYPE_CFG[c.type]
-                  const readRate  = c.total_sent > 0 ? Math.round(c.total_read / c.total_sent * 100) : 0
+                  const readRate  = c.enviadas > 0 ? Math.round(c.lidas / c.enviadas * 100) : 0
                   const isLoading = loadingId === c.id && isPending
 
                   return (
@@ -197,6 +198,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                             {c.description}
                           </p>
                         )}
+                        <p data-canais style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>{nomeDosCanais(c.channels)}</p>
                         {c.trigger_type && (
                           <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
                             {TRIGGER_LABELS[c.trigger_type] ?? c.trigger_type}
@@ -231,13 +233,13 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                       </td>
 
                       {/* Sent */}
-                      <td style={{ padding: '13px 16px', textAlign: 'center', fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>
-                        {c.total_sent.toLocaleString('pt-BR')}
+                      <td data-enviadas style={{ padding: '13px 16px', textAlign: 'center', fontSize: 'var(--text-base-sz)', fontWeight: 700, color: 'var(--text)' }}>
+                        {c.enviadas.toLocaleString('pt-BR')}
                       </td>
 
                       {/* Read rate */}
                       <td style={{ padding: '13px 16px', textAlign: 'center' }}>
-                        {c.total_sent > 0 ? (
+                        {c.enviadas > 0 ? (
                           <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 700, color: readRate >= 40 ? 'var(--success)' : 'var(--text-muted)' }}>
                             {readRate}%
                           </span>
@@ -271,7 +273,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                               onClick={() => handleAction(c.id, () => activateCampaign(c.id))}
                             />
                           )}
-                          {podeEditar && c.status === 'ACTIVE' && (
+                          {podeEditar && c.status === 'ACTIVE' && (!c.envio_aberto || c.trigger_type) && (
                             <IconBtn
                               icon={<Pause size={14} />}
                               title="Pausar"
@@ -280,7 +282,7 @@ export function NotificationCampaignsList({ campaigns, totalSent, activeCount, p
                               onClick={() => handleAction(c.id, () => pauseCampaign(c.id))}
                             />
                           )}
-                          {podeEditar && campanhaSeArquiva(c.status) && (
+                          {podeEditar && !c.envio_aberto && campanhaSeArquiva(c.status) && (
                             <IconBtn
                               icon={<Archive size={14} />}
                               title="Arquivar"

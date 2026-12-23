@@ -7,13 +7,18 @@ const fonte = (r: string) => readFileSync(join(__dirname, '..', r), 'utf8')
 /**
  * A25: o detalhe da campanha dizia o canal com dois nomes — "Aviso no
  * celular" no aviso e "In-app" na linha "Canal" (princípio 3; automacoes CP-04:
- * "A campanha é aviso no celular (push), e a tela diz isso").
+ * "A campanha é aviso no celular (push), e a tela diz isso"). Desde 23/12 ela
+ * também sai por WhatsApp (o Heitor: "podemos manter a selecao dos dois canais
+ * mesmo"), e o nome de cada canal vem de um lugar só.
  */
 describe('A25: o canal da campanha tem um nome só', () => {
-  it('o detalhe diz "Aviso no celular" na linha do canal', () => {
+  it('o detalhe diz os canais da campanha, com o nome de sempre', async () => {
     const t = fonte('app/admin/notificacoes/[id]/page.tsx')
     expect(t).not.toMatch(/In-app/)
-    expect(t).toMatch(/<InfoRow label="Canal"\s+value="Aviso no celular" \/>/)
+    expect(t).toMatch(/<InfoRow label="Canal"\s+value=\{nomeDosCanais\(campaign\.channels\)\} \/>/)
+    const { nomeDosCanais } = await import('@/lib/campanhas/canais')
+    expect(nomeDosCanais(['in_app'])).toBe('Aviso no celular')
+    expect(nomeDosCanais(['in_app', 'whatsapp'])).toBe('Aviso no celular e WhatsApp')
   })
 })
 
