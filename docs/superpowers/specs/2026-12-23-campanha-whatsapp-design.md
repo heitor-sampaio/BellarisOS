@@ -1,6 +1,7 @@
 # Campanha por WhatsApp
 
-> Rascunho para o Heitor aprovar. O que é dele está entre aspas; o que é
+> Aprovado pelo Heitor em 23/12 com ajustes ("resto ok"), já incluídos aqui. O
+> registro de consentimento é proposta do Claude, à espera dele. O que é dele está entre aspas; o que é
 > proposta do Claude diz "proposta".
 
 ## Para que serve
@@ -30,13 +31,18 @@ ritmo que ela não escolheu.
 - **Inbox**: "faz mais sentido aparecer na lista, independente de resposta, assim
   quem tiver atendendo sabe que a msg foi enviada".
 - **Limite da Meta**: ver, mostrar à rede "e ai sim limitar o envio".
+- **Ritmo variável também na oficial**: "pode deixar configurar intervalo
+  variavel na oficial tambem".
+- **Texto livre ou template**: "para whatsapp, permitir escolher texto livre se
+  estiver dentro da janela, ou, template salvo".
+- **Nada para depois**: "nao fica nada de fora agora, ja escreve o plano da
+  feature completa". Entram o modelo oficial com imagem, o reenvio das que
+  falharam e o registro de consentimento.
 - **Construção**: a fila própria ("a opcao 1 é a melhor mesmo").
 
 ## Fora desta entrega
 
-- Modelo oficial com imagem (o sistema ainda não monta esse tipo de modelo).
-- Tentar de novo as que falharam, teste A/B, Instagram e Messenger.
-- Registro de consentimento por cliente. A tela avisa; não bloqueia.
+- Teste A/B, Instagram e Messenger, e modelo com vídeo ou documento (não pedidos).
 - Conferir antes se o número tem WhatsApp. Quem não tem aparece como falha.
 
 O que seria um fracasso mesmo funcionando: mandar duas vezes, mandar a quem pediu
@@ -64,9 +70,11 @@ Canal    [x] Aviso no celular   [x] WhatsApp
 
 WhatsApp
   Número      [ Recepção · WhatsApp Web            v ]
-  Mensagem    [ Oi, {{first_name}}! ...              ]   (Web)
-  Imagem      [ Escolher ]                               (Web, opcional)
-  Modelo      [ promo_dezembro                     v ]   (oficial)
+  Mensagem    (o) Texto livre   ( ) Template salvo
+              [ Oi, {{first_name}}! ...              ]
+  Imagem      [ Escolher ]
+  Fora da janela de 24 horas  [ Não enviar         v ]   (oficial, texto livre)
+  Quem recebe [ Quem não pediu para sair           v ]
   Ritmo       (o) Variável: de [30] a [60] segundos
               ( ) Fixo: a cada [45] segundos
   Horário     das [09:00] às [20:00]
@@ -76,13 +84,22 @@ WhatsApp
 - **Conteúdo por canal** (proposta): o aviso tem título e texto; o WhatsApp tem a
   mensagem dele. Só aparecem os campos do canal marcado. Ao menos um canal.
 - **Número**: os ativos da rede, com o provedor. O padrão vem escolhido.
-- **Oficial**: lista só os modelos aprovados da conta do número que o sistema
-  monta. Cada variável recebe um texto, que pode ter `{{first_name}}`. Sem
-  modelo aprovado, a tela diz e leva aos templates.
+- **Texto livre**: com imagem, se quiser. No Web vale para todas. Na oficial, a
+  Meta só entrega a quem escreveu para aquele número nas últimas 24 horas, e a
+  janela se confere na vez de cada cliente. Para quem está fora dela, a rede
+  escolhe "Não enviar" (o padrão) ou um template aprovado (proposta).
+- **Template salvo**: na oficial, os aprovados da conta daquele número que o
+  sistema monta. No Web, qualquer template salvo da rede sai como texto, sem os
+  botões, e não precisa da aprovação da Meta (proposta). Cada variável recebe um
+  texto, que pode ter `{{first_name}}`. Sem template, a tela leva a eles.
+- **Template com imagem**: a tela de templates passa a criar o cabeçalho de imagem
+  (JPG ou PNG), e o que já existe na conta da Meta deixa de vir como "não
+  suportado". A campanha usa a imagem do template ou outra. O inbox e a
+  automação também passam a enviá-lo.
 - **Ritmo**: em segundos inteiros, a partir de 1; no variável, o segundo valor
   não é menor que o primeiro. Cada intervalo é sorteado na hora.
 - **Padrões** (proposta): Web, de 30 a 60 segundos, das 09:00 às 20:00, 200 por
-  dia. Oficial, fixo de 5 segundos, mesmo horário, sem máximo da rede (vale o da
+  dia. Oficial, fixo de 5 segundos (ou variável), mesmo horário, sem máximo da rede (vale o da
   Meta). Tudo editável; máximo vazio é sem máximo.
 - **Horário**: no relógio da rede. O início é antes do fim.
 - **Avisos, sem bloquear** (princípio 2): no Web, "Disparo em massa pode fazer o
@@ -92,8 +109,9 @@ WhatsApp
 A revisão mostra, antes de disparar:
 
 - quantas clientes no público, quantas vão receber por WhatsApp, e as que não
-  vão com o motivo (sem telefone, pediu para não receber, celular repetido);
+  vão com o motivo (sem telefone, pediu para sair, sem consentimento, celular repetido);
 - a previsão de término, pelo ritmo médio, pelo horário e pelo máximo;
+- na oficial, com texto livre, quantas estão com a janela aberta agora;
 - no oficial, o custo estimado (`TABELA_DA_META`, pela categoria do modelo) e a
   linha do limite: "Limite da Meta: 250 pessoas a cada 24 horas. 40 já usadas
   por este sistema." Público maior que o limite: "Vai levar cerca de 5 dias."
@@ -192,6 +210,24 @@ não saiu fica na conversa como "Não enviada".
 - Ela não cria oportunidade no funil e não dispara automação. A resposta da
   cliente é uma mensagem recebida comum.
 
+## O consentimento
+
+Proposta: **não precisa consentir para receber, e a rede pode exigir.**
+
+- Cada celular tem uma de três situações na rede: **aceitou**, **pediu para sair**
+  ou **sem registro**. Quem pediu para sair nunca recebe campanha.
+- Na campanha, "Quem recebe" é "Quem não pediu para sair" (o padrão) ou "Só quem
+  aceitou". Exigir de todas deixaria a base de hoje sem receber, porque ninguém
+  tem registro.
+- **Como se registra que aceitou**: na ficha e no cadastro (quem tem Clientes em
+  Gerenciar), no perfil do portal pela própria cliente, na importação de clientes
+  (coluna "Aceita campanhas por WhatsApp") e respondendo "quero receber" a uma
+  campanha. Fica quando, como e quem registrou.
+- Quem pediu para sair só volta pela própria cliente (portal ou "quero receber")
+  ou à mão na ficha. A importação não desfaz a saída.
+- A Meta exige que a empresa tenha a permissão da pessoa antes de escrever. O
+  aviso da tela diz isso na oficial, sem bloquear.
+
 ## O descadastro
 
 - É do **celular**, por rede (proposta): vale para todas as fichas com aquele
@@ -212,6 +248,15 @@ não saiu fica na conversa como "Não enviada".
 - O texto do Web não ganha rodapé sozinho. A tela sugere "Responda PARAR para não
   receber mais." com um clique para incluir (princípio 1).
 
+## Enviar de novo para as que falharam
+
+- No detalhe, com a rodada terminada: "Enviar de novo para 12". As escolhidas
+  voltam para a fila da mesma rodada, no mesmo ritmo, e quem recebeu não entra.
+- Não entram: a "Não deu para confirmar" (pode ter recebido), a que pediu para
+  sair, a sem WhatsApp cujo telefone não mudou, e a que a Meta segurou há menos
+  de 24 horas. A tela diz quantas ficaram e por quê.
+- Vale por 7 dias depois do disparo (proposta), e não na campanha cancelada.
+
 ## O resultado
 
 No detalhe da campanha, por rodada: enviadas, entregues, lidas, respondidas,
@@ -222,7 +267,7 @@ conversa. No oficial, o custo estimado do que a Meta marcou como cobrado.
 - Entregue, lida e falha vêm da própria mensagem. A falha que chega depois tira a
   cliente das enviadas.
 - **Respondida** (proposta): escreveu na conversa em até 7 dias do envio.
-- O erro 131049 (a Meta segurou o marketing) é falha, sem nova tentativa.
+- O erro 131049 (a Meta segurou o marketing) é falha, sem nova tentativa sozinha.
 - Os números vêm de `lib/metrics/`, e a tela se atualiza pelo sinal das campanhas.
 
 ## Quem pode
@@ -240,7 +285,8 @@ automações). Vale o recurso "campanhas" do plano.
   restritivas do suporte.
 - Nas mensagens: a ligação com o destinatário da campanha, usada pelos gatilhos
   para não mexer no "aguardando".
-- Os celulares que não recebem campanha, por rede: quando, como e quem. No número: o nível da Meta com a
+- A situação de cada celular por rede (aceitou ou saiu): quando, como e quem. No
+  template, a imagem. No número: o nível da Meta com a
   data, e a reserva da vez.
 
 As campanhas atuais ficam só com o aviso no celular, sem mudar nada.
