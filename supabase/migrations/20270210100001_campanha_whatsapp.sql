@@ -217,4 +217,160 @@ end $$;
 revoke execute on function public.campanha_classificar(uuid, uuid, uuid[], text), public.campanha_criar_rodada(uuid, uuid, date, uuid[], jsonb) from public, anon, authenticated;
 grant execute on function public.campanha_classificar(uuid, uuid, uuid[], text), public.campanha_criar_rodada(uuid, uuid, date, uuid[], jsonb) to service_role;
 
+-- ─── 6. A vez de cada cliente ────────────────────────────────────────────────
+-- Um remetente por número: a reserva dura 90 segundos, e quem envia a renova.
+create or replace function public.campanha_pegar_numero(p_numero uuid, p_dono uuid, p_agora timestamptz)
+returns boolean language plpgsql security definer set search_path to '' as $$
+begin
+  update public.whatsapp_numbers n
+     set campanha_dono = p_dono, campanha_dono_ate = p_agora + interval '90 seconds'
+   where n.id = p_numero and (n.campanha_dono is null or n.campanha_dono = p_dono or n.campanha_dono_ate < p_agora);
+  return found;
+end $$;
+
+create or replace function public.campanha_soltar_numero(p_numero uuid, p_dono uuid)
+returns void language sql security definer set search_path to '' as $$
+  update public.whatsapp_numbers set campanha_dono = null, campanha_dono_ate = null where id = p_numero and campanha_dono = p_dono
+$$;
+
+-- Duas campanhas no mesmo número não se somam: a segunda espera a primeira.
+create or replace function public.campanha_rodada_da_vez(p_numero uuid)
+returns uuid language plpgsql security definer set search_path to '' as $$
+declare v_id uuid;
+begin
+  perform 1 from public.whatsapp_numbers n where n.id = p_numero for update;
+  select r.id into v_id from public.campanha_rodadas r
+   where r.numero_id = p_numero and r.situacao in ('ENVIANDO', 'NA_FILA')
+   order by (r.situacao = 'ENVIANDO') desc, r.criada_em, r.id limit 1;
+  update public.campanha_rodadas set situacao = 'ENVIANDO' where id = v_id and situacao = 'NA_FILA';
+  return v_id;
+end $$;
+
+-- A rodada terminou: a campanha de uma vez só termina com ela; a de todo ano segue ativa.
+create or replace function private.campanha_terminar(p_rodada uuid, p_situacao text)
+returns void language plpgsql set search_path to '' as $$
+declare v_campanha uuid;
+begin
+  update public.campanha_rodadas
+     set situacao = p_situacao, terminada_em = now(), motivo = null, pausada_por_sistema = false, espera_ate = null, espera_motivo = null
+   where id = p_rodada returning campanha_id into v_campanha;
+  update public.notification_campaigns set status = 'COMPLETED'
+   where id = v_campanha and status = 'ACTIVE' and trigger_type is null;
+end $$;
+
+create or replace function public.campanha_proxima(p_rodada uuid, p_dono uuid, p_agora timestamptz, p_intervalo integer)
+returns jsonb language plpgsql security definer set search_path to '' as $$
+declare
+  v_numero  uuid;
+  v_proximo timestamptz;
+  v_linha   public.campanha_destinatarios;
+begin
+  select n.id, n.campanha_proximo_em into v_numero, v_proximo
+    from public.whatsapp_numbers n join public.campanha_rodadas r on r.numero_id = n.id
+   where r.id = p_rodada and n.campanha_dono = p_dono and n.campanha_dono_ate >= p_agora for update of n;
+  if v_numero is null then return null; end if;
+  perform 1 from public.campanha_rodadas r where r.id = p_rodada and r.numero_id = v_numero and r.situacao = 'ENVIANDO' for update;
+  if not found then return null; end if;
+
+  -- Quem ficou no meio de um envio interrompido (o servidor caiu): a mensagem
+  -- se grava ANTES de sair, então sem mensagem ela certamente não recebeu.
+  update public.campanha_destinatarios d
+     set situacao = case when m.status is null then 'FILA' when m.status in ('sent', 'delivered', 'read') then 'ENVIADA'
+                         when m.status = 'failed' then 'FALHOU' else 'INCERTA' end,
+         enviada_em = case when m.status in ('sent', 'delivered', 'read') then m.created_at end,
+         motivo = case when m.status = 'failed' then m.erro_texto end, erro_codigo = m.erro_codigo,
+         conversa_id = coalesce(m.conversation_id, d.conversa_id),
+         reservada_em = null
+    from public.campanha_destinatarios o
+    left join lateral (select x.status, x.created_at, x.erro_texto, x.erro_codigo, x.conversation_id from public.messages x
+                        where x.campanha_destinatario_id = o.id and x.created_at >= o.reservada_em - interval '10 seconds'
+                        order by x.created_at desc limit 1) m on true
+   where o.id = d.id and d.rodada_id = p_rodada and d.situacao = 'ENVIANDO' and d.reservada_em < p_agora - interval '120 seconds';
+
+  select * into v_linha from public.campanha_destinatarios d
+   where d.rodada_id = p_rodada and d.situacao = 'FILA' order by d.ordem limit 1 for update;
+  if not found then
+    if exists (select 1 from public.campanha_destinatarios d where d.rodada_id = p_rodada and d.situacao = 'ENVIANDO') then
+      return jsonb_build_object('aguarde', true);
+    end if;
+    perform private.campanha_terminar(p_rodada, 'CONCLUIDA');
+    return jsonb_build_object('fim', true);
+  end if;
+  if v_proximo > p_agora then return jsonb_build_object('esperar_ate', v_proximo); end if;
+
+  update public.campanha_destinatarios set situacao = 'ENVIANDO', reservada_em = p_agora where id = v_linha.id;
+  update public.whatsapp_numbers set campanha_proximo_em = p_agora + make_interval(secs => p_intervalo) where id = v_numero;
+  return jsonb_build_object('id', v_linha.id, 'client_id', v_linha.client_id);
+end $$;
+
+-- Devolve quantas falharam em seguida. A recusa que chegou pelo webhook antes
+-- da confirmação vence: a mensagem já está como falhada.
+create or replace function public.campanha_concluir_envio(p_destinatario uuid, p_situacao text, p_motivo text, p_erro integer, p_conversa uuid)
+returns integer language plpgsql security definer set search_path to '' as $$
+declare
+  v_rodada   uuid;
+  v_situacao text := p_situacao;
+  v_motivo   text := p_motivo;
+  v_erro     integer := p_erro;
+  v_seguidas integer;
+begin
+  if p_situacao not in ('ENVIADA', 'FALHOU', 'PULADA', 'FILA') then raise exception 'situacao invalida'; end if;
+  if p_situacao = 'ENVIADA' then
+    select 'FALHOU', m.erro_texto, m.erro_codigo into v_situacao, v_motivo, v_erro
+      from (select x.status, x.erro_texto, x.erro_codigo from public.messages x
+             where x.campanha_destinatario_id = p_destinatario order by x.created_at desc limit 1) m where m.status = 'failed';
+    v_situacao := coalesce(v_situacao, 'ENVIADA');
+  end if;
+  update public.campanha_destinatarios d
+     set situacao = v_situacao, motivo = v_motivo, erro_codigo = v_erro, reservada_em = null,
+         conversa_id = coalesce(p_conversa, d.conversa_id),
+         enviada_em = case when v_situacao = 'ENVIADA' then now() else d.enviada_em end
+   where d.id = p_destinatario and d.situacao = 'ENVIANDO' returning d.rodada_id into v_rodada;
+  if v_rodada is null then return 0; end if;
+  update public.campanha_rodadas r
+     set falhas_seguidas = case v_situacao when 'ENVIADA' then 0 when 'FALHOU' then r.falhas_seguidas + 1 else r.falhas_seguidas end
+   where r.id = v_rodada returning r.falhas_seguidas into v_seguidas;
+  return v_seguidas;
+end $$;
+
+-- De volta à fila: quem certamente não recebeu. Reabre a rodada concluída, nunca a cancelada.
+create or replace function public.campanha_devolver(p_ids uuid[])
+returns integer language plpgsql security definer set search_path to '' as $$
+declare v_n integer; v_rodadas uuid[];
+begin
+  with alvo as (
+    update public.campanha_destinatarios d
+       set situacao = 'FILA', motivo = null, erro_codigo = null, reservada_em = null, enviada_em = null
+      from public.campanha_rodadas r
+     where r.id = d.rodada_id and r.situacao <> 'CANCELADA' and d.id = any(p_ids) and d.situacao in ('FALHOU', 'ENVIANDO')
+    returning d.rodada_id
+  ) select count(*), array_agg(distinct rodada_id) into v_n, v_rodadas from alvo;
+  update public.notification_campaigns g set status = 'ACTIVE'
+    from public.campanha_rodadas r where r.id = any(v_rodadas) and r.situacao = 'CONCLUIDA' and g.id = r.campanha_id and g.status = 'COMPLETED';
+  update public.campanha_rodadas set situacao = 'NA_FILA', terminada_em = null, falhas_seguidas = 0
+   where id = any(v_rodadas) and situacao = 'CONCLUIDA';
+  return v_n;
+end $$;
+
+create or replace function public.campanha_cancelar(p_tenant uuid, p_rodada uuid)
+returns boolean language plpgsql security definer set search_path to '' as $$
+begin
+  perform 1 from public.campanha_rodadas r
+   where r.id = p_rodada and r.tenant_id = p_tenant and r.situacao in ('NA_FILA', 'ENVIANDO', 'PAUSADA') for update;
+  if not found then return false; end if;
+  update public.campanha_destinatarios set situacao = 'CANCELADA' where rodada_id = p_rodada and situacao = 'FILA';
+  perform private.campanha_terminar(p_rodada, 'CANCELADA');
+  return true;
+end $$;
+
+revoke execute on function private.campanha_terminar(uuid, text) from public, anon, authenticated;
+revoke execute on function public.campanha_pegar_numero(uuid, uuid, timestamptz), public.campanha_soltar_numero(uuid, uuid),
+  public.campanha_rodada_da_vez(uuid), public.campanha_proxima(uuid, uuid, timestamptz, integer),
+  public.campanha_concluir_envio(uuid, text, text, integer, uuid), public.campanha_devolver(uuid[]),
+  public.campanha_cancelar(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.campanha_pegar_numero(uuid, uuid, timestamptz), public.campanha_soltar_numero(uuid, uuid),
+  public.campanha_rodada_da_vez(uuid), public.campanha_proxima(uuid, uuid, timestamptz, integer),
+  public.campanha_concluir_envio(uuid, text, text, integer, uuid), public.campanha_devolver(uuid[]),
+  public.campanha_cancelar(uuid, uuid) to service_role;
+
 notify pgrst, 'reload schema';
