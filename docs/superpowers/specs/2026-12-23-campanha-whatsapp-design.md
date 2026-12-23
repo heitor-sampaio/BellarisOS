@@ -1,7 +1,8 @@
 # Campanha por WhatsApp
 
 > Aprovado pelo Heitor em 23/12 com ajustes ("resto ok"), já incluídos aqui. O
-> registro de consentimento é proposta do Claude, à espera dele. O que é dele está entre aspas; o que é
+> registro de consentimento é proposta do Claude, aprovada por ele em 23/12
+> ("aprovado, pode executar o plano"). O que é dele está entre aspas; o que é
 > proposta do Claude diz "proposta".
 
 ## Para que serve
@@ -212,7 +213,7 @@ não saiu fica na conversa como "Não enviada".
 
 ## O consentimento
 
-Proposta: **não precisa consentir para receber, e a rede pode exigir.**
+Aprovado: **não precisa consentir para receber, e a rede pode exigir.**
 
 - Cada celular tem uma de três situações na rede: **aceitou**, **pediu para sair**
   ou **sem registro**. Quem pediu para sair nunca recebe campanha.
