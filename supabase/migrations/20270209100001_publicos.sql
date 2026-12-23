@@ -240,4 +240,303 @@ $$;
 revoke execute on function public.publico_catalogo() from public, anon, authenticated;
 grant execute on function public.publico_catalogo() to service_role;
 
+-- ─── 3. A conferência ────────────────────────────────────────────────────────
+-- Nulo = certo; senão a frase da recusa. É ela que a tela mostra e que
+-- publico_clientes lança: regra que o catálogo não conhece não vira consulta.
+create or replace function private.publico_erro_da_condicao(p_cond jsonb, p_registro text, p_onde text)
+returns text language plpgsql stable set search_path = ''
+as $$
+declare
+  v_campo private.publico_campos%rowtype;
+  v_op    private.publico_operadores%rowtype;
+  v       jsonb;
+  v_dia   date;
+  v_ate   date;
+begin
+  if p_cond is null or jsonb_typeof(p_cond) <> 'object' then
+    return p_onde || ' não é uma regra.';
+  end if;
+  select * into v_campo from private.publico_campos f
+   where f.chave = p_cond ->> 'campo' and f.registro is not distinct from p_registro;
+  if not found then return p_onde || ' usa um campo que não existe.'; end if;
+  select * into v_op from private.publico_operadores o
+   where o.tipo = v_campo.tipo and o.operador = p_cond ->> 'operador';
+  if not found then return format('%s: escolha a comparação de "%s".', p_onde, v_campo.rotulo); end if;
+
+  v := coalesce(p_cond -> 'valor', 'null'::jsonb);
+  if v_op.valor = 'nenhum' then
+    return null;
+  elsif v_op.valor = 'texto' then
+    if jsonb_typeof(v) <> 'string' or btrim(v #>> '{}') = '' then
+      return format('%s: "%s" pede um texto.', p_onde, v_op.rotulo);
+    end if;
+  elsif v_op.valor = 'numero' then
+    if jsonb_typeof(v) <> 'number' then return format('%s: "%s" pede um número.', p_onde, v_op.rotulo); end if;
+  elsif v_op.valor in ('dias', 'meses') then
+    -- O teto (100 anos) é o que a conta de datas aguenta com folga.
+    if jsonb_typeof(v) <> 'number' or (v #>> '{}')::numeric <> trunc((v #>> '{}')::numeric)
+       or (v #>> '{}')::numeric < 0 or (v #>> '{}')::numeric > (case v_op.valor when 'dias' then 36500 else 1200 end) then
+      return format('%s: "%s" pede um número de %s.', p_onde, v_op.rotulo, v_op.valor);
+    end if;
+  elsif v_op.valor in ('mes', 'dia') then
+    if jsonb_typeof(v) <> 'number' or (v #>> '{}')::numeric <> trunc((v #>> '{}')::numeric)
+       or (v #>> '{}')::numeric < 1 or (v #>> '{}')::numeric > (case v_op.valor when 'mes' then 12 else 31 end) then
+      return format('%s: "%s" pede um %s.', p_onde, v_op.rotulo, case v_op.valor when 'mes' then 'mês' else 'dia de 1 a 31' end);
+    end if;
+  elsif v_op.valor = 'lista' then
+    if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) = 0
+       or exists (select 1 from jsonb_array_elements(v) e where jsonb_typeof(e) <> 'string' or btrim(e #>> '{}') = '') then
+      return format('%s: escolha ao menos uma opção de "%s".', p_onde, v_campo.rotulo);
+    end if;
+  elsif v_op.valor = 'faixa' then
+    if jsonb_typeof(v) <> 'object' or jsonb_typeof(v -> 'de') is distinct from 'number' or jsonb_typeof(v -> 'ate') is distinct from 'number' then
+      return format('%s: "%s" pede os dois números.', p_onde, v_op.rotulo);
+    end if;
+    if (v ->> 'de')::numeric > (v ->> 'ate')::numeric then
+      return format('%s: a faixa de "%s" começa depois de onde termina.', p_onde, v_campo.rotulo);
+    end if;
+  elsif v_op.valor = 'dia_mes' then
+    if jsonb_typeof(v) <> 'object' then return format('%s: "%s" pede o dia e o mês.', p_onde, v_op.rotulo); end if;
+    begin
+      -- 2000 é bissexto: 29/02 é uma data de nascimento possível.
+      v_dia := make_date(2000, (v ->> 'mes')::int, (v ->> 'dia')::int);
+    exception when others then v_dia := null; end;
+    if v_dia is null then return format('%s: "%s" pede o dia e o mês.', p_onde, v_op.rotulo); end if;
+  elsif v_op.valor = 'data' then
+    v_dia := private.publico_dia(v);
+    if v_dia is null then return format('%s: "%s" pede uma data.', p_onde, v_op.rotulo); end if;
+  elsif v_op.valor = 'faixa_de_datas' then
+    if jsonb_typeof(v) = 'object' then
+      v_dia := private.publico_dia(v -> 'de');
+      v_ate := private.publico_dia(v -> 'ate');
+    end if;
+    if v_dia is null or v_ate is null then return format('%s: "%s" pede as duas datas.', p_onde, v_op.rotulo); end if;
+    if v_dia > v_ate then return format('%s: a faixa de "%s" começa depois de onde termina.', p_onde, v_campo.rotulo); end if;
+  else
+    return p_onde || ': comparação sem valor conhecido.';
+  end if;
+  return null;
+end $$;
+
+-- O dia de um valor 'aaaa-mm-dd'; nulo quando não é uma data que existe.
+create or replace function private.publico_dia(p_valor jsonb)
+returns date language plpgsql immutable set search_path = ''
+as $$
+begin
+  if p_valor is null or jsonb_typeof(p_valor) <> 'string' or (p_valor #>> '{}') !~ '^\d{4}-\d{2}-\d{2}$' then return null; end if;
+  return (p_valor #>> '{}')::date;
+exception when others then
+  return null;
+end $$;
+
+create or replace function public.publico_conferir(p_publico jsonb)
+returns text language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_regra jsonb;
+  v_cond  jsonb;
+  v_onde  text;
+  v_erro  text;
+  i       int := 0;
+begin
+  if p_publico is null or jsonb_typeof(p_publico) <> 'object' or coalesce(p_publico ->> 'juncao', '') not in ('e', 'ou') then
+    return 'Escolha se a cliente atende a todas as regras ou a qualquer uma.';
+  end if;
+  if jsonb_typeof(p_publico -> 'regras') is distinct from 'array' then return 'O público não tem a lista de regras.'; end if;
+
+  for v_regra in select e from jsonb_array_elements(p_publico -> 'regras') e loop
+    i := i + 1;
+    v_onde := 'A regra ' || i;
+    if jsonb_typeof(v_regra) = 'object' and v_regra ? 'registro' then
+      if not exists (select 1 from private.publico_registros g where g.chave = v_regra ->> 'registro') then
+        return v_onde || ' usa um registro que não existe.';
+      end if;
+      if coalesce(v_regra ->> 'quantos', '') not in ('ao_menos_um', 'nenhum', 'pelo_menos', 'no_maximo') then
+        return v_onde || ': diga quantos.';
+      end if;
+      if v_regra ->> 'quantos' in ('pelo_menos', 'no_maximo') then
+        if jsonb_typeof(v_regra -> 'n') is distinct from 'number' then return v_onde || ': diga quantos.'; end if;
+        if (v_regra ->> 'n')::numeric <> trunc((v_regra ->> 'n')::numeric) or (v_regra ->> 'n')::numeric not between 0 and 1000000 then
+          return v_onde || ': diga quantos.';
+        end if;
+      end if;
+      if jsonb_typeof(v_regra -> 'condicoes') is distinct from 'array' then return v_onde || ' não tem a lista de condições.'; end if;
+      for v_cond in select e from jsonb_array_elements(v_regra -> 'condicoes') e loop
+        v_erro := private.publico_erro_da_condicao(v_cond, v_regra ->> 'registro', v_onde);
+        if v_erro is not null then return v_erro; end if;
+      end loop;
+    else
+      v_erro := private.publico_erro_da_condicao(v_regra, null, v_onde);
+      if v_erro is not null then return v_erro; end if;
+    end if;
+  end loop;
+  return null;
+end $$;
+
+-- ─── 4. O motor ──────────────────────────────────────────────────────────────
+-- A condição em SQL. Só recebe regra já conferida. A expressão vem do catálogo,
+-- e as marcas {tenant}, {fuso} e {hoje} se trocam NELA, antes de o valor entrar:
+-- um texto com "{hoje}" continua sendo texto. O valor vai sempre por %L.
+create or replace function private.publico_expressao(p_expressao text, p_tenant uuid, p_fuso text, p_hoje date)
+returns text language sql immutable set search_path = ''
+as $$
+  select replace(replace(replace(p_expressao, '{tenant}', format('%L::uuid', p_tenant)), '{fuso}', quote_literal(p_fuso)), '{hoje}', format('%L::date', p_hoje))
+$$;
+
+create or replace function private.publico_condicao(p_cond jsonb, p_tenant uuid, p_fuso text, p_hoje date)
+returns text language plpgsql stable set search_path = ''
+as $$
+declare
+  v_campo private.publico_campos%rowtype;
+  x       text;
+  op      text := p_cond ->> 'operador';
+  v       jsonb := p_cond -> 'valor';
+  t       text := btrim(p_cond ->> 'valor');
+  v_lista text[];
+  r       text;
+begin
+  select * into strict v_campo from private.publico_campos f where f.chave = p_cond ->> 'campo';
+  x := '(' || private.publico_expressao(v_campo.expressao, p_tenant, p_fuso, p_hoje) || ')';
+  if jsonb_typeof(v) = 'array' then
+    select array_agg(e) into v_lista from jsonb_array_elements_text(v) e;
+  end if;
+
+  if v_campo.tipo = 'texto' then
+    x := format('nullif(btrim(%s), '''')', x);
+    r := case op
+      when 'igual'      then format('lower(%s) = lower(%L)', x, t)
+      when 'diferente'  then format('lower(%s) <> lower(%L)', x, t)
+      -- position e starts_with, não like: % e _ do texto valem como estão.
+      when 'contem'     then format('position(lower(%L) in lower(%s)) > 0', t, x)
+      when 'comeca_com' then format('starts_with(lower(%s), lower(%L))', x, t)
+      when 'vazio'      then format('%s is null', x)
+      when 'preenchido' then format('%s is not null', x) end;
+  elsif v_campo.tipo in ('numero', 'dinheiro') then
+    r := case op
+      when 'igual'     then format('%s = %L::numeric', x, t)
+      when 'diferente' then format('%s <> %L::numeric', x, t)
+      when 'maior'     then format('%s > %L::numeric', x, t)
+      when 'menor'     then format('%s < %L::numeric', x, t)
+      when 'entre'     then format('%s between %L::numeric and %L::numeric', x, v ->> 'de', v ->> 'ate')
+      when 'vazio'     then format('%s is null', x) end;
+  elsif v_campo.tipo = 'sim_nao' then
+    r := case op when 'sim' then x when 'nao' then 'not ' || x end;
+  elsif v_campo.tipo = 'escolha' and v_campo.multipla then
+    r := case op
+      when 'em'     then format('%s && %L::text[]', x, v_lista)
+      when 'nao_em' then format('not (%s && %L::text[])', x, v_lista) end;
+  elsif v_campo.tipo = 'escolha' then
+    r := case op
+      when 'em'     then format('%s = any (%L::text[])', x, v_lista)
+      when 'nao_em' then format('%s <> all (%L::text[])', x, v_lista) end;
+  elsif v_campo.tipo = 'lista' then
+    -- Como o filtro de tag das telas: sem diferença de maiúscula nem de espaço na ponta.
+    select array_agg(distinct lower(btrim(e))) into v_lista from unnest(v_lista) e;
+    x := format('coalesce((select array_agg(lower(btrim(e))) from unnest(%s) e), ''{}''::text[])', x);
+    r := case op
+      when 'tem_todas'       then format('%s @> %L::text[]', x, v_lista)
+      when 'tem_alguma'      then format('%s && %L::text[]', x, v_lista)
+      when 'nao_tem_nenhuma' then format('not (%s && %L::text[])', x, v_lista) end;
+  elsif v_campo.tipo = 'data' then
+    r := case op
+      when 'dia_mes_do_disparo'   then format('to_char(%s, ''MMDD'') = %L', x, to_char(p_hoje, 'MMDD'))
+      when 'mes_do_disparo'       then format('extract(month from %s) = %s', x, extract(month from p_hoje)::int)
+      when 'dia_mes_daqui_n_dias' then format('to_char(%s, ''MMDD'') = %L', x, to_char(p_hoje + t::numeric::int, 'MMDD'))
+      when 'mes_daqui_n_meses'    then format('extract(month from %s) = %s', x, extract(month from p_hoje + make_interval(months => t::numeric::int))::int)
+      when 'dia_mes_igual'        then format('to_char(%s, ''MMDD'') = %L', x, to_char(make_date(2000, (v ->> 'mes')::int, (v ->> 'dia')::int), 'MMDD'))
+      when 'mes_igual'            then format('extract(month from %s) = %s', x, t::numeric::int)
+      when 'dia_do_mes_igual'     then format('extract(day from %s) = %s', x, t::numeric::int)
+      when 'ha_mais_de_n_dias'    then format('%s < %L::date', x, p_hoje - t::numeric::int)
+      when 'ha_menos_de_n_dias'   then format('%s between %L::date and %L::date', x, p_hoje - t::numeric::int, p_hoje)
+      when 'daqui_n_dias'         then format('%s = %L::date', x, p_hoje + t::numeric::int)
+      when 'antes_de'             then format('%s < %L::date', x, t)
+      when 'depois_de'            then format('%s > %L::date', x, t)
+      when 'entre'                then format('%s between %L::date and %L::date', x, v ->> 'de', v ->> 'ate')
+      when 'vazio'                then format('%s is null', x)
+      when 'preenchido'           then format('%s is not null', x) end;
+  end if;
+  if r is null then
+    raise exception using errcode = '22023', message = 'O público tem uma comparação que não existe.';
+  end if;
+  -- O vazio dá falso em toda comparação, inclusive nas de negação.
+  return format('coalesce((%s), false)', r);
+end $$;
+
+create or replace function private.publico_sql(p_tenant uuid, p_publico jsonb, p_agora timestamptz)
+returns text language plpgsql stable set search_path = ''
+as $$
+declare
+  v_erro    text := public.publico_conferir(p_publico);
+  v_fuso    text := public.fuso_do_recorte(p_tenant, null);
+  v_hoje    date;
+  v_regra   jsonb;
+  v_partes  text[] := '{}';
+  v_parte   text;
+  v_origem  text;
+  v_apoios  text;
+begin
+  if p_tenant is null or p_agora is null then
+    raise exception using errcode = '22023', message = 'O público precisa da rede e do instante do disparo.';
+  end if;
+  if v_erro is not null then raise exception using errcode = '22023', message = v_erro; end if;
+  v_hoje := (p_agora at time zone v_fuso)::date;
+
+  for v_regra in select e from jsonb_array_elements(p_publico -> 'regras') e loop
+    if v_regra ? 'registro' then
+      select g.origem into strict v_origem from private.publico_registros g where g.chave = v_regra ->> 'registro';
+      select coalesce(string_agg(' and ' || private.publico_condicao(e, p_tenant, v_fuso, v_hoje), ''), '')
+        into v_parte from jsonb_array_elements(v_regra -> 'condicoes') e;
+      v_parte := v_origem || v_parte;
+      v_parte := case v_regra ->> 'quantos'
+        when 'ao_menos_um' then format('exists (select 1 from %s)', v_parte)
+        when 'nenhum'      then format('not exists (select 1 from %s)', v_parte)
+        when 'pelo_menos'  then format('(select count(*) from %s) >= %s', v_parte, (v_regra ->> 'n')::numeric::int)
+        when 'no_maximo'   then format('(select count(*) from %s) <= %s', v_parte, (v_regra ->> 'n')::numeric::int) end;
+    else
+      v_parte := private.publico_condicao(v_regra, p_tenant, v_fuso, v_hoje);
+    end if;
+    v_partes := v_partes || v_parte;
+  end loop;
+
+  select string_agg(private.publico_expressao(a.apoio, p_tenant, v_fuso, v_hoje), ' ') into v_apoios
+    from (select distinct f.apoio from private.publico_campos f
+           where f.apoio is not null
+             and f.chave in (select e ->> 'campo' from jsonb_array_elements(p_publico -> 'regras') e)) a;
+
+  -- A rede e o "ativa" ficam FORA do parêntese das regras: o OU não os alcança.
+  return format('select c.id, c.name::text, c.phone::text, c.auth_id::text from public.clients c %s where c.tenant_id = %L::uuid and c.is_active%s',
+    coalesce(v_apoios, ''), p_tenant,
+    case when cardinality(v_partes) = 0 then ''
+         else ' and (' || array_to_string(v_partes, case p_publico ->> 'juncao' when 'ou' then ' or ' else ' and ' end) || ')' end);
+end $$;
+
+create or replace function public.publico_clientes(p_tenant uuid, p_publico jsonb, p_agora timestamptz default now())
+returns table (id uuid, name text, phone text, auth_id text)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  return query execute private.publico_sql(p_tenant, p_publico, p_agora);
+end $$;
+
+-- A régua de publico_com_aparelho: o aparelho de qualquer ficha do mesmo login.
+create or replace function public.publico_com_aparelho_de(p_tenant uuid, p_publico jsonb, p_agora timestamptz default now())
+returns integer language sql stable security definer set search_path = ''
+as $$
+  select count(*)::integer
+    from public.publico_clientes(p_tenant, p_publico, p_agora) c
+   where exists (
+     select 1 from public.clients f
+      where (f.id = c.id or (c.auth_id is not null and f.auth_id::text = c.auth_id))
+        and (exists (select 1 from public.push_tokens t where t.client_id = f.id)
+             or exists (select 1 from public.web_push_subscriptions w where w.client_id = f.id)))
+$$;
+
+revoke execute on function private.publico_erro_da_condicao(jsonb, text, text), private.publico_dia(jsonb),
+  private.publico_expressao(text, uuid, text, date), private.publico_condicao(jsonb, uuid, text, date),
+  private.publico_sql(uuid, jsonb, timestamptz) from public, anon, authenticated;
+revoke execute on function public.publico_conferir(jsonb), public.publico_clientes(uuid, jsonb, timestamptz),
+  public.publico_com_aparelho_de(uuid, jsonb, timestamptz) from public, anon, authenticated;
+grant execute on function public.publico_conferir(jsonb), public.publico_clientes(uuid, jsonb, timestamptz),
+  public.publico_com_aparelho_de(uuid, jsonb, timestamptz) to service_role;
+
 notify pgrst, 'reload schema';
