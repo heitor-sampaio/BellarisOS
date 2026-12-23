@@ -249,7 +249,7 @@ as duas variáveis; sem `SISTEMA_URL`, o `assinaturas` é PULADO com aviso (o si
 | Serviço | Ritmo | `CRON_JOBS` |
 |---|---|---|
 | **Notification Cron** | `0 * * * *` (hora em hora) | vazio = o padrão (`notification-campaigns` (a campanha Agendada: a numa data e hora sai na hora marcada; a de todo ano, no dia, a partir das 09:00 da rede — MK1, 2026-11-14: o gatilho de cliente da antiga "Automática" saiu para as Automações), `lgpd-exports`, `meta-capi`, `eventos-expirados`, `estoque-minimo`, `fidelidade`, `documentos-pdf`, `suporte-sessoes`, `copilot-retencao` (as conversas do Copilot com mais de 90 dias), `importacoes` (a importação de contatos parada vira interrompida; o relatório de erros some em 7 dias), `crm-lembretes` (o retorno combinado, no sino de quem tem a oportunidade — A42 da 9ª; o retorno do dia a partir das 7h. O "Marque o ganho" (A45) saiu do cron em 18/11: é o modelo `marque-o-ganho` das Automações, no fato `lead.cliente_comprou`), `assinaturas`) |
-| **Automations Cron** | `*/5 * * * *` (5 min) | `automacoes,webhooks` (desde 17/12; o `SISTEMA_URL` dele é referência ao do Notification Cron) |
+| **Automations Cron** | `*/5 * * * *` (5 min) | `automacoes,webhooks` (o `automacoes` também retoma o envio das campanhas por WhatsApp, `retomarCampanhas`, desde 23/12; sem variável nova. Desde 17/12; o `SISTEMA_URL` dele é referência ao do Notification Cron) |
 
 O segundo existe porque **granularidade de uma hora não serve a automação**:
 "esperar 30 minutos e mandar" viraria "em até 1h30". E os jobs do primeiro

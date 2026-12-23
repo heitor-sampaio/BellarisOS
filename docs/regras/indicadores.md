@@ -2048,6 +2048,17 @@ Prova: `tests/relatorios-filtro-de-tags.test.ts`,
   `tests/relatorios-tab-funil-leva-ao-funil.test.ts`.
 - "Esta semana" e a sobreposição na ocupação: acima, no período e na ocupação.
 
+## O resultado da campanha por WhatsApp (23/12)
+
+Por rodada, contado no banco (`metrics_campanha_rodada`, `lib/metrics/campanhas.ts`;
+o Heitor, 23/12: "Descadastro e resultado ok"). A lida conta como entregue, e a
+entregue, como enviada; a falha que chega depois tira a cliente das enviadas.
+Respondida é quem escreveu em até 7 dias do envio, e "pediram para sair", quem saiu
+nesses 7 dias (propostas do Claude; a primeira, aprovada). O custo é a estimativa da
+tabela sobre o que a Meta marcou como cobrado. O "Enviadas" da lista e do detalhe
+soma os dois canais (`metrics_campanhas_whatsapp`): cada canal é um envio. Prova:
+`e2e/campanha-whatsapp-resultado.spec.ts`.
+
 ## O que nunca fazer aqui
 
 ```

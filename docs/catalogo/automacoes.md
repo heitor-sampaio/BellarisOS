@@ -330,7 +330,7 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 
 ## As campanhas (CP)
 
-**CP-01.** Campanha e automação são dois produtos: campanha é um aviso a um público, de uma vez; automação é a reação a um fato de cada cliente (o agendamento de amanhã, a visita de ontem, o aniversário dela). As duas telas dizem quando usar uma e quando usar a outra ("Campanha é um aviso a um público de uma vez…; para reagir a um fato de cada cliente…, use as Automações"), e o link para a outra tela só aparece a quem tem acesso a ela.
+**CP-01.** Campanha e automação são dois produtos: campanha é uma mensagem a um público, de uma vez; automação é a reação a um fato de cada cliente (o agendamento de amanhã, a visita de ontem, o aniversário dela). As duas telas dizem quando usar uma e quando usar a outra ("Campanha é uma mensagem a um público de uma vez…; para reagir a um fato de cada cliente…, use as Automações"), e o link para a outra tela só aparece a quem tem acesso a ela.
 - Fonte: recomendação do Claude aprovada pelo Heitor, 2026-11-13: "mk1 ok"
 - Onde: `docs/regras/automacoes.md:129-130`, `:600-605`; `docs/revisao.md:1041`, `:1064-1071`, `:2083`
 - Antes: KA-15, KC-03, KB-36
@@ -345,8 +345,8 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Onde: `docs/regras/automacoes.md:136-147`; `docs/revisao.md:1069-1071`, `:1864-1866`, `:2083`; `docs/regras/whatsapp-push.md:40-43`
 - Antes: KA-16, KC-06
 
-**CP-04.** A campanha é aviso no celular (push), e a tela diz isso: chega a quem tem o app ou o navegador registrado e fica no sino do portal; não vai pelo WhatsApp. A lista, a criação e o detalhe dizem "não vai pelo WhatsApp", e o público mostra dois números: quantas estão no público e quantas RECEBEM.
-- Fonte: o Heitor, 2026-10-29: "O WhatsApp fica para o futuro."
+**CP-04.** A campanha sai por aviso no celular, por WhatsApp ou pelos dois, à escolha da rede; com os dois, a cliente recebe nos dois. O aviso chega a quem tem o app ou o navegador registrado e fica no sino do portal. A lista, a criação e o detalhe dizem os canais, e com o aviso no celular o público mostra dois números: quantas estão no público e quantas RECEBEM.
+- Fonte: o Heitor, 2026-12-23: "pensando na flexibilidade e na garantia de entrega, podemos manter a selecao dos dois canais mesmo" (substitui a de 2026-10-29: "O WhatsApp fica para o futuro.")
 - Onde: `docs/regras/automacoes.md:118-124`; `docs/revisao.md:1048-1050`, `:2085`
 - Antes: KA-17, KC-21
 
@@ -374,6 +374,22 @@ Este é o catálogo das regras das Automações que valem HOJE: o princípio, os
 - Fonte: princípio 7
 - Onde: `docs/regras/automacoes.md:596-599`; `docs/revisao.md:1053-1056`
 - Antes: KB-35, KC-23
+
+**CP-10.** Na campanha por WhatsApp a rede escolhe o número, a mensagem (texto livre ou template salvo), o ritmo (fixo ou variável sorteado), o horário e o máximo por dia. Na oficial, o texto livre só vai a quem está na janela de 24 horas.
+- Fonte: o Heitor, 2026-12-23: "vamos permitir a configuracao de um ritmo fixo, ou, variavel randomico"; "permitir escolher texto livre se estiver dentro da janela, ou, template salvo"; os padrões (30 a 60 s, 09:00 às 20:00, 200 por dia; oficial 5 s) são proposta do Claude aprovada em 23/12
+- Onde: `docs/regras/automacoes.md` ("A campanha por WhatsApp")
+
+**CP-11.** O envio por WhatsApp se pausa, se continua e se cancela (cancelar é definitivo). Pausado, trocam-se o número, a mensagem e o ritmo. Problema no número pausa sozinho, com o motivo, e devolve a cliente à fila. Um número manda uma campanha por vez, e cada celular recebe uma mensagem só.
+- Fonte: o Heitor, 2026-12-23: "Gostei das opcoes de controle"; "resto ok"
+- Onde: `docs/regras/automacoes.md` ("A campanha por WhatsApp")
+
+**CP-12.** Quem pediu para sair não recebe campanha por WhatsApp, em nenhuma ficha daquele celular. Consentir antes não é obrigatório; a campanha pode exigir ("Só quem aceitou").
+- Fonte: o Heitor, 2026-12-23: "Descadastro e resultado ok"; o consentimento é proposta do Claude, aprovada com o desenho em 23/12
+- Onde: `docs/regras/crm-inbox.md` ("A campanha por WhatsApp no inbox e na ficha")
+
+**CP-13.** Na conexão oficial, a campanha mostra o limite de pessoas da Meta e espera quando ele acaba.
+- Fonte: o Heitor, 2026-12-23: "tem como ver essa informacao e mostrar ao usuario e ai sim limitar o envio?"
+- Onde: `docs/regras/whatsapp-push.md` ("O limite de pessoas por dia da Meta")
 
 ## O público da campanha (PU)
 

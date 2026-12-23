@@ -2391,6 +2391,29 @@ o contato junto.
   (`perguntaAoArquivarFunil`, `lib/crm/arquivar-funil.ts`;
   `oportunidadesNoFunil`). Não recusa; o funil vazio arquiva direto.
 
+## A campanha por WhatsApp no inbox e na ficha (23/12)
+
+- **A conversa aparece na lista já no envio** (o Heitor, 2026-12-23: "acho que
+  faz mais sentido aparecer na lista, independente de resposta, assim quem tiver
+  atendendo sabe que a msg foi enviada"), com "Campanha · <nome>" no lugar de
+  quem enviou. Usa a conversa daquele celular naquele número, ou abre uma.
+- **A mensagem de campanha não é resposta da equipe** (proposta do Claude,
+  aprovada): `messages.de_campanha` não tira de "aguardando resposta", não conta
+  na 1ª resposta, não cria oportunidade e não dispara automação. A resposta da
+  cliente é uma mensagem recebida comum.
+- **Não precisa consentir para receber, e a rede pode exigir** (proposta do
+  Claude, aprovada): cada CELULAR aceitou, pediu para sair ou não tem registro
+  (`campanha_preferencias`, `lib/campanhas/preferencia.ts`). Quem pediu para sair
+  nunca recebe; na campanha, "Quem não pediu para sair" (o padrão) ou "Só quem
+  aceitou". Registra-se na ficha e no cadastro (Clientes em Gerenciar), no perfil
+  do portal, na importação e respondendo "quero receber".
+- **Sair**: quem já recebeu campanha responde só "parar", "pare", "sair", "stop"
+  ou "descadastrar". Vale para todas as fichas daquele celular. O sistema
+  confirma uma vez, e o "PARAR" não põe em "aguardando". Parar pelo próprio
+  WhatsApp (131050, `user_preferences`) tem o mesmo efeito. A planilha e o
+  cadastro não desfazem a saída.
+- Prova: `e2e/campanha-whatsapp-inbox.spec.ts`, `e2e/campanha-whatsapp-descadastro.spec.ts`.
+
 ## Correções de 26/11 no inbox e no CRM (decisões do Claude)
 
 - **A resposta que não saiu não conta** (D2 da 32ª, a Decisão A; princípio
@@ -2819,4 +2842,6 @@ O que a conferência regra por regra corrigiu (`docs/conferencias/06-crm-inbox.m
 ❌ Decidir o nome da caixa na fila pelas conversas carregadas — são as caixas da rede (mostraACaixaNaFila; A6 da 58ª)
 ❌ Contar a fila do inbox ("aguardando") pelas conversas carregadas — é inbox_aguardando, do mesmo filtro da página (private.inbox_filtradas; D6 da 38ª)
 ❌ Pôr na prévia da conversa (ou na "Última interação") a mensagem que ainda não saiu — só a aceita ou a que chegou (comPreviaDaMensagem; A6/A7 da 38ª)
+❌ Mensagem de campanha sem de_campanha (tiraria a conversa de "aguardando" e contaria como 1ª resposta)
+❌ Guardar o consentimento da campanha na ficha — é do celular, por rede (campanha_preferencias, sempre por campanha_preferencia_gravar)
 ```

@@ -1859,6 +1859,21 @@ O que você precisa saber:
   do PDV). Rodei só os vizinhos.
 - Nenhum teste alterado nem apagado.
 
+## 91. A campanha por WhatsApp (23/12)
+
+Pelo seu pedido de 23/12, com o desenho e o plano que você aprovou. As decisões do Claude estão marcadas como dele nas
+regras ("A campanha por WhatsApp", em `docs/regras/automacoes.md`).
+
+**Testes alterados.** A regra que mudou nos três primeiros: a campanha também sai por WhatsApp (você, 23/12: "podemos
+manter a selecao dos dois canais mesmo"), no lugar de "O WhatsApp fica para o futuro." (29/10).
+- `e2e/campanha-aviso-no-celular.spec.ts`: saiu o "não vai pelo WhatsApp"; entrou a escolha dos canais e o canal na lista
+- `e2e/dicas-crm-automacoes.spec.ts`: a dica do canal mora ao lado da escolha, na criação, e a da página cita o WhatsApp
+- `tests/campanha-canal-e-data-de-todo-ano.test.ts`: a linha "Canal" do detalhe diz os canais da campanha
+- `tests/templates-importar.test.ts` e `e2e/templates-por-numero.spec.ts`: o template com imagem passou a ser enviado
+  (você, 23/12: "nao fica nada de fora agora"); o exemplo do que não se envia virou o de vídeo
+
+Nenhum teste apagado.
+
 ## 90. Os públicos das campanhas (22/12)
 
 Pelo seu pedido de 18/12: "quero desenvolver um sistema de criação de publicos, para as campanhas de notificações". O que

@@ -347,8 +347,14 @@ número ligado.
   conta do número escolhido (com um só, ele). Toda conversa com a Meta sobre um
   template usa a credencial de um número ligado DA CONTA dele (`configDaWaba`),
   nunca "a config oficial da rede".
+- **O template pode ter imagem no cabeçalho** (o Heitor, 2026-12-23: "nao fica
+  nada de fora agora"): JPG ou PNG até 5 MB (`header_formato`,
+  `header_imagem_path`). A imagem vai à Meta como exemplo na análise, e quem
+  envia (inbox, automação, campanha) pode trocá-la; o importado da Meta pede a
+  imagem antes de enviar (`lib/templates/imagem-no-envio.ts`). Prova:
+  `e2e/templates-com-imagem.spec.ts`.
 - **O importado que o sistema não envia entra marcado** (`nao_suportado`, o
-  motivo; `lib/templates/importar.ts`): cabeçalho de mídia, variáveis
+  motivo; `lib/templates/importar.ts`): cabeçalho de vídeo ou documento, variáveis
   numeradas, botão de telefone/código/link com variável, autenticação,
   carrossel. A tela o mostra só leitura (apaga-se, não se edita), e o inbox não
   o oferece nem o envia. Prova: `e2e/templates-por-numero.spec.ts` e
@@ -519,6 +525,16 @@ Sem forma de pagamento na conta, a Meta recusa todo template (código
   autenticação e resposta R$ 0,035; 1.000 respostas digitadas grátis por número
   no mês). Mudou a tabela da Meta, muda ali — seletor de template, tela de
   templates, aviso de conexão e estimativa do mês leem dela.
+- **O limite de pessoas por dia da Meta** (o Heitor, 2026-12-23: "tem como ver
+  essa informacao e mostrar ao usuario e ai sim limitar o envio?"):
+  `lib/whatsapp/limite.ts` lê o nível no número
+  (`whatsapp_business_manager_messaging_limit`), no máximo de hora em hora, e o
+  guarda com a data. O quanto já se usou a Meta não informa: o sistema conta as
+  pessoas a quem mandou template fora da janela nas últimas 24 horas, pelos
+  números da rede na mesma conta, e a tela diz "por este sistema". Sem resposta
+  da Meta vale o último nível lido; sem nenhum, 250, e a tela avisa. No limite,
+  a campanha espera a primeira das 24 horas vencer; quem tem a janela aberta não
+  gasta. Prova: `e2e/campanha-whatsapp-limite.spec.ts`.
 - **Antes de enviar**: o seletor de template do inbox mostra a categoria e o
   preço (`avisoDoTemplate`); marketing com a janela ABERTA vira alerta (a
   resposta digitada diria o mesmo, mais barata). A tela de templates mostra o

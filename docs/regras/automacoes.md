@@ -154,13 +154,17 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   fato dele já saiu); sem a marca, sai um fato por estorno parcial, com o
   valor que voltou (`dados.valor`, `dados.parcial`). Prova:
   `e2e/financeiro-estorno-evento.spec.ts`, `tests/estorno-parcial-vira-fato.test.ts`.
-- **A campanha é AVISO NO CELULAR (push), e a tela diz isso** (D-3, decisão do
-  Heitor, 2026-10-29: "O WhatsApp fica para o futuro."). Ela chega a quem tem
-  um aparelho registrado (`push_tokens`, o app; `web_push_subscriptions`, o
-  navegador) e fica no sino do portal. A lista, a criação e o detalhe mostram
-  `<CanalDaCampanha>` ("não vai pelo WhatsApp"), e o público mostra os dois
-  números — quantas no público e quantas RECEBEM (`publico_com_aparelho`, o
-  mesmo critério do disparo). Prova: `e2e/campanha-aviso-no-celular.spec.ts`.
+- **A campanha sai por aviso no celular, por WhatsApp ou pelos dois** (o
+  Heitor, 2026-12-23: "pensando na flexibilidade e na garantia de entrega,
+  podemos manter a selecao dos dois canais mesmo"; substitui a D-3 de 29/10,
+  "O WhatsApp fica para o futuro."). Com os dois, a cliente recebe nos dois. O
+  WhatsApp tem as regras dele em "A campanha por WhatsApp", abaixo. O aviso
+  chega a quem tem um aparelho registrado (`push_tokens`, o app;
+  `web_push_subscriptions`, o navegador) e fica no sino do portal. A criação
+  escolhe os canais (`<CanaisDaCampanha>`), a lista e o detalhe os dizem
+  (`nomeDosCanais`), e com o aviso no celular o público mostra os dois números:
+  quantas no público e quantas RECEBEM (`publico_com_aparelho`, o mesmo
+  critério do disparo). Prova: `e2e/campanha-aviso-no-celular.spec.ts`.
   **Sem aparelho, não conta como enviada** (D9, decisão do Claude, 25/11;
   princípio 3 e NC-06): o envio da cliente sem aparelho com os avisos ligados
   fica `GUARDADA` (no sino), não `SENT`, e não entra no `total_sent`; o
@@ -848,6 +852,48 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   - Prova: `e2e/publicos-motor.spec.ts` (as comparações), `publicos-migracao`,
     `publicos-permissoes`, `publicos-tela`, `campanha-com-publico`;
     `tests/publicos-frase.test.ts`, `tests/publicos-regra-incompleta.test.ts`.
+- **A campanha por WhatsApp** (o Heitor, 2026-12-23: "vamos desenvolver
+  campanha de disparos no whatsapp, api oficial e nossa"). O desenho aprovado:
+  `docs/superpowers/specs/2026-12-23-campanha-whatsapp-design.md`. O código:
+  `lib/campanhas/`; a tela: `components/admin/campanhas/`.
+  - **A rede escolhe o número**, ativo e dela. A mensagem é texto livre ou
+    template salvo ("permitir escolher texto livre se estiver dentro da janela,
+    ou, template salvo"). Na oficial, o texto livre só vai a quem está na janela
+    de 24 horas; a quem está fora, um template ou nada, à escolha.
+  - **O ritmo** é fixo ou variável sorteado ("um disparado a cada 30 a 60
+    segundos, isso quebra o comportamento robotico"), nas duas conexões, com
+    horário e máximo por dia. Os padrões são proposta do Claude aprovada em
+    23/12: WhatsApp Web de 30 a 60 s, das 09:00 às 20:00, 200 por dia; oficial
+    5 s fixo. Intervalo curto avisa, não recusa.
+  - **O disparo grava uma rodada** (`campanha_rodadas`) com a lista congelada
+    (`campanha_destinatarios`): uma linha por cliente, com o motivo de quem não
+    recebe, e uma mensagem só por celular. Uma rodada por campanha e dia.
+  - **A fila é nossa** e um número manda uma campanha por vez: a reserva com
+    prazo (`campanha_dono`) garante um remetente. A segunda campanha espera "Na
+    fila". O `after()` do disparo envia, e o cron das automações (5 min) retoma o
+    que um deploy interrompeu. A linha que ficou no meio vira "Não deu para
+    confirmar" e não se repete.
+  - **Pausar, continuar e cancelar.** Pausado, dá para trocar o número, a
+    mensagem e o ritmo e continuar com quem falta; quem recebe não muda. Cancelar
+    é definitivo. Com o envio aberto, a campanha não se edita nem se arquiva; a
+    de todo ano ainda se pausa. O suporte só pausa.
+  - **Pausa sozinha, com o motivo e o sino da Admin da rede** (decisão do
+    Claude, aprovada): número desconectado ou desligado, credencial vencida, conta
+    da Meta sem pagamento, número segurado por reclamação, template que deixou de
+    valer e cinco falhas seguidas. A cliente da vez volta à fila. O horário, o
+    máximo do dia, o limite da Meta e a rede bloqueada só esperam.
+  - **Enviar de novo para as que falharam** ("reenviar as que falharam" no
+    desenho): por 7 dias, com a rodada concluída. Ficam de fora a sem WhatsApp com
+    o mesmo telefone, a que a Meta segurou há menos de 24 horas, quem pediu para
+    sair e a sem confirmação.
+  - **A revisão conta como o disparo** (`campanha_classificar`, nos dois):
+    quem recebe, quem não e por quê, o término previsto, o custo e o limite da Meta.
+  - **O resultado** (`metrics_campanha_rodada`, `lib/metrics/campanhas.ts`):
+    regra em `indicadores.md`. Quem vê a lista é o Marketing em Ver; o link da
+    conversa só a quem tem o CRM e alcança o número.
+  - O consentimento e o descadastro moram em `crm-inbox.md`; o limite e o custo
+    da Meta, em `whatsapp-push.md`.
+  - Prova: `e2e/campanha-whatsapp-{lista,fila,inbox,envio,descadastro,limite,formulario,resultado}.spec.ts`.
 - **O "Revisar" da campanha diz o público** (A15 da 7ª simulação: só "0
   clientes", sem dizer que era a tag VIP): o nome e as regras por extenso
   (`fraseDoPublico`, `lib/publicos/frase.ts`, `data-filtros-do-publico`); sem
@@ -927,8 +973,8 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   detalhe (`campanhaSeArquiva`, `lib/notifications/acoes-da-campanha.ts`).
   Prova: `tests/campanha-concluida-se-arquiva.test.ts`.
 - **A campanha e a automação dizem quando usar uma ou outra** (A9 da 14ª,
-  F71; princípio 7): a tela de campanhas diz "Campanha é um aviso a um público
-  de uma vez…; para reagir a um fato de cada cliente…, use as Automações", e
+  F71; princípio 7): a tela de campanhas diz "Campanha é uma mensagem a um
+  público de uma vez…; para reagir a um fato de cada cliente…, use as Automações", e
   a de Automações a frase do outro lado, com o link quando a pessoa alcança a
   outra tela (`[data-campanha-ou-automacao]`). O item dos anúncios (Meta e
   Google) se chama **"Anúncios"** no menu e no título — "Marketing" é o nome
@@ -974,6 +1020,9 @@ o fato se grava e não vai ao motor (`emitirEvento` com `semDespachar`).
 ❌ Calar o fato da equipe porque havia uma sessão de suporte na rede — só o fato com suporte_sessao_id não dispara (a marca vem do cabeçalho do cliente de serviço, F71)
 ❌ Decidir a janela "Ligar a automação?" pelo canal à mão — é canaisParaACliente (lib/automacoes/antes-de-ligar.ts): todo fluxo que chega à cliente, push incluído (A10 da 14ª)
 ❌ Mandar campanha fora de enviarCampanha, ou ler os aparelhos pela ficha (push_tokens.client_id) — são os de todas as fichas do login, e o disparo é reivindicado por dia (C51/C56)
+❌ Mandar campanha por WhatsApp fora do motor (lib/campanhas/motor.ts), ou sem a reserva do número — dois remetentes quebram o ritmo e repetem mensagem
+❌ Decidir quem recebe a campanha por WhatsApp fora de campanha_classificar — a revisão e o disparo contariam diferente
+❌ Devolver à fila a linha que pode ter saído (INCERTA) — a cliente receberia duas vezes
 ❌ Gravar o limite vazio da automação como undefined (some no JSON e o padrão volta) — é null (C54)
 ❌ Caminho que põe ou tira tag sem ser o "Adicionar tag"/"Remover tag" que a rede montou (o sistema não põe tag sozinho — tests/tags-so-quem-marca.test.ts trava)
 ❌ Aviso ou lembrete da rede num cron, ligado para todas as redes — é modelo nas Automações, nascendo rascunho (r2-cfg-04; o "Marque o ganho" saiu do crm-lembretes em 2026-11-18)

@@ -1778,6 +1778,17 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-23 — A campanha por WhatsApp
+
+A campanha sai por aviso no celular, por WhatsApp (oficial da Meta ou WhatsApp Web) ou pelos dois. A rede
+escolhe o número, o texto ou o template, o ritmo (fixo ou sorteado), o horário e o máximo por dia. O envio é
+uma fila nossa no Postgres, um remetente por número, retomada pelo cron de 5 minutos; pausa, continua, cancela
+e reenvia as que falharam. A conversa aparece no inbox na hora do envio, sem contar como resposta da equipe.
+Entraram junto o descadastro por "PARAR", o consentimento por celular, o limite de pessoas da Meta e o
+template com imagem. O resultado (entregues, lidas, respostas, saídas, custo) fica no detalhe da campanha.
+Migrations `20270210100001` a `20270210100006`. O envio real pela Meta não foi provado: na produção não há
+número oficial. Regras em `docs/regras/automacoes.md` ("A campanha por WhatsApp").
+
 ### 2026-12-22 — Os públicos das campanhas
 
 O Heitor (18/12): "quero desenvolver um sistema de criação de publicos, para as campanhas de notificações". A rede monta
