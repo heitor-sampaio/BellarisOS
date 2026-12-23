@@ -79,6 +79,27 @@ describe('as paradas do tour', () => {
     }
   })
 
+  // O Heitor, 23/12: "vamos atualizar o onboarding com as novas adicoes" (os públicos e a campanha por WhatsApp).
+  it('as campanhas dizem os dois canais, o ritmo e o resultado de cada canal', () => {
+    const t = PARADAS.notificacoes!.texto
+    expect(t).toMatch(/aviso no celular/i)
+    expect(t).toMatch(/WhatsApp/)
+    expect(t).toMatch(/ritmo/i)
+    expect(t).toMatch(/cada canal/i)
+    // O lembrete e o aniversário de cada cliente são das Automações (MK1, 14/11), não da campanha.
+    expect(t).not.toMatch(/lembrete|anivers[aá]rio/i)
+  })
+
+  it('o público serve a várias campanhas e se refaz a cada envio', () => {
+    expect(PARADAS.publicos!.texto).toMatch(/v[aá]rias campanhas/i)
+    expect(PARADAS.publicos!.texto).toMatch(/a cada envio/i)
+  })
+
+  it('os templates dizem a imagem e onde são usados', () => {
+    expect(PARADAS.templates!.texto).toMatch(/imagem/i)
+    expect(PARADAS.templates!.texto).toMatch(/campanhas/i)
+  })
+
   it('o texto não usa "clínica", "filial" nem nome de cargo', () => {
     for (const [k, d] of Object.entries(PARADAS))
       expect(d.texto, k).not.toMatch(/cl[ií]nica|filial|gerente|recepcionista|recep[cç][aã]o|contador/i)

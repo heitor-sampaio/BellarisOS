@@ -24,6 +24,8 @@
  *               início, dois concluídos esperando o pagamento e um em atendimento;
  *  - notificacoes: (2026-12-14, para o tour) cinco campanhas de notificação, nas
  *               regras do app; nenhuma é disparada (ver a fase);
+ *  - campanhas-whatsapp: (2026-12-23, para o tour) o WhatsApp em três das
+ *    campanhas, uma já enviada, pelo número falso da fase templates. Só `--local`.
  *  - templates: (2026-12-15, para o tour) um número oficial FALSO e seis modelos
  *               de mensagem. Só com `--local`: sem credencial, e com a Graph
  *               apontada para uma porta fechada desta máquina (ver a fase);
@@ -76,7 +78,7 @@ const REDE = arg('--rede')
 const ARQ_ESTADO = arg('--estado') ? path.resolve(arg('--estado')!) : null
 const SO_FASE = arg('--fase')
 if (!REDE || !ARQ_ESTADO) {
-  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|comandas|notificacoes|templates|fatos]')
+  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|comandas|notificacoes|templates|campanhas-whatsapp|fatos]')
   process.exit(1)
 }
 const RAIZ = path.resolve(aqui, '..', '..', '..')
@@ -1407,7 +1409,7 @@ async function faseNotificacoes() {
   const { recusaDoTipoDaCampanha } = await import('../lib/notifications/tipo-da-campanha')
   const { instanteDaCampanha } = await import('../lib/notifications/hora-da-campanha')
   const { lerClientesDoPublico, publicoDaCampanha } = await import('../lib/publicos/ler')
-  const { aplicarNome } = await import('../lib/notifications/envio-da-campanha')
+  const { aplicarNome } = await import('../lib/campanhas/nome')
   const { fusoDaRede } = await import('../lib/unidades/fuso-da-unidade')
   rnd = mulberry32(51226)
   estado.campanhas = estado.campanhas ?? {}
@@ -1546,6 +1548,68 @@ async function faseTemplates() {
   feita('templates')
 }
 
+// ─── Fase 9: o WhatsApp nas campanhas (2026-12-23) ──────────────────────────
+// A tela de Notificações mostra as enviadas e as lidas por canal; no tour só
+// havia aviso no celular. Usa o número falso da fase "templates", e por isso só
+// roda no banco da máquina. Nada sai: a única rodada nasce CONCLUIDA, com o
+// rastro que o envio deixa (o destinatário, a conversa e a mensagem lida ou não).
+const NO_WHATSAPP: { nome: string; canais: string[]; texto: string; lidas?: number }[] = [
+  { nome: 'Black Friday Aurora', canais: ['in_app', 'whatsapp'], lidas: 0.81,
+    texto: 'Oi, {{first_name}}! Até domingo, os pacotes faciais e corporais da Aurora estão com condição especial. Quer que eu reserve um horário?' },
+  { nome: 'Agenda de fim de ano', canais: ['in_app', 'whatsapp'],
+    texto: '{{first_name}}, de 24/12 a 01/01 a Aurora atende em horário reduzido. Quer garantir o seu horário?' },
+  { nome: 'Verão sem pelos', canais: ['whatsapp'],
+    texto: 'Oi, {{first_name}}! Quem começa a depilação a laser agora chega ao verão com as sessões em dia. Vamos marcar?' },
+]
+
+async function faseCampanhasWhatsapp() {
+  if (!LOCAL) throw new Error('A fase "campanhas-whatsapp" usa o número de WhatsApp falso: só roda com --local.')
+  if (!estado.numeroFalso) throw new Error('Rode antes a fase "templates": é ela que cria o número falso.')
+  const { aplicarNome } = await import('../lib/campanhas/nome')
+  rnd = mulberry32(231226)
+  const clientes = await um(db.from('clients').select('id, name').eq('tenant_id', T).order('created_at').order('id'), 'clientes')
+  const nomeDe = new Map<string, string>(clientes.map((c: any) => [c.id, c.name]))
+  for (const c of NO_WHATSAPP) {
+    const id = estado.campanhas?.[c.nome]
+    if (!id) throw new Error(`A campanha ${c.nome} não existe: rode antes a fase "notificacoes".`)
+    const config = {
+      numeroId: estado.numeroFalso, mensagem: { tipo: 'texto', texto: c.texto, imagem: null, foraDaJanela: null },
+      intervaloMin: 30, intervaloMax: 60, horaInicio: '09:00', horaFim: '18:00', maxPorDia: null, quemRecebe: 'nao_saiu',
+    }
+    const camp = await um(db.from('notification_campaigns').update({ channels: c.canais, whatsapp: config }).eq('id', id).eq('tenant_id', T).select('last_run_at, updated_at').single(), 'pôr o WhatsApp na campanha')
+    if (c.lidas === undefined) { console.log(`  ${c.nome}: WhatsApp`); continue }
+    const saiu = new RealDate(camp.last_run_at)
+    const alvo = (await rpc('campanha_classificar', { p_tenant: T, p_numero: estado.numeroFalso, p_clientes: clientes.map((x: any) => x.id), p_quem: 'nao_saiu' }) as any[]).filter(a => !a.motivo)
+    const rodada = await um(db.from('campanha_rodadas').insert({
+      tenant_id: T, campanha_id: id, numero_id: estado.numeroFalso, dia: ymdSP(saiu), situacao: 'CONCLUIDA', config,
+      criada_em: camp.last_run_at, terminada_em: new RealDate(saiu.getTime() + alvo.length * 45_000).toISOString(),
+    }).select('id').single(), 'a rodada')
+    let lidas = 0
+    for (const [i, a] of alvo.entries()) {
+      const quando = new RealDate(saiu.getTime() + i * 45_000).toISOString()
+      const nome = nomeDe.get(a.client_id)!, texto = aplicarNome(c.texto, nome)
+      const conversa = await um(db.from('conversations').insert({
+        tenant_id: T, client_id: a.client_id, channel: 'whatsapp', provider: 'official', whatsapp_number_id: estado.numeroFalso,
+        contact_name: nome, contact_phone: a.telefone, contact_external_id: a.telefone, created_at: quando,
+      }).select('id').single(), 'a conversa')
+      const dest = await um(db.from('campanha_destinatarios').insert({
+        tenant_id: T, rodada_id: rodada.id, client_id: a.client_id, ordem: i, telefone: a.telefone, telefone_chave: a.chave,
+        situacao: 'ENVIADA', conversa_id: conversa.id, enviada_em: quando, concluida_em: quando,
+      }).select('id').single(), 'quem recebeu')
+      const lida = chance(c.lidas)
+      if (lida) lidas++
+      await um(db.from('messages').insert({
+        conversation_id: conversa.id, tenant_id: T, direction: 'outbound', content: texto, channel: 'whatsapp', provider: 'official',
+        status: lida ? 'read' : 'delivered', external_id: `demo-campanha-${dest.id}`, whatsapp_number_id: estado.numeroFalso,
+        is_read: true, created_at: quando, de_campanha: true, campanha_destinatario_id: dest.id,
+      }), 'a mensagem')
+    }
+    await um(db.from('notification_campaigns').update({ updated_at: camp.updated_at }).eq('id', id), 'datar a campanha')
+    console.log(`  ${c.nome}: ${alvo.length} por WhatsApp, ${lidas} lidas`)
+  }
+  feita('campanhas-whatsapp')
+}
+
 // ─── Fase 9: os fatos que sobraram ──────────────────────────────────────────
 async function faseFatos() {
   if (!estado.inicio) throw new Error('Nada rodou ainda.')
@@ -1566,7 +1630,7 @@ async function faseFatos() {
 // ─── Principal ──────────────────────────────────────────────────────────────
 const FASES: [string, () => Promise<void>][] = [
   ['modelos', faseModelos], ['termos', faseTermos], ['contratos', faseContratos], ['planos', fasePlanos], ['conversas', faseConversas],
-  ['comandas', faseComandas], ['notificacoes', faseNotificacoes], ['templates', faseTemplates], ['fatos', faseFatos],
+  ['comandas', faseComandas], ['notificacoes', faseNotificacoes], ['templates', faseTemplates], ['campanhas-whatsapp', faseCampanhasWhatsapp], ['fatos', faseFatos],
 ]
 async function main() {
   await carregar()
@@ -1574,7 +1638,7 @@ async function main() {
   console.log(`Rede ${T}; hoje ${HOJE}.`)
   for (const [nome, fn] of FASES) {
     if (SO_FASE && SO_FASE !== nome) continue
-    if (nome === 'templates' && !LOCAL && !SO_FASE) continue // o número falso é só do banco da máquina
+    if ((nome === 'templates' || nome === 'campanhas-whatsapp') && !LOCAL && !SO_FASE) continue // o número falso é só do banco da máquina
     if (estado.fases[nome]) { if (SO_FASE) throw new Error(`A fase "${nome}" já rodou em ${estado.fases[nome]}.`); continue }
     console.log(`→ ${nome}`)
     await fn()

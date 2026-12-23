@@ -1778,6 +1778,14 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-23 — O tour com os públicos e a campanha por WhatsApp
+
+O Heitor: "agora vamos atualizar o onboarding com as novas adicoes". Os cartões de Notificações, Públicos e Templates
+dizem o que entrou (os dois canais, o ritmo, o resultado de cada canal, o público em várias campanhas, a imagem no
+template), e as três fotos foram refeitas: a de Notificações ainda dizia "A campanha não vai pelo WhatsApp". A rede de
+demonstração ganhou a fase `campanhas-whatsapp`, só no banco local. Quem já concluiu o tour não o vê abrir de novo;
+revê pela Ajuda.
+
 ### 2026-12-23 — A campanha por WhatsApp
 
 A campanha sai por aviso no celular, por WhatsApp (oficial da Meta ou WhatsApp Web) ou pelos dois. A rede

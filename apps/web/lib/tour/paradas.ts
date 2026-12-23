@@ -72,11 +72,11 @@ export const PARADAS: Record<string, DefinicaoDaParada> = {
     marcas: ['pacotes-novo'],
   },
   notificacoes: {
-    texto: 'As campanhas e os avisos às clientes: lembretes, aniversários, retornos e mensagens para muitas de uma vez.',
+    texto: 'As campanhas: uma mensagem para muitas clientes de uma vez, por aviso no celular, por WhatsApp ou pelos dois. A rede escolhe o público, a data e o ritmo do WhatsApp, e vê as enviadas e as lidas de cada canal.',
     marcas: ['notificacoes-nova'],
   },
   publicos: {
-    texto: 'Os grupos de clientes das campanhas: quem faz aniversário no mês, quem fez um procedimento, quem não volta há um tempo. A rede monta as regras.',
+    texto: 'Os grupos de clientes das campanhas: quem faz aniversário no mês, quem fez um procedimento, quem não volta há um tempo. A rede monta as regras e usa o mesmo público em várias campanhas; a lista se refaz a cada envio.',
     marcas: ['publicos-novo'],
   },
   marketing: {
@@ -84,7 +84,7 @@ export const PARADAS: Record<string, DefinicaoDaParada> = {
     marcas: ['marketing-contas'],
   },
   templates: {
-    texto: 'Os modelos de mensagem do WhatsApp oficial, que a Meta aprova antes do primeiro envio.',
+    texto: 'Os modelos de mensagem do WhatsApp oficial, com texto, imagem e botões, que a Meta aprova antes do primeiro envio. Servem às campanhas, às automações e ao inbox.',
     marcas: ['templates-novo'],
   },
   financial: {
