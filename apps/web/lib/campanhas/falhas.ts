@@ -30,3 +30,13 @@ export function efeitoDaFalha(codigo: number | null, texto: string, oficial: boo
   if (/\b429\b|too many|rate limit/i.test(texto)) return 'esperar'
   return 'cliente'
 }
+
+/** Sem WhatsApp, fora da janela, a Meta segurou o marketing: a falha é DELA, e o número funciona. */
+const DA_CLIENTE = new Set([131026, 131047, 131049])
+export const SEM_WHATSAPP = 131026
+
+/** O WhatsApp Web não tem código: a frase dele ganha o da Meta, que a tela e o reenvio leem. */
+export function codigoDaFalha(codigo: number | null, texto: string): number | null {
+  return codigo ?? (/not on whatsapp|not a whatsapp|isn'?t on whatsapp|not registered on whatsapp/i.test(texto) ? SEM_WHATSAPP : null)
+}
+export const falhaEhDaCliente = (codigo: number | null) => codigo !== null && DA_CLIENTE.has(codigo)

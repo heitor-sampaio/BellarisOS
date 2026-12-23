@@ -33,6 +33,7 @@ import { LeadTimeline } from './lead-timeline'
 import { PainelPlanejamento } from '@/components/branch/painel-planejamento'
 import { rotaAgenda, rotaClientes, rotaCliente, rotaNoPortal } from '@/lib/rotas'
 import type { LoteDoAtendimento } from '@/lib/prontuario/lotes-dos-atendimentos'
+import { CampanhasNaFicha } from '@/components/shared/preferencia-de-campanha'
 import { CampoIndicadaPor, type FichaQueIndicou } from '@/components/shared/campo-indicada-por'
 import { CamposDeEndereco, mascaraDoCep, type EnderecoNaTela } from '@/components/shared/campos-de-endereco'
 import type { IndicacaoDaFicha } from '@/lib/clientes/indicacao-da-ficha'
@@ -1140,6 +1141,8 @@ function DadosTab({ client, slug, podeEditar }: {
       </div>
 
       </fieldset>
+
+      <CampanhasNaFicha clientId={client.id} telefone={client.phone} podeEditar={podeEditar} />
 
       {/* Sempre montado: o aviso do acesso criado fica depois do refresh (a ficha passa a ter acesso). */}
       {podeEditar && <AcessoAoApp

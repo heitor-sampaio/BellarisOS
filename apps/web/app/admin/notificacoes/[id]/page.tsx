@@ -25,6 +25,8 @@ import { Dica } from '@/components/shared/dica'
 import { DICA_DOS_ENVIOS } from '@/lib/notifications/dica-dos-envios'
 import { SinoOuCelular } from '@/components/shared/sino-ou-celular'
 import { NotaDoFuso } from '@/components/shared/fuso'
+import { EnvioDoWhatsapp } from '@/components/admin/campanhas/envio-do-whatsapp'
+import { lerRodadasDaCampanha } from '@/lib/campanhas/rodada'
 import { campanhaSeArquiva } from '@/lib/notifications/acoes-da-campanha'
 
 export const dynamic = 'force-dynamic'
@@ -75,6 +77,7 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
   // Editar, ativar, pausar, arquivar e excluir: só a Admin da rede (a campanha é
   // configuração da rede toda — o Heitor, 18/11).
   const podeEditar = can(ctx, 'marketing', 'MANAGE') && mexeNaConfigDaRede(ctx)
+  const rodadas = await lerRodadasDaCampanha(ctx.tenantId!, id)
   const deHoje = mostraQuemReceberia ? await quemReceberiaHoje(campaign) : null
   // A1 da 72ª (CU-03): a quem não muda, o mesmo aviso da lista (a frase e quem muda).
   const quemMuda = mexeNaConfigDaRede(ctx) ? null : await adminsAtivasDaRede(ctx.tenantId!)
@@ -154,6 +157,8 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
 
       {/* O canal, junto do "Enviar agora" (D-3). */}
       <CanalDaCampanha />
+
+      {rodadas.map(r => <EnvioDoWhatsapp key={r.id} rodada={r} podeMexer={podeEditar} />)}
 
       {/* Stats row */}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>

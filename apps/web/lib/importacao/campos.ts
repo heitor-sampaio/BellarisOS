@@ -16,7 +16,7 @@ export type ChaveDeCampo =
   | 'city' | 'state' | 'referred_by' | 'tags' | 'notes' | 'unidade' | 'ativo'
   // A migração (F35, decisão 1 c do Heitor): de quando ela é cliente, a última
   // visita no sistema de antes, o pacote trazido de fora e o responsável legal (A5).
-  | 'cliente_desde' | 'ultima_visita' | 'pacote'
+  | 'cliente_desde' | 'ultima_visita' | 'pacote' | 'campanhas'
   | 'responsavel_nome' | 'responsavel_cpf' | 'responsavel_parentesco' | 'responsavel_telefone'
   | 'op_origem' | 'op_valor' | 'op_observacoes' | 'op_procedimentos' | 'op_etapa' | 'op_responsavel'
   | 'op_utm_source' | 'op_utm_medium' | 'op_utm_campaign'
@@ -77,6 +77,7 @@ const DA_PESSOA: Record<Destino, CampoDoSistema[]> = {
     TAGS,
     p('notes', 'Observações', ['observacoes', 'observacao', 'obs', 'notas', 'nota', 'anotacoes', 'comentarios']),
     p('ativo', 'Situação (ativo/inativo)', ['situacao', 'ativo', 'status', 'ativo inativo', 'inativo']),
+    p('campanhas', 'Aceita campanhas por WhatsApp', ['aceita campanhas por whatsapp', 'aceita campanhas', 'aceita receber campanhas', 'consentimento', 'aceita marketing', 'opt in', 'optin']),
     // A migração (F35): "cliente desde" não conta como cliente nova no mês da
     // importação, e a "última visita" é a do sistema de antes (o "Reativar").
     p('cliente_desde', 'Cliente desde', ['cliente desde', 'desde', 'data de cadastro', 'data do cadastro', 'cadastrado em', 'cadastro', 'primeira visita', 'data da primeira visita']),

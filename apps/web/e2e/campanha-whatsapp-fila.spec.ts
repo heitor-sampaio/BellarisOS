@@ -165,3 +165,12 @@ test('a que o inbox já reenviou com sucesso não volta à fila', async () => {
   expect(await rpc<number>('campanha_devolver', { p_ids: [v!.id] })).toBe(0)
   expect((await linhas(r.id))[0]!.situacao).toBe('ENVIADA')
 })
+
+test('cancelada enquanto a cliente saía: ela não volta para a fila', async () => {
+  const n = await numero(), a = randomUUID(), r = await rodada(n, 2)
+  await pegar(n, a); await daVez(n)
+  const v = await proxima(r.id, a, 0, 0)
+  await rpc('campanha_cancelar', { p_tenant: rede.tenantId, p_rodada: r.id })
+  await concluir(v!.id!, 'FILA')
+  expect((await linhas(r.id)).map(l => l.situacao)).toEqual(['CANCELADA', 'CANCELADA'])
+})

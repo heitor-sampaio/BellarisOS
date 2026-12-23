@@ -8,6 +8,7 @@ import { UserPlus, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { maskPhone as telefoneParaExibir, maskTelefoneDigitando, temDigitosDeMais, telefoneDoCadastro, TIPOS_DE_DOCUMENTO, documentoEstrangeiro } from '@estetica-os/utils'
 import { ResponsavelLegal, RESPONSAVEL_VAZIO, type CamposDoResponsavel } from '@/components/shared/responsavel-legal'
+import { AceitaCampanhasNoCadastro } from '@/components/shared/preferencia-de-campanha'
 import { CampoIndicadaPor } from '@/components/shared/campo-indicada-por'
 import { CamposDeEndereco, ENDERECO_VAZIO, type EnderecoNaTela } from '@/components/shared/campos-de-endereco'
 import { useTagsDaRede } from '@/components/shared/use-tags-da-rede'
@@ -431,6 +432,8 @@ export function ClientForm({ branchId, slug, branches, prefill, leadId, conversa
           <CheckCircle2 size={14} /> Cliente cadastrado com sucesso.
         </div>
       )}
+
+      <AceitaCampanhasNoCadastro />
 
       <label style={{
         display: 'flex', gap: 10, alignItems: 'flex-start',

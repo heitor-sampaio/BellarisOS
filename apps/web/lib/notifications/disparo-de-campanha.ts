@@ -6,6 +6,8 @@ import { lerClientesDoPublico, publicoDaCampanha } from '@/lib/publicos/ler'
 import { enviarCampanha } from '@/lib/notifications/envio-da-campanha'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { dayKeyTZ } from '@/lib/datetime'
+import { canaisDaCampanha } from '@/lib/campanhas/canais'
+import { criarRodada } from '@/lib/campanhas/rodada'
 
 /**
  * O DISPARO de uma campanha (notificação + Web Push + FCM) para o público dela.
@@ -24,7 +26,8 @@ import { dayKeyTZ } from '@/lib/datetime'
 export async function dispatchCampaignInline(
   campaign: NotificationCampaign,
   tenantId: string,
-): Promise<{ sent: number; error?: string; publico?: PublicoEnviado }> {
+  /** `naFila`: o WhatsApp ainda vai sair, no ritmo; a campanha só termina com ele. */
+): Promise<{ sent: number; error?: string; publico?: PublicoEnviado; naFila?: boolean }> {
   // Rede bloqueada (assinatura): campanha não sai.
   if (await redeEstaBloqueada(tenantId)) return { sent: 0, error: 'A rede está bloqueada (assinatura).' }
   if (!(await redeTemRecurso(tenantId, 'campanhas'))) return { sent: 0, error: 'Campanhas não estão no plano da rede.' }
@@ -48,6 +51,16 @@ export async function dispatchCampaignInline(
   // O envio é um só (lib/notifications/envio-da-campanha): os aparelhos de
   // todas as fichas do login, e um disparo por cliente e dia, reivindicado.
   const dia = dayKeyTZ(new Date(), await fusoDaRede(tenantId))
-  const sent = await enviarCampanha(createAdminClient(), campaign, eligibleClients, dia)
-  return { sent, publico: enviado }
+  // A lista do WhatsApp primeiro: se ela não se monta, nada saiu ainda.
+  const canais = canaisDaCampanha(campaign.channels)
+  let naFila = false
+  if (canais.whatsapp && campaign.whatsapp) {
+    try {
+      naFila = !!(await criarRodada({ id: campaign.id, tenant_id: tenantId, whatsapp: campaign.whatsapp }, dia, eligibleClients.map(c => c.id)))
+    } catch (e) {
+      return { sent: 0, error: e instanceof Error ? e.message : String(e) }
+    }
+  }
+  const sent = canais.celular ? await enviarCampanha(createAdminClient(), campaign, eligibleClients, dia) : 0
+  return { sent, publico: enviado, naFila }
 }

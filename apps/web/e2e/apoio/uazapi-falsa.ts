@@ -40,12 +40,17 @@ export interface ChamadaRecebida {
   caminho: string
   token:   string | null
   corpo:   Record<string, unknown>
+  em:      number
 }
 
 export interface UazapiFalsa {
   url: string
   chamadas: ChamadaRecebida[]
   modo: 'ok' | 'erro'
+  /** Os próximos `/send/*` respondem esta recusa; `null` volta ao normal. */
+  recusa: { status: number; error: string } | null
+  /** O que `/instance/wa_messages_limits` diz, por token da instância. */
+  limites: Map<string, Record<string, unknown>>
   /** Token da instância → o número pareado. Fora daqui, a instância espera o QR. */
   conectadas: Map<string, { jid: string; nome: string }>
   /** O que a instância guardou do pareamento (o histórico). */
@@ -65,6 +70,8 @@ export async function subirUazapiFalsa(porta = 0): Promise<UazapiFalsa> {
     url: '',
     chamadas: [],
     modo: 'ok',
+    recusa: null,
+    limites: new Map(),
     conectadas: new Map(),
     historico: { chats: [], mensagens: {} },
     para: caminho => estado.chamadas.filter(c => c.caminho === caminho),
@@ -78,7 +85,7 @@ export async function subirUazapiFalsa(porta = 0): Promise<UazapiFalsa> {
       let corpo: Record<string, unknown> = {}
       try { corpo = bruto ? JSON.parse(bruto) : {} } catch { /* não-JSON */ }
       const caminho = (req.url ?? '').split('?')[0]!
-      estado.chamadas.push({ caminho, token: (req.headers['token'] as string | undefined) ?? null, corpo })
+      estado.chamadas.push({ caminho, token: (req.headers['token'] as string | undefined) ?? null, corpo, em: Date.now() })
 
       const responder = (status: number, json: unknown) => {
         res.writeHead(status, { 'content-type': 'application/json' })
@@ -113,8 +120,11 @@ export async function subirUazapiFalsa(porta = 0): Promise<UazapiFalsa> {
         return responder(200, { messages: fatia, pagination })
       }
 
+      if (caminho === '/instance/wa_messages_limits') return responder(200, estado.limites.get(token) ?? { can_send_new_messages: true })
+
       const enviando = caminho.startsWith('/send/') || caminho === '/message/edit'
       if (enviando && estado.modo === 'erro') return responder(500, { error: 'fora do ar (uazapi falsa)' })
+      if (enviando && estado.recusa) return responder(estado.recusa.status, { error: estado.recusa.error })
       if (enviando) return responder(200, { messageid: `falsa-${++contador}` })
       responder(200, {})
     })

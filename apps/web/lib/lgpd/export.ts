@@ -15,6 +15,7 @@ import { copiarPdfsAssinados } from '@/lib/lgpd/pdfs-assinados'
 import { formatBRL, formatDate, formatDateTime, maskCPF, maskPhone } from '@estetica-os/utils'
 import { rotuloDoLancamento } from '@/lib/fidelidade/formato'
 import { configDaRede } from '@/lib/fidelidade/leitura'
+import { lerPreferencia, type OrigemDaPreferencia } from '@/lib/campanhas/preferencia'
 import { contaDePontosNoPacote, secaoDeFidelidadeNoPacote } from '@/lib/lgpd/fidelidade-no-pacote'
 import { respostasLegiveis, fichaDoProcedimentoLegivel, linhasDaFichaNoPdf, linhasDasVersoesNoPdf, fichasDeSaudeDoProntuario, type FichaDeSaudeDoPacote } from '@/lib/lgpd/prontuario-legivel'
 import { lerTodas } from '@/lib/db'
@@ -53,6 +54,9 @@ const ORIGEM_DO_AGENDAMENTO: Record<string, string> = {
 }
 const SITUACAO_DA_UNIDADE: Record<string, string> = { DISPONIVEL: 'Disponível', USADA: 'Usada', CANCELADA: 'Cancelada' }
 /** A categoria do anexo por extenso: a lista única da ficha (PT-06: RG e comprovante incluídos). */
+const COMO_DISSE: Record<OrigemDaPreferencia, string> = {
+  ficha: 'pela ficha', cadastro: 'no cadastro', portal: 'pelo app', importacao: 'pela planilha', resposta: 'respondendo à campanha', meta: 'pelo WhatsApp',
+}
 const CATEGORIA_DO_ANEXO: Record<string, string> = Object.fromEntries(CATEGORIAS_DE_ANEXO.map(c => [c.value, c.label]))
 const TIPO_DO_DOCUMENTO: Record<string, string> = { TERMO: 'Termo', CONTRATO: 'Contrato', CONTRATO_PLANO: 'Contrato do plano', CONTRATO_PACOTE: 'Contrato do pacote', DOCUMENTO: 'Documento' }
 const SITUACAO_DO_DOCUMENTO: Record<string, string> = {
@@ -293,6 +297,9 @@ export async function buildClientExport(
   ])
 
   const appointments  = unwrap('os agendamentos', apptRes)
+  // O que ela disse das campanhas de WhatsApp, pelo celular da ficha (23/12).
+  const daCampanha = await lerPreferencia(client.tenant_id as string, client.phone as string | null)
+  const campanhas = daCampanha ? { situacao: daCampanha.situacao === 'SAIU' ? 'Pediu para sair' : 'Aceitou', em: daCampanha.em, como: COMO_DISSE[daCampanha.origem] } : null
   const transactions  = unwrap('as transações', txRes)
   const credits       = unwrap('os créditos', creditRes)
   // D5 da 74ª: a conta vazia de uma rede sem o programa ligado não vai (`contaDePontosNoPacote`).
@@ -520,6 +527,7 @@ export async function buildClientExport(
     }),
     planosDeTratamento: planos,
     fichasDeSaude,
+    campanhasPorWhatsApp: campanhas,
     comunicacoes: (notifications ?? []).map(n => ({ data: n.created_at, titulo: n.title, mensagem: n.body, lida: Boolean(n.is_read) })),
     prontuario:   includeMedical ? prontuarioLegivel(medical) : foraDoPacote.json,
   }, fuso) as Json
@@ -543,6 +551,7 @@ export async function buildClientExport(
         // D6 da 10ª: o da planilha importada (cliente_desde), senão o cadastro; com os dois, o cadastro também.
         ['Cliente desde', dataDeClienteDesde({ clienteDesde: client.cliente_desde, createdAt: client.created_at }, fuso) ?? '—'],
         ...(client.cliente_desde ? [['Cadastro no sistema', fmtDate(client.created_at)] as [string, string]] : []),
+        ...(campanhas ? [['Campanhas por WhatsApp', `${campanhas.situacao} em ${fmtDate(campanhas.em)} (${campanhas.como})`] as [string, string]] : []),
         ['Conta no aplicativo', linhaDaContaNoApp({
           primeiroAcessoEm: client.app_account_created_at ? fmtDate(client.app_account_created_at) : null,
           // D7 da 51ª (LG-11): o último acesso, que só o JSON trazia.

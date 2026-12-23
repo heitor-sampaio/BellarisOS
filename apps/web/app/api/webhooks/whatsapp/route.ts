@@ -2,6 +2,7 @@
 import { OfficialAPIProvider } from '@/lib/whatsapp/official'
 import { getNumeroPorPhoneNumberId } from '@/lib/whatsapp/factory'
 import { resolveConversation, insertInboundMessage, updateMessageStatus } from '@/lib/inbox/resolve-conversation'
+import { tratarPreferenciasDaMeta } from '@/lib/campanhas/depois'
 import type { OfficialConfig } from '@/lib/whatsapp/types'
 import { ler } from '@/lib/db'
 import { decifrarSegredos } from '@/lib/integracoes/cofre'
@@ -109,6 +110,12 @@ export async function POST(req: NextRequest) {
   const coexistencia = mudancasDaCoexistencia(body)
   if (coexistencia.length) {
     await tratarCoexistencia(tenantId, caixa, provider, coexistencia)
+    return NextResponse.json({ ok: true })
+  }
+
+  const preferencias = provider.parsePreferencias(body)
+  if (preferencias) {
+    await tratarPreferenciasDaMeta(tenantId, preferencias)
     return NextResponse.json({ ok: true })
   }
 

@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { InboundMsg, ChannelKind, SendProvider, CaixaReceptora, StatusUpdate } from '@/lib/channels/types'
 import { textoDaFalhaDaMeta } from '@/lib/inbox/falhas'
 import { guardarMidia } from '@/lib/inbox/media'
+import { atenderPalavra, tratarRespostaDeCampanha, tratarStatusDaCampanha } from '@/lib/campanhas/depois'
 import { deriveLeadSource } from '@estetica-os/utils'
 import { emitirEventoDeConversa } from '@/lib/events/conversa'
 import { EVENTOS } from '@estetica-os/types'
@@ -450,9 +451,16 @@ export async function insertInboundMessage(
     mediaPath = salvo?.path ?? null
   }
 
+  // Resposta a uma campanha (23/12). "PARAR" entra no histórico sem pôr em
+  // aguardando nem disparar automação.
+  const resposta = channel === 'whatsapp'
+    ? await tratarRespostaDeCampanha({ tenantId, conversationId, texto: msg.media ? '' : msg.content, em: msg.timestamp })
+    : null
+
   const { error } = await admin.from('messages').insert({
     conversation_id: conversationId,
     tenant_id:       tenantId,
+    de_campanha:     !!resposta?.palavra,
     direction:       'inbound',
     content:         msg.content,
     channel,
@@ -492,6 +500,7 @@ export async function insertInboundMessage(
   // (messages_external_id_unico) recusou esta, e a mensagem já estava — sem evento.
   if (error?.code === MENSAGEM_JA_GRAVADA) return
   if (error) console.error('[insertInboundMessage]', error.message)
+  if (resposta?.palavra) return atenderPalavra(tenantId, conversationId, resposta)
 
   // Mensagem do CLIENTE — é o gatilho de primeiro atendimento, resposta
   // automática fora do horário e SLA. Ator 'sistema' porque ninguém da equipe
@@ -691,4 +700,5 @@ export async function updateMessageStatus(
     .eq('tenant_id', tenantId)
 
   if (error) console.error('[updateMessageStatus]', error.message)
+  else if (status === 'failed') await tratarStatusDaCampanha(tenantId, externalId)
 }

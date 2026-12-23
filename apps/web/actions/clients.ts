@@ -2,7 +2,8 @@
 
 import { recusaDaFichaArquivada } from '@/lib/clientes/ficha-arquivada'
 import { revalidatePath, revalidateTag } from 'next/cache'
-import { getTenantContext, assertClient, assertPermission, can } from '@/lib/auth'
+import { getTenantContext, assertClient, assertPermission, can, temRecurso } from '@/lib/auth'
+import { gravarPreferencia } from '@/lib/campanhas/preferencia'
 import { recusaDoCadastroDeClientes } from '@/lib/clients/so-consulta'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { leadAoAlcance } from '@/lib/crm/alcance'
@@ -236,7 +237,9 @@ async function addClientInterno(ctx: TenantContext, formData: FormData): Promise
   if ('pergunta' in doTelefone) return doTelefone.pergunta
   // "Unificar com a ficha de X": grava nela só o que foi preenchido agora, sem
   // apagar o que ela tem nem trocar o nome dela (r3-f14-01), e abre a ficha (r2-cli-01).
+  const aceitaCampanhas = formData.get('_campanhas') === 'on' && temRecurso(ctx, 'campanhas')
   if ('atualizar' in doTelefone) {
+    if (aceitaCampanhas) await aceitouNoCadastro(ctx, fone.gravar, doTelefone.atualizar)
     return atualizarPeloCadastro(ctx, doTelefone.atualizar, {
       phone: fone.gravar, email, documento: doc.colunas, birth_date: birthDate, gender, notes, tags,
       endereco: soOPreenchido(endereco),
@@ -278,6 +281,8 @@ async function addClientInterno(ctx: TenantContext, formData: FormData): Promise
   const enviado = login && !('error' in login) ? await ligarLoginAoCliente(admin, login, client.id, email!) : {}
   // A conta de pontos: pela função do banco, que não duplica e não cala erro.
   await gravar(admin.rpc('fidelidade_conta', { p_cliente: client.id }), 'abrir a conta de fidelidade')
+
+  if (aceitaCampanhas) await aceitouNoCadastro(ctx, fone.gravar, client.id as string)
 
   // A ficha completa não passa por `garantirClienteRapido` quando o cliente
   // nasce aqui — daí a emissão também neste ponto.
@@ -357,6 +362,11 @@ async function addClientInterno(ctx: TenantContext, formData: FormData): Promise
   // ou, na conta que ela já tinha (`contaLigada`), que a senha é a dela (J-22).
   const contaLigada = !!login && !('error' in login) && !login.novo
   return { success: true, clientId: client.id as string, acessoCriado: !!login, contaLigada, ...enviado }
+}
+
+/** "Aceita campanhas por WhatsApp" no cadastro. Quem pediu para sair continua fora (só volta por ela ou pela ficha). */
+async function aceitouNoCadastro(ctx: TenantContext, telefone: string, clientId: string) {
+  await gravarPreferencia({ tenantId: ctx.tenantId!, telefone, situacao: 'ACEITOU', origem: 'cadastro', clientId, por: { id: ctx.internalUserId ?? null, nome: ctx.userName || 'Equipe' } })
 }
 
 type RespostasDoTelefone = { jaExiste: string; pessoaDoCrm: string; arquivada: string }

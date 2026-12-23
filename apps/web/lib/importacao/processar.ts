@@ -17,6 +17,7 @@ import { mensagemDoErro } from '@/lib/db'
 import { referenciasDaRede } from './referencias'
 import { avisoDaLinhaJuntada, linhasQuePedemAsFichasDoTelefone } from './o-que-entra'
 import { ehUuid } from '@/lib/id-da-rota'
+import { gravarPreferencia } from '@/lib/campanhas/preferencia'
 import { contatosComOportunidadeAberta } from './oportunidade-aberta'
 
 /**
@@ -612,6 +613,12 @@ async function gravarCliente(
     await gravar(admin.rpc('fidelidade_conta', { p_cliente: novo.id }), 'abrir a conta de fidelidade')
     clientId = novo.id
     resultado = 'nova'
+  }
+
+  // "Aceita campanhas por WhatsApp": é do celular da linha, e não desfaz quem pediu para sair (23/12).
+  if (dados.campanhas && dados.phone) {
+    await gravarPreferencia({ tenantId: p.tenant_id, telefone: dados.phone as string, situacao: dados.campanhas === 'true' ? 'ACEITOU' : 'SAIU', origem: 'importacao', clientId,
+      por: { id: ctx.internalUserId ?? null, nome: ctx.userName || 'Equipe' } })
   }
 
   // "Indicado por": a ficha de quem indicou, se for uma só (`mudancaNaFicha`).

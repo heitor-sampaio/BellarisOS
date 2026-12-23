@@ -275,6 +275,18 @@ export class UazapiProvider implements WhatsAppProvider {
     return json
   }
 
+  /** O WhatsApp segura o número que abre conversas demais: `/instance/wa_messages_limits`. */
+  async podeAbrirConversas(): Promise<boolean | null> {
+    try {
+      const res = await fetch(`${this.base}/instance/wa_messages_limits`, { headers: { token: this.token }, signal: AbortSignal.timeout(10_000) })
+      if (!res.ok) return null
+      const { can_send_new_messages: pode } = await res.json() as { can_send_new_messages?: unknown }
+      return typeof pode === 'boolean' ? pode : null
+    } catch {
+      return null
+    }
+  }
+
   /** Telefone vai em dígitos; `@lid` vai inteiro, senão a uazapi não resolve. */
   private destino(to: string): string {
     return classificarIdentificador(to) === 'phone' ? to.replace(/\D/g, '') : to

@@ -3,6 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { formatDia } from '@estetica-os/utils'
 import { BotaoSairDoPortal } from '@/components/client-portal/botao-sair'
 import { EditProfileForm } from '@/components/client-portal/edit-profile-form'
+import { CampanhasNoPortal } from '@/components/shared/preferencia-de-campanha'
+import { lerPreferencia } from '@/lib/campanhas/preferencia'
+import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { DataRequestCard } from '@/components/client-portal/data-request-card'
 import { ExcluirMinhaConta } from '@/components/shared/excluir-minha-conta'
 import { Dica } from '@/components/shared/dica'
@@ -53,7 +56,8 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
   if (!client) return null
 
   // D1 da 75ª (PG-02): o cartão da LGPD fala dos pontos só com a fidelidade ligada.
-  const [dataRequests, fusoDoPedido, fidelidade] = await Promise.all([getMyDataRequests(), fusoDaRede(client.tenant_id), configDaRede(client.tenant_id)])
+  const [dataRequests, fusoDoPedido, fidelidade, temCampanhas, campanhas] = await Promise.all([getMyDataRequests(), fusoDaRede(client.tenant_id), configDaRede(client.tenant_id),
+    redeTemRecurso(client.tenant_id, 'campanhas'), lerPreferencia(client.tenant_id, client.phone)])
 
   // A36 da 26ª: sem CPF, o passaporte ou o RNE (CLAUDE.md §5).
   const documento = documentoDoPerfil(client)
@@ -145,6 +149,12 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
           state:              client.state,
         }} />
       </section>
+
+      {temCampanhas && client.phone && (
+        <section className="card" style={{ padding: '18px 22px' }}>
+          <CampanhasNoPortal key={client.phone} preferencia={campanhas} />
+        </section>
+      )}
 
       {/* -- Dados pessoais (LGPD) --------------------------------- */}
       <section>

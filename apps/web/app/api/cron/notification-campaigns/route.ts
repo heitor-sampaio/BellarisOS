@@ -9,6 +9,7 @@ import { redeEstaBloqueada } from '@/lib/redes/bloqueio'
 import { redeTemRecurso } from '@estetica-os/nucleo/lib/planos/da-rede'
 import { jaEhHoraDeDisparar } from '@/lib/notifications/quando-dispara'
 import { ehADataDeTodoAno } from '@/lib/notifications/gatilho-de-hoje'
+import { retomarCampanhas } from '@/lib/campanhas/motor'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -103,15 +104,18 @@ export async function GET(req: NextRequest) {
       .select('id'), 'reivindicar a campanha')
     if (!minha?.length) { results.push({ id: camp.id, type: 'SCHEDULED', sent: 0, skipped: true }); continue }
 
-    const { sent, error: dispErr, publico } = await dispatchCampaignInline(camp, camp.tenant_id)
+    const { sent, error: dispErr, publico, naFila } = await dispatchCampaignInline(camp, camp.tenant_id)
+    // Com o WhatsApp na fila, quem termina a campanha é o envio.
     await gravar(admin
       .from('notification_campaigns')
-      .update({ status: 'COMPLETED', last_run_at: now.toISOString(), total_sent: camp.total_sent + sent, ...(publico && { publico_enviado: publico }) })
+      .update({ ...(!naFila && { status: 'COMPLETED' }), last_run_at: now.toISOString(), total_sent: camp.total_sent + sent, ...(publico && { publico_enviado: publico }) })
       .eq('id', camp.id), 'atualizar a campanha')
 
     results.push({ id: camp.id, type: 'SCHEDULED', sent, skipped: false })
     if (dispErr) console.error(`[cron] SCHEDULED ${camp.id}`, dispErr)
   }
 
+  // O WhatsApp que parou não segura as agendadas: a falha dele só se registra.
+  await retomarCampanhas().catch(e => console.error('[cron campanhas]', (e as Error).message))
   return NextResponse.json({ ok: true, processed: results.length, results })
 }

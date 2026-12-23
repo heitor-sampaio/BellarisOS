@@ -507,6 +507,11 @@ export function validarLinha(
         else avisos.push(`Situação não reconhecida ("${v}", use Ativo ou Inativo): importada como ativa.`)
         break
       }
+      case 'campanhas': {
+        const a = normalizarAtivo(v)
+        if (a !== null) dados.campanhas = String(a); else semEle(`Aceita campanhas não reconhecido ("${v}", use Sim ou Não)`, 'essa resposta')
+        break
+      }
       case 'op_origem':
         dados.op_origem = normalizarOrigem(v, refs?.origens)
         break

@@ -1,5 +1,6 @@
 ﻿'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTenantContext, assertPermission, assertRecurso } from '@/lib/auth'
@@ -13,6 +14,10 @@ import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { instanteDaCampanha } from '@/lib/notifications/hora-da-campanha'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { recusaDoTipoDaCampanha, type TipoDeCampanha } from '@/lib/notifications/tipo-da-campanha'
+import { canaisDaCampanha, canaisEscolhidos } from '@/lib/campanhas/canais'
+import { limparConfig, recusaDoWhatsappNaRede, rodadaViva } from '@/lib/campanhas/rodada'
+import { rodarNumero } from '@/lib/campanhas/motor'
+import type { ConfigDoWhatsapp } from '@/lib/campanhas/tipos'
 
 // -- Types --------------------------------------------------------------
 
@@ -50,6 +55,8 @@ export type NotificationCampaign = {
   publico_id:        string | null
   publico_enviado:   PublicoEnviado | null
   channels:          string[]
+  /** Nulo = não sai por WhatsApp. */
+  whatsapp:          ConfigDoWhatsapp | null
   total_sent:        number
   total_read:        number
   created_by:        string | null
@@ -72,6 +79,7 @@ export type CreateCampaignInput = {
   publico_id?:       string | null
   audience_rules?:   RegrasAntigas
   channels?:         string[]
+  whatsapp?:         ConfigDoWhatsapp | null
 }
 
 // -- List ---------------------------------------------------------------
@@ -146,6 +154,13 @@ async function recusaDoPublicoEscolhido(tenantId: string, input: Partial<CreateC
   return publico.arquivado_em ? 'Este público está arquivado. Escolha outro.' : null
 }
 
+/** Os canais e o WhatsApp como a campanha fica; `null` no erro = pode gravar. */
+async function recusaDosCanais(tenantId: string, channels: unknown, whatsapp: ConfigDoWhatsapp | null | undefined): Promise<string | null> {
+  const canais = canaisEscolhidos(channels)
+  if (!canais.length) return 'Escolha ao menos um canal.'
+  return canais.includes('whatsapp') ? recusaDoWhatsappNaRede(tenantId, whatsapp) : null
+}
+
 const PUBLICO_NAO_ENCONTRADO = 'Público não encontrado.'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const publicoDaRede = async (tenantId: string, id: unknown) =>
@@ -169,6 +184,9 @@ export async function createCampaign(
 
   const doPublico = await recusaDoPublicoEscolhido(ctx.tenantId!, input, null)
   if (doPublico) return { error: doPublico }
+  const channels = canaisEscolhidos(input.channels ?? ['in_app'])
+  const dosCanais = await recusaDosCanais(ctx.tenantId!, channels, input.whatsapp)
+  if (dosCanais) return { error: dosCanais }
 
   // F64 (D4): a hora digitada é a do relógio da REDE — ia crua e o banco a lia como UTC.
   let agendada: string | null = null
@@ -184,7 +202,8 @@ export async function createCampaign(
       tenant_id:         ctx.tenantId!,
       created_by:        ctx.userId,
       status:            'DRAFT',
-      channels:          input.channels ?? ['in_app'],
+      channels,
+      whatsapp:          channels.includes('whatsapp') ? limparConfig(input.whatsapp!) : null,
       name:              input.name.trim(),
       description:       input.description?.trim() ?? null,
       type:              input.type,
@@ -224,13 +243,14 @@ export async function updateCampaign(
   // encontrado", não exceção dentro de `ler` (erro 500).
   const existing = await ler(admin
     .from('notification_campaigns')
-    .select('status, tenant_id, type, scheduled_at, trigger_type, trigger_config, publico_id')
+    .select('status, tenant_id, type, scheduled_at, trigger_type, trigger_config, publico_id, channels, whatsapp')
     .eq('id', id)
     .maybeSingle(), 'buscar a campanha')
 
   if (!existing || existing.tenant_id !== ctx.tenantId!) return { error: 'Não encontrado' }
   if (!['DRAFT', 'PAUSED'].includes(existing.status))
     return { error: 'Apenas campanhas em rascunho ou pausadas podem ser editadas' }
+  if (await rodadaViva(ctx.tenantId!, id)) return { error: 'Esta campanha tem um envio aberto. Troque o que precisar ao continuar o envio.' }
   // MK1: a campanha como fica depois da edição (o tipo não muda).
   const doTipo = recusaDoTipoDaCampanha({
     type:           existing.type as string,
@@ -242,6 +262,12 @@ export async function updateCampaign(
 
   const doPublico = await recusaDoPublicoEscolhido(ctx.tenantId!, input, existing.publico_id as string | null)
   if (doPublico) return { error: doPublico }
+  const channels = canaisEscolhidos(input.channels ?? existing.channels)
+  const whatsapp = input.whatsapp !== undefined ? input.whatsapp : existing.whatsapp as ConfigDoWhatsapp | null
+  if (input.channels !== undefined || input.whatsapp !== undefined) {
+    const dosCanais = await recusaDosCanais(ctx.tenantId!, channels, whatsapp)
+    if (dosCanais) return { error: dosCanais }
+  }
 
   // F64 (D4): a hora digitada é a do relógio da REDE (a mesma conta do criar).
   let agendada: string | null | undefined = input.scheduled_at
@@ -266,7 +292,7 @@ export async function updateCampaign(
       ...(input.trigger_config    !== undefined && { trigger_config: input.trigger_config }),
       // Escolher o público (ou "todas") tira as regras que a campanha guardava.
       ...(input.publico_id        !== undefined && { publico_id: input.publico_id, audience_rules: {} }),
-      ...(input.channels          !== undefined && { channels: input.channels }),
+      ...((input.channels !== undefined || input.whatsapp !== undefined) && { channels, whatsapp: channels.includes('whatsapp') ? limparConfig(whatsapp!) : null }),
     })
     .eq('id', id)
     .eq('tenant_id', ctx.tenantId!)
@@ -304,15 +330,30 @@ export async function activateCampaign(id: string): Promise<{ error?: string }> 
   const doTipo = recusaDoTipoDaCampanha(camp as { type: string; scheduled_at: string | null; trigger_type: string | null; trigger_config: Record<string, unknown> | null })
   if (doTipo) return { error: doTipo }
 
+  const porWhatsapp = canaisDaCampanha(camp.channels as string[]).whatsapp
+  if (porWhatsapp) {
+    // Confere de novo: o número pode ter saído, e o template, sido reprovado, desde que ela foi escrita.
+    const recusa = await recusaDoWhatsappNaRede(ctx.tenantId!, camp.whatsapp as ConfigDoWhatsapp | null)
+    if (recusa) return { error: recusa }
+  }
+
   if (camp.type === 'IMMEDIATE') {
-    // Dispatch inline
+    // Reivindica antes de disparar: o segundo clique (ou a segunda aba) não acha a campanha parada.
+    const minha = await ler(admin.from('notification_campaigns')
+      .update({ status: 'ACTIVE' }).eq('id', id).eq('status', camp.status).select('id'), 'reivindicar a campanha')
+    if (!minha?.length) return { error: 'Campanha já está ativa ou arquivada' }
     const result = await dispatchCampaignInline(camp as NotificationCampaign, ctx.tenantId!)
-    if (result.error) return { error: result.error }
+    if (result.error) {
+      await gravar(admin.from('notification_campaigns').update({ status: camp.status }).eq('id', id), 'devolver a campanha ao rascunho')
+      return { error: result.error }
+    }
 
     await gravar(admin
       .from('notification_campaigns')
-      .update({ status: 'COMPLETED', last_run_at: new Date().toISOString(), total_sent: result.sent, ...(result.publico && { publico_enviado: result.publico }) })
+      // Com o WhatsApp na fila, quem termina a campanha é o envio.
+      .update({ ...(!result.naFila && { status: 'COMPLETED' }), last_run_at: new Date().toISOString(), total_sent: result.sent, ...(result.publico && { publico_enviado: result.publico }) })
       .eq('id', id), 'salvar a campanha')
+    if (result.naFila) after(() => rodarNumero((camp.whatsapp as ConfigDoWhatsapp).numeroId))
   } else {
     await gravar(admin
       .from('notification_campaigns')
@@ -334,6 +375,11 @@ export async function pauseCampaign(id: string): Promise<{ error?: string }> {
   assertPermission(ctx, 'marketing', 'MANAGE')
 
   const admin = createAdminClient()
+  // A de uma vez que já está saindo se pausa pelo envio: a de todo ano, pelos dois.
+  if (await rodadaViva(ctx.tenantId!, id)) {
+    const camp = await ler(admin.from('notification_campaigns').select('trigger_type').eq('id', id).eq('tenant_id', ctx.tenantId!).maybeSingle(), 'buscar a campanha')
+    if (!camp?.trigger_type) return { error: 'O envio já começou. Pause o envio.' }
+  }
   const { error } = await admin
     .from('notification_campaigns')
     .update({ status: 'PAUSED' })
@@ -354,6 +400,8 @@ export async function archiveCampaign(id: string): Promise<{ error?: string }> {
   const daRede = recusaDaConfigDaRede(ctx)
   if (daRede) return { error: daRede }
   assertPermission(ctx, 'marketing', 'MANAGE')
+
+  if (await rodadaViva(ctx.tenantId!, id)) return { error: 'Cancele o envio antes de arquivar a campanha.' }
 
   const admin = createAdminClient()
   const { error } = await admin
@@ -389,6 +437,7 @@ export async function deleteCampaign(id: string): Promise<{ error?: string }> {
   if (!['DRAFT', 'ARCHIVED'].includes(campaign.status)) {
     return { error: 'Apenas campanhas em rascunho ou arquivadas podem ser removidas' }
   }
+  if (await rodadaViva(ctx.tenantId!, id)) return { error: 'Cancele o envio antes de excluir a campanha.' }
 
   const { error } = await admin
     .from('notification_campaigns')
