@@ -47,6 +47,7 @@ const APELIDOS: Record<string, readonly string[]> = {
   procedures:    ['serviços', 'catálogo'],
   pacotes:       ['sessões', 'combos'],
   notificacoes:  ['push', 'avisos', 'campanhas'],
+  publicos:      ['públicos das campanhas', 'segmentos', 'aniversariantes', 'audiência'],
   marketing:     ['anúncios', 'campanhas', 'meta ads'],
   templates:     ['modelos de mensagem'],
   financial:     ['contas', 'pagamentos', 'receitas', 'despesas', 'lançamentos'],

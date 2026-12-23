@@ -110,15 +110,23 @@ const casos: { regra: string; regras: () => Record<string, unknown>; quem: () =>
 for (const caso of casos) {
   test(`D1: a regra "${caso.regra}" chega à prévia e ao disparo`, async ({ browser }) => {
     const esperadas = caso.quem().map(n => f!.c[n]).sort()
+    // 18/12 (o Heitor: "criar esses publicos personalizados para os disparos"): as
+    // regras moram num público salvo. A tradução é a da migration.
+    const { data: regras, error: eR } = await db().rpc('publico_das_regras_antigas', { p_regras: caso.regras() })
+    expect(eR).toBeNull()
+    const { data: publico, error: eP } = await db().from('publicos')
+      .insert({ tenant_id: f!.outra.tenantId, nome: `${PREFIXO} ${caso.regra}`, ...(regras as { juncao: string; regras: unknown[] }) })
+      .select('id').single<{ id: string }>()
+    expect(eP).toBeNull()
     await comoMembro(browser, async page => {
       const previa = await chamarAcao(page, 'actions/notification-campaigns.ts', 'previewAudienceCount',
-        '/admin/notificacoes/nova', [caso.regras()])
+        '/admin/notificacoes/nova', [publico!.id])
       expect(previa.texto, 'a prévia conta só quem a regra deixa').toContain(`"count":${esperadas.length}`)
 
       const { data: camp, error } = await db().from('notification_campaigns').insert({
         tenant_id: f!.outra.tenantId, name: `${PREFIXO} Filtro ${caso.regra} ${marca}`, status: 'DRAFT',
         type: 'IMMEDIATE', title: 'Oi, {{first_name}}', body: `${PREFIXO} ${marca}`, notification_type: 'promotion',
-        audience_rules: caso.regras(),
+        publico_id: publico!.id,
       }).select('id').single<{ id: string }>()
       expect(error, 'a campanha em rascunho').toBeNull()
 

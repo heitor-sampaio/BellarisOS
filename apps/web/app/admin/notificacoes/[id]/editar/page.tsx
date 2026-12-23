@@ -4,10 +4,9 @@ import { notFound, redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { assertPermission, assertRecurso, can, temRecurso } from '@/lib/auth'
 import { portalDaRede } from '@/lib/abrangencia-do-portal'
-import { getCachedNetworkProcedures } from '@/lib/cached-queries'
+import { publicosParaACampanha } from '@/lib/publicos/para-a-campanha'
 import { getCampaign } from '@/actions/notification-campaigns'
 import { NotificationCampaignForm } from '@/components/admin/notification-campaign-form'
-import { clientesDaCampanha } from '@/lib/notifications/clientes-da-campanha'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { configDaRede } from '@/lib/fidelidade/leitura'
 
@@ -37,12 +36,7 @@ export default async function EditarCampanhaPage({ params }: { params: Promise<{
   }
   if (!['DRAFT', 'PAUSED'].includes(campaign.status)) redirect(`/admin/notificacoes/${id}`)
 
-  // O público é da rede, sem filtro de unidade (MK2 do Bloco Tags).
-  const [procedures, clientes] = await Promise.all([
-    getCachedNetworkProcedures(ctx.tenantId!),
-    // A37 da 15ª: os nomes das "Clientes específicas".
-    clientesDaCampanha(ctx.tenantId!, campaign.audience_rules?.client_ids),
-  ])
+  const { publicos, regrasDaCampanha } = await publicosParaACampanha(ctx.tenantId!, campaign)
 
   return (
     <div>
@@ -67,11 +61,11 @@ export default async function EditarCampanhaPage({ params }: { params: Promise<{
 
       <NotificationCampaignForm
         existing={campaign}
-        procedures={(procedures ?? []) as { id: string; name: string; category: string | null }[]}
+        publicos={publicos}
+        regrasDaCampanha={regrasDaCampanha}
         podeVerAutomacoes={can(ctx, 'automations', 'VIEW')}
         // A6 da 73ª: o tipo "Pontos" só com o programa ligado (PG-02 da Fidelidade).
         fidelidadeLigada={temRecurso(ctx, 'fidelidade') && (await configDaRede(ctx.tenantId!)).enabled}
-        clientesDaCampanha={clientes}
       />
     </div>
   )

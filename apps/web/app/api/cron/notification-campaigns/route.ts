@@ -77,10 +77,10 @@ export async function GET(req: NextRequest) {
         .or(`last_run_at.is.null,last_run_at.lt.${relogio.inicioDoDia.toISOString()}`)
         .select('id'), 'reivindicar a campanha')
       if (!doDia?.length) { results.push({ id: camp.id, type: 'ANNUAL_DATE', sent: 0, skipped: true }); continue }
-      const { sent, error: dispErr } = await dispatchCampaignInline(camp, camp.tenant_id)
+      const { sent, error: dispErr, publico } = await dispatchCampaignInline(camp, camp.tenant_id)
       await gravar(admin
         .from('notification_campaigns')
-        .update({ last_run_at: now.toISOString(), total_sent: camp.total_sent + sent })
+        .update({ last_run_at: now.toISOString(), total_sent: camp.total_sent + sent, ...(publico && { publico_enviado: publico }) })
         .eq('id', camp.id), 'atualizar a campanha')
       results.push({ id: camp.id, type: 'ANNUAL_DATE', sent, skipped: false })
       if (dispErr) console.error(`[cron] ANNUAL_DATE ${camp.id}`, dispErr)
@@ -103,10 +103,10 @@ export async function GET(req: NextRequest) {
       .select('id'), 'reivindicar a campanha')
     if (!minha?.length) { results.push({ id: camp.id, type: 'SCHEDULED', sent: 0, skipped: true }); continue }
 
-    const { sent, error: dispErr } = await dispatchCampaignInline(camp, camp.tenant_id)
+    const { sent, error: dispErr, publico } = await dispatchCampaignInline(camp, camp.tenant_id)
     await gravar(admin
       .from('notification_campaigns')
-      .update({ status: 'COMPLETED', last_run_at: now.toISOString(), total_sent: camp.total_sent + sent })
+      .update({ status: 'COMPLETED', last_run_at: now.toISOString(), total_sent: camp.total_sent + sent, ...(publico && { publico_enviado: publico }) })
       .eq('id', camp.id), 'atualizar a campanha')
 
     results.push({ id: camp.id, type: 'SCHEDULED', sent, skipped: false })

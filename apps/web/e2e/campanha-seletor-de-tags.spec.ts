@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from '@playwright/test'
+import { banco } from './apoio/banco'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 
@@ -8,6 +9,9 @@ import { criarMembro, type MembroDeTeste } from './apoio/sessao'
  * (o primeiro clique só fechava o painel). O seletor é o `PickerCompacto`,
  * o mesmo de toda barra de filtros.
  *
+ * Desde 18/12 as tags do público se escolhem em Públicos (o Heitor: "criar esses
+ * publicos personalizados para os disparos"): a mesma prova, na tela nova.
+ *
  * Rede `[e2e]` própria, membro com Marketing em Gerenciar.
  */
 
@@ -16,6 +20,7 @@ let f: { outra: OutraRede; membro: MembroDeTeste } | null = null
 
 test.beforeAll(async () => {
   const outra = await criarOutraRede(`cst${marca}`)
+  expect((await banco().from('tags').insert({ tenant_id: outra.tenantId, nome: `VIP ${marca}` })).error).toBeNull()
   f = {
     outra,
     // A campanha é configuração da rede toda: só a Admin da rede a monta (o
@@ -34,27 +39,27 @@ async function comoMembro(browser: Browser, fn: (p: Page) => Promise<void>) {
   try { await fn(await ctx.newPage()) } finally { await ctx.close() }
 }
 
-test('o Esc fecha o seletor de tags, e com ele aberto o "Próximo" avança no primeiro clique', async ({ browser }) => {
+test('o Esc fecha o seletor de tags, e com ele aberto o "Salvar" vale no primeiro clique', async ({ browser }) => {
+  const nome = `[e2e] público ${marca}`
   await comoMembro(browser, async page => {
-    await page.goto('/admin/notificacoes/nova')
-    await page.getByRole('button', { name: 'Próximo' }).click()
-    await page.getByPlaceholder('ex: Dia das Mães').fill(`[e2e] campanha ${marca}`)
-    await page.getByPlaceholder(/Feliz Dia das Mães/).fill('Oi, {{first_name}}')
-    await page.getByPlaceholder(/Como presente/).fill('Texto da campanha.')
-    await page.getByRole('button', { name: 'Próximo' }).click()
+    await page.goto('/admin/notificacoes/publicos/novo')
+    await page.getByLabel('Nome do público').fill(nome)
+    await page.getByRole('button', { name: 'Regra', exact: true }).click()
+    await page.getByLabel('Dado').selectOption({ label: 'Tags' })
     await expect(page.getByTestId('alcance-da-campanha')).toBeVisible()
 
     const painel = page.locator('[data-painel-picker]')
-    await page.getByRole('button', { name: 'Adicionar tag' }).click()
+    const escolher = page.getByRole('button', { name: 'Escolher', exact: true })
+    await escolher.click()
     await expect(painel).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(painel, 'o Esc fecha o painel').toHaveCount(0)
-    await expect(page.getByTestId('alcance-da-campanha'), 'e só ele: a tela continua no público').toBeVisible()
+    await expect(page.getByLabel('Nome do público'), 'e só ele: a tela continua').toHaveValue(nome)
 
-    await page.getByRole('button', { name: 'Adicionar tag' }).click()
+    await escolher.click()
+    await painel.getByRole('button', { name: `VIP ${marca}` }).click()
     await expect(painel).toBeVisible()
-    await page.getByRole('button', { name: 'Próximo' }).click()
-    await expect(painel).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Revisar campanha' }), 'o primeiro clique já avança à revisão').toBeVisible()
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await expect(page.locator('[data-publico]'), 'o primeiro clique já salva').toContainText(`Tags: tem todas: VIP ${marca}`)
   })
 })

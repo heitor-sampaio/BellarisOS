@@ -159,6 +159,8 @@ export const ISOLADOS = [
   // Os públicos das campanhas (o Heitor, 18/12): o motor no banco, em rede própria.
   'publicos-motor.spec.ts',
   'publicos-migracao.spec.ts',
+  'publicos-permissoes.spec.ts',
+  'publicos-tela.spec.ts',
   'busca-universal.spec.ts',
   'busca-universal-contato.spec.ts',
   'busca-universal-membro-de-duas-unidades.spec.ts',

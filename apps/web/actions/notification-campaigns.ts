@@ -7,8 +7,8 @@ import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { dispatchCampaignInline } from '@/lib/notifications/disparo-de-campanha'
-import { contarPublico, contarPublicoComAparelho } from '@/lib/clientes/publico'
-import { filtrosDaCampanha } from '@/lib/notifications/filtros-da-campanha'
+import { alcanceDoPublico, lerPublicoGravado } from '@/lib/publicos/ler'
+import { TODAS_AS_CLIENTES, type Publico } from '@/lib/publicos/tipos'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { instanteDaCampanha } from '@/lib/notifications/hora-da-campanha'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
@@ -22,17 +22,15 @@ export type CampaignType   = TipoDeCampanha
 /** A agendada de todo ano numa data; a campanha não tem outro gatilho (MK1). */
 export type TriggerType    = 'ANNUAL_DATE'
 
-/** O público (MK2 do Bloco Tags, 2026-11-14: sem filtro de unidade — a cliente é da rede). */
-export type AudienceRules = {
-  genders?:              ('M' | 'F' | 'O')[]
-  procedure_ids?:        string[]
-  tags?:                 string[]
-  has_app_account?:      boolean
-  max_days_since_visit?: number
-  min_visits?:           number
-  /** A15/A37 da 15ª: só estas clientes ("Clientes específicas"), escolhidas pela busca. */
-  client_ids?:           string[]
-}
+/**
+ * As regras que a campanha guardava nela mesma até 18/12. Hoje ela aponta para
+ * um público (`publico_id`); isto só se lê na campanha que ainda não tem um
+ * (`publicoDaCampanha`, lib/publicos/ler.ts).
+ */
+export type RegrasAntigas = Record<string, unknown>
+
+/** O público como estava no último envio: editar o público não muda o que já saiu. */
+export type PublicoEnviado = Publico & { nome: string | null; enviado_em: string }
 
 export type NotificationCampaign = {
   id:                string
@@ -47,7 +45,10 @@ export type NotificationCampaign = {
   scheduled_at:      string | null
   trigger_type:      TriggerType | null
   trigger_config:    Record<string, unknown> | null
-  audience_rules:    AudienceRules
+  audience_rules:    RegrasAntigas
+  /** Nulo = todas as clientes ativas. */
+  publico_id:        string | null
+  publico_enviado:   PublicoEnviado | null
   channels:          string[]
   total_sent:        number
   total_read:        number
@@ -67,7 +68,9 @@ export type CreateCampaignInput = {
   scheduled_at?:     string
   trigger_type?:     TriggerType
   trigger_config?:   Record<string, unknown>
-  audience_rules:    AudienceRules
+  /** O público salvo; nulo (ou ausente) = todas as clientes ativas. */
+  publico_id?:       string | null
+  audience_rules?:   RegrasAntigas
   channels?:         string[]
 }
 
@@ -129,6 +132,25 @@ export async function getCampaign(id: string): Promise<{
   }
 }
 
+/**
+ * O público que a campanha pode apontar: da rede e não arquivado. A que já usa
+ * um público arquivado segue com ele (`atual`).
+ */
+async function recusaDoPublicoEscolhido(tenantId: string, input: Partial<CreateCampaignInput>, atual: string | null): Promise<string | null> {
+  // A aba aberta antes dos públicos (18/12) ainda manda as regras soltas: ignorá-las mandaria a todas.
+  if (Object.keys(input.audience_rules ?? {}).length) return 'O público da campanha mudou de lugar. Recarregue a página.'
+  const id = input.publico_id
+  if (id === undefined || id === null || id === atual) return null
+  const publico = await publicoDaRede(tenantId, id)
+  if (!publico) return PUBLICO_NAO_ENCONTRADO
+  return publico.arquivado_em ? 'Este público está arquivado. Escolha outro.' : null
+}
+
+const PUBLICO_NAO_ENCONTRADO = 'Público não encontrado.'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const publicoDaRede = async (tenantId: string, id: unknown) =>
+  typeof id === 'string' && UUID.test(id) ? lerPublicoGravado(tenantId, id) : null
+
 // -- Create -------------------------------------------------------------
 
 export async function createCampaign(
@@ -144,6 +166,9 @@ export async function createCampaign(
   // gatilho de cada cliente é um modelo nas Automações.
   const doTipo = recusaDoTipoDaCampanha(input)
   if (doTipo) return { error: doTipo }
+
+  const doPublico = await recusaDoPublicoEscolhido(ctx.tenantId!, input, null)
+  if (doPublico) return { error: doPublico }
 
   // F64 (D4): a hora digitada é a do relógio da REDE — ia crua e o banco a lia como UTC.
   let agendada: string | null = null
@@ -169,7 +194,8 @@ export async function createCampaign(
       scheduled_at:      agendada,
       trigger_type:      input.trigger_type ?? null,
       trigger_config:    input.trigger_config ?? null,
-      audience_rules:    input.audience_rules,
+      publico_id:        input.publico_id ?? null,
+      audience_rules:    {},
     })
     .select('id')
     .single()
@@ -198,7 +224,7 @@ export async function updateCampaign(
   // encontrado", não exceção dentro de `ler` (erro 500).
   const existing = await ler(admin
     .from('notification_campaigns')
-    .select('status, tenant_id, type, scheduled_at, trigger_type, trigger_config')
+    .select('status, tenant_id, type, scheduled_at, trigger_type, trigger_config, publico_id')
     .eq('id', id)
     .maybeSingle(), 'buscar a campanha')
 
@@ -213,6 +239,9 @@ export async function updateCampaign(
     trigger_config: input.trigger_config !== undefined ? input.trigger_config : existing.trigger_config as Record<string, unknown> | null,
   })
   if (doTipo) return { error: doTipo }
+
+  const doPublico = await recusaDoPublicoEscolhido(ctx.tenantId!, input, existing.publico_id as string | null)
+  if (doPublico) return { error: doPublico }
 
   // F64 (D4): a hora digitada é a do relógio da REDE (a mesma conta do criar).
   let agendada: string | null | undefined = input.scheduled_at
@@ -235,7 +264,8 @@ export async function updateCampaign(
       ...(input.trigger_type      !== undefined && { trigger_type: input.trigger_type }),
       ...(input.trigger_type && input.scheduled_at === undefined && { scheduled_at: null }),
       ...(input.trigger_config    !== undefined && { trigger_config: input.trigger_config }),
-      ...(input.audience_rules    !== undefined && { audience_rules: input.audience_rules }),
+      // Escolher o público (ou "todas") tira as regras que a campanha guardava.
+      ...(input.publico_id        !== undefined && { publico_id: input.publico_id, audience_rules: {} }),
       ...(input.channels          !== undefined && { channels: input.channels }),
     })
     .eq('id', id)
@@ -281,7 +311,7 @@ export async function activateCampaign(id: string): Promise<{ error?: string }> 
 
     await gravar(admin
       .from('notification_campaigns')
-      .update({ status: 'COMPLETED', last_run_at: new Date().toISOString(), total_sent: result.sent })
+      .update({ status: 'COMPLETED', last_run_at: new Date().toISOString(), total_sent: result.sent, ...(result.publico && { publico_enviado: result.publico }) })
       .eq('id', id), 'salvar a campanha')
   } else {
     await gravar(admin
@@ -390,25 +420,17 @@ export async function buscarClientesParaCampanha(termo: string): Promise<{ id: s
 
 // -- Audience preview ---------------------------------------------------
 
+/**
+ * Quantas clientes a campanha alcança e quantas RECEBEM (a campanha é aviso no
+ * celular, D-3), contadas no banco pela mesma conta do disparo. Nulo = todas.
+ */
 export async function previewAudienceCount(
-  rules: AudienceRules,
-): Promise<{ count: number; comAparelho: number }> {
+  publicoId: string | null,
+): Promise<{ count: number; comAparelho: number } | { error: string }> {
   const ctx = await getTenantContext()
   assertPermission(ctx, 'marketing', 'VIEW') // só conta (PU-07, revisão de 24/11)
-
-  // Contado no banco, com o MESMO filtro do disparo (lib/clientes/publico.ts).
-  // Com procedimento, a conta era o mínimo entre o público e os 400 primeiros
-  // de quem fez o procedimento — nunca passava de 400. Contagem que falha não
-  // vira "0 clientes": `contar` para o fluxo.
-  // Todas as regras gravadas, pela MESMA conta do disparo (D1 da 9ª: o "sem
-  // visita há mais de N dias" não chegava aqui).
-  const filtros = filtrosDaCampanha(rules)
-  // E quantas RECEBEM: a campanha é aviso no celular (D-3), e só chega a quem
-  // tem um aparelho registrado — o mesmo critério do disparo.
-  const [count, comAparelho] = await Promise.all([
-    contarPublico(ctx.tenantId!, filtros),
-    contarPublicoComAparelho(ctx.tenantId!, filtros),
-  ])
-  return { count, comAparelho }
+  if (publicoId === null) return alcanceDoPublico(ctx.tenantId!, TODAS_AS_CLIENTES)
+  const publico = await publicoDaRede(ctx.tenantId!, publicoId)
+  if (!publico) return { error: PUBLICO_NAO_ENCONTRADO }
+  return alcanceDoPublico(ctx.tenantId!, { juncao: publico.juncao, regras: publico.regras })
 }
-

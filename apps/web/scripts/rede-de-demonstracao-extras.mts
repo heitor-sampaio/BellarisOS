@@ -1381,7 +1381,7 @@ async function faseComandas() {
 // aparelho nenhum registrado (a fase confere e se recusa se tiver).
 type Campanha = {
   nome: string; descricao: string; tipo: 'IMMEDIATE' | 'SCHEDULED'; titulo: string; corpo: string; notif: string
-  agendada?: string; anual?: { month: number; day: number }; publico: Record<string, unknown>
+  agendada?: string; anual?: { month: number; day: number }; publico: Record<string, unknown>; nomeDoPublico?: string
   situacao: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED'; criada: string; saiu?: string; comAparelho?: number; lidas?: number
 }
 const CAMPANHAS: Campanha[] = [
@@ -1390,24 +1390,23 @@ const CAMPANHAS: Campanha[] = [
     notif: 'promotion', publico: {}, situacao: 'COMPLETED', criada: '2026-11-24T16:20', saiu: '2026-11-27T10:05', comAparelho: 0.46, lidas: 0.58 },
   { nome: 'Semana da pele', descricao: 'Convite para quem já fez limpeza ou hidratação voltar no mês.', tipo: 'SCHEDULED',
     titulo: 'Sua pele pede cuidado', corpo: '{{first_name}}, já faz um tempo desde a sua última limpeza. Que tal reservar um horário esta semana?',
-    notif: 'general', agendada: '2026-11-10T09:00', publico: { procedure_ids: ['limpeza', 'hidratacao'] }, situacao: 'COMPLETED',
+    notif: 'general', agendada: '2026-11-10T09:00', publico: { procedure_ids: ['limpeza', 'hidratacao'] }, nomeDoPublico: 'Já fez limpeza ou hidratação', situacao: 'COMPLETED',
     criada: '2026-11-06T11:40', saiu: '2026-11-10T09:00', comAparelho: 0.5, lidas: 0.64 },
   { nome: 'Dia das Mães', descricao: 'Aviso de todo ano com o vale-presente do Dia das Mães.', tipo: 'SCHEDULED',
     titulo: 'Presente para quem cuida de você', corpo: 'O vale-presente Aurora chegou para o Dia das Mães. Escolha o tratamento e a gente embrulha.',
-    notif: 'promotion', anual: { month: 5, day: 10 }, publico: { genders: ['F'] }, situacao: 'ACTIVE', criada: '2026-12-02T15:10' },
+    notif: 'promotion', anual: { month: 5, day: 10 }, publico: { genders: ['F'] }, nomeDoPublico: 'Mulheres', situacao: 'ACTIVE', criada: '2026-12-02T15:10' },
   { nome: 'Agenda de fim de ano', descricao: 'Lembrete dos horários especiais entre o Natal e o Ano-Novo.', tipo: 'SCHEDULED',
     titulo: 'Horários de fim de ano', corpo: '{{first_name}}, de 24/12 a 01/01 a Aurora atende em horário reduzido. Garanta o seu antes das festas.',
     notif: 'appointment_reminder', agendada: '2026-12-18T09:00', publico: {}, situacao: 'PAUSED', criada: '2026-12-09T10:30' },
   { nome: 'Verão sem pelos', descricao: 'Depilação a laser: começar agora para chegar ao verão com as sessões em dia.', tipo: 'IMMEDIATE',
     titulo: 'Comece hoje a depilação a laser', corpo: 'Quem começa agora chega ao verão com as sessões em dia. Fale com a gente pelo app.',
-    notif: 'promotion', publico: { procedure_ids: ['depAxila', 'depPernas'], genders: ['F'] }, situacao: 'DRAFT', criada: '2026-12-11T17:45' },
+    notif: 'promotion', publico: { procedure_ids: ['depAxila', 'depPernas'], genders: ['F'] }, nomeDoPublico: 'Mulheres que já fizeram depilação', situacao: 'DRAFT', criada: '2026-12-11T17:45' },
 ]
 
 async function faseNotificacoes() {
   const { recusaDoTipoDaCampanha } = await import('../lib/notifications/tipo-da-campanha')
   const { instanteDaCampanha } = await import('../lib/notifications/hora-da-campanha')
-  const { lerPublico } = await import('../lib/clientes/publico')
-  const { filtrosDaCampanha } = await import('../lib/notifications/filtros-da-campanha')
+  const { lerClientesDoPublico, publicoDaCampanha } = await import('../lib/publicos/ler')
   const { aplicarNome } = await import('../lib/notifications/envio-da-campanha')
   const { fusoDaRede } = await import('../lib/unidades/fuso-da-unidade')
   rnd = mulberry32(51226)
@@ -1431,10 +1430,16 @@ async function faseNotificacoes() {
     const agendada = c.agendada ? instanteDaCampanha(c.agendada, fuso) : null
     if (c.agendada && !agendada) throw new Error(`Campanha ${c.nome}: data e hora inválidas.`)
     const criada = brt(c.criada)
+    // As regras viram um público com nome, e a campanha aponta para ele (18/12).
+    let publicoId: string | null = null
+    if (Object.keys(publico).length) {
+      const { publico: regras } = await publicoDaCampanha({ tenant_id: T, audience_rules: publico })
+      publicoId = (await um(db.from('publicos').insert({ tenant_id: T, nome: c.nomeDoPublico, criado_por: ctx.eq.helena.id, created_at: criada, ...regras }).select('id').single(), 'criar o público')).id
+    }
     const linha = await um(db.from('notification_campaigns').insert({
       tenant_id: T, created_by: helena.auth_id, status: 'DRAFT', channels: ['in_app'], name: c.nome, description: c.descricao,
       type: c.tipo, title: c.titulo, body: c.corpo, notification_type: c.notif, scheduled_at: agendada,
-      trigger_type: entrada.trigger_type, trigger_config: entrada.trigger_config, audience_rules: publico,
+      trigger_type: entrada.trigger_type, trigger_config: entrada.trigger_config, publico_id: publicoId,
     }).select('id').single(), 'criar a campanha')
     estado.campanhas[c.nome] = linha.id
     salvar()
@@ -1442,7 +1447,8 @@ async function faseNotificacoes() {
     if (c.situacao === 'COMPLETED') {
       // O rastro do envio, como `enviarCampanha` grava: o disparo reivindicado e o aviso no sino.
       const saiu = brt(c.saiu!)
-      const alvo = await lerPublico(T, filtrosDaCampanha(publico, new RealDate(saiu)))
+      const doEnvio = await publicoDaCampanha({ tenant_id: T, publico_id: publicoId })
+      const alvo = await lerClientesDoPublico(T, doEnvio.publico, new RealDate(saiu))
       const dia = ymdSP(new RealDate(saiu))
       for (let i = 0; i < alvo.length; i += 100) {
         const lote = alvo.slice(i, i + 100)
@@ -1464,7 +1470,7 @@ async function faseNotificacoes() {
         }
       }
       const atual = await um(db.from('notification_campaigns').select('total_read').eq('id', linha.id).single(), 'lidas')
-      await um(db.from('notification_campaigns').update({ status: 'COMPLETED', last_run_at: saiu, total_sent: enviadas, total_read: Number(atual.total_read ?? lidas) }).eq('id', linha.id), 'concluir a campanha')
+      await um(db.from('notification_campaigns').update({ status: 'COMPLETED', last_run_at: saiu, total_sent: enviadas, total_read: Number(atual.total_read ?? lidas), publico_enviado: { nome: doEnvio.nome, ...doEnvio.publico, enviado_em: saiu } }).eq('id', linha.id), 'concluir a campanha')
     } else if (c.situacao !== 'DRAFT') {
       await um(db.from('notification_campaigns').update({ status: c.situacao }).eq('id', linha.id), 'a situação da campanha')
     }

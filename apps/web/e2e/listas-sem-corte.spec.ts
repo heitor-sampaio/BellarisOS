@@ -132,8 +132,13 @@ test('a lista de clientes da rede e da unidade traz a 1011ª, com a última visi
 })
 
 test('o público da campanha conta todas as que fizeram o procedimento', async ({ browser }) => {
+  // 18/12: a prévia conta um público salvo, não mais as regras soltas do formulário.
+  const { data: publico, error } = await db().from('publicos').insert({ tenant_id: rede!.tenantId, nome: 'Fez o procedimento', regras: [
+    { registro: 'atendimento', quantos: 'ao_menos_um', condicoes: [{ campo: 'atendimento.procedimento', operador: 'em', valor: [rede!.procedureId] }] },
+  ] }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
   await abrir(browser, '/admin/notificacoes/nova', async p => {
-    const r = await chamarAcao(p, 'actions/notification-campaigns.ts', 'previewAudienceCount', '/admin/notificacoes/nova', [{ procedure_ids: [rede!.procedureId] }])
+    const r = await chamarAcao(p, 'actions/notification-campaigns.ts', 'previewAudienceCount', '/admin/notificacoes/nova', [publico!.id])
     expect(r.texto).toContain(`"count":${LOTE + 1}`)
   })
 })

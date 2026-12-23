@@ -40,6 +40,7 @@ const ICONS: Record<string, React.ReactNode> = {
   inbox:        <Inbox      size={18} />,
   oportunidades:<Layers     size={18} />,
   notificacoes: <Bell       size={18} />,
+  publicos:     <UsersRound size={18} />,
   marketing:    <Megaphone  size={18} />,
   templates:    <FileText   size={18} />,
   team:         <UsersRound size={18} />,

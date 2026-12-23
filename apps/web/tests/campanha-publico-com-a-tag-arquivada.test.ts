@@ -22,9 +22,10 @@ describe('o público da campanha oferece a tag arquivada em uso', () => {
     expect(s).toMatch(/comAsArquivadasEmUso\(ctx\.tenantId!, tagsAtivasDaRede\(ctx\.tenantId!\)\)/)
   })
 
-  it('a campanha pede a lista do filtro; quem marca segue com as ativas', () => {
+  // 18/12: o público saiu do formulário da campanha para os Públicos; a regra é a mesma, no lugar novo.
+  it('o público oferece a lista do filtro; quem marca segue com as ativas', () => {
     expect(fonte('components/shared/use-tags-da-rede.ts')).toMatch(/listarTagsDoFiltro/)
-    expect(fonte('components/admin/notification-campaign-form.tsx')).toMatch(/useTagsDaRede\(true, 'filtro'\)/)
+    expect(fonte('lib/publicos/ler.ts')).toMatch(/comAsArquivadasEmUso\(tenantId, tagsAtivasDaRede\(tenantId\)\)/)
     for (const arquivo of ['components/branch/client-form.tsx', 'components/branch/client-profile.tsx', 'components/branch/crm-lead-modal.tsx']) {
       expect(fonte(arquivo), arquivo).not.toMatch(/useTagsDaRede\([^)]*'filtro'/)
     }

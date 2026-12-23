@@ -302,10 +302,9 @@ describe('os BAIXA da 15ª: o texto diz o que vale', () => {
     // A20 da 20ª: a regra foi para outrosDocumentosOferecidos (e o termo fica fora até um ser escolhido).
     expect(ler('components/admin/procedure-form.tsx')).toContain('outrosDocumentosOferecidos(modelos?.outros ?? [], { termo: termoEscolhido, contrato: contratoEscolhido')
   })
-  it('A37: a variável fora do overline, o "aviso no celular ligado" e um rótulo só no "Fez"', async () => {
+  it('A37: a variável fora do overline, o "aviso no celular ligado" (o "Fez" saiu do formulário em 18/12, para os Públicos)', async () => {
     const f = ler('components/admin/notification-campaign-form.tsx')
     expect(f).not.toMatch(/<SectionLabel>Título <span/)
-    expect(f).toContain('p.category !== p.name')
     expect(ler('components/admin/audience-preview.tsx')).toContain('nenhuma tem o aviso no celular ligado')
     expect(ler('lib/notifications/gatilho-de-hoje.ts')).toContain('nenhuma tem o aviso no celular ligado')
   })

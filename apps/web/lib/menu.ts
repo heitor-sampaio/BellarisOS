@@ -147,6 +147,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   { key: 'procedures',   group: 'vendas',       label: 'Procedimentos', href: '/admin/procedures',     visible: p => has(p, 'procedures') },
   { key: 'pacotes', recurso: 'pacotes',      group: 'vendas',       label: 'Pacotes',       href: '/admin/pacotes',        visible: p => has(p, 'procedures') },
   { key: 'notificacoes', recurso: 'campanhas', group: 'marketing',      label: 'Notificações',  href: '/admin/notificacoes',   visible: p => has(p, 'marketing') },
+  { key: 'publicos',     recurso: 'campanhas', group: 'marketing',      label: 'Públicos',      href: '/admin/notificacoes/publicos', visible: p => has(p, 'marketing') },
   // "Anúncios" (A9 da 14ª): o item mostra só os anúncios (Meta e Google), e
   // "Marketing" — o nome do grupo — fazia procurar ali as campanhas.
   { key: 'marketing', recurso: 'anuncios',    group: 'marketing',      label: 'Anúncios',      href: '/admin/marketing',      visible: p => has(p, 'marketing') },
@@ -350,4 +351,12 @@ export function menuLabelsFor(
   pessoa?: DaPessoa,
 ): string[] {
   return menuEntriesFor(menu, permissions, undefined, pessoa).map(e => e.label)
+}
+
+/**
+ * O item aceso do menu: o do endereço mais específico. Os Públicos moram dentro
+ * de Notificações, e sem isto os dois acendiam.
+ */
+export function hrefAtivo(pathname: string, hrefs: readonly string[]): string | null {
+  return hrefs.filter(h => pathname === h || pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0] ?? null
 }

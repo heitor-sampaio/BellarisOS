@@ -10,9 +10,11 @@ interface NavItemProps {
   icon:  ReactNode
   label: string
   href:  string
+  /** O item da tela aberta (`hrefAtivo`, lib/menu): decide a seção, que conhece os vizinhos. */
+  ativo: boolean
 }
 
-export function NavItem({ icon, label, href }: NavItemProps) {
+export function NavItem({ icon, label, href, ativo }: NavItemProps) {
   const pathname             = usePathname()
   const router               = useRouter()
   const [isPending, startT]  = useTransition()
@@ -22,8 +24,7 @@ export function NavItem({ icon, label, href }: NavItemProps) {
   // estar ativo e de a barra estar recolhida.
   const [hover, setHover]    = useState(false)
 
-  const active     = pathname === href || pathname.startsWith(href + '/')
-  const showActive = active || isPending
+  const showActive = ativo || isPending
 
   // É um LINK (A2 da 5ª simulação, 2026-11-02): o botão não abria em nova aba.
   // O clique comum segue pela transição (a barra de progresso e o realce
@@ -67,7 +68,7 @@ export function NavItem({ icon, label, href }: NavItemProps) {
     <Link
       href={href}
       prefetch={false}
-      aria-current={active ? 'page' : undefined}
+      aria-current={ativo ? 'page' : undefined}
       onClick={handleClick}
       title={collapsed ? label : undefined}
       onMouseEnter={() => setHover(true)}

@@ -76,6 +76,7 @@ export const COISA_DA_AUDITORIA: Record<string, string> = {
   medical_records: 'o prontuário',
   message_templates: 'o template de mensagem',
   notification_campaigns: 'a campanha',
+  publicos: 'o público',
   package_sessions: 'a sessão do pacote',
   payment_fees: 'a taxa de pagamento',
   pre_atendimento_links: 'o link da ficha de saúde',
@@ -199,7 +200,7 @@ const CAMPO: Record<string, string> = {
   // toda coluna de toda tabela auditada tem nome aqui ou em CAMPO_DA_TABELA.
   aberta_em: 'abertura', accepted_text: 'texto aceito', acrescentado_em: 'quando entrou', acrescentado_por: 'quem pôs',
   address_complement: 'complemento', applied_at: 'aplicação', atraso_perdoado_ate: 'atraso perdoado até',
-  audience_rules: 'público', auth_session_id: 'sessão', autor_id: 'autor', autor_nome: 'autor', avaliacao_o_que: 'o que é a avaliação',
+  audience_rules: 'público', publico_id: 'público', publico_enviado: 'público do envio', juncao: 'todas ou qualquer regra', regras: 'regras', arquivado_em: 'arquivado', auth_session_id: 'sessão', autor_id: 'autor', autor_nome: 'autor', avaliacao_o_que: 'o que é a avaliação',
   avisos: 'avisos', base_com_pontos: 'base com pontos', batch_number: 'lote', body: 'texto', body_text: 'texto', bonus: 'bônus',
   bonus_ref: 'bônus', buttons: 'botões', cancel_reason: 'motivo do cancelamento', cancelled_by: 'quem cancelou',
   cartao_max_vezes: 'máximo de vezes no cartão', cartao_por_bandeira: 'taxa por bandeira', cartao_prazo_dias: 'prazo do cartão',
@@ -1359,6 +1360,9 @@ function fraseDaSituacao(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, client
   if (r.tabela === 'tags' && r.colunas.includes('arquivada_em') && 'arquivada_em' in r.depois && !r.antes.arquivada_em !== !r.depois.arquivada_em) {
     return `${r.depois.arquivada_em ? 'Arquivou' : 'Reativou'} a tag${nome ? ` ${nome}` : ''}${resto('arquivada_em')}`
   }
+  if (r.tabela === 'publicos' && r.colunas.includes('arquivado_em') && 'arquivado_em' in r.depois && !r.antes.arquivado_em !== !r.depois.arquivado_em) {
+    return `${r.depois.arquivado_em ? 'Arquivou' : 'Reativou'} o público${nome ? ` ${nome}` : ''}${resto('arquivado_em')}`
+  }
   if (r.tabela === 'automations' && r.colunas.includes('status')) {
     const antes = LIGADA(texto(r.antes.status))
     const depois = LIGADA(texto(r.depois.status))
@@ -1371,7 +1375,7 @@ function fraseDaSituacao(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, client
     const para = texto(r.depois.status)
     const verbo = para && para !== texto(r.antes.status) ? VERBO_DA_CAMPANHA[para] : undefined
     if (verbo) {
-      const doEnvio = para === 'COMPLETED' ? ['last_run_at', 'total_sent'] : []
+      const doEnvio = para === 'COMPLETED' ? ['last_run_at', 'total_sent', 'publico_enviado'] : []
       const outras = camposMudados(r.colunas.filter(c => c !== 'status' && !doEnvio.includes(c)), r.tabela)
       return `${verbo} a campanha${nome ? ` ${nome}` : ''}${outras ? ` (e editou: ${outras})` : ''}`
     }
@@ -1379,7 +1383,7 @@ function fraseDaSituacao(r: RegistroDaAuditoria, nomes: NomesDaAuditoria, client
   // A campanha de todo ano segue ativa: a rotina grava só a última execução e as enviadas, que são
   // o envio do ano — era "Editou a campanha X (última execução e enviadas)" (AD-13).
   if (r.tabela === 'notification_campaigns' && r.colunas.includes('last_run_at')
-    && r.colunas.every(c => c === 'last_run_at' || c === 'total_sent')) {
+    && r.colunas.every(c => ['last_run_at', 'total_sent', 'publico_enviado'].includes(c))) {
     return `Enviou a campanha${nome ? ` ${nome}` : ''}`
   }
   // A1 da 49ª (AD-13): revogar é o fato do link ("Editou o link de assinatura (revogação)"). O
@@ -1589,7 +1593,7 @@ export const PLURAL_DA_AUDITORIA: Record<string, string> = {
   injectable_applications: 'aplicações de injetável', injectable_maps: 'mapas de injetáveis', integration_configs: 'integrações',
   internal_credits: 'créditos internos', lgpd_requests: 'pedidos de LGPD', loyalty_configs: 'configurações da fidelidade',
   loyalty_vouchers: 'vouchers', marcas: 'marcas', estoque_motivos_de_perda: 'motivos de perda do estoque', medical_record_entries: 'evoluções do prontuário', medical_records: 'prontuários',
-  notification_campaigns: 'campanhas', pre_atendimento_links: 'links da ficha de saúde', pre_atendimentos: 'fichas de saúde',
+  notification_campaigns: 'campanhas', publicos: 'públicos', pre_atendimento_links: 'links da ficha de saúde', pre_atendimentos: 'fichas de saúde',
   procedure_branch_availability: 'disponibilidades do procedimento nas unidades', procedure_branch_pricing: 'preços do procedimento nas unidades',
   procedure_sales: 'vendas de procedimento', product_batches: 'lotes', product_sale_items: 'itens da venda de produto',
   product_sale_returns: 'devoluções de produto', product_sales: 'vendas de produto', prontuario_anotacoes: 'anotações do prontuário',

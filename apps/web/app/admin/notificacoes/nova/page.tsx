@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { assertPermission, assertRecurso, can, temRecurso } from '@/lib/auth'
 import { portalDaRede } from '@/lib/abrangencia-do-portal'
-import { getCachedNetworkProcedures } from '@/lib/cached-queries'
+import { publicosParaACampanha } from '@/lib/publicos/para-a-campanha'
 import { NotificationCampaignForm } from '@/components/admin/notification-campaign-form'
 import { Dica } from '@/components/shared/dica'
 import { redirect } from 'next/navigation'
@@ -20,8 +20,7 @@ export default async function NovaCampanhaPage() {
   // 18/11). Quem não é volta à lista, que diz por quê — a action recusaria.
   if (!mexeNaConfigDaRede(ctx)) redirect('/admin/notificacoes')
 
-  // O público é da rede, sem filtro de unidade (MK2 do Bloco Tags).
-  const procedures = await getCachedNetworkProcedures(ctx.tenantId!)
+  const { publicos } = await publicosParaACampanha(ctx.tenantId!)
 
   return (
     <div>
@@ -46,7 +45,7 @@ export default async function NovaCampanhaPage() {
       </div>
 
       <NotificationCampaignForm
-        procedures={(procedures ?? []) as { id: string; name: string; category: string | null }[]}
+        publicos={publicos}
         podeVerAutomacoes={can(ctx, 'automations', 'VIEW')}
         // A6 da 73ª: o tipo "Pontos" só com o programa ligado (PG-02 da Fidelidade).
         fidelidadeLigada={temRecurso(ctx, 'fidelidade') && (await configDaRede(ctx.tenantId!)).enabled}

@@ -51,6 +51,7 @@ const TELAS = {
   procedures: '/admin/procedures',
   pacotes: '/admin/pacotes',
   notificacoes: '/admin/notificacoes',
+  publicos: '/admin/notificacoes/publicos',
   marketing: '/admin/marketing',
   templates: '/admin/templates',
   financial: '/admin/financeiro',

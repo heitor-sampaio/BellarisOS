@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import {
+import { UsersRound,
   LayoutGrid, Calendar, Users, Sparkles,
   Package, Ticket, CreditCard, LogOut, KeyRound, UserCircle, Layers, ClipboardList, BarChart3, ScrollText,
   ArrowLeft, ChevronDown, Check, ChevronLeft, ChevronRight, Inbox, ClipboardCheck, Settings,
@@ -41,6 +41,7 @@ const ICONS: Record<string, React.ReactNode> = {
   settings:   <Settings      size={18} />,
   // A1 da 14ª: as entradas da clínica (levam a /admin), para quem é da rede.
   notificacoes: <Bell      size={18} />,
+  publicos:     <UsersRound size={18} />,
   marketing:    <Megaphone size={18} />,
   templates:    <FileText  size={18} />,
   automations:  <Workflow  size={18} />,

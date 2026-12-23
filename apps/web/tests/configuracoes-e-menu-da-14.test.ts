@@ -57,8 +57,9 @@ describe('A1: quem é da rede chega, pelo portal da unidade, ao que só a rede t
     expect(todas.find(e => e.key === 'automations')?.href).toBe('/admin/automacoes')
     expect(todas.find(e => e.key === 'notificacoes')?.href).toBe('/admin/notificacoes')
     expect(todas.find(e => e.key === 'agenda')?.href, 'as da unidade seguem na unidade').toBe('/centro/agenda')
+    // Os Públicos entraram em 18/12 (o Heitor: "desenvolver um sistema de criação de publicos").
     // Os Anúncios saíram do ar (o Heitor, 2026-12-14: "a de anuncios, pode desabilitar por hora").
-    expect(daRede.find(s => s.key === 'marketing')?.entries.map(e => e.key)).toEqual(['notificacoes', 'templates'])
+    expect(daRede.find(s => s.key === 'marketing')?.entries.map(e => e.key)).toEqual(['notificacoes', 'publicos', 'templates'])
 
     const fixa = menuDaUnidadeFor(ALL_PERMISSIONS, null, {}, { base: '/centro', daRede: false }).flatMap(s => s.entries)
     expect(fixa.some(e => e.href.startsWith('/admin')), 'quem tem unidade fixa não entra em /admin').toBe(false)

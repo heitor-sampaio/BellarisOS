@@ -15,7 +15,10 @@ import { quemReceberiaHoje } from '@/lib/notifications/gatilho-de-hoje'
 import { fusoDaRede } from '@/lib/unidades/fuso-da-unidade'
 import { FUSO_PADRAO, nomeDoFuso } from '@/lib/unidades/fuso'
 import { formatarNoFuso } from '@/lib/formatar-no-fuso'
-import { clientesDaCampanha } from '@/lib/notifications/clientes-da-campanha'
+import { catalogoDoPublico, nomesDasRegras, publicoDaCampanha } from '@/lib/publicos/ler'
+import { fraseDoPublico } from '@/lib/publicos/frase'
+import { RegrasPorExtenso } from '@/components/admin/publicos/regras-por-extenso'
+import { ContagemAoVivo } from '@/components/admin/publicos/contagem-ao-vivo'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
@@ -60,8 +63,12 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
 
   // A campanha é da rede: as horas no relógio comum das unidades (F64, D4).
   const fuso = await fusoDaRede(ctx.tenantId)
-  // A37 da 15ª: as "Clientes específicas", pelo nome.
-  const clientes = await clientesDaCampanha(ctx.tenantId!, (campaign.audience_rules as { client_ids?: unknown }).client_ids)
+  // O público de agora e o do último envio: editar o público não muda o que já saiu (18/12).
+  const [doPublico, catalogo] = await Promise.all([publicoDaCampanha(campaign), catalogoDoPublico()])
+  const enviado = campaign.publico_enviado
+  const nomes = await nomesDasRegras(ctx.tenantId!, [...doPublico.publico.regras, ...(enviado?.regras ?? [])])
+  // A que ainda pode sair mostra as regras de agora; a que já terminou, só as do envio.
+  const aindaSai = !['ARCHIVED', 'COMPLETED'].includes(campaign.status)
   const statusCfg = STATUS_CFG[campaign.status] ?? STATUS_CFG.DRAFT
   // D10 da 12ª: na de todo ano, "Quem receberia hoje" é a DATA de hoje (a
   // escolha do cron) — o público inteiro fica numa linha à parte.
@@ -185,7 +192,18 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
         {/* Audience */}
         <div className="card" style={{ flex: '1 1 260px', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 800, color: 'var(--text)', marginBottom: 4 }}>Público</h2>
-          <AudienceRow rules={campaign.audience_rules} clientes={clientes} />
+          <div data-publico-da-campanha style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {(aindaSai || !enviado) && (
+              <PublicoPorExtenso nome={doPublico.nome} href={campaign.publico_id ? `/admin/notificacoes/publicos/${campaign.publico_id}` : null}
+                frases={fraseDoPublico(doPublico.publico, catalogo, nomes)} juncao={doPublico.publico.juncao} />
+            )}
+            {enviado && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <p className="overline">{`No envio de ${formatarNoFuso(enviado.enviado_em, 'dd/MM/yyyy', fuso)}`}</p>
+                <PublicoPorExtenso nome={enviado.nome} href={null} frases={fraseDoPublico(enviado, catalogo, nomes)} juncao={enviado.juncao} />
+              </div>
+            )}
+          </div>
           {/* A21 da 11ª: quem receberia HOJE, também fora do assistente (o
               rascunho não dizia) — a mesma conta do disparo. */}
           {mostraQuemReceberia && (
@@ -200,7 +218,7 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
                 </p>
               )}
               {deHoje && <p className="overline" style={{ marginTop: 6 }}>Público da campanha</p>}
-              <AudiencePreview rules={campaign.audience_rules} />
+              {doPublico.soDaCampanha ? <ContagemAoVivo publico={doPublico.publico} /> : <AudiencePreview publicoId={campaign.publico_id} />}
             </div>
           )}
         </div>
@@ -287,36 +305,14 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function AudienceRow({ rules, clientes }: { rules: Record<string, unknown>; clientes: { id: string; name: string }[] }) {
-  const items: { label: string; value: string }[] = []
-
-  // Sem "Unidades" (MK2 do Bloco Tags): o público é da rede, e uma regra
-  // de unidade gravada antes não vale mais no disparo — a tela não a mostra.
-  const r = rules as {
-    genders?: string[]
-    procedure_ids?: string[]
-    tags?: string[]
-    has_app_account?: boolean
-    max_days_since_visit?: number
-    client_ids?: string[]
-  }
-
-  if (!r.genders?.length && !r.client_ids?.length
-      && !r.procedure_ids?.length && !r.tags?.length && !r.has_app_account && !r.max_days_since_visit) {
-    return <p style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)' }}>Todos os clientes ativos da rede</p>
-  }
-
-  // A37 da 15ª: as escolhidas uma a uma (a removida da rede não aparece, nem recebe).
-  if (r.client_ids?.length)       items.push({ label: 'Clientes', value: clientes.length ? clientes.map(c => c.name).join(', ') : 'nenhuma ficha encontrada' })
-  if (r.genders?.length)          items.push({ label: 'Gênero',     value: r.genders.join(', ') })
-  if (r.procedure_ids?.length)    items.push({ label: 'Procedimentos', value: `${r.procedure_ids.length} selecionado(s)` })
-  if (r.tags?.length)             items.push({ label: 'Tags',       value: r.tags.join(', ') })
-  if (r.has_app_account)          items.push({ label: 'App',        value: 'Apenas com app' })
-  if (r.max_days_since_visit)     items.push({ label: 'Sem visita', value: `há mais de ${r.max_days_since_visit} dias` })
-
+function PublicoPorExtenso({ nome, href, frases, juncao }: { nome: string | null; href: string | null; frases: string[]; juncao: 'e' | 'ou' }) {
+  const estilo = { fontSize: 'var(--text-base-sz)', fontWeight: 'var(--weight-bold)', textDecoration: 'none' } as const
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {items.map(it => <InfoRow key={it.label} label={it.label} value={it.value} />)}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {nome && (href
+        ? <Link href={href} style={{ ...estilo, color: 'var(--brand)' }}>{nome}</Link>
+        : <p style={{ ...estilo, color: 'var(--text)' }}>{nome}</p>)}
+      <RegrasPorExtenso frases={frases} juncao={juncao} />
     </div>
   )
 }

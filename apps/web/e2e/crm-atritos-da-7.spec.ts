@@ -146,6 +146,7 @@ test('A8 da 51ª: a origem criada entra antes de "Outro", na configuração e na
   })
 })
 
+// 18/12 (o Heitor, "criar esses publicos personalizados"): o texto é o da regra do público.
 test('A15: o "Revisar" da campanha mostra os filtros do público', async ({ browser }) => {
   const { data, error } = await db().from('notification_campaigns').insert({
     tenant_id: rede.tenantId, name: nome('Campanha A15'), type: 'IMMEDIATE', title: 'Oi', body: 'Novidade',
@@ -156,8 +157,8 @@ test('A15: o "Revisar" da campanha mostra os filtros do público', async ({ brow
     await p.goto(`/admin/notificacoes/${data!.id}/editar`)
     for (let i = 0; i < 3; i++) await p.getByRole('button', { name: /Próximo/ }).click()
     const filtros = p.locator('[data-filtros-do-publico]')
-    await expect(filtros).toContainText('Tags: VIP')
-    await expect(filtros).toContainText('Só quem tem o app')
+    await expect(filtros).toContainText('Tags: tem todas: VIP')
+    await expect(filtros).toContainText('Tem acesso ao app: sim')
   })
 })
 

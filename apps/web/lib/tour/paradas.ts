@@ -75,6 +75,10 @@ export const PARADAS: Record<string, DefinicaoDaParada> = {
     texto: 'As campanhas e os avisos às clientes: lembretes, aniversários, retornos e mensagens para muitas de uma vez.',
     marcas: ['notificacoes-nova'],
   },
+  publicos: {
+    texto: 'Os grupos de clientes das campanhas: quem faz aniversário no mês, quem fez um procedimento, quem não volta há um tempo. A rede monta as regras.',
+    marcas: ['publicos-novo'],
+  },
   marketing: {
     texto: 'Os anúncios da Meta e do Google, com os contatos e as vendas que cada um trouxe.',
     marcas: ['marketing-contas'],

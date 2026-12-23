@@ -5,26 +5,27 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Zap, Clock, CalendarHeart, Package, Workflow,
-  Bell, CheckCircle2, CalendarDays, Star, Sparkles, AlertCircle, ChevronRight, ChevronLeft,
+  Bell, CheckCircle2, CalendarDays, Star, Sparkles, AlertCircle, Plus, ChevronRight, ChevronLeft,
 } from 'lucide-react'
 import { createCampaign, updateCampaign, activateCampaign } from '@/actions/notification-campaigns'
 import { AudiencePreview } from '@/components/admin/audience-preview'
-import { EscolherClientes, type ClienteEscolhida } from '@/components/admin/escolher-clientes'
+import { ContagemAoVivo } from '@/components/admin/publicos/contagem-ao-vivo'
+import { RegrasPorExtenso } from '@/components/admin/publicos/regras-por-extenso'
 import { CanalDaCampanha } from '@/components/admin/canal-da-campanha'
-import { TagPicker } from '@/components/shared/tag-picker'
-import { useTagsDaRede } from '@/components/shared/use-tags-da-rede'
-import { filtrosDoPublico } from '@/lib/notifications/resumo-do-publico'
+import { FRASE_DE_TODAS } from '@/lib/publicos/frase'
+import type { Juncao, Publico } from '@/lib/publicos/tipos'
 import { quandoDispara } from '@/lib/notifications/quando-dispara'
 import { gatilhosQueViraramModelo } from '@/lib/notifications/tipo-da-campanha'
 import { campoDaCampanha } from '@/lib/notifications/hora-da-campanha'
 import { nomeDoFuso } from '@/lib/unidades/fuso'
 import { useFuso, RelogioDaRede } from '@/components/shared/fuso'
 import { Dica } from '@/components/shared/dica'
-import type { CampaignType, AudienceRules, CreateCampaignInput, NotificationCampaign } from '@/actions/notification-campaigns'
+import type { CampaignType, CreateCampaignInput, NotificationCampaign } from '@/actions/notification-campaigns'
 
 // -- Types --------------------------------------------------------------
 
-type Procedure = { id: string; name: string; category: string | null }
+/** Um público que a campanha pode usar, com as regras já por extenso. */
+export interface PublicoParaEscolher { id: string; nome: string; arquivado: boolean; juncao: Juncao; frases: string[] }
 
 const NOTIF_TYPES = [
   { value: 'promotion',             label: 'Promoção',      Icon: Sparkles,    color: 'var(--warning)' },
@@ -39,20 +40,23 @@ const NOTIF_TYPES = [
 // -- Main Component -----------------------------------------------------
 
 interface Props {
-  procedures: Procedure[]
+  /** Os públicos da rede; o arquivado só vem quando é o da campanha que se edita. */
+  publicos: PublicoParaEscolher[]
+  /** As regras que a campanha guarda nela mesma, sem público (a criada pelo código de antes de 18/12). */
+  regrasDaCampanha?: { publico: Publico; frases: string[] } | null
   /** Editar em vez de criar. O TIPO fica travado: o servidor não o muda (é outra campanha). */
   existing?:  NotificationCampaign
   /** Quem vê as Automações ganha o link para onde os gatilhos de cada cliente foram (MK1). */
   podeVerAutomacoes?: boolean
-  /** A37 da 15ª: os nomes das "Clientes específicas" da campanha que se edita. */
-  clientesDaCampanha?: ClienteEscolhida[]
   /** A6 da 73ª: o programa de pontos ligado — sem ele, o tipo "Pontos" não aparece (a campanha que já o tem, sim). */
   fidelidadeLigada?: boolean
 }
 
 type Step = 1 | 2 | 3 | 4
 
-export function NotificationCampaignForm({ procedures, existing, podeVerAutomacoes = false, clientesDaCampanha = [], fidelidadeLigada = false }: Props) {
+const SO_DA_CAMPANHA = 'so-da-campanha'
+
+export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, existing, podeVerAutomacoes = false, fidelidadeLigada = false }: Props) {
   const router = useRouter()
   // A campanha é da rede: a hora digitada é a do relógio comum das unidades (F64, D4).
   const fuso   = useFuso()
@@ -68,9 +72,16 @@ export function NotificationCampaignForm({ procedures, existing, podeVerAutomaco
   const [destino, setDestino]     = useState<string | null>(null)
   useEffect(() => { if (destino) router.push(destino) }, [destino, router])
 
+  // O público criado na outra aba aparece quando a pessoa volta para esta.
+  useEffect(() => {
+    if (step !== 3) return
+    const aoVoltar = () => { if (document.visibilityState === 'visible') router.refresh() }
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => document.removeEventListener('visibilitychange', aoVoltar)
+  }, [step, router])
+
   // Step 1
   const gatilho = (existing?.trigger_config ?? {}) as { month?: number; day?: number }
-  const regras  = existing?.audience_rules ?? {}
   // MK1 (2026-11-14): a campanha é Imediata ou Agendada; a agendada sai numa
   // data e hora (uma vez) ou todo ano numa data (o Dia das Mães).
   const [campType,      setCampType]      = useState<CampaignType>(existing?.type ?? 'IMMEDIATE')
@@ -86,27 +97,13 @@ export function NotificationCampaignForm({ procedures, existing, podeVerAutomaco
   const [body,          setBody]          = useState(existing?.body ?? '')
   const [notifType,     setNotifType]     = useState(existing?.notification_type ?? 'promotion')
 
-  // Step 3 — audience
-  const [genders,       setGenders]       = useState<('M'|'F'|'O')[]>(regras.genders ?? [])
-  const [procIds,       setProcIds]       = useState<string[]>(regras.procedure_ids ?? [])
-  const [tags,          setTags]          = useState<string[]>(regras.tags ?? [])
-  // As tags da rede (Configurações → Tags): digitada à mão, uma grafia
-  // diferente ("vip") deixava a campanha sem ninguém. O público é FILTRO: também
-  // a arquivada que alguém ainda tem (TG-14; decisão do Claude, 26/11).
-  const vocabulario = useTagsDaRede(true, 'filtro')
-  const [hasApp,        setHasApp]        = useState(regras.has_app_account ?? false)
-  const [maxDays,       setMaxDays]       = useState<number | null>(regras.max_days_since_visit ?? null)
-  // A37 da 15ª (princípio 1): a campanha também mira clientes escolhidas uma a uma.
-  const [clientes,      setClientes]      = useState<ClienteEscolhida[]>(clientesDaCampanha)
-
-  const audienceRules: AudienceRules = {
-    ...(genders.length     && { genders }),
-    ...(procIds.length     && { procedure_ids: procIds }),
-    ...(tags.length        && { tags }),
-    ...(hasApp             && { has_app_account: true }),
-    ...(maxDays            && { max_days_since_visit: maxDays }),
-    ...(clientes.length    && { client_ids: clientes.map(c => c.id) }),
-  }
+  // Step 3 — o público: um dos salvos, ou todas as clientes ativas ('').
+  const [escolha, setEscolha] = useState<string>(existing?.publico_id ?? (regrasDaCampanha ? SO_DA_CAMPANHA : ''))
+  const publico = publicos.find(p => p.id === escolha) ?? null
+  const soDaCampanha = escolha === SO_DA_CAMPANHA ? regrasDaCampanha : null
+  const alcance = soDaCampanha
+    ? <ContagemAoVivo publico={soDaCampanha.publico} />
+    : <AudiencePreview publicoId={publico?.id ?? null} />
 
   // A19 da 11ª: "Sentimos sua falta, Ana" parecia o texto de verdade — é um
   // nome de EXEMPLO no lugar do {{first_name}}, e a tela diz.
@@ -133,7 +130,8 @@ export function NotificationCampaignForm({ procedures, existing, podeVerAutomaco
         title,
         body,
         notification_type: notifType,
-        audience_rules:    audienceRules,
+        // Sem mexer nas regras que a campanha guarda, elas ficam como estão.
+        ...(!soDaCampanha && { publico_id: publico?.id ?? null }),
         channels:          ['in_app'],
         ...(campType === 'SCHEDULED' && !todoAno && { scheduled_at: scheduledAt }),
         ...(ehTodoAno && {
@@ -376,112 +374,28 @@ export function NotificationCampaignForm({ procedures, existing, podeVerAutomaco
       {/* -- Step 3: Audience ------------------------------------- */}
       {step === 3 && (
         <div className="card" style={{ padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <h2 className="card-title" style={{ marginBottom: 0 }}>Segmentação de público</h2>
-              <Dica rotulo="Sobre os filtros do público">
-                Todos os filtros são opcionais. Deixe em branco para atingir todos os clientes ativos.
-              </Dica>
-            </div>
-            <AudiencePreview rules={audienceRules} />
-          </div>
+          <h2 className="card-title">Quem vai receber?</h2>
 
-          {/* MK2 do Bloco Tags (2026-11-14): sem filtro de unidade — a cliente é
-              da rede, e as tags cobrem o recorte que a rede quiser. */}
-          {/* A37 da 15ª: as clientes escolhidas uma a uma (com os outros filtros, todos valem juntos). */}
-          <div data-clientes-especificas>
-            <SectionLabel dica={{ rotulo: 'Sobre as clientes específicas', texto: 'Só as clientes escolhidas aqui recebem. Os outros filtros, se houver, valem junto: a cliente precisa passar por todos.' }}>
-              Clientes específicas
-            </SectionLabel>
-            <EscolherClientes escolhidas={clientes} aoMudar={setClientes} />
-          </div>
+          <div>{alcance}</div>
 
-          {/* Gender */}
           <div>
-            <SectionLabel>Gênero</SectionLabel>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {([['M', 'Masculino'], ['F', 'Feminino'], ['O', 'Outro']] as [string, string][]).map(([v, lbl]) => {
-                const sel = genders.includes(v as 'M'|'F'|'O')
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setGenders(sel ? genders.filter(x => x !== v) as ('M'|'F'|'O')[] : [...genders, v as 'M'|'F'|'O'])}
-                    style={{
-                      padding: '7px 14px', borderRadius: 8,
-                      border:     sel ? '2px solid var(--brand)' : '1px solid var(--border)',
-                      background: sel ? 'var(--brand-soft)' : 'var(--surface)',
-                      color:      sel ? 'var(--brand)' : 'var(--text-muted)',
-                      fontWeight: 700, fontSize: 'var(--text-base-sz)', cursor: 'pointer',
-                    }}
-                  >
-                    {lbl}
-                  </button>
-                )
-              })}
+            <label className="field-label" htmlFor="publico-da-campanha">Público da campanha</label>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <select id="publico-da-campanha" className="filtro-select" value={escolha} onChange={e => setEscolha(e.target.value)} style={{ maxWidth: '100%', minWidth: 0 }}>
+                <option value="">{FRASE_DE_TODAS}</option>
+                {regrasDaCampanha && <option value={SO_DA_CAMPANHA}>As regras desta campanha</option>}
+                {publicos.map(p => <option key={p.id} value={p.id}>{p.arquivado ? `${p.nome} (arquivado)` : p.nome}</option>)}
+              </select>
+              {/* Em outra aba: o que já foi escrito na campanha não se perde. Ao voltar, a lista se atualiza. */}
+              <Link href="/admin/notificacoes/publicos/novo" target="_blank" className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
+                <Plus size={14} /> Novo público
+              </Link>
             </div>
           </div>
 
-          {/* Procedures */}
-          <div>
-            <SectionLabel>Histórico de procedimentos (clientes que já fizeram)</SectionLabel>
-            <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 0' }}>
-              {procedures.map(p => (
-                <CheckRow
-                  key={p.id}
-                  label={p.name}
-                  sub={p.category && p.category !== p.name ? p.category : undefined}
-                  checked={procIds.includes(p.id)}
-                  onChange={v => setProcIds(v ? [...procIds, p.id] : procIds.filter(x => x !== p.id))}
-                  indent
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Tags */}
-          <div>
-            <SectionLabel>Tags</SectionLabel>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-              {tags.map(t => (
-                <span key={t} className="chip-filtro is-ativo" style={{ cursor: 'default', paddingRight: 6 }}>
-                  {t}
-                  <button type="button" onClick={() => setTags(tags.filter(x => x !== t))} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 0, color: 'inherit' }}>×</button>
-                </span>
-              ))}
-            </div>
-            <TagPicker selecionadas={tags} disponiveis={vocabulario ?? []} onChange={setTags} />
-          </div>
-
-          {/* Has app account */}
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={hasApp}
-              onChange={e => setHasApp(e.target.checked)}
-              style={{ width: 16, height: 16, accentColor: 'var(--brand)' }}
-            />
-            <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: 600, color: 'var(--text)' }}>
-              Apenas clientes com conta no app
-            </span>
-          </label>
-
-          {/* Max days since visit */}
-          <div>
-            <SectionLabel>Sem visita há mais de N dias (reengajamento)</SectionLabel>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <input
-                type="number"
-                className="field"
-                value={maxDays ?? ''}
-                min={1}
-                placeholder="ex: 60"
-                onChange={e => setMaxDays(e.target.value ? Number(e.target.value) : null)}
-                style={{ width: 80 }}
-              />
-              {maxDays && <span style={{ fontSize: 'var(--text-base-sz)', color: 'var(--text-muted)' }}>dias</span>}
-            </div>
-          </div>
+          {(publico || soDaCampanha) && (
+            <RegrasPorExtenso frases={(publico ?? soDaCampanha)!.frases} juncao={publico?.juncao ?? 'e'} />
+          )}
         </div>
       )}
 
@@ -506,17 +420,19 @@ export function NotificationCampaignForm({ procedures, existing, podeVerAutomaco
           <ReviewRow label="Canal"      value="Aviso no celular (push) · fica no sino do portal · não vai pelo WhatsApp" />
           {/* A15 da 7ª simulação: o público estimado vinha sem o filtro que o explica. */}
           <div data-filtros-do-publico>
-            <ReviewRow label="Filtros do público" value={(() => {
-              const f = filtrosDoPublico(audienceRules, { procedimentos: procedures, clientes })
-              return f.length ? f.join(' · ') : 'Nenhum filtro: todas as clientes ativas'
-            })()} />
+            <ReviewRow label="Público" value={publico ? publico.nome : soDaCampanha ? 'As regras desta campanha' : FRASE_DE_TODAS} />
+            {(publico || soDaCampanha) && (
+              <div style={{ marginTop: 6 }}>
+                <RegrasPorExtenso frases={(publico ?? soDaCampanha)!.frases} juncao={publico?.juncao ?? 'e'} />
+              </div>
+            )}
           </div>
 
           <div style={{ borderTop: '1px solid var(--hairline)', paddingTop: 16 }}>
             <p style={{ fontSize: 'var(--text-sm-sz)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
               Público estimado
             </p>
-            <AudiencePreview rules={audienceRules} />
+            {alcance}
           </div>
 
           {error && (
@@ -629,29 +545,6 @@ function SectionLabel({ children, style, dica }: {
       {dica ? <span>{children}</span> : children}
       {dica && <Dica rotulo={dica.rotulo}>{dica.texto}</Dica>}
     </p>
-  )
-}
-
-function CheckRow({ label, sub, checked, onChange, indent }: {
-  label:    string
-  sub?:     string
-  checked:  boolean
-  onChange: (v: boolean) => void
-  indent?:  boolean
-}) {
-  return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: indent ? '7px 16px' : '7px 0', cursor: 'pointer' }}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={e => onChange(e.target.checked)}
-        style={{ width: 15, height: 15, accentColor: 'var(--brand)', flexShrink: 0 }}
-      />
-      <span style={{ fontSize: 'var(--text-base-sz)', fontWeight: checked ? 700 : 500, color: 'var(--text)' }}>
-        {label}
-        {sub && <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: 'var(--text-sm-sz)', marginLeft: 5 }}>· {sub}</span>}
-      </span>
-    </label>
   )
 }
 

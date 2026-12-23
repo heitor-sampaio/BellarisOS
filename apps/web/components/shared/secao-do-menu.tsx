@@ -4,6 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { NavItem } from '@/components/shared/nav-item'
+import { hrefAtivo } from '@/lib/menu'
 
 /**
  * Uma categoria do menu lateral (Atendimento, Vendas…), que se recolhe e se
@@ -61,8 +62,8 @@ export function SecaoDoMenu({ chave, titulo, entradas, icones, recolhida, filete
   const cru = useSyncExternalStore(assinar, lerCru, () => '[]')
   const fechada = !recolhida && chave !== null && fechadasDe(cru).includes(chave)
 
-  const ativa = (href: string) => pathname === href || pathname.startsWith(href + '/')
-  const visiveis = fechada ? entradas.filter(e => ativa(e.href)) : entradas
+  const ativo = hrefAtivo(pathname, entradas.map(e => e.href))
+  const visiveis = fechada ? entradas.filter(e => e.href === ativo) : entradas
   const idDaLista = chave ? `menu-secao-${chave}` : undefined
 
   return (
@@ -86,7 +87,7 @@ export function SecaoDoMenu({ chave, titulo, entradas, icones, recolhida, filete
       )}
       <div id={idDaLista} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         {visiveis.map(e => (
-          <NavItem key={e.key} icon={icones[e.key]} label={e.label} href={e.href} />
+          <NavItem key={e.key} icon={icones[e.key]} label={e.label} href={e.href} ativo={e.href === ativo} />
         ))}
       </div>
     </div>

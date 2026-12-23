@@ -120,19 +120,19 @@ describe('15ª A23 = 18ª A14 = 19ª A17: o aviso da URL é uma faixa dispensáv
   })
 })
 
+// 18/12 (o Heitor: "criar esses publicos personalizados para os disparos"): as
+// clientes específicas são uma regra do público (o dado "Cliente"), não um
+// filtro do formulário da campanha.
 describe('15ª A37: a campanha para clientes específicas', () => {
-  it('as fichas escolhidas chegam ao público (só uuid)', async () => {
-    const { filtrosDaCampanha } = await import('@/lib/notifications/filtros-da-campanha')
-    expect(filtrosDaCampanha({ client_ids: [UUID_A, 'x', UUID_B] }).client_ids).toEqual([UUID_A, UUID_B])
-    expect(filtrosDaCampanha({}).client_ids).toBeUndefined()
-  })
+  const regra = { campo: 'cliente.id', operador: 'em', valor: [UUID_A, UUID_B] }
   it('o resumo diz quem são', async () => {
-    const { filtrosDoPublico } = await import('@/lib/notifications/resumo-do-publico')
-    expect(filtrosDoPublico({ client_ids: [UUID_A, UUID_B] }, { clientes: [{ id: UUID_A, name: 'Ana' }, { id: UUID_B, name: 'Bia' }] }))
-      .toContain('Clientes: Ana, Bia')
+    const { fraseDaRegra } = await import('@/lib/publicos/frase')
+    const { CATALOGO } = await import('./apoio-publicos')
+    expect(fraseDaRegra(regra, CATALOGO, { clientes: [{ valor: UUID_A, rotulo: 'Ana' }, { valor: UUID_B, rotulo: 'Bia' }] }))
+      .toBe('Cliente: é Ana ou Bia')
   })
-  it('a tela tem o filtro "Clientes específicas"', () => {
-    expect(fonte('components/admin/notification-campaign-form.tsx')).toContain('Clientes específicas')
+  it('o construtor escolhe a cliente pela busca', () => {
+    expect(fonte('components/admin/publicos/linha-da-regra.tsx')).toContain('<EscolherClientes')
   })
 })
 

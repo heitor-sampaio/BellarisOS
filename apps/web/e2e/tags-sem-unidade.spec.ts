@@ -212,19 +212,17 @@ test('24ª: novas clientes só na rede — nem a tag nem o atendimento as dão a
   }
 })
 
-test('MK2: o público da campanha não tem "Unidades", e as tags se chamam "Tags"', async ({ browser }) => {
+// 18/12 (o Heitor: "criar esses publicos personalizados para os disparos"): o filtro saiu da
+// campanha para o construtor de públicos. A regra do MK2 é a mesma, no lugar novo.
+test('MK2: o público não tem a unidade da cliente, e as tags se chamam "Tags"', async ({ browser }) => {
   await como(browser, admin, async p => {
-    await p.goto('/admin/notificacoes/nova')
-    await p.getByRole('button', { name: /Próximo/ }).click()
-    await p.getByPlaceholder('ex: Dia das Mães').fill(nome('Campanha'))
-    await p.getByPlaceholder(/ex: Feliz Dia das Mães/).fill('Oi')
-    await p.getByPlaceholder(/ex: Como presente/).fill('Mensagem')
-    await p.getByRole('button', { name: /Próximo/ }).click()
-    await expect(p.getByText('Gênero', { exact: true })).toBeVisible()
-    await expect(p.getByText('Tags', { exact: true })).toBeVisible()
-    await expect(p.getByText('Tags do CRM')).toHaveCount(0)
-    await expect(p.getByText('Unidades', { exact: true })).toHaveCount(0)
-    await expect(p.getByText('Nenhuma selecionada = todas as unidades')).toHaveCount(0)
+    await p.goto('/admin/notificacoes/publicos/novo')
+    await p.getByRole('button', { name: 'Regra', exact: true }).click()
+    const daCliente = p.getByLabel('Dado').locator('optgroup[label="Cliente"]')
+    await expect(daCliente.locator('option', { hasText: /^Sexo$/ })).toHaveCount(1)
+    await expect(daCliente.locator('option', { hasText: /^Tags$/ })).toHaveCount(1)
+    await expect(p.locator('option', { hasText: 'Tags do CRM' })).toHaveCount(0)
+    await expect(daCliente.locator('option', { hasText: /unidade/i })).toHaveCount(0)
   })
 })
 
