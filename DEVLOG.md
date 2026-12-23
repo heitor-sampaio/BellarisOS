@@ -1786,6 +1786,19 @@ template), e as três fotos foram refeitas: a de Notificações ainda dizia "A c
 demonstração ganhou a fase `campanhas-whatsapp`, só no banco local. Quem já concluiu o tour não o vê abrir de novo;
 revê pela Ajuda.
 
+### 2026-12-23 — O aviso das novidades e o de versão nova
+
+O Heitor: "seria bom, tambem seria bom avisar quando uma nova versao esta
+disponivel com um botao para atualizar, que recarrega a pagina automaticamente".
+
+- **Novidades:** quem já concluiu ou pulou o tour recebe, uma vez, o cartão
+  "Novidades"; o "Ver" passa só pelas telas que mudaram e estão no menu dela.
+  A primeira: campanhas por WhatsApp e públicos. A lista é
+  `lib/tour/novidades.ts`. Migration `20270211100001`.
+- **Versão nova:** "Nova versão disponível" com o botão "Atualizar", nos
+  portais da equipe e da cliente e nos apps. Só o clique recarrega.
+- Regras em `docs/regras/plataforma.md`.
+
 ### 2026-12-23 — A campanha por WhatsApp
 
 A campanha sai por aviso no celular, por WhatsApp (oficial da Meta ou WhatsApp Web) ou pelos dois. A rede

@@ -28,6 +28,8 @@ import { saudacao } from '@/lib/saudacao'
 import { menuDaRedeFor } from '@/lib/menu'
 import { Tour } from '@/components/shared/tour/tour'
 import { lerEstadoDoTour } from '@/lib/tour/ler-estado'
+import { AvisoDeVersao } from '@/components/shared/aviso-de-versao'
+import { versaoDoServidor } from '@/lib/versao/do-servidor'
 import { paradasDoTour } from '@/lib/tour/paradas'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -119,7 +121,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {!copilotNaTela(ctx) && copilotForaDoPlanoNaTela(ctx) && (
         <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" noApp={await pedidoVemDoApp()} />
       )}
-      {tour && <Tour paradas={paradas} estado={tour.estado} parada={tour.parada} />}
+      {tour && <Tour paradas={paradas} estado={tour.estado} parada={tour.parada} novidadesDesde={tour.novidadesDesde} />}
+      <AvisoDeVersao versao={versaoDoServidor()} />
     </SidebarProvider>
     </UnidadesAoAlcanceProvider>
     </UnidadesDesativadasProvider>

@@ -3249,3 +3249,18 @@ body:has(.copilot-botao:not([data-subir="sim"])) main {
     padding-bottom: calc(var(--card-pad) + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* O aviso de versão nova: solto sobre o conteúdo, logo abaixo da topbar, sem
+   empurrar a tela de quem está digitando. */
+.aviso-de-versao {
+  position: fixed; z-index: var(--z-copilot);
+  top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px);
+  left: 50%; transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 8px 8px 16px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-sm-sz); font-weight: var(--weight-semibold); white-space: nowrap;
+}

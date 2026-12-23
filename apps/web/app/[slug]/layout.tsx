@@ -22,6 +22,8 @@ import { saudacao } from '@/lib/saudacao'
 import { menuDaUnidadeFor } from '@/lib/menu'
 import { Tour } from '@/components/shared/tour/tour'
 import { lerEstadoDoTour } from '@/lib/tour/ler-estado'
+import { AvisoDeVersao } from '@/components/shared/aviso-de-versao'
+import { versaoDoServidor } from '@/lib/versao/do-servidor'
 import { paradasDoTour } from '@/lib/tour/paradas'
 import { FusoProvider } from '@/components/shared/fuso'
 import { fusoDaUnidade } from '@/lib/unidades/fuso-da-unidade'
@@ -47,7 +49,7 @@ export default async function BranchLayout({
   const portal = await abrirPortalDaUnidade(slug)
   if (portal.tipo === 'fora') sairDoEndereco(saidaDoEndereco({ slug, todas: portal.todas, unidades: unidadesDoContexto(portal.ctx) }))
   // O app da cliente no fuso da unidade do endereço (F62).
-  if (portal.tipo === 'cliente') return <FusoProvider fuso={await fusoDaUnidade(portal.tenantId, portal.unidadeId)}>{children}</FusoProvider>
+  if (portal.tipo === 'cliente') return <FusoProvider fuso={await fusoDaUnidade(portal.tenantId, portal.unidadeId)}>{children}<AvisoDeVersao versao={versaoDoServidor()} /></FusoProvider>
   const { ctx, unidade: branch, todas: todasAsUnidades } = portal
   // As desativadas da rede (o endereço → o nome): a faixa do aviso diz qual foi.
   const desativadas = Object.fromEntries(todasAsUnidades.filter(u => !u.is_active).map(u => [u.slug, u.name]))
@@ -140,7 +142,8 @@ export default async function BranchLayout({
       {!copilotNaTela(ctx) && copilotForaDoPlanoNaTela(ctx) && (
         <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" noApp={await pedidoVemDoApp()} />
       )}
-      {tour && <Tour paradas={paradas} estado={tour.estado} parada={tour.parada} />}
+      {tour && <Tour paradas={paradas} estado={tour.estado} parada={tour.parada} novidadesDesde={tour.novidadesDesde} />}
+      <AvisoDeVersao versao={versaoDoServidor()} />
     </SidebarProvider>
     </UnidadesAoAlcanceProvider>
     </UnidadesDesativadasProvider>

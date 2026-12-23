@@ -2808,6 +2808,21 @@ repositório.
   `e2e/sistema-webhooks.spec.ts` (a aba, as permissões, o Reenviar) e `apps/sistema/tests/webhooks-envio.test.ts`
   (esperas, `urlPermitida`, `enviarPendentes`).
 
+### O aviso de versão nova (2026-12-23)
+
+O Heitor, 23/12: "tambem seria bom avisar quando uma nova versao esta
+disponivel com um botao para atualizar, que recarrega a pagina
+automaticamente". `AvisoDeVersao` (`components/shared/`) está nos portais da
+rede, da unidade e da cliente (e nos apps, que são os mesmos portais): compara
+a versão que desenhou a página (o `BUILD_ID` do servidor, `lib/versao/`) com a
+de `/api/versao`, a cada 5 minutos e ao voltar para a aba. **O aviso nunca
+recarrega sozinho**: só o clique em "Atualizar", para não perder o que está
+sendo digitado. Fechado, volta na próxima publicação. O sistema e o suporte
+ficam de fora. ⚠️ O próprio Next recarrega a página na troca de tela (e no
+`router.refresh()`) quando o build mudou; isso já era assim, e o aviso cobre
+quem fica parado numa tela. Prova: `e2e/tour-novidades-e-versao.spec.ts`,
+`tests/versao-nova.test.ts`.
+
 ### O tour do sistema (2026-12-14)
 
 O Heitor, 14/12: "O assistente de configuração para na primeira unidade, o
@@ -2854,6 +2869,16 @@ highlights e cartoes". Desenho em
 - **O tour não configura nada**: os cartões só mostram e explicam. É a
   exceção do princípio 7 ao "texto que explica como a tela funciona" (CLAUDE.md
   §1): o texto fica no cartão do tour, nunca na tela.
+- **As novidades** (o Heitor, 23/12: "seria bom", à pergunta se o sistema
+  avisa das novidades quem já concluiu ou pulou o tour). Um cartão de canto,
+  "Novidades", e o "Ver" abre o tour só nas telas que mudaram. A lista mora em
+  `lib/tour/novidades.ts`: **a entrega que muda o que a pessoa faz acrescenta
+  uma linha**; correção pequena, não. Só entram as telas do menu da pessoa.
+  Aparece uma vez (`users.novidades_vistas_ate`, trocada por
+  `reivindicarNovidades` antes de abrir), só para `concluido` e `pulado`, e
+  nunca para quem entrou no sistema depois delas. Concluir ou pular o tour
+  marca as de hoje como vistas. Não mexe em `tour_estado`; fora da Auditoria e
+  da sessão de suporte. Prova: `e2e/tour-novidades-e-versao.spec.ts`.
 - **As imagens** (`public/tour/<chave>.png`, até 400 KB, `tests/tour-imagens.test.ts`)
   são da Clínica Aurora, a rede de demonstração, capturadas por
   `scripts/capturar-tour.mjs` contra a homologação local.

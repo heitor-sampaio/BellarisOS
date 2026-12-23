@@ -53,8 +53,8 @@ export default async function globalSetup() {
   const anon = createClient(url!, anonKey!, { auth: { persistSession: false } })
 
   // O tour do sistema (14/12) abre sozinho para quem não o viu: o admin da
-  // suíte já viu, senão o cartão de boas-vindas estaria em todo spec.
-  const { error: erroTour } = await admin.from('users').update({ tour_estado: 'concluido' }).eq('email', email)
+  // suíte já viu, senão o cartão de boas-vindas (ou o das novidades, 23/12) estaria em todo spec.
+  const { error: erroTour } = await admin.from('users').update({ tour_estado: 'concluido', novidades_vistas_ate: '2099-01-01' }).eq('email', email)
   if (erroTour) throw new Error(`marcar o tour do admin como visto: ${erroTour.message}`)
 
   // ⚠️ As duas metades da completa rodam JUNTAS (no CI) e emitem o link do

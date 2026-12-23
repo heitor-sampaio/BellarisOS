@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { getTenantContext } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { ultimaNovidade } from '@/lib/tour/novidades'
 
 /**
  * Grava o estado do tour da própria pessoa (o Heitor, 14/12). Só ela, só da
@@ -27,7 +28,11 @@ export async function gravarTour(
   // Devolve { error } em vez de lançar (CLAUDE.md §14): o fim do setup chama e segue ao painel.
   const { data, error } = await createAdminClient()
     .from('users')
-    .update({ tour_estado: v.data.estado, tour_parada: v.data.parada })
+    .update({
+      tour_estado: v.data.estado, tour_parada: v.data.parada,
+      // O tour de hoje já traz as novidades de hoje.
+      ...(v.data.estado === 'em_andamento' ? {} : { novidades_vistas_ate: ultimaNovidade() }),
+    })
     .eq('id', ctx.internalUserId)
     .eq('tenant_id', ctx.tenantId)
     .select('id')
@@ -52,5 +57,25 @@ export async function reivindicarTour(): Promise<{ abrir: boolean }> {
     .eq('tour_estado', 'nao_visto')
     .select('id')
   if (error) { console.error('[tour] reivindicar:', error.message); return { abrir: false } }
+  return { abrir: !!data?.length }
+}
+
+/**
+ * As novidades aparecem uma vez por pessoa: só abre depois de o servidor marcar
+ * a última como vista (o mesmo cuidado do `reivindicarTour`, com o layout velho
+ * e as duas abas).
+ */
+export async function reivindicarNovidades(): Promise<{ abrir: boolean }> {
+  const ctx = await getTenantContext()
+  if (ctx.isClient || !ctx.internalUserId || !ctx.tenantId || ctx.suporte) return { abrir: false }
+  const ultima = ultimaNovidade()
+  const { data, error } = await createAdminClient()
+    .from('users')
+    .update({ novidades_vistas_ate: ultima })
+    .eq('id', ctx.internalUserId)
+    .eq('tenant_id', ctx.tenantId)
+    .or(`novidades_vistas_ate.is.null,novidades_vistas_ate.lt.${ultima}`)
+    .select('id')
+  if (error) { console.error('[tour] reivindicar as novidades:', error.message); return { abrir: false } }
   return { abrir: !!data?.length }
 }

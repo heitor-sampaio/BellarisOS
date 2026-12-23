@@ -474,6 +474,7 @@ export const ISOLADOS = [
   'crm-responsavel.spec.ts',
   'templates-por-numero.spec.ts',
   'tour.spec.ts',
+  'tour-novidades-e-versao.spec.ts',
   'whatsapp-modo-oficial.spec.ts',
   'sdk-da-meta-so-onde-usa.spec.ts',
   'listas-sem-corte.spec.ts',
