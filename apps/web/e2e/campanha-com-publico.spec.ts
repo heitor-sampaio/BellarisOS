@@ -111,6 +111,18 @@ test('a de todo ano segue disparando com o público arquivado depois', async ({ 
   expect(depois.publico_enviado).toMatchObject({ regras: SO_VIP })
 })
 
+test('o detalhe da campanha que ainda guarda regras antigas conta para quem só vê o Marketing', async ({ browser }) => {
+  const antiga = await campanha('Regras antigas', { audience_rules: { tags: [TAG] } })
+  const ver = await criarMembro(`ccpv${marca}`, { tenant: rede.tenantId, permissoes: [{ modulo: 'marketing', nivel: 'VIEW' }] })
+  try {
+    const ctx = await browser.newContext({ storageState: ver.estado })
+    const p = await ctx.newPage()
+    await p.goto(`/admin/notificacoes/${antiga}`)
+    await expect(p.getByTestId('alcance-da-campanha')).toContainText('1 cliente no público')
+    await ctx.close()
+  } finally { await ver.limpar() }
+})
+
 test('criar e trocar: só público da rede e não arquivado; quem já o usa segue editando a campanha', async ({ browser }) => {
   const vivo = await publico('Vivo')
   const arquivado = await publico('Arquivado', { arquivado_em: new Date().toISOString() })

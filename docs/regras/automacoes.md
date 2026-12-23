@@ -835,7 +835,9 @@ nomeados pela **intenção** (`agendamento.nao_compareceu`), catálogo tipado em
   - Público com campanha não se apaga, só se arquiva (decisão do Claude): o
     arquivado some das opções da campanha nova, e a campanha que já o usa
     segue. Criar, editar, arquivar e apagar é só da Admin da rede; quem tem o
-    Marketing em Ver lê as regras e a contagem.
+    Marketing em Ver lê as regras e a contagem do público salvo. Contar regras
+    soltas é só de quem monta: a contagem diria o que é do Financeiro ou da
+    Agenda a quem não tem o módulo (revisão de 22/12).
   - A campanha que ainda tem as regras de antes (`audience_rules` com
     `publico_id` nulo) é traduzida na leitura (`publicoDaCampanha`), nunca vira
     "todas". Editá-la sem trocar o público mantém as regras. A aba aberta antes

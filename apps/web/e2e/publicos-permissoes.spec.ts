@@ -86,8 +86,18 @@ test('só a Admin da rede cria, edita, arquiva e apaga', async ({ browser }) => 
   })
 })
 
-test('contar responde a quem vê o Marketing, e não a quem não vê', async ({ browser }) => {
+// Regras soltas são só de quem monta: por contagem, quem só vê o Marketing descobriria o total
+// pago de uma cliente (o Financeiro) sem ter o módulo. O público salvo, quem vê conta.
+test('contar regras soltas é de quem monta; quem vê o Marketing conta o público salvo', async ({ browser }) => {
+  const salvo = await publicoGravado(`${PREFIXO} Para contar ${marca}`)
+  const CAMPANHAS = 'actions/notification-campaigns.ts'
   await como(browser, ver, async p => {
+    const solta = await chamarAcao(p, ARQUIVO, 'contarPublicoNaTela', NOVO, [SO_VIP])
+    expect(solta.texto).not.toContain('"count"')
+    const doSalvo = await chamarAcao(p, CAMPANHAS, 'previewAudienceCount', '/admin/notificacoes', [salvo])
+    expect(doSalvo.texto).toContain('"count":1')
+  })
+  await como(browser, admin, async p => {
     const r = await chamarAcao(p, ARQUIVO, 'contarPublicoNaTela', NOVO, [SO_VIP])
     expect(r.texto).toContain('"count":1')
     const errado = await chamarAcao(p, ARQUIVO, 'contarPublicoNaTela', NOVO, [{ juncao: 'e', regras: [{ campo: 'x', operador: 'em' }] }])

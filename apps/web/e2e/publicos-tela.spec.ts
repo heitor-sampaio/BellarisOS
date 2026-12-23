@@ -65,6 +65,8 @@ test('a Admin monta "Aniversariantes do mês", vê quantas são e acha o públic
     const linha = p.locator('[data-publico]').filter({ hasText: ANIVERSARIANTES })
     await expect(linha).toContainText('Data de nascimento: mês igual ao do disparo')
     await expect(linha).toContainText('2 clientes')
+    // Quantas recebem, como no editor: nenhuma tem aparelho nesta rede.
+    await expect(linha).toContainText('0 recebem')
   })
   const { data } = await db().from('publicos').select('juncao, regras').eq('tenant_id', rede.tenantId).eq('nome', ANIVERSARIANTES).single()
   expect(data).toEqual({ juncao: 'e', regras: [{ campo: 'cliente.nascimento', operador: 'mes_do_disparo' }] })
@@ -142,9 +144,33 @@ test('quem só vê o Marketing lê a lista e as regras, sem botão de mexer', as
     await expect(p.getByRole('link', { name: 'Novo público' })).toHaveCount(0)
     await p.goto(`${LISTA}/${data!.id}`)
     await expect(p.getByText('Data de nascimento: mês igual ao do disparo')).toBeVisible()
+    await expect(alcance(p)).toContainText('2 clientes no público')
     for (const b of ['Salvar', 'Arquivar', 'Reativar', 'Apagar', 'Regra']) await expect(p.getByRole('button', { name: b, exact: true }), b).toHaveCount(0)
     await p.goto(`${LISTA}/novo`)
     await expect(p).toHaveURL(new RegExp(`${LISTA}$`))
+  })
+})
+
+test('o público arquivado em outra aba não vira "todas": a campanha pede outro', async ({ browser }) => {
+  const nome = `${PREFIXO} Some ${marca}`
+  const { data, error } = await db().from('publicos').insert({ tenant_id: rede.tenantId, nome, juncao: 'e',
+    regras: [{ campo: 'cliente.nascimento', operador: 'mes_do_disparo' }] }).select('id').single<{ id: string }>()
+  expect(error).toBeNull()
+  await como(browser, admin, async p => {
+    await p.goto('/admin/notificacoes/nova')
+    await p.getByRole('button', { name: 'Próximo' }).click()
+    await p.getByPlaceholder('ex: Dia das Mães').fill('x')
+    await p.getByPlaceholder(/Feliz Dia das Mães/).fill('x')
+    await p.getByPlaceholder(/Como presente/).fill('x')
+    await p.getByRole('button', { name: 'Próximo' }).click()
+    await p.getByLabel('Público da campanha').selectOption({ label: nome })
+    expect((await db().from('publicos').update({ arquivado_em: new Date().toISOString() }).eq('id', data!.id)).error).toBeNull()
+    // Voltar à aba atualiza a lista, e o arquivado sai dela.
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(p.locator('main').getByRole('alert')).toContainText('O público escolhido foi arquivado ou apagado. Escolha outro.')
+    await expect(p.getByRole('button', { name: 'Próximo' })).toBeDisabled()
+    await p.getByLabel('Público da campanha').selectOption({ label: 'Todas as clientes ativas' })
+    await expect(p.getByRole('button', { name: 'Próximo' })).toBeEnabled()
   })
 })
 

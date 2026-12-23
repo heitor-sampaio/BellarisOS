@@ -9,7 +9,7 @@ import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import { catalogoDoPublico, listarPublicos, nomesDasRegras } from '@/lib/publicos/ler'
 import { EditorDePublico } from '@/components/admin/publicos/editor'
 import { RegrasPorExtenso } from '@/components/admin/publicos/regras-por-extenso'
-import { ContagemAoVivo } from '@/components/admin/publicos/contagem-ao-vivo'
+import { AudiencePreview } from '@/components/admin/audience-preview'
 import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
 import { fraseDoPublico } from '@/lib/publicos/frase'
 
@@ -50,7 +50,7 @@ export default async function PublicoPage({ params }: { params: Promise<{ id: st
           <AvisoDaConfigDaRede quemMuda={await adminsAtivasDaRede(tenantId)} />
           <div className="card" style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start' }}>
             <RegrasPorExtenso frases={fraseDoPublico(publico, catalogo, nomes)} juncao={p.juncao} />
-            <ContagemAoVivo publico={publico} />
+            <AudiencePreview publicoId={p.id} />
           </div>
         </>
       )}

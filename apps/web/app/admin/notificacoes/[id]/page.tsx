@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { ChevronLeft, Zap, Clock, Users, Send, BookOpen, Pencil } from 'lucide-react'
 import { assertPermission, assertRecurso, can } from '@/lib/auth'
 import { portalDaRede } from '@/lib/abrangencia-do-portal'
-import { AudiencePreview } from '@/components/admin/audience-preview'
+import { AlcanceDaCampanha, AudiencePreview } from '@/components/admin/audience-preview'
 import { getCampaign, activateCampaign, pauseCampaign, archiveCampaign, deleteCampaign } from '@/actions/notification-campaigns'
 import type { CampaignStatus, CampaignType } from '@/actions/notification-campaigns'
 import { RealtimeRefresher } from '@/components/shared/realtime-refresher'
@@ -18,7 +18,6 @@ import { formatarNoFuso } from '@/lib/formatar-no-fuso'
 import { catalogoDoPublico, nomesDasRegras, publicoDaCampanha } from '@/lib/publicos/ler'
 import { fraseDoPublico } from '@/lib/publicos/frase'
 import { RegrasPorExtenso } from '@/components/admin/publicos/regras-por-extenso'
-import { ContagemAoVivo } from '@/components/admin/publicos/contagem-ao-vivo'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
 import { AvisoDaConfigDaRede } from '@/components/shared/aviso-da-config-da-rede'
@@ -218,7 +217,7 @@ export default async function CampanhaDetailPage({ params }: { params: Promise<{
                 </p>
               )}
               {deHoje && <p className="overline" style={{ marginTop: 6 }}>Público da campanha</p>}
-              {doPublico.soDaCampanha ? <ContagemAoVivo publico={doPublico.publico} /> : <AudiencePreview publicoId={campaign.publico_id} />}
+              {doPublico.soDaCampanha ? <AlcanceDaCampanha campanhaId={campaign.id} /> : <AudiencePreview publicoId={campaign.publico_id} />}
             </div>
           )}
         </div>

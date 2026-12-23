@@ -7,7 +7,7 @@ import { recusaDaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { dispatchCampaignInline } from '@/lib/notifications/disparo-de-campanha'
-import { alcanceDoPublico, lerPublicoGravado } from '@/lib/publicos/ler'
+import { alcanceDoPublico, lerPublicoGravado, publicoDaCampanha } from '@/lib/publicos/ler'
 import { TODAS_AS_CLIENTES, type Publico } from '@/lib/publicos/tipos'
 import { bloqueioDoSuporte } from '@/lib/suporte/travas'
 import { instanteDaCampanha } from '@/lib/notifications/hora-da-campanha'
@@ -433,4 +433,15 @@ export async function previewAudienceCount(
   const publico = await publicoDaRede(ctx.tenantId!, publicoId)
   if (!publico) return { error: PUBLICO_NAO_ENCONTRADO }
   return alcanceDoPublico(ctx.tenantId!, { juncao: publico.juncao, regras: publico.regras })
+}
+
+/** O mesmo, pelo público da própria campanha: a que ainda guarda regras de antes de 18/12 não tem um salvo. */
+export async function previewDaCampanha(campanhaId: string): Promise<{ count: number; comAparelho: number } | { error: string }> {
+  const ctx = await getTenantContext()
+  assertPermission(ctx, 'marketing', 'VIEW')
+  const camp = UUID.test(campanhaId) ? await ler(createAdminClient().from('notification_campaigns')
+    .select('tenant_id, publico_id, audience_rules').eq('id', campanhaId).eq('tenant_id', ctx.tenantId!)
+    .maybeSingle<{ tenant_id: string; publico_id: string | null; audience_rules: unknown }>(), 'ler a campanha') : null
+  if (!camp) return { error: 'Campanha não encontrada.' }
+  return alcanceDoPublico(ctx.tenantId!, (await publicoDaCampanha(camp)).publico)
 }

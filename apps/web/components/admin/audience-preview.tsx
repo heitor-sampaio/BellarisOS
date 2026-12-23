@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Users, Smartphone } from 'lucide-react'
-import { previewAudienceCount } from '@/actions/notification-campaigns'
+import { previewAudienceCount, previewDaCampanha } from '@/actions/notification-campaigns'
 
 export type Alcance = { count: number; comAparelho: number }
 
@@ -80,4 +80,10 @@ export function AlcanceAoVivo({ chave, pedir, aviso, espera = 600 }: {
 export function AudiencePreview({ publicoId }: { publicoId: string | null }) {
   const pedir = useCallback(() => previewAudienceCount(publicoId), [publicoId])
   return <AlcanceAoVivo chave={publicoId ?? 'todas'} pedir={pedir} />
+}
+
+/** O alcance da campanha que ainda guarda as regras nela mesma. */
+export function AlcanceDaCampanha({ campanhaId }: { campanhaId: string }) {
+  const pedir = useCallback(() => previewDaCampanha(campanhaId), [campanhaId])
+  return <AlcanceAoVivo chave={campanhaId} pedir={pedir} />
 }

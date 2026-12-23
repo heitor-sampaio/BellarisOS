@@ -13,6 +13,8 @@ export interface PublicoNaLista {
   regras: string
   /** Quantas clientes hoje; nulo quando a conta falhou. */
   clientes: number | null
+  /** Dessas, quantas têm o aviso no celular ligado (a régua do disparo). */
+  recebem: number
   campanhas: number
 }
 
@@ -62,9 +64,12 @@ export function ListaDePublicos({ publicos, quemMuda }: {
                 <p style={{ fontSize: 'var(--text-base-sz)', fontWeight: 'var(--weight-bold)', color: 'var(--brand)' }}>
                   {p.clientes === null ? '—' : `${p.clientes.toLocaleString('pt-BR')} ${p.clientes === 1 ? 'cliente' : 'clientes'}`}
                 </p>
-                {p.campanhas > 0 && (
-                  <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>{p.campanhas} {p.campanhas === 1 ? 'campanha' : 'campanhas'}</p>
-                )}
+                <p style={{ fontSize: 'var(--text-sm-sz)', color: 'var(--text-muted)' }}>
+                  {[
+                    p.clientes !== null && `${p.recebem.toLocaleString('pt-BR')} ${p.recebem === 1 ? 'recebe' : 'recebem'} no celular`,
+                    p.campanhas > 0 && `${p.campanhas} ${p.campanhas === 1 ? 'campanha' : 'campanhas'}`,
+                  ].filter(Boolean).join(' · ')}
+                </p>
               </div>
             </div>
           ))}

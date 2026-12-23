@@ -2,7 +2,7 @@ import { assertPermission, assertRecurso, can } from '@/lib/auth'
 import { portalDaRede } from '@/lib/abrangencia-do-portal'
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { adminsAtivasDaRede } from '@/lib/equipe/quem-desfaz'
-import { catalogoDoPublico, contarClientesDoPublico, listarPublicos, nomesDasRegras } from '@/lib/publicos/ler'
+import { catalogoDoPublico, alcanceDoPublico, listarPublicos, nomesDasRegras } from '@/lib/publicos/ler'
 import { fraseDoPublico, juntarFrases } from '@/lib/publicos/frase'
 import { ListaDePublicos, type PublicoNaLista } from '@/components/admin/publicos/lista'
 import { Dica } from '@/components/shared/dica'
@@ -19,10 +19,10 @@ export default async function PublicosPage() {
   const [publicos, catalogo] = await Promise.all([listarPublicos(tenantId), catalogoDoPublico()])
   const nomes = await nomesDasRegras(tenantId, publicos.flatMap(p => p.regras))
   // Em turmas de 6: cada conta é uma consulta, e a rede pode ter muitos públicos.
-  const contas: (number | null)[] = []
+  const contas: ({ count: number; comAparelho: number } | null)[] = []
   for (let i = 0; i < publicos.length; i += 6) {
     contas.push(...await Promise.all(publicos.slice(i, i + 6).map(p =>
-      contarClientesDoPublico(tenantId, { juncao: p.juncao, regras: p.regras }).catch((e: unknown) => {
+      alcanceDoPublico(tenantId, { juncao: p.juncao, regras: p.regras }).catch((e: unknown) => {
         console.error('[publicos] contar', p.id, e)
         return null
       }))))
@@ -30,7 +30,7 @@ export default async function PublicosPage() {
   const linhas: PublicoNaLista[] = publicos.map((p, i) => ({
     id: p.id, nome: p.nome, arquivado: p.arquivado_em !== null,
     regras: juntarFrases(fraseDoPublico(p, catalogo, nomes), p.juncao),
-    clientes: contas[i] ?? null, campanhas: p.campanhas.length,
+    clientes: contas[i]?.count ?? null, recebem: contas[i]?.comAparelho ?? 0, campanhas: p.campanhas.length,
   }))
   const mexe = can(ctx, 'marketing', 'MANAGE') && mexeNaConfigDaRede(ctx)
 

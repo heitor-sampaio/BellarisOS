@@ -101,7 +101,9 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
   const [escolha, setEscolha] = useState<string>(existing?.publico_id ?? (regrasDaCampanha ? SO_DA_CAMPANHA : ''))
   const publico = publicos.find(p => p.id === escolha) ?? null
   const soDaCampanha = escolha === SO_DA_CAMPANHA ? regrasDaCampanha : null
-  const alcance = soDaCampanha
+  // Arquivado ou apagado em outra aba: pede outro, nunca cai em "todas" sozinho.
+  const sumiu = escolha !== '' && !publico && !soDaCampanha
+  const alcance = sumiu ? null : soDaCampanha
     ? <ContagemAoVivo publico={soDaCampanha.publico} />
     : <AudiencePreview publicoId={publico?.id ?? null} />
 
@@ -118,6 +120,7 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
       return true
     }
     if (step === 2) return name.trim().length > 0 && title.trim().length > 0 && body.trim().length > 0
+    if (step === 3) return !sumiu
     return true
   }
 
@@ -131,7 +134,7 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
         body,
         notification_type: notifType,
         // Sem mexer nas regras que a campanha guarda, elas ficam como estão.
-        ...(!soDaCampanha && { publico_id: publico?.id ?? null }),
+        ...(!soDaCampanha && { publico_id: escolha || null }),
         channels:          ['in_app'],
         ...(campType === 'SCHEDULED' && !todoAno && { scheduled_at: scheduledAt }),
         ...(ehTodoAno && {
@@ -382,6 +385,7 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
             <label className="field-label" htmlFor="publico-da-campanha">Público da campanha</label>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <select id="publico-da-campanha" className="filtro-select" value={escolha} onChange={e => setEscolha(e.target.value)} style={{ maxWidth: '100%', minWidth: 0 }}>
+                {sumiu && <option value={escolha} disabled>Escolha o público</option>}
                 <option value="">{FRASE_DE_TODAS}</option>
                 {regrasDaCampanha && <option value={SO_DA_CAMPANHA}>As regras desta campanha</option>}
                 {publicos.map(p => <option key={p.id} value={p.id}>{p.arquivado ? `${p.nome} (arquivado)` : p.nome}</option>)}
@@ -392,6 +396,8 @@ export function NotificationCampaignForm({ publicos, regrasDaCampanha = null, ex
               </Link>
             </div>
           </div>
+
+          {sumiu && <p role="alert" style={{ fontSize: 'var(--text-base-sz)', color: 'var(--danger)', fontWeight: 700 }}>O público escolhido foi arquivado ou apagado. Escolha outro.</p>}
 
           {(publico || soDaCampanha) && (
             <RegrasPorExtenso frases={(publico ?? soDaCampanha)!.frases} juncao={publico?.juncao ?? 'e'} />

@@ -8,8 +8,8 @@ import { alcanceDoPublico, recusaDoPublico } from '@/lib/publicos/ler'
 import type { Publico, RegraDeCampo } from '@/lib/publicos/tipos'
 
 /**
- * Os públicos das campanhas (o Heitor, 18/12). Ver e contar é do Marketing em
- * Ver; criar, editar, arquivar e apagar é da Admin da rede, como a campanha
+ * Os públicos das campanhas (o Heitor, 18/12). Ver, e contar um público
+ * salvo, é do Marketing em Ver; montar (e contar regras soltas), editar, arquivar e apagar é da Admin da rede, como a campanha
  * (configuração da rede toda: o Heitor, 18/11).
  */
 
@@ -41,13 +41,18 @@ async function quemMexe() {
   return { ctx, recusa }
 }
 
+/**
+ * Quantas clientes as regras que se montam alcançam. Só de quem monta: com regras
+ * livres, a contagem diria a quem só vê o Marketing o que é do Financeiro ou da
+ * Agenda ("esta cliente pagou mais de R$ 5.000?"). O público salvo se conta pelo
+ * id (`previewAudienceCount`).
+ */
 export async function contarPublicoNaTela(publico: Publico): Promise<{ count: number; comAparelho: number } | { error: string }> {
-  const ctx = await getTenantContext()
-  assertRecurso(ctx, 'campanhas')
-  assertPermission(ctx, 'marketing', 'VIEW')
-  const limpo = soOPublico(publico)
-  const recusa = await recusaDoPublico(limpo)
+  const { ctx, recusa } = await quemMexe()
   if (recusa) return { error: recusa }
+  const limpo = soOPublico(publico)
+  const invalido = await recusaDoPublico(limpo)
+  if (invalido) return { error: invalido }
   return alcanceDoPublico(ctx.tenantId!, limpo)
 }
 
