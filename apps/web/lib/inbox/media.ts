@@ -86,6 +86,13 @@ export async function urlDaMidia(path: string): Promise<string | null> {
   return data?.signedUrl ?? null
 }
 
+/** O arquivo guardado, para mandar de novo (a imagem da campanha). Nulo = não está mais lá. */
+export async function baixarDoBucket(path: string): Promise<{ bytes: ArrayBuffer; mimeType: string; filename: string } | null> {
+  const { data, error } = await createAdminClient().storage.from(BUCKET).download(path)
+  if (error || !data) { console.error('[baixarDoBucket]', error?.message); return null }
+  return { bytes: await data.arrayBuffer(), mimeType: data.type || 'image/jpeg', filename: path.split('/').pop() ?? 'imagem.jpg' }
+}
+
 // -- Envio ---------------------------------------------------------------------
 
 /**

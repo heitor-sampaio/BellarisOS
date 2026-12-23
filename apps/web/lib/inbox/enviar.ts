@@ -3,8 +3,9 @@ import { resolverCanal, type EscolhaDeCaixa } from '@/lib/channels/factory'
 import { estadoDaJanela } from '@/lib/channels/window'
 import { avisoDeCaixaDiferente } from '@/lib/whatsapp/escolha'
 import type { ChannelKind } from '@/lib/channels/types'
-import { gravar, ler, tentar } from '@/lib/db'
-import { falhaDoEnvio } from '@/lib/inbox/falhas'
+import { gravar, ler, mensagemDoErro, tentar } from '@/lib/db'
+import { falhaDoEnvio, envioIncerto } from '@/lib/inbox/falhas'
+import { classificarArquivo, guardarUpload, urlDaMidia, validarArquivo } from '@/lib/inbox/media'
 import { numeroRemovidoDaConversa, recusaDoNumeroRemovido } from '@/lib/inbox/numero-removido'
 import { extrairVariaveis, montarParametrosEnvio, textoDoEnvio } from '@/lib/templates/core'
 
@@ -78,6 +79,17 @@ export interface ResultadoDoEnvio {
    * Vazio no caso comum. Quem mostra é a tela; quem decide é `escolha.ts`.
    */
   aviso?:     string | null
+  /** Quando o provedor recusou (ou sumiu no meio): o que a campanha lê para decidir a fila. */
+  falha?:     { codigo: number | null; texto: string; bruto: string; incerta: boolean }
+}
+
+/** A campanha que manda (23/12): a mensagem não conta como resposta da equipe. */
+export interface EnvioDeCampanha { destinatarioId: string }
+
+const daCampanha = (c?: EnvioDeCampanha) => (c ? { de_campanha: true, campanha_destinatario_id: c.destinatarioId } : {})
+
+function falhaDoProvedor(e: unknown): NonNullable<ResultadoDoEnvio['falha']> {
+  return { ...falhaDoEnvio(e), bruto: e instanceof Error ? e.message : String(e), incerta: envioIncerto(e) }
 }
 
 export async function enviarNaConversa(
@@ -97,6 +109,7 @@ export async function enviarNaConversa(
      * decisão viraria uma parede.
      */
     pelaCaixaDaConversa?: boolean
+    campanha?: EnvioDeCampanha
   },
 ): Promise<ResultadoDoEnvio> {
   const admin = createAdminClient()
@@ -196,6 +209,7 @@ export async function enviarNaConversa(
       // A caixa fica na MENSAGEM porque ela pode divergir da conversa.
       whatsapp_number_id: canal?.numeroId ?? null,
       reply_to_external_id: opcoes?.replyToExternalId ?? null,
+      ...daCampanha(opcoes?.campanha),
     })
     .select('id')
     .single()
@@ -269,11 +283,11 @@ export async function enviarNaConversa(
     // A falha fica visível na conversa em vez de virar um "enviado" mentiroso.
     console.error('[enviarNaConversa]', e)
     // O motivo fica na mensagem: a bolha diz por que não saiu, também depois.
-    const falha = falhaDoEnvio(e)
+    const falha = falhaDoProvedor(e)
     await gravar(admin.from('messages')
       .update({ status: 'failed', erro_codigo: falha.codigo, erro_texto: falha.texto })
       .eq('id', mensagemId), 'marcar a mensagem como falhada')
-    return { ok: false, error: (e as Error).message, mensagemId }
+    return { ok: false, error: (e as Error).message, mensagemId, falha }
   }
 }
 
@@ -300,6 +314,7 @@ export async function enviarModeloNaConversa(
      * dele". Nulo (a automação): sai pela caixa da conversa.
      */
     userId: string | null
+    campanha?: EnvioDeCampanha
   },
 ): Promise<ResultadoDoEnvio> {
   const admin = createAdminClient()
@@ -390,6 +405,7 @@ export async function enviarModeloNaConversa(
       template_id:     t.id,
       // A caixa que ENVIA, na mensagem (§9.8.0).
       whatsapp_number_id: canal.numeroId ?? null,
+      ...daCampanha(opcoes.campanha),
     })
     .select('id')
     .single()
@@ -422,10 +438,157 @@ export async function enviarModeloNaConversa(
     console.error('[enviarModeloNaConversa]', sendErr)
     // O motivo fica na mensagem (a bolha o mostra) — o 131042, sem forma de
     // pagamento na Meta, é o que mais chega aqui.
-    const falha = falhaDoEnvio(sendErr)
+    const falha = falhaDoProvedor(sendErr)
     await gravar(admin.from('messages')
       .update({ status: 'failed', erro_codigo: falha.codigo, erro_texto: falha.texto })
       .eq('id', mensagemId), 'marcar a mensagem como falhada')
-    return { ok: false, error: falha.texto, mensagemId }
+    return { ok: false, error: falha.texto, mensagemId, falha }
+  }
+}
+
+/** O arquivo a mandar. `path` = já está no bucket (a imagem da campanha); sem ele, é guardado aqui. */
+export interface MidiaParaEnviar {
+  bytes:    ArrayBuffer
+  mimeType: string
+  filename: string
+  legenda:  string
+  path?:    string
+}
+
+/**
+ * O envio de um ARQUIVO numa conversa: o núcleo de `sendMediaMessage`, com as
+ * mesmas travas de `enviarNaConversa`. Saiu da action em 23/12, quando a
+ * campanha passou a mandar imagem.
+ *
+ * O arquivo sobe para o NOSSO bucket antes de ir para o provedor: o histórico
+ * tem o anexo mesmo quando o envio falha.
+ */
+export async function enviarMidiaNaConversa(
+  tenantId: string, conversationId: string, midia: MidiaParaEnviar, remetente: Remetente,
+  opcoes: {
+    /** `users.id` de quem envia, pela precedência "o usuário fala pelo número dele". Nulo: a caixa da conversa. */
+    userId: string | null
+    campanha?: EnvioDeCampanha
+  },
+): Promise<ResultadoDoEnvio> {
+  const admin = createAdminClient()
+  const { data: conv, error: erroConv } = await admin
+    .from('conversations')
+    .select('id, channel, status, contact_phone, contact_external_id, last_inbound_at, whatsapp_number_id')
+    .eq('id', conversationId).eq('tenant_id', tenantId)
+    .maybeSingle<{
+      id: string; channel: string; status: string; contact_phone: string | null
+      contact_external_id: string | null; last_inbound_at: string | null; whatsapp_number_id: string | null
+    }>()
+  if (erroConv) return { ok: false, error: erroConv.message }
+  if (!conv) return { ok: false, error: 'Conversa não encontrada' }
+  if (conv.status === 'closed') return { ok: false, error: 'Conversa encerrada' }
+
+  const channel = conv.channel as ChannelKind
+  const kind = classificarArquivo(midia.mimeType)
+  const problema = validarArquivo(kind, midia.mimeType, midia.bytes.byteLength)
+  if (problema) return { ok: false, error: problema }
+
+  const caixaDaConversa = conv.whatsapp_number_id
+  // O número da conversa foi removido (r2-cfg-06): não se responde por ela.
+  const removido = await numeroRemovidoDaConversa(admin, caixaDaConversa)
+  if (removido) return { ok: false, error: recusaDoNumeroRemovido(removido) }
+
+  const canal = await resolverCanal(tenantId, channel, { tipo: 'conversa', numeroId: caixaDaConversa, userId: opcoes.userId })
+  if (!canal && channel !== 'manual') {
+    return { ok: false, error: `Canal ${channel} não está conectado. Configure em Configurações → Integrações.` }
+  }
+  if (canal && !canal.provider.sendMedia) {
+    return { ok: false, error: 'Este canal não aceita anexo pela integração atual.' }
+  }
+
+  // Anexo obedece à janela de 24h igual a texto, e a janela é da CAIXA QUE VAI
+  // ENVIAR: respondendo pelo número do usuário, a conversa pode estar dentro
+  // da janela e a caixa dele fora.
+  const caixaDiferente = !!canal?.numeroId && !!caixaDaConversa && canal.numeroId !== caixaDaConversa
+  const ultimoInbound = caixaDiferente
+    ? await ultimoInboundNaCaixa(admin, tenantId, channel, canal!.numeroId!, conv.contact_external_id as string)
+    : conv.last_inbound_at
+  const janela = estadoDaJanela(channel, ultimoInbound, canal?.nome)
+  if (!janela.aberta) {
+    return {
+      ok: false,
+      error: caixaDiferente
+        ? `Janela fechada no seu número (${canal!.rotulo}): este contato nunca falou `
+          + `com ele. Responda pelo número da conversa para enviar este arquivo.`
+        : (janela.motivo ?? 'Janela de resposta fechada.'),
+    }
+  }
+
+  let guardado: { path: string; url: string }
+  try {
+    if (midia.path) {
+      const url = await urlDaMidia(midia.path)
+      if (!url) return { ok: false, error: 'Falha ao gerar o link do arquivo.' }
+      guardado = { path: midia.path, url }
+    } else {
+      guardado = await guardarUpload(tenantId, conversationId, midia.bytes, midia.mimeType, midia.filename)
+    }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? mensagemDoErro(e) : 'Falha ao guardar o arquivo.' }
+  }
+
+  const { data: msg, error } = await admin.from('messages').insert({
+    conversation_id: conversationId,
+    tenant_id:       tenantId,
+    direction:       'outbound',
+    // Sem legenda, o nome do arquivo é o que a lista de conversas mostra:
+    // melhor que uma prévia em branco.
+    content:         midia.legenda || midia.filename || `[${kind}]`,
+    channel,
+    status:          'sending',
+    sent_by_id:      remetente.id,
+    sent_by_name:    remetente.nome,
+    media_type:      kind,
+    media_path:      guardado.path,
+    // A caixa que ENVIA, na mensagem (§9.8.0), como no texto e no template.
+    whatsapp_number_id: canal?.numeroId ?? null,
+    ...daCampanha(opcoes.campanha),
+  }).select('id').single<{ id: string }>()
+  if (error || !msg) return { ok: false, error: error?.message ?? 'Erro ao gravar a mensagem.' }
+  const mensagemId = msg.id
+
+  if (!canal) {
+    // `manual`: nota interna com anexo. Fica registrada e pronto.
+    await gravar(admin.from('messages').update({ status: 'sent' }).eq('id', mensagemId), 'marcar a mensagem como enviada')
+    return { ok: true, mensagemId }
+  }
+
+  const falhou = async (falha: NonNullable<ResultadoDoEnvio['falha']>): Promise<ResultadoDoEnvio> => {
+    await gravar(admin.from('messages')
+      .update({ status: 'failed', erro_codigo: falha.codigo, erro_texto: falha.texto })
+      .eq('id', mensagemId), 'marcar a mensagem como falhada')
+    return { ok: false, error: falha.texto, mensagemId, falha }
+  }
+  const destino = conv.contact_phone ?? conv.contact_external_id
+  if (!destino) {
+    const texto = 'Esta conversa não tem um destinatário identificado.'
+    return falhou({ codigo: null, texto, bruto: texto, incerta: false })
+  }
+
+  try {
+    const { externalId } = await canal.provider.sendMedia!(destino, {
+      kind, bytes: midia.bytes, url: guardado.url, mimeType: midia.mimeType,
+      filename: midia.filename, caption: midia.legenda || undefined,
+    })
+    await gravar(admin.from('messages')
+      .update({ status: 'sent', external_id: externalId, provider: canal.nome })
+      .eq('id', mensagemId), 'registrar a mensagem enviada')
+    // A conversa sem caixa adquire a de saída (regra de `enviarNaConversa`);
+    // `tentar` porque o arquivo JÁ saiu.
+    if (!caixaDaConversa && canal.numeroId) {
+      await tentar(admin.from('conversations')
+        .update({ whatsapp_number_id: canal.numeroId, provider: canal.nome })
+        .eq('id', conversationId).is('whatsapp_number_id', null), 'carimbar a caixa na conversa')
+    }
+    return { ok: true, mensagemId, externalId, provedor: canal.nome, numeroId: canal.numeroId }
+  } catch (e) {
+    console.error('[enviarMidiaNaConversa]', e)
+    return falhou(falhaDoProvedor(e))
   }
 }

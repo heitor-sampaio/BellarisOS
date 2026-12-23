@@ -38,13 +38,38 @@ export function telefoneDoWhatsapp(bruto: string | null | undefined): string | n
 }
 
 /**
+ * A conversa daquele celular naquele número: a da ficha primeiro; senão a do
+ * telefone sem ficha. A do telefone ligada a OUTRA ficha não é dela (a régua
+ * de `conversa_de_whatsapp_da_cliente`). `peloCelular`: só pelo telefone, para
+ * a mensagem nunca ir ao número antigo de uma conversa da ficha.
+ */
+export async function conversaDoTelefone(
+  tenantId: string, clienteId: string, numeroId: string, telefone: string, opcoes: { peloCelular?: boolean } = {},
+): Promise<{ id: string; status: string; ultimoInbound: string | null } | { outraFicha: true } | null> {
+  const formas = variantesDoTelefone(telefone).join(',')
+  const doCelular = `contact_phone.in.(${formas}),contact_external_id.in.(${formas})`
+  const linhas = await ler(createAdminClient().from('conversations').select('id, status, client_id, last_inbound_at')
+    .eq('tenant_id', tenantId).eq('channel', 'whatsapp').eq('whatsapp_number_id', numeroId)
+    .or(opcoes.peloCelular ? doCelular : `client_id.eq.${clienteId},${doCelular}`)
+    .order('last_message_at', { ascending: false, nullsFirst: false }).order('id').limit(10),
+    'buscar a conversa da cliente no número') as
+    { id: string; status: string; client_id: string | null; last_inbound_at: string | null }[] | null
+  const lista = linhas ?? []
+  const daFicha = lista.find(l => l.client_id === clienteId) ?? lista.find(l => !l.client_id)
+  if (daFicha) return { id: daFicha.id, status: daFicha.status, ultimoInbound: daFicha.last_inbound_at }
+  return lista.length ? { outraFicha: true } : null
+}
+
+/**
  * A conversa da cliente na caixa do número padrão: a que existe (da ficha ou
  * do telefone, também a encerrada, que reabre), senão uma nova — da ficha da
  * cliente; o contato liga o gatilho, pelo telefone.
  */
 export async function conversaNoNumero(
   tenantId: string, clienteId: string, numero: NumeroPadrao,
-): Promise<{ conversaId: string; criada: boolean } | { motivo: string }> {
+  /** A campanha (23/12): acha só pelo celular, e a encerrada reabre sem voltar a "aguardando". */
+  opcoes: { campanha?: boolean } = {},
+): Promise<{ conversaId: string; criada: boolean } | { motivo: string; outraFicha?: boolean }> {
   const admin = createAdminClient()
   const cliente = await ler(admin.from('clients').select('id, name, phone')
     .eq('id', clienteId).eq('tenant_id', tenantId).maybeSingle(), 'buscar a cliente') as
@@ -52,28 +77,17 @@ export async function conversaNoNumero(
   if (!cliente) return { motivo: 'A cliente do fluxo não foi encontrada.' }
   const telefone = telefoneDoWhatsapp(cliente.phone)
   if (!telefone) return { motivo: 'A cliente não tem celular no cadastro: não há para onde abrir a conversa.' }
-  const formas = variantesDoTelefone(telefone)
-
-  // A da ficha primeiro; senão a do telefone sem ficha. A do telefone ligada a
-  // OUTRA ficha não é dela (a régua de `conversa_de_whatsapp_da_cliente`).
-  const existente = async (): Promise<{ id: string; status: string } | { outraFicha: true } | null> => {
-    const linhas = await ler(admin.from('conversations').select('id, status, client_id')
-      .eq('tenant_id', tenantId).eq('channel', 'whatsapp').eq('whatsapp_number_id', numero.id)
-      .or(`client_id.eq.${clienteId},contact_phone.in.(${formas.join(',')}),contact_external_id.in.(${formas.join(',')})`)
-      .order('last_message_at', { ascending: false, nullsFirst: false }).order('id').limit(10),
-      'buscar a conversa da cliente no número padrão') as { id: string; status: string; client_id: string | null }[] | null
-    const lista = linhas ?? []
-    const daFicha = lista.find(l => l.client_id === clienteId) ?? lista.find(l => !l.client_id)
-    if (daFicha) return { id: daFicha.id, status: daFicha.status }
-    return lista.length ? { outraFicha: true } : null
-  }
+  const existente = () => conversaDoTelefone(tenantId, clienteId, numero.id, telefone, { peloCelular: opcoes.campanha })
   const OUTRA_FICHA = 'O celular da cliente já tem conversa no número padrão, ligada a outra ficha: a automação não mistura as duas.'
 
   const ja = await existente()
-  if (ja && 'outraFicha' in ja) return { motivo: OUTRA_FICHA }
+  if (ja && 'outraFicha' in ja) return { motivo: OUTRA_FICHA, outraFicha: true }
   if (ja) {
     // A encerrada reabre: é nela que a mensagem nova vai aparecer.
-    if (ja.status === 'closed') {
+    if (ja.status === 'closed' && opcoes.campanha) {
+      const { error } = await admin.rpc('conversa_reabrir_por_campanha', { p_tenant: tenantId, p_conversa: ja.id })
+      if (error) throw new Error(`Não consegui reabrir a conversa: ${error.message}`)
+    } else if (ja.status === 'closed') {
       await ler(admin.from('conversations').update({ status: 'open', updated_at: new Date().toISOString() })
         .eq('id', ja.id).eq('tenant_id', tenantId).select('id'), 'reabrir a conversa')
     }
@@ -98,7 +112,7 @@ export async function conversaNoNumero(
   // Outra execução criou ao mesmo tempo (o índice único do número).
   if (error?.code === '23505') {
     const depois = await existente()
-    if (depois && 'outraFicha' in depois) return { motivo: OUTRA_FICHA }
+    if (depois && 'outraFicha' in depois) return { motivo: OUTRA_FICHA, outraFicha: true }
     if (depois) return { conversaId: depois.id, criada: false }
   }
   throw new Error(`Não consegui abrir a conversa no número padrão: ${error?.message ?? 'sem resposta'}`)

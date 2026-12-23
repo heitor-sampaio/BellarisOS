@@ -59,3 +59,15 @@ export function textoDaFalhaDaMeta(codigo: number | null, titulo: string | null)
   if (doCodigo) return doCodigo
   return titulo ? `A Meta não entregou: ${titulo}.` : 'A Meta não entregou esta mensagem.'
 }
+
+/**
+ * A conexão caiu no meio do pedido: o provedor pode ter mandado ou não. A que
+ * nem chegou a conectar certamente não saiu, e a que teve resposta também não
+ * é dúvida (a mensagem de erro dela traz o status).
+ */
+export function envioIncerto(err: unknown): boolean {
+  const e = err as { name?: string; cause?: { code?: string } } | null
+  if (e?.name === 'AbortError' || e?.name === 'TimeoutError') return true
+  if (!(err instanceof TypeError)) return false
+  return !['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN'].includes(e?.cause?.code ?? '')
+}

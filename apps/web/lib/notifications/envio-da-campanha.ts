@@ -1,7 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { gravar, ler } from '@/lib/db'
 import { sendFcmToTokens, sendWebPushToSubs } from '@/lib/notifications/push'
-import { nomeParaSaudar } from '@/lib/saudacao'
+import { aplicarNome } from '@/lib/campanhas/nome'
 
 /**
  * O ENVIO de uma campanha às clientes que o gatilho escolheu — um só, para o
@@ -31,12 +31,6 @@ export interface CampanhaParaEnviar {
 }
 
 const LOTE = 100
-
-/** "Oi, {{first_name}}" → "Oi, Ivone" (sem o tratamento: "Dona Ivone" é Ivone — D19). */
-export function aplicarNome(texto: string, nome: string): string {
-  const primeiro = nomeParaSaudar(nome) || nome
-  return texto.replace(/\{\{first_name\}\}/g, primeiro)
-}
 
 /**
  * Manda a campanha a estas clientes, uma vez por dia (`dia`, 'AAAA-MM-DD' no

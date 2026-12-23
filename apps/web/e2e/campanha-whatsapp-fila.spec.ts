@@ -151,3 +151,17 @@ test('a falha que chegou antes da confirmação vence; devolver reabre a conclu�
   expect(await rpc<number>('campanha_devolver', { p_ids: [v!.id] })).toBe(0)
   expect((await lida('campanha_rodadas', r.id)).situacao).toBe('CANCELADA')
 })
+
+test('a que o inbox já reenviou com sucesso não volta à fila', async () => {
+  const n = await numero(), a = randomUUID(), r = await rodada(n, 1)
+  await pegar(n, a); await daVez(n)
+  const v = await proxima(r.id, a, 0, 0)
+  const { data: cv } = await db().from('conversations').insert({ tenant_id: rede.tenantId, channel: 'whatsapp', status: 'open',
+    contact_phone: `5546${seq}`, contact_external_id: `5546${seq}`, contact_aliases: [], whatsapp_number_id: n }).select('id').single<{ id: string }>()
+  const { data: m } = await db().from('messages').insert({ conversation_id: cv!.id, tenant_id: rede.tenantId, direction: 'outbound', content: 'x',
+    channel: 'whatsapp', status: 'failed', de_campanha: true, campanha_destinatario_id: v!.id }).select('id').single<{ id: string }>()
+  await concluir(v!.id!, 'FALHOU')
+  await db().from('messages').update({ status: 'sent' }).eq('id', m!.id)
+  expect(await rpc<number>('campanha_devolver', { p_ids: [v!.id] })).toBe(0)
+  expect((await linhas(r.id))[0]!.situacao).toBe('ENVIADA')
+})

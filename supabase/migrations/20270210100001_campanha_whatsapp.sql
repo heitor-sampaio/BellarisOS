@@ -314,7 +314,7 @@ declare
   v_erro     integer := p_erro;
   v_seguidas integer;
 begin
-  if p_situacao not in ('ENVIADA', 'FALHOU', 'PULADA', 'FILA') then raise exception 'situacao invalida'; end if;
+  if p_situacao not in ('ENVIADA', 'FALHOU', 'PULADA', 'FILA', 'INCERTA') then raise exception 'situacao invalida'; end if;
   if p_situacao = 'ENVIADA' then
     select 'FALHOU', m.erro_texto, m.erro_codigo into v_situacao, v_motivo, v_erro
       from (select x.status, x.erro_texto, x.erro_codigo from public.messages x
@@ -328,7 +328,7 @@ begin
    where d.id = p_destinatario and d.situacao = 'ENVIANDO' returning d.rodada_id into v_rodada;
   if v_rodada is null then return 0; end if;
   update public.campanha_rodadas r
-     set falhas_seguidas = case v_situacao when 'ENVIADA' then 0 when 'FALHOU' then r.falhas_seguidas + 1 else r.falhas_seguidas end
+     set falhas_seguidas = case v_situacao when 'ENVIADA' then 0 when 'FALHOU' then r.falhas_seguidas + 1 when 'INCERTA' then r.falhas_seguidas + 1 else r.falhas_seguidas end
    where r.id = v_rodada returning r.falhas_seguidas into v_seguidas;
   return v_seguidas;
 end $$;

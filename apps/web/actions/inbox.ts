@@ -18,7 +18,7 @@ import { seedDefaultFunnel, listAllStages } from '@/lib/crm/funis'
 import { revalidatePath } from 'next/cache'
 import { resolverCanal } from '@/lib/channels/factory'
 import { estadoDaJanela } from '@/lib/channels/window'
-import { enviarNaConversa, enviarModeloNaConversa, ultimoInboundNaCaixa } from '@/lib/inbox/enviar'
+import { enviarNaConversa, enviarMidiaNaConversa, enviarModeloNaConversa, ultimoInboundNaCaixa } from '@/lib/inbox/enviar'
 import { reenviarNaConversa } from '@/lib/inbox/reenviar'
 import { falhaDoEnvio, mensagemDeFalha } from '@/lib/inbox/falhas'
 import {
@@ -2054,68 +2054,7 @@ export async function sendMediaMessage(
   }
   if (!(await conversaAoAlcance(admin, ctx, conversationId))) return { ok: false, error: 'Conversa não encontrada' }
 
-  const { data: conv, error: erroConv } = await admin
-    .from('conversations')
-    .select('id, channel, status, contact_phone, contact_external_id, last_inbound_at, whatsapp_number_id')
-    .eq('id', conversationId)
-    .eq('tenant_id', ctx.tenantId!)
-    .maybeSingle()
-
-  if (erroConv) return { ok: false, error: erroConv.message }
-  if (!conv)    return { ok: false, error: 'Conversa não encontrada' }
-  if ((conv as { status: string }).status === 'closed') {
-    return { ok: false, error: 'Conversa encerrada' }
-  }
-
-  const channel  = (conv as { channel: string }).channel as ChannelKind
-  const mimeType = arquivo.type || 'application/octet-stream'
-  const kind     = classificarArquivo(mimeType)
-
-  const problema = validarArquivo(kind, mimeType, arquivo.size)
-  if (problema) return { ok: false, error: problema }
-
-  const caixaDaConversa = (conv as { whatsapp_number_id: string | null }).whatsapp_number_id
-  // O número da conversa foi removido (r2-cfg-06): não se responde por ela.
-  const removido = await numeroRemovidoDaConversa(createAdminClient(), caixaDaConversa)
-  if (removido) return { ok: false, error: recusaDoNumeroRemovido(removido) }
-
-  const canal = await resolverCanal(ctx.tenantId!, channel, {
-    tipo: 'conversa', numeroId: caixaDaConversa, userId: ctx.internalUserId,
-  })
-  if (!canal && channel !== 'manual') {
-    return { ok: false, error: `Canal ${channel} não está conectado. Configure em Configurações → Integrações.` }
-  }
-  if (canal && !canal.provider.sendMedia) {
-    return { ok: false, error: 'Este canal não aceita anexo pela integração atual.' }
-  }
-
-  // Anexo obedece à janela de 24h igual a texto — a Meta não abre exceção. E,
-  // igual a texto, a janela é da CAIXA QUE VAI ENVIAR: respondendo pelo número
-  // do usuário, a conversa pode estar dentro da janela e a caixa dele fora.
-  // Medir aqui de um jeito diferente de `enviarNaConversa` criaria duas regras
-  // para a mesma coisa, e duas cópias divergem.
-  const caixaDiferente = !!canal?.numeroId && !!caixaDaConversa
-    && canal.numeroId !== caixaDaConversa
-
-  const ultimoInbound = caixaDiferente
-    ? await ultimoInboundNaCaixa(
-        admin, ctx.tenantId!, channel, canal!.numeroId!,
-        (conv as { contact_external_id: string }).contact_external_id,
-      )
-    : (conv as { last_inbound_at: string | null }).last_inbound_at
-
-  const janela = estadoDaJanela(channel, ultimoInbound, canal?.nome)
-  if (!janela.aberta) {
-    return {
-      ok: false,
-      error: caixaDiferente
-        ? `Janela fechada no seu número (${canal!.rotulo}): este contato nunca falou `
-          + `com ele. Responda pelo número da conversa para enviar este arquivo.`
-        : (janela.motivo ?? 'Janela de resposta fechada.'),
-    }
-  }
-
-  // Quem envia — como em `sendMessage`: a falha fica registrada e o id do
+  // Quem envia, como em `sendMessage`: a falha fica registrada e o id do
   // membro da sessão cobre, porque a autoria não pode impedir o envio.
   const perfil = await admin
     .from('users').select('id, name').eq('auth_id', ctx.userId).maybeSingle()
@@ -2123,110 +2062,17 @@ export async function sendMediaMessage(
   const membro = (perfil.data as { id: string; name: string } | null)
     ?? (ctx.internalUserId ? { id: ctx.internalUserId, name: ctx.userName } : null)
 
-  let guardado: { path: string; url: string }
-  try {
-    guardado = await guardarUpload(
-      ctx.tenantId!,
-      conversationId,
-      await arquivo.arrayBuffer(),
-      mimeType,
-      arquivo.name || `arquivo.${kind}`,
-    )
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? mensagemDoErro(e) : 'Falha ao guardar o arquivo.' }
-  }
+  const mimeType = arquivo.type || 'application/octet-stream'
+  const r = await enviarMidiaNaConversa(ctx.tenantId!, conversationId, {
+    bytes: await arquivo.arrayBuffer(), mimeType, filename: arquivo.name || `arquivo.${classificarArquivo(mimeType)}`, legenda: caption,
+  }, { id: membro?.id ?? null, nome: ctx.userName || membro?.name || null }, { userId: ctx.internalUserId })
+  if (!r.mensagemId) return { ok: false, error: r.error }
 
-  const { data: msgRow, error: erroInsert } = await admin
-    .from('messages')
-    .insert({
-      conversation_id: conversationId,
-      tenant_id:       ctx.tenantId!,
-      direction:       'outbound',
-      // Sem legenda, o nome do arquivo é o que a lista de conversas mostra —
-      // melhor que uma prévia em branco.
-      content:         caption || arquivo.name || `[${kind}]`,
-      channel,
-      status:          'sending',
-      sent_by_id:      membro?.id ?? null,
-      sent_by_name:    ctx.userName || membro?.name || null,
-      media_type:      kind,
-      media_path:      guardado.path,
-      // A caixa que ENVIA, na mensagem (§9.8.0) — como no texto e no template.
-      whatsapp_number_id: canal?.numeroId ?? null,
-    })
-    .select()
-    .single()
-
-  if (erroInsert) return { ok: false, error: erroInsert.message }
-  const criada = msgRow as unknown as { id: string; status: string }
-
-  if (!canal) {
-    // `manual`: nota interna com anexo. Fica registrada e pronto.
-    await gravar(admin.from('messages').update({ status: 'sent' }).eq('id', criada.id), 'marcar a mensagem como enviada')
-    criada.status = 'sent'
-    revalidarInbox()
-    return { ok: true, message: await comUrl(msgRow as unknown as Message, guardado.path) }
-  }
-
-  const destino = (conv as { contact_phone: string | null }).contact_phone
-    ?? (conv as { contact_external_id: string | null }).contact_external_id
-  if (!destino) {
-    return falhaComAnexo(admin, criada.id, msgRow as unknown as Message, guardado.path,
-      { codigo: null, texto: 'Esta conversa não tem um destinatário identificado.' })
-  }
-
-  try {
-    const { externalId } = await canal.provider.sendMedia!(destino, {
-      kind,
-      bytes:    await arquivo.arrayBuffer(),
-      url:      guardado.url,
-      mimeType,
-      filename: arquivo.name || `arquivo.${kind}`,
-      caption:  caption || undefined,
-    })
-    await gravar(admin
-      .from('messages')
-      .update({ status: 'sent', external_id: externalId, provider: canal.nome })
-      .eq('id', criada.id), 'registrar a mensagem enviada')
-    criada.status = 'sent'
-
-    // A conversa sem caixa adquire a de saída (regra de `enviarNaConversa`);
-    // `tentar` porque o arquivo JÁ saiu.
-    if (!caixaDaConversa && canal.numeroId) {
-      await tentar(admin
-        .from('conversations')
-        .update({ whatsapp_number_id: canal.numeroId, provider: canal.nome })
-        .eq('id', conversationId)
-        .is('whatsapp_number_id', null), 'carimbar a caixa na conversa')
-    }
-  } catch (sendErr) {
-    console.error('[sendMediaMessage]', sendErr)
-    return falhaComAnexo(admin, criada.id, msgRow as unknown as Message, guardado.path,
-      falhaDoEnvio(sendErr))
-  }
-
-  revalidarInbox()
-  return { ok: true, message: await comUrl(msgRow as unknown as Message, guardado.path) }
-}
-
-/**
- * Falha depois do arquivo já estar guardado.
- *
- * Devolve a mensagem junto do erro para a bolha aparecer marcada como "Não
- * enviada". Devolver só o erro fazia o anexo sumir da tela enquanto seguia
- * existindo no banco — a pessoa via a falha e achava que nada tinha acontecido.
- */
-async function falhaComAnexo(
-  admin: ReturnType<typeof createAdminClient>,
-  messageId: string,
-  msg: Message,
-  path: string,
-  falha: { codigo: number | null; texto: string },
-): Promise<{ ok: false; message: Message; error: string }> {
-  await gravar(admin.from('messages')
-    .update({ status: 'failed', erro_codigo: falha.codigo, erro_texto: falha.texto })
-    .eq('id', messageId), 'marcar a mensagem como falhada')
-  return { ok: false, error: falha.texto, message: { ...(await comUrl(msg, path)), status: 'failed', erro_texto: falha.texto } }
+  // Na falha a mensagem vai junto do erro, para a bolha aparecer "Não enviada":
+  // devolver só o erro fazia o anexo sumir da tela enquanto seguia no banco.
+  const linha = await ler(admin.from('messages').select().eq('id', r.mensagemId).single(), 'buscar a mensagem enviada') as unknown as Message & { media_path: string }
+  if (r.ok) revalidarInbox()
+  return { ok: r.ok, error: r.error, message: await comUrl(linha, linha.media_path) }
 }
 
 /** A bolha precisa do link assinado; o banco só guarda o caminho. */
