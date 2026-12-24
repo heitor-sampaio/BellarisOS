@@ -1,20 +1,23 @@
 'use client'
 
-import { useActionState, useEffect, useRef } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { registerAction } from '@/actions/auth'
 import Link from 'next/link'
+import { maskTelefoneDigitando, temDigitosDeMais } from '@estetica-os/utils'
+import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
 
 export default function RegisterPage() {
   const [state, action, pending] = useActionState(registerAction, undefined)
   const router = useRouter()
   const avisado = useRef(false)
+  const [whatsapp, setWhatsapp] = useState('')
+  const [digitosAMais, setDigitosAMais] = useState(false)
 
   // O cadastro concluído vai ao GTM (o código que o Heitor mandou em
-  // 2026-12-07; a tag mora em ./layout.tsx). Concluído é a rede criada: com a
-  // confirmação de e-mail pendente ou com a sessão já aberta, e então segue
-  // ao /setup. Todo cadastro por aqui nasce em teste grátis.
-  const concluido = !!state && ('concluido' in state || ('needsConfirmation' in state && state.needsConfirmation))
+  // 2026-12-07; a tag mora em ./layout.tsx). Concluído é a rede criada, com a
+  // sessão já aberta, e então segue ao /setup. Todo cadastro por aqui nasce em teste grátis.
+  const concluido = !!state && 'concluido' in state
   useEffect(() => {
     if (!concluido || avisado.current) return
     avisado.current = true
@@ -33,36 +36,6 @@ export default function RegisterPage() {
       <div className="card" style={{ textAlign: 'center' }}>
         <Link href="/setup" className="btn-primary" style={{ display: 'inline-flex' }}>
           Continuar
-        </Link>
-      </div>
-    )
-  }
-
-  if (state && 'needsConfirmation' in state && state.needsConfirmation) {
-    return (
-      <div className="card" style={{ textAlign: 'center' }}>
-        <div style={{
-          width: 48, height: 48, borderRadius: '50%',
-          background: 'var(--brand-soft)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          margin: '0 auto 20px',
-        }}>
-          <span style={{ fontSize: 'var(--text-name)' }}>✉️</span>
-        </div>
-        <h1 style={{
-          fontSize: 'var(--text-title)',
-          fontWeight: 'var(--weight-extrabold)',
-          letterSpacing: 'var(--tracking-tight)',
-          color: 'var(--text)',
-          marginBottom: 10,
-        }}>
-          Confirme seu e-mail
-        </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm-sz)', lineHeight: 1.6 }}>
-          Enviamos um link de confirmação para o seu e-mail. Após confirmar, você poderá fazer login e continuar a configuração.
-        </p>
-        <Link href="/login" className="btn-primary" style={{ display: 'inline-flex', marginTop: 24 }}>
-          Ir para o login
         </Link>
       </div>
     )
@@ -95,6 +68,23 @@ export default function RegisterPage() {
             className="field"
             placeholder="seu@email.com"
           />
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label htmlFor="whatsapp" className="overline">WhatsApp</label>
+          <input
+            id="whatsapp"
+            name="whatsapp"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            className="field"
+            placeholder="(00) 00000-0000"
+            value={whatsapp}
+            onChange={e => { setDigitosAMais(temDigitosDeMais(e.target.value)); setWhatsapp(maskTelefoneDigitando(e.target.value)) }}
+          />
+          {digitosAMais && <AvisoDosDigitosAMais ficou={whatsapp} />}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

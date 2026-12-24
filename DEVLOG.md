@@ -1778,6 +1778,15 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-23 — O cadastro entra direto, com o WhatsApp
+
+Dos nove cadastros da primeira semana de anúncios, quatro pararam na confirmação
+do e-mail: o link voltava ao login sem avisar nada, e o login dizia "senha
+incorreta". O Heitor decidiu deixar entrar direto, pedir o WhatsApp no cadastro
+e confirmar o e-mail só ao assinar um plano. Regras em
+`docs/regras/plataforma.md`. Fora desta entrega, sem decisão: a primeira tela do
+`/setup` mais curta e o funil do cadastro na aba "Em teste".
+
 ### 2026-12-23 — O tour com os públicos e a campanha por WhatsApp
 
 O Heitor: "agora vamos atualizar o onboarding com as novas adicoes". Os cartões de Notificações, Públicos e Templates

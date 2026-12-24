@@ -86,6 +86,8 @@ export async function updateSession(request: NextRequest) {
       || pathname === '/reset-password' || pathname === '/update-password'
       // A volta do link de e-mail: é ela que ABRE a sessão (app/auth/confirm).
       || pathname === '/auth/confirm'
+      // O link que confirma o e-mail, aberto também no celular, sem sessão.
+      || pathname === '/auth/email'
       // O fim da sessão de suporte: funciona também com a sessão já derrubada
       // (vencida ou revogada), para devolver o atendente ao painel.
       || pathname === '/auth/suporte-fim'

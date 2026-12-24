@@ -26,6 +26,9 @@ export const AVISOS_DA_URL = {
   // A8 da 38ª (decisão do Claude, 27/11, pelo CLAUDE.md §6): o `?c=` de uma conversa da rede fora
   // das caixas do cargo abria calado em "Selecione uma conversa". Nada da conversa é dito.
   'conversa-fora-do-alcance': 'Essa conversa é de um número de WhatsApp que o seu cargo não vê no Inbox.',
+  // O link que confirma o e-mail ao assinar (o Heitor, 23/12).
+  'email-confirmado':    'E-mail confirmado. Agora é só assinar.',
+  'email-link-invalido': 'Este link não vale mais. Peça outro ao assinar.',
   // A11 da 67ª (o Heitor, 03/12, à R89): o "Baixar" do pacote da LGPD é um endereço do sistema
   // (lib/lgpd/baixar-o-pacote); a recusa volta à tela de onde veio, com o motivo.
   'lgpd-nao-encontrado': 'Esse pacote de dados não foi encontrado.',

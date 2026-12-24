@@ -2449,6 +2449,8 @@ a.suporte-link-forte:hover { color: var(--brand); }
 .confirmar-pedido-calculando { color: var(--text-muted); }
 .confirmar-pedido-perde { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); }
 .confirmar-pedido-campo { display: flex; flex-direction: column; gap: 4px; }
+.confirmar-pedido-email { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius-row); background: var(--brand-soft); overflow-wrap: anywhere; }
+.confirmar-pedido-email svg { flex: none; color: var(--brand); }
 .confirmar-pedido-cancelar { display: flex; justify-content: flex-end; }
 .escolher-plano-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 8px; }
 .escolher-plano-botoes td { padding: 10px 8px; }

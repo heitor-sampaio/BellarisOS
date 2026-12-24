@@ -82,14 +82,35 @@ um muro que não depende de cada trava do código.
 - **O login só nasce pelo servidor** (o Heitor, 2026-12-14: "tudo que envolve
   registro no banco tem que ser feito pelo servidor"). O cadastro do site
   (`registerAction`) cria o login por `auth.admin.createUser` com a senha que
-  a própria pessoa escolheu (não é provisória) e, com a confirmação de e-mail
-  ligada no Auth (`confirmacaoDeEmailLigada`, lida de `/auth/v1/settings`),
-  manda o e-mail pelo `auth.resend`; sem ela, o login nasce confirmado e a
-  sessão abre na hora. O e-mail não saiu: o login some e a rede não nasce. O
+  a própria pessoa escolheu (não é provisória). O
   cadastro aberto do Supabase fica desligado ("Allow new users to sign up";
   `enable_signup = false` no banco de teste): a chave pública não cria login.
   Prova: `e2e/autenticacao-cadastro-pelo-servidor.spec.ts`,
   `tests/cadastro-pelo-servidor.test.ts`.
+- **O cadastro entra direto, e o e-mail se confirma ao assinar** (o Heitor,
+  2026-12-23: "pode deixar entrar direto, e coloca o whatsapp no cadastro, a
+  gente pede para confirmar o email quando for assinar um plano"). O cadastro
+  pede e-mail, WhatsApp e senha, grava o WhatsApp na rede e em quem se
+  cadastrou, e leva ao `/setup` com a sessão aberta. Nenhum e-mail sai.
+  - O login é liberado no Auth DEPOIS de a rede existir e fica com a marca
+    `app_metadata.email_a_confirmar`. É ela que diz que o e-mail não foi
+    provado, nunca o `email_confirmed_at`: o primeiro admin do sistema
+    (`primeiro-admin.ts`) e a aba "Em teste" olham as duas coisas.
+  - Assinar ou trocar de plano (`assinarPlano`, `trocarPlano`,
+    `assinarNaContaSuspensa`) recusa com `confirmarEmail` enquanto a marca
+    estiver lá: a janela mostra o e-mail, manda o link e segue de onde parou.
+    O e-mail digitado errado se corrige ali, só enquanto não foi confirmado
+    (decisão do Claude).
+  - O link é `/auth/email?t=…`, com um token assinado pelo servidor, que vale 7
+    dias e em qualquer aparelho. O e-mail sai pelo modelo "Magic link" do Auth;
+    o HTML mora em `supabase/templates/confirmar-email.html` (o painel do
+    Supabase é cópia). Entrar por um link de senha também confirma.
+  - Quem se cadastrou antes de 23/12 e não abriu o e-mail entra pelo login com
+    a senha certa (`liberarQuemFicouNoMeio`).
+  - Dez cadastros por hora do mesmo endereço de internet (`cadastro_tentar`;
+    decisão do Claude): o limite de envio de e-mails, que segurava um robô, saiu.
+  - Prova: `e2e/assinatura-confirma-o-email.spec.ts`,
+    `tests/email-a-confirmar.test.ts`, `tests/login-libera-quem-nao-confirmou.test.ts`.
 - **Nenhum login do app da rede sem vínculo** (o Heitor, 5ª simulação,
   2026-11-01: "não deve ter como ter um login sem vínculo, ou é rede ou é
   unidade"): todo login do app da rede é membro de uma rede (abrangência rede ou

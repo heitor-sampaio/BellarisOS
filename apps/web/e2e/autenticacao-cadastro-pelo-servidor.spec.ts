@@ -42,6 +42,7 @@ test('o cadastro do site cria a conta e a rede, e segue ao setup', async ({ page
   try {
     await page.goto('/register')
     await page.locator('input[name="email"]').fill(email)
+    await page.locator('input[name="whatsapp"]').fill('41998765432')
     await page.locator('input[name="password"]').fill('Senha-de-teste-123')
     await page.locator('input[name="confirmPassword"]').fill('Senha-de-teste-123')
     await page.locator('button[type="submit"]').click()

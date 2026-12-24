@@ -147,6 +147,7 @@ test.describe.serial('autenticação pela tela', () => {
     const redes = async () => (await db().from('tenants').select('id').eq('email', f!.email)).data?.length ?? 0
     await semSessao(browser, async p => {
       await p.goto('/register')
+      await p.locator('input[name="whatsapp"]').fill('41998765432')
       await p.locator('input[name="email"]').fill(f!.email)
       await p.locator('input[name="password"]').fill(SENHA)
       await p.locator('input[name="confirmPassword"]').fill(`${SENHA}x`)

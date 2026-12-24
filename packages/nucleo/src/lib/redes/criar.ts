@@ -26,6 +26,8 @@ export interface NovaRede {
   nomeDaRede:        string
   documento?:        string | null
   telefone?:         string | null
+  /** O WhatsApp de quem se cadastrou, no membro dele. */
+  telefoneDoResponsavel?: string | null
   /** Base do slug da rede (ex.: o domínio do e-mail ou o nome). */
   slugBase:          string
   planStatus:        'trial' | 'active'
@@ -78,7 +80,7 @@ export async function semearRede(n: NovaRede): Promise<ResultadoDaRede> {
 
     await gravar(admin.from('users').insert({
       auth_id: n.authId, tenant_id: tenant.id, branch_id: null,
-      name: n.nomeDoResponsavel.trim() || n.email, email: n.email, role_id: cargo?.id ?? null,
+      name: n.nomeDoResponsavel.trim() || n.email, email: n.email, phone: n.telefoneDoResponsavel ?? null, role_id: cargo?.id ?? null,
     }), 'criar o responsável pela rede')
 
     await gravar(admin.rpc('set_user_claims', {

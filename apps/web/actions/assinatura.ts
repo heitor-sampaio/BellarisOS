@@ -17,6 +17,7 @@ import { getCachedMember } from '@/lib/cached-queries'
 import { sessaoDeSuporteAtual } from '@/lib/suporte/requisicao'
 import { motivoDoBloqueio } from '@/lib/redes/situacao'
 import { ENTRADA_DA_ESCOLHA } from '@/lib/planos/entrada-da-escolha'
+import { emailQueFalta } from '@/lib/cadastro/email-a-confirmar'
 import { aplicarEscolha } from '@/lib/planos/aplicar-escolha'
 
 /**
@@ -72,6 +73,20 @@ async function redeAberta(tenantId: string): Promise<string | null> {
   return rede?.planStatus === 'canceled' ? 'A assinatura está cancelada. Fale com o BellarisOS pela Ajuda.' : null
 }
 
+/**
+ * Escolher um plano pede o e-mail confirmado (o Heitor, 2026-12-23: "a gente
+ * pede para confirmar o email quando for assinar um plano"). Só falta a quem
+ * se cadastrou pelo site e ainda não abriu o link.
+ */
+async function faltaOEmail(authId: string): Promise<{ error: string; confirmarEmail?: string } | null> {
+  try {
+    const email = await emailQueFalta(authId)
+    return email === null ? null : { error: 'Confirme o seu e-mail para assinar.', confirmarEmail: email }
+  } catch (e) {
+    return { error: mensagemDoErro(e) }
+  }
+}
+
 /** Trava, confere a rede e pede ao sistema; depois do ok, expira o cache da rede. */
 async function fazerOPedido(pedido: PedidoDaRede): Promise<ResultadoDoPedido> {
   const ctx = await getTenantContext()
@@ -80,6 +95,10 @@ async function fazerOPedido(pedido: PedidoDaRede): Promise<ResultadoDoPedido> {
   const tenantId = ctx.tenantId!
   const cancelada = await redeAberta(tenantId)
   if (cancelada) return { error: cancelada }
+  if (pedido.acao === 'plano') {
+    const falta = await faltaOEmail(ctx.userId)
+    if (falta) return falta
+  }
   const ator = { id: ctx.internalUserId!, nome: ctx.userName }
   // A escolha do que fica no plano menor leva quem escolheu (a Auditoria, quando o cron a aplica).
   const comAtor = pedido.acao === 'plano' && pedido.escolha ? { ...pedido, escolha: { ...pedido.escolha, ator } } : pedido
@@ -208,7 +227,7 @@ export async function desfazerAgendado(): Promise<ResultadoDoPedido> {
  * suporte e do app; a rede suspensa e sem cobrança ligada (com ela, o caminho é
  * pagar a fatura). Devolve a rede e quem pede, ou a recusa.
  */
-async function travasDaContaSuspensa(): Promise<{ tenantId: string; ator: { id: string; nome: string } } | { error: string }> {
+async function travasDaContaSuspensa(): Promise<{ tenantId: string; authId: string; ator: { id: string; nome: string } } | { error: string }> {
   const claims = await lerClaims()
   if (!claims || marcaDaPlataforma(claims)) return { error: 'Sem acesso.' }
   const tenantId = (claims.app_metadata as { tenant_id?: string | null } | undefined)?.tenant_id ?? null
@@ -222,7 +241,7 @@ async function travasDaContaSuspensa(): Promise<{ tenantId: string; ator: { id: 
   const s = await ler(createAdminClient().from('tenant_subscriptions').select('cobranca').eq('tenant_id', tenantId).maybeSingle(),
     'ler a cobrança da rede') as { cobranca: string } | null
   if (s?.cobranca === 'ativa' || s?.cobranca === 'cortesia') return { error: 'Pague a fatura em aberto para voltar.' }
-  return { tenantId, ator: { id: membro.id, nome: membro.name } }
+  return { tenantId, authId: claims.sub, ator: { id: membro.id, nome: membro.name } }
 }
 
 /** A simulação de assinar, na `/conta-suspensa`. */
@@ -238,6 +257,8 @@ export async function assinarNaContaSuspensa(planoId: string, documento?: string
   if ('error' in t) return t
   const valido = validarPedido({ acao: 'plano', planoId, ...(documento ? { documento } : {}) })
   if (!valido) return { error: 'Pedido inválido.' }
+  const falta = await faltaOEmail(t.authId)
+  if (falta) return falta
   // Sem revalidar aqui: o sistema já expira o cache da rede no app, e a página
   // refeita agora tiraria a tabela (e a janela com o "Pagar") da tela.
   return pedirAoSistema(t.tenantId, valido, t.ator)

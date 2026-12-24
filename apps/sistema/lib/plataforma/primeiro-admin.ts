@@ -36,7 +36,8 @@ export async function promoverSeForOAdmin(user: {
   // faria signUp direto (a chave pública está no navegador) com o e-mail da
   // variável e viraria ADMIN. A conta criada pelo "esqueci a senha" já nasce
   // confirmada; a de um signUp, só depois do link do e-mail.
-  if (!user.email_confirmed_at) return 'nao_e_o_email'
+  // O login do cadastro entra sem provar o e-mail (23/12): a marca diz que falta.
+  if (!user.email_confirmed_at || user.app_metadata?.email_a_confirmar === true) return 'nao_e_o_email'
   const admin = createAdminClient()
 
   // Membro de rede ou cliente final: fica como está.

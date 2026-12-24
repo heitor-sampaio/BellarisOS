@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { tirarAMarca } from '@/lib/cadastro/email-a-confirmar'
 import { caminhoInterno, urlPublica } from '@/lib/origem'
 
 /**
@@ -28,11 +29,11 @@ export async function GET(req: NextRequest) {
   const next = caminhoInterno(url.searchParams.get('next'))
 
   const supabase = await createClient()
-  const { error } = code
+  const { data, error } = code
     ? await supabase.auth.exchangeCodeForSession(code)
     : tokenHash && type
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
-      : { error: new Error('link sem código') }
+      : { data: null, error: new Error('link sem código') }
 
   if (error) {
     // Endereço público, não o do servidor: ver lib/origem.ts.
@@ -40,5 +41,7 @@ export async function GET(req: NextRequest) {
     volta.searchParams.set('erro', 'link')
     return NextResponse.redirect(volta)
   }
+  // Abriu um link que só chega por e-mail: o e-mail do cadastro está provado (23/12).
+  if (data?.user) await tirarAMarca(data.user).catch(e => console.error('[auth/confirm]', e))
   return NextResponse.redirect(urlPublica(req, next))
 }

@@ -13,12 +13,13 @@ import { destinoPelosClaims, contaSemVinculo } from '@/lib/destino-da-sessao'
 import { bonusDePrimeiroAcesso } from '@/lib/fidelidade/bonus'
 import { semearRede, fimDoTesteParaHoje } from '@/lib/redes/criar'
 import { comLoginNovo } from '@/lib/login-novo'
-import { confirmacaoDeEmailLigada } from '@/lib/cadastro/confirmacao-de-email'
+import { liberarEntrada, liberarQuemFicouNoMeio, muitosCadastrosDaqui } from '@/lib/cadastro/email-a-confirmar'
+import { telefoneDoCadastro } from '@estetica-os/utils'
 import { registrarEntradaNaAuditoria } from '@/lib/auditoria/entrada'
 import { registrarEntradaDaClienteNaAuditoria } from '@/lib/clientes/entrada-na-auditoria'
 
 export async function registerAction(
-  _prevState: { error: string } | { needsConfirmation: boolean } | { concluido: true } | undefined,
+  _prevState: { error: string } | { concluido: true } | undefined,
   formData: FormData,
 ) {
   const raw = {
@@ -33,7 +34,12 @@ export async function registerAction(
     return { error: msg }
   }
 
-  const { email, password } = parsed.data
+  const { password } = parsed.data
+  const email = parsed.data.email.toLowerCase()
+  // O WhatsApp de quem se cadastra (o Heitor, 2026-12-23: "coloca o whatsapp no cadastro").
+  const whatsapp = telefoneDoCadastro(String(formData.get('whatsapp') ?? ''))?.gravar
+  if (!whatsapp) return { error: 'Informe o WhatsApp com DDD.' }
+  if (await muitosCadastrosDaqui()) return { error: 'Muitos cadastros seguidos. Tente de novo em uma hora.' }
   const supabase = await createClient()
   const admin = createAdminClient()
 
@@ -44,15 +50,11 @@ export async function registerAction(
   // pública, sem passar por aqui. Agora o cadastro aberto fica desligado no
   // Auth, e só o servidor cria login. A senha é a que a própria pessoa
   // escolheu: não é provisória (tests/senha-provisoria.test.ts).
-  let confirmar: boolean
-  try {
-    confirmar = await confirmacaoDeEmailLigada()
-  } catch (e) {
-    console.error('[cadastro] sem as configurações do Auth', e)
-    return { error: 'Erro ao criar conta. Tente novamente.' }
-  }
+  //
+  // Nasce SEM confirmar, e só se libera depois de ter a rede: o app do sistema
+  // promove a ADMIN o e-mail da variável que entra confirmado e sem rede.
   const { data: criado, error: erroAoCriar } = await admin.auth.admin.createUser({
-    email, password, email_confirm: !confirmar,
+    email, password, email_confirm: false,
   })
   if (erroAoCriar) {
     if (erroAoCriar.code === 'email_exists') return { error: 'Este e-mail já está cadastrado.' }
@@ -61,36 +63,27 @@ export async function registerAction(
   const authUser = criado.user
   if (!authUser) return { error: 'Erro ao criar conta. Tente novamente.' }
 
-  // O e-mail de confirmação sai pelo reenvio do Auth (o mesmo modelo do
-  // `signUp`), que não depende do cadastro aberto. Não saiu (limite de envio,
-  // SMTP): o login some e a rede não nasce, como quando o `signUp` recusava.
   // A rede nasce pelo MESMO caminho do "Nova rede" do /sistema
   // (lib/redes/criar.ts), em teste pelos dias da configuração da plataforma.
   // A rede não nasceu: o login some junto (`comLoginNovo`) — nenhum login sem
   // vínculo (o Heitor, 2026-11-01). Antes ficava solto, e a pessoa nem podia
   // tentar de novo com o mesmo e-mail ("já cadastrado").
   const rede = await comLoginNovo(admin, authUser.id, async () => {
-    if (confirmar) {
-      const { error } = await supabase.auth.resend({ type: 'signup', email })
-      if (error) {
-        console.error('[cadastro] o e-mail de confirmação não saiu', error.message)
-        return { ok: false as const }
-      }
-    }
     return semearRede({
       authId: authUser.id, email, nomeDoResponsavel: email, nomeDaRede: 'Minha rede',
       slugBase: email.split('@')[1]?.split('.')[0] ?? 'clinica',
+      telefone: whatsapp, telefoneDoResponsavel: whatsapp,
       planStatus: 'trial', trialEndsAt: await fimDoTesteParaHoje(),
     })
   }, r => !r.ok)
   if (!rede.ok) return { error: 'Erro ao configurar conta. Tente novamente.' }
 
-  // Com a confirmação de e-mail ligada, a sessão abre depois do link.
-  if (confirmar) return { needsConfirmation: true }
-
-  // Sem ela, o login nasceu confirmado: a sessão abre agora, no cookie do servidor.
-  const { error: erroAoEntrar } = await supabase.auth.signInWithPassword({ email, password })
-  if (erroAoEntrar) return { error: 'Conta criada, mas não deu para entrar. Entre pelo login.' }
+  // Entra direto; o e-mail se confirma ao assinar um plano (o Heitor,
+  // 2026-12-23: "pode deixar entrar direto … a gente pede para confirmar o
+  // email quando for assinar um plano"). Não liberou agora: o login libera.
+  const entrou = await liberarEntrada(admin, authUser.id)
+    && !(await supabase.auth.signInWithPassword({ email, password })).error
+  if (!entrou) return { error: 'Conta criada, mas não deu para entrar. Entre pelo login.' }
 
   // A página leva ao /setup depois de avisar o GTM do cadastro concluído
   // (app/(auth)/register/page.tsx): com o redirect daqui, a tela não sabia
@@ -113,7 +106,12 @@ export async function loginAction(
   if (!parsed.success) return { error: 'Dados inválidos' }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword(parsed.data)
+  let { error } = await supabase.auth.signInWithPassword(parsed.data)
+  // Quem se cadastrou antes de 23/12 e não abriu o e-mail lia "senha
+  // incorreta". O Auth só diz isto com a senha certa: libera e entra.
+  if (error?.code === 'email_not_confirmed' && await liberarQuemFicouNoMeio(parsed.data.email)) {
+    ({ error } = await supabase.auth.signInWithPassword(parsed.data))
+  }
   // A conta desativada pela clínica (`ban_duration`, §11) responde
   // `user_banned`: dizer "senha incorreta" fazia a pessoa tentar de novo e
   // pedir outra senha (J-68). O Auth diz `user_banned` antes de conferir a

@@ -12,7 +12,11 @@ import { urlDoHost } from '@estetica-os/nucleo/lib/plataforma/destino'
  * "feito" sem o sistema ter atendido seria mentira. Um `{ error }` do sistema (a recusa do banco, o erro
  * do Asaas) passa como veio. Nunca lança.
  */
-export type ResultadoDoPedido = { ok: true; faturaUrl?: string; aviso?: string } | { error: string }
+export type ResultadoDoPedido = { ok: true; faturaUrl?: string; aviso?: string } | {
+  error: string
+  /** O e-mail que quem assina ainda não confirmou: a janela pede o link. */
+  confirmarEmail?: string
+}
 
 const SEM_RESPOSTA = 'O BellarisOS não respondeu. Tente de novo em instantes.'
 

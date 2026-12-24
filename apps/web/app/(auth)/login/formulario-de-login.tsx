@@ -7,6 +7,9 @@ import Link from 'next/link'
 /** Por que a pessoa voltou ao login (`?acesso=`) — dito na tela, não só na URL. */
 const AVISOS_DE_ACESSO: Record<string, string> = {
   desativado: 'Seu acesso foi desativado. Fale com quem administra a rede.',
+  // A volta do link que confirma o e-mail, aberto onde a pessoa não está dentro.
+  'email-confirmado': 'E-mail confirmado. Volte à assinatura para concluir.',
+  'email-link-invalido': 'Este link não vale mais. Peça outro na assinatura.',
   // A sessão de alguém da equipe da plataforma (proxy, buildContext): os apps dela são outros.
   plataforma: 'A equipe da plataforma entra por admin.bellarisos.com ou suporte.bellarisos.com.',
 }

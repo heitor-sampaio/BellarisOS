@@ -11,16 +11,18 @@ import path from 'node:path'
  * de ficar ligado: qualquer um criava login direto no Supabase com a chave
  * pública, sem passar por validação nenhuma do sistema.
  *
- * Agora o login nasce pela API de administração (a chave de serviço) e o
- * e-mail de confirmação sai pelo reenvio do Auth, que não depende do cadastro
- * aberto. Com o cadastro aberto desligado no Supabase, só o servidor cria
+ * Agora o login nasce pela API de administração (a chave de serviço). Desde
+ * 23/12 nenhum e-mail sai no cadastro: a pessoa entra direto, e a confirmação
+ * é pedida ao assinar um plano. Com o cadastro aberto desligado no Supabase, só o servidor cria
  * login.
  */
 
 const chamadas: string[] = []
-let confirmacaoLigada = true
+let muitos = false
+let liberou = true
+let redeNasce = true
+const redes: Record<string, unknown>[] = []
 let criar: { error: { code?: string; message: string } | null } = { error: null }
-let reenvio: { error: { message: string } | null } = { error: null }
 const criados: Record<string, unknown>[] = []
 const apagados: string[] = []
 
@@ -33,10 +35,13 @@ vi.mock('@/lib/fidelidade/bonus', () => ({ bonusDePrimeiroAcesso: async () => {}
 vi.mock('@/lib/auditoria/entrada', () => ({ registrarEntradaNaAuditoria: async () => {} }))
 vi.mock('@/lib/clientes/entrada-na-auditoria', () => ({ registrarEntradaDaClienteNaAuditoria: async () => {} }))
 vi.mock('@/lib/redes/criar', () => ({
-  semearRede: async () => { chamadas.push('rede'); return { ok: true } },
+  semearRede: async (n: Record<string, unknown>) => { chamadas.push('rede'); redes.push(n); return { ok: redeNasce } },
   fimDoTesteParaHoje: async () => null,
 }))
-vi.mock('@/lib/cadastro/confirmacao-de-email', () => ({ confirmacaoDeEmailLigada: async () => confirmacaoLigada }))
+vi.mock('@/lib/cadastro/email-a-confirmar', () => ({
+  muitosCadastrosDaqui: async () => muitos,
+  liberarEntrada: async () => { chamadas.push('liberar entrada'); return liberou },
+}))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     auth: { admin: {
@@ -53,7 +58,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: {
       signUp: async () => { chamadas.push('signUp público'); return { data: { user: null, session: null }, error: null } },
-      resend: async (o: { type: string; email: string }) => { chamadas.push(`reenviar ${o.type}`); return { data: {}, error: reenvio.error } },
+      resend: async (o: { type: string; email: string }) => { chamadas.push(`reenviar ${o.type}`); return { data: {}, error: null } },
       signInWithPassword: async () => { chamadas.push('entrar'); return { data: {}, error: null } },
     },
   }),
@@ -61,32 +66,41 @@ vi.mock('@/lib/supabase/server', () => ({
 
 const { registerAction } = await import('@/actions/auth')
 
-function form(email = 'dona@clinica.com.br', senha = 'Senha123') {
+function form(extra: Record<string, string> = {}) {
   const f = new FormData()
-  f.set('email', email); f.set('password', senha); f.set('confirmPassword', senha)
+  const dados = { email: 'dona@clinica.com.br', whatsapp: '(41) 99876-5432', password: 'Senha123', confirmPassword: 'Senha123', ...extra }
+  for (const [k, v] of Object.entries(dados)) f.set(k, v)
   return f
 }
 
 beforeEach(() => {
-  chamadas.length = 0; criados.length = 0; apagados.length = 0
-  confirmacaoLigada = true; criar = { error: null }; reenvio = { error: null }
+  chamadas.length = 0; criados.length = 0; apagados.length = 0; redes.length = 0
+  criar = { error: null }; muitos = false; liberou = true
 })
 
-describe('o cadastro cria o login pelo servidor', () => {
-  it('nunca usa o signUp público: cria pela administração e manda a confirmação', async () => {
+// O Heitor, 2026-12-23: "pode deixar entrar direto, e coloca o whatsapp no
+// cadastro, a gente pede para confirmar o email quando for assinar um plano".
+describe('o cadastro cria o login pelo servidor e deixa entrar direto', () => {
+  it('nunca usa o signUp público nem manda e-mail: cria, faz a rede, libera a entrada e abre a sessão', async () => {
     const r = await registerAction(undefined, form())
-    expect(r).toEqual({ needsConfirmation: true })
-    expect(chamadas).not.toContain('signUp público')
-    expect(chamadas).toEqual(['criar login', 'reenviar signup', 'rede'])
+    expect(r).toEqual({ concluido: true })
+    expect(chamadas).toEqual(['criar login', 'rede', 'liberar entrada', 'entrar'])
+  })
+
+  it('o login só fica confirmado depois de ter a rede: antes disso, o app do sistema promoveria o e-mail do primeiro admin', async () => {
+    await registerAction(undefined, form())
     expect(criados[0]).toMatchObject({ email: 'dona@clinica.com.br', password: 'Senha123', email_confirm: false })
   })
 
-  it('sem confirmação de e-mail no Auth: o login nasce confirmado e a sessão abre', async () => {
-    confirmacaoLigada = false
-    const r = await registerAction(undefined, form())
-    expect(r).toEqual({ concluido: true })
-    expect(chamadas).toEqual(['criar login', 'rede', 'entrar'])
-    expect(criados[0]).toMatchObject({ email_confirm: true })
+  it('o WhatsApp vai para quem criou e para a rede, no formato do cadastro', async () => {
+    await registerAction(undefined, form({ whatsapp: '5541998765432' }))
+    expect(redes[0]).toMatchObject({ telefone: '(41) 99876-5432', telefoneDoResponsavel: '(41) 99876-5432' })
+  })
+
+  it.each(['', '99876', 'abc'])('WhatsApp "%s": recusa e não cria nada', async whatsapp => {
+    const r = await registerAction(undefined, form({ whatsapp }))
+    expect(r).toEqual({ error: 'Informe o WhatsApp com DDD.' })
+    expect(chamadas).toEqual([])
   })
 
   it('e-mail que já tem conta: diz que já está cadastrado e não cria nada', async () => {
@@ -96,12 +110,26 @@ describe('o cadastro cria o login pelo servidor', () => {
     expect(chamadas).toEqual(['criar login'])
   })
 
-  it('o e-mail de confirmação não saiu: o login novo some e a rede não nasce', async () => {
-    reenvio = { error: { message: 'email rate limit exceeded' } }
+  it('muitos cadastros do mesmo endereço de internet: recusa antes de criar', async () => {
+    muitos = true
     const r = await registerAction(undefined, form())
+    expect(r).toEqual({ error: 'Muitos cadastros seguidos. Tente de novo em uma hora.' })
+    expect(chamadas).toEqual([])
+  })
+
+  it('a rede não nasceu: o login novo some', async () => {
+    redeNasce = false
+    const r = await registerAction(undefined, form())
+    redeNasce = true
     expect(r).toHaveProperty('error')
-    expect(chamadas).not.toContain('rede')
     expect(apagados).toEqual(['auth-novo'])
+  })
+
+  it('a entrada não se liberou: a conta fica, e o login a libera depois', async () => {
+    liberou = false
+    const r = await registerAction(undefined, form())
+    expect(r).toEqual({ error: 'Conta criada, mas não deu para entrar. Entre pelo login.' })
+    expect(apagados).toEqual([])
   })
 })
 

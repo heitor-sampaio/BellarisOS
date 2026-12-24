@@ -3,11 +3,12 @@
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { X } from 'lucide-react'
+import { MailCheck, X } from 'lucide-react'
 import {
   assinarNaContaSuspensa, assinarPlano, cancelarAssinaturaPelaRede, desfazerAgendado,
   simularNaContaSuspensa, simularPedido, trocarPlano,
 } from '@/actions/assinatura'
+import { mandarLinkDoEmail } from '@/actions/confirmar-email'
 import { JanelaModal } from '@/components/shared/janela-modal'
 import { SegSelect } from '@/components/shared/seg-select'
 import { useNoApp } from '@/lib/app-nativo/no-app'
@@ -23,6 +24,8 @@ import { temExcedente, type Ativos } from '@/lib/planos/escolha-do-plano'
  * janela mostra o que muda e quanto, pela simulação do banco (princípio 3), o
  * que a rede perde e, se o banco recusa, o motivo, com o "Confirmar" desligado.
  * Assinar sem o CPF/CNPJ da rede pede o documento; cancelar pede o motivo.
+ * Quem ainda não confirmou o e-mail confirma aqui, no meio do assinar (o
+ * Heitor, 2026-12-23): o que já foi preenchido fica.
  * Depois, com uma fatura para pagar agora, a janela fica aberta com o "Pagar".
  */
 
@@ -50,6 +53,9 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
   const [motivo, setMotivo] = useState('')
   const [conteMais, setConteMais] = useState('')
   const [fatura, setFatura] = useState<string | null>(null)
+  // O e-mail que falta confirmar, e para onde o link foi.
+  const [email, setEmail] = useState<string | null>(null)
+  const [enviadoPara, setEnviadoPara] = useState<string | null>(null)
   const [pendente, iniciar] = useTransition()
   // O plano novo tem menos do que a rede usa (R120 e R122, o Heitor, 17/12): a Admin escolhe o que fica.
   const [ativos, setAtivos] = useState<{ ativos: Ativos; eu: string | null } | null>(null)
@@ -103,7 +109,14 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
         : naContaSuspensa
           ? await assinarNaContaSuspensa(pedido.planoId, doc)
           : pedido.assinar ? await assinarPlano(pedido.planoId, doc) : await trocarPlano(pedido.planoId, escolha ?? undefined)
-      if ('error' in r) { setErro(r.error); return }
+      if ('error' in r) {
+        if (r.confirmarEmail === undefined) { setErro(r.error); return }
+        // Voltou a pedir depois do link: ele ainda não foi aberto.
+        if (enviadoPara) setErro('O link ainda não foi aberto.')
+        else setEmail(r.confirmarEmail)
+        return
+      }
+      setEmail(null)
       if (r.faturaUrl) {
         setFatura(r.faturaUrl)
         if (r.aviso) toast.message(r.aviso)
@@ -113,6 +126,56 @@ export function ConfirmarPedido({ titulo, pedido, nomes, pedirDocumento, naConta
       onFechar()
       router.refresh()
     })
+  }
+
+  function mandarLink() {
+    setErro(null)
+    iniciar(async () => {
+      const para = (email ?? '').trim()
+      const r = await mandarLinkDoEmail(para)
+      if ('error' in r) { setErro(r.error); return }
+      setEnviadoPara(para)
+    })
+  }
+
+  if (email !== null) {
+    return (
+      <JanelaModal onFechar={fechar} rotulo="Confirme seu e-mail" largura={480} travado={pendente} papel="alertdialog">
+        <form className="adicionais-da-rede-janela" onSubmit={e => { e.preventDefault(); if (enviadoPara) confirmar(); else mandarLink() }}>
+          <div className="adicionais-da-rede-janela-topo">
+            <h2>Confirme seu e-mail</h2>
+            <button type="button" onClick={fechar} className="btn-ghost" aria-label="Fechar" disabled={pendente}><X size={15} /></button>
+          </div>
+          {enviadoPara ? (
+            <p className="confirmar-pedido-email" role="status">
+              <MailCheck size={18} aria-hidden />
+              <span>Link enviado para <strong>{enviadoPara}</strong></span>
+            </p>
+          ) : (
+            <label className="confirmar-pedido-campo">
+              <span className="field-label">E-mail de acesso</span>
+              <input className="field" type="email" required maxLength={200} autoComplete="email"
+                value={email} onChange={e => setEmail(e.target.value)} disabled={pendente} />
+            </label>
+          )}
+          {erro && <p className="adicionais-da-rede-erro" role="alert">{erro}</p>}
+          <div className="adicionais-da-rede-janela-acoes">
+            {enviadoPara ? (
+              <>
+                <button type="button" className="btn-ghost" disabled={pendente}
+                  onClick={() => { setErro(null); setEnviadoPara(null) }}>Mandar de novo</button>
+                <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? 'Conferindo…' : 'Já confirmei'}</button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn-ghost" onClick={() => { setErro(null); setEmail(null) }} disabled={pendente}>Voltar</button>
+                <button type="submit" className="btn-primary" disabled={pendente || !email.trim()}>{pendente ? 'Enviando…' : 'Enviar link'}</button>
+              </>
+            )}
+          </div>
+        </form>
+      </JanelaModal>
+    )
   }
 
   return (
