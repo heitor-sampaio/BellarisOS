@@ -21,6 +21,11 @@ dentro do sistema (a regra de 09/12, em `plataforma.md`).
   na página.
 - **O produto aparece em telas REAIS**, fotografadas de uma rede fictícia.
 
+**O link do anúncio chega ao cadastro** (24/12): "Começar grátis" leva ao
+`/register` as marcas da campanha com que a pessoa chegou ao site
+(`linksDaClinica(origem)`), para o funil da aba "Em teste" (`plataforma.md`).
+Prova: `apps/site/tests/origem-do-anuncio.test.ts`.
+
 ## O posicionamento (decisão do Heitor, 2026-10-18)
 
 "Não somos sistemas separados, somos literalmente um sistema operacional para

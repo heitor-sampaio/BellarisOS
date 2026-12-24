@@ -1,4 +1,6 @@
 import { connection } from 'next/server'
+import { headers } from 'next/headers'
+import { buscaParaOCadastro } from '@estetica-os/nucleo/lib/cadastro/origem'
 import { Movimento } from '@/components/movimento'
 import { TermosNaTela } from '@/components/termos-na-tela'
 import { Topo, Hero, Faixa, Troca, UmSistema, DiaDaClinica, Facil, AppDaCliente, Destaques, EAinda, EmBreve, Seguranca, Perguntas, Final, Rodape } from '@/components/conteudo'
@@ -15,9 +17,9 @@ import { dadosEstruturados, jsonLd } from '@/lib/dados-estruturados'
  * build do Docker não tem —, com os planos e o prazo do teste (os do sistema)
  * em cache de uma hora.
  */
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection()
-  const links = linksDaClinica()
+  const links = linksDaClinica(buscaParaOCadastro(await searchParams, (await headers()).get('referer')))
   const [planos, diasDeTeste] = await Promise.all([lerPlanos(), lerDiasDeTeste()])
   const prazo = prazoDoTeste(diasDeTeste)
 

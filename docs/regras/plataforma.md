@@ -844,6 +844,28 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   em 13 dias", "termina hoje", "terminou", "sem prazo"), o último acesso
   ("hoje", "ontem", "há 7 dias", "Nunca") e o resumo do topo (contato para
   hoje, preenchido; em teste; terminam em 7 dias; nunca acessaram).
+- **O funil do cadastro** (o Heitor, 24/12: "faz o funil na aba Em teste"; o
+  desenho é decisão do Claude): dos últimos 30 dias, quantos abriram o
+  cadastro, se cadastraram, preencheram os dados da rede, criaram a unidade,
+  cadastraram um cliente, fizeram um agendamento e assinaram. A etapa da rede é
+  a mais adiantada que ela cumpriu, e a lista diz qual e há quanto tempo. Em
+  rosé, a etapa em que mais gente parou; quem já agenda está usando o teste e
+  aparece como "ainda não assinou". Ficam de fora as `[sim]`, as `[e2e]` e a
+  criada pelo "Nova rede" (`platform_audit_log`, `rede.criada`). A hora dos
+  dados da rede é a da primeira gravação de um membro, na `auditoria`. As contas
+  moram em `apps/sistema/lib/redes/funil-do-cadastro.ts`.
+  - **Quem abriu o cadastro** é `private.cadastro_visitas`: um número sorteado
+    na aba (`sessionStorage`, sem cookie), a hora e a campanha do link. Não
+    guarda quem é, o endereço de internet nem o código do clique. Robô não
+    conta; quem não se cadastrou some em 90 dias. Só existe a partir desta
+    entrega.
+  - **De qual anúncio veio**: o site leva ao `/register` as marcas do link
+    (`utm_*`, `gclid`, `fbclid`, `ttclid`) ou o site de onde a pessoa veio
+    (`buscaParaOCadastro`, `packages/nucleo/src/lib/cadastro/origem.ts`), e a
+    linha da rede diz "Veio de: Google Ads · campanha". Sem `utm_campaign` no
+    link do anúncio, aparece só "Google Ads".
+  - Prova: `apps/sistema/tests/funil-do-cadastro.test.ts`,
+    `tests/origem-do-cadastro.test.ts`, `e2e/sistema-funil-do-cadastro.spec.ts`.
 - **Quem saiu do teste** (o Heitor, 02/12: "4 - sim", a acompanhar também as
   redes que acabaram de sair): a aba "Saíram do teste" (`?ver=saiu`) mostra a
   rede que não está mais em teste ligada (assinou, em atraso, suspensa,

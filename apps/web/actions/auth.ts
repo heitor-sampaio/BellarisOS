@@ -1,4 +1,5 @@
 'use server'
+
 import { origemPublicaDe } from '@/lib/origem'
 import { erroDoAuth } from '@/lib/erro-do-auth'
 import { headers } from 'next/headers'
@@ -13,6 +14,7 @@ import { destinoPelosClaims, contaSemVinculo } from '@/lib/destino-da-sessao'
 import { bonusDePrimeiroAcesso } from '@/lib/fidelidade/bonus'
 import { semearRede, fimDoTesteParaHoje } from '@/lib/redes/criar'
 import { comLoginNovo } from '@/lib/login-novo'
+import { visitaConcluida } from '@/lib/cadastro/visita'
 import { liberarEntrada, liberarQuemFicouNoMeio, muitosCadastrosDaqui } from '@/lib/cadastro/email-a-confirmar'
 import { telefoneDoCadastro } from '@estetica-os/utils'
 import { registrarEntradaNaAuditoria } from '@/lib/auditoria/entrada'
@@ -77,6 +79,7 @@ export async function registerAction(
     })
   }, r => !r.ok)
   if (!rede.ok) return { error: 'Erro ao configurar conta. Tente novamente.' }
+  await visitaConcluida(formData.get('visita'), rede.tenantId)
 
   // Entra direto; o e-mail se confirma ao assinar um plano (o Heitor,
   // 2026-12-23: "pode deixar entrar direto … a gente pede para confirmar o

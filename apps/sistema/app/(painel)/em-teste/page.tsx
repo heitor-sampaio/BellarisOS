@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
-import { lerTodas } from '@estetica-os/nucleo/lib/db'
-import { acompanharTestes, type AnotacaoDoBanco, type RedeEmTeste, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
+import { ler, lerTodas } from '@estetica-os/nucleo/lib/db'
+import { acompanharTestes, fatosDoCadastro, type AnotacaoDoBanco, type RedeEmTeste, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
+import { DIAS_DO_FUNIL, funilDoCadastro, inicioDoFunil } from '@/lib/redes/funil-do-cadastro'
 import { ehSimulacao } from '@/lib/redes/simulacao'
 
 /** O dia do instante em Brasília, dd/mm/aaaa. */
@@ -56,6 +57,9 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
   const { redes, saidas } = acompanharTestes(redesDoBanco, anotacoes, agora)
   // Os números do topo sem as redes de simulação; a lista as mostra.
   const { resumo } = acompanharTestes(redesDoBanco.filter(r => !ehSimulacao(r.nome)), anotacoes, agora)
+  const abandonaram = (await ler(admin.rpc('plataforma_cadastros_abandonados', { p_desde: inicioDoFunil(agora).toISOString() }),
+    'contar quem abriu o cadastro e não enviou') as number | null) ?? 0
+  const funil = funilDoCadastro(redesDoBanco.filter(r => !ehSimulacao(r.nome)).map(fatosDoCadastro), abandonaram, agora)
   const lista = verSaidas ? saidas : redes
   const link = (saiu: boolean, teste: boolean) => {
     const q = new URLSearchParams()
@@ -106,6 +110,20 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
         </div>
       </div>
 
+      <section className="card funil-cadastro" aria-labelledby="funil-do-cadastro">
+        <h2 id="funil-do-cadastro" className="overline">Do cadastro à assinatura, últimos {DIAS_DO_FUNIL} dias</h2>
+        <ol>
+          {funil.map(e => (
+            <li key={e.chave} data-etapa-do-funil={e.chave} data-maior-perda={e.maiorPerda || undefined}>
+              <span className="funil-cadastro-nome">{e.nome}</span>
+              <span className="funil-cadastro-trilho" aria-hidden="true"><span style={{ width: `${e.parte * 100}%` }} /></span>
+              <span className="funil-cadastro-numero" data-chegaram>{e.chegaram}</span>
+              <span className="funil-cadastro-perda" data-pararam>{e.textoDosQuePararam}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <div className="tabs-bar" role="tablist" aria-label="Redes em teste e que saíram">
         <Link href={link(false, comTeste)} role="tab" aria-selected={!verSaidas} className="em-teste-aba">
           Em teste ({redes.length})
@@ -124,7 +142,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
               <tr>
                 <th>Rede</th>
                 {verSaidas ? <><th>Situação</th><th>Fim do teste</th></> : <th>Teste</th>}
-                <th>Último acesso</th><th>Unidades</th><th>Equipe</th>
+                <th>Etapa</th><th>Último acesso</th><th>Unidades</th><th>Equipe</th>
                 <th>Clientes</th><th>Agendamentos</th><th>Próximo contato</th><th><span className="sr-only">Anotações</span></th>
               </tr>
             </thead>
@@ -136,6 +154,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
                     <span className="em-teste-quem">
                       {[r.responsavel.nome, r.responsavel.email ?? r.email, r.responsavel.telefone ?? r.telefone].filter(Boolean).join(' · ')}
                     </span>
+                    {r.origem && <span className="em-teste-quem" data-origem>Veio de: {r.origem}</span>}
                     {!r.responsavel.emailConfirmado && <span className="sistema-selo" data-tom="aviso">E-mail não confirmado</span>}
                   </td>
                   {verSaidas ? <>
@@ -150,6 +169,10 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
                       <span className="em-teste-quem">{r.textoDoFim}</span>
                     </td>
                   )}
+                  <td data-label="Etapa" data-par data-etapa={r.etapa.chave}>
+                    {r.etapa.texto}
+                    {r.etapa.ha && <span className="em-teste-quem">{r.etapa.ha}</span>}
+                  </td>
                   <td data-label="Último acesso" data-par data-ultimo-acesso>{r.textoDoUltimoAcesso}</td>
                   <td data-label="Unidades" data-par data-unidades>{r.unidades}</td>
                   <td data-label="Equipe" data-par>{r.membros}</td>

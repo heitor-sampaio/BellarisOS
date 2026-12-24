@@ -101,11 +101,16 @@ export async function mandarOLink(authId: string, email: string): Promise<{ erro
   return { error: error.status === 429 ? 'Espere um minuto para mandar outro link.' : 'Não deu para mandar o e-mail agora. Tente de novo em instantes.' }
 }
 
+/** O resumo do endereço de internet de quem pede; nunca o endereço. */
+export async function resumoDoEndereco(): Promise<string | null> {
+  const ip = (await headers()).get('x-real-ip')?.trim()
+  return ip ? createHash('sha256').update(`${process.env.SUPABASE_SERVICE_ROLE_KEY}:${ip}`).digest('hex') : null
+}
+
 /** Dez cadastros por hora do mesmo endereço de internet. Sem o endereço (fora da borda), não limita. */
 export async function muitosCadastrosDaqui(): Promise<boolean> {
-  const ip = (await headers()).get('x-real-ip')?.trim()
-  if (!ip) return false
-  const origem = createHash('sha256').update(`${process.env.SUPABASE_SERVICE_ROLE_KEY}:${ip}`).digest('hex')
+  const origem = await resumoDoEndereco()
+  if (!origem) return false
   const { data, error } = await createAdminClient().rpc('cadastro_tentar', { p_origem: origem })
   // Falhou a conta das tentativas: o cadastro segue, para não perder quem está entrando.
   if (error) { console.error('[cadastro] limite:', error.message); return false }

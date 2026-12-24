@@ -1,3 +1,5 @@
+import { textoDaOrigem, type OrigemDoCadastro } from '@estetica-os/nucleo/lib/cadastro/origem'
+import { etapaDaRede, type EtapaDaRede, type FatosDoCadastro } from './funil-do-cadastro'
 import {
   diaNoFuso, diasEntreDias, diasDoTeste, textoDoFimDoTeste,
 } from '@estetica-os/nucleo/lib/redes/dias-do-teste'
@@ -40,6 +42,14 @@ export interface RedeEmTesteDoBanco {
   ativa: boolean
   /** O primeiro pagamento confirmado da assinatura, se houve. */
   pagou_em: string | null
+  /** Quando cada etapa do funil aconteceu pela primeira vez (`funil-do-cadastro.ts`). */
+  rede_em?: string | null
+  unidade_em?: string | null
+  cliente_em?: string | null
+  agendamento_em?: string | null
+  pelo_sistema?: boolean
+  /** A campanha do link em que a pessoa clicou; nula quando a visita não foi registrada. */
+  origem?: Partial<OrigemDoCadastro> | null
 }
 
 /** Uma anotação de `platform_trial_notes`, com o nome de quem anotou. */
@@ -85,7 +95,19 @@ export interface RedeEmTeste {
   situacao: string | null
   ativa: boolean
   pagouEm: string | null
+  etapa: EtapaDaRede
+  origem: string | null
 }
+
+const SEM_ORIGEM: OrigemDoCadastro = {
+  fonte: null, meio: null, campanha: null, anuncio: null, termo: null, clique: null, veio_de: null,
+}
+
+export const fatosDoCadastro = (r: RedeEmTesteDoBanco): FatosDoCadastro => ({
+  entrou_em: r.entrou_em, rede_em: r.rede_em ?? null, unidade_em: r.unidade_em ?? null,
+  cliente_em: r.cliente_em ?? null, agendamento_em: r.agendamento_em ?? null,
+  pagou_em: r.pagou_em, situacao: r.situacao, pelo_sistema: r.pelo_sistema ?? false,
+})
 
 export interface ResumoDosTestes {
   emTeste: number
@@ -150,6 +172,8 @@ export function acompanharTestes(
       unidades: r.unidades, membros: r.membros, clientes: r.clientes, agendamentos: r.agendamentos,
       anotacoes: doTeste, proximoContato, contato: situacaoDoContato(proximoContato, hoje),
       situacao: r.situacao, ativa: r.ativa, pagouEm: r.pagou_em,
+      etapa: etapaDaRede(fatosDoCadastro(r), agora),
+      origem: textoDaOrigem(r.origem ? { ...SEM_ORIGEM, ...r.origem } : null),
     }
   })
 

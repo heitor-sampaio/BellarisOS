@@ -2575,6 +2575,21 @@ a.suporte-link-forte:hover { color: var(--brand); }
 .em-teste-anotacao-acoes { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 .em-teste-anotacao-acoes .btn-ghost { padding: 4px 8px; font-size: var(--text-xs-sz); }
 .em-teste-anotacao-acoes > .suporte-texto-fraco { margin-right: auto; }
+/* O funil do cadastro: a etapa que mais perde gente é a preenchida em rosé (§13). */
+.funil-cadastro { display: flex; flex-direction: column; gap: 14px; }
+.funil-cadastro ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.funil-cadastro li { display: grid; grid-template-columns: 220px minmax(0, 1fr) 40px 150px; gap: 12px; align-items: center; font-size: var(--text-sm-sz); }
+.funil-cadastro-nome { font-weight: var(--weight-semibold); color: var(--text); }
+.funil-cadastro-trilho { height: 14px; border-radius: var(--radius-chip-token); background: var(--bg-app); overflow: hidden; }
+.funil-cadastro-trilho > span { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--text-faint); }
+.funil-cadastro-numero { font-weight: var(--weight-extrabold); text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.funil-cadastro-perda { font-size: var(--text-xs-sz); font-weight: var(--weight-semibold); color: var(--text-muted); }
+.funil-cadastro li[data-maior-perda] .funil-cadastro-trilho > span { background: var(--brand); }
+.funil-cadastro li[data-maior-perda] .funil-cadastro-perda { color: var(--brand); font-weight: var(--weight-bold); }
+@media (max-width: 640px) {
+  .funil-cadastro li { grid-template-columns: minmax(0, 1fr) 28px 132px; gap: 4px 10px; }
+  .funil-cadastro-trilho { grid-column: 1 / -1; grid-row: 2; }
+}
 /* As abas Em teste / Saíram do teste: o desenho das abas da ficha e do Financeiro. */
 .em-teste-aba {
   padding: 10px 18px; margin-bottom: -1px;

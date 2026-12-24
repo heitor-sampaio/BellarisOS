@@ -3,9 +3,12 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { registerAction } from '@/actions/auth'
+import { registrarVisitaDoCadastro } from '@/actions/visita-do-cadastro'
 import Link from 'next/link'
 import { maskTelefoneDigitando, temDigitosDeMais } from '@estetica-os/utils'
 import { AvisoDosDigitosAMais } from '@/components/shared/aviso-dos-digitos-a-mais'
+
+const CHAVE_DA_VISITA = 'bellaris:cadastro:visita'
 
 export default function RegisterPage() {
   const [state, action, pending] = useActionState(registerAction, undefined)
@@ -13,6 +16,20 @@ export default function RegisterPage() {
   const avisado = useRef(false)
   const [whatsapp, setWhatsapp] = useState('')
   const [digitosAMais, setDigitosAMais] = useState(false)
+  const visita = useRef<HTMLInputElement>(null)
+
+  // Quem abriu o cadastro, e de qual anúncio (o funil da aba "Em teste" do
+  // sistema). O número vale nesta aba: recarregar não conta de novo.
+  useEffect(() => {
+    let id: string | null = null
+    try { id = sessionStorage.getItem(CHAVE_DA_VISITA) } catch { /* armazenamento bloqueado */ }
+    if (!id) {
+      id = crypto.randomUUID()
+      try { sessionStorage.setItem(CHAVE_DA_VISITA, id) } catch { /* idem */ }
+      registrarVisitaDoCadastro(id, location.search, document.referrer).catch(() => {})
+    }
+    if (visita.current) visita.current.value = id
+  }, [])
 
   // O cadastro concluído vai ao GTM (o código que o Heitor mandou em
   // 2026-12-07; a tag mora em ./layout.tsx). Concluído é a rede criada, com a
@@ -21,6 +38,7 @@ export default function RegisterPage() {
   useEffect(() => {
     if (!concluido || avisado.current) return
     avisado.current = true
+    try { sessionStorage.removeItem(CHAVE_DA_VISITA) } catch { /* armazenamento bloqueado */ }
     const w = window as unknown as { dataLayer?: unknown[] }
     w.dataLayer = w.dataLayer || []
     w.dataLayer.push({
@@ -57,6 +75,7 @@ export default function RegisterPage() {
       </p>
 
       <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <input type="hidden" name="visita" ref={visita} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label htmlFor="email" className="overline">E-mail</label>
           <input
