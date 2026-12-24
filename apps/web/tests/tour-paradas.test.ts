@@ -90,6 +90,11 @@ describe('as paradas do tour', () => {
     expect(t).not.toMatch(/lembrete|anivers[aá]rio/i)
   })
 
+  it('a Agenda só promete as vistas que os dois portais têm (o mês é só da unidade)', () => {
+    expect(PARADAS.agenda!.texto).toMatch(/por dia ou por semana/)
+    expect(PARADAS.agenda!.texto).not.toMatch(/m[eê]s/i)
+  })
+
   it('o público serve a várias campanhas e se refaz a cada envio', () => {
     expect(PARADAS.publicos!.texto).toMatch(/v[aá]rias campanhas/i)
     expect(PARADAS.publicos!.texto).toMatch(/a cada envio/i)
