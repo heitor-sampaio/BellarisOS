@@ -12,7 +12,7 @@ import type { Retangulo } from './destaque'
  * oposto ao destaque, ou ao centro quando não há destaque. No celular é uma
  * folha que sobe de baixo, abaixo da topbar (docs/regras/design.md).
  */
-export function CartaoDoTour({ parada, modo, posicao, total, retangulo, primeira, ultima, comecar, onAcao }: {
+export function CartaoDoTour({ parada, modo, posicao, total, retangulo, primeira, ultima, onAcao }: {
   parada: ParadaDoTour
   modo: 'boas-vindas' | 'guiando'
   posicao: number
@@ -20,8 +20,6 @@ export function CartaoDoTour({ parada, modo, posicao, total, retangulo, primeira
   retangulo: Retangulo | null
   primeira: boolean
   ultima: boolean
-  /** O rótulo do botão que abre: "Começar" no tour, "Ver" nas novidades. */
-  comecar: string
   onAcao: (a: AcaoDoTour) => void
 }) {
   const titulo = useId()
@@ -52,7 +50,7 @@ export function CartaoDoTour({ parada, modo, posicao, total, retangulo, primeira
         {modo === 'boas-vindas' ? (
           <>
             <button type="button" className="btn-secondary" onClick={() => onAcao({ tipo: 'agora-nao' })}>Agora não</button>
-            <button type="button" className="btn-primary" onClick={() => onAcao({ tipo: 'comecar' })}>{comecar}</button>
+            <button type="button" className="btn-primary" onClick={() => onAcao({ tipo: 'comecar' })}>Começar</button>
           </>
         ) : (
           <>

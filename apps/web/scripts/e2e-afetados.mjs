@@ -104,7 +104,7 @@ const AREAS = [
     specs: /^(raiz-do-app-da-rede|sessao-httponly|privacidade|autenticacao|nao-encontrada|rotas-)/ },
   // O tour do sistema (14/12): o componente, as paradas do menu, as marcas nas telas e o fim do setup.
   { nome: 'tour do sistema',
-    chaves: ['lib/tour/', 'components/shared/tour/', 'actions/tour.ts', 'lib/menu.ts', 'public/tour/', 'setup-wizard', 'ajuda.tsx', 'versao'],
+    chaves: ['lib/tour/', 'components/shared/tour/', 'actions/tour.ts', 'lib/menu.ts', 'public/tour/', 'setup-wizard', 'ajuda.tsx', 'versao', 'novidades'],
     specs: /^(tour|setup-retoma)/ },
   { nome: 'configurações e rede',
     chaves: ['settings', 'configurac', 'branch', 'unidade', 'tenant', 'rede', 'integrac', 'integration', 'lotes', 'historico', 'setup'],

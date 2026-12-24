@@ -1,13 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { gravarTour, reivindicarNovidades, reivindicarTour } from '@/actions/tour'
+import { gravarTour, reivindicarTour } from '@/actions/tour'
 import { abreSozinho, indiceParaRetomar, type EstadoDoTour } from '@/lib/tour/estado'
 import { passo, teclaDoTour, FECHADO, type AcaoDoTour, type TelaDoTour } from '@/lib/tour/maquina'
 import type { ParadaDoTour } from '@/lib/tour/paradas'
-import { paradasDasNovidades } from '@/lib/tour/novidades'
 import { Destaque, useRetangulosDasMarcas } from './destaque'
 import { CartaoDoTour } from './cartao'
 
@@ -19,36 +18,24 @@ import { CartaoDoTour } from './cartao'
  * Abre sozinho só para quem não viu (o layout não o monta no suporte nem para
  * a cliente). `?tour=1` (o fim do setup) começa direto na primeira parada; o
  * evento `bellaris:tour` (a Ajuda) reabre de onde parou.
- *
- * Quem já concluiu ou pulou recebe as NOVIDADES (o Heitor, 23/12) no mesmo
- * cartão: `serie` diz qual das duas listas está aberta. As novidades não
- * mexem no estado do tour.
  */
 export const EVENTO_DO_TOUR = 'bellaris:tour'
 
-export function Tour({ paradas: doTour, estado, parada, novidadesDesde }: {
-  paradas: ParadaDoTour[]; estado: EstadoDoTour; parada: string | null; novidadesDesde?: string
-}) {
+export function Tour({ paradas, estado, parada }: { paradas: ParadaDoTour[]; estado: EstadoDoTour; parada: string | null }) {
   const router = useRouter()
   const pathname = usePathname()
   const [tela, setTela] = useState<TelaDoTour>(FECHADO)
   const telaRef = useRef<TelaDoTour>(FECHADO)
-  const novas = useMemo(() => paradasDasNovidades(doTour, novidadesDesde, estado), [doTour, novidadesDesde, estado])
-  // Fixadas ao abrir: o layout redesenhado no meio não as troca.
-  const [novidades, setNovidades] = useState<ParadaDoTour[] | null>(null)
-  const novidadesRef = useRef<ParadaDoTour[] | null>(null)
-  const paradas = novidades ?? doTour
-  const trocarSerie = useCallback((n: ParadaDoTour[] | null) => { novidadesRef.current = n; setNovidades(n) }, [])
   const gravado = useRef<{ estado: EstadoDoTour; parada: string | null }>({ estado, parada })
   // O caminho para onde o tour levou: outro caminho no meio = a pessoa saiu.
   const esperado = useRef<string | null>(null)
   const iniciou = useRef(false)
 
   const despachar = useCallback((acao: AcaoDoTour) => {
-    const r = passo(novidadesRef.current ?? doTour, telaRef.current, acao)
+    const r = passo(paradas, telaRef.current, acao)
     telaRef.current = r.tela
     setTela(r.tela)
-    if (r.efeito.gravar && !novidadesRef.current) {
+    if (r.efeito.gravar) {
       const [e, p] = r.efeito.gravar
       gravado.current = { estado: e, parada: p }
       gravarTour(e, p).then(res => { if (res.error) toast.error(res.error) }, () => {})
@@ -58,11 +45,11 @@ export function Tour({ paradas: doTour, estado, parada, novidadesDesde }: {
       esperado.current = destino.split('?')[0]!
       if (destino !== window.location.pathname + window.location.search) router.push(destino)
     }
-  }, [doTour, router])
+  }, [paradas, router])
 
   // A primeira entrada: pelo fim do setup (?tour=1) ou sozinho, para quem não viu.
   useEffect(() => {
-    if (iniciou.current || doTour.length < 2) return
+    if (iniciou.current || paradas.length < 2) return
     iniciou.current = true
     const url = new URL(window.location.href)
     if (url.searchParams.get('tour') === '1') {
@@ -73,25 +60,18 @@ export function Tour({ paradas: doTour, estado, parada, novidadesDesde }: {
       // Só abre depois de o servidor reivindicar o "não visto": o estado que veio
       // do layout pode ser velho (o outro portal por prefetch, ou outra aba).
       reivindicarTour().then(r => { if (r.abrir && telaRef.current.modo === 'fechado') despachar({ tipo: 'abrir-sozinho' }) }, () => {})
-    } else if (novas.length) {
-      reivindicarNovidades().then(r => {
-        if (!r.abrir || telaRef.current.modo !== 'fechado') return
-        trocarSerie(novas)
-        despachar({ tipo: 'abrir-sozinho' })
-      }, () => {})
     }
-  }, [despachar, estado, doTour.length, novas, trocarSerie])
+  }, [despachar, estado, paradas.length])
 
   // A Ajuda reabre: em andamento, da parada guardada; senão, do início.
   useEffect(() => {
     const reabrir = () => {
       const { estado: e, parada: p } = gravado.current
-      trocarSerie(null)
-      despachar({ tipo: 'reabrir', indice: indiceParaRetomar(e, p, doTour.map(x => x.chave)) })
+      despachar({ tipo: 'reabrir', indice: indiceParaRetomar(e, p, paradas.map(x => x.chave)) })
     }
     window.addEventListener(EVENTO_DO_TOUR, reabrir)
     return () => window.removeEventListener(EVENTO_DO_TOUR, reabrir)
-  }, [despachar, doTour, trocarSerie])
+  }, [despachar, paradas])
 
   // Um clique no menu no meio do tour: ele fecha e guarda a parada.
   useEffect(() => {
@@ -126,13 +106,11 @@ export function Tour({ paradas: doTour, estado, parada, novidadesDesde }: {
       <CartaoDoTour
         parada={atual}
         modo={tela.modo === 'guiando' ? 'guiando' : 'boas-vindas'}
-        // O cartão "Novidades" não conta como tela.
-        posicao={novidades ? tela.indice : tela.indice + 1}
-        total={novidades ? paradas.length - 1 : paradas.length}
+        posicao={tela.indice + 1}
+        total={paradas.length}
         retangulo={retangulos[0] ?? null}
         primeira={tela.indice <= 1}
         ultima={tela.indice === paradas.length - 1}
-        comecar={novidades ? 'Ver' : 'Começar'}
         onAcao={despachar}
       />
     </>

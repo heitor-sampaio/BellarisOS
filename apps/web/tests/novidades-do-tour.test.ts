@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import type { ParadaDoTour } from '@/lib/tour/paradas'
 
 /**
  * O aviso das novidades (o Heitor, 23/12: "seria bom", à pergunta se o sistema
  * também avisa das novidades quem já concluiu ou pulou o tour). Aparece uma vez
- * por pessoa, só com as telas que estão no menu dela, e "Ver" abre o tour nelas.
+ * por pessoa, numa janela, só com as telas que estão no menu dela.
  */
 vi.setConfig({ testTimeout: 30_000 })
 vi.mock('server-only', () => ({}))
@@ -41,30 +41,38 @@ const daEquipe = { isClient: false, internalUserId: 'u1', tenantId: 't1', suport
 beforeEach(() => { chamadas.length = 0; resposta = { data: [{ id: 'u1' }], error: null }; ctxDaVez = daEquipe })
 
 describe('as novidades que a pessoa ainda não viu', () => {
-  it('abre com o cartão das novidades e segue só pelas telas que mudaram', async () => {
-    const { paradasDasNovidades } = await import('@/lib/tour/novidades')
-    const r = paradasDasNovidades(menu, '2026-01-01', 'concluido')
-    expect(r.map(x => x.chave)).toEqual(['novidades', 'notificacoes', 'publicos', 'templates'])
-    expect(r[0]).toMatchObject({ titulo: 'Novidades', texto: 'Campanhas por WhatsApp e públicos', href: null })
+  it('as telas que mudaram, com a frase da novidade e a foto da tela', async () => {
+    const { novidadesDaPessoa } = await import('@/lib/tour/novidades')
+    const r = novidadesDaPessoa(menu, '2026-01-01', 'concluido')!
+    expect(r.titulo).toBe('Campanhas por WhatsApp e públicos')
+    expect(r.itens.map(x => x.chave)).toEqual(['notificacoes', 'publicos', 'templates'])
+    expect(r.itens[1]).toEqual({
+      chave: 'publicos', titulo: 'publicos', href: '/admin/publicos', imagem: '/novidades/publicos.png',
+      texto: 'Monte grupos de clientes com as suas regras e use em várias campanhas.',
+    })
   })
   it('só as telas do menu dela; sem nenhuma, nada', async () => {
-    const { paradasDasNovidades } = await import('@/lib/tour/novidades')
-    expect(paradasDasNovidades([p('agenda'), p('templates')], '2026-01-01', 'pulado').map(x => x.chave)).toEqual(['novidades', 'templates'])
-    expect(paradasDasNovidades([p('agenda')], '2026-01-01', 'concluido')).toEqual([])
+    const { novidadesDaPessoa } = await import('@/lib/tour/novidades')
+    expect(novidadesDaPessoa([p('agenda'), p('templates')], '2026-01-01', 'pulado')!.itens.map(x => x.chave)).toEqual(['templates'])
+    expect(novidadesDaPessoa([p('agenda')], '2026-01-01', 'concluido')).toBeNull()
   })
   it('já vista, sem a data (a leitura falhou) ou com o tour por ver: nada', async () => {
-    const { paradasDasNovidades, NOVIDADES } = await import('@/lib/tour/novidades')
-    expect(paradasDasNovidades(menu, NOVIDADES.at(-1)!.data, 'concluido')).toEqual([])
-    expect(paradasDasNovidades(menu, undefined, 'concluido')).toEqual([])
-    expect(paradasDasNovidades(menu, '2026-01-01', 'nao_visto')).toEqual([])
-    expect(paradasDasNovidades(menu, '2026-01-01', 'em_andamento')).toEqual([])
+    const { novidadesDaPessoa, NOVIDADES } = await import('@/lib/tour/novidades')
+    expect(novidadesDaPessoa(menu, NOVIDADES.at(-1)!.data, 'concluido')).toBeNull()
+    expect(novidadesDaPessoa(menu, undefined, 'concluido')).toBeNull()
+    expect(novidadesDaPessoa(menu, '2026-01-01', 'nao_visto')).toBeNull()
+    expect(novidadesDaPessoa(menu, '2026-01-01', 'em_andamento')).toBeNull()
   })
   it('a lista vai em ordem de data, e cada tela dela é uma parada do tour', async () => {
     const { NOVIDADES } = await import('@/lib/tour/novidades')
     const { PARADAS } = await import('@/lib/tour/paradas')
     const datas = NOVIDADES.map(n => n.data)
     expect(datas).toEqual([...new Set(datas)].sort())
-    for (const n of NOVIDADES) for (const c of n.paradas) expect(PARADAS[c], c).toBeTruthy()
+    for (const n of NOVIDADES) for (const i of n.itens) {
+      expect(PARADAS[i.tela], i.tela).toBeTruthy()
+      // A foto existe, e não pesa.
+      expect(statSync(path.resolve(__dirname, `../public/novidades/${i.tela}.png`)).size, i.tela).toBeLessThan(400 * 1024)
+    }
   })
 })
 

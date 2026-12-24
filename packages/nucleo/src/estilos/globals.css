@@ -3264,3 +3264,52 @@ body:has(.copilot-botao:not([data-subir="sim"])) main {
   box-shadow: var(--shadow-overlay);
   font-size: var(--text-sm-sz); font-weight: var(--weight-semibold); white-space: nowrap;
 }
+
+/* A janela das novidades: o que mudou de um lado, a tela do outro. */
+.novidades { position: relative; display: grid; grid-template-columns: 380px minmax(0, 1fr); min-height: 520px; outline: none; }
+.novidades-texto { display: flex; flex-direction: column; padding: 36px 28px 28px 32px; }
+.novidades-marca { color: var(--brand); }
+.novidades-titulo {
+  margin: 10px 0 24px; font-size: var(--text-title); font-weight: var(--weight-extrabold);
+  line-height: 1.15; letter-spacing: var(--tracking-tight); color: var(--text); text-wrap: balance;
+}
+.novidades-lista { display: flex; flex-direction: column; gap: 8px; margin: 0 -14px 28px; }
+.novidades-item {
+  display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; text-align: left;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-row);
+  cursor: pointer; transition: background .15s ease;
+}
+.novidades-item:focus-visible, .novidades-fechar:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.novidades-item:hover { background: var(--bg-app); }
+.novidades-item[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand-soft-border); }
+.novidades-item-titulo { font-size: var(--text-card-title); font-weight: var(--weight-bold); color: var(--text); }
+.novidades-item[aria-pressed="true"] .novidades-item-titulo { color: var(--brand-deep); }
+.novidades-item-texto { font-size: var(--text-base-sz); line-height: 1.45; color: var(--text-soft); }
+.novidades-abrir { margin-top: auto; justify-content: center; width: 100%; }
+.novidades-vitrine { position: relative; overflow: hidden; background: var(--brand-soft); }
+/* A tela encosta na direita e sai por baixo; a foto já tem a largura da vitrine. */
+.novidades-tela {
+  position: absolute; left: 36px; top: 64px; right: 0; bottom: 0; overflow: hidden;
+  background: var(--bg-app); border: 1px solid var(--brand-soft-border); border-width: 1px 0 0 1px;
+  border-top-left-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+}
+.novidades-tela img { display: block; width: 100%; max-width: none; height: auto; }
+.novidades-tela img[hidden] { display: none; }
+.novidades-fechar {
+  position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 36px; height: 36px;
+  background: var(--surface); color: var(--text-soft); border: 1px solid var(--border);
+  border-radius: var(--radius-full); cursor: pointer;
+}
+.novidades-fechar:hover { color: var(--text); }
+
+@media (max-width: 860px) {
+  .novidades { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .novidades-vitrine { order: -1; height: 210px; }
+  .novidades-tela { left: 20px; top: 28px; }
+  .novidades-tela img { width: 480px; }
+  .novidades-texto { padding: 22px 20px 20px; }
+  .novidades-titulo { margin: 6px 0 14px; }
+  .novidades-lista { gap: 4px; margin: 0 -8px 16px; }
+  .novidades-item { padding: 10px; }
+}

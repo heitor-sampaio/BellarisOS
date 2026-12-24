@@ -11,7 +11,11 @@
  * LOCAL (sem senha em lugar nenhum) e marca o tour da pessoa como visto, para
  * ele não aparecer nas fotos.
  *
- *   node scripts/capturar-tour.mjs --email <e-mail da Admin da Aurora> [--base http://127.0.0.1:3200] [--so agenda,clients]
+ *   node scripts/capturar-tour.mjs --email <e-mail da Admin da Aurora> [--base http://127.0.0.1:3200] [--so agenda,clients] [--novidades]
+ *
+ * Com `--novidades`, as fotos da janela das novidades (`lib/tour/novidades.ts`),
+ * em `public/novidades/<chave>.png`: a tela estreita, no dobro da densidade,
+ * para caber na vitrine da janela sem encolher a letra.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,9 +24,10 @@ import { chromium } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SAIDA = path.join(WEB, 'public', 'tour')
-
 const args = process.argv.slice(2)
+const novidades = args.includes('--novidades')
+const SAIDA = path.join(WEB, 'public', novidades ? 'novidades' : 'tour')
+
 const arg = (n, padrao) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : padrao }
 const email = arg('--email')
 const base = arg('--base', 'http://127.0.0.1:3200')
@@ -69,19 +74,50 @@ const TELAS = {
 const ABRIR = { templates: '[data-template="lembrete_consulta"]' }
 
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
-const { error: eTour } = await db.from('users').update({ tour_estado: 'concluido' }).eq('email', email)
+const { error: eTour } = await db.from('users').update({ tour_estado: 'concluido', novidades_vistas_ate: '2099-01-01' }).eq('email', email)
 if (eTour) throw new Error(`marcar o tour como visto: ${eTour.message}`)
 const { data: link, error: eLink } = await db.auth.admin.generateLink({ type: 'magiclink', email })
 if (eLink || !link?.properties?.hashed_token) throw new Error(`gerar o link de acesso: ${eLink?.message ?? 'sem token'}`)
 
 fs.mkdirSync(SAIDA, { recursive: true })
+/** As telas da novidade no ar, e o que abrir nelas antes da foto. */
+const DAS_NOVIDADES = {
+  notificacoes: { rota: '/admin/notificacoes', abrir: p => p.locator('tr', { hasText: 'Black Friday Aurora' }).getByText('Ver', { exact: true }).click() },
+  publicos: { rota: '/admin/notificacoes/publicos', abrir: p => p.getByRole('link', { name: /Mulheres que já fizeram depilação/ }).first().click() },
+  templates: {
+    rota: '/admin/templates',
+    abrir: async p => {
+      await p.locator('[data-template="lembrete_consulta"]').click()
+      await p.getByText('Imagem', { exact: true }).first().click()
+      // A foto começa na Categoria, com o cabeçalho de imagem no meio.
+      await p.getByText('Categoria', { exact: true }).first().evaluate(e => { e.style.scrollMarginTop = '74px'; e.scrollIntoView({ block: 'start' }) })
+    },
+  },
+}
+
 const navegador = await chromium.launch()
-const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
+const LARGURA = novidades ? 620 : 1280
+const ALTURA = novidades ? 640 : 800
+const ctx = await navegador.newContext({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: novidades ? 2 : 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
 const p = await ctx.newPage()
 await p.goto(`${base}/auth/confirm?token_hash=${link.properties.hashed_token}&type=magiclink&next=/admin/dashboard`)
 await p.waitForURL(/\/admin\//, { timeout: 60_000 })
 
-for (const [chave, rota] of Object.entries(TELAS)) {
+for (const [chave, { rota, abrir }] of Object.entries(novidades ? DAS_NOVIDADES : {})) {
+  if (so && !so.includes(chave)) continue
+  await p.goto(base + rota, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {})
+  await p.addStyleTag({ content: '.copilot-botao, .acao-presa { display: none !important }' })
+  if (abrir) await abrir(p)
+  await p.waitForLoadState('networkidle')
+  await p.waitForTimeout(1500)
+  const topbar = await p.locator('header').first().boundingBox()
+  const y = Math.round(topbar.y + topbar.height)
+  const arq = path.join(SAIDA, `${chave}.png`)
+  await p.screenshot({ path: arq, clip: { x: 0, y, width: LARGURA, height: ALTURA - y } })
+  console.log(`[novidades] ${chave}: ${(fs.statSync(arq).size / 1024).toFixed(0)} KB`)
+}
+
+for (const [chave, rota] of Object.entries(novidades ? {} : TELAS)) {
   if (so && !so.includes(chave)) continue
   await p.goto(base + rota, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {})
   await p.waitForTimeout(1500)

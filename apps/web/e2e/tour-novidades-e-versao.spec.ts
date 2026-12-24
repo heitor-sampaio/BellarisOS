@@ -29,35 +29,52 @@ async function como(browser: Browser, m: MembroDeTeste, fn: (p: Page) => Promise
   const ctx = await browser.newContext({ storageState: m.estado, ...(viewport ? { viewport } : {}) })
   try { await fn(await ctx.newPage()) } finally { await ctx.close() }
 }
-const cartao = (p: Page) => p.locator('[data-tour-cartao]')
+const janela = (p: Page) => p.locator('dialog:has([data-novidades])')
 const aviso = (p: Page) => p.locator('[data-aviso-de-versao]')
 
-test('quem já viu o tour recebe as novidades uma vez, e "Ver" passa só pelas telas que mudaram', async ({ browser }) => {
+test('quem já viu o tour recebe as novidades uma vez, numa janela que mostra e abre cada tela', async ({ browser }) => {
   test.setTimeout(180_000)
   const m = await antigo('Novidades')
   await como(browser, m, async p => {
     await p.goto('/admin/dashboard')
-    await expect(cartao(p).getByRole('heading')).toHaveText('Novidades', { timeout: 30_000 })
-    await expect(cartao(p)).toContainText('Campanhas por WhatsApp e públicos')
-    await cartao(p).getByRole('button', { name: 'Ver', exact: true }).click()
+    await expect(janela(p).getByRole('heading')).toHaveText('Campanhas por WhatsApp e públicos', { timeout: 30_000 })
+    const foto = janela(p).locator('img:visible')
+    await expect(foto).toHaveAttribute('src', '/novidades/notificacoes.png')
+    await expect(janela(p).getByRole('button', { name: 'Abrir Notificações' })).toBeVisible()
 
-    const vistos: string[] = []
-    for (let i = 1; i <= 3; i++) {
-      await expect(cartao(p).locator('[data-tour-contador]')).toHaveText(`${i} de 3`, { timeout: 30_000 })
-      vistos.push((await cartao(p).getByRole('heading').textContent())!.trim())
-      await cartao(p).getByRole('button', { name: i === 3 ? 'Pronto' : 'Próximo' }).click()
-    }
-    expect(vistos.sort()).toEqual(['Notificações', 'Públicos', 'Templates'])
-    await expect(cartao(p)).toHaveCount(0)
+    // Ninguém nasce com o contorno de foco: ele é de quem usa o teclado.
+    expect(await janela(p).locator('[data-novidades]').evaluate(e => e === document.activeElement)).toBe(true)
+
+    // Escolher uma novidade troca a foto e o botão, sem sair da página.
+    await janela(p).getByRole('button', { name: /^Públicos/ }).click()
+    await expect(foto).toHaveCount(1)
+    await expect(foto).toHaveAttribute('src', '/novidades/publicos.png')
+    await expect(p).toHaveURL(/\/admin\/dashboard$/)
+    await janela(p).getByRole('button', { name: 'Abrir Públicos' }).click()
+    await expect(p).toHaveURL(/\/admin\/notificacoes\/publicos$/)
+    await expect(janela(p)).toHaveCount(0)
+    await expect(p.locator('[data-tour-cartao]')).toHaveCount(0)
 
     await p.goto('/admin/dashboard')
     await p.waitForLoadState('networkidle')
-    await expect(cartao(p)).toHaveCount(0)
+    await expect(janela(p)).toHaveCount(0)
   })
   // O estado do tour não muda: ela já o tinha concluído.
   const { data } = await banco().from('users').select('tour_estado, tour_parada, novidades_vistas_ate').eq('id', m.userId).single()
   expect(data).toMatchObject({ tour_estado: 'concluido', tour_parada: null })
   expect((data as { novidades_vistas_ate: string }).novidades_vistas_ate).toBeTruthy()
+})
+
+test('no celular, a janela das novidades cabe, com o botão à vista, e o ✕ fecha', async ({ browser }) => {
+  const m = await antigo('NovCel')
+  await como(browser, m, async p => {
+    await p.goto('/admin/dashboard')
+    await expect(janela(p)).toBeVisible({ timeout: 30_000 })
+    await expect(janela(p).getByRole('button', { name: 'Abrir Notificações' })).toBeInViewport({ ratio: 1 })
+    expect(await janela(p).evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
+    await janela(p).getByRole('button', { name: 'Fechar' }).click()
+    await expect(janela(p)).toHaveCount(0)
+  }, { width: 390, height: 844 })
 })
 
 test('quem não tem essas telas no menu não recebe as novidades', async ({ browser }) => {
@@ -66,7 +83,7 @@ test('quem não tem essas telas no menu não recebe as novidades', async ({ brow
     await p.goto('/')
     await expect(p.getByRole('button', { name: 'Ajuda', exact: true })).toBeVisible({ timeout: 30_000 })
     await p.waitForLoadState('networkidle')
-    await expect(cartao(p)).toHaveCount(0)
+    await expect(janela(p)).toHaveCount(0)
   })
 })
 

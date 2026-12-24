@@ -1791,8 +1791,9 @@ revê pela Ajuda.
 O Heitor: "seria bom, tambem seria bom avisar quando uma nova versao esta
 disponivel com um botao para atualizar, que recarrega a pagina automaticamente".
 
-- **Novidades:** quem já concluiu ou pulou o tour recebe, uma vez, o cartão
-  "Novidades"; o "Ver" passa só pelas telas que mudaram e estão no menu dela.
+- **Novidades:** quem já concluiu ou pulou o tour recebe, uma vez, uma janela
+  com as telas que mudaram e estão no menu dela, a foto de cada uma e o botão
+  que a abre. A primeira versão, um cartão de canto, foi refeita a pedido dele.
   A primeira: campanhas por WhatsApp e públicos. A lista é
   `lib/tour/novidades.ts`. Migration `20270211100001`.
 - **Versão nova:** "Nova versão disponível" com o botão "Atualizar", nos

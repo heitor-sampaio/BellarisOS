@@ -2870,10 +2870,14 @@ highlights e cartoes". Desenho em
   exceção do princípio 7 ao "texto que explica como a tela funciona" (CLAUDE.md
   §1): o texto fica no cartão do tour, nunca na tela.
 - **As novidades** (o Heitor, 23/12: "seria bom", à pergunta se o sistema
-  avisa das novidades quem já concluiu ou pulou o tour). Um cartão de canto,
-  "Novidades", e o "Ver" abre o tour só nas telas que mudaram. A lista mora em
-  `lib/tour/novidades.ts`: **a entrega que muda o que a pessoa faz acrescenta
-  uma linha**; correção pequena, não. Só entram as telas do menu da pessoa.
+  avisa das novidades quem já concluiu ou pulou o tour). Uma janela
+  (`components/shared/novidades.tsx`): as telas que mudaram de um lado, a foto
+  da escolhida do outro, e o botão que a abre. Não é o balão do tour: o cartão
+  de canto da primeira versão foi recusado ("totalmente deslocada e feia",
+  23/12). A lista mora em `lib/tour/novidades.ts`: **a entrega que muda o que a
+  pessoa faz acrescenta uma linha**, com a foto da novidade EM USO em
+  `public/novidades/<tela>.png` (`capturar-tour.mjs --novidades`); correção
+  pequena, não. Só entram as telas do menu da pessoa.
   Aparece uma vez (`users.novidades_vistas_ate`, trocada por
   `reivindicarNovidades` antes de abrir), só para `concluido` e `pulado`, e
   nunca para quem entrou no sistema depois delas. Concluir ou pular o tour
