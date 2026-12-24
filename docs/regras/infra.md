@@ -203,7 +203,8 @@ aviso; os avisos de duas semanas e um inventário do código fecharam a lista.
   que o Heitor mandou para medir a conversão do cadastro mora só ali
   (`app/(auth)/register/layout.tsx`), e a política libera o GTM, o GA4 e a
   coleta do Google Ads (`www.google.com/ccm/collect` e
-  `ad.doubleclick.net/ccm/s/collect`, 08/12) só
+  `ad.doubleclick.net/ccm/s/collect`, 08/12; `www.googleadservices.com/pagead/`,
+  24/12, onde a tag guarda o clique do anúncio) só
   nesse caminho (`politicaDoAppDaRede` recebe o `caminho`). Tela nova que
   precise de um script de fora libera só no caminho dela.
 

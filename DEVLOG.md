@@ -1784,9 +1784,9 @@ O sistema mostra, dos últimos 30 dias, quantos abriram o cadastro e até onde
 cada um foi, com a etapa que mais perde gente em rosé. Cada rede da lista diz a
 etapa em que parou, há quanto tempo e de qual anúncio veio. O histórico das
 etapas já existia no banco; as visitas ao cadastro e a origem contam desta
-entrega em diante. Regras em `docs/regras/plataforma.md`. Em aberto: a CSP da
-`/register` barra o `www.googleadservices.com`, que a tag do Google Ads chama
-quando a pessoa chega com `gclid`.
+entrega em diante. Regras em `docs/regras/plataforma.md`. A CSP da
+`/register` passou a liberar o `www.googleadservices.com/pagead/`, onde a tag do
+Google Ads guarda o clique do anúncio: era barrado para quem chegava com `gclid`.
 
 ### 2026-12-23 — O cadastro entra direto, com o WhatsApp
 

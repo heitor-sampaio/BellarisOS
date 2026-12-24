@@ -38,8 +38,9 @@ const CAMINHOS_COM_GTM = ['/register']
 const GTM = 'https://*.googletagmanager.com'
 const GA4 = ['https://*.google-analytics.com', 'https://*.analytics.google.com']
 // A coleta das conversões do Google Ads que o contêiner manda (o Heitor,
-// 2026-12-08), só estes dois caminhos: vão por fetch/beacon ou por imagem.
-const ADS = ['https://www.google.com/ccm/collect', 'https://ad.doubleclick.net/ccm/s/collect']
+// 2026-12-08) e o clique do anúncio, que a tag guarda quando a pessoa chega com
+// `gclid` (o Heitor, 2026-12-24), só estes caminhos: por fetch/beacon ou imagem.
+const ADS = ['https://www.google.com/ccm/collect', 'https://ad.doubleclick.net/ccm/s/collect', 'https://www.googleadservices.com/pagead/']
 
 export function politicaDoAppDaRede(o: { nonce: string; supabase: string; dev: boolean; caminho?: string }): string {
   const supa = o.supabase.replace(/\/+$/, '')
