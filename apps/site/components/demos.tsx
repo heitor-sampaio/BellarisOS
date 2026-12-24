@@ -67,17 +67,40 @@ const PASSOS_DA_CONVERSA: { falas: number; digitando?: 'ela' | 'clinica' }[] = [
 const TEMPO_DA_CONVERSA = [1000, 1700, 1300, 1900, 1000, 1300, 3600] as const
 
 export function DemoConversa() {
-  const [ref, passo] = useSequencia<HTMLDivElement>(TEMPO_DA_CONVERSA)
-  const { falas, digitando } = PASSOS_DA_CONVERSA[passo]!
+  return <Conversa demo="conversa" nome="Mariana Costa" inicial="M" conversa={CONVERSA} passos={PASSOS_DA_CONVERSA} tempo={TEMPO_DA_CONVERSA} />
+}
+
+/* ─── A campanha chegando: a mensagem e a resposta da mesma campanha da foto ─── */
+
+const CAMPANHA: Fala[] = [
+  { de: 'clinica', etiqueta: 'Black Friday Aurora', texto: 'Oi, Juliana! Até domingo, os pacotes faciais e corporais da Aurora estão com condição especial. Quer que eu reserve um horário?' },
+  { de: 'ela', texto: 'Que ótimo! Como funciona?' },
+  { de: 'evento', texto: 'Respondeu à campanha' },
+]
+const PASSOS_DA_CAMPANHA: { falas: number; digitando?: 'ela' | 'clinica' }[] = [
+  { falas: 0 }, { falas: 1 }, { falas: 1, digitando: 'ela' }, { falas: 2 }, { falas: 3 },
+]
+const TEMPO_DA_CAMPANHA = [700, 2400, 1300, 1300, 3600] as const
+
+export function DemoCampanha() {
+  return <Conversa demo="campanha" nome="Juliana Cardoso" inicial="J" conversa={CAMPANHA} passos={PASSOS_DA_CAMPANHA} tempo={TEMPO_DA_CAMPANHA} />
+}
+
+function Conversa({ demo, nome, inicial, conversa, passos, tempo }: {
+  demo: string; nome: string; inicial: string; conversa: Fala[]
+  passos: { falas: number; digitando?: 'ela' | 'clinica' }[]; tempo: readonly number[]
+}) {
+  const [ref, passo] = useSequencia<HTMLDivElement>(tempo)
+  const { falas, digitando } = passos[passo]!
   return (
-    <div ref={ref} className="site-demo" data-demo="conversa" data-passo={passo} aria-hidden="true">
+    <div ref={ref} className="site-demo" data-demo={demo} data-passo={passo} aria-hidden="true">
       <div className="site-demo-topo">
-        <span className="site-demo-avatar">M</span>
-        <span className="site-demo-quem"><strong>Mariana Costa</strong><span className="site-demo-canal">WhatsApp</span></span>
+        <span className="site-demo-avatar">{inicial}</span>
+        <span className="site-demo-quem"><strong>{nome}</strong><span className="site-demo-canal">WhatsApp</span></span>
       </div>
       <div className="site-demo-falas">
-        {CONVERSA.slice(0, falas).map(f => f.de === 'evento' ? (
-          <span key={f.texto} className="site-demo-evento"><CalendarCheck size={14} />{f.texto}</span>
+        {conversa.slice(0, falas).map(f => f.de === 'evento' ? (
+          <span key={f.texto} className="site-demo-evento">{demo === 'campanha' ? <Check size={14} /> : <CalendarCheck size={14} />}{f.texto}</span>
         ) : (
           <span key={f.texto} className={`site-demo-fala site-demo-${f.de}`}>
             {f.etiqueta && <span className="site-demo-etiqueta">{f.etiqueta}</span>}

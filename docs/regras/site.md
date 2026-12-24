@@ -116,6 +116,18 @@ clínicas." O site diz isso em três lugares:
   "Ganho no pagamento", não "Ajuste da equipe"). O relógio do navegador fica
   parado às 10h20 de hoje, a hora da história: fotografada à noite, a agenda
   saía com "passou do horário" e a saudação, com "Boa noite".
+  - A da campanha (`campanha`) sai de outra câmera: `capturar-tour.mjs --site`,
+    na rede de demonstração do banco LOCAL (também "Clínica Aurora", dados
+    fictícios), a única com uma campanha enviada, lida e respondida (fases
+    `campanhas-whatsapp` e `respostas-da-campanha`). A tela é estreita e em
+    densidade 2 (`dePerto`): na largura das outras, os números não se liam.
+- **As campanhas têm destaque próprio** (o Heitor, 2026-12-23: "agora atualiza
+  o site com a nova funcionalidade de campanhas de disparo"), entre Documentos e
+  Automações: o público, o ritmo e o resultado por cliente, com a mensagem e a resposta da mesma campanha em
+  movimento (`DemoCampanha`). A pergunta "Dá para
+  fazer campanha pelo WhatsApp?" diz a tarifa e o limite da Meta e o PARAR.
+  Nada de prometer entrega ou que o número não é bloqueado. Trava:
+  `apps/site/tests/campanhas.test.ts`.
 - **SEO e GEO** (revistos em 2026-10-20, pedido do Heitor):
   - os dados estruturados são UM grafo (`lib/dados-estruturados.ts`): a
     organização, o site, o produto (cada plano ativo como oferta MENSAL,

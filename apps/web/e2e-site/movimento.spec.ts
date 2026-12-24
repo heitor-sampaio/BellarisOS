@@ -84,6 +84,15 @@ test('as demonstrações conversam quando chegam na tela', async ({ page }) => {
   }
 })
 
+// As campanhas (o Heitor, 2026-12-23): a mensagem chega e a cliente responde.
+test('a demonstração da campanha anda quando chega na tela', async ({ page }) => {
+  await page.goto('/')
+  const demo = page.locator('[data-demo="campanha"]')
+  await demo.scrollIntoViewIfNeeded()
+  const vistos = new Set<string | null>()
+  await expect.poll(async () => { vistos.add(await demo.getAttribute('data-passo')); return vistos.size }, { timeout: 15_000 }).toBeGreaterThan(2)
+})
+
 // Pedido do Heitor (2026-10-22): no "Fácil de usar", o fundo do cartão não ganha
 // o brilho rosé que seguia o mouse — o cartão responde só pela borda e pelo ícone.
 test('"Fácil de usar": o cartão sob o mouse fica com o fundo liso', async ({ page }) => {

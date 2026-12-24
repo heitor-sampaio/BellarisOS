@@ -1786,6 +1786,14 @@ template), e as três fotos foram refeitas: a de Notificações ainda dizia "A c
 demonstração ganhou a fase `campanhas-whatsapp`, só no banco local. Quem já concluiu o tour não o vê abrir de novo;
 revê pela Ajuda.
 
+### 2026-12-23 — As campanhas no site
+
+O Heitor: "agora atualiza o site com a nova funcionalidade de campanhas de
+disparo". bellarisos.com ganhou o destaque "Campanhas" (o público, o ritmo e o
+resultado, com a foto de uma campanha respondida), a pergunta "Dá para fazer
+campanha pelo WhatsApp?" e o público na frente de Marketing. Sem migration.
+Regras em `docs/regras/site.md`.
+
 ### 2026-12-23 — O aviso das novidades e o de versão nova
 
 O Heitor: "seria bom, tambem seria bom avisar quando uma nova versao esta

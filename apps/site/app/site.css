@@ -36,6 +36,7 @@
   --site-faixa-volta: 48s;
   --site-demo-largura: 310px;
   --site-demo-altura: 272px;
+  --site-demo-desce-campanha: 184px;
   --site-demo-fala: 13.5px;
   --site-aviso-largura: 320px;
   --site-faixa: clamp(18px, 2.4vw, 24px);
@@ -577,6 +578,10 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--site-topo-h) + 12
 @media (max-width: 719px) {
   .site-destaque-com-demo { padding-bottom: 0; }
   .site-demo, .site-destaque-invertido .site-demo { position: relative; left: auto; right: auto; bottom: auto; margin: -64px 0 0 auto; width: min(var(--site-demo-largura), 92%); }
+}
+/* A conversa da campanha desce, para os números da foto ficarem à vista. */
+@media (min-width: 960px) {
+  .site-destaque-com-demo:has([data-demo="campanha"]) { padding-bottom: var(--site-demo-desce-campanha); }
 }
 .site-demo-topo { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--hairline); }
 .site-demo-avatar { width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--brand-soft); color: var(--brand); font-weight: var(--weight-extrabold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

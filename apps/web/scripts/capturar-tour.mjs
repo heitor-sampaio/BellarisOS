@@ -11,11 +11,15 @@
  * LOCAL (sem senha em lugar nenhum) e marca o tour da pessoa como visto, para
  * ele não aparecer nas fotos.
  *
- *   node scripts/capturar-tour.mjs --email <e-mail da Admin da Aurora> [--base http://127.0.0.1:3200] [--so agenda,clients] [--novidades]
+ *   node scripts/capturar-tour.mjs --email <e-mail da Admin da Aurora> [--base http://127.0.0.1:3200] [--so agenda,clients] [--novidades | --site]
  *
  * Com `--novidades`, as fotos da janela das novidades (`lib/tour/novidades.ts`),
  * em `public/novidades/<chave>.png`: a tela estreita, no dobro da densidade,
  * para caber na vitrine da janela sem encolher a letra.
+ *
+ * Com `--site`, a tela da campanha para bellarisos.com, em
+ * `apps/site/public/telas/` mais de perto que as outras (`dePerto`, 1520×1140): a
+ * campanha enviada, com quem leu e respondeu, só existe nesta rede.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -26,7 +30,8 @@ import { createClient } from '@supabase/supabase-js'
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const novidades = args.includes('--novidades')
-const SAIDA = path.join(WEB, 'public', novidades ? 'novidades' : 'tour')
+const site = args.includes('--site')
+const SAIDA = site ? path.join(WEB, '..', 'site', 'public', 'telas') : path.join(WEB, 'public', novidades ? 'novidades' : 'tour')
 
 const arg = (n, padrao) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : padrao }
 const email = arg('--email')
@@ -96,12 +101,27 @@ const DAS_NOVIDADES = {
 }
 
 const navegador = await chromium.launch()
-const LARGURA = novidades ? 620 : 1280
-const ALTURA = novidades ? 640 : 800
-const ctx = await navegador.newContext({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: novidades ? 2 : 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
+const LARGURA = novidades ? 620 : site ? 760 : 1280
+const ALTURA = novidades ? 640 : site ? 900 : 800
+const ctx = await navegador.newContext({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: novidades || site ? 2 : 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
 const p = await ctx.newPage()
 await p.goto(`${base}/auth/confirm?token_hash=${link.properties.hashed_token}&type=magiclink&next=/admin/dashboard`)
 await p.waitForURL(/\/admin\//, { timeout: 60_000 })
+
+if (site) {
+  // Às 10h20, como as outras telas do site (a saudação do topo).
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  await p.clock.setFixedTime(new Date(`${hoje}T10:20:00-03:00`))
+  await p.goto(`${base}/admin/notificacoes`, { waitUntil: 'networkidle', timeout: 90_000 })
+  await DAS_NOVIDADES.notificacoes.abrir(p)
+  await p.getByText('Responderam', { exact: true }).first().waitFor()
+  await p.addStyleTag({ content: '.copilot-botao { display: none !important }' })
+  await p.evaluate(() => document.fonts.ready)
+  const topo = await p.locator('header').first().boundingBox()
+  await p.waitForTimeout(1500)
+  await p.screenshot({ path: path.join(SAIDA, 'campanha.png'), animations: 'disabled', caret: 'hide', clip: { x: 0, y: Math.round(topo.y + topo.height), width: LARGURA, height: 570 } })
+  console.log('[site] campanha')
+}
 
 for (const [chave, { rota, abrir }] of Object.entries(novidades ? DAS_NOVIDADES : {})) {
   if (so && !so.includes(chave)) continue
@@ -117,7 +137,7 @@ for (const [chave, { rota, abrir }] of Object.entries(novidades ? DAS_NOVIDADES 
   console.log(`[novidades] ${chave}: ${(fs.statSync(arq).size / 1024).toFixed(0)} KB`)
 }
 
-for (const [chave, rota] of Object.entries(novidades ? {} : TELAS)) {
+for (const [chave, rota] of Object.entries(novidades || site ? {} : TELAS)) {
   if (so && !so.includes(chave)) continue
   await p.goto(base + rota, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {})
   await p.waitForTimeout(1500)

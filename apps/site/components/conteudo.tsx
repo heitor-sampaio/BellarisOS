@@ -4,7 +4,7 @@ import {
   Receipt, Landmark, Pill, ClipboardCheck,
 } from 'lucide-react'
 import { Navegador, Celular } from '@/components/molduras'
-import { AvisosDoHero, DemoConversa, DemoCopilot } from '@/components/demos'
+import { AvisosDoHero, DemoCampanha, DemoConversa, DemoCopilot } from '@/components/demos'
 import { TELAS, type Tela } from '@/lib/telas'
 import { Termo } from '@/components/termo'
 import type { Pergunta } from '@/lib/perguntas'
@@ -164,7 +164,7 @@ const FRENTES: Frente[] = [
   { area: 'com', icone: MessagesSquare, titulo: 'Comercial', sigla: 'CRM', itens: [<>O WhatsApp da equipe num <Termo dica="inbox">inbox</Termo> só</>, <Termo key="funil" dica="funil">Funil de oportunidades</Termo>, 'De qual anúncio a cliente veio', 'Venda de pacote e pré-pago'] },
   { area: 'ate', icone: CalendarDays, titulo: 'Atendimento', itens: ['Agenda por quem atende e por sala', 'Prontuário, ficha de saúde e injetáveis', 'Documentos assinados no celular', 'Estoque com baixa na sessão'] },
   { area: 'fin', icone: Wallet, titulo: 'Financeiro', sigla: 'ERP', itens: [<><Termo key="pdv" dica="pdv">PDV</Termo>: toda venda numa comanda</>, 'O resultado do mês (DRE)', 'Comissões com regra', 'Contas a pagar e a receber'] },
-  { area: 'mar', icone: Megaphone, titulo: 'Marketing', itens: ['Automações sem programador', 'Campanhas por WhatsApp e no app', 'Fidelidade com pontos', <>Anúncio ligado à venda <EmBreveSelo /></>] },
+  { area: 'mar', icone: Megaphone, titulo: 'Marketing', itens: ['Automações sem programador', 'Campanhas por WhatsApp e no app, por público', 'Fidelidade com pontos', <>Anúncio ligado à venda <EmBreveSelo /></>] },
 ]
 
 export function UmSistema() {
@@ -290,7 +290,7 @@ interface Destaque {
   tela: Tela
   celular?: boolean
   /** A demonstração viva que flutua sobre a tela. */
-  demo?: 'conversa' | 'copilot'
+  demo?: 'conversa' | 'copilot' | 'campanha'
 }
 
 const DESTAQUES: Destaque[] = [
@@ -344,13 +344,24 @@ const DESTAQUES: Destaque[] = [
     ],
     tela: TELAS.documento,
   },
+  // O Heitor, 2026-12-23: "atualiza o site com a nova funcionalidade de campanhas de disparo".
+  {
+    overline: 'Campanhas', titulo: 'A campanha certa no WhatsApp de quem interessa',
+    texto: 'Escolha o público, escreva a mensagem e dispare por WhatsApp, por aviso no celular ou pelos dois.',
+    itens: [
+      { forte: 'Públicos com as suas regras', resto: ': quem já fez um procedimento, quem não volta há três meses, quem faz aniversário no mês. Salvo uma vez, o público se atualiza sozinho.' },
+      { forte: 'O ritmo é seu', resto: ': o intervalo entre as mensagens, fixo ou sorteado, o horário e o máximo por dia. Dá para pausar e continuar.' },
+      { forte: 'O resultado, cliente por cliente', resto: ': quem recebeu, quem leu e quem respondeu, com a conversa aberta no inbox.' },
+    ],
+    tela: TELAS.campanha, demo: 'campanha',
+  },
   {
     overline: 'Automações', titulo: 'O que a equipe faria de cabeça, o sistema faz sozinho',
     texto: <>Monte regras sem programador: quando acontecer isto, espere tanto, mande aquilo — fora do{' '}
       <Termo dica="silencio">horário de silêncio</Termo>.</>,
     itens: [
       { forte: 'Lembrete e confirmação', resto: ' de horário, aniversário, retorno, reativação de quem sumiu.' },
-      { forte: 'Campanhas', resto: ' para uma lista de clientes, por WhatsApp e notificação no app.' },
+      { forte: 'A equipe avisada', resto: ' do que pede atenção, na hora em que acontece.' },
     ],
     tela: TELAS.automacao,
   },
@@ -445,6 +456,7 @@ export function Destaques() {
               {d.celular ? <Celular tela={d.tela} className="site-destaque-celular" /> : <Navegador tela={d.tela} />}
               {d.demo === 'conversa' && <DemoConversa />}
               {d.demo === 'copilot' && <DemoCopilot />}
+              {d.demo === 'campanha' && <DemoCampanha />}
             </div>
           </article>
         ))}

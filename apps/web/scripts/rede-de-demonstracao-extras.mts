@@ -78,7 +78,7 @@ const REDE = arg('--rede')
 const ARQ_ESTADO = arg('--estado') ? path.resolve(arg('--estado')!) : null
 const SO_FASE = arg('--fase')
 if (!REDE || !ARQ_ESTADO) {
-  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|comandas|notificacoes|templates|campanhas-whatsapp|fatos]')
+  console.error('Uso: tsx scripts/rede-de-demonstracao-extras.mts --rede <uuid> --estado <arquivo.json> [--fase modelos|termos|contratos|planos|conversas|comandas|notificacoes|templates|campanhas-whatsapp|respostas-da-campanha|fatos]')
   process.exit(1)
 }
 const RAIZ = path.resolve(aqui, '..', '..', '..')
@@ -1610,6 +1610,33 @@ async function faseCampanhasWhatsapp() {
   feita('campanhas-whatsapp')
 }
 
+// Uma em cada quatro que leram respondeu, minutos depois: a mensagem recebida e
+// a marca que `campanha_resposta` deixaria. Repetir não duplica.
+const RESPOSTAS = ['Oi! Quero sim, tem horário na quinta?', 'Que ótimo! Como funciona?', 'Pode reservar para mim, por favor?', 'Adorei! Me passa os valores?']
+async function faseRespostasDaCampanha() {
+  if (!LOCAL) throw new Error('A fase "respostas-da-campanha" é da campanha com o número falso: só roda com --local.')
+  const id = estado.campanhas?.['Black Friday Aurora']
+  const rodada = await um(db.from('campanha_rodadas').select('id').eq('tenant_id', T).eq('campanha_id', id).single(), 'a rodada')
+  const linhas = await um(db.from('campanha_destinatarios').select('id, conversa_id, enviada_em, respondida_em')
+    .eq('tenant_id', T).eq('rodada_id', rodada.id).order('ordem'), 'quem recebeu') as any[]
+  if (linhas.some(l => l.respondida_em)) { console.log('  as respostas já estão lá'); return }
+  const lidas = await um(db.from('messages').select('campanha_destinatario_id').eq('tenant_id', T).eq('status', 'read').in('campanha_destinatario_id', linhas.map(l => l.id)), 'as lidas') as any[]
+  const leram = linhas.filter(l => lidas.some(m => m.campanha_destinatario_id === l.id))
+  let n = 0
+  for (const [i, l] of leram.entries()) {
+    if (i % 4 !== 1) continue
+    const em = new RealDate(new RealDate(l.enviada_em).getTime() + (6 + i) * 60_000).toISOString()
+    await um(db.from('messages').insert({
+      conversation_id: l.conversa_id, tenant_id: T, direction: 'inbound', content: RESPOSTAS[n % RESPOSTAS.length], channel: 'whatsapp', provider: 'official',
+      status: 'delivered', external_id: `demo-resposta-${l.id}`, whatsapp_number_id: estado.numeroFalso, is_read: true, created_at: em,
+    }), 'a resposta')
+    await um(db.from('campanha_destinatarios').update({ respondida_em: em }).eq('id', l.id), 'marcar respondida')
+    n++
+  }
+  console.log(`  Black Friday Aurora: ${n} responderam`)
+  feita('respostas-da-campanha')
+}
+
 // ─── Fase 9: os fatos que sobraram ──────────────────────────────────────────
 async function faseFatos() {
   if (!estado.inicio) throw new Error('Nada rodou ainda.')
@@ -1630,7 +1657,7 @@ async function faseFatos() {
 // ─── Principal ──────────────────────────────────────────────────────────────
 const FASES: [string, () => Promise<void>][] = [
   ['modelos', faseModelos], ['termos', faseTermos], ['contratos', faseContratos], ['planos', fasePlanos], ['conversas', faseConversas],
-  ['comandas', faseComandas], ['notificacoes', faseNotificacoes], ['templates', faseTemplates], ['campanhas-whatsapp', faseCampanhasWhatsapp], ['fatos', faseFatos],
+  ['comandas', faseComandas], ['notificacoes', faseNotificacoes], ['templates', faseTemplates], ['campanhas-whatsapp', faseCampanhasWhatsapp], ['respostas-da-campanha', faseRespostasDaCampanha], ['fatos', faseFatos],
 ]
 async function main() {
   await carregar()
@@ -1638,7 +1665,7 @@ async function main() {
   console.log(`Rede ${T}; hoje ${HOJE}.`)
   for (const [nome, fn] of FASES) {
     if (SO_FASE && SO_FASE !== nome) continue
-    if ((nome === 'templates' || nome === 'campanhas-whatsapp') && !LOCAL && !SO_FASE) continue // o número falso é só do banco da máquina
+    if ((nome === 'templates' || nome === 'campanhas-whatsapp' || nome === 'respostas-da-campanha') && !LOCAL && !SO_FASE) continue // o número falso é só do banco da máquina
     if (estado.fases[nome]) { if (SO_FASE) throw new Error(`A fase "${nome}" já rodou em ${estado.fases[nome]}.`); continue }
     console.log(`→ ${nome}`)
     await fn()

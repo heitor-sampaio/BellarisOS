@@ -9,6 +9,8 @@ export interface Tela { arquivo: string; largura: number; altura: number; descri
 const computador = (arquivo: string, descricao: string): Tela => ({ arquivo: `/telas/${arquivo}.png`, largura: 1440, altura: 900, descricao })
 /** Sem o menu lateral (244 px): nos destaques, o que importa é a tela. */
 const semMenu = (arquivo: string, descricao: string): Tela => ({ arquivo: `/telas/${arquivo}.png`, largura: 1196, altura: 900, descricao })
+/** A tela estreita, mais de perto: para os números se lerem na página. */
+const dePerto = (arquivo: string, descricao: string): Tela => ({ arquivo: `/telas/${arquivo}.png`, largura: 1520, altura: 1140, descricao })
 const celular = (arquivo: string, descricao: string): Tela => ({ arquivo: `/telas/${arquivo}.png`, largura: 390, altura: 844, descricao })
 
 export const TELAS = {
@@ -19,6 +21,7 @@ export const TELAS = {
   ficha:        semMenu('ficha', 'A ficha da cliente no BellarisOS: histórico, pacotes e próximos horários'),
   injetaveis:   semMenu('injetaveis', 'O planejador de injetáveis do BellarisOS: o mapa do rosto com os pontos, o produto e a dose'),
   financeiro:   semMenu('financeiro', 'O financeiro do BellarisOS: o resultado do mês, receitas e despesas'),
+  campanha:     dePerto('campanha', 'O resultado de uma campanha por WhatsApp no BellarisOS: enviadas, entregues, lidas e respondidas, cliente por cliente'),
   automacao:    semMenu('automacao', 'O editor de automações do BellarisOS: o gatilho, a condição e o aviso à equipe'),
   copilot:      semMenu('copilot', 'O Copilot do BellarisOS respondendo a um pedido sobre a agenda'),
   documento:    semMenu('documento', 'A tela de Documentos do BellarisOS: os documentos de cada cliente, assinados e a enviar'),
