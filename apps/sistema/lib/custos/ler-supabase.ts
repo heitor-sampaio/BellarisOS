@@ -17,6 +17,18 @@ class ErroDoSupabase extends Error {}
 /** A API respondeu que ESTE pedido não dá (um período que ela não guarda): só o mês dele fica sem valor. */
 class PedidoRecusado extends Error {}
 
+/** O que se cola no painel vem às vezes com espaço ou quebra de linha: no endereço, isso já é outra organização (403). */
+const chave = () => process.env.SUPABASE_BILLING_TOKEN?.trim() ?? ''
+const organizacao = () => process.env.SUPABASE_ORG_SLUG?.trim() ?? ''
+
+/** A recusa vai ao log com a consulta e o motivo do Supabase (sem a chave); a tela diz só de que lado está. */
+async function recusa(r: Response, caminho: string): Promise<ErroDoSupabase> {
+  const c = await r.json().catch(() => null) as { message?: unknown; missing_permissions?: unknown } | null
+  const motivo = JSON.stringify({ message: c?.message, missing_permissions: c?.missing_permissions }).split(chave()).join('***').slice(0, 300)
+  console.error(`[custos-do-supabase] ${r.status} em ${caminho}: ${motivo}`)
+  return new ErroDoSupabase(r.status === 401 ? 'O Supabase não reconheceu a chave de cobrança.' : 'A chave do Supabase não tem acesso à cobrança desta organização.')
+}
+
 /** Doze faturas dão dezenas de consultas: quatro por vez, para não bater no limite da API. */
 const AO_MESMO_TEMPO = 4
 let emCurso = 0
@@ -38,13 +50,13 @@ async function pedirAgora<T>(caminho: string, q: Record<string, string> = {}): P
   const busca = new URLSearchParams(q).toString()
   let r: Response
   try {
-    r = await fetch(`${base}/v2/organizations/${encodeURIComponent(process.env.SUPABASE_ORG_SLUG!)}${caminho}${busca ? `?${busca}` : ''}`, {
-      headers: { authorization: `Bearer ${process.env.SUPABASE_BILLING_TOKEN}` }, cache: 'no-store', signal: AbortSignal.timeout(15_000),
+    r = await fetch(`${base}/v2/organizations/${encodeURIComponent(organizacao())}${caminho}${busca ? `?${busca}` : ''}`, {
+      headers: { authorization: `Bearer ${chave()}` }, cache: 'no-store', signal: AbortSignal.timeout(15_000),
     })
   } catch {
     throw new ErroDoSupabase('Não consegui falar com o Supabase agora.')
   }
-  if (r.status === 401 || r.status === 403) throw new ErroDoSupabase('O Supabase recusou a chave de cobrança.')
+  if (r.status === 401 || r.status === 403) throw await recusa(r, caminho)
   if ([400, 404, 422].includes(r.status)) throw new PedidoRecusado(`O Supabase respondeu ${r.status}.`)
   if (!r.ok) throw new ErroDoSupabase(`O Supabase respondeu ${r.status} ao pedir a cobrança.`)
   return await r.json().catch(() => { throw new ErroDoSupabase('O Supabase respondeu algo que não é a cobrança.') }) as T
@@ -151,7 +163,7 @@ async function lerOuLancar(desde: string, projeto: string, agora: Date): Promise
   return { porMes }
 }
 
-const configurado = () => !!process.env.SUPABASE_BILLING_TOKEN?.trim() && !!process.env.SUPABASE_ORG_SLUG?.trim()
+const configurado = () => !!chave() && !!organizacao()
 
 async function comErro(ler: () => Promise<{ porMes: Record<string, MesDoSupabase> }>): Promise<CustosDoSupabase> {
   if (!configurado()) return null
@@ -169,4 +181,4 @@ export const lerCustosDoSupabase = (desde: string, projeto: string, agora: Date)
 
 /** A leitura da tela, guardada por 1 h; o erro não é guardado (a leitura o lança). */
 export const custosDoSupabase = (desde: string, projeto: string): Promise<CustosDoSupabase> =>
-  comErro(unstable_cache(() => lerOuLancar(desde, projeto, new Date()), ['supabase-custos', process.env.SUPABASE_ORG_SLUG ?? '', projeto, desde], { revalidate: 3600 }))
+  comErro(unstable_cache(() => lerOuLancar(desde, projeto, new Date()), ['supabase-custos', organizacao(), projeto, desde], { revalidate: 3600 }))

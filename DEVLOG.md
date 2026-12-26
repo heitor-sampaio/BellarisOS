@@ -1787,6 +1787,11 @@ pagante e o histórico. A Railway vem de um serviço separado (Custos Cron), o
 **Em aberto:** conferir a conta do Supabase com uma fatura real; o que não
 bater passa a ser digitado.
 
+A Railway foi lida de verdade em 26/12 e bate com a fatura (US$ 10,86 da conta,
+US$ 6,54 do BellarisOS). O Supabase recusou a primeira leitura com a chave certa:
+o Sistema passou a tirar o espaço colado da chave e da organização, a dizer se a
+chave é inválida ou se não tem acesso, e a guardar no log a consulta e o motivo.
+
 ### 2026-12-24 — O funil do cadastro na aba "Em teste"
 
 O sistema mostra, dos últimos 30 dias, quantos abriram o cadastro e até onde

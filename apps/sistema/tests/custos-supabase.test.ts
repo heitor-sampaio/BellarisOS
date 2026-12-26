@@ -1,6 +1,6 @@
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { estimativaDoCiclo, medidoresDoCiclo, parteDaFatura, valorDaTarifa, type Assinatura, type Tarifa } from '@/lib/custos/supabase'
 import { lerCustosDoSupabase } from '@/lib/custos/ler-supabase'
 
@@ -176,5 +176,28 @@ describe('a leitura', () => {
       expect(JSON.stringify(lido)).not.toContain('sbp_falsa')
       servidor?.close()
     }
+  })
+  it('o espaço colado junto com a chave ou com a organização não vai ao Supabase', async () => {
+    const pedidos = await subir(api([fatura('2026-12-08T00:00:00Z', '41.21')]))
+    process.env.SUPABASE_BILLING_TOKEN = ' sbp_falsa\n'; process.env.SUPABASE_ORG_SLUG = ' org-teste \n'
+    expect(await lerCustosDoSupabase('2026-01-01', 'nossoref', AGORA)).toHaveProperty('porMes')
+    expect(pedidos.every(p => p.url.pathname.startsWith('/v2/organizations/org-teste/') && p.auth === 'Bearer sbp_falsa')).toBe(true)
+  })
+  it('a chave inválida e a chave sem acesso dizem coisas diferentes, e o log guarda qual consulta e o motivo, sem a chave', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await subir(() => ({ status: 401, corpo: { message: 'Unauthorized' } }))
+      expect(await lerCustosDoSupabase('2026-01-01', 'nossoref', AGORA)).toEqual({ erro: 'O Supabase não reconheceu a chave de cobrança.' })
+      servidor?.close()
+      log.mockClear()
+      await subir(u => u.pathname.endsWith('/billing/invoices')
+        ? { status: 403, corpo: { message: 'sem acesso sbp_falsa', missing_permissions: ['billing_read'] } } : api([])(u))
+      expect(await lerCustosDoSupabase('2026-01-01', 'nossoref', AGORA)).toEqual({ erro: 'A chave do Supabase não tem acesso à cobrança desta organização.' })
+      const texto = log.mock.calls.flat().join(' ')
+      expect(texto).toContain('403')
+      expect(texto).toContain('/billing/invoices')
+      expect(texto).toContain('billing_read')
+      expect(texto).not.toContain('sbp_falsa')
+    } finally { log.mockRestore() }
   })
 })
