@@ -24,11 +24,11 @@
 
 ## Tasks
 
-- [ ] **1. Contas da Railway:** `lib/custos/railway.ts`: `valorDoConsumo(medidas)`, `valorDoCiclo(ciclo)`, `conferirCiclos(corpo)`. Teste `tests/custos-railway.test.ts`.
-- [ ] **2. Contas e leitura do Supabase:** `lib/custos/supabase.ts` (`valorDaTarifa`, `estimativaDoCiclo`, `parteDaFatura`) e `lib/custos/ler-supabase.ts`. Teste `tests/custos-supabase.test.ts`, com a API falsa.
-- [ ] **3. Montagem dos meses:** `lib/custos/montar.ts`: `montarCustos(entrada)`. Teste `tests/custos-montar.test.ts`.
-- [ ] **4. Serviço da leitura:** `scripts/custos-railway.mjs` e a cópia no Dockerfile. Teste `tests/custos-servico-da-railway.test.ts`.
-- [ ] **5. Banco, rota e actions:** migration `20270214100001_custos_da_infra.sql`, `POST /api/cron/custos-railway`, `actions/custos.ts`, registros na auditoria.
-- [ ] **6. Tela:** `/custos`, componente e item do menu.
-- [ ] **7. E2E:** `e2e/sistema-custos.spec.ts` e a área em `e2e-afetados`.
+- [x] **1. Contas da Railway:** `lib/custos/railway.ts`: `valorDoConsumo(medidas)`, `valorDoCiclo(ciclo)`, `conferirCiclos(corpo)`. Teste `tests/custos-railway.test.ts`.
+- [x] **2. Contas e leitura do Supabase:** `lib/custos/supabase.ts` (`valorDaTarifa`, `estimativaDoCiclo`, `parteDaFatura`) e `lib/custos/ler-supabase.ts`. Teste `tests/custos-supabase.test.ts`, com a API falsa.
+- [x] **3. Montagem dos meses:** `lib/custos/montar.ts`: `montarCustos(entrada)`. Teste `tests/custos-montar.test.ts`.
+- [x] **4. Serviço da leitura:** `scripts/custos-railway.mjs` e a cópia no Dockerfile. Teste `tests/custos-servico-da-railway.test.ts`.
+- [x] **5. Banco, rota e actions:** migration `20270214100001_custos_da_infra.sql`, `POST /api/cron/custos-railway`, `actions/custos.ts`, registros na auditoria.
+- [x] **6. Tela:** `/custos`, componente e item do menu.
+- [x] **7. E2E:** `e2e/sistema-custos.spec.ts` e a área em `e2e-afetados`.
 - [ ] **8. Regras, DEVLOG, checagem completa, revisão e merge** (migration logo antes do push, com o Heitor; depois a fonte do Custos Cron e a conferência com as faturas).

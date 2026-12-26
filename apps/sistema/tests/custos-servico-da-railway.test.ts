@@ -41,6 +41,17 @@ describe('a leitura', () => {
     const ciclos = await lerRailway(ENV, falso({ usos: v => v.startDate.startsWith('2026-11') ? [{ measurement: 'CPU_USAGE', value: 1, tags: { projectId: 'nosso' } }] : [] }) as never, AGORA)
     expect(ciclos).toHaveLength(1)
   })
+  it('o ciclo que começou há mais de 90 dias não é pedido (a Railway recusa)', async () => {
+    const ciclos = await lerRailway(ENV, falso() as never, new Date('2026-12-27T06:00:00Z'))
+    expect(ciclos.map(c => c.inicio.slice(0, 10))).toEqual(['2026-11-27', '2026-10-27'])
+  })
+  it('um ciclo fechado que falha não derruba os outros; o projeto sem consumo fica fora', async () => {
+    const f = falso({ usos: v => {
+      if (v.startDate.startsWith('2026-10')) throw new Error('fora')
+      return [{ measurement: 'CPU_USAGE', value: 1, tags: { projectId: v.startDate.startsWith('2026-11') ? 'nosso' : 'outro' } }]
+    } })
+    expect((await lerRailway(ENV, f as never, AGORA)).map(c => c.inicio.slice(0, 10))).toEqual(['2026-11-27'])
+  })
   it('erro da API sobe sem a chave no texto', async () => {
     const f = vi.fn(async () => json({ errors: [{ message: 'Not Authorized chave-secreta' }] }))
     await expect(lerRailway(ENV, f as never, AGORA)).rejects.toThrow(/Not Authorized/)

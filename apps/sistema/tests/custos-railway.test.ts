@@ -59,6 +59,9 @@ describe('o que a rota aceita do serviço', () => {
       { ciclos: [ciclo({ projeto: { GPU_USAGE: 1 }, conta: { GPU_USAGE: 1 } })] }, { ciclos: [ciclo({ faturaCentavos: 1.5 })] }]
     for (const r of ruins) expect(conferirCiclos(r), JSON.stringify(r)).toBeNull()
   })
+  it('recusa a leitura em que o projeto não gastou nada: seria um zero no lugar do valor bom', () => {
+    expect(conferirCiclos({ ciclos: [ciclo({ projeto: {} })] })).toBeNull()
+  })
   it('recusa a leitura sem consumo nenhum: ela apagaria o valor bom', () => {
     expect(conferirCiclos({ ciclos: [ciclo({ projeto: { CPU_USAGE: 0 }, conta: { CPU_USAGE: 0 } })] })).toBeNull()
   })

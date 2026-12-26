@@ -14,6 +14,8 @@
 const API = 'https://backboard.railway.com/graphql/v2'
 const MEDIDAS = ['MEMORY_USAGE_GB', 'CPU_USAGE', 'NETWORK_TX_GB', 'DISK_USAGE_GB', 'BACKUP_USAGE_GB']
 const CICLOS_FECHADOS = 2
+/** A Railway não responde consumo que começou há mais de 90 dias (o CLI recusa o período). */
+const NOVENTA_DIAS = 90 * 24 * 60 * 60 * 1000
 
 const DO_CICLO = `query CicloDaConta($ws: String!) {
   workspace(workspaceId: $ws) { customer {
@@ -66,7 +68,7 @@ export async function lerRailway(env, buscar = fetch, agora = new Date()) {
   for (let i = 1; i <= CICLOS_FECHADOS; i++) {
     janelas.push({ inicio: mesesAntes(billingPeriod.start, i), fim: mesesAntes(billingPeriod.start, i - 1), fechado: true })
   }
-  const ciclos = await Promise.all(janelas.map(async j => {
+  const ler = async j => {
     const { usage } = await consultar(env, buscar, DO_CONSUMO, {
       ws: env.CUSTOS_WORKSPACE_ID, medidas: MEDIDAS, startDate: j.inicio, endDate: j.fechado ? j.fim : agora.toISOString(),
     })
@@ -80,10 +82,15 @@ export async function lerRailway(env, buscar = fetch, agora = new Date()) {
       ? invoices.find(f => f.status !== 'void' && diaDe(f.periodStart) === j.inicio.slice(0, 10) && diaDe(f.periodEnd) === j.fim.slice(0, 10))
       : null
     return { ...j, projeto, conta, faturaCentavos: Number.isInteger(fatura?.total) ? fatura.total : null }
-  }))
-  return ciclos.filter(c => Object.values(c.conta).some(v => v > 0))
+  }
+  const lidos = await Promise.all(janelas
+    .filter(j => agora.getTime() - Date.parse(j.inicio) <= NOVENTA_DIAS)
+    // O fechado que falha fica para amanhã, com o valor que já tem; o aberto falha a execução.
+    .map(j => j.fechado ? ler(j).catch(() => null) : ler(j)))
+  return lidos.filter(c => c && Object.values(c.projeto).some(v => v > 0))
 }
 
+/** @param {Record<string, string | undefined>} env @param {typeof fetch} buscar @param {{ log: (t: string) => void, error: (t: string) => void }} log */
 export async function rodar(env, buscar = fetch, log = console, agora = new Date()) {
   const faltam = ['RAILWAY_API_TOKEN', 'CUSTOS_WORKSPACE_ID', 'CUSTOS_PROJETO_ID', 'SISTEMA_URL', 'CRON_SECRET'].filter(v => !env[v]?.trim())
   if (faltam.length) {
@@ -92,7 +99,7 @@ export async function rodar(env, buscar = fetch, log = console, agora = new Date
   }
   try {
     const ciclos = await lerRailway(env, buscar, agora)
-    if (!ciclos.length) throw new Error('a Railway não devolveu consumo nenhum')
+    if (!ciclos.length) throw new Error('a Railway não devolveu consumo do projeto')
     const r = await buscar(`${env.SISTEMA_URL.replace(/\/+$/, '')}/api/cron/custos-railway`, {
       method: 'POST', signal: AbortSignal.timeout(60_000),
       headers: { 'content-type': 'application/json', authorization: `Bearer ${env.CRON_SECRET}` },

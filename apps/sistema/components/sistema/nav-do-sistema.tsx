@@ -11,6 +11,7 @@ const ITENS = [
   { href: '/relatorios',    rotulo: 'Relatórios' },
   { href: '/planos',        rotulo: 'Planos' },
   { href: '/copilot',       rotulo: 'Copilot' },
+  { href: '/custos',        rotulo: 'Custos' },
   { href: '/equipe',        rotulo: 'Equipe' },
   { href: '/auditoria',     rotulo: 'Auditoria' },
   { href: '/webhooks',      rotulo: 'Webhooks' },

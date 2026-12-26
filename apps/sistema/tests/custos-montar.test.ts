@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centavosDigitados, montarCustos, nomeDoServico, type EntradaDosCustos } from '@/lib/custos/montar'
+import { centavosDigitados, faltaDe, montarCustos, semOsVaziosDoFim, nomeDoServico, type EntradaDosCustos } from '@/lib/custos/montar'
 
 /** A aba Custos: o total, o que falta e o custo por rede pagante. */
 const MES = '2026-12-01'
@@ -44,6 +44,18 @@ describe('o mês', () => {
     expect(r('ate-agora', '2026-12-26T06:00:00Z')).toBe(false)
     expect(r('ate-agora', '2026-12-23T06:00:00Z')).toBe(true)
     expect(r('fatura', '2026-12-01T06:00:00Z')).toBe(false)
+  })
+})
+
+describe('o que a tela diz', () => {
+  it('o que falta, com o artigo de cada um', () => {
+    expect([faltaDe([]), faltaDe(['Railway']), faltaDe(['Supabase', 'OpenAI', 'Railway'])])
+      .toEqual([null, 'falta a Railway', 'faltam o Supabase, a OpenAI e a Railway'])
+  })
+  it('o histórico para no mês mais antigo com valor, e guarda o buraco do meio', () => {
+    const m = (mes: string, total: number | null) => ({ mes, total }) as never
+    expect(semOsVaziosDoFim([m('d', null), m('n', 1), m('o', null), m('s', 2), m('a', null)]).map((x: { mes: string }) => x.mes)).toEqual(['d', 'n', 'o', 's'])
+    expect(semOsVaziosDoFim([m('d', null), m('n', null)])).toHaveLength(1)
   })
 })
 

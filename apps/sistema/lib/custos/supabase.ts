@@ -15,7 +15,7 @@ type Preco =
 export interface Tarifa {
   meter: string; variant: string | null; display_name: string
   unit: { name: string; base_units: number }
-  price: Preco
+  price: Preco | null
   included: { quantity: number; scope: 'organization' | 'project' } | null
   discounts: Desconto[]
   overage_behaviour: string
@@ -46,7 +46,7 @@ export function valorDaTarifa(t: Tarifa, quantidade: number): number | null {
   if (!cobrada(t)) return 0
   const passou = Math.max(0, quantidade - (t.included?.quantity ?? 0))
   const base = t.unit.base_units
-  if (!(base > 0)) return null
+  if (!(base > 0) || !t.price) return null
   if (t.price.model === 'unit') {
     const p = numero(t.price.unit_price)
     return p === null ? null : passou / base * p
@@ -72,9 +72,11 @@ export function valorDaTarifa(t: Tarifa, quantidade: number): number | null {
 
 const quantidadeDe = (t: Tarifa, u: Uso) => t.variant === null ? u.quantity : u.variants.find(v => v.variant === t.variant)?.quantity ?? 0
 
-/** O consumo tem tamanho que nenhuma tarifa cobre? Então o valor sairia pela metade. */
+/** O consumo tem tamanho que nenhuma tarifa cobre, ou não diz o tamanho de tudo? Então o valor sairia pela metade. */
 function tamanhoSemPreco(tarifas: Tarifa[], u: Uso): string | null {
   if (tarifas.some(t => t.variant === null)) return null
+  const comTamanho = u.variants.reduce((s, v) => s + v.quantity, 0)
+  if (!(Math.abs(comTamanho - u.quantity) <= Math.abs(u.quantity) * 0.01)) return 'sem tamanho'
   return u.variants.find(v => v.quantity > 0 && !tarifas.some(t => t.variant === v.variant))?.variant ?? null
 }
 
@@ -139,13 +141,13 @@ export function estimativaDoCiclo(a: Assinatura, usos: Record<string, Uso>, agor
     if (depois === null) return { motivo: 'A assinatura do Supabase tem um desconto que a conta não cobre.' }
     total -= alvo - depois
   }
-  return { usd: Math.max(0, total) }
+  return Number.isFinite(total) ? { usd: Math.max(0, total) } : { motivo: 'O Supabase mudou a resposta da cobrança.' }
 }
 
 /** A fatura fechada: o total menos o servidor dos outros projetos, no ciclo que ela cobra. */
 export function parteDaFatura(total: number, tarifas: Tarifa[], daConta: Uso, nosso: Uso): Valor {
   const doServidor = tarifas.filter(t => t.meter === SERVIDOR && cobrada(t))
-  const sem = tamanhoSemPreco(doServidor, daConta)
+  const sem = tamanhoSemPreco(doServidor, daConta) ?? tamanhoSemPreco(doServidor, nosso)
   if (doServidor.length === 0 || sem) return { motivo: `O Supabase não informou o preço do servidor${sem ? ` ${sem}` : ''}.` }
   let outros = 0
   for (const t of doServidor) {
@@ -153,5 +155,7 @@ export function parteDaFatura(total: number, tarifas: Tarifa[], daConta: Uso, no
     if (v === null) return { motivo: `Não reconheço o preço de ${t.display_name} do Supabase.` }
     outros += v
   }
-  return { usd: Math.max(0, total - outros) }
+  const usd = total - outros
+  if (!(usd >= 0)) return { motivo: 'A fatura do Supabase é menor que o servidor dos outros projetos.' }
+  return { usd }
 }

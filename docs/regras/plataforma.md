@@ -2851,6 +2851,33 @@ repositório.
   `e2e/sistema-webhooks.spec.ts` (a aba, as permissões, o Reenviar) e `apps/sistema/tests/webhooks-envio.test.ts`
   (esperas, `urlPermitida`, `enviarPendentes`).
 
+### Custos (2026-12-26)
+
+O Heitor, 26/12: "la no admin do sistema, alem dos custos com o copilot, temos como ter os custos da infra toda? com
+railway e supabase?". Desenho em `docs/superpowers/specs/2026-12-26-custos-da-infra-design.md` ("aprovado"). A aba
+`/custos` do sistema mostra o mês por fornecedor, o total, o custo por rede pagante e o histórico. O ADMIN lança; o
+GERENTE vê.
+
+- **O mês do custo é o do dia em que a fatura fecha**, em Brasília. O total em reais usa a `COTACAO_DOLAR`. O custo por
+  rede é o total ÷ as redes pagantes no fim do mês (`pagantes_fim` do `plataforma_relatorio_comercial`).
+- **O que falta é "—" com o motivo**, e o total diz "falta a Railway". Nunca zero, nunca o valor de outro mês.
+- **O digitado vale sobre o lido** (`platform_custos`, um por serviço e mês, sem diferença de maiúscula). Apagar devolve
+  o lido. Lançar, editar e apagar ficam na Auditoria da plataforma (`custo.*`).
+- **Railway:** o serviço Custos Cron (`scripts/custos-railway.mjs`, `infra.md`) lê uma vez por dia e entrega só os
+  números em `POST /api/cron/custos-railway` (`platform_custos_railway`, uma linha por ciclo). A chave da Railway também
+  altera e apaga serviços: só aquele serviço a tem. Ciclo aberto = o consumo do projeto pela tabela de preços; fechado =
+  a fatura da conta rateada pela parte do BellarisOS no consumo (decisão do Claude, 26/12: a conta tem outro projeto).
+  Fatura a mais de 25% do consumo calculado não serve para ratear, e vale o "calculado". Corpo que não fecha é recusado
+  inteiro, também o que traz o projeto sem consumo, e o último valor bom continua; a fatura que some da resposta não
+  desfaz a que entrou. A Railway não responde ciclo que começou há mais de 90 dias. Ciclo aberto lido há mais de dois dias ganha o selo "Lido em".
+- **Supabase:** lido pelo sistema na API v2 de cobrança (experimental), cache de 1 h, com uma chave só de leitura da
+  cobrança. Da fatura sai o servidor dos outros projetos da organização; a mensalidade, o crédito e o consumo com
+  franquia ficam com o BellarisOS (decisão do Claude, 26/12). A fatura avulsa (longe do aniversário do ciclo) soma no
+  mês dela, sem esconder o ciclo aberto. Campo, preço ou desconto que a conta não reconhece dá "—".
+- **OpenAI:** a mesma leitura da aba Copilot (`custoRealDaOpenai`); sem a chave, o estimado, com a rede `[sim]` junto,
+  porque é a fatura.
+- Prova: `apps/sistema/tests/custos-*.test.ts` e `e2e/sistema-custos.spec.ts`.
+
 ### O aviso de versão nova (2026-12-23)
 
 O Heitor, 23/12: "tambem seria bom avisar quando uma nova versao esta
@@ -3040,5 +3067,7 @@ escrita. Passam a ser regra:
 ❌ Ler pela SESSÃO a unidade do membro que vem do banco (ctx.branchId) com .single(): com a claim velha a RLS a esconde e a tela dá 500 (D9 da 9ª) — é pelo servidor, com a rede
 ❌ Abrir a leitura da auditoria pela sessão, gravar nela fora do gatilho/da função, ou pôr nela o TEXTO de um registro clínico ou de credencial (só os nomes das colunas)
 ❌ Escrever pelo servidor com um cliente de serviço que não seja o createAdminClient (sem o x-bellaris-ator, a auditoria diz "O sistema" no lugar da pessoa)
+❌ Dar RAILWAY_API_TOKEN ao Sistema, ao app da rede ou ao suporte (ela altera e apaga serviços): só o serviço Custos Cron, que não tem endereço na internet
+❌ Mostrar zero, ou o valor de outro mês, no custo que não foi lido (é "—", com o motivo)
 ❌ Mandar o webhook de "a rede assinou" por fora da fila (`platform_webhook_envios`), ou gravar webhook com URL que `urlPermitida` recusa (só https, sem host interno; o `http://127.0.0.1` é só do build do E2E)
 ```

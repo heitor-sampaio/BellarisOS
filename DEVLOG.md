@@ -1778,6 +1778,15 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-26 — Os custos da infraestrutura no Sistema
+
+A aba "Custos" mostra quanto o BellarisOS gasta por mês com a Railway, o
+Supabase, a OpenAI e o que o ADMIN lançar à mão, com o total, o custo por rede
+pagante e o histórico. A Railway vem de um serviço separado (Custos Cron), o
+único com a chave dela. Regras em `docs/regras/plataforma.md`, "Custos".
+**Em aberto:** conferir a conta do Supabase com uma fatura real; o que não
+bater passa a ser digitado.
+
 ### 2026-12-24 — O funil do cadastro na aba "Em teste"
 
 O sistema mostra, dos últimos 30 dias, quantos abriram o cadastro e até onde

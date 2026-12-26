@@ -76,6 +76,14 @@ OPENAI_ADMIN_KEY=                  # a chave de ADMINISTRAÇÃO da OpenAI (só l
 OPENAI_PROJECT_ID=                 # o proj_… do projeto do BellarisOS na OpenAI: a admin key é da
                                    # ORGANIZAÇÃO, e sem isto o custo real soma todos os projetos.
 
+# A aba Custos (docs/regras/plataforma.md). SÓ no serviço Sistema. Opcionais.
+SUPABASE_BILLING_TOKEN=            # chave do Supabase restrita a LER a cobrança da organização
+SUPABASE_ORG_SLUG=                 # o identificador da organização na URL do painel
+# SÓ no serviço Custos Cron:
+RAILWAY_API_TOKEN=                 # a chave do workspace da Railway (altera e apaga serviços: em nenhum outro lugar)
+CUSTOS_WORKSPACE_ID=
+CUSTOS_PROJETO_ID=
+
 # Cron (as rotas /api/cron/* conferem; ver §14.1)
 CRON_SECRET=
 
@@ -94,6 +102,7 @@ VAPID_SUBJECT=
 # E2E_IDADE_DA_SOBRA_MIN=60                      # idade mínima de sobra [e2e] que a varredura apaga
 # ASAAS_BASE_URL_TESTE=http://127.0.0.1:3198     # o Asaas falso (e2e/apoio/asaas-falso.ts; playwright.build.config)
 # COOKIE_DE_SESSAO_SEM_SECURE=1                  # cookie de sessão sem Secure no build em http (playwright.build.config, workflow)
+# SUPABASE_API_BASE_TESTE=http://127.0.0.1:<porta> # a API de cobrança falsa (apps/sistema/tests/custos-supabase.test.ts)
 # OPENAI_BASE_URL_TESTE=http://127.0.0.1:3196/v1 # a OpenAI falsa do Copilot (e2e/apoio/openai-falsa.ts; playwright.build.config, workflow)
 ```
 
@@ -108,10 +117,11 @@ como build arg por estar declarada (`ARG`) no Dockerfile:
 | Serviço | `BELLARIS_APP` | Domínio | Além do comum |
 |---|---|---|---|
 | BellarisOS | `web` (padrão) | app.bellarisos.com | Meta, uazapi, OpenAI (Copilot), `CRON_SECRET` |
-| Sistema | `sistema` | admin.bellarisos.com | `ASAAS_*`, `PLATAFORMA_ADMIN_EMAIL` (só aqui), `CRON_SECRET`, `COTACAO_DOLAR`, `OPENAI_ADMIN_KEY` e `OPENAI_PROJECT_ID` (opcionais) |
+| Sistema | `sistema` | admin.bellarisos.com | `ASAAS_*`, `PLATAFORMA_ADMIN_EMAIL` (só aqui), `CRON_SECRET`, `COTACAO_DOLAR`, `OPENAI_ADMIN_KEY`, `OPENAI_PROJECT_ID`, `SUPABASE_BILLING_TOKEN` e `SUPABASE_ORG_SLUG` (opcionais) |
 | Suporte | `suporte` | suporte.bellarisos.com | — |
 | Site | `site` | bellarisos.com e www.bellarisos.com | SÓ `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `CLINICA_URL` e `SITE_URL` — nada de service role, VAPID ou segredo (2026-10-17) |
 | Notification Cron / Automations Cron | `web` (imagem) | — | `APP_URL`, `SISTEMA_URL`, `CRON_SECRET` |
+| Custos Cron | `web` (imagem) | — (sem endereço) | `RAILWAY_API_TOKEN` (só aqui), `CUSTOS_WORKSPACE_ID`, `CUSTOS_PROJETO_ID`, `SISTEMA_URL`, `CRON_SECRET` |
 
 O COMUM, nos três apps: as chaves do Supabase, `CLINICA_URL`, `SISTEMA_URL`,
 `SUPORTE_URL`, `INTERNO_SECRET` (o mesmo valor) e VAPID/FCM (o sino do
@@ -258,6 +268,10 @@ varrem a base inteira — rodá-los de cinco em cinco minutos seria carga sem
 motivo. Por isso a lista de jobs é escolhida por env (`CRON_JOBS`), e não um
 script por serviço: o `railway.toml` da raiz fixa o Dockerfile para todos, e
 cada ritmo novo faria o Dockerfile crescer.
+
+**O Custos Cron** (2026-12-26) é um terceiro serviço, com outro script da mesma imagem: `node
+/app/custos-railway.mjs`, uma vez por dia (`0 9 * * *`, 06:00 em Brasília). Fica separado porque a chave da
+Railway altera e apaga serviços, e os outros dois não precisam dela. Só faz consultas, e entrega os números ao Sistema.
 
 **Para adicionar um job:** criar `apps/web/app/api/cron/<nome>/route.ts`
 (protegida por `CRON_SECRET`) e acrescentar o nome ao `PADRAO` do script — ou

@@ -58,6 +58,12 @@ describe('o ciclo aberto', () => {
     expect(estimativaDoCiclo(assinatura({ discounts: [{ type: 'usage', quantity: 5, interval: 'billing_cycle', applies_to: { all: true }, effective_to: null }] }), usos, AGORA)).toHaveProperty('motivo')
     expect(estimativaDoCiclo(assinatura({ minimums: [{ amount: '1000' }] }), usos, AGORA)).toHaveProperty('motivo')
   })
+  it('número que falta na resposta vira motivo, nunca NaN', () => {
+    const semQuantidade = assinatura({ fees: [{ ...assinatura().fees[0]!, quantity: undefined as never }] })
+    expect(estimativaDoCiclo(semQuantidade, usos, AGORA)).toHaveProperty('motivo')
+    expect(estimativaDoCiclo(assinatura(), { ...usos, compute_hours: uso(400, { small: undefined as never }) }, AGORA)).toHaveProperty('motivo')
+    expect(estimativaDoCiclo(assinatura({ rates: [tarifa({ price: null }), trafego] }), { ...usos, compute_hours: uso(1, { micro: 1 }) }, AGORA)).toHaveProperty('motivo')
+  })
   it('a tarifa que já venceu fica fora', () => {
     const a = assinatura({ rates: [tarifa({ effective_to: '2026-01-01T00:00:00Z' }), trafego] })
     expect(medidoresDoCiclo(a, AGORA)).toEqual([{ medidor: 'egress', daConta: true }])
@@ -72,6 +78,13 @@ describe('a fatura fechada', () => {
     // Os outros: 744 h de micro × 0,01344 = 9,99936
     expect(parteDaFatura(41.21, assinatura().rates, uso(1488, { micro: 1488 }), uso(744, { micro: 744 }))).toEqual({ usd: expect.closeTo(31.21064, 5) })
   })
+  it('servidor sem o tamanho, ou com o tamanho pela metade: o motivo, nunca a fatura inteira', () => {
+    expect(parteDaFatura(40, assinatura().rates, uso(1488), uso(744))).toHaveProperty('motivo')
+    expect(parteDaFatura(40, assinatura().rates, uso(1488, { micro: 744 }), uso(744, { micro: 744 }))).toHaveProperty('motivo')
+  })
+  it('os outros projetos passam do total: o motivo, nunca zero', () => {
+    expect(parteDaFatura(5, assinatura().rates, uso(1488, { micro: 1488 }), uso(744, { micro: 744 }))).toHaveProperty('motivo')
+  })
   it('tamanho sem preço: o motivo, nunca a fatura inteira', () => {
     expect(parteDaFatura(41.21, assinatura().rates, uso(744, { xl: 744 }), uso(0))).toHaveProperty('motivo')
   })
@@ -79,10 +92,16 @@ describe('a fatura fechada', () => {
 
 /** Uma API do Supabase de mentira. */
 let servidor: http.Server | null = null
+let abertos = 0
+let pico = 0
 afterEach(() => { servidor?.close(); servidor = null; delete process.env.SUPABASE_BILLING_TOKEN; delete process.env.SUPABASE_ORG_SLUG; delete process.env.SUPABASE_API_BASE_TESTE })
 async function subir(responder: (u: URL) => { status?: number; corpo: unknown }) {
   const pedidos: { url: URL; auth: string | undefined }[] = []
-  servidor = http.createServer((req, res) => {
+  abertos = 0; pico = 0
+  servidor = http.createServer(async (req, res) => {
+    pico = Math.max(pico, ++abertos)
+    await new Promise(ok => setTimeout(ok, 5))
+    abertos--
     const url = new URL(req.url!, 'http://x'); pedidos.push({ url, auth: req.headers.authorization })
     const r = responder(url)
     res.writeHead(r.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(r.corpo))
@@ -123,6 +142,24 @@ describe('a leitura', () => {
     await subir(api([fatura('2026-12-08T00:00:00Z', '41.21'), fatura('2026-12-10T00:00:00Z', '5.00')]))
     const r = await lerCustosDoSupabase('2026-01-01', 'nossoref', AGORA) as { porMes: Record<string, { usd: number }> }
     expect(r.porMes['2026-12-01']!.usd).toBeCloseTo(36.21064, 4)
+  })
+  it('a fatura avulsa soma no mês dela e não esconde o ciclo aberto', async () => {
+    const agora = new Date('2027-01-04T12:00:00Z')
+    const so = async (f: unknown[]) => {
+      await subir(api(f))
+      const r = await lerCustosDoSupabase('2026-02-01', 'nossoref', agora) as { porMes: Record<string, { usd: number; origem: string }> }
+      servidor?.close()
+      return r.porMes['2027-01-01']!
+    }
+    const sem = await so([])
+    const com = await so([fatura('2027-01-03T00:00:00Z', '5.00')])
+    expect(com.origem).toBe('ate-agora')
+    expect(com.usd).toBeCloseTo(sem.usd + 5, 6)
+  })
+  it('no máximo quatro pedidos ao mesmo tempo', async () => {
+    await subir(api(Array.from({ length: 12 }, (_, i) => fatura(new Date(Date.UTC(2026, i, 8)).toISOString(), '41.21'))))
+    await lerCustosDoSupabase('2026-01-01', 'nossoref', AGORA)
+    expect(pico).toBeLessThanOrEqual(4)
   })
   it('o consumo antigo que a API não guarda deixa só aquele mês sem valor', async () => {
     const boa = api([fatura('2026-12-08T00:00:00Z', '41.21'), fatura('2026-03-08T00:00:00Z', '35.00')])

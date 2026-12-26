@@ -77,7 +77,8 @@ export function conferirCiclos(corpo: unknown): CicloDaRailway[] | null {
     if (!objeto(c) || !data(c.inicio) || !data(c.fim) || Date.parse(c.fim) <= Date.parse(c.inicio) || typeof c.fechado !== 'boolean') return null
     const projeto = medidas(c.projeto)
     const conta = medidas(c.conta)
-    if (!projeto || !conta || !Object.values(conta).some(q => q > 0)) return null
+    // O projeto sem consumo nenhum é leitura errada (o id trocado): gravaria zero no lugar do valor bom.
+    if (!projeto || !conta || !Object.values(projeto).some(q => q > 0)) return null
     if (Object.entries(projeto).some(([k, q]) => q > (conta[k] ?? 0) + 1e-6)) return null
     const f = c.faturaCentavos
     if (f !== null && !(typeof f === 'number' && Number.isInteger(f) && f >= 0)) return null

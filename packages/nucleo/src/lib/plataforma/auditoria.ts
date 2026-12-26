@@ -67,6 +67,9 @@ export type TipoDeRegistroDaPlataforma =
   | 'webhook.apagado'
   | 'webhook.reenviado'
   | 'webhook.teste'
+  | 'custo.lancado'
+  | 'custo.editado'
+  | 'custo.apagado'
 
 /**
  * Os registros que ficam SÓ no sistema: a rede não os vê em Configurações →
@@ -184,6 +187,9 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'webhook.apagado':    'Apagou um webhook do sistema',
   'webhook.reenviado':  'Reenviou um envio de webhook que falhou',
   'webhook.teste':      'Enviou um teste de webhook',
+  'custo.lancado':      'Lançou um custo da plataforma',
+  'custo.editado':      'Editou um custo da plataforma',
+  'custo.apagado':      'Apagou um custo da plataforma',
 }
 
 /**

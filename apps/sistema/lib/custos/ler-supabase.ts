@@ -17,7 +17,23 @@ class ErroDoSupabase extends Error {}
 /** A API respondeu que ESTE pedido não dá (um período que ela não guarda): só o mês dele fica sem valor. */
 class PedidoRecusado extends Error {}
 
+/** Doze faturas dão dezenas de consultas: quatro por vez, para não bater no limite da API. */
+const AO_MESMO_TEMPO = 4
+let emCurso = 0
+const espera: (() => void)[] = []
 async function pedir<T>(caminho: string, q: Record<string, string> = {}): Promise<T> {
+  if (emCurso >= AO_MESMO_TEMPO) await new Promise<void>(ok => espera.push(ok))
+  else emCurso++
+  try {
+    return await pedirAgora<T>(caminho, q)
+  } finally {
+    const proximo = espera.shift()
+    if (proximo) proximo()
+    else emCurso--
+  }
+}
+
+async function pedirAgora<T>(caminho: string, q: Record<string, string> = {}): Promise<T> {
   const base = (process.env.SUPABASE_API_BASE_TESTE || URL_DA_API).replace(/\/+$/, '')
   const busca = new URLSearchParams(q).toString()
   let r: Response
@@ -42,14 +58,24 @@ async function medir(medidor: string, inicio: string, fim: string, projeto?: str
   return { quantity: s.quantity, variants: s.variants ?? [] }
 }
 
-/** Um mês antes, no mesmo dia (ou no último do mês, se ele não existe). */
-function umMesAntes(iso: string): string {
+/** `n` meses depois (ou antes), no mesmo dia (ou no último do mês, se ele não existe). */
+function maisMeses(iso: string, n: number): string {
   const d = new Date(iso)
   const dia = d.getUTCDate()
   d.setUTCDate(1)
-  d.setUTCMonth(d.getUTCMonth() - 1)
+  d.setUTCMonth(d.getUTCMonth() + n)
   d.setUTCDate(Math.min(dia, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()))
   return d.toISOString()
+}
+
+const TRES_DIAS = 3 * 24 * 60 * 60 * 1000
+/** O ciclo que a fatura fecha: o aniversário da cobrança a até três dias dela. null: fatura avulsa (um crédito, uma troca de plano). */
+function cicloDaFatura(emitida: string, inicioDoAberto: string): { n: number; fim: string } | null {
+  for (let n = 0; n <= 14; n++) {
+    const fim = maisMeses(inicioDoAberto, -n)
+    if (Math.abs(Date.parse(fim) - Date.parse(emitida)) <= TRES_DIAS) return { n, fim }
+  }
+  return null
 }
 
 async function semRecusa(v: () => Promise<Valor>): Promise<Valor> {
@@ -86,37 +112,42 @@ async function lerOuLancar(desde: string, projeto: string, agora: Date): Promise
     throw e instanceof PedidoRecusado ? new ErroDoSupabase(e.message) : e
   })
 
-  const doMes = new Map<string, { total: number; ultima: string }>()
+  const { start, end } = a.billing_cycle
+  /** Por mês: o que as faturas somam, e o ciclo que uma delas fecha. */
+  const doMes = new Map<string, { total: number; ciclo: { n: number; fim: string } | null }>()
   for (const { attributes: f } of lidas) {
     const total = Number(f?.total)
     if (f?.status === 'void') continue
     if (!f?.invoice_date || !Number.isFinite(total)) throw new ErroDoSupabase('O Supabase mudou a resposta das faturas.')
     const mes = mesDeBrasilia(new Date(f.invoice_date))
     const x = doMes.get(mes)
-    doMes.set(mes, { total: (x?.total ?? 0) + total, ultima: x && x.ultima > f.invoice_date ? x.ultima : f.invoice_date })
+    doMes.set(mes, { total: (x?.total ?? 0) + total, ciclo: x?.ciclo ?? cicloDaFatura(f.invoice_date, start) })
   }
 
   const porMes: Record<string, MesDoSupabase> = {}
   const fechados = [...doMes].map(async ([mes, f]) => {
-    const inicio = umMesAntes(f.ultima)
+    const c = f.ciclo
+    if (!c) {
+      porMes[mes] = { usd: f.total, origem: 'fatura' }
+      return
+    }
+    const inicio = maisMeses(start, -c.n - 1)
     const v = await semRecusa(async () => {
-      const [conta, nosso] = await Promise.all([medir(SERVIDOR, inicio, f.ultima), medir(SERVIDOR, inicio, f.ultima, projeto)])
-      return parteDaFatura(f.total, a.rates, conta, nosso)
+      const [conta, nosso] = await Promise.all([medir(SERVIDOR, inicio, c.fim), medir(SERVIDOR, inicio, c.fim, projeto)])
+      return parteDaFatura(f.total, a.rates.filter(t => !t.effective_to || t.effective_to > c.fim), conta, nosso)
     })
     porMes[mes] = 'usd' in v ? { usd: v.usd, origem: 'fatura' } : v
   })
-  const aberto = (async () => {
-    const { start, end } = a.billing_cycle
-    const mes = mesDeBrasilia(new Date(end))
-    if (doMes.has(mes)) return
+  await Promise.all(fechados)
+  const mes = mesDeBrasilia(new Date(end))
+  if (!doMes.get(mes)?.ciclo) {
     const v = await semRecusa(async () => {
       const usos = await Promise.all(medidoresDoCiclo(a, agora).map(async m =>
         [m.medidor, await medir(m.medidor, start, agora.toISOString(), m.daConta ? undefined : projeto)] as const))
       return estimativaDoCiclo(a, Object.fromEntries(usos), agora)
     })
-    porMes[mes] = 'usd' in v ? { usd: v.usd, origem: 'ate-agora', fecha: end } : v
-  })()
-  await Promise.all([...fechados, aberto])
+    porMes[mes] = 'usd' in v ? { usd: v.usd + (doMes.get(mes)?.total ?? 0), origem: 'ate-agora', fecha: end } : v
+  }
   return { porMes }
 }
 

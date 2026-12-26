@@ -80,6 +80,20 @@ export function montarCustos(e: EntradaDosCustos): MesDeCustos[] {
   })
 }
 
+const ARTIGO: Record<string, string> = { Supabase: 'o', OpenAI: 'a', Railway: 'a' }
+
+/** "falta a Railway"; null quando o total está completo. */
+export function faltaDe(servicos: string[]): string | null {
+  if (servicos.length === 0) return null
+  const nomes = servicos.map(s => `${ARTIGO[s] ?? 'o'} ${s}`)
+  return `${nomes.length === 1 ? 'falta' : 'faltam'} ${new Intl.ListFormat('pt-BR').format(nomes)}`
+}
+
+/** O histórico (do mais novo ao mais antigo) sem os meses vazios antes do primeiro custo; o corrente fica sempre. */
+export function semOsVaziosDoFim(meses: MesDeCustos[]): MesDeCustos[] {
+  return meses.slice(0, Math.max(1, meses.findLastIndex(m => m.total !== null) + 1))
+}
+
 /** O nome como fica gravado: o fixo com o nome dele; o livre, aparado. null: curto ou longo demais. */
 export function nomeDoServico(texto: string): string | null {
   const limpo = texto.trim().replace(/\s+/g, ' ')
