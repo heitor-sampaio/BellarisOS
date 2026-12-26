@@ -7,7 +7,9 @@ Situação: aguardando a aprovação do Heitor.
 
 O Heitor, 26/12: "la no admin do sistema, alem dos custos com o copilot, temos
 como ter os custos da infra toda? com railway e supabase?". E, sobre a Railway:
-"pode ser a railway digitada por mês, escreve o desenho".
+"pode ser a railway digitada por mês, escreve o desenho". Depois de ver que a
+chave pode ficar num serviço separado: "pode, muda o desenho para a railway
+automática".
 
 ## O que a aba responde
 
@@ -20,7 +22,6 @@ como ter os custos da infra toda? com railway e supabase?". E, sobre a Railway:
 - Margem, lucro ou comparação com o MRR.
 - Alerta de gasto e limite.
 - Ratear Railway e Supabase por rede (o do Copilot continua na aba Copilot).
-- Ler a Railway pela API: a chave que lê o consumo também altera e apaga serviços.
 
 ## A tela
 
@@ -31,19 +32,18 @@ Aba "Custos" (`/custos`), depois de "Copilot". ADMIN vê e lança; GERENTE só v
     TOTAL NO MÊS           POR REDE PAGANTE
     US$ 00,00              US$ 00,00
     ≈ R$ 00,00             0 redes pagantes
-    falta a Railway
 
     Serviço           Valor                  Origem
     Supabase          US$ 00,00 ≈ R$ 00,00   estimado, fecha dia 00
     OpenAI (Copilot)  US$ 00,00 ≈ R$ 00,00   até agora
-    Railway           falta lançar           [ Lançar ]
+    Railway           US$ 00,00 ≈ R$ 00,00   calculado, lido hoje às 00:00
     Domínio           R$ 00,00               digitado      [ Editar ]
 
     Últimos 12 meses
     Mês   Supabase   OpenAI   Railway   Outros   Total   Por rede
 
 - O total é o cartão preenchido. Faltando algum dos três serviços fixos, ele
-  soma os que existem e diz qual falta. Sem nenhum valor, "—", nunca zero.
+  soma os que existem e diz qual falta ("falta a Railway"). Sem nenhum valor, "—", nunca zero.
 - "Lançar custo" abre um modal: serviço (Railway, Supabase, OpenAI, ou outro
   nome), mês, valor e moeda (US$ ou R$). Editar e apagar são pela linha.
 - No celular, as tabelas viram cartões, como nas outras abas.
@@ -57,10 +57,33 @@ por mês do calendário.
 **O valor digitado vale sobre o automático** (decisão do Claude). É a saída
 quando a leitura falhar, e a tela mostra a origem "digitado".
 
-### Railway: digitada
+### Railway: automática, por um serviço separado
 
-A conta também tem o ExpeditionPRO. O Heitor lança só o consumo do projeto
-BellarisOS, que a página de uso da Railway mostra separado.
+A chave que lê o consumo também altera e apaga serviços, do BellarisOS e do
+ExpeditionPRO (a Railway não tem chave só de leitura). Por isso ela nunca entra
+no Sistema nem no app da rede:
+
+1. Um serviço novo, "Custos Cron", sem endereço na internet, roda uma vez por dia
+   com a mesma imagem dos outros dois agendamentos. Só ele tem `RAILWAY_API_TOKEN`.
+2. Ele lê na API da Railway o consumo do ciclo atual e do último ciclo fechado,
+   por projeto. Só faz consultas, nenhuma alteração.
+3. Manda ao Sistema apenas o consumo e as datas do ciclo, em
+   `/api/cron/custos-railway`, com o `CRON_SECRET`. Não tem a chave do banco.
+4. O Sistema confere os números, calcula o valor e grava. Rodar de novo no mesmo
+   dia atualiza a linha, sem duplicar.
+
+O valor é o consumo do projeto BellarisOS pela tabela de preços da Railway
+(processador, memória, disco e tráfego), guardada num arquivo só. A mensalidade
+de US$ 5 não soma: ela já vem descontada em consumo incluído, e a conta passa
+disso. A origem é "calculado", sem imposto.
+
+- Medida sem preço na tabela: "—" e o motivo, nunca um valor parcial.
+- Última leitura com mais de dois dias: a tela mostra a data dela em destaque.
+- O serviço falhou: a execução fica marcada como falha na Railway, e o último
+  valor lido continua na tela com a data.
+- Os ciclos anteriores à entrega entram na primeira execução, se a API os
+  guardar; senão, "—", e podem ser digitados.
+- Custo do serviço: estimativa de menos de US$ 0,05 por mês.
 
 ### OpenAI: automática
 
@@ -101,34 +124,53 @@ A API é experimental. Todo o contato com ela fica num arquivo só.
 ## Dados e segurança
 
 - Tabela `platform_custos`: mês, serviço, valor, moeda, quem lançou e quando. Um
-  valor por serviço e mês. RLS ligada e sem política de acesso, mais as
+  valor digitado por serviço e mês.
+- Tabela `platform_custos_railway`: o ciclo, o consumo por medida, o valor
+  calculado e a hora da leitura. Uma linha por ciclo.
+- As duas com RLS ligada e sem política de acesso, mais as
   restritivas do suporte: só o servidor lê e grava.
-- Gravam só o ADMIN, com registro em `platform_audit_log`. Valor negativo e mês
+- Só o ADMIN lança, edita e apaga, com registro em `platform_audit_log`. Valor negativo e mês
   futuro são recusados.
+- No serviço Custos Cron: `RAILWAY_API_TOKEN` (chave do workspace), o id do
+  projeto, `SISTEMA_URL` e `CRON_SECRET`. A chave não aparece em log nem em
+  mensagem de erro. Um teste trava o nome dela fora de `apps/` e `packages/`.
 - Duas variáveis no serviço Sistema: `SUPABASE_BILLING_TOKEN` (chave restrita à
   permissão `billing_read`) e `SUPABASE_ORG_SLUG`. A chave nunca vai ao navegador
   nem ao log. Sem ela, o Supabase fica "falta lançar" e aceita valor digitado.
 
 ## Abordagens
 
-1. **Supabase automática e Railway digitada (escolhida).** Pouco trabalho por mês
-   e nenhuma chave que altere serviços.
-2. **Tudo automático.** Exigiria guardar no Sistema a chave da Railway que
-   também apaga serviços.
-3. **Tudo digitado.** Mais simples e sem API experimental, mas são dois
-   lançamentos por mês e o mês corrente fica sem estimativa.
+1. **Tudo automático, com a chave da Railway num serviço separado (escolhida).**
+   Nada a digitar todo mês. Quem entrar na conta da Railway ou nesse serviço
+   ainda alcança a chave.
+2. **Tudo automático, com a chave no Sistema.** Um serviço a menos, mas uma falha
+   no Sistema, que é aberto na internet, exporia a chave.
+3. **Railway digitada.** Nenhuma chave perigosa, um lançamento por mês e nenhum
+   valor no mês corrente.
 
 ## Testes
 
 - Contas (Vitest): parte do BellarisOS, estimativa do ciclo, digitado sobre
   automático, moedas, total incompleto, por rede sem pagante, preço desconhecido.
+- Railway: valor por medida, medida sem preço, leitura repetida, leitura antiga; o
+  serviço contra uma API falsa; a rota sem o segredo é recusada.
 - Leitura do Supabase contra um servidor falso: fatura, estimativa, recusa e queda.
 - E2E: ADMIN lança, edita e apaga; GERENTE vê e não grava, nem pela action
   direta; a sessão não lê nem grava a tabela.
 
 ## Primeiro passo da implementação
 
-Com a chave criada pelo Heitor no serviço Sistema, conferir as respostas reais
-contra uma fatura dele antes de escrever a conta. Se a separação por projeto não
-bater com a fatura, o Supabase passa a ser digitado, como a Railway, e a aba não
-muda.
+Antes de escrever as contas, conferir as respostas reais contra as faturas:
+
+- **Railway:** a soma de todos os projetos num ciclo fechado tem de bater com a
+  fatura daquele ciclo (US$ 10,86 no que fechou em 27/11).
+- **Supabase:** o total e a separação por projeto têm de bater com a fatura.
+
+O que não bater passa a ser digitado, e a aba não muda.
+
+## O que depende do Heitor
+
+- Criar e colar as duas chaves: a da Railway no serviço Custos Cron e a do
+  Supabase no Sistema.
+- Autorizar a criação do serviço Custos Cron na Railway.
+- Estar presente na migration, que vai à produção na hora do merge.
