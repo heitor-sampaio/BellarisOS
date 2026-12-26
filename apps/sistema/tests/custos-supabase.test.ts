@@ -200,4 +200,14 @@ describe('a leitura', () => {
       expect(texto).not.toContain('sbp_falsa')
     } finally { log.mockRestore() }
   })
+  it('o motivo da recusa vem dentro de `error` (o formato da v2) e também vai ao log, sem a chave', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await subir(() => ({ status: 403, corpo: { error: { id: 'req_1', code: 'forbidden', message: 'fora do alcance de sbp_falsa' } } }))
+      await lerCustosDoSupabase('2026-01-01', 'nossoref', AGORA)
+      const texto = log.mock.calls.flat().join(' ')
+      expect(texto).toContain('fora do alcance')
+      expect(texto).not.toContain('sbp_falsa')
+    } finally { log.mockRestore() }
+  })
 })

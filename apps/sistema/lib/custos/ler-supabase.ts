@@ -23,8 +23,7 @@ const organizacao = () => process.env.SUPABASE_ORG_SLUG?.trim() ?? ''
 
 /** A recusa vai ao log com a consulta e o motivo do Supabase (sem a chave); a tela diz só de que lado está. */
 async function recusa(r: Response, caminho: string): Promise<ErroDoSupabase> {
-  const c = await r.json().catch(() => null) as { message?: unknown; missing_permissions?: unknown } | null
-  const motivo = JSON.stringify({ message: c?.message, missing_permissions: c?.missing_permissions }).split(chave()).join('***').slice(0, 300)
+  const motivo = (await r.text().catch(() => '')).split(chave()).join('***').slice(0, 500)
   console.error(`[custos-do-supabase] ${r.status} em ${caminho}: ${motivo}`)
   return new ErroDoSupabase(r.status === 401 ? 'O Supabase não reconheceu a chave de cobrança.' : 'A chave do Supabase não tem acesso à cobrança desta organização.')
 }
