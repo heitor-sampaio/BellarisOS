@@ -1,7 +1,7 @@
 # Custos da infra no Sistema
 
 Data: 2026-12-26. Para o sistema da plataforma (`apps/sistema`, admin.bellarisos.com).
-Situação: aguardando a aprovação do Heitor.
+Situação: aprovado pelo Heitor em 26/12 ("aprovado, pode criar o serviço e seguir com o plano").
 
 ## Por que
 
@@ -34,9 +34,9 @@ Aba "Custos" (`/custos`), depois de "Copilot". ADMIN vê e lança; GERENTE só v
     ≈ R$ 00,00             0 redes pagantes
 
     Serviço           Valor                  Origem
-    Supabase          US$ 00,00 ≈ R$ 00,00   estimado, fecha dia 00
+    Supabase          US$ 00,00 ≈ R$ 00,00   até agora, fecha dia 00
     OpenAI (Copilot)  US$ 00,00 ≈ R$ 00,00   até agora
-    Railway           US$ 00,00 ≈ R$ 00,00   calculado, lido hoje às 00:00
+    Railway           US$ 00,00 ≈ R$ 00,00   até agora, fecha dia 00
     Domínio           R$ 00,00               digitado      [ Editar ]
 
     Últimos 12 meses
@@ -72,10 +72,16 @@ no Sistema nem no app da rede:
 4. O Sistema confere os números, calcula o valor e grava. Rodar de novo no mesmo
    dia atualiza a linha, sem duplicar.
 
-O valor é o consumo do projeto BellarisOS pela tabela de preços da Railway
-(processador, memória, disco e tráfego), guardada num arquivo só. A mensalidade
-de US$ 5 não soma: ela já vem descontada em consumo incluído, e a conta passa
-disso. A origem é "calculado", sem imposto.
+**Mês corrente:** o consumo do projeto BellarisOS até agora, pela tabela de preços
+que a Railway publica no CLI dela (processador, memória, disco, backup e tráfego).
+A mensalidade de US$ 5 não soma: ela já vem descontada em consumo incluído, e a
+conta passa disso. Origem "até agora", sem imposto.
+
+**Ciclo fechado:** a fatura da conta, rateada pela parte do BellarisOS no consumo
+(decisão do Claude, 26/12). Conferido no ciclo que fechou em 27/11: a tabela dá
+US$ 11,01 para os dois projetos e a fatura foi US$ 10,86; o rateio tira a
+diferença. Se a fatura passar 25% longe do consumo calculado, vale o calculado,
+com a origem "calculado".
 
 - Medida sem preço na tabela: "—" e o motivo, nunca um valor parcial.
 - Última leitura com mais de dois dias: a tela mostra a data dela em destaque.
@@ -104,7 +110,7 @@ plano, o crédito de compute e o consumo comum ficam com o BellarisOS.
 
 - **Fatura fechada:** total menos os outros projetos. Origem "fatura".
 - **Mês sem fatura ainda:** mensalidade, mais compute do BellarisOS, menos o
-  crédito do plano, mais o que passou da franquia. Origem "estimado", com o dia
+  crédito do plano, mais o que passou da franquia. Origem "até agora", com o dia
   em que o ciclo fecha.
 - **Dado que falta** (preço em formato desconhecido, consumo antigo que a API
   não guarda, resposta recusada): "—" e o motivo. Nunca a fatura inteira no
