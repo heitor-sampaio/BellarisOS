@@ -51,6 +51,9 @@ COPY --from=builder /repo/apps/${BELLARIS_APP}/public ./apps/${BELLARIS_APP}/pub
 # dockerfilePath, e config-as-code por serviço foi depreciada pelo Railway.
 # O serviço de cron sobrescreve o CMD com `node /app/cron.mjs`.
 COPY scripts/cron.mjs /app/cron.mjs
+# O serviço Custos Cron (o consumo da Railway para a aba Custos do Sistema):
+# CMD `node /app/custos-railway.mjs`. Só ele tem a chave da Railway.
+COPY scripts/custos-railway.mjs /app/custos-railway.mjs
 
 EXPOSE 3000
 # Forma de shell (a variável do app é resolvida ao subir), com exec: o node
