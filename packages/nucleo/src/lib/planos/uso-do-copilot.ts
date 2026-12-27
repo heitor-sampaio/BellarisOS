@@ -1,7 +1,8 @@
 import { createAdminClient } from '../supabase/admin'
-import { ler } from '../db'
+import { ler, lerTodas } from '../db'
 import { cotaDoCopilot, lerRecursos, percentualDaCota, textoDoPercentualDaCota } from './recursos'
 import { lerAdicionais, recursosEfetivos } from './adicionais'
+import { comOCopilotDoTeste, cotaDoCopilotNoTeste } from './copilot-no-teste'
 
 /**
  * O consumo do Copilot no mês (de Brasília) — `copilot_uso_mensal`, somado a
@@ -26,7 +27,17 @@ export interface UsoDoCopilot {
   percentual: number | null
 }
 
-export async function usoDoCopilot(admin: Admin, tenantId: string, recursos: { cotas?: { copilot: number | null } } | null): Promise<UsoDoCopilot> {
+/** Em teste grátis, o uso e o teto são os do teste inteiro (`copilot-no-teste.ts`); fora dele, os do mês. */
+export async function usoDoCopilot(
+  admin: Admin, tenantId: string, recursos: { cotas?: { copilot: number | null } } | null, emTeste = false,
+): Promise<UsoDoCopilot> {
+  if (emTeste) {
+    const linhas = await ler(admin.from('copilot_uso_mensal').select('tokens').eq('tenant_id', tenantId),
+      'ler o uso do Copilot no teste') as { tokens: number }[] | null
+    const usados = (linhas ?? []).reduce((s, l) => s + Number(l.tokens), 0)
+    const teto = cotaDoCopilotNoTeste(cotaDoCopilot(recursos))
+    return { tokens: usados, cota: teto, percentual: percentualDaCota(usados, teto) }
+  }
   const linha = await ler(admin.from('copilot_uso_mensal').select('tokens')
     .eq('tenant_id', tenantId).eq('mes', mesDeBrasilia()).maybeSingle(), 'ler o uso do Copilot') as { tokens: number } | null
   const tokens = Number(linha?.tokens ?? 0)
@@ -55,7 +66,10 @@ export interface UsoDaRede {
   custoUsd: number | null
   cota: number | null
   percentual: number | null
-  /** O Copilot está no plano efetivo (o plano ou o adicional). */
+  /** O que conta para a cota: o mês ou, no teste grátis, o teste inteiro. */
+  tokensNaCota: number
+  emTeste: boolean
+  /** O Copilot está no plano efetivo (o plano, o adicional ou o teste grátis). */
   noPlano: boolean
 }
 
@@ -66,28 +80,38 @@ export interface UsoDaRede {
 export async function usoDoCopilotDasRedes(admin: Admin, mes: string): Promise<UsoDaRede[]> {
   const [usos, redes, subs] = await Promise.all([
     ler(admin.from('copilot_uso_mensal').select('tenant_id, tokens, pedidos, custo_usd').eq('mes', mes), 'ler o uso do Copilot'),
-    ler(admin.from('tenants').select('id, name, plan_name'), 'ler as redes'),
+    ler(admin.from('tenants').select('id, name, plan_name, plan_status'), 'ler as redes'),
     ler(admin.from('tenant_subscriptions').select('tenant_id, recursos, adicionais'), 'ler as assinaturas'),
   ]) as [
     { tenant_id: string; tokens: number; pedidos: number; custo_usd: number | string | null }[] | null,
-    { id: string; name: string; plan_name: string | null }[] | null,
+    { id: string; name: string; plan_name: string | null; plan_status: string | null }[] | null,
     { tenant_id: string; recursos: unknown; adicionais: unknown }[] | null,
   ]
+  const emTeste = new Set((redes ?? []).filter(r => r.plan_status === 'trial').map(r => r.id))
+  // O teto do teste é do teste inteiro: soma os meses de quem está nele.
+  const noTeste = new Map<string, number>()
+  if (emTeste.size) {
+    const todos = await lerTodas<{ tenant_id: string; tokens: number }>((de, ate) => admin.from('copilot_uso_mensal')
+      .select('tenant_id, tokens').order('tenant_id').order('mes').range(de, ate), 'ler o uso do Copilot nos testes')
+    for (const l of todos) if (emTeste.has(l.tenant_id)) noTeste.set(l.tenant_id, (noTeste.get(l.tenant_id) ?? 0) + Number(l.tokens))
+  }
   const usoDa = new Map((usos ?? []).map(u => [u.tenant_id, u]))
   const subDa = new Map((subs ?? []).map(s => [s.tenant_id, s]))
   const linhas: UsoDaRede[] = []
   for (const r of redes ?? []) {
     const s = subDa.get(r.id)
-    const efetivo = s ? recursosEfetivos(lerRecursos(s.recursos), lerAdicionais(s.adicionais)) : null
-    const noPlano = !!efetivo?.funcionalidades.includes('copilot')
+    const teste = emTeste.has(r.id)
+    const efetivo = comOCopilotDoTeste(s ? recursosEfetivos(lerRecursos(s.recursos), lerAdicionais(s.adicionais)) : null, r.plan_status)
+    const noPlano = teste || !!efetivo?.funcionalidades.includes('copilot')
     const u = usoDa.get(r.id)
     if (!noPlano && !u) continue
     const tokens = Number(u?.tokens ?? 0)
-    const cota = cotaDoCopilot(efetivo)
+    const cota = teste ? cotaDoCopilotNoTeste(cotaDoCopilot(efetivo)) : cotaDoCopilot(efetivo)
+    const tokensNaCota = teste ? noTeste.get(r.id) ?? 0 : tokens
     linhas.push({
       tenantId: r.id, nome: r.name, plano: r.plan_name, tokens, pedidos: Number(u?.pedidos ?? 0),
       custoUsd: u?.custo_usd === null || u?.custo_usd === undefined ? null : Number(u.custo_usd),
-      cota, percentual: percentualDaCota(tokens, cota), noPlano,
+      cota, percentual: percentualDaCota(tokensNaCota, cota), tokensNaCota, emTeste: teste, noPlano,
     })
   }
   return linhas.sort((a, b) => b.tokens - a.tokens || a.nome.localeCompare(b.nome, 'pt-BR'))

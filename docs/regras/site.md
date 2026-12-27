@@ -6,8 +6,9 @@
 A página de quem AINDA NÃO conhece o BellarisOS: quem tem uma clínica de
 estética e chegou por um link, por uma busca ou por indicação. O trabalho dela
 é um só — levar ao **teste grátis** (o `/register` do app da rede: a rede
-criada por quem vai usar, com tudo liberado menos o Copilot, sem cartão), com o
-prazo do sistema. Toda chamada do teste diz a ressalva do Copilot (ST-04;
+criada por quem vai usar, com tudo liberado, inclusive o Copilot, sem cartão), com o
+prazo do sistema. O teste tem o Copilot desde 27/12 (o Heitor: "o teste gratis é pra liberar o
+copilot tb"), e a ressalva "menos o Copilot" saiu (ST-04;
 `apps/site/tests/o-teste-e-o-copilot.test.ts`), e quem escolhe o plano é a rede,
 dentro do sistema (a regra de 09/12, em `plataforma.md`).
 
@@ -235,7 +236,7 @@ fonte, raios, sombras de quem flutua).
 
 ```
 ❌ Escrever preço na página (é planos_do_site; o sistema é a fonte)
-❌ Dizer "tudo liberado" sem "menos o Copilot" (é o que o teste dá)
+❌ Dizer que o Copilot fica fora do teste (entra desde 27/12), ou que ele continua depois sem um plano que o inclua
 ❌ Escrever o prazo do teste grátis na página (é teste_do_site; a rede nasce com o da administração)
 ❌ Pergunta na página fora de lib/perguntas.ts (o FAQPage dos dados estruturados tem de ser a mesma, palavra por palavra)
 ❌ JSON-LD num <script> sem jsonLd() (o "<" sem escape fecha a tag)

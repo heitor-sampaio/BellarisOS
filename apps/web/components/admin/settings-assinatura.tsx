@@ -12,6 +12,7 @@ import { linhaDoAgendado } from '@/lib/assinatura/texto-da-simulacao'
 import type { PlanosParaEscolher } from '@/lib/assinatura/planos-para-escolher'
 import { ADICIONAIS, textoDoPercentualDaCota } from '@estetica-os/nucleo/lib/planos/recursos'
 import { recursosEfetivos } from '@estetica-os/nucleo/lib/planos/adicionais'
+import { comOCopilotDoTeste } from '@estetica-os/nucleo/lib/planos/copilot-no-teste'
 import { brutoDosItens, descreverCondicao, valorComCondicao, ITENS_DA_ASSINATURA } from '@estetica-os/nucleo/lib/planos/condicoes'
 
 /**
@@ -131,7 +132,7 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
       )}
 
       <PlanoDaRede
-        recursos={assinatura ? recursosEfetivos(assinatura.recursos, assinatura.adicionais) : null}
+        recursos={assinatura ? comOCopilotDoTeste(recursosEfetivos(assinatura.recursos, assinatura.adicionais), rede.planStatus) : null}
         extras={{ whatsapp: assinatura?.adicionais.whatsapp?.quantidade ?? 0, copilot: !!assinatura?.adicionais.copilot }}
         uso={uso}
         planStatus={rede.planStatus}
@@ -140,11 +141,11 @@ export function SettingsAssinatura({ dados, planoNome, carencia, podePagar, uso,
 
       {copilot && (
         <div className="card" data-uso-do-copilot style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <p className="overline" style={{ margin: 0 }}>Copilot este mês</p>
+          <p className="overline" style={{ margin: 0 }}>{rede.planStatus === 'trial' ? 'Copilot no teste' : 'Copilot este mês'}</p>
           <p style={{ margin: 0, fontSize: 'var(--text-sm-sz)', color: 'var(--text)' }}>
             {copilot.percentual === null
               ? 'Sem limite de uso no seu plano.'
-              : <><strong>{textoDoPercentualDaCota(copilot.tokens, copilot.cota)} da cota usada</strong>{copilot.percentual >= 100 ? ' — o Copilot volta no começo do próximo mês.' : '.'}</>}
+              : <><strong>{textoDoPercentualDaCota(copilot.tokens, copilot.cota)} da cota usada</strong>{copilot.percentual < 100 || rede.planStatus === 'trial' ? '.' : ' — o Copilot volta no começo do próximo mês.'}</>}
           </p>
           {copilot.percentual !== null && (
             <div aria-hidden style={{ height: 6, borderRadius: 'var(--radius-full)', background: 'var(--bg-app)', overflow: 'hidden' }}>

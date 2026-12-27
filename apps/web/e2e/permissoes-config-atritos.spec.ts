@@ -30,6 +30,9 @@ async function como(browser: Browser, quem: MembroDeTeste, fn: (p: Page) => Prom
 
 test.beforeAll(async () => {
   rede = await criarOutraRede(`pc${marca}`)
+  // Fora do teste grátis, que tem o Copilot (o Heitor, 27/12: "o teste gratis é pra liberar o copilot tb"):
+  // aqui se confere a rede que não o tem.
+  expect((await db().from('tenants').update({ plan_status: 'active' }).eq('id', rede.tenantId)).error).toBeNull()
   slug = (await db().from('branches').select('slug').eq('id', rede.branchId).single<{ slug: string }>()).data!.slug
   // Cargos e a unidade nova são configuração da rede toda: só a Admin da rede
   // (o Heitor, 18/11: "Configuração da rede toda só pela conta admin").

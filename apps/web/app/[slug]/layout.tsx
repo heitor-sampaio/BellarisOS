@@ -15,7 +15,7 @@ import { Suspense } from 'react'
 import { Copilot } from '@/components/copilot/copilot'
 import { CopilotForaDoPlano } from '@/components/copilot/copilot-fora-do-plano'
 import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
-import { copilotNaTela, copilotForaDoPlanoNaTela, redeEmTeste } from '@/lib/copilot/disponivel'
+import { copilotNaTela, copilotForaDoPlanoNaTela } from '@/lib/copilot/disponivel'
 import { getCachedRede } from '@/lib/cached-queries'
 import { AvisoDaUrl, UnidadesDesativadasProvider } from '@/components/shared/aviso-da-url'
 import { saudacao } from '@/lib/saudacao'
@@ -142,7 +142,7 @@ export default async function BranchLayout({
       {copilotNaTela(ctx) && <Suspense fallback={null}><Copilot /></Suspense>}
       {/* Fora do plano, explicado a quem administra a rede (A51). */}
       {!copilotNaTela(ctx) && copilotForaDoPlanoNaTela(ctx) && (
-        <CopilotForaDoPlano emTeste={await redeEmTeste(ctx.tenantId!)} assinaturaHref="/admin/settings?tab=assinatura" noApp={await pedidoVemDoApp()} />
+        <CopilotForaDoPlano assinaturaHref="/admin/settings?tab=assinatura" noApp={await pedidoVemDoApp()} />
       )}
       {/* Antes do tour: ela confere o `?tour=1`, que ele tira do endereço ao abrir. */}
       {tour && <Novidades novidades={novidadesDaPessoa(paradas, tour.novidadesDesde, tour.estado)} />}

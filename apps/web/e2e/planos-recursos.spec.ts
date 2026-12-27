@@ -561,15 +561,25 @@ test.describe.serial('a aba Assinatura mostra o que o plano inclui', () => {
     })
   })
 
-  // Sem plano, tudo liberado MENOS o Copilot (J-7, 2026-10-30): ele não libera
-  // sem plano (lib/copilot/disponivel.ts), e a tela dizia "todas".
-  test('sem plano: tudo liberado, menos o Copilot', async ({ browser }) => {
+  // Sem plano e fora do teste, tudo liberado MENOS o Copilot (J-7, 2026-10-30): ele não
+  // libera sem plano (lib/copilot/disponivel.ts), e a tela dizia "todas". No teste grátis
+  // ele entra (o Heitor, 27/12: "o teste gratis é pra liberar o copilot tb").
+  test('sem plano: tudo liberado; o Copilot, só no teste grátis', async ({ browser }) => {
     expect((await db().from('tenant_subscriptions').update({ recursos: null }).eq('tenant_id', outra.tenantId)).error).toBeNull()
-    await expirarRede(outra.tenantId)
+    const situacao = async (plan_status: string) => {
+      expect((await db().from('tenants').update({ plan_status }).eq('id', outra.tenantId)).error).toBeNull()
+      await expirarRede(outra.tenantId)
+    }
+    const { plan_status: antes } = (await db().from('tenants').select('plan_status').eq('id', outra.tenantId).single<{ plan_status: string }>()).data!
+    await situacao('trial')
     await comSessao(browser, dono!.estado, async p => {
       await p.goto('/admin/settings?tab=assinatura')
-      await expect(p.locator('section', { hasText: 'O que o seu plano inclui' })).toContainText(/tudo, menos o Copilot|sem limite, menos o Copilot/)
-    })
+      const card = p.locator('section', { hasText: 'O que o seu plano inclui' })
+      await expect(card).toContainText('Teste grátis: tudo liberado, inclusive o Copilot.')
+      await situacao('active')
+      await p.reload()
+      await expect(card).toContainText('sem limite, menos o Copilot')
+    }).finally(() => situacao(antes))
   })
 })
 

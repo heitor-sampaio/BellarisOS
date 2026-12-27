@@ -21,8 +21,8 @@ describe('nomeDoPlanoNaTela', () => {
 })
 
 describe('oQueSemPlanoLibera — segue a regra do Copilot', () => {
-  it('em teste: tudo, menos o Copilot', () => {
-    expect(oQueSemPlanoLibera('trial')).toMatch(/^Teste grátis: tudo, menos o Copilot/)
+  it('em teste: tudo, com o Copilot (o Heitor, 27/12: "o teste gratis é pra liberar o copilot tb")', () => {
+    expect(oQueSemPlanoLibera('trial')).toBe('Teste grátis: tudo liberado, inclusive o Copilot.')
   })
   it('sem plano, fora do teste: também sem o Copilot', () => {
     const t = oQueSemPlanoLibera('active')

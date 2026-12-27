@@ -308,7 +308,7 @@ export async function Configuracoes({
   )) as Record<'unidades' | 'membros' | 'whatsapp', number> : null
 
   // O consumo do Copilot no mês, para a aba (só com o Copilot no plano).
-  const usoDoCopilotNaAba = assinatura && copilotNoPlano(ctx) ? await usoDoCopilot(admin, ctx.tenantId!, ctx.plano ?? null) : null
+  const usoDoCopilotNaAba = assinatura && copilotNoPlano(ctx) ? await usoDoCopilot(admin, ctx.tenantId!, ctx.plano ?? null, ctx.emTeste) : null
 
   const modelosDeDocumento = conteudo === 'documentos' ? await modelosDaRede(ctx.tenantId!) : null
   const linkPelaConversa = conteudo === 'documentos' ? await envioPelaConversaLigado(ctx.tenantId!) : false

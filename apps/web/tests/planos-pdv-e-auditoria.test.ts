@@ -14,8 +14,8 @@ import {
  * O único caminho pelo qual o plano tira um módulo é `modulosForaDoPlano`
  * (o `buildContext`, em lib/auth.ts, e os interessados dos avisos): um módulo
  * sai quando TODAS as funcionalidades que o cobrem estão fora. Nenhuma
- * funcionalidade cobrindo os dois, plano nenhum — nem o teste grátis (tudo
- * menos o Copilot), nem a rede bloqueada que volta com o retrato dela — os tira.
+ * funcionalidade cobrindo os dois, plano nenhum — nem um plano sem
+ * o Copilot, nem a rede bloqueada que volta com o retrato dela — os tira.
  */
 const DE_TODO_PLANO = ['cashier', 'audit'] as const
 
@@ -38,9 +38,9 @@ describe('PL1 — o PDV e a Auditoria são de todo plano', () => {
     }
   })
 
-  it('o teste grátis (tudo menos o Copilot) e o tudo liberado não os tiram', () => {
-    const teste = lerRecursos({ ...TUDO_LIBERADO, funcionalidades: TUDO_LIBERADO.funcionalidades.filter(c => c !== 'copilot') })
-    expect(modulosForaDoPlano(teste)).toEqual(['copilot'])
+  it('o plano com tudo menos o Copilot e o tudo liberado não os tiram', () => {
+    const semCopilot = lerRecursos({ ...TUDO_LIBERADO, funcionalidades: TUDO_LIBERADO.funcionalidades.filter(c => c !== 'copilot') })
+    expect(modulosForaDoPlano(semCopilot)).toEqual(['copilot'])
     expect(modulosForaDoPlano(TUDO_LIBERADO)).toEqual([])
     expect(modulosForaDoPlano(null)).toEqual([])
   })

@@ -29,15 +29,16 @@ export default async function RedeDoSistemaPage({ params }: { params: Promise<{ 
   if (!a) notFound()
 
   const admin = createAdminClient()
+  const emTeste = a.rede.planStatus === 'trial'
   const [planos, membros, cargos, registros, copilot] = await Promise.all([
     ler(admin.from('platform_plans').select('id, nome, valor_centavos, ativo').order('ordem').order('nome'), 'carregar os planos'),
     ler(admin.from('users').select('id, name, email, is_active, branch_id, role_id').eq('tenant_id', id).order('name'), 'carregar a equipe da rede'),
     ler(admin.from('tenant_roles').select('id, label').eq('tenant_id', id), 'carregar os cargos'),
     ler(admin.from('platform_audit_log').select('id, kind, at, dados, platform_staff(name)').eq('tenant_id', id)
       .order('at', { ascending: false }).limit(15), 'carregar o registro da rede'),
-    // O consumo do Copilot no mês (só quando o plano o inclui).
-    a.assinatura?.recursos && (a.assinatura.recursos.funcionalidades.includes('copilot') || a.assinatura.adicionais.copilot)
-      ? usoDoCopilot(admin, id, a.assinatura.recursos).then(descreverUsoDoCopilot)
+    // O consumo do Copilot no mês (só quando o plano o inclui; no teste grátis, o do teste inteiro).
+    emTeste || (a.assinatura?.recursos && (a.assinatura.recursos.funcionalidades.includes('copilot') || a.assinatura.adicionais.copilot))
+      ? usoDoCopilot(admin, id, a.assinatura?.recursos ?? null, emTeste).then(descreverUsoDoCopilot)
       : Promise.resolve(null),
   ])
   await registrarVisitaDaRede(ctx, id)

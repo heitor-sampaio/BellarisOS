@@ -1778,6 +1778,15 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-27 — O Copilot no teste grátis
+
+Toda rede em teste tem o Copilot (o Heitor: "o teste gratis é pra liberar o
+copilot tb"), com 5 milhões de tokens no teste inteiro, uns US$ 1,50 por rede no
+pior caso. Conta o teste todo, e não o mês: um teste que vira o mês não ganha o
+dobro. Acabou o teste, ele continua só com um plano que o inclua. A Assinatura e o
+Sistema mostram "Copilot no teste", e o site deixou de dizer "menos o Copilot".
+Sem migration. Regra em `docs/regras/copilot.md`.
+
 ### 2026-12-26 — Os custos da infraestrutura no Sistema
 
 A aba "Custos" mostra quanto o BellarisOS gasta por mês com a Railway, o

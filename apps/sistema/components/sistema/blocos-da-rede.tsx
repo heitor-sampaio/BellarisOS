@@ -199,7 +199,7 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
           </p>
         )}
         <p className="suporte-texto-fraco">O que pode usar: {oQuePodeUsar(assinatura ?? null)}</p>
-        {copilot && <p className="suporte-texto-fraco">Copilot este mês: {copilot}</p>}
+        {copilot && <p className="suporte-texto-fraco">{rede.planStatus === 'trial' ? 'Copilot no teste' : 'Copilot este mês'}: {copilot}</p>}
       </Bloco>
 
       {/* ── Adicionais ───────────────────────────────────────────── */}

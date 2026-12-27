@@ -65,7 +65,7 @@ export function Hero({ links, prazo }: { links: Links; prazo: string | null }) {
             </a>
             <a className="site-botao site-botao-secundario" href="#precos">Ver os preços</a>
           </div>
-          <p className="site-hero-nota" data-revelar style={ordem(4)}>{prazo ? `${prazo} com tudo liberado, menos o Copilot.` : 'Teste grátis com tudo liberado, menos o Copilot.'} Sem cartão de crédito.</p>
+          <p className="site-hero-nota" data-revelar style={ordem(4)}>{prazo ? `${prazo} com tudo liberado, inclusive o Copilot.` : 'Teste grátis com tudo liberado, com o Copilot.'} Sem cartão de crédito.</p>
         </div>
         <div className="site-hero-visual" data-revelar="zoom" style={ordem(5)}>
           {/* O palco inclina a tela e a endireita conforme a página rola. */}
@@ -593,7 +593,7 @@ export function Final({ links, prazo }: { links: Links; prazo: string | null }) 
       <div className="site-container">
         <div className="site-final" data-revelar="zoom">
           <h2 id="final-titulo" className="site-h2">Teste na sua clínica, com a sua agenda.</h2>
-          <p className="site-lead">{prazo ? `${prazo} com tudo liberado, menos o Copilot.` : 'Tudo liberado no teste, menos o Copilot.'} Se não fizer sentido, é só não continuar.</p>
+          <p className="site-lead">{prazo ? `${prazo} com tudo liberado, inclusive o Copilot.` : 'Tudo liberado no teste, inclusive o Copilot.'} Se não fizer sentido, é só não continuar.</p>
           <a className="site-botao site-botao-claro" href={links.comecar}>Começar grátis</a>
         </div>
       </div>

@@ -19,7 +19,7 @@ Este é o catálogo das regras do site (bellarisos.com) que valem HOJE: para que
 - Onde: `docs/regras/site.md:8-9`, `:16`; `docs/revisao.md:1615`, `:2174`
 - Antes: KA-03
 
-**ST-04.** O site descreve o teste grátis como o sistema o dá: os dias e o que ele inclui são os que valem na plataforma (hoje, 14 dias, com tudo menos o Copilot). No fim, quem escolhe o plano é a própria rede, dentro do sistema.
+**ST-04.** O site descreve o teste grátis como o sistema o dá: os dias e o que ele inclui são os que valem na plataforma (hoje, 14 dias, com tudo, inclusive o Copilot desde 27/12). No fim, quem escolhe o plano é a própria rede, dentro do sistema.
 - Fonte: princípio 3; o fim do teste, a regra da Plataforma (o Heitor, 2026-12-09: "a qualquer momento durante o teste, ou ao final, escolher um plano e fazer uma assinatura, usando a integração com o asaas")
 - Onde: `docs/regras/site.md:8-12`; `docs/regras/plataforma.md:344`; `DEVLOG.md:5301-5302`
 - Antes: KA-04
@@ -262,4 +262,4 @@ Detalhes de implementação, que ficam em `docs/regras/site.md`:
 - KA-11: os números de WhatsApp extras sem teto (o Heitor, 2026-10-20: "não existe limitação"; `docs/regras/site.md:83`, `DEVLOG.md:5938-5939`) — já em `docs/catalogo/plataforma.md` (PN-16); a calculadora só o aplica (PE-06).
 - KA-24: a cliente remarca e cancela pelo app até o prazo da rede, 24 horas antes por padrão (`docs/regras/site.md:51-53`) — já em `docs/catalogo/atendimento.md` (AG-53); o site só o diz (AQ-04, AQ-05).
 - KA-54: os nomes das funcionalidades do plano, os mesmos no sistema, na Assinatura, no comparativo e no site (`docs/revisao.md:2164`) — já em `docs/catalogo/plataforma.md` (PN-12); a exceção no texto do site é a AQ-02.
-- KA-55: o teste grátis tem tudo, menos o Copilot (`docs/regras/plataforma.md:344`) — já em `docs/catalogo/plataforma.md` (PN-01); o site só o descreve (ST-04).
+- KA-55: o teste grátis tem tudo, inclusive o Copilot (27/12; era "menos o Copilot") (`docs/regras/plataforma.md:344`) — já em `docs/catalogo/plataforma.md` (PN-01); o site só o descreve (ST-04).

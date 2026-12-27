@@ -7,8 +7,8 @@ import { ForaDoApp } from '@/components/shared/fora-do-app'
 /**
  * O que o plano da rede inclui, do lado da CLÍNICA (Configurações →
  * Assinatura): cada funcionalidade do catálogo, dentro ou fora, e o uso de
- * cada limite ("2 de 3"). Sem plano, tudo liberado, menos o Copilot (J-7:
- * ele custa por uso e só entra com plano). Mudar de plano é com o
+ * cada limite ("2 de 3"). Sem plano, tudo liberado; o Copilot, só
+ * no teste grátis (27/12) ou com plano (J-7: ele custa por uso). Mudar de plano é com o
  * BellarisOS — a tela não oferece nada além de mostrar. Pelo app, nem a dica
  * de como ampliar (o Heitor, 2026-12-03: "pelo app, não dá pra contrar
  * adicional e nem mudar plano, apenas pela versão desktop").

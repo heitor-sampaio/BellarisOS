@@ -225,7 +225,7 @@ function CotaDaRede({ r }: { r: UsoDaRede }) {
   if (r.cota === null) return <span className="suporte-texto-fraco">sem limite</span>
   return (
     <span className="uso-da-cota">
-      <span>{textoDoPercentualDaCota(r.tokens, r.cota)} de {tokensCurtos(r.cota)}</span>
+      <span>{textoDoPercentualDaCota(r.tokensNaCota, r.cota)} de {tokensCurtos(r.cota)}{r.emTeste ? ' no teste' : ''}</span>
       <span className="uso-barra" data-cheia={r.percentual !== null && r.percentual >= 100 ? '' : undefined} aria-hidden>
         <span style={{ width: `${r.percentual ?? 0}%` }} />
       </span>

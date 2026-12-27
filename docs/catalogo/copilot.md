@@ -19,7 +19,7 @@ Este é o catálogo das regras do Copilot que valem HOJE: o que ele é e quem us
 - Onde: `docs/regras/copilot.md:56-60`, `:529`, `:532`; `docs/revisao.md:1421-1423`; `docs/regras/plataforma.md:409-410`
 - Antes: KA-03, KC-02
 
-**CO-04.** Com o Copilot fora do plano, a equipe não ganha botão do Copilot. Quem abre Configurações → Assinatura vê no lugar dele um "Copilot: fora do plano", que abre só um aviso ("O Copilot não está no seu plano de teste." no teste grátis; senão, "O Copilot não faz parte do plano da rede.") e o link para a Assinatura. Nada se libera.
+**CO-04.** Com o Copilot fora do plano, a equipe não ganha botão do Copilot. Quem abre Configurações → Assinatura vê no lugar dele um "Copilot: fora do plano", que abre só um aviso ("O Copilot não faz parte do plano da rede.") e o link para a Assinatura. Nada se libera. No teste grátis o Copilot vem liberado, com 5 milhões de tokens no teste inteiro (o Heitor, 27/12).
 - Fonte: princípio 3
 - Onde: `docs/regras/copilot.md:61-71`; `docs/revisao.md:1421-1423`; `docs/regras/plataforma.md:398-401`, `:517-518`
 - Antes: KA-04, KC-04

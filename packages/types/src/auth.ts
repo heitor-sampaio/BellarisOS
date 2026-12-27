@@ -151,6 +151,8 @@ export interface TenantContext {
    * com `temRecurso(ctx, …)`. null = sem plano = tudo liberado.
    */
   plano?: RecursosNoContexto | null
+  /** A rede está no teste grátis: o Copilot vem liberado, com o teto do teste. */
+  emTeste?: boolean
   /**
    * Esta sessão é do SUPORTE da plataforma entrando na conta do membro
    * (apps/web/lib/suporte). Nula numa sessão normal. Com ela, o nome que

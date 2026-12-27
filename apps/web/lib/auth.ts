@@ -223,6 +223,7 @@ async function buildContext(authId: string, meta: Partial<JwtClaims>): Promise<T
     semCargo: member?.semCargo === true,
     isClient,
     plano,
+    emTeste: rede?.planStatus === 'trial',
   }
 }
 

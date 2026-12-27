@@ -3,6 +3,7 @@ import { createAdminClient } from '../supabase/admin'
 import { ler } from '../db'
 import { lerRecursos, type RecursosDoPlano } from '../planos/recursos'
 import { lerAdicionais, recursosEfetivos } from '../planos/adicionais'
+import { comOCopilotDoTeste } from '../planos/copilot-no-teste'
 
 // ─── Situação da REDE (bloqueada?) ────────────────────────────────────────────
 // Lida a cada requisição da equipe (`buildContext`) e pelo portal do paciente.
@@ -11,7 +12,8 @@ import { lerAdicionais, recursosEfetivos } from '../planos/adicionais'
 // O RETRATO do plano (o que a rede pode usar) vem junto: o `buildContext`
 // corta as permissões por ele, e mudar o plano expira a mesma tag.
 // `recursos` aqui é o EFETIVO: o retrato mais os adicionais contratados (o
-// WhatsApp extra no limite, o Copilot avulso nas funcionalidades).
+// WhatsApp extra no limite, o Copilot avulso nas funcionalidades) e, no teste
+// grátis, o Copilot.
 // `excede`: o que a rede tem ATIVO acima do plano (unidades, membros, números). Não
 // vazio, a equipe inteira fica parada até a Admin da rede escolher o que fica
 // (R122-1, o Heitor, 17/12: "A equipe inteira fica parada até a escolha").
@@ -32,7 +34,8 @@ export function getCachedRede(tenantId: string) {
       if (!data) return null
       // Um para um (a PK de tenant_subscriptions é o tenant_id): objeto, ou nulo.
       const sub = (Array.isArray(data.tenant_subscriptions) ? data.tenant_subscriptions[0] : data.tenant_subscriptions) as { recursos: unknown; adicionais: unknown } | null
-      const recursos = recursosEfetivos(lerRecursos(sub?.recursos ?? null), lerAdicionais(sub?.adicionais ?? null))
+      const recursos = comOCopilotDoTeste(
+        recursosEfetivos(lerRecursos(sub?.recursos ?? null), lerAdicionais(sub?.adicionais ?? null)), data.plan_status ?? null)
       const excede = await ler(createAdminClient().rpc('rede_excedente_do_plano', { p_tenant: tenantId }),
         'conferir o que passa do plano') as ExcedenteDaRede | null
       return { id: data.id, nome: data.name, ativa: data.is_active !== false, planStatus: data.plan_status ?? null, recursos, excede: excede ?? {} }

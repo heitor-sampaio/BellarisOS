@@ -468,7 +468,7 @@ um muro que não depende de cada trava do código.
     rede. Nenhuma funcionalidade do catálogo cobre o `cashier` nem o `audit`,
     e o único caminho pelo qual o plano tira um módulo é `modulosForaDoPlano`
     (no `buildContext` e nos interessados dos avisos) — então plano nenhum, nem
-    o teste grátis (tudo menos o Copilot), nem a rede bloqueada que volta com o
+    o teste grátis (tudo, com o Copilot desde 27/12), nem a rede bloqueada que volta com o
     retrato dela, os tira. Trava: `tests/planos-pdv-e-auditoria.test.ts`
     (funcionalidade nova que liste um dos dois quebra o teste).
   - **Os rótulos do catálogo seguem os nomes da revisão** (PL1): "Documentos
@@ -568,9 +568,10 @@ um muro que não depende de cada trava do código.
     situação, e o aviso de atraso continua. Nenhuma frase manda pagar no
     computador: a Play recusa texto que mande pagar fora da loja. No app, a
     dica do Plano em Configurações → Geral diz "Veja as faturas na aba
-    Assinatura." (sem "e pagamento"), e a rede sem plano lê só "Teste grátis:
-    tudo, menos o Copilot." (`oQueSemPlanoLibera(planStatus, true)`, sem o
-    "ele entra com um plano que o inclua"). Prova:
+    Assinatura." (sem "e pagamento"), e a rede sem plano fora do teste lê só "Todas
+    as funcionalidades, sem limite, menos o Copilot." (`oQueSemPlanoLibera(planStatus, true)`,
+    sem o "ele entra com um plano que o inclua"); no teste, "Teste grátis: tudo liberado,
+    inclusive o Copilot.". Prova:
     `tests/app-nativo-sem-pagar.test.ts` e o bloco "os links de pagar pelo
     app" de `e2e/planos-adicionais-pelo-app.spec.ts`.
   - **O que a rede usa é o EFETIVO** (`recursosEfetivos`): o limite de
@@ -722,7 +723,7 @@ cancela nem desfaz) e nunca a sessão de suporte (`bloqueioDoSuporte`).
   paga, do vencimento dela ao próximo (`private.ciclo_pago`).
 - **Assinar** no teste ou depois dele (a rede cancelada não assina). A primeira
   fatura vence no último dia do teste; teste já vencido, no dia em que assina.
-  Até o fim do teste vale o teste, com tudo menos o Copilot: o plano escolhido
+  Até o fim do teste vale o teste, com tudo e o Copilot (`docs/regras/copilot.md`): o plano escolhido
   passa a valer no fim do teste ou quando ela paga a fatura adiantado, o que
   vier primeiro (o webhook antecipa: `aplicarCobranca` de `trial` para `active`
   chama `aplicarAgendadas({ antecipar: true })`). A tela diz "Plano Pro a

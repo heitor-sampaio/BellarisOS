@@ -235,7 +235,7 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 
 ## O plano, as funcionalidades, os limites e os adicionais (PN)
 
-**PN-01.** O plano define o que a rede usa: as funcionalidades (cada uma ligada ou desligada) e os limites (unidades, membros, números de WhatsApp, a cota do Copilot; de 1 a 10 ou ilimitado). O teste grátis tem tudo, menos o Copilot.
+**PN-01.** O plano define o que a rede usa: as funcionalidades (cada uma ligada ou desligada) e os limites (unidades, membros, números de WhatsApp, a cota do Copilot; de 1 a 10 ou ilimitado). O teste grátis tem tudo, inclusive o Copilot (o Heitor, 27/12), que ali tem o teto de 5 milhões de tokens.
 - Fonte: decisão do Claude (o documento a atribuía ao Heitor, sem a fala dele) — "2026-10-06, decisão do Heitor"; e "Fica como está", revisão de 13/11, fora das aspas
 - Onde: `docs/regras/plataforma.md:273-278`; `docs/revisao.md:1572`, `:1587-1594`, `:2165`
 - Antes: KA-28, KE-53
@@ -250,7 +250,7 @@ Este é o catálogo das regras que valem HOJE para a plataforma (o app sistema e
 - Onde: `docs/regras/plataforma.md:283-286`
 - Antes: KA-30
 
-**PN-04.** A rede sem plano tem tudo liberado, menos o Copilot: ele custa por uso, e sem ele no plano (ou no adicional contratado) não abre para ninguém (CO-03 do Copilot).
+**PN-04.** A rede sem plano, fora do teste grátis, tem tudo liberado, menos o Copilot: ele custa por uso, e sem ele no plano (ou no adicional contratado) não abre para ninguém (CO-03 do Copilot).
 - Fonte: decisão do Claude; a exceção do Copilot: decisão do Claude ("Liberar o Copilot para rede sem plano (ele custa por uso)" está no "O que nunca fazer" do Copilot)
 - Onde: `docs/regras/plataforma.md:279-284`; `docs/regras/copilot.md:599`
 - Antes: KA-29

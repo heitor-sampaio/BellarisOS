@@ -67,13 +67,14 @@ describe('o aviso "Pagamento em atraso" no topo', () => {
 })
 
 describe('a frase do plano sem plano, no app', () => {
+  // O teste grátis tem o Copilot (o Heitor, 27/12: "o teste gratis é pra liberar o copilot tb").
   it('fora do app, segue dizendo como o Copilot entra', async () => {
     const { oQueSemPlanoLibera } = await import('@/lib/redes/texto-do-plano')
-    expect(oQueSemPlanoLibera('trial')).toBe('Teste grátis: tudo, menos o Copilot. Ele entra com um plano que o inclua.')
+    expect(oQueSemPlanoLibera('active')).toBe('Todas as funcionalidades, sem limite, menos o Copilot: ele entra com um plano que o inclua.')
   })
   it('no app, sem a frase de mudar de plano', async () => {
     const { oQueSemPlanoLibera } = await import('@/lib/redes/texto-do-plano')
-    expect(oQueSemPlanoLibera('trial', true)).toBe('Teste grátis: tudo, menos o Copilot.')
+    expect(oQueSemPlanoLibera('trial', true)).toBe('Teste grátis: tudo liberado, inclusive o Copilot.')
     expect(oQueSemPlanoLibera('active', true)).toBe('Todas as funcionalidades, sem limite, menos o Copilot.')
   })
   it('a aba Assinatura usa a frase do app na casca', () => {

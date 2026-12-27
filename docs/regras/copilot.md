@@ -62,6 +62,12 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   isso fica na tela, e o painel avisa para não mandar.
 - **O máximo de módulos** já na primeira entrega: agenda, clientes, catálogo,
   indicadores, financeiro, estoque e CRM — lendo e gravando.
+- **O teste grátis tem o Copilot** (o Heitor, 27/12: "o teste gratis é pra liberar o copilot tb"), com
+  5 milhões de tokens no teste INTEIRO ("pode liberar o copilot com esse limite"): o teste que vira o
+  mês não ganha outros 5. Vale para toda rede com `plan_status = 'trial'`, sem plano ou com um plano
+  que não o inclui; a cota menor do plano já ligado à rede continua valendo (decisão do Claude).
+  Acabou o teste, segue o plano. Mora em `packages/nucleo/src/lib/planos/copilot-no-teste.ts` e no
+  `ctx.emTeste`. Prova: `tests/copilot-no-teste-gratis.test.ts`, `e2e/copilot-cota.spec.ts`.
 - **Cota mensal por rede**, no plano (`cotas.copilot`, tokens/mês; null = sem
   limite), editável no sistema; o consumo aparece no sistema e na Assinatura.
 
@@ -74,20 +80,17 @@ sistema conversando — texto, voz, imagem e documento. O motor é a OpenAI
   `quandoLegivel`, `agoraLegivel`, que diz o fuso). O mês da cobrança fica em
   Brasília. Prova: `tests/fuso-da-unidade.test.ts`.
 - **Liberação** (`lib/copilot/disponivel.ts`): membro da equipe, o Copilot NO
-  PLANO (o efetivo: plano ou adicional) — **sem plano não libera**, ao contrário
+  PLANO (o efetivo: plano, adicional ou o teste grátis) — **sem plano, fora do teste, não libera**, ao contrário
   das outras funcionalidades: ele custa por uso —, o Copilot NO CARGO, a
   `OPENAI_API_KEY` configurada e fora da sessão de suporte. A rota, as actions
   e o layout conferem o mesmo.
 - **Fora do plano, ele aparece EXPLICADO à Admin da rede** (A51 da 6ª
-  simulação, 2026-11-04; princípio 3: no teste grátis — "tudo, menos o
-  Copilot", J-7 — ele sumia calado). Só à Admin da rede, pelo cargo gravado
+  simulação, 2026-11-04; princípio 3: ele sumia calado). Só à Admin da rede, pelo cargo gravado
   (`ctx.isNetworkAdmin`, `copilotForaDoPlanoNaTela`): contratar é
   configuração da rede toda (o Heitor, 18/11: "Configuração da rede toda só
   pela conta admin"; era quem tinha "A rede inteira" com Configurações em
   Gerenciar — catálogo de 24/11). O mesmo lugar do botão, sem o
-  preenchimento de marca ("Copilot: fora do plano"), abre só o aviso — "O
-  Copilot não está no seu plano de teste." (`redeEmTeste`, lido na hora) ou
-  "O Copilot não faz parte do plano da rede." — e o link para
+  preenchimento de marca ("Copilot: fora do plano"), abre só o aviso — "O Copilot não faz parte do plano da rede." — e o link para
   Configurações → Assinatura (`CopilotForaDoPlano`). Nada se libera: a rota
   segue 403. A equipe não ganha um botão que não usa. Prova:
   `e2e/copilot-fora-do-plano.spec.ts` (roda no `next dev`: não precisa da

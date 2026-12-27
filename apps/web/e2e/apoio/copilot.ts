@@ -37,8 +37,9 @@ export interface RedeDoCopilot {
 export async function redeDoCopilot(marca: string): Promise<RedeDoCopilot> {
   const db = banco()
   const outra = await criarOutraRede(`cop${marca}`)
-  // A rede [e2e] já configurada: senão o dono cai no /setup em vez do portal.
-  expect((await db.from('tenants').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', outra.tenantId)).error).toBeNull()
+  // A rede [e2e] já configurada: senão o dono cai no /setup em vez do portal. E fora do teste grátis,
+  // que tem o Copilot com o teto do teste (27/12): aqui quem manda é o plano.
+  expect((await db.from('tenants').update({ onboarding_completed_at: new Date().toISOString(), plan_status: 'active' }).eq('id', outra.tenantId)).error).toBeNull()
   const dono = await criarMembro(`copd${marca}`, { tenant: outra.tenantId, donoDaRede: true, permissoes: [], rotulo: 'Dono' })
   const membros: MembroDeTeste[] = []
   let planoBase: string | null = null

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { banco, PREFIXO } from './apoio/banco'
 import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste } from './apoio/plataforma'
 import { subirOpenaiFalsa, type OpenaiFalsa } from './apoio/openai-falsa'
-import { redeDoCopilot, contraAFalsa, comSessao, falarComOCopilot, esperarResposta, TODAS, type RedeDoCopilot } from './apoio/copilot'
+import { redeDoCopilot, contraAFalsa, comSessao, falarComOCopilot, esperarResposta, expirarRede, TODAS, type RedeDoCopilot } from './apoio/copilot'
 
 /**
  * O LANÇAMENTO do Copilot (fase 7, 2026-10-08):
@@ -75,6 +75,40 @@ test('passou da cota: o painel avisa e a rota recusa; o consumo aparece na Assin
     await p.goto(`${urlDaPlataforma('sistema')}/redes/${rede.outra.tenantId}`)
     await expect(p.getByText(/Copilot este mês: 600 tokens · 100% da cota/)).toBeVisible()
   })
+})
+
+test('no teste grátis o Copilot responde sem plano, e para no teto do teste inteiro', async ({ browser }) => {
+  // O Heitor, 27/12: "o teste gratis é pra liberar o copilot tb"; 5 milhões de tokens no teste.
+  const tenant = rede.outra.tenantId
+  await db().from('copilot_uso_mensal').delete().eq('tenant_id', tenant)
+  expect((await db().from('tenants').update({ plan_status: 'trial' }).eq('id', tenant)).error).toBeNull()
+  try {
+    await rede.plano(null)
+    falsa.roteiro.push({ texto: 'Resposta no teste.', tokens: { entrada: 100, saida: 20 } })
+    await comSessao(browser, rede.dono.estado, async p => {
+      await p.goto('/admin/dashboard')
+      const painel = await falarComOCopilot(p, 'oi')
+      await esperarResposta(p)
+      await expect(painel.locator('.copilot-corpo').getByText('Resposta no teste.')).toBeVisible()
+      // O que gastou num mês anterior do mesmo teste também conta.
+      const antes = falsa.respostas().length
+      expect((await db().from('copilot_uso_mensal').insert({ tenant_id: tenant, mes: '2026-01-01', tokens: 5_000_000, pedidos: 1 })).error).toBeNull()
+      await falarComOCopilot(p, 'de novo')
+      await expect(painel.getByRole('alert')).toContainText('O limite do Copilot no teste grátis acabou')
+      expect(falsa.respostas()).toHaveLength(antes)
+      await p.goto('/admin/settings?tab=assinatura')
+      await expect(p.locator('[data-uso-do-copilot]')).toContainText('Copilot no teste')
+      await expect(p.locator('[data-uso-do-copilot]')).toContainText('100% da cota usada.')
+    })
+    await comSessao(browser, admin.estado, async p => {
+      await p.goto(`${urlDaPlataforma('sistema')}/redes/${tenant}`)
+      await expect(p.getByText(/Copilot no teste: 5 mi tokens · 100% da cota/)).toBeVisible()
+    })
+  } finally {
+    await db().from('copilot_uso_mensal').delete().eq('tenant_id', tenant)
+    await db().from('tenants').update({ plan_status: 'active' }).eq('id', tenant)
+    await expirarRede(tenant)
+  }
 })
 
 test('a voz e a volta que cai no meio também contam na cota', async ({ browser }) => {

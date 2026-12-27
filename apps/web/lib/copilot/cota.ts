@@ -13,11 +13,19 @@ import type { Admin } from '@/lib/copilot/ferramentas/tipos'
  *
  * A conferência é ANTES do pedido e o registro DEPOIS: um pedido pode passar
  * um pouco do teto (o último), nunca dois meses de uma vez.
+ *
+ * No teste grátis o teto é o do teste inteiro (`copilot-no-teste.ts`, 27/12).
  */
 
 export async function cotaEsgotada(admin: Admin, ctx: TenantContext): Promise<boolean> {
-  const u = await usoDoCopilot(admin, ctx.tenantId!, ctx.plano ?? null)
+  const u = await usoDoCopilot(admin, ctx.tenantId!, ctx.plano ?? null, ctx.emTeste)
   return u.cota !== null && u.tokens >= u.cota
+}
+
+/** O que a pessoa lê quando a cota acaba. No teste o teto não volta no mês seguinte; no app, não se fala em mudar de plano. */
+export function avisoDaCota(emTeste: boolean, noApp: boolean): string {
+  if (emTeste) return `O limite do Copilot no teste grátis acabou.${noApp ? '' : ' Ele volta com um plano que o inclua.'}`
+  return 'A cota do Copilot deste mês acabou. Ela volta no começo do próximo mês — ou fale com o BellarisOS para ampliar.'
 }
 
 /** Soma os tokens (a cota) e o custo em dólar (null = sem preço conhecido; não zera o que havia). */

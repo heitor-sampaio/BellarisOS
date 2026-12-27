@@ -2,7 +2,6 @@ import 'server-only'
 import type { TenantContext } from '@estetica-os/types'
 import { can } from '@/lib/auth'
 import { copilotConfigurado } from '@/lib/copilot/openai'
-import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
  * O Copilot está no plano DESTA rede? Diferente de toda outra funcionalidade,
@@ -10,10 +9,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
  * OpenAI cobra cada pedido), e uma rede sem plano ganharia um Copilot sem
  * cota no dia em que a chave entrasse no Railway (decisão de 2026-10-08).
  * Conta o efetivo: o plano que o inclui OU o adicional contratado
- * (`recursosEfetivos`).
+ * (`recursosEfetivos`). No teste grátis ele vem liberado (o Heitor, 27/12: "o
+ * teste gratis é pra liberar o copilot tb"), com o teto do teste.
  */
 export function copilotNoPlano(ctx: TenantContext): boolean {
-  return !!ctx.plano && ctx.plano.funcionalidades.includes('copilot')
+  return !!ctx.emTeste || (!!ctx.plano && ctx.plano.funcionalidades.includes('copilot'))
 }
 
 /**
@@ -39,8 +39,7 @@ export function copilotNaTela(ctx: TenantContext): boolean {
 
 /**
  * O Copilot fora do PLANO aparece EXPLICADO para a Admin da rede (A51 da 6ª
- * simulação; princípio 3: ele sumia calado, e a dona em teste grátis — "tudo,
- * menos o Copilot", J-7 — não sabia por quê). Só para quem contrata: a
+ * simulação; princípio 3: ele sumia calado). Só para quem contrata: a
  * Assinatura e os adicionais são configuração da rede toda, só da Admin da
  * rede (o Heitor, 18/11: "Configuração da rede toda só pela conta admin") —
  * pelo cargo gravado (`ctx.isNetworkAdmin`), não por "A rede inteira" com
@@ -50,15 +49,4 @@ export function copilotNaTela(ctx: TenantContext): boolean {
 export function copilotForaDoPlanoNaTela(ctx: TenantContext): boolean {
   return !ctx.isClient && !!ctx.tenantId && !!ctx.internalUserId && !ctx.suporte
     && !copilotNoPlano(ctx) && ctx.isNetworkAdmin
-}
-
-/**
- * A rede está no TESTE grátis? Lido na hora (não no cache da rede): só para o
- * aviso do Copilot fora do plano, que só a Admin da rede vê.
- */
-export async function redeEmTeste(tenantId: string): Promise<boolean> {
-  const { data, error } = await createAdminClient().from('tenants').select('plan_status').eq('id', tenantId).maybeSingle()
-  // Falhou a leitura: o aviso fica no texto geral ("não faz parte do plano"), sem derrubar a tela.
-  if (error) { console.error('[copilot] ler a situação da rede:', error.message); return false }
-  return (data as { plan_status: string | null } | null)?.plan_status === 'trial'
 }

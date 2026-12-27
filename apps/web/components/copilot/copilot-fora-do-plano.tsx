@@ -6,13 +6,12 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Sparkles, X } from 'lucide-react'
-import { Dica } from '@/components/shared/dica'
 import { useNoApp } from '@/lib/app-nativo/no-app'
-import { comoOCopilotEntra } from '@/lib/redes/texto-do-plano'
+import { COMO_O_COPILOT_ENTRA } from '@/lib/redes/texto-do-plano'
 
 /**
- * O Copilot que o PLANO não inclui, explicado (A51 da 6ª simulação): no teste
- * grátis ("tudo, menos o Copilot", J-7) ele sumia calado. Quem administra a
+ * O Copilot que o PLANO não inclui, explicado (A51 da 6ª simulação): ele
+ * sumia calado. No teste grátis ele vem liberado (27/12). Quem administra a
  * clínica vê o mesmo botão flutuante, e ele abre só o aviso — por que não há
  * Copilot e onde se contrata (Configurações → Assinatura). Nenhuma conversa
  * nasce daqui: a rota segue recusando. Pelo app, só o estado, sem o caminho
@@ -96,8 +95,8 @@ function useSaiDaFrente(ligado: boolean) {
   return { ref, desvio }
 }
 
-export function CopilotForaDoPlano({ emTeste, assinaturaHref, noApp = false }: {
-  emTeste: boolean; assinaturaHref: string
+export function CopilotForaDoPlano({ assinaturaHref, noApp = false }: {
+  assinaturaHref: string
   /** O servidor viu a marca do app no pedido (`pedidoVemDoApp`). */
   noApp?: boolean
 }) {
@@ -140,14 +139,10 @@ export function CopilotForaDoPlano({ emTeste, assinaturaHref, noApp = false }: {
       </header>
       <div className="copilot-corpo">
         <div className="copilot-vazio" data-copilot-fora-do-plano>
-          {/* O estado e o caminho ficam à vista; o "por que" do teste, na dica (2026-11-16). */}
-          <p style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <strong>{emTeste ? 'O Copilot não está no seu plano de teste.' : 'O Copilot não faz parte do plano da rede.'}</strong>
-            {emTeste && <Dica rotulo="Por que fica fora do teste">O teste grátis libera tudo, menos o Copilot: ele custa por uso.</Dica>}
-          </p>
+          <p><strong>O Copilot não faz parte do plano da rede.</strong></p>
           {!naCasca && (
             <>
-              <p>{comoOCopilotEntra(emTeste)}</p>
+              <p>{COMO_O_COPILOT_ENTRA}</p>
               <p>
                 Veja em <Link href={assinaturaHref} onClick={() => setAberto(false)}>Configurações → Assinatura</Link>.
               </p>

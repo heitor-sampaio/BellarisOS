@@ -2,15 +2,16 @@ import { test, expect, type Browser, type Page } from '@playwright/test'
 import { banco } from './apoio/banco'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
+import { expirarRede } from './apoio/copilot'
 
 /**
- * A51 da 6ª simulação (2026-11-04): com o Copilot fora do plano (o teste grátis
- * é "tudo, menos o Copilot", J-7), ele simplesmente não aparecia, e a dona não
+ * A51 da 6ª simulação (2026-11-04): com o Copilot fora do plano, ele simplesmente não aparecia, e a dona não
  * sabia por quê. Agora quem administra a clínica vê o botão "Copilot" com a
- * explicação — "O Copilot não está no seu plano de teste" (ou "não faz parte
- * do plano da clínica") — e o caminho da Assinatura. A rota segue recusando
+ * explicação — "não faz parte do plano da rede" — e o caminho da Assinatura. A rota segue recusando
  * (403), e quem não administra não vê nada. Não precisa da OpenAI: roda no
- * `next dev`. Numa rede [e2e] própria (sem plano: o Copilot não vem).
+ * `next dev`. Numa rede [e2e] própria (sem
+ * plano e fora do teste: o Copilot não vem). O teste grátis tem o Copilot desde
+ * 27/12 (o Heitor: "o teste gratis é pra liberar o copilot tb").
  */
 
 const marca = Date.now().toString(36)
@@ -27,7 +28,7 @@ async function como(browser: Browser, quem: MembroDeTeste, fn: (p: Page) => Prom
 
 test.beforeAll(async () => {
   rede = await criarOutraRede(`cf${marca}`)
-  expect((await db().from('tenants').update({ onboarding_completed_at: new Date().toISOString(), plan_status: 'trial' })
+  expect((await db().from('tenants').update({ onboarding_completed_at: new Date().toISOString(), plan_status: 'active' })
     .eq('id', rede.tenantId)).error).toBeNull()
   slug = (await db().from('branches').select('slug').eq('id', rede.branchId).single<{ slug: string }>()).data!.slug
   dona = await criarMembro(`cfd${marca}`, { tenant: rede.tenantId, donoDaRede: true, permissoes: [], rotulo: 'Dona' })
@@ -39,30 +40,37 @@ test.afterAll(async () => {
   await recepcao?.limpar(); await dona?.limpar(); await rede?.limpar()
 })
 
-test('A51: no teste grátis, a dona vê que o Copilot não está no plano — e a rota segue recusando', async ({ browser }) => {
+test('A51: fora do teste, a dona vê que o Copilot não faz parte do plano — e a rota segue recusando', async ({ browser }) => {
   await como(browser, dona!, async p => {
     await p.goto('/admin/dashboard')
     const botao = p.getByRole('button', { name: 'Copilot: fora do plano' })
     await expect(botao).toBeVisible()
     await botao.click()
     const aviso = p.getByRole('dialog', { name: 'Copilot' })
-    await expect(aviso).toContainText('O Copilot não está no seu plano de teste')
+    await expect(aviso).toContainText('O Copilot não faz parte do plano da rede')
     await expect(aviso.getByRole('link', { name: /Assinatura/ })).toHaveAttribute('href', '/admin/settings?tab=assinatura')
     const r = await p.request.post('/api/copilot', { headers: { origin: new URL(p.url()).origin }, multipart: { texto: 'oi', pagina: '/admin' } })
     expect(r.status()).toBe(403)
   })
 })
 
-test('A51: fora do teste, diz que o Copilot não faz parte do plano da rede', async ({ browser }) => {
-  expect((await db().from('tenants').update({ plan_status: 'active' }).eq('id', rede!.tenantId)).error).toBeNull()
+test('no teste grátis o Copilot está liberado: nem o aviso, nem a recusa pelo plano', async ({ browser }) => {
+  expect((await db().from('tenants').update({ plan_status: 'trial' }).eq('id', rede!.tenantId)).error).toBeNull()
+  await expirarRede(rede!.tenantId)
   try {
     await como(browser, dona!, async p => {
       await p.goto('/admin/dashboard')
-      await p.getByRole('button', { name: 'Copilot: fora do plano' }).click()
-      await expect(p.getByRole('dialog', { name: 'Copilot' })).toContainText('O Copilot não faz parte do plano da rede')
+      await expect(p.getByRole('heading').first()).toBeVisible()
+      await expect(p.getByRole('button', { name: 'Copilot: fora do plano' })).toHaveCount(0)
+      // Sem mandar mensagem: o corpo vazio para antes da OpenAI, e depois da conferência do plano.
+      const r = await p.request.post('/api/copilot', { headers: { origin: new URL(p.url()).origin }, multipart: { texto: '', pagina: '/admin' } })
+      expect(r.status()).not.toBe(403)
+      await p.goto('/admin/settings?tab=assinatura')
+      await expect(p.getByText('Teste grátis: tudo liberado, inclusive o Copilot.')).toBeVisible()
     })
   } finally {
-    await db().from('tenants').update({ plan_status: 'trial' }).eq('id', rede!.tenantId)
+    await db().from('tenants').update({ plan_status: 'active' }).eq('id', rede!.tenantId)
+    await expirarRede(rede!.tenantId)
   }
 })
 

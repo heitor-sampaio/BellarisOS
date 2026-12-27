@@ -17,7 +17,7 @@ export function Precos({ planos, comecar, prazo }: { planos: PlanoDoSite[] | nul
         <div className="site-cabeca site-cabeca-centro" data-revelar>
           <span className="site-overline">✦ Preços</span>
           <h2 id="precos-titulo" className="site-h2">Um preço por mês, do tamanho da sua clínica.</h2>
-          <p className="site-lead">Comece com {prazo ? `${prazo} grátis` : 'o teste grátis'}, com tudo liberado, menos o Copilot. Sem cartão de crédito.</p>
+          <p className="site-lead">Comece com {prazo ? `${prazo} grátis` : 'o teste grátis'}, com tudo liberado. Sem cartão de crédito.</p>
         </div>
         {planos && planos.length ? <Planos planos={planos} comecar={comecar} prazo={prazo} /> : (
           <div className="site-plano" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center', alignItems: 'center' }}>

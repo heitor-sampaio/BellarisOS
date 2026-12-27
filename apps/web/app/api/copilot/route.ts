@@ -5,6 +5,7 @@ import { quemDesfazNoCaixa, quemMudaAsComissoes } from '@/lib/equipe/quem-desfaz
 import { mexeNaConfigDaRede } from '@/lib/configuracao-da-rede'
 import { copilotNoCargo, copilotNoPlano } from '@/lib/copilot/disponivel'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 import { origemConfere } from '@/lib/origem-confere'
 import { getCachedRede, getCachedTodasAsUnidades } from '@/lib/cached-queries'
 import { unidadeEmQueEsta } from '@/lib/unidades/do-membro'
@@ -14,7 +15,7 @@ import { contextoDoCopilot, executarChamada, ferramentasDoCargo, paraOModelo } f
 import { conversaDaPessoa, criarConversa, gravarMensagem, historicoParaOModelo, type ConteudoDoUsuario } from '@/lib/copilot/conversa'
 import { instrucoesDoCopilot } from '@/lib/copilot/prompt'
 import { fusoDoPortal } from '@/lib/copilot/ferramentas/comum'
-import { cotaEsgotada, registrarUso } from '@/lib/copilot/cota'
+import { avisoDaCota, cotaEsgotada, registrarUso } from '@/lib/copilot/cota'
 import { lerAnexos, paraOModelo as conteudoDosAnexos, transcrever, ErroDeAnexo, type AnexoLido } from '@/lib/copilot/anexos'
 import { TEXTO_MAXIMO, type Cartao, type EventoDoCopilot } from '@/lib/copilot/tipos'
 
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient()
   if (await cotaEsgotada(admin, ctxDaPessoa)) {
-    return recusa(429, 'A cota do Copilot deste mês acabou. Ela volta no começo do próximo mês — ou fale com o BellarisOS para ampliar.')
+    return recusa(429, avisoDaCota(!!ctxDaPessoa.emTeste, await pedidoVemDoApp()))
   }
 
   let form: FormData
