@@ -1778,6 +1778,16 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-27 — Os e-mails do teste grátis
+
+Sete e-mails, um por dia, para quem cria a conta no site (`docs/regras/plataforma.md`,
+"Os e-mails do teste grátis"). Migration `20270216100001_emails_do_teste`, job
+`emails-do-teste` no cron de hora em hora, `RESEND_API_KEY` e
+`EMAILS_DO_TESTE_RESPONDER_PARA` no serviço BellarisOS: sem elas, nada sai. O login
+ganhou `?para=`, que leva à tela do botão. O dia 2 do desenho prometia passar a
+conversa para outra pessoa, o que o Inbox não faz: o e-mail diz que cada resposta
+mostra quem escreveu.
+
 ### 2026-12-27 — O nome no cadastro
 
 O cadastro pede "Seu nome" (o Heitor: "altere para começar a pedir nome no cadastro

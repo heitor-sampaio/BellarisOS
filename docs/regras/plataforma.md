@@ -904,6 +904,34 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
 - Prova: `apps/sistema/tests/redes-em-teste.test.ts` e
   `e2e/sistema-em-teste.spec.ts` (contra o build).
 
+**Os e-mails do teste grátis** (o Heitor, 27/12/2026: "uma sequencia de emails
+para ser enviada, um por dia, para quem tiver no periodo de teste. Cada dia
+explicando e mostrando em detalhes uma das principais funcionalidades"; "mesma
+sequencia, com o final conforme a rede"). O desenho aprovado está em
+`docs/superpowers/specs/2026-12-27-emails-do-teste-design.md`.
+- São sete, em ordem, e o texto mora em `apps/web/lib/emails-do-teste/conteudo.ts`.
+  Ali se fala "clínica". Mudou o nome de um botão ou de uma tela citada, muda o
+  e-mail; as imagens são de `public/emails/`, da clínica de demonstração.
+- Sem unidade, o botão dos seis primeiros é "Criar minha unidade"; no sétimo há
+  os dois.
+- O primeiro sai no cadastro (`after()`, a falha não aparece nele). Os outros, pelo
+  cron de hora em hora a partir das 9h de Brasília, um por dia de calendário
+  (`vez.ts`). O que falhou repete o número na hora seguinte.
+- Recebe só quem criou a conta, em rede em teste, ligada, com o teste correndo e
+  nascida no cadastro do site (a do "Nova rede", não: decisão do Claude). Quem diz é
+  `emails_do_teste_fila()`, e `emails_do_teste_reservar()` confere de novo e grava a
+  linha ANTES do envio. A `Idempotency-Key` é a mesma nas tentativas.
+- No máximo 60 por dia (decisão do Claude): o plano grátis do Resend dá 100, na
+  mesma conta dos e-mails de acesso.
+- Só o endereço recusado pelo Resend para a sequência; chave ou cota, tenta de novo.
+- Sair da lista é da PESSOA (`platform_emails_saidas`), pelo link assinado, e só
+  o POST tira: antivírus abre link. Quem sai segue recebendo os e-mails de acesso.
+- O botão vai a `/login?para=<tela>`: `destinoPedido` só aceita `/admin/…` e
+  `/setup`, e só para quem cairia no portal da rede.
+- A janela da rede em "Em teste" mostra "3 de 7, o último hoje às 9h".
+- Prova: `apps/web/tests/emails-do-teste-*.test.ts`, `e2e/emails-do-teste.spec.ts` e
+  `e2e/rls-emails-do-teste.spec.ts`. O Resend dos testes é sempre o falso.
+
 **Os relatórios comerciais** (o Heitor, 02/12/2026: "quero saber MMR, LTV e
 todas as informações de controle comercial do sistema em relação a assinantes
 e tudo mais"). Aba "Relatórios" do sistema (`/relatorios`), ADMIN e GERENTE

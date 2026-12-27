@@ -18,7 +18,7 @@ nenhuma marcou horário. O e-mail alcança quem não voltou ao sistema.
 | Dia | Assunto | O que mostra | Botão de quem já tem unidade |
 |---|---|---|---|
 | 1 | O dia da clínica numa tela só | marcar um horário; as cores da situação | Abrir a agenda |
-| 2 | O WhatsApp da equipe num lugar só | conectar o número, responder, passar a conversa | Conectar meu WhatsApp |
+| 2 | O WhatsApp da equipe num lugar só | conectar o número, responder, ver quem respondeu | Conectar meu WhatsApp |
 | 3 | Do atendimento ao prontuário, sem papel | ficha de saúde, evolução, fotos e mapa de injetáveis | Abrir um atendimento |
 | 4 | Vendeu, recebeu, está no caixa | PDV, pacotes, o caixa do dia e a comissão | Fazer uma venda |
 | 5 | A mensagem certa, para o público certo | montar o público, a campanha e a automação | Criar meu primeiro público |

@@ -33,6 +33,10 @@ const RAIZ = path.resolve(WEB, '..', '..')
 // palavra do arquivo que testa) — senão só a completa o roda. O script avisa
 // no fim quais specs nenhuma área cobre.
 const AREAS = [
+  // Os e-mails do teste grátis (o Heitor, 27/12): o envio, a saída da lista e o destino pelo login.
+  { nome: 'e-mails do teste',
+    chaves: ['emails-do-teste', 'emails_do_teste', 'emails/sair', 'destino-pedido', 'resend'],
+    specs: /^(emails-do-teste|rls-emails-do-teste|sistema-em-teste|autenticacao|api-sem)/ },
   // O envio que não limpa o formulário na recusa (Conferência 2, etapa 3).
   { nome: 'envio dos formulários',
     chaves: ['enviar-sem-limpar'],

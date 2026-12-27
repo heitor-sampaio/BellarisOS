@@ -121,6 +121,8 @@ export function AcompanhamentoDaRede({ rede, podeEditar }: {
   rede: {
     id: string; nome: string; email: string | null; telefone: string | null
     responsavel: { nome: string | null; email: string | null; telefone: string | null; emailConfirmado: boolean }
+    /** Os e-mails do teste que ela recebeu; nulo na rede criada pelo "Nova rede". */
+    emails: string | null
     anotacoes: Anotacao[]
   }
   podeEditar: boolean
@@ -172,6 +174,10 @@ export function AcompanhamentoDaRede({ rede, podeEditar }: {
                 <dt>Da rede</dt>
                 <dd>{[rede.email, rede.telefone].filter(Boolean).join(' · ')}</dd>
               </> : null}
+              {rede.emails && <>
+                <dt>E-mails do teste</dt>
+                <dd data-emails-do-teste>{rede.emails}</dd>
+              </>}
             </dl>
 
             <fieldset className="sistema-leitura" disabled={!podeEditar}>

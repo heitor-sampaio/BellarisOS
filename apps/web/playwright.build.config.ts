@@ -41,6 +41,10 @@ process.env.OPENAI_API_KEY = 'e2e-chave-da-openai-falsa'
 // O custo REAL no sistema (a Costs API da OpenAI, com a chave de administração).
 process.env.OPENAI_ADMIN_KEY = 'e2e-chave-admin-da-openai-falsa'
 process.env.OPENAI_PROJECT_ID = 'proj_e2e_bellaris'
+// O Resend FALSO dos e-mails do teste (e2e/apoio/resend-falso.ts, porta fixa), também À FORÇA.
+process.env.RESEND_BASE_URL_TESTE = 'http://127.0.0.1:3195'
+process.env.RESEND_API_KEY = 'e2e-chave-do-resend-falso'
+process.env.EMAILS_DO_TESTE_RESPONDER_PARA = 'respostas@bellaris.invalid'
 // O primeiro admin da plataforma por variável (e2e/plataforma-primeiro-admin.spec.ts).
 process.env.PLATAFORMA_ADMIN_EMAIL ??= 'e2e-plataforma-primeiro-admin@bellaris.invalid'
 // O cookie da sessão sem Secure: o servidor do build roda em http://127.0.0.1, e

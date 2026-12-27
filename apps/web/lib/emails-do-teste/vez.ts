@@ -1,4 +1,4 @@
-import { MAXIMO_DE_TENTATIVAS, TOTAL_DE_EMAILS } from '@estetica-os/nucleo/lib/redes/emails-do-teste'
+import { TOTAL_DE_EMAILS } from '@estetica-os/nucleo/lib/redes/emails-do-teste'
 import { diaNoFuso, FUSO_DO_TESTE } from '@estetica-os/nucleo/lib/redes/dias-do-teste'
 
 /** Uma linha de `emails_do_teste_fila()`: a rede em teste e o que ela já recebeu. */
@@ -17,7 +17,7 @@ const hora = new Intl.DateTimeFormat('en-GB', { timeZone: FUSO_DO_TESTE, hour: '
 
 /** O número do e-mail que a rede recebe agora; `null` se não é a vez. */
 export function numeroDaVez(rede: RedeNaFila, agora: Date): number | null {
-  if (rede.pendente_situacao === 'recusado' || rede.tentativas >= MAXIMO_DE_TENTATIVAS) return null
+  if (rede.pendente_situacao === 'recusado') return null
   const numero = rede.ultimo_numero + 1
   if (numero > TOTAL_DE_EMAILS) return null
   if (numero === 1) return 1

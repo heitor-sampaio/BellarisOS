@@ -1,6 +1,6 @@
 # E-mails do teste grátis: plano
 
-> **Para quem executa:** SUB-SKILL: superpowers:executing-plans, nesta conversa. Os passos usam caixas (`- [ ]`).
+> **Para quem executa:** SUB-SKILL: superpowers:executing-plans, nesta conversa. Os passos usam caixas (`- [x]`).
 
 **Objetivo:** sete e-mails, um por dia, para quem criou a conta e está em teste, pelo Resend.
 
@@ -43,8 +43,8 @@ Sistema só lê.
 - `emails_do_teste_fila()`: por rede em teste, ligada, com fim no futuro, criada pelo site (sem `rede.criada` na auditoria da plataforma) e fora da lista de saída: `tenant_id, auth_id, nome, email, entrou_em, fim_do_teste, tem_unidade, slug, ultimo_numero, ultimo_enviado_em, pendente, tentativas, recusado`. Só o primeiro membro Admin da rede ativo.
 - `emails_do_teste_reservar(p_tenant uuid, p_numero int, p_teto int) returns boolean`: trava por `pg_advisory_xact_lock`; confere de novo a situação, a saída e o teto do dia de Brasília; reabre `falhou` e `enviando` com mais de 15 minutos.
 
-- [ ] E2E que falha: a sessão da Admin não lê nem grava as duas tabelas e não executa as funções; duas reservas juntas dão um `true`; rede ativa, desligada, vencida, do "Nova rede" ou que saiu da lista não aparece na fila nem reserva; o teto recusa.
-- [ ] Migration; aplicar no banco local; passar; commit.
+- [x] E2E que falha: a sessão da Admin não lê nem grava as duas tabelas e não executa as funções; duas reservas juntas dão um `true`; rede ativa, desligada, vencida, do "Nova rede" ou que saiu da lista não aparece na fila nem reserva; o teto recusa.
+- [x] Migration; aplicar no banco local; passar; commit.
 
 ## Tarefa 3: a regra do dia
 
@@ -52,18 +52,18 @@ Sistema só lê.
 
 **Produz:** `TOTAL_DE_EMAILS = 7`, `TETO_POR_DIA = 60`, `numeroDaVez(rede: RedeNaFila, agora: Date): number | null`.
 
-- [ ] Testes: sem nenhum, 1 a qualquer hora; depois, só a partir das 9h de Brasília e em dia de calendário novo; `pendente` repete o mesmo número; passou do dia, segue de um em um; 7 enviado, `null`; `recusado`, `null`; seis tentativas no mesmo número, `null`; às 23h30 e à 0h30 de Brasília conta o dia certo.
-- [ ] Implementar; passar; commit.
+- [x] Testes: sem nenhum, 1 a qualquer hora; depois, só a partir das 9h de Brasília e em dia de calendário novo; `pendente` repete o mesmo número; passou do dia, segue de um em um; 7 enviado, `null`; `recusado`, `null`; às 23h30 e à 0h30 de Brasília conta o dia certo.
+- [x] Implementar; passar; commit.
 
 ## Tarefa 4: os sete e-mails
 
-**Arquivos:** `apps/web/lib/emails-do-teste/conteudo.ts`, `html.ts`; `apps/web/public/emails/*.jpg`; `apps/web/scripts/fotos-dos-emails.mjs`; `apps/web/tests/emails-do-teste-conteudo.test.ts`.
+**Arquivos:** `apps/web/lib/emails-do-teste/conteudo.ts`, `html.ts`; `apps/web/public/emails/*.jpg`; `apps/web/tests/emails-do-teste-conteudo.test.ts`.
 
 **Produz:** `montarEmail(numero, { nome, temUnidade, slug, fimDoTeste, agora, base, sair }): { assunto, html, texto }`.
 
-- [ ] Testes, para os sete: assunto do desenho; três passos; duas imagens que existem em `public/emails`, com texto alternativo, até 200 KB; com unidade, o botão do dia; sem unidade, "Criar minha unidade"; "Oi, Helena." e, com nome vazio ou com "@", "Oi!"; nome com `<` escapado; link de sair; o de amanhã (o 7 não tem); o 7 diz a data e "termina amanhã" pela conta de `diasDoTeste`; nenhum travessão; versão em texto puro com o link do botão. O destino de cada botão existe em `app/`.
-- [ ] Imagens recortadas das telas da clínica de demonstração.
-- [ ] Implementar com o visual do exemplo do dia 1; fotografar os 14 (com e sem unidade), no computador e no celular; conferir com os olhos; commit.
+- [x] Testes, para os sete: assunto do desenho; três passos; duas imagens que existem em `public/emails`, com texto alternativo, até 200 KB; com unidade, o botão do dia; sem unidade, "Criar minha unidade"; "Oi, Helena." e, com nome vazio ou com "@", "Oi!"; nome com `<` escapado; link de sair; o de amanhã (o 7 não tem); o 7 diz a data e "termina amanhã" pela conta de `diasDoTeste`; nenhum travessão; versão em texto puro com o link do botão. O destino de cada botão existe em `app/`.
+- [x] Imagens recortadas das telas da clínica de demonstração.
+- [x] Implementar com o visual do exemplo do dia 1; fotografar os 14 (com e sem unidade), no computador e no celular; conferir com os olhos; commit.
 
 ## Tarefa 5: o envio
 
@@ -71,24 +71,24 @@ Sistema só lê.
 
 **Produz:** `enviarPeloResend(m): Promise<{ ok: true } | { ok: false; definitivo: boolean; erro: string }>`; `enviarEmailsDoTeste({ tenantId?, agora? }): Promise<{ enviados, falhas }>`.
 
-- [ ] Testes: cabeçalhos `List-Unsubscribe` e `List-Unsubscribe-Post`, `Idempotency-Key` igual na nova tentativa, `reply_to`; 422 é definitivo, 429 e 5xx não; queda de rede grava `falhou`; sem as variáveis, nenhuma reserva; a chave nunca aparece no erro; uma falha não para as outras redes; o cadastro responde igual com o Resend fora do ar.
-- [ ] Implementar; passar; commit.
+- [x] Testes: cabeçalhos `List-Unsubscribe` e `List-Unsubscribe-Post`, `Idempotency-Key` igual na nova tentativa, `reply_to`; 422 é definitivo, 429 e 5xx não; queda de rede grava `falhou`; sem as variáveis, nenhuma reserva; a chave nunca aparece no erro; uma falha não para as outras redes; o cadastro responde igual com o Resend fora do ar.
+- [x] Implementar; passar; commit.
 
 ## Tarefa 6: sair da lista e o login que leva ao destino
 
 **Arquivos:** `apps/web/lib/emails-do-teste/saida.ts`; `apps/web/app/emails/sair/page.tsx`; `apps/web/app/api/emails/sair/route.ts`; `lib/supabase/middleware.ts`; `lib/unidades/endereco.ts` (reserva `emails`); `(auth)/login`; `actions/auth.ts`; `tests/emails-do-teste-saida.test.ts`; `e2e/emails-do-teste.spec.ts`.
 
-**Produz:** `tokenDeSaida(authId)`, `lerTokenDeSaida(token): string | null` (sem vencimento, assinado); rota pública `/ir?para=<caminho>`: com sessão segue, sem sessão vai a `/login?para=`.
+**Produz:** `tokenDeSaida(authId)`, `lerTokenDeSaida(token): string | null` (sem vencimento, assinado); `/login?para=<caminho>`: com sessão segue, sem sessão entra e segue (`lib/destino-pedido.ts`).
 
-- [ ] Testes: token mexido é recusado; GET não tira da lista; o botão e o POST do cabeçalho tiram, e repetir responde 200; `para` externo cai no destino padrão; a senha provisória e a cliente final continuam indo para onde iam.
-- [ ] Implementar; passar; commit.
+- [x] Testes: token mexido é recusado; GET não tira da lista; o botão e o POST do cabeçalho tiram, e repetir responde 200; `para` externo cai no destino padrão; a senha provisória e a cliente final continuam indo para onde iam.
+- [x] Implementar; passar; commit.
 
 ## Tarefa 7: a aba "Em teste"
 
 **Arquivos:** `apps/sistema/lib/redes/em-teste.ts`, a página e `acompanhamento-da-rede.tsx`; `apps/sistema/tests/emails-do-teste.test.ts`; `e2e/sistema-em-teste.spec.ts` (caso novo).
 
-- [ ] Testes: "E-mails: 3 de 7, o último hoje às 9h", "saiu da lista", "o envio falhou", "nenhum ainda"; rede do "Nova rede" não mostra a linha.
-- [ ] Implementar; passar; commit.
+- [x] Testes: "E-mails: 3 de 7, o último hoje às 9h", "saiu da lista", "o envio falhou", "nenhum ainda"; rede do "Nova rede" não mostra a linha.
+- [x] Implementar; passar; commit.
 
 ## Tarefa 8: fechar
 

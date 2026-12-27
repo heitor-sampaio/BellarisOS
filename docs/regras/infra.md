@@ -61,6 +61,11 @@ META_APP_SECRET=                   # troca de código por token + assinatura dos
 META_VERIFY_TOKEN=                 # handshake dos webhooks (/api/webhooks/whatsapp e /meta)
 META_ES_CONFIG_ID=                 # config_id do cadastro incorporado (lido no servidor)
 
+# Os e-mails do teste grátis (docs/regras/plataforma.md) — SÓ no serviço do app da rede.
+# Faltando uma das duas (ou a CLINICA_URL), nenhum sai: é assim que se desliga.
+RESEND_API_KEY=                    # chave só de ENVIO, do domínio bellarisos.com
+EMAILS_DO_TESTE_RESPONDER_PARA=    # quem recebe as respostas
+
 # Copilot (a secretária virtual, docs/regras/copilot.md) — SÓ no serviço do app da rede.
 # Sem a chave, o Copilot não aparece (nem para rede que o tem no plano).
 OPENAI_API_KEY=                    # só no servidor
@@ -259,7 +264,7 @@ as duas variáveis; sem `SISTEMA_URL`, o `assinaturas` é PULADO com aviso (o si
 
 | Serviço | Ritmo | `CRON_JOBS` |
 |---|---|---|
-| **Notification Cron** | `0 * * * *` (hora em hora) | vazio = o padrão (`notification-campaigns` (a campanha Agendada: a numa data e hora sai na hora marcada; a de todo ano, no dia, a partir das 09:00 da rede — MK1, 2026-11-14: o gatilho de cliente da antiga "Automática" saiu para as Automações), `lgpd-exports`, `meta-capi`, `eventos-expirados`, `estoque-minimo`, `fidelidade`, `documentos-pdf`, `suporte-sessoes`, `copilot-retencao` (as conversas do Copilot com mais de 90 dias), `importacoes` (a importação de contatos parada vira interrompida; o relatório de erros some em 7 dias), `crm-lembretes` (o retorno combinado, no sino de quem tem a oportunidade — A42 da 9ª; o retorno do dia a partir das 7h. O "Marque o ganho" (A45) saiu do cron em 18/11: é o modelo `marque-o-ganho` das Automações, no fato `lead.cliente_comprou`), `assinaturas`) |
+| **Notification Cron** | `0 * * * *` (hora em hora) | vazio = o padrão (`notification-campaigns` (a campanha Agendada: a numa data e hora sai na hora marcada; a de todo ano, no dia, a partir das 09:00 da rede — MK1, 2026-11-14: o gatilho de cliente da antiga "Automática" saiu para as Automações), `lgpd-exports`, `meta-capi`, `eventos-expirados`, `estoque-minimo`, `fidelidade`, `documentos-pdf`, `suporte-sessoes`, `copilot-retencao` (as conversas do Copilot com mais de 90 dias), `importacoes` (a importação de contatos parada vira interrompida; o relatório de erros some em 7 dias), `crm-lembretes` (o retorno combinado, no sino de quem tem a oportunidade — A42 da 9ª; o retorno do dia a partir das 7h. O "Marque o ganho" (A45) saiu do cron em 18/11: é o modelo `marque-o-ganho` das Automações, no fato `lead.cliente_comprou`), `emails-do-teste` (o e-mail do dia de cada rede em teste, a partir das 9h de Brasília), `assinaturas`) |
 | **Automations Cron** | `*/5 * * * *` (5 min) | `automacoes,webhooks` (o `automacoes` também retoma o envio das campanhas por WhatsApp, `retomarCampanhas`, desde 23/12; sem variável nova. Desde 17/12; o `SISTEMA_URL` dele é referência ao do Notification Cron) |
 
 O segundo existe porque **granularidade de uma hora não serve a automação**:

@@ -27,10 +27,10 @@ describe('numeroDaVez', () => {
     const r = rede({ ultimo_numero: 2, ultimo_enviado_em: br('2026-12-27', '09:00').toISOString() })
     expect(numeroDaVez(r, br('2026-12-30', '10:00'))).toBe(3)
   })
-  it('o que falhou repete o mesmo número, e para na sexta tentativa', () => {
-    const r = rede({ ultimo_numero: 2, ultimo_enviado_em: br('2026-12-27', '09:00').toISOString(), pendente: 3, pendente_situacao: 'falhou', tentativas: 5 })
+  it('o que falhou, ou ficou no meio, repete o mesmo número', () => {
+    const r = rede({ ultimo_numero: 2, ultimo_enviado_em: br('2026-12-27', '09:00').toISOString(), pendente: 3, pendente_situacao: 'falhou', tentativas: 9 })
     expect(numeroDaVez(r, br('2026-12-28', '10:00'))).toBe(3)
-    expect(numeroDaVez({ ...r, tentativas: 6 }, br('2026-12-28', '10:00'))).toBeNull()
+    expect(numeroDaVez({ ...r, pendente_situacao: 'enviando' }, br('2026-12-28', '10:00'))).toBe(3)
   })
   it('recusado pelo Resend ou acabou a sequência: nada', () => {
     expect(numeroDaVez(rede({ pendente: 1, pendente_situacao: 'recusado', tentativas: 1 }), br('2026-12-28', '10:00'))).toBeNull()

@@ -43,6 +43,20 @@ end $$;
 -- 3. Quem recebe: a rede em teste, ligada, com o teste correndo, nascida no
 --    cadastro do site; e nela só quem criou a conta (o primeiro membro no cargo
 --    de sistema Admin da rede), ativo e que não saiu da lista.
+create or replace function private.criador_da_rede(p_tenant uuid)
+returns table (auth_id text, name text, email text, is_active boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select u.auth_id, u.name, coalesce(au.email, u.email), u.is_active
+    from public.users u
+    join public.tenant_roles r on r.id = u.role_id and r.key = 'NETWORK_ADMIN' and r.is_system
+    left join auth.users au on au.id::text = u.auth_id
+   where u.tenant_id = p_tenant
+   order by u.created_at, u.id
+   limit 1
+$$;
+revoke execute on function private.criador_da_rede(uuid) from public, anon, authenticated;
+
 create or replace function public.emails_do_teste_fila()
 returns table (
   tenant_id uuid, auth_id text, nome text, email text,
@@ -58,15 +72,7 @@ as $$
          coalesce(foi.numero, 0)::int, foi.enviado_em,
          falta.numero::int, falta.situacao, coalesce(falta.tentativas, 0)::int
     from public.tenants t
-    join lateral (
-      select u.auth_id, u.name, coalesce(au.email, u.email) as email, u.is_active
-        from public.users u
-        join public.tenant_roles r on r.id = u.role_id and r.key = 'NETWORK_ADMIN' and r.is_system
-        left join auth.users au on au.id::text = u.auth_id
-       where u.tenant_id = t.id
-       order by u.created_at, u.id
-       limit 1
-    ) resp on resp.is_active and resp.email is not null and resp.auth_id is not null
+    join lateral private.criador_da_rede(t.id) resp on resp.is_active and resp.email is not null and resp.auth_id is not null
     left join lateral (
       select e.numero, e.enviado_em from public.platform_emails_do_teste e
        where e.tenant_id = t.id and e.situacao = 'enviado' order by e.numero desc limit 1
@@ -103,6 +109,25 @@ begin
   return coalesce(v_reservou, false);
 end $$;
 
+-- 5. O que o Sistema mostra na janela da rede em teste.
+create or replace function public.emails_do_teste_resumo()
+returns table (tenant_id uuid, enviados int, ultimo_em timestamptz, falhou boolean, saiu boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select t.id,
+         count(e.numero) filter (where e.situacao = 'enviado')::int,
+         max(e.enviado_em),
+         coalesce(bool_or(e.situacao in ('falhou', 'recusado')), false),
+         exists (select 1 from private.criador_da_rede(t.id) c join public.platform_emails_saidas s on s.auth_id = c.auth_id)
+    from public.tenants t
+    left join public.platform_emails_do_teste e on e.tenant_id = t.id
+   where (t.plan_status = 'trial' or e.tenant_id is not null)
+     and not exists (select 1 from public.platform_audit_log l where l.tenant_id = t.id and l.kind = 'rede.criada')
+   group by t.id
+$$;
+
+revoke execute on function public.emails_do_teste_resumo() from public, anon, authenticated;
+grant execute on function public.emails_do_teste_resumo() to service_role;
 revoke execute on function public.emails_do_teste_fila() from public, anon, authenticated;
 revoke execute on function public.emails_do_teste_reservar(uuid, int, int) from public, anon, authenticated;
 grant execute on function public.emails_do_teste_fila() to service_role;

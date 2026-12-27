@@ -1,0 +1,133 @@
+import { test, expect, type Page } from '@playwright/test'
+import { banco } from './apoio/banco'
+import { subirResendFalso, type ResendFalso } from './apoio/resend-falso'
+import { apagarRedeCriada } from './apoio/rede-criada'
+import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste } from './apoio/plataforma'
+
+/**
+ * Os e-mails do teste grátis (o Heitor, 27/12: "uma sequencia de emails para
+ * ser enviada, um por dia, para quem tiver no periodo de teste"), do cadastro à
+ * caixa de quem se cadastrou: o primeiro sai na hora, o que falhou sai pelo
+ * cron, o botão passa pelo login e a saída da lista só vale com o clique.
+ */
+test.skip(!plataformaNoAr(), 'o Resend falso só responde ao build (playwright.build.config.ts)')
+test.use({ storageState: { cookies: [], origins: [] } })
+test.describe.configure({ mode: 'serial' })
+test.setTimeout(150_000)
+
+const SENHA = 'Senha-de-teste-123'
+const marca = Date.now().toString(36)
+const db = () => banco()
+const EMAIL = `e2e-emails-${marca}@bellaris.invalid`
+let resend: ResendFalso
+let admin: AtendenteDeTeste
+let tenantId = '', authId = ''
+
+const recebidos = (email = EMAIL) => resend.emails.filter(e => e.para === email)
+const linhas = async () => (await db().from('platform_emails_do_teste').select('numero, situacao, tentativas').eq('tenant_id', tenantId).order('numero')).data
+const href = (html: string, trecho: string) => html.match(new RegExp(`href="([^"]*${trecho}[^"]*)"`))![1]!.replace(/&amp;/g, '&')
+const naLista = async () => (await db().from('platform_emails_saidas').select('auth_id').eq('auth_id', authId)).data!.length === 0
+const cron = (p: Page) => p.request.get('/api/cron/emails-do-teste', { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` }, timeout: 90_000 })
+
+test.beforeAll(async () => {
+  test.setTimeout(300_000) // abrir a sessão pode esperar o limite do Auth
+  resend = await subirResendFalso()
+  admin = await criarAtendente(`emt${marca}`, { papel: 'ADMIN' })
+})
+test.afterAll(async () => {
+  if (authId) await db().from('platform_emails_saidas').delete().eq('auth_id', authId)
+  if (tenantId) expect(await apagarRedeCriada(tenantId)).toEqual([])
+  await admin?.limpar(); await resend?.fechar()
+})
+
+test('o cadastro segue com o Resend fora do ar, e o cron manda o que faltou, uma vez só', async ({ page }) => {
+  resend.falhas.add(EMAIL)
+  await page.goto('/register')
+  await page.getByLabel('Seu nome').fill('Helena Prado')
+  await page.getByLabel('E-mail').fill(EMAIL)
+  await page.getByLabel('WhatsApp').pressSequentially('41998765432')
+  await page.locator('input[name="password"]').fill(SENHA)
+  await page.locator('input[name="confirmPassword"]').fill(SENHA)
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page).toHaveURL(/\/setup/, { timeout: 30_000 })
+  const { data } = await db().from('users').select('tenant_id, auth_id').eq('email', EMAIL).single<{ tenant_id: string; auth_id: string }>()
+  tenantId = data!.tenant_id; authId = data!.auth_id
+  await expect.poll(linhas, { timeout: 20_000 }).toEqual([{ numero: 1, situacao: 'falhou', tentativas: 1 }])
+
+  resend.falhas.clear()
+  expect((await cron(page)).status()).toBe(200)
+  expect(await linhas()).toEqual([{ numero: 1, situacao: 'enviado', tentativas: 2 }])
+  expect((await cron(page)).status()).toBe(200)
+  expect(recebidos()).toHaveLength(1)
+  const [e] = recebidos()
+  expect(e!.assunto).toBe('O dia da clínica numa tela só')
+  expect(e!.html).toContain('Oi, Helena.')
+  // Ainda sem unidade: o botão é o de criá-la.
+  expect(href(e!.html, '/login')).toContain('para=%2Fsetup')
+})
+
+test('as telas do e-mail abrem sem sessão', async ({ page }) => {
+  for (const [, src] of recebidos()[0]!.html.matchAll(/<img src="([^"]+)"/g)) {
+    const r = await page.request.get(src!, { maxRedirects: 0 })
+    expect(r.status(), src).toBe(200)
+    expect(r.headers()['content-type']).toContain('image/jpeg')
+  }
+})
+
+test('o botão passa pelo login e chega à tela; endereço de fora cai no painel', async ({ page }) => {
+  await db().from('tenants').update({ onboarding_completed_at: new Date().toISOString() }).eq('id', tenantId)
+  const entrar = async () => {
+    await page.getByLabel('E-mail').fill(EMAIL)
+    await page.locator('input[name="password"]').fill(SENHA)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+  }
+  await page.goto('/login?para=%2Fadmin%2Fnotificacoes%2Fpublicos')
+  await entrar()
+  await expect(page).toHaveURL(/\/admin\/notificacoes\/publicos$/, { timeout: 30_000 })
+  // Já com a sessão, vai direto.
+  await page.goto('/login?para=%2Fadmin%2Fsettings%3Ftab%3Dassinatura')
+  await expect(page).toHaveURL(/\/admin\/settings\?tab=assinatura$/, { timeout: 30_000 })
+  await page.context().clearCookies()
+  await page.goto('/login?para=https%3A%2F%2Fexemplo.invalid%2Fadmin%2Fx')
+  await entrar()
+  await expect(page).toHaveURL(/\/admin\/dashboard/, { timeout: 30_000 })
+})
+
+test('o Sistema mostra quantos foram; quem sai da lista aparece', async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: admin.estado })
+  try {
+    const p = await ctx.newPage()
+    const linhaDosEmails = async () => {
+      await p.goto(`${urlDaPlataforma('sistema')}/em-teste`)
+      await p.locator(`[data-rede-em-teste="${tenantId}"]`).getByRole('button').last().click()
+      return p.locator('[data-emails-do-teste]')
+    }
+    await expect(await linhaDosEmails()).toHaveText(/^1 de 7, o último hoje às \d{1,2}h(\d{2})?$/)
+    if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/janela.png` })
+
+    // Abrir o link não tira; o clique no botão, sim.
+    const fora = await browser.newContext()
+    const f = await fora.newPage()
+    const sair = href(recebidos()[0]!.html, '/emails/sair')
+    await f.goto(sair)
+    await expect(f.getByRole('button', { name: 'Parar de receber' })).toBeVisible()
+    if (process.env.FOTOS) await f.screenshot({ path: `${process.env.FOTOS}/sair.png` })
+    expect(await naLista()).toBe(true)
+    await f.getByRole('button', { name: 'Parar de receber' }).click()
+    await expect(f.getByRole('heading', { name: 'Pronto, você saiu da lista' })).toBeVisible()
+    expect(await naLista()).toBe(false)
+    await f.goto(sair.slice(0, -3))
+    await expect(f.getByRole('heading', { name: 'Este link não vale' })).toBeVisible()
+    await fora.close()
+    await expect(await linhaDosEmails()).toHaveText(/saiu da lista$/)
+  } finally { await ctx.close() }
+})
+
+test('o cancelar do programa de e-mail tira com um pedido só', async ({ request }) => {
+  await db().from('platform_emails_saidas').delete().eq('auth_id', authId)
+  const url = recebidos()[0]!.cabecalhos['List-Unsubscribe']!.slice(1, -1)
+  expect((await request.get(url)).status()).toBe(200)
+  expect(await naLista()).toBe(true)
+  expect((await request.post(url, { form: { 'List-Unsubscribe': 'One-Click' }, maxRedirects: 0 })).status()).toBe(200)
+  expect(await naLista()).toBe(false)
+})

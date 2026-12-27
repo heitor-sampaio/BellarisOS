@@ -149,6 +149,7 @@ export default function PoliticaDePrivacidade() {
               ['Upstash', 'Cache e controle de fila', 'Estados Unidos'],
               ['Meta (WhatsApp, Instagram, Messenger)', 'Envio e recebimento de mensagens pelos canais oficiais e medição de campanhas, quando a rede conecta a conta dela', 'Estados Unidos'],
               ['uazapi', 'Envio e recebimento pelo WhatsApp em conexão não oficial, quando a rede escolhe esse caminho', 'Brasil'],
+              ['Resend', 'Envio dos e-mails do sistema: acesso, confirmação e os do teste grátis', 'Estados Unidos'],
               ['Google (Firebase Cloud Messaging)', 'Entrega das notificações no aplicativo', 'Estados Unidos'],
               ['OpenAI', 'O Copilot, o assistente da equipe da rede (ver a seção 6.1), quando a rede o usa', 'Estados Unidos'],
             ]}

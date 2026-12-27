@@ -120,6 +120,8 @@ export async function updateSession(request: NextRequest) {
       // O link da ficha de pré-atendimento: o mesmo molde — sem conta, a
       // identidade conferida pelo banco antes de qualquer pergunta.
       || pathname.startsWith('/pre-atendimento/')
+      // Sair da lista dos e-mails do teste: o link assinado, aberto sem conta.
+      || pathname === '/emails/sair'
       || pathname.startsWith('/api/')
 
     // A sessão SALVA de quem foi desativada (D25 da 31ª; CLAUDE.md §11): com o

@@ -33,6 +33,7 @@ const situacaoDaRede = async (campos: Record<string, unknown>) =>
   expect((await db().from('tenants').update(campos).eq('id', rede.tenantId)).error).toBeNull()
 
 test.beforeAll(async () => {
+  test.setTimeout(300_000) // abrir a sessão pode esperar o limite do Auth
   rede = await criarOutraRede(`emt${marca}`)
   dona = await criarMembro(`emt${marca}`, { tenant: rede.tenantId, donoDaRede: true, permissoes: [] })
   authId = (await db().from('users').select('auth_id').eq('id', dona.userId).single<{ auth_id: string }>()).data!.auth_id

@@ -14,7 +14,7 @@ const AVISOS_DE_ACESSO: Record<string, string> = {
   plataforma: 'A equipe da plataforma entra por admin.bellarisos.com ou suporte.bellarisos.com.',
 }
 
-export function FormularioDeLogin() {
+export function FormularioDeLogin({ para }: { para?: string }) {
   const [state, action, pending] = useActionState(loginAction, undefined)
   // O "Entrar" só liga com a tela HIDRATADA (D17 da 6ª simulação): antes, o
   // clique mandava o POST nativo da action, o Next desenhava /login já com a
@@ -47,6 +47,7 @@ export function FormularioDeLogin() {
       </h1>
 
       <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {para && <input type="hidden" name="para" value={para} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label htmlFor="email" className="overline">E-mail</label>
           <input

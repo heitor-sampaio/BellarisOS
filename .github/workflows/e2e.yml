@@ -67,6 +67,10 @@ jobs:
       # O Copilot fala com a OpenAI FALSA (porta fixa, e2e/apoio/openai-falsa.ts).
       OPENAI_BASE_URL_TESTE: http://127.0.0.1:3196/v1
       OPENAI_API_KEY: e2e-chave-da-openai-falsa
+      # Os e-mails do teste falam com o Resend FALSO (porta fixa, e2e/apoio/resend-falso.ts).
+      RESEND_BASE_URL_TESTE: http://127.0.0.1:3195
+      RESEND_API_KEY: e2e-chave-do-resend-falso
+      EMAILS_DO_TESTE_RESPONDER_PARA: respostas@bellaris.invalid
       # O custo REAL do Copilot no sistema (Costs API na falsa) e o filtro pelo
       # projeto — os mesmos da playwright.build.config. Aqui o servidor sobe
       # pelo workflow, e o que só a config tinha não chegava a ele.

@@ -18,6 +18,7 @@ import path from 'node:path'
  */
 
 const chamadas: string[] = []
+const depois: (() => unknown)[] = []
 let muitos = false
 let liberou = true
 let redeNasce = true
@@ -26,6 +27,10 @@ let criar: { error: { code?: string; message: string } | null } = { error: null 
 const criados: Record<string, unknown>[] = []
 const apagados: string[] = []
 
+vi.mock('next/server', () => ({ after: (f: () => unknown) => { depois.push(f) } }))
+vi.mock('@/lib/emails-do-teste/enviar', () => ({
+  enviarEmailsDoTeste: async (o: { tenantId?: string }) => { chamadas.push(`e-mail ${o.tenantId}`); throw new Error('o Resend caiu') },
+}))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('next/navigation', () => ({ redirect: () => { throw new Error('redirect') } }))
 vi.mock('@/lib/origem', () => ({ origemPublicaDe: () => 'https://app.test' }))
@@ -35,7 +40,7 @@ vi.mock('@/lib/fidelidade/bonus', () => ({ bonusDePrimeiroAcesso: async () => {}
 vi.mock('@/lib/auditoria/entrada', () => ({ registrarEntradaNaAuditoria: async () => {} }))
 vi.mock('@/lib/clientes/entrada-na-auditoria', () => ({ registrarEntradaDaClienteNaAuditoria: async () => {} }))
 vi.mock('@/lib/redes/criar', () => ({
-  semearRede: async (n: Record<string, unknown>) => { chamadas.push('rede'); redes.push(n); return { ok: redeNasce } },
+  semearRede: async (n: Record<string, unknown>) => { chamadas.push('rede'); redes.push(n); return { ok: redeNasce, tenantId: 'rede-nova' } },
   fimDoTesteParaHoje: async () => null,
 }))
 vi.mock('@/lib/cadastro/email-a-confirmar', () => ({
@@ -74,7 +79,7 @@ function form(extra: Record<string, string> = {}) {
 }
 
 beforeEach(() => {
-  chamadas.length = 0; criados.length = 0; apagados.length = 0; redes.length = 0
+  chamadas.length = 0; depois.length = 0; criados.length = 0; apagados.length = 0; redes.length = 0
   criar = { error: null }; muitos = false; liberou = true
 })
 
@@ -127,6 +132,14 @@ describe('o cadastro cria o login pelo servidor e deixa entrar direto', () => {
     const r = await registerAction(undefined, form())
     expect(r).toEqual({ error: 'Muitos cadastros seguidos. Tente de novo em uma hora.' })
     expect(chamadas).toEqual([])
+  })
+
+  it('o primeiro e-mail do teste sai depois da resposta, e a falha dele não aparece no cadastro', async () => {
+    expect(await registerAction(undefined, form())).toEqual({ concluido: true })
+    expect(chamadas).not.toContain('e-mail rede-nova')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(Promise.all(depois.map(f => f()))).resolves.toBeDefined()
+    expect(chamadas).toContain('e-mail rede-nova')
   })
 
   it('a rede não nasceu: o login novo some', async () => {

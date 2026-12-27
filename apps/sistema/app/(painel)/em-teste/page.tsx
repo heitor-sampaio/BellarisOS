@@ -6,6 +6,7 @@ import { acompanharTestes, fatosDoCadastro, type AnotacaoDoBanco, type RedeEmTes
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
 import { DIAS_DO_FUNIL, funilDoCadastro, inicioDoFunil } from '@/lib/redes/funil-do-cadastro'
+import { textoDosEmails, type EmailsDaRede } from '@/lib/redes/emails-do-teste'
 import { ehSimulacao } from '@/lib/redes/simulacao'
 
 /** O dia do instante em Brasília, dd/mm/aaaa. */
@@ -53,6 +54,8 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
     id: n.id, tenant_id: n.tenant_id, nota: n.nota, proximo_contato: n.proximo_contato,
     created_at: n.created_at, updated_at: n.updated_at, autor: n.platform_staff?.name ?? null,
   }))
+  const emails = new Map((await lerTodas<EmailsDaRede & { tenant_id: string }>((de, ate) => admin.rpc('emails_do_teste_resumo')
+    .order('tenant_id').range(de, ate), 'carregar os e-mails do teste')).map(e => [e.tenant_id, e]))
   const agora = new Date()
   const { redes, saidas } = acompanharTestes(redesDoBanco, anotacoes, agora)
   // Os números do topo sem as redes de simulação; a lista as mostra.
@@ -70,6 +73,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
   }
   const dadosDaJanela = (r: RedeEmTeste) => ({
     id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, responsavel: r.responsavel,
+    emails: emails.has(r.id) ? textoDosEmails(emails.get(r.id)!, agora) : null,
     anotacoes: r.anotacoes.map(a => ({
       id: a.id, nota: a.nota, proximoContato: a.proximo_contato, em: a.created_at,
       editadaEm: a.updated_at ?? null, autor: a.autor,

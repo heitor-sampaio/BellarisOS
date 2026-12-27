@@ -3,6 +3,7 @@
 import { origemPublicaDe } from '@/lib/origem'
 import { erroDoAuth } from '@/lib/erro-do-auth'
 import { headers } from 'next/headers'
+import { after } from 'next/server'
 import { emSessaoDeSuporte } from '@/lib/suporte/sessao'
 
 import { redirect } from 'next/navigation'
@@ -17,6 +18,8 @@ import { comLoginNovo } from '@/lib/login-novo'
 import { visitaConcluida } from '@/lib/cadastro/visita'
 import { liberarEntrada, liberarQuemFicouNoMeio, muitosCadastrosDaqui } from '@/lib/cadastro/email-a-confirmar'
 import { telefoneDoCadastro } from '@estetica-os/utils'
+import { destinoPedido } from '@/lib/destino-pedido'
+import { enviarEmailsDoTeste } from '@/lib/emails-do-teste/enviar'
 import { registrarEntradaNaAuditoria } from '@/lib/auditoria/entrada'
 import { registrarEntradaDaClienteNaAuditoria } from '@/lib/clientes/entrada-na-auditoria'
 
@@ -84,6 +87,9 @@ export async function registerAction(
   }, r => !r.ok)
   if (!rede.ok) return { error: 'Erro ao configurar conta. Tente novamente.' }
   await visitaConcluida(formData.get('visita'), rede.tenantId)
+  // O primeiro e-mail do teste, depois da resposta: se falhar, o cron de hora em hora tenta de novo.
+  after(() => enviarEmailsDoTeste({ tenantId: rede.tenantId })
+    .catch(e => console.error('[cadastro] e-mail do teste:', e instanceof Error ? e.message : e)))
 
   // Entra direto; o e-mail se confirma ao assinar um plano (o Heitor,
   // 2026-12-23: "pode deixar entrar direto … a gente pede para confirmar o
@@ -160,7 +166,7 @@ export async function loginAction(
     return { redirectTo: '/update-password?primeiro=1' }
   }
 
-  return { redirectTo: await destinoDaSessao(supabase) }
+  return { redirectTo: destinoPedido(String(formData.get('para') ?? ''), await destinoDaSessao(supabase)) }
 }
 
 /**
