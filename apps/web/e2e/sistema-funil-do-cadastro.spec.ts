@@ -37,6 +37,7 @@ test('do anúncio ao funil: a origem, a etapa e quem abriu e saiu', async ({ pag
     await expect(page.locator('input[name="visita"]')).toHaveValue(/^[0-9a-f-]{36}$/)
 
     await page.locator('input[name="email"]').fill(email)
+    await page.locator('input[name="nome"]').fill('Helena Prado')
     await page.locator('input[name="whatsapp"]').fill('41998765432')
     await page.locator('input[name="password"]').fill('Senha-de-teste-123')
     await page.locator('input[name="confirmPassword"]').fill('Outra-senha-123')
@@ -44,6 +45,7 @@ test('do anúncio ao funil: a origem, a etapa e quem abriu e saiu', async ({ pag
     await expect(page.locator('form')).toContainText(/senha/i)
     // O erro limpa o formulário e não perde a visita.
     await page.locator('input[name="email"]').fill(email)
+    await page.locator('input[name="nome"]').fill('Helena Prado')
     await page.locator('input[name="whatsapp"]').fill('41998765432')
     await page.locator('input[name="password"]').fill('Senha-de-teste-123')
     await page.locator('input[name="confirmPassword"]').fill('Senha-de-teste-123')

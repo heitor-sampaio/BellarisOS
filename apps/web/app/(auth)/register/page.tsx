@@ -14,6 +14,7 @@ export default function RegisterPage() {
   const [state, action, pending] = useActionState(registerAction, undefined)
   const router = useRouter()
   const avisado = useRef(false)
+  const [nome, setNome] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [digitosAMais, setDigitosAMais] = useState(false)
   const visita = useRef<HTMLInputElement>(null)
@@ -76,6 +77,22 @@ export default function RegisterPage() {
 
       <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <input type="hidden" name="visita" ref={visita} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label htmlFor="nome" className="overline">Seu nome</label>
+          <input
+            id="nome"
+            name="nome"
+            type="text"
+            autoComplete="name"
+            required
+            maxLength={100}
+            className="field"
+            placeholder="Nome e sobrenome"
+            value={nome}
+            onChange={e => setNome(e.target.value)}
+          />
+        </div>
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label htmlFor="email" className="overline">E-mail</label>
           <input

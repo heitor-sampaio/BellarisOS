@@ -1778,6 +1778,13 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-27 — O nome no cadastro
+
+O cadastro pede "Seu nome" (o Heitor: "altere para começar a pedir nome no cadastro
+tambem"). Até aqui o e-mail ficava gravado no lugar do nome, na saudação, na Equipe
+e na aba "Em teste". Sem migration. É o primeiro passo da sequência de e-mails do
+teste (`docs/superpowers/plans/2026-12-27-emails-do-teste.md`).
+
 ### 2026-12-27 — O Copilot no teste grátis
 
 Toda rede em teste tem o Copilot (o Heitor: "o teste gratis é pra liberar o

@@ -68,7 +68,7 @@ const { registerAction } = await import('@/actions/auth')
 
 function form(extra: Record<string, string> = {}) {
   const f = new FormData()
-  const dados = { email: 'dona@clinica.com.br', whatsapp: '(41) 99876-5432', password: 'Senha123', confirmPassword: 'Senha123', ...extra }
+  const dados = { nome: 'Helena Prado', email: 'dona@clinica.com.br', whatsapp: '(41) 99876-5432', password: 'Senha123', confirmPassword: 'Senha123', ...extra }
   for (const [k, v] of Object.entries(dados)) f.set(k, v)
   return f
 }
@@ -100,6 +100,18 @@ describe('o cadastro cria o login pelo servidor e deixa entrar direto', () => {
   it.each(['', '99876', 'abc'])('WhatsApp "%s": recusa e não cria nada', async whatsapp => {
     const r = await registerAction(undefined, form({ whatsapp }))
     expect(r).toEqual({ error: 'Informe o WhatsApp com DDD.' })
+    expect(chamadas).toEqual([])
+  })
+
+  // O Heitor, 27/12: "altere para começar a pedir nome no cadastro tambem".
+  it('o nome vai para quem criou, sem os espaços a mais', async () => {
+    await registerAction(undefined, form({ nome: '  Helena   Prado ' }))
+    expect(redes[0]).toMatchObject({ nomeDoResponsavel: 'Helena Prado' })
+  })
+
+  it.each(['', '   ', 'dona@clinica.com.br', '123', 'H'.repeat(101)])('nome "%s": recusa e não cria nada', async nome => {
+    const r = await registerAction(undefined, form({ nome }))
+    expect(r).toEqual({ error: 'Informe o seu nome.' })
     expect(chamadas).toEqual([])
   })
 

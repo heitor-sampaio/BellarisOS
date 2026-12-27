@@ -90,7 +90,8 @@ um muro que não depende de cada trava do código.
 - **O cadastro entra direto, e o e-mail se confirma ao assinar** (o Heitor,
   2026-12-23: "pode deixar entrar direto, e coloca o whatsapp no cadastro, a
   gente pede para confirmar o email quando for assinar um plano"). O cadastro
-  pede e-mail, WhatsApp e senha, grava o WhatsApp na rede e em quem se
+  pede nome (o Heitor, 27/12: "altere para começar a pedir nome no cadastro
+  tambem"), e-mail, WhatsApp e senha, grava o WhatsApp na rede e em quem se
   cadastrou, e leva ao `/setup` com a sessão aberta. Nenhum e-mail sai.
   - O login é liberado no Auth DEPOIS de a rede existir e fica com a marca
     `app_metadata.email_a_confirmar`. É ela que diz que o e-mail não foi

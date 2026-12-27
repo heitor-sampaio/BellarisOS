@@ -38,6 +38,7 @@ test.afterAll(async () => {
 
 async function cadastrar(p: Page, email: string) {
   await p.goto('/register')
+  await p.getByLabel('Seu nome').fill('Helena Prado')
   await p.getByLabel('E-mail').fill(email)
   await p.getByLabel('WhatsApp').pressSequentially('41998765432')
   await expect(p.getByLabel('WhatsApp')).toHaveValue('(41) 99876-5432')
@@ -111,7 +112,26 @@ test('entra direto com o WhatsApp gravado e só confirma o e-mail ao assinar', a
   await janela.getByRole('button', { name: 'Já confirmei' }).click()
   await expect(page.getByRole('link', { name: 'Pagar' })).toBeVisible({ timeout: 60_000 })
   const { data: membro } = await db().from('users').select('name, email, tenants(email)').eq('auth_id', conta.auth_id).single()
-  expect(membro).toEqual({ name: certo, email: certo, tenants: { email: certo } })
+  // O cadastro pede o nome (o Heitor, 27/12: "pedir nome no cadastro tambem"): corrigir o e-mail não mexe nele.
+  expect(membro).toEqual({ name: 'Helena Prado', email: certo, tenants: { email: certo } })
+})
+
+test('quem se cadastrou antes de o nome ser pedido tem o e-mail no lugar dele, e a correção troca os dois', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errado = `e2e-confirma-antigo-errado-${marca}@bellaris.invalid`
+  const certo = `e2e-confirma-antigo-${marca}@bellaris.invalid`
+  const conta = await cadastrar(page, errado)
+  await naAba(conta.tenant_id)
+  expect((await db().from('users').update({ name: errado }).eq('auth_id', conta.auth_id)).error).toBeNull()
+  await page.goto('/admin/settings?tab=assinatura')
+  await page.getByRole('button', { name: `Assinar: ${NOME_DO_PLANO}` }).click({ timeout: 30_000 })
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click({ timeout: 20_000 })
+  const janela = page.getByRole('alertdialog', { name: 'Confirme seu e-mail' })
+  await janela.getByLabel('E-mail de acesso').fill(certo)
+  await janela.getByRole('button', { name: 'Enviar link' }).click()
+  await expect(janela.getByText(`Link enviado para ${certo}`)).toBeVisible({ timeout: 20_000 })
+  const { data } = await db().from('users').select('name, email').eq('auth_id', conta.auth_id).single()
+  expect(data).toEqual({ name: certo, email: certo })
 })
 
 test('a trava é da action: assinar direto, sem confirmar, não assina', async ({ page }) => {

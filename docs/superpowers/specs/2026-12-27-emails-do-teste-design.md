@@ -1,7 +1,7 @@
 # E-mails do teste grátis
 
 Data: 2026-12-27. Para quem cria a conta no site e entra em teste.
-Situação: aguardando a aprovação do Heitor.
+Situação: aprovado pelo Heitor em 27/12 ("Aprovado, mas altere para começar a pedir nome no cadastro tambem").
 
 ## Por que
 
@@ -34,8 +34,15 @@ nenhuma marcou horário. O e-mail alcança quem não voltou ao sistema.
   está liberado no teste (27/12), e o e-mail diz que depois ele vem com um plano
   que o inclua. Sem unidade, há também o botão de criá-la.
 - As telas são da clínica de demonstração, nunca dados de uma rede real.
-- No e-mail se fala "clínica", como no site. A saudação usa o nome da pessoa;
-  o cadastro não pede nome, então sem ele o e-mail começa com "Oi!".
+- No e-mail se fala "clínica", como no site. A saudação usa o primeiro nome da
+  pessoa, que o cadastro passa a pedir. Quem se cadastrou antes tem o e-mail no
+  lugar do nome, e recebe só "Oi!".
+
+## O nome no cadastro
+
+O cadastro ganha "Seu nome", o primeiro campo, obrigatório. Ele fica gravado em
+quem criou a conta e aparece na saudação do sistema, na Equipe e na aba "Em
+teste", onde hoje aparece o e-mail.
 
 ## Quando sai
 
@@ -126,7 +133,7 @@ o último hoje às 9h", com "saiu da lista" ou "o envio falhou" quando for o cas
 
 ## O que depende do Heitor
 
-- Aprovar este desenho e, depois, os sete e-mails prontos.
+- Aprovar os sete e-mails prontos.
 - Na hora de ligar: criar no Resend uma chave só de envio e colar no serviço
   BellarisOS da Railway, e dizer qual endereço recebe as respostas.
 - Dizer se o plano do Resend é o grátis. Se for outro, o teto diário sobe.

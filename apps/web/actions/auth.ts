@@ -38,6 +38,10 @@ export async function registerAction(
 
   const { password } = parsed.data
   const email = parsed.data.email.toLowerCase()
+  // O nome de quem se cadastra (o Heitor, 2026-12-27: "pedir nome no cadastro tambem"). O e-mail digitado
+  // no lugar dele é recusado: era o que ficava gravado como nome até hoje.
+  const nome = String(formData.get('nome') ?? '').trim().replace(/\s+/g, ' ')
+  if (!/\p{L}/u.test(nome) || nome.includes('@') || nome.length > 100) return { error: 'Informe o seu nome.' }
   // O WhatsApp de quem se cadastra (o Heitor, 2026-12-23: "coloca o whatsapp no cadastro").
   const whatsapp = telefoneDoCadastro(String(formData.get('whatsapp') ?? ''))?.gravar
   if (!whatsapp) return { error: 'Informe o WhatsApp com DDD.' }
@@ -72,7 +76,7 @@ export async function registerAction(
   // tentar de novo com o mesmo e-mail ("já cadastrado").
   const rede = await comLoginNovo(admin, authUser.id, async () => {
     return semearRede({
-      authId: authUser.id, email, nomeDoResponsavel: email, nomeDaRede: 'Minha rede',
+      authId: authUser.id, email, nomeDoResponsavel: nome, nomeDaRede: 'Minha rede',
       slugBase: email.split('@')[1]?.split('.')[0] ?? 'clinica',
       telefone: whatsapp, telefoneDoResponsavel: whatsapp,
       planStatus: 'trial', trialEndsAt: await fimDoTesteParaHoje(),
