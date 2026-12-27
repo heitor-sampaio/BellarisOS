@@ -118,7 +118,7 @@ function LinhaDoMes({ linha: l, cotacao, editar }: { linha: LinhaDoCusto; cotaca
     })
   }
 
-  const detalhe = l.origem === 'ate-agora' && l.fecha ? `até agora, fecha em ${dia(l.fecha)}` : l.origem ? ROTULO_DA_ORIGEM[l.origem] : l.motivo ?? 'sem valor'
+  const detalhe = (l.origem === 'ate-agora' || l.servico === 'Supabase') && l.origem && l.fecha ? `${ROTULO_DA_ORIGEM[l.origem]}, fecha em ${dia(l.fecha)}` : l.origem ? ROTULO_DA_ORIGEM[l.origem] : l.motivo ?? 'sem valor'
   return (
     <tr data-usd={l.usd ?? undefined}>
       <td data-label=""><strong>{l.servico}</strong></td>

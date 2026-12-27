@@ -178,3 +178,16 @@ test('pela chave pública ninguém lê nem grava as tabelas', async () => {
   const gravado = await anon.from('platform_custos').insert({ mes, servico: 'x invasor', centavos: 1, moeda: 'USD' })
   expect(gravado.error).not.toBeNull()
 })
+
+test('a entrega da Railway anota o tamanho do servidor do Supabase no dia, e a chave pública não alcança nem a tabela nem a função', async ({ page }) => {
+  const dia = new Date().toISOString().slice(0, 10)
+  const antes = Date.now()
+  expect((await entregar(page, { ciclos: [ciclo()] })).status()).toBe(200)
+  const { data } = await db().from('platform_custos_servidor').select('conexoes, lido_em').gte('dia', dia)
+  expect(data?.length).toBeGreaterThan(0)
+  expect(data![0]!.conexoes).toBeGreaterThan(0)
+  expect(Date.parse(data![0]!.lido_em)).toBeGreaterThan(antes - 60_000)
+  const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
+  expect((await anon.from('platform_custos_servidor').select('*').limit(1)).error).not.toBeNull()
+  expect((await anon.rpc('custos_anotar_servidor')).error).not.toBeNull()
+})

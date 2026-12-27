@@ -9,6 +9,7 @@ import { FiltroNaUrl } from '@/components/sistema/filtro-na-url'
 import { CustosDoMes, LancarCusto } from '@/components/sistema/custos-do-sistema'
 import { custosDoSupabase } from '@/lib/custos/ler-supabase'
 import { mesDoCiclo } from '@/lib/custos/railway'
+import { custoPeloServidor } from '@/lib/custos/servidor-do-supabase'
 import { faltaDe, montarCustos, semOsVaziosDoFim, SERVICOS_FIXOS, type Automatico, type Digitado } from '@/lib/custos/montar'
 import type { RelatorioDoBanco } from '@/lib/relatorios/comercial'
 
@@ -36,9 +37,11 @@ export default async function CustosPage({ searchParams }: { searchParams: Promi
   const cotacao = cotacaoDoDolar(process.env.COTACAO_DOLAR)
   const admin = createAdminClient()
 
-  const [digitados, ciclos, relatorio, supabase, real, estimado] = await Promise.all([
+  const [digitados, ciclos, servidor, relatorio, supabase, real, estimado] = await Promise.all([
     ler(admin.from('platform_custos').select('id, mes, servico, centavos, moeda').gte('mes', desde).order('servico'), 'carregar os custos'),
     ler(admin.from('platform_custos_railway').select('ciclo_fim, usd, origem, lido_em').gte('ciclo_fim', desde).order('ciclo_fim'), 'carregar a Railway'),
+    // Uma linha por dia, em 13 meses: cabe numa página.
+    ler(admin.from('platform_custos_servidor').select('dia, conexoes, lido_em').gte('dia', mesesAte(atual, MESES + 1).sort()[0]!).order('dia'), 'carregar o servidor do Supabase'),
     ler(admin.rpc('plataforma_relatorio_comercial', { p_somente_teste: false, p_grupo: null }), 'contar as redes pagantes'),
     custosDoSupabase(desde, projetoDoSupabase()),
     custoRealDaOpenai(desde),
@@ -50,6 +53,8 @@ export default async function CustosPage({ searchParams }: { searchParams: Promi
   for (const c of (ciclos ?? []) as LinhaDaRailway[]) {
     railway[mesDoCiclo(c.ciclo_fim)] = { usd: Number(c.usd), origem: c.origem, fecha: c.ciclo_fim, lidoEm: c.lido_em }
   }
+  const supabaseCalculado = custoPeloServidor(((servidor ?? []) as { dia: string; conexoes: number; lido_em: string }[])
+    .map(l => ({ dia: l.dia, conexoes: l.conexoes, lidoEm: l.lido_em })), new Date())
   const openai: Record<string, Automatico> = {}
   for (const h of estimado) {
     if (real && 'porMes' in real) {
@@ -59,7 +64,7 @@ export default async function CustosPage({ searchParams }: { searchParams: Promi
   }
   const pagantes = Object.fromEntries(((relatorio as RelatorioDoBanco | null)?.meses ?? []).map(m => [`${m.mes}-01`, m.pagantes_fim]))
 
-  const custos = montarCustos({ meses, cotacao, agora: new Date(), pagantes, railway, supabase, openai, digitados: (digitados ?? []) as Digitado[] })
+  const custos = montarCustos({ meses, cotacao, agora: new Date(), pagantes, railway, supabase, supabaseCalculado, openai, digitados: (digitados ?? []) as Digitado[] })
   const doMes = custos.find(c => c.mes === mes)!
   const opcoes = meses.map(m => ({ valor: m, rotulo: m === atual ? `Este mês (${nomeDoMes(m)})` : nomeDoMes(m) }))
   const emDolar = (v: number | null) => v === null ? '—' : dolares(v)

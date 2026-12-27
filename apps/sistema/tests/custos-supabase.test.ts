@@ -210,4 +210,11 @@ describe('a leitura', () => {
       expect(texto).not.toContain('sbp_falsa')
     } finally { log.mockRestore() }
   })
+  it('a consulta que o Supabase ainda não abriu diz isso, sem culpar a chave', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await subir(() => ({ status: 403, corpo: { error: { code: 'forbidden', description: 'This endpoint is not available yet.', message: 'Forbidden' } } }))
+      expect(await lerCustosDoSupabase('2026-01-01', 'nossoref', AGORA)).toEqual({ erro: 'O Supabase ainda não liberou a leitura da cobrança.' })
+    } finally { log.mockRestore() }
+  })
 })

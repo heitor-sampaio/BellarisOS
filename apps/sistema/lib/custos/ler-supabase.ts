@@ -25,6 +25,8 @@ const organizacao = () => process.env.SUPABASE_ORG_SLUG?.trim() ?? ''
 async function recusa(r: Response, caminho: string): Promise<ErroDoSupabase> {
   const motivo = (await r.text().catch(() => '')).split(chave()).join('***').slice(0, 500)
   console.error(`[custos-do-supabase] ${r.status} em ${caminho}: ${motivo}`)
+  // A consulta está na documentação antes de abrir: a chave está certa, e o valor calculado fica no lugar.
+  if (/not available yet/i.test(motivo)) return new ErroDoSupabase('O Supabase ainda não liberou a leitura da cobrança.')
   return new ErroDoSupabase(r.status === 401 ? 'O Supabase não reconheceu a chave de cobrança.' : 'A chave do Supabase não tem acesso à cobrança desta organização.')
 }
 

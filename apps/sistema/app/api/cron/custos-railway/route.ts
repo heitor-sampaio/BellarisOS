@@ -8,7 +8,8 @@ import { conferirCiclos, valorDoCiclo } from '@/lib/custos/railway'
  * O consumo da Railway, entregue uma vez por dia pelo serviço Custos Cron
  * (`scripts/custos-railway.mjs`, o único com a chave dela). Uma linha por
  * ciclo: a leitura repetida atualiza a mesma. O corpo que não fecha é
- * recusado inteiro, e o último valor bom continua.
+ * recusado inteiro, e o último valor bom continua. Anota também o tamanho do
+ * servidor do Supabase no dia, a base do custo calculado dele.
  */
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +31,9 @@ export async function POST(req: NextRequest) {
   })
   try {
     const admin = createAdminClient()
+    // O dia sem leitura vale o anterior: a falha aqui não segura a Railway.
+    try { await ler(admin.rpc('custos_anotar_servidor'), 'anotar o servidor do Supabase') }
+    catch (e) { console.error('[cron/custos-railway]', mensagemDoErro(e)) }
     // O ciclo que já tem a fatura não volta ao calculado quando ela some da resposta.
     const comFatura = (await ler(admin.from('platform_custos_railway').select('ciclo_inicio')
       .eq('origem', 'fatura').in('ciclo_inicio', todas.map(l => l.ciclo_inicio)), 'conferir as faturas')) as { ciclo_inicio: string }[] | null

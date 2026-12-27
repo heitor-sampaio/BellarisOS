@@ -1,4 +1,5 @@
 import type { CustosDoSupabase } from './ler-supabase'
+import type { SupabaseCalculado } from './servidor-do-supabase'
 
 /**
  * A aba Custos (desenho de 2026-12-26): junta os automáticos e os digitados
@@ -20,6 +21,8 @@ export interface EntradaDosCustos {
   pagantes: Record<string, number>
   railway: Record<string, Automatico>
   supabase: CustosDoSupabase
+  /** O que vale quando a cobrança do Supabase não vem. */
+  supabaseCalculado?: SupabaseCalculado
   openai: Record<string, Automatico>
   digitados: Digitado[]
 }
@@ -59,10 +62,13 @@ export function montarCustos(e: EntradaDosCustos): MesDeCustos[] {
         if (m && 'motivo' in m) motivo = m.motivo
         else a = m
       }
+      const calculado = servico === 'Supabase' && !a ? e.supabaseCalculado?.[mes] : undefined
+      if (calculado && 'usd' in calculado) a = calculado
+      else if (calculado) motivo ??= calculado.motivo
       if (!a) return { ...VAZIA, servico, motivo }
       return {
         ...VAZIA, servico, usd: a.usd, origem: a.origem, fecha: a.fecha ?? null, lidoEm: a.lidoEm ?? null,
-        antiga: a.origem === 'ate-agora' && !!a.lidoEm && e.agora.getTime() - Date.parse(a.lidoEm) > DOIS_DIAS,
+        antiga: (a.origem === 'ate-agora' || a.origem === 'calculado') && !!a.lidoEm && e.agora.getTime() - Date.parse(a.lidoEm) > DOIS_DIAS,
       }
     }
     const fixas = SERVICOS_FIXOS.map(s => digitados.find(d => d.servico === s) ?? automatica(s))

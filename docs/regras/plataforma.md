@@ -2874,6 +2874,13 @@ GERENTE vê.
   cobrança. Da fatura sai o servidor dos outros projetos da organização; a mensalidade, o crédito e o consumo com
   franquia ficam com o BellarisOS (decisão do Claude, 26/12). A fatura avulsa (longe do aniversário do ciclo) soma no
   mês dela, sem esconder o ciclo aberto. Campo, preço ou desconto que a conta não reconhece dá "—".
+- **Supabase calculado** (26/12; o Heitor: "quero leitura automatica", e "pode fazer" à conta): em 26/12 a API de
+  cobrança respondia "This endpoint is not available yet" com a chave certa. Enquanto a fatura não vem, vale US$ 25 do
+  plano + as horas do nosso servidor − US$ 10 de crédito (`lib/custos/servidor-do-supabase.ts`), com a origem
+  "calculado". O tamanho é o limite de conexões do próprio banco, anotado uma vez por dia pela entrega do Custos Cron
+  (`custos_anotar_servidor()` → `platform_custos_servidor`); o dia sem leitura vale o anterior. Ciclo que começou antes
+  da primeira leitura, ou tamanho desconhecido, dá "—". A fatura vale sobre o calculado assim que a API abrir. Plano,
+  preço e dia do ciclo são constantes do arquivo: mudou no Supabase, muda lá.
 - **OpenAI:** a mesma leitura da aba Copilot (`custoRealDaOpenai`); sem a chave, o estimado, com a rede `[sim]` junto,
   porque é a fatura.
 - Prova: `apps/sistema/tests/custos-*.test.ts` e `e2e/sistema-custos.spec.ts`.

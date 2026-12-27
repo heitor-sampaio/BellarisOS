@@ -1784,13 +1784,16 @@ A aba "Custos" mostra quanto o BellarisOS gasta por mês com a Railway, o
 Supabase, a OpenAI e o que o ADMIN lançar à mão, com o total, o custo por rede
 pagante e o histórico. A Railway vem de um serviço separado (Custos Cron), o
 único com a chave dela. Regras em `docs/regras/plataforma.md`, "Custos".
-**Em aberto:** conferir a conta do Supabase com uma fatura real; o que não
-bater passa a ser digitado.
+**Em aberto:** quando o Supabase abrir a API, conferir o lido com a fatura.
 
 A Railway foi lida de verdade em 26/12 e bate com a fatura (US$ 10,86 da conta,
 US$ 6,54 do BellarisOS). O Supabase recusou a primeira leitura com a chave certa:
 o Sistema passou a tirar o espaço colado da chave e da organização, a dizer se a
 chave é inválida ou se não tem acesso, e a guardar no log a consulta e o motivo.
+O motivo: a API de cobrança do Supabase ainda não abriu ("This endpoint is not
+available yet"). Até abrir, o custo dele é calculado pelo tamanho do servidor
+(US$ 30,33 num ciclo de 31 dias com o Small, contra US$ 30,30 da previsão da
+conta). Novembro (US$ 25,00) e dezembro (US$ 29,73) foram lançados das faturas.
 
 ### 2026-12-24 — O funil do cadastro na aba "Em teste"
 
