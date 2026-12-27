@@ -84,6 +84,8 @@ as $$
    where t.plan_status = 'trial' and t.is_active and t.trial_ends_at > now()
      and not exists (select 1 from public.platform_audit_log l where l.tenant_id = t.id and l.kind = 'rede.criada')
      and not exists (select 1 from public.platform_emails_saidas s where s.auth_id = resp.auth_id)
+     -- Quem assina durante o teste segue em 'trial' até a primeira fatura.
+     and not exists (select 1 from public.tenant_subscriptions a where a.tenant_id = t.id and a.cobranca in ('ativa', 'cortesia'))
    order by t.created_at, t.id
 $$;
 

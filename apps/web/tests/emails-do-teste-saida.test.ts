@@ -52,6 +52,8 @@ describe('o login leva à página do botão', () => {
     for (const ruim of [null, '', '/login?para=/login', '/administrar', '//evil.com/admin', '/\\evil.com', 'https://evil.com/admin', '/admin/../login', '/api/x']) {
       expect(destinoPedido(ruim, '/admin/dashboard'), String(ruim)).toBe('/admin/dashboard')
     }
+    // `?para=a&para=b` chega como lista.
+    expect(destinoPedido(['/admin/agenda', '/setup'], '/admin/dashboard')).toBe('/admin/dashboard')
     expect(destinoPedido('/admin/agenda', '/centro/dashboard')).toBe('/centro/dashboard')
     expect(destinoPedido('/admin/agenda', '/centro/cliente')).toBe('/centro/cliente')
     expect(destinoPedido('/admin/agenda', '/update-password?primeiro=1')).toBe('/update-password?primeiro=1')

@@ -1,4 +1,5 @@
 import { diaNoFuso, diasEntreDias, textoDoFimDoTeste } from '@estetica-os/nucleo/lib/redes/dias-do-teste'
+import { TOTAL_DE_EMAILS } from '@estetica-os/nucleo/lib/redes/emails-do-teste'
 import { nomeParaSaudar } from '@/lib/saudacao'
 import { paginaDoEmail, textoDoEmail, type PartesDoEmail } from './html'
 
@@ -47,18 +48,18 @@ const EMAILS: Record<number, Conteudo> = {
     ] },
     detalhe: { titulo: 'A cor diz em que pé está', texto: 'Verde já confirmou, rosé está em atendimento e cinza terminou. O contorno tracejado é de quem ainda falta confirmar.',
       foto: { arquivo: '1-cores.jpg', alt: 'Horários confirmados, em atendimento e concluídos' } },
-    convite: 'A sua agenda já está pronta. Marque o primeiro horário para ver como fica.',
+    convite: 'Para o primeiro horário, cadastre um procedimento e marque quem atende, na Equipe. Depois é só clicar em Agendar.',
     botao: 'Abrir a agenda', destino: '/admin/agenda',
     falta: 'Para a agenda abrir, falta criar a unidade da clínica: o nome e o horário de funcionamento.',
   },
   2: {
     assunto: 'O WhatsApp da equipe num lugar só',
-    abertura: 'No Inbox, todo mundo responde pelo mesmo número da clínica, cada um com o seu acesso. Quem está sem resposta aparece no alto, com o tempo de espera.',
+    abertura: 'No Inbox, todo mundo responde pelo mesmo número da clínica, cada um com o seu acesso. Ele conta quem está sem resposta e mostra há quanto tempo cada pessoa espera.',
     tela: { arquivo: '2-conversas.jpg', alt: 'O Inbox, com a lista de conversas e uma conversa aberta' },
     passos: { titulo: 'Como conectar o seu número', lista: [
       ['Abra Integrações', 'Fica em Configurações. Escolha o WhatsApp Web.'],
       ['Leia o QR code com o celular da clínica', 'É o mesmo gesto do WhatsApp Web, e o celular continua funcionando.'],
-      ['Responda pelo Inbox', 'As mensagens passam a chegar ali, e cada resposta mostra quem da equipe escreveu.'],
+      ['Responda pelo Inbox', 'As mensagens passam a aparecer ali, e cada resposta mostra quem da equipe escreveu.'],
     ] },
     detalhe: { titulo: 'Da conversa para a agenda', texto: 'Ao lado da conversa ficam os dados da cliente e os botões Vender e Agendar. O horário se marca sem trocar de tela.',
       foto: { arquivo: '2-contato.jpg', alt: 'Os dados da cliente ao lado da conversa, com Ver cliente, Vender e Agendar' } },
@@ -71,13 +72,13 @@ const EMAILS: Record<number, Conteudo> = {
     abertura: 'O que se faz na sala fica registrado na hora: a ficha de saúde, a evolução, as fotos e, nos injetáveis, cada ponto com a dose.',
     tela: { arquivo: '3-injetaveis.jpg', alt: 'O mapa de injetáveis, com os pontos marcados no rosto e a dose de cada um' },
     passos: { titulo: 'Como atender pelo sistema', lista: [
-      ['Abra o horário e inicie', 'Na agenda, clique no horário da cliente e em Check-in e iniciar.'],
+      ['Abra o horário e inicie', 'No dia do horário, clique nele na agenda e em Check-in e iniciar.'],
       ['Registre enquanto atende', 'Escreva a evolução, anexe as fotos e marque os pontos no mapa.'],
-      ['Conclua o atendimento', 'O registro vai para o prontuário da cliente, com a data e quem atendeu.'],
+      ['Clique em Finalizar atendimento', 'O registro vai para o prontuário da cliente, com a data e quem atendeu.'],
     ] },
     detalhe: { titulo: 'Tudo da cliente numa ficha só', texto: 'O histórico, o prontuário, os documentos e o financeiro ficam lado a lado. Na próxima visita, ninguém precisa perguntar o que foi feito.',
       foto: { arquivo: '3-ficha.jpg', alt: 'A ficha da cliente, com as abas de histórico, prontuário, financeiro e documentos' } },
-    convite: 'Escolha um horário da agenda e faça um atendimento de teste do começo ao fim.',
+    convite: 'Marque um horário para hoje e faça um atendimento de teste do começo ao fim.',
     botao: 'Abrir um atendimento', destino: '/admin/agenda',
     falta: 'O atendimento começa pela agenda, e para ela abrir falta criar a unidade da clínica.',
   },
@@ -139,7 +140,7 @@ const EMAILS: Record<number, Conteudo> = {
       foto: { arquivo: '7-copilot.jpg', alt: 'Uma pergunta sobre horários livres e a resposta do Copilot' } },
     convite: 'Escolha um plano para continuar com o que já está cadastrado.',
     botao: 'Escolher meu plano', destino: '/admin/settings?tab=assinatura',
-    falta: 'Ainda dá tempo de criar a unidade e testar, ou de escolher o plano e fazer isso depois.',
+    falta: 'Ainda dá tempo de criar a unidade da clínica e testar. Depois dela, você escolhe o plano em Configurações.',
   },
 }
 
@@ -169,14 +170,14 @@ export function montarEmail(numero: number, dados: DadosDoEmail): EmailPronto {
   const convite = dados.temUnidade ? c.convite : c.falta
   const partes: PartesDoEmail = {
     assunto: c.assunto,
-    dia: `Dia ${numero} do seu teste`,
+    dia: `E-mail ${numero} de ${TOTAL_DE_EMAILS}`,
     abertura: `${saudacaoDoEmail(dados.nome)} ${c.abertura}`,
     tela: { url: `${dados.base}/emails/${c.tela.arquivo}`, alt: c.tela.alt },
     passos: c.passos,
     detalhe: { ...c.detalhe, foto: { url: `${dados.base}/emails/${c.detalhe.foto.arquivo}`, alt: c.detalhe.foto.alt } },
     convite: amanha ? convite : `${fimDoTeste(dados.fimDoTeste, dados.agora)} ${convite}`,
-    // No último, quem ainda não tem a unidade leva os dois botões.
-    botoes: dados.temUnidade ? [doDia] : amanha ? [unidade] : [doDia, unidade],
+    // Sem a unidade, nenhuma tela do /admin abre (nem a do plano): o botão é o de criá-la.
+    botoes: [dados.temUnidade ? doDia : unidade],
     amanha: amanha ? `Amanhã: ${amanha.assunto.charAt(0).toLowerCase()}${amanha.assunto.slice(1)}.` : null,
     sair: dados.sair,
   }

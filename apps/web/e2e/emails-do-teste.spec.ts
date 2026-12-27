@@ -55,6 +55,8 @@ test('o cadastro segue com o Resend fora do ar, e o cron manda o que faltou, uma
   await expect.poll(linhas, { timeout: 20_000 }).toEqual([{ numero: 1, situacao: 'falhou', tentativas: 1 }])
 
   resend.falhas.clear()
+  // O cron espera dez minutos por quem acabou de se cadastrar.
+  await db().from('tenants').update({ created_at: new Date(Date.now() - 11 * 60_000).toISOString() }).eq('id', tenantId)
   expect((await cron(page)).status()).toBe(200)
   expect(await linhas()).toEqual([{ numero: 1, situacao: 'enviado', tentativas: 2 }])
   expect((await cron(page)).status()).toBe(200)

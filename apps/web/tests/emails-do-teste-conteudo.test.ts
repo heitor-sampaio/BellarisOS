@@ -34,7 +34,7 @@ describe.each(SETE)('o e-mail %i', numero => {
   it('tem o assunto, o dia, a saudação e três passos', () => {
     expect(com.assunto).toBe(assunto)
     expect(com.html).toContain(assunto)
-    expect(semTags(com.html)).toContain(`Dia ${numero} do seu teste`)
+    expect(semTags(com.html)).toContain(`E-mail ${numero} de 7`)
     expect(semTags(com.html)).toContain('Oi, Helena.')
     expect(com.html.match(/data-passo/g)).toHaveLength(3)
   })
@@ -49,8 +49,8 @@ describe.each(SETE)('o e-mail %i', numero => {
   it('sem a unidade, leva a criá-la', () => {
     expect(sem.html).toContain(`href="${link('/setup')}"`)
     expect(semTags(sem.html)).toContain('Criar minha unidade')
-    if (numero === 7) expect(semTags(sem.html)).toContain('Escolher meu plano')
-    else expect(semTags(sem.html)).not.toContain(botao)
+    // Nem o plano: sem unidade, o /admin leva ao /setup.
+    expect(semTags(sem.html)).not.toContain(botao)
   })
 
   it('tem duas telas com texto alternativo, em endereço público e leves', () => {

@@ -13,8 +13,10 @@ const br = (dia: string, hora: string) => new Date(`${dia}T${hora}:00-03:00`)
 
 describe('numeroDaVez', () => {
   it('são sete, com teto de 60 por dia', () => { expect([TOTAL_DE_EMAILS, TETO_POR_DIA]).toEqual([7, 60]) })
-  it('o primeiro sai a qualquer hora', () => {
+  it('o primeiro sai a qualquer hora no dia do cadastro; depois, das 9h em diante', () => {
     expect(numeroDaVez(rede(), br('2026-12-27', '03:10'))).toBe(1)
+    expect(numeroDaVez(rede(), br('2026-12-28', '03:10'))).toBeNull()
+    expect(numeroDaVez(rede(), br('2026-12-28', '09:00'))).toBe(1)
   })
   it('os outros, a partir das 9h de Brasília, em dia novo', () => {
     const r = rede({ ultimo_numero: 1, ultimo_enviado_em: br('2026-12-27', '23:30').toISOString() })

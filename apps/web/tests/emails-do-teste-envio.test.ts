@@ -32,7 +32,7 @@ vi.stubGlobal('fetch', async (url: string, o: { headers: Record<string, string>;
 const { enviarEmailsDoTeste } = await import('@/lib/emails-do-teste/enviar')
 const { lerTokenDeSaida } = await import('@/lib/emails-do-teste/saida')
 const rede = (id: string, p: Partial<RedeNaFila> = {}): RedeNaFila => ({
-  tenant_id: id, auth_id: `auth-${id}`, nome: 'Helena Prado', email: `${id}@x.test`, entrou_em: '', fim_do_teste: '2027-01-04T02:59:59Z',
+  tenant_id: id, auth_id: `auth-${id}`, nome: 'Helena Prado', email: `${id}@x.test`, entrou_em: '2026-12-27T15:00:00Z', fim_do_teste: '2027-01-04T02:59:59Z',
   tem_unidade: true, ultimo_numero: 0, ultimo_enviado_em: null, pendente: null, pendente_situacao: null, tentativas: 0, ...p,
 })
 const agora = new Date('2026-12-28T15:00:00Z')
@@ -81,6 +81,15 @@ describe('o envio', () => {
     fila = [rede('a'), rede('b')]
     await enviar('b')
     expect(pedidos.map(p => p.corpo.to)).toEqual([['b@x.test']])
+  })
+})
+
+describe('a rede que acabou de nascer', () => {
+  // A do "Nova rede" ganha a marca só no fim da criação; a do site já recebe pelo cadastro.
+  it('o cron espera dez minutos; o cadastro, não', async () => {
+    fila = [rede('a', { entrou_em: '2026-12-28T14:55:00Z' })]
+    expect(await enviar()).toEqual({ enviados: 0, falhas: 0 })
+    expect(await enviar('a')).toEqual({ enviados: 1, falhas: 0 })
   })
 })
 

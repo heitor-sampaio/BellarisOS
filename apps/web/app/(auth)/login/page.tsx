@@ -13,7 +13,7 @@ import { FormularioDeLogin } from './formulario-de-login'
  *
  * `?para=` é a tela do botão dos e-mails do teste (`lib/destino-pedido.ts`).
  */
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ acesso?: string; para?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ acesso?: string; para?: string | string[] }> }) {
   const { acesso, para } = await searchParams
   if (!acesso) {
     const destino = await destinoPelosClaims()

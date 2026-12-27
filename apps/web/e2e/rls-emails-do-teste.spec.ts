@@ -88,6 +88,10 @@ test('assinou, foi desligada, venceu, nasceu pelo "Nova rede" ou saiu da lista: 
     expect(await reservar(2), motivo).toBe(false)
   }
   await situacaoDaRede({ plan_status: 'active' }); await fora('assinou')
+  // Quem assina durante o teste segue em 'trial' até a primeira fatura.
+  expect((await db().from('tenant_subscriptions').upsert({ tenant_id: rede.tenantId, valor_centavos: 19900, cobranca: 'ativa' })).error).toBeNull()
+  await situacaoDaRede({ plan_status: 'trial' }); await fora('assinou no teste')
+  await db().from('tenant_subscriptions').update({ cobranca: 'sem_cobranca' }).eq('tenant_id', rede.tenantId)
   await situacaoDaRede({ plan_status: 'trial', is_active: false }); await fora('desligada')
   await situacaoDaRede({ is_active: true, trial_ends_at: emDias(-1) }); await fora('venceu')
   await situacaoDaRede({ trial_ends_at: emDias(5) })

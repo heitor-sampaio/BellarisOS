@@ -143,11 +143,19 @@ const EXCECOES: readonly (readonly [string, string])[] = [
   ['apps/sistema/lib/plataforma/primeiro-admin.ts', 'Admin'],
 ]
 
+/**
+ * Os e-mails do teste grátis falam com o mercado, como o site (o desenho que o
+ * Heitor aprovou em 27/12: "No e-mail se fala 'clínica', como no site"). As
+ * outras palavras seguem valendo neles.
+ */
+const FALA_COM_O_MERCADO = 'apps/web/lib/emails-do-teste/conteudo.ts'
+
 function errados(padrao: RegExp): string[] {
   const saida: string[] = []
   for (const pasta of PASTAS) {
     for (const f of arquivos(pasta)) {
       const rel = relative(MONO, f).split(sep).join('/')
+      if (padrao === CLINICA && rel === FALA_COM_O_MERCADO) continue
       for (const a of achados(f, readFileSync(f, 'utf8'), padrao)) {
         const texto = a.slice(a.indexOf(': ') + 2)
         if (EXCECOES.some(([arq, ini]) => arq === rel && texto.startsWith(ini))) continue

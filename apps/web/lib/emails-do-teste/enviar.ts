@@ -6,6 +6,9 @@ import { enviarPeloResend } from './resend'
 import { tokenDeSaida } from './saida'
 import { numeroDaVez, TETO_POR_DIA, type RedeNaFila } from './vez'
 
+/** Quanto o cron espera por uma rede que acabou de nascer. */
+const CARENCIA_MS = 10 * 60_000
+
 /**
  * Manda o e-mail do dia a cada rede em teste (o Heitor, 27/12/2026). Chamado
  * pelo cadastro, só para a rede que nasceu, e pelo cron de hora em hora.
@@ -31,6 +34,8 @@ export async function enviarEmailsDoTeste({ tenantId, agora = new Date(), pausa 
   }, 'ler a fila dos e-mails do teste')
 
   for (const rede of fila) {
+    // A do "Nova rede" ganha a marca no fim da criação, e a do site já recebe pelo cadastro.
+    if (!tenantId && agora.getTime() - Date.parse(rede.entrou_em) < CARENCIA_MS) continue
     const numero = numeroDaVez(rede, agora)
     if (!numero) continue
     // Uma rede com problema não tira o e-mail das outras.

@@ -17,6 +17,7 @@ const PODEM: Record<string, string> = {
   'app/auth/unidade-desativada/page.tsx': 'sair: sem campo',
   'app/conta-suspensa/page.tsx': 'sair: sem campo',
   'app/escolha-do-plano/page.tsx': 'sair: sem campo',
+  'app/emails/sair/page.tsx': 'parar de receber: sem campo',
   'app/admin/notificacoes/[id]/page.tsx': 'ligar, pausar e arquivar: sem campo',
   'components/admin/settings-lgpd.tsx': 'só o botão: sem campo da pessoa',
   'components/branch/crm-stage-settings.tsx': 'a linha de criar funil e etapa: limpar depois de criar é o que se quer',

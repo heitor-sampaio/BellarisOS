@@ -20,7 +20,7 @@ export function numeroDaVez(rede: RedeNaFila, agora: Date): number | null {
   if (rede.pendente_situacao === 'recusado') return null
   const numero = rede.ultimo_numero + 1
   if (numero > TOTAL_DE_EMAILS) return null
-  if (numero === 1) return 1
+  if (numero === 1 && diaNoFuso(rede.entrou_em) === diaNoFuso(agora)) return 1
   if (Number(hora.format(agora)) % 24 < HORA_DE_COMECAR) return null
   if (rede.ultimo_enviado_em && diaNoFuso(rede.ultimo_enviado_em) >= diaNoFuso(agora)) return null
   return numero

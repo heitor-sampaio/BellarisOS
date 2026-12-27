@@ -912,13 +912,15 @@ sequencia, com o final conforme a rede"). O desenho aprovado está em
 - São sete, em ordem, e o texto mora em `apps/web/lib/emails-do-teste/conteudo.ts`.
   Ali se fala "clínica". Mudou o nome de um botão ou de uma tela citada, muda o
   e-mail; as imagens são de `public/emails/`, da clínica de demonstração.
-- Sem unidade, o botão dos seis primeiros é "Criar minha unidade"; no sétimo há
-  os dois.
+- Sem unidade, o botão é "Criar minha unidade" nos sete: nenhuma tela do `/admin`
+  abre antes dela, nem a do plano.
 - O primeiro sai no cadastro (`after()`, a falha não aparece nele). Os outros, pelo
-  cron de hora em hora a partir das 9h de Brasília, um por dia de calendário
+  cron de hora em hora a partir das 9h de Brasília (e nunca antes de dez minutos do
+  cadastro), um por dia de calendário
   (`vez.ts`). O que falhou repete o número na hora seguinte.
 - Recebe só quem criou a conta, em rede em teste, ligada, com o teste correndo e
-  nascida no cadastro do site (a do "Nova rede", não: decisão do Claude). Quem diz é
+  nascida no cadastro do site (a do "Nova rede", não: decisão do Claude). Quem já
+  assinou para, mesmo com a rede ainda em teste até a primeira fatura. Quem diz é
   `emails_do_teste_fila()`, e `emails_do_teste_reservar()` confere de novo e grava a
   linha ANTES do envio. A `Idempotency-Key` é a mesma nas tentativas.
 - No máximo 60 por dia (decisão do Claude): o plano grátis do Resend dá 100, na

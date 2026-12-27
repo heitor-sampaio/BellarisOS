@@ -32,7 +32,8 @@ nenhuma marcou horário. O e-mail alcança quem não voltou ao sistema.
   A funcionalidade do dia não muda.
 - O dia 7 diz a data real do fim do teste e quantos dias faltam. O Copilot já
   está liberado no teste (27/12), e o e-mail diz que depois ele vem com um plano
-  que o inclua. Sem unidade, há também o botão de criá-la.
+  que o inclua. Sem unidade, o botão é o de criá-la: a tela do plano só abre
+  depois dela (corrigido na construção).
 - As telas são da clínica de demonstração, nunca dados de uma rede real.
 - No e-mail se fala "clínica", como no site. A saudação usa o primeiro nome da
   pessoa, que o cadastro passa a pedir. Quem se cadastrou antes tem o e-mail no
