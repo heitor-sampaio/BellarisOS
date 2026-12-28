@@ -16,9 +16,11 @@
  * - LTV: ticket médio ÷ churn mensal. Sem perda nenhuma, não há LTV a
  *   mostrar (seria infinito): a tela diz "—".
  * - Copilot (o Heitor, 02/12: "inclui nos relatorios, gasto e custo médio de
- *   tokens por rede"): o gasto do mês é o custo ESTIMADO de copilot_uso_mensal
- *   (dólar, o preço do modelo); o custo médio divide pelas redes que usaram no
- *   mês. Sem custo registrado, sem dado (nunca zero).
+ *   tokens por rede"): o gasto do mês é o MESMO dos Custos (`gastoDoCopilotPorMes`):
+ *   o real da OpenAI quando há, o estimado quando não (28/12). O custo médio é o
+ *   das redes que contam e usaram no mês; com o real, ele se rateia na proporção
+ *   do estimado, porque a fatura é de todas as redes. Sem custo registrado, sem
+ *   dado (nunca zero).
  * - Conversão do teste: das redes cujo teste acabou (ou que saíram dele) nos
  *   últimos 12 meses, quantas já pagaram uma fatura.
  */
@@ -91,6 +93,8 @@ export interface Relatorio {
   conversao: number | null
   /** O Copilot no mês corrente. */
   copilot: { usd: number | null; tokens: number; redes: number; medioUsd: number | null }
+  /** O gasto do mês corrente é a estimativa (sem a leitura da OpenAI). */
+  copilotEstimado: boolean
   agora: RelatorioDoBanco['agora']
   meses: MesDoRelatorio[]
   porPlano: PlanoDoRelatorio[]
@@ -121,14 +125,30 @@ function medioDoCopilot(m: MesDoBanco): number | null {
   return m.copilot_usd != null && m.copilot_redes > 0 ? m.copilot_usd / m.copilot_redes : null
 }
 
-export function montarRelatorio(d: RelatorioDoBanco): Relatorio {
+/** O gasto dos Custos e o estimado de TODAS as redes, por mês ('AAAA-MM-01'). */
+export interface GastoDosCustos {
+  gasto: Record<string, { usd: number; origem: string }>
+  estimado: Record<string, number | null>
+}
+
+/** O mês com o gasto dos Custos no lugar do estimado do banco. */
+function comOGasto(m: MesDoBanco, custos: GastoDosCustos | undefined): MesDoBanco & { copilotMedioUsd: number | null } {
+  const medio = medioDoCopilot(m)
+  if (!custos) return { ...m, copilotMedioUsd: medio }
+  const usd = custos.gasto[`${m.mes}-01`]?.usd ?? null
+  const base = custos.estimado[`${m.mes}-01`]
+  return { ...m, copilot_usd: usd, copilotMedioUsd: usd !== null && medio !== null && base ? (medio * usd) / base : null }
+}
+
+export function montarRelatorio(d: RelatorioDoBanco, custos?: GastoDosCustos): Relatorio {
   const { mrr, pagantes } = d.agora
   const ticketMedio = pagantes > 0 ? Math.round(mrr / pagantes) : null
   const churnMensal = churnDosMeses(d.meses)
   const ltv = ticketMedio != null && churnMensal ? Math.round(ticketMedio / churnMensal) : null
   const conversao = d.agora.testes_encerrados_12m > 0 ? d.agora.convertidas_12m / d.agora.testes_encerrados_12m : null
 
-  const corrente = d.meses.find(m => !m.fechado)
+  const meses = d.meses.map(m => comOGasto(m, custos))
+  const corrente = meses.find(m => !m.fechado)
   const totalDosPlanos = d.por_plano.reduce((s, p) => s + p.mrr, 0)
   return {
     mrr, arr: mrr * 12, pagantes, ticketMedio, churnMensal, ltv, conversao,
@@ -136,15 +156,15 @@ export function montarRelatorio(d: RelatorioDoBanco): Relatorio {
       usd: corrente?.copilot_usd ?? null,
       tokens: corrente?.copilot_tokens ?? 0,
       redes: corrente?.copilot_redes ?? 0,
-      medioUsd: corrente ? medioDoCopilot(corrente) : null,
+      medioUsd: corrente?.copilotMedioUsd ?? null,
     },
+    copilotEstimado: !custos || custos.gasto[`${corrente?.mes}-01`]?.origem === 'estimado',
     agora: d.agora,
-    meses: [...d.meses].sort((a, b) => b.mes.localeCompare(a.mes)).map(m => ({
+    meses: meses.sort((a, b) => b.mes.localeCompare(a.mes)).map(m => ({
       ...m,
       rotulo: rotuloDoMes(m.mes),
       aberto: !m.fechado,
       saldo: m.novo + m.reativado + m.expansao - m.contracao - m.perdido,
-      copilotMedioUsd: medioDoCopilot(m),
       copilotTokensMedio: m.copilot_redes > 0 ? Math.round(m.copilot_tokens / m.copilot_redes) : null,
     })),
     porPlano: d.por_plano.map(p => ({

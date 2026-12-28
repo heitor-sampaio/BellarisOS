@@ -215,10 +215,15 @@ plano"). Cinco entradas, e o resto em abas dentro delas:
 - **A rede de simulação (`[sim]`) não aparece em lista nenhuma do Sistema** e segue
   fora de todo número (`apareceNaLista`, `ehSimulacao`,
   `apps/sistema/lib/redes/simulacao.ts`). "Mostrar simulações" (`?sim=1`) a traz de
-  volta em Redes, Em teste e Copilot; o Início não tem o botão. A contagem de redes por
+  volta em Redes, Em teste, Copilot e Auditoria; o Início não tem o botão. A contagem de redes por
   plano também não a conta. Troca a regra de 02/12 ("não tira as redes de teste em nada,
-  só não conta para as metricas") na parte das listas. A Auditoria ainda mostra os
-  registros dela. As `[e2e]` só com `?teste=1` no endereço, sem botão.
+  só não conta para as metricas") na parte das listas. As `[e2e]` só com `?teste=1` no endereço, sem botão (na
+  Auditoria, os registros delas aparecem).
+- **A Auditoria da plataforma** tem a busca (o que foi feito, quem fez, o nome da rede) e o
+  filtro por rede. A busca vai a todos os registros, não só aos da tela, que mostra os 200
+  mais recentes que casam (`recentesQueCasam`, `apps/sistema/lib/auditoria.ts`). O registro
+  sem rede aparece sempre; a rede escolhida pelo endereço mostra os dela mesmo se for `[sim]`.
+  Prova: `e2e/sistema-auditoria.spec.ts`, `apps/sistema/tests/auditoria-busca.test.ts`.
 - **O Início** abre por "Precisam de atenção", uma linha por rede com os motivos
   (`listaDeTrabalho`, `apps/sistema/lib/redes/lista-de-trabalho.ts`), nesta ordem: o
   contato combinado para hoje ou atrasado (o da anotação mais nova, de qualquer rede), o
@@ -1033,10 +1038,12 @@ veem; ninguém grava nada ali.
     Painel). **MRR em atraso** = o MRR das redes em atraso; **vencido** = as
     faturas `OVERDUE`.
   - **Gasto com tokens** (o Heitor, 02/12: "inclui nos relatorios, gasto e custo
-    médio de tokens por rede") = o custo estimado do Copilot no mês
-    (`copilot_uso_mensal.custo_usd`, a conta da aba Copilot), em reais pela
-    `COTACAO_DOLAR`; **custo médio por rede** = o gasto ÷ as redes que usaram
-    no mês. Sem custo registrado, "—" (nunca zero). O topo mostra o mês
+    médio de tokens por rede") = o MESMO número dos Custos no mês
+    (`gastoDoCopilotPorMes`, desde 28/12/2026): o real da OpenAI, de todas as
+    redes; sem a leitura dela, o estimado, e a tela diz "estimado". Em reais pela
+    `COTACAO_DOLAR`. **Custo médio por rede** = o das redes que contam ÷ as que
+    usaram no mês; com o real, na proporção do estimado de cada uma (como o
+    rateio da aba Copilot). Com `?teste=1`, só o estimado do cenário. Sem custo registrado, "—" (nunca zero). O topo mostra o mês
     corrente; o mês a mês, cada mês.
 - **Quais redes contam** (o Heitor, 02/12: "não tira as redes de teste em
   nada, só não conta para as metricas") é `private.rede_do_relatorio`, a mesma

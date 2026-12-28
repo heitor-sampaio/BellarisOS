@@ -8,6 +8,7 @@ import { custoRealDaOpenai } from '@estetica-os/nucleo/lib/planos/custo-real-da-
 import { FiltroNaUrl } from '@/components/sistema/filtro-na-url'
 import { CustosDoMes, LancarCusto } from '@/components/sistema/custos-do-sistema'
 import { custosDoSupabase } from '@/lib/custos/ler-supabase'
+import { gastoDoCopilotPorMes } from '@/lib/custos/copilot'
 import { mesDoCiclo } from '@/lib/custos/railway'
 import { custoPeloServidor } from '@/lib/custos/servidor-do-supabase'
 import { faltaDe, montarCustos, semOsVaziosDoFim, SERVICOS_FIXOS, type Automatico, type Digitado } from '@/lib/custos/montar'
@@ -55,13 +56,7 @@ export default async function CustosPage({ searchParams }: { searchParams: Promi
   }
   const supabaseCalculado = custoPeloServidor(((servidor ?? []) as { dia: string; conexoes: number; lido_em: string }[])
     .map(l => ({ dia: l.dia, conexoes: l.conexoes, lidoEm: l.lido_em })), new Date())
-  const openai: Record<string, Automatico> = {}
-  for (const h of estimado) {
-    if (real && 'porMes' in real) {
-      // A OpenAI devolve zero nos dias sem uso: o mês fechado sem gasto não é um custo.
-      if (real.porMes[h.mes] || h.mes === atual) openai[h.mes] = { usd: real.porMes[h.mes] ?? 0, origem: h.mes === atual ? 'ate-agora' : 'real' }
-    } else if (h.custoUsd !== null) openai[h.mes] = { usd: h.custoUsd, origem: 'estimado' }
-  }
+  const openai = gastoDoCopilotPorMes(real, estimado, atual)
   const pagantes = Object.fromEntries(((relatorio as RelatorioDoBanco | null)?.meses ?? []).map(m => [`${m.mes}-01`, m.pagantes_fim]))
 
   const custos = montarCustos({ meses, cotacao, agora: new Date(), pagantes, railway, supabase, supabaseCalculado, openai, digitados: (digitados ?? []) as Digitado[] })

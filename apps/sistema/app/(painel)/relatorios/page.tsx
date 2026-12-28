@@ -3,6 +3,9 @@ import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { ler } from '@estetica-os/nucleo/lib/db'
 import { reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
 import { cotacaoDoDolar, dolares, reaisEstimados } from '@estetica-os/nucleo/lib/planos/custo-do-copilot'
+import { custoRealDaOpenai } from '@estetica-os/nucleo/lib/planos/custo-real-da-openai'
+import { historicoDoCopilot, mesDeBrasilia, mesesAte } from '@estetica-os/nucleo/lib/planos/uso-do-copilot'
+import { gastoDoCopilotPorMes } from '@/lib/custos/copilot'
 import { montarRelatorio, porcentagem, type RelatorioDoBanco } from '@/lib/relatorios/comercial'
 
 /** Quantas redes há em cada situação: eram do Painel, antes do Início de 28/12/2026. */
@@ -17,8 +20,8 @@ interface IndicadoresDasRedes {
  * (`plataforma_relatorio_comercial`), sem as redes de teste ([e2e]) nem as de
  * simulação ([sim]); as contas saem de `lib/relatorios/comercial.ts`. O E2E vê
  * as dele com `?teste=1`, e só as de um grupo com `&grupo=…`.
- * O gasto com tokens do Copilot é o custo estimado em dólar, em reais pela
- * `COTACAO_DOLAR` (a mesma conta da aba Copilot).
+ * O gasto com tokens do Copilot é o dos Custos (o real da OpenAI quando há), em
+ * reais pela `COTACAO_DOLAR`; com `?teste=1`, o estimado das redes do cenário.
  */
 export default async function RelatoriosPage({ searchParams }: {
   searchParams: Promise<{ teste?: string; grupo?: string }>
@@ -28,9 +31,13 @@ export default async function RelatoriosPage({ searchParams }: {
   const comTeste = params.teste === '1'
   const quais = { p_somente_teste: comTeste, p_grupo: comTeste && params.grupo ? params.grupo : null }
   const admin = createAdminClient()
-  const [dados, indicadores] = await Promise.all([
+  const atual = mesDeBrasilia()
+  const [dados, indicadores, real, estimado] = await Promise.all([
     ler(admin.rpc('plataforma_relatorio_comercial', quais), 'calcular o relatório comercial') as Promise<RelatorioDoBanco | null>,
     ler(admin.rpc('plataforma_indicadores', quais), 'calcular os indicadores da plataforma') as Promise<Partial<IndicadoresDasRedes> | null>,
+    comTeste ? null : custoRealDaOpenai(mesesAte(atual, 12).sort()[0]!),
+    // A fatura da OpenAI é de todas as redes, as de teste também.
+    comTeste ? null : historicoDoCopilot(admin, atual, 12, () => true),
   ])
   const i = indicadores ?? {}
   const r = montarRelatorio(dados ?? {
@@ -39,7 +46,10 @@ export default async function RelatoriosPage({ searchParams }: {
       valor_sem_cobranca: 0, em_teste: 0, testes_encerrados_12m: 0, convertidas_12m: 0,
     },
     por_plano: [], meses: [],
-  })
+  }, estimado ? {
+    gasto: gastoDoCopilotPorMes(real, estimado, atual),
+    estimado: Object.fromEntries(estimado.map(e => [e.mes, e.custoUsd])),
+  } : undefined)
   const a = r.agora
   const cotacao = cotacaoDoDolar(process.env.COTACAO_DOLAR)
   const emReais = (usd: number | null) => usd == null ? '—' : reaisEstimados(usd, cotacao)
@@ -114,7 +124,7 @@ export default async function RelatoriosPage({ searchParams }: {
         <div className="card sistema-kpi" data-kpi="tokens">
           <p className="overline">Gasto com tokens no mês</p>
           <p className="sistema-kpi-valor" data-usd={r.copilot.usd ?? undefined}>{emReais(r.copilot.usd)}</p>
-          <p className="sistema-kpi-nota">{r.copilot.usd == null ? 'sem custo registrado' : dolares(r.copilot.usd)} · {r.copilot.redes} {r.copilot.redes === 1 ? 'rede usou' : 'redes usaram'}</p>
+          <p className="sistema-kpi-nota">{r.copilot.usd == null ? 'sem custo registrado' : `${dolares(r.copilot.usd)}${r.copilotEstimado ? ' estimado' : ''}`} · {r.copilot.redes} {r.copilot.redes === 1 ? 'rede usou' : 'redes usaram'}</p>
         </div>
         <div className="card sistema-kpi" data-kpi="tokens-medio">
           <p className="overline">Custo médio de tokens por rede</p>

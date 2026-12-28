@@ -1781,7 +1781,7 @@ Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 ### 2026-12-28 — O Sistema em cinco entradas, sem as simulações
 
 O Heitor: "to achando o sistema de admin do sistema, meio bagunçado"; e, ao plano, "pode esconder as simulações e
-seguir com o plano". Desenho: `docs/superpowers/specs/2026-12-28-sistema-mais-simples-design.md`. Primeira de três entregas.
+seguir com o plano". Desenho: `docs/superpowers/specs/2026-12-28-sistema-mais-simples-design.md`. Três entregas.
 - As doze abas viraram Início, Em teste, Redes, Financeiro e Configurações, com abas dentro. Os endereços não mudaram; o
   funil ganhou o dele, `/em-teste/funil`. No celular o menu cabe em duas linhas (eram 259 px de altura).
 - A rede `[sim]` saiu das listas; "Mostrar simulações" a traz em Redes, Em teste e Copilot. Na produção eram 295 redes
@@ -1795,7 +1795,14 @@ seguir com o plano". Desenho: `docs/superpowers/specs/2026-12-28-sistema-mais-si
   quatro números; em dia, suspensas, novas e canceladas foram para a Receita. A página da rede ganhou o resumo no topo e
   as abas Assinatura, Contato, Equipe e Registro, e a anotação passou a valer também para quem não está em teste.
   Teste alterado pela regra nova: `sistema-relatorios-numeros` confere aqueles quatro números na Receita.
-- **Falta:** o gasto único do Copilot e a busca na Auditoria (entrega 3).
+- **O gasto com o Copilot é um só** (terceira entrega): a Receita mostrava o estimado e os Custos o real; as duas usam agora
+  a mesma conta, o real quando a OpenAI responde. **A Auditoria** ganhou busca e filtro por rede, que alcançam todos os
+  registros, e deixou de mostrar os das simulações.
+- **Em aberto:** `sistema-webhooks-banco` ("reivindicar não entrega a mesma linha a duas chamadas") falhou 2 vezes em 28/12 e
+  passou em todas as repetições seguintes: das quatro linhas livres, duas não saíram para nenhuma das chamadas. Causa não
+  achada; a linha segue pendente e sai na passagem seguinte. E `sistema-uso-do-copilot` falha na segunda rodada do mesmo
+  build, porque o custo da OpenAI fica guardado por uma hora: apagar antes
+  `apps/sistema/.next/standalone/apps/sistema/.next/cache`.
 
 ### 2026-12-28 — Os e-mails do teste grátis se editam em HTML
 
