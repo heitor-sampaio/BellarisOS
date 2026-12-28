@@ -2922,6 +2922,9 @@ repositório.
 - **A fila** é `platform_webhook_envios` (uma linha por webhook, rede e evento; `webhook_id` vira nulo se o webhook é
   apagado, e o nome fica em `webhook_nome`). RLS sem política, mais as restritivas do suporte. O envio pega a linha por
   `webhooks_reivindicar(p_limite, p_http_local)` (`skip locked`; reivindicação com mais de 5 min vale como abandonada).
+  ⚠️ A escolha das linhas mora num `with ... as materialized`, nunca num `in (select ... limit ... for update skip
+  locked)` do próprio update: o Postgres refaz a subconsulta a cada linha, leva mais que o limite e trava linha que não
+  entrega (28/12, migration `20270218100001`).
   Só o build do E2E (`WEBHOOKS_HTTP_LOCAL_TESTE=1`) reivindica `http://127.0.0.1`; em produção só `https://`.
 - **O POST** (`apps/sistema/lib/webhooks/enviar.ts`) espera até 10 s. 2xx é `enviado`. Qualquer outra coisa soma uma
   tentativa e espera 5 min, 30 min, 2 h, 6 h, 24 h; na sexta falha a linha vira `falhou`. A entrega é "pelo menos uma
@@ -3116,6 +3119,7 @@ escrita. Passam a ser regra:
 ## O que nunca fazer aqui
 
 ```
+❌ Fila que escolhe as linhas num `in (select … limit … for update skip locked)` do próprio update — é `with … as materialized` (a escolha se refaz a cada linha)
 ❌ Excluir conta por um id que chega do navegador, ou fora da transação conta_excluir (o login apagado é o da sessão, depois da senha e do limite)
 ❌ Route handler com efeito (encerrar, deslogar, gravar) que roda no pedido RSC/prefetch do Next — responda 200 sem RSC e deixe a navegação inteira agir (pedidoInternoDoNext)
 ❌ Redirecionar no proxy um pedido que não é GET com 307 (repete o POST da action numa tela que não a tem: "Failed to find Server Action", D17) — é `redirecionar`, 303

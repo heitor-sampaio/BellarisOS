@@ -254,6 +254,28 @@ test('reivindicar não entrega a mesma linha a duas chamadas', async () => {
   for (const l of depois ?? []) expect(l.enviando_em, 'marcada como em envio').not.toBeNull()
 })
 
+test('reivindicar leva no máximo o limite, e o resto fica livre para a próxima chamada', async () => {
+  await preparar()
+  const w = await webhook()
+  // Fora de ordem de propósito, com uma já enviada no meio: com a escolha refeita a cada
+  // linha da tabela, a chamada levava mais que o limite e travava linha que não entregava.
+  const linha = (minuto: number, situacao = 'pendente') => ({
+    webhook_id: w.id, webhook_nome: 'x', tenant_id: outra.tenantId, evento: `teste.${++seq}`, carga: { a: 1 },
+    situacao, proxima_em: `2000-01-01T00:0${minuto}:00.000Z`,
+  })
+  const { data, error } = await db().from('platform_webhook_envios')
+    .insert([linha(3), linha(1), linha(0, 'enviado'), linha(2), linha(4)]).select('id')
+  expect(error, 'gravar a fila').toBeNull()
+  const [m3, m1, , m2, m4] = data!.map(l => l.id as string)
+  const pegar = async () => {
+    const r = await db().rpc('webhooks_reivindicar', { p_limite: 2 })
+    expect(r.error).toBeNull()
+    return (r.data as { id: string }[]).map(l => l.id).sort()
+  }
+  expect(await pegar(), 'as duas mais antigas').toEqual([m1, m2].sort())
+  expect(await pegar(), 'as duas seguintes').toEqual([m3, m4].sort())
+})
+
 test('webhook real (sem [e2e]) não recebe rede [e2e]', async () => {
   await preparar()
   const real = await webhook({ nome: `Webhook real ${marca}` })

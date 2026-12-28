@@ -1798,11 +1798,14 @@ seguir com o plano". Desenho: `docs/superpowers/specs/2026-12-28-sistema-mais-si
 - **O gasto com o Copilot é um só** (terceira entrega): a Receita mostrava o estimado e os Custos o real; as duas usam agora
   a mesma conta, o real quando a OpenAI responde. **A Auditoria** ganhou busca e filtro por rede, que alcançam todos os
   registros, e deixou de mostrar os das simulações.
-- **Em aberto:** `sistema-webhooks-banco` ("reivindicar não entrega a mesma linha a duas chamadas") falhou 2 vezes em 28/12 e
-  passou em todas as repetições seguintes: das quatro linhas livres, duas não saíram para nenhuma das chamadas. Causa não
-  achada; a linha segue pendente e sai na passagem seguinte. E `sistema-uso-do-copilot` falha na segunda rodada do mesmo
-  build, porque o custo da OpenAI fica guardado por uma hora: apagar antes
-  `apps/sistema/.next/standalone/apps/sistema/.next/cache`.
+- **A falha de `sistema-webhooks-banco` tinha causa** (2 vezes em 28/12, "reivindicar não entrega a mesma linha a duas
+  chamadas"): a escolha das linhas em `webhooks_reivindicar` ficava num `in (select ... limit ... for update skip
+  locked)` do próprio update, que o Postgres refazia a cada linha da fila quando a tabela é pequena. A chamada levava
+  mais que o limite e travava linha que não entregava; a outra, ao mesmo tempo, a pulava, e o aviso esperava a passagem
+  seguinte. A escolha roda uma vez só desde a migration `20270218100001`. As outras filas não tinham o padrão. Caso novo
+  no spec: "reivindicar leva no máximo o limite, e o resto fica livre para a próxima chamada".
+- `sistema-uso-do-copilot` falha na segunda rodada do mesmo build, porque o custo da OpenAI fica guardado por uma hora:
+  apagar antes `apps/sistema/.next/standalone/apps/sistema/.next/cache`.
 
 ### 2026-12-28 — Os e-mails do teste grátis se editam em HTML
 
