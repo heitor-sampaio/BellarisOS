@@ -1,7 +1,7 @@
 # A saúde e o gasto da conta oficial do WhatsApp
 
 Data: 2026-12-28. Para o app da rede (`apps/web`) e o Início do Sistema (`apps/sistema`).
-Situação: escrito, esperando a aprovação do Heitor.
+Situação: aprovado pelo Heitor em 28/12 ("aprovado, pode escrever o plano e começar a construir").
 
 ## Por que
 
