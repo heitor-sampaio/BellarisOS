@@ -1778,6 +1778,13 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-28 — A chave dos tokens de integração ganha nome que se explica
+
+O Heitor, sobre a `CREDENCIAIS_CHAVE` no Railway: "nao faço ideia do que é, precisa
+descobrir e deixar isso mais explicativo". Passa a `CHAVE_DOS_TOKENS_DE_INTEGRACAO`; o
+código lê os dois nomes, então a troca no Railway é só do nome, sem mexer no valor
+(`docs/regras/infra.md`).
+
 ### 2026-12-28 — A tela que edita os e-mails do teste grátis
 
 Aba E-mails no Sistema: a chave que liga e desliga a sequência (nasce desligada), os

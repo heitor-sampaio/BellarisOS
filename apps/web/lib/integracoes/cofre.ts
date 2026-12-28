@@ -9,8 +9,9 @@ import { ehChaveSecreta } from './sem-segredo'
  * sessão (§4), mas quem tivesse o BANCO — um dump, um backup, a senha do
  * Postgres — levava todos. Agora cada segredo da lista fechada
  * (`ehChaveSecreta`, a mesma que esconde o segredo da tela) é cifrado com
- * AES-256-GCM por uma chave que mora FORA do banco: `CREDENCIAIS_CHAVE`, no
- * Railway (32 bytes em base64). O GCM confere a integridade: chave errada ou
+ * AES-256-GCM por uma chave que mora FORA do banco:
+ * `CHAVE_DOS_TOKENS_DE_INTEGRACAO`, no Railway (32 bytes em base64). Até
+ * 28/12/2026 ela se chamava `CREDENCIAIS_CHAVE`, e o nome antigo segue lido. O GCM confere a integridade: chave errada ou
  * texto adulterado PARAM, em vez de mandar um token lixo para a Meta.
  *
  * - Grava-se sempre por `cifrarSegredos`; sem a chave, recusa (nunca grava em
@@ -30,10 +31,10 @@ const TAM_TAG = 16
 
 /** A chave do ambiente; nula se não houver. Inválida PARA. */
 export function chaveDoAmbiente(): Buffer | null {
-  const bruta = process.env.CREDENCIAIS_CHAVE?.trim()
+  const bruta = process.env.CHAVE_DOS_TOKENS_DE_INTEGRACAO?.trim() || process.env.CREDENCIAIS_CHAVE?.trim()
   if (!bruta) return null
   const chave = Buffer.from(bruta, 'base64')
-  if (chave.length !== 32) throw new Error('CREDENCIAIS_CHAVE inválida: são 32 bytes em base64.')
+  if (chave.length !== 32) throw new Error('CHAVE_DOS_TOKENS_DE_INTEGRACAO (antiga CREDENCIAIS_CHAVE) inválida: são 32 bytes em base64.')
   return chave
 }
 
@@ -42,7 +43,7 @@ type Chave = Buffer | null | undefined
 
 function exigir(chave: Chave): Buffer {
   const efetiva = chave === undefined ? chaveDoAmbiente() : chave
-  if (!efetiva) throw new Error('CREDENCIAIS_CHAVE ausente: sem ela a credencial não é gravada nem lida.')
+  if (!efetiva) throw new Error('CHAVE_DOS_TOKENS_DE_INTEGRACAO (antiga CREDENCIAIS_CHAVE) ausente: sem ela a credencial não é gravada nem lida.')
   return efetiva
 }
 

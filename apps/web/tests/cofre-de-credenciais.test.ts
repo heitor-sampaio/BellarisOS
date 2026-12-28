@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { randomBytes } from 'node:crypto'
-import { cifrarSegredos, decifrarSegredos, temSegredoEmTextoPuro, PREFIXO_CIFRADO } from '@/lib/integracoes/cofre'
+import { chaveDoAmbiente, cifrarSegredos, decifrarSegredos, temSegredoEmTextoPuro, PREFIXO_CIFRADO } from '@/lib/integracoes/cofre'
 import { mascararSegredos, mesclarSegredos, SEGREDO_GUARDADO } from '@/lib/integracoes/sem-segredo'
 
 // A chave do cofre mora FORA do banco (CREDENCIAIS_CHAVE, no Railway): quem
@@ -83,5 +83,19 @@ describe('a tela continua sem ver o segredo', () => {
     const guardado = cifrarSegredos(CONFIG, CHAVE)
     expect(mascararSegredos(guardado).token).toBe(SEGREDO_GUARDADO)
     expect(mesclarSegredos({ token: SEGREDO_GUARDADO }, guardado).token).toBe(guardado.token)
+  })
+})
+
+describe('o nome da chave no ambiente (o Heitor, 28/12: "deixar isso mais explicativo")', () => {
+  const [a, b] = [Buffer.alloc(32, 1), Buffer.alloc(32, 2)]
+  afterEach(() => vi.unstubAllEnvs())
+  it.each([
+    ['o nome novo', { CHAVE_DOS_TOKENS_DE_INTEGRACAO: a.toString('base64'), CREDENCIAIS_CHAVE: '' }, a],
+    ['o antigo segue valendo', { CHAVE_DOS_TOKENS_DE_INTEGRACAO: '', CREDENCIAIS_CHAVE: b.toString('base64') }, b],
+    ['com os dois, o novo', { CHAVE_DOS_TOKENS_DE_INTEGRACAO: a.toString('base64'), CREDENCIAIS_CHAVE: b.toString('base64') }, a],
+    ['sem nenhum, nula', { CHAVE_DOS_TOKENS_DE_INTEGRACAO: '', CREDENCIAIS_CHAVE: '' }, null],
+  ])('%s', (_, env, espera) => {
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
+    expect(chaveDoAmbiente()).toEqual(espera)
   })
 })

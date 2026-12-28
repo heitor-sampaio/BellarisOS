@@ -18,10 +18,13 @@
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=         # apenas server-side
-CREDENCIAIS_CHAVE=                 # SÓ no serviço BellarisOS (o app da rede): 32 bytes em base64.
-                                   # Cifra os tokens de integração no banco (lib/integracoes/cofre.ts).
-                                   # A MESMA no .env.local e no secret `e2e` do GitHub. Perdê-la é
-                                   # reconectar toda integração: tem cópia com o Heitor.
+# A chave que tranca, no banco, os tokens das integrações das redes (WhatsApp, Meta, Google Ads)
+# e os links da ficha de pré-atendimento (lib/integracoes/cofre.ts). SÓ no serviço BellarisOS;
+# 32 bytes em base64, criada por nós (não vem de fornecedor nenhum). NUNCA trocar o valor nem
+# apagar: o que está gravado deixa de abrir, e toda rede teria de conectar tudo de novo.
+# Até 28/12/2026 se chamava CREDENCIAIS_CHAVE: o código lê os dois nomes (o novo primeiro), e o
+# .env.local e o secret `e2e` do GitHub seguem com o antigo.
+CHAVE_DOS_TOKENS_DE_INTEGRACAO=
 
 # Redis
 UPSTASH_REDIS_REST_URL=
@@ -63,6 +66,7 @@ META_ES_CONFIG_ID=                 # config_id do cadastro incorporado (lido no 
 
 # Os e-mails do teste grátis (docs/regras/plataforma.md) — SÓ no serviço do app da rede.
 # Sem ela (ou sem a CLINICA_URL), nenhum sai. Quem liga e desliga é a aba E-mails do Sistema.
+# A outra chave do Resend (a dos e-mails de acesso) mora na configuração de e-mail do Supabase Auth.
 RESEND_API_KEY=                    # chave só de ENVIO, do domínio bellarisos.com
 
 # Copilot (a secretária virtual, docs/regras/copilot.md) — SÓ no serviço do app da rede.

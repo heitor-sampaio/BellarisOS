@@ -371,7 +371,8 @@ credencial entra na lista, senão volta para a tela.
 ⚠️ **A credencial mora CIFRADA no banco** (2026-10-23, decisão do Heitor;
 `lib/integracoes/cofre.ts`). Cada segredo da mesma lista fechada
 (`ehChaveSecreta`) vai ao banco por `cifrarSegredos` — AES-256-GCM com a
-`CREDENCIAIS_CHAVE`, que mora FORA do banco (Railway, `.env.local`, secret
+`CHAVE_DOS_TOKENS_DE_INTEGRACAO` (até 28/12/2026, `CREDENCIAIS_CHAVE`; o
+código lê os dois nomes), que mora FORA do banco (Railway, `.env.local`, secret
 `e2e` do GitHub) — e o servidor lê por `decifrarSegredos`. Quem tiver só o
 banco (dump, backup, a senha do Postgres) vê `cifrado:v1:…`.
 - As leituras passam pelas fábricas (`numeroDaLinha` em `lib/whatsapp/factory`,
