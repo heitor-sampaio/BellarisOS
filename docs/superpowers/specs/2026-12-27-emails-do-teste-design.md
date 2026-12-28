@@ -97,8 +97,8 @@ o último hoje às 9h", com "saiu da lista" ou "o envio falhou" quando for o cas
   é afetado, e o agendamento tenta de novo.
 - Job `emails-do-teste` no agendamento de hora em hora (app da rede), protegido
   pelo `CRON_SECRET`. O contato com o Resend fica num arquivo só.
-- Variáveis no serviço BellarisOS: `RESEND_API_KEY` (chave só de envio) e
-  `EMAILS_DO_TESTE_RESPONDER_PARA`. Faltando uma delas, nada sai.
+- Variáveis no serviço BellarisOS: `RESEND_API_KEY` (chave só de envio). Sem ela, nada sai. Os
+  e-mails são do tipo "não responda" (o Heitor, 27/12, depois do desenho).
 - As imagens ficam num endereço público do app, reduzidas para o celular.
 - Hoje o login esquece a página pedida: quem abre o botão sem estar logado cai no
   painel. O botão passa a levar a página de destino pelo login, só para endereço

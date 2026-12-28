@@ -17,7 +17,7 @@ export type PartesDoEmail = {
   sair: string
 }
 
-const RESPONDER = 'Ficou com dúvida? É só responder este e-mail.'
+const AUTOMATICO = 'Este e-mail é automático e não recebe respostas.'
 const SAIR = 'Não quero mais receber estes e-mails'
 
 const F = "font-family:'Hanken Grotesk',Arial,Helvetica,sans-serif;"
@@ -60,7 +60,7 @@ ${foto(p.detalhe.foto)}
 <p style="margin:0 0 16px 0;${F}font-size:16px;line-height:1.5;color:#221619;">${esc(p.convite)}</p>
 ${p.botoes.map(botao).join('')}</td></tr></table>
 </td></tr>
-<tr><td colspan="2" align="center" style="padding:22px 8px 0 8px;${F}font-size:13px;line-height:1.7;color:#6b5d61;">${p.amanha ? `${esc(p.amanha)}<br>` : ''}${RESPONDER}<br><a href="${esc(p.sair)}" style="color:#6b5d61;">${SAIR}</a></td></tr>
+<tr><td colspan="2" align="center" style="padding:22px 8px 0 8px;${F}font-size:13px;line-height:1.7;color:#6b5d61;">${p.amanha ? `${esc(p.amanha)}<br>` : ''}${AUTOMATICO}<br><a href="${esc(p.sair)}" style="color:#6b5d61;">${SAIR}</a></td></tr>
 </table></td></tr></table></body></html>`
 }
 
@@ -71,6 +71,6 @@ export function textoDoEmail(p: PartesDoEmail): string {
     p.passos.titulo, p.passos.lista.map(([t, x], i) => `${i + 1}. ${t}. ${x}`).join('\n'),
     p.detalhe.titulo, p.detalhe.texto,
     p.convite, p.botoes.map(b => `${b.rotulo}: ${b.url}`).join('\n'),
-    p.amanha, RESPONDER, `${SAIR}: ${p.sair}`,
+    p.amanha, AUTOMATICO, `${SAIR}: ${p.sair}`,
   ].filter(Boolean).join('\n\n')
 }

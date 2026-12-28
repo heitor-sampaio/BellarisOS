@@ -923,8 +923,13 @@ sequencia, com o final conforme a rede"). O desenho aprovado está em
   assinou para, mesmo com a rede ainda em teste até a primeira fatura. Quem diz é
   `emails_do_teste_fila()`, e `emails_do_teste_reservar()` confere de novo e grava a
   linha ANTES do envio. A `Idempotency-Key` é a mesma nas tentativas.
+- O endereço `.invalid` (as redes `[sim]` e as do E2E) nunca vai ao Resend de
+  verdade, e o falso só recebe a eles (`podeReceber`). Em 27/12 eram 218 na fila
+  da produção, contra 5 clínicas.
 - No máximo 60 por dia (decisão do Claude): o plano grátis do Resend dá 100, na
   mesma conta dos e-mails de acesso.
+- São do tipo "não responda" (o Heitor, 27/12: "esses emails sao do tipo nao
+  responda"): saem de `nao-responda@bellarisos.com`, sem endereço de resposta.
 - Só o endereço recusado pelo Resend para a sequência; chave ou cota, tenta de novo.
 - Sair da lista é da PESSOA (`platform_emails_saidas`), pelo link assinado, e só
   o POST tira: antivírus abre link. Quem sai segue recebendo os e-mails de acesso.

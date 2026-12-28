@@ -62,9 +62,8 @@ META_VERIFY_TOKEN=                 # handshake dos webhooks (/api/webhooks/whats
 META_ES_CONFIG_ID=                 # config_id do cadastro incorporado (lido no servidor)
 
 # Os e-mails do teste grátis (docs/regras/plataforma.md) — SÓ no serviço do app da rede.
-# Faltando uma das duas (ou a CLINICA_URL), nenhum sai: é assim que se desliga.
+# Sem ela (ou sem a CLINICA_URL), nenhum sai: é assim que se desliga.
 RESEND_API_KEY=                    # chave só de ENVIO, do domínio bellarisos.com
-EMAILS_DO_TESTE_RESPONDER_PARA=    # quem recebe as respostas
 
 # Copilot (a secretária virtual, docs/regras/copilot.md) — SÓ no serviço do app da rede.
 # Sem a chave, o Copilot não aparece (nem para rede que o tem no plano).

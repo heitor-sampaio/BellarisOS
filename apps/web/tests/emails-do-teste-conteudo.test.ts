@@ -77,6 +77,13 @@ describe.each(SETE)('o e-mail %i', numero => {
     expect(com.texto).not.toMatch(/<[a-z]/)
   })
 
+  it('diz que não recebe resposta', () => {
+    for (const s of [semTags(com.html), com.texto]) {
+      expect(s).toContain('Este e-mail é automático e não recebe respostas.')
+      expect(s).not.toContain('responder este e-mail')
+    }
+  })
+
   it('não usa travessão nem fala rede', () => {
     for (const e of [com, sem]) {
       expect(semTags(e.html) + e.texto + e.assunto).not.toMatch(/[—–]/)

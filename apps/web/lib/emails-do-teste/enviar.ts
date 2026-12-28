@@ -2,7 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler, lerTodas, gravar } from '@/lib/db'
 import { montarEmail } from './conteudo'
-import { enviarPeloResend } from './resend'
+import { enviarPeloResend, podeReceber } from './resend'
 import { tokenDeSaida } from './saida'
 import { numeroDaVez, TETO_POR_DIA, type RedeNaFila } from './vez'
 
@@ -13,7 +13,7 @@ const CARENCIA_MS = 10 * 60_000
  * Manda o e-mail do dia a cada rede em teste (o Heitor, 27/12/2026). Chamado
  * pelo cadastro, só para a rede que nasceu, e pelo cron de hora em hora.
  *
- * Faltando a chave, o endereço das respostas ou o do app, nada sai e nada se
+ * Faltando a chave ou o endereço do app, nada sai e nada se
  * reserva: é assim que a sequência fica desligada.
  */
 export async function enviarEmailsDoTeste({ tenantId, agora = new Date(), pausa = 200 }: {
@@ -23,9 +23,8 @@ export async function enviarEmailsDoTeste({ tenantId, agora = new Date(), pausa 
   pausa?: number
 } = {}): Promise<{ enviados: number; falhas: number }> {
   const conta = { enviados: 0, falhas: 0 }
-  const responderPara = process.env.EMAILS_DO_TESTE_RESPONDER_PARA
   const base = process.env.CLINICA_URL?.replace(/\/$/, '')
-  if (!process.env.RESEND_API_KEY || !responderPara || !base) return conta
+  if (!process.env.RESEND_API_KEY || !base) return conta
 
   const admin = createAdminClient()
   const fila = await lerTodas<RedeNaFila>((de, ate) => {
@@ -34,6 +33,7 @@ export async function enviarEmailsDoTeste({ tenantId, agora = new Date(), pausa 
   }, 'ler a fila dos e-mails do teste')
 
   for (const rede of fila) {
+    if (!podeReceber(rede.email)) continue
     // A do "Nova rede" ganha a marca no fim da criação, e a do site já recebe pelo cadastro.
     if (!tenantId && agora.getTime() - Date.parse(rede.entrou_em) < CARENCIA_MS) continue
     const numero = numeroDaVez(rede, agora)
@@ -48,7 +48,7 @@ export async function enviarEmailsDoTeste({ tenantId, agora = new Date(), pausa 
         nome: rede.nome, temUnidade: rede.tem_unidade, fimDoTeste: rede.fim_do_teste, agora, base, sair: `${base}/emails/sair?t=${t}`,
       })
       const envio = await enviarPeloResend({
-        para: rede.email, responderPara, ...email, cancelar: `${base}/api/emails/sair?t=${t}`, chave: `teste/${rede.tenant_id}/${numero}`,
+        para: rede.email, ...email, cancelar: `${base}/api/emails/sair?t=${t}`, chave: `teste/${rede.tenant_id}/${numero}`,
       })
       await gravar(admin.from('platform_emails_do_teste').update(envio.ok
         ? { situacao: 'enviado', enviado_em: new Date().toISOString(), erro: null }

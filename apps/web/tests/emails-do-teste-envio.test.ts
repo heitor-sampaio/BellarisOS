@@ -42,7 +42,7 @@ beforeEach(() => {
   fila = [rede('a')]; reserva = true
   reservas.length = 0; gravados.length = 0; pedidos.length = 0
   responder = () => Response.json({ id: 'x' })
-  vi.stubEnv('RESEND_API_KEY', 're_segredo'); vi.stubEnv('EMAILS_DO_TESTE_RESPONDER_PARA', 'oi@x.test')
+  vi.stubEnv('RESEND_API_KEY', 're_segredo')
   vi.stubEnv('CLINICA_URL', 'https://app.exemplo.test/'); vi.stubEnv('RESEND_BASE_URL_TESTE', ''); vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'chave')
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -53,7 +53,9 @@ describe('o envio', () => {
     const { url, headers, corpo } = pedidos[0]!
     expect(url).toBe('https://api.resend.com/emails')
     expect(headers).toMatchObject({ Authorization: 'Bearer re_segredo', 'Idempotency-Key': 'teste/a/1' })
-    expect(corpo).toMatchObject({ from: 'BellarisOS <contato@bellarisos.com>', to: ['a@x.test'], reply_to: 'oi@x.test', subject: 'O dia da clínica numa tela só' })
+    expect(corpo).toMatchObject({ from: 'BellarisOS <nao-responda@bellarisos.com>', to: ['a@x.test'], subject: 'O dia da clínica numa tela só' })
+    // "esses emails sao do tipo nao responda" (o Heitor, 27/12).
+    expect(corpo).not.toHaveProperty('reply_to')
     expect(reservas).toEqual([{ p_tenant: 'a', p_numero: 1, p_teto: 60 }])
     expect(gravados).toEqual([{ situacao: 'enviado', enviado_em: expect.any(String), erro: null, t: 'a', n: 1 }])
   })
@@ -72,7 +74,7 @@ describe('o envio', () => {
     expect(await enviar()).toEqual({ enviados: 0, falhas: 0 })
     expect(pedidos).toEqual([])
   })
-  it.each(['RESEND_API_KEY', 'EMAILS_DO_TESTE_RESPONDER_PARA', 'CLINICA_URL'])('sem %s, nada sai nem se reserva', async v => {
+  it.each(['RESEND_API_KEY', 'CLINICA_URL'])('sem %s, nada sai nem se reserva', async v => {
     vi.stubEnv(v, '')
     expect(await enviar()).toEqual({ enviados: 0, falhas: 0 })
     expect([...pedidos, ...reservas]).toEqual([])
@@ -81,6 +83,24 @@ describe('o envio', () => {
     fila = [rede('a'), rede('b')]
     await enviar('b')
     expect(pedidos.map(p => p.corpo.to)).toEqual([['b@x.test']])
+  })
+})
+
+describe('rede de teste e clínica de verdade não se misturam', () => {
+  // Na produção há centenas de redes [sim] em teste, com e-mail .invalid; e o E2E pode rodar sobre o mesmo banco.
+  const duas = () => { fila = [rede('sim', { email: 'x@bellaris.invalid' }), rede('real')] }
+  const para = () => pedidos.map(p => (p.corpo.to as string[])[0])
+  it('ao Resend de verdade, nenhum endereço que não existe, nem reserva', async () => {
+    duas()
+    expect(await enviar()).toEqual({ enviados: 1, falhas: 0 })
+    expect(para()).toEqual(['real@x.test'])
+    expect(reservas.map(r => r.p_tenant)).toEqual(['real'])
+  })
+  it('com o Resend falso, só eles', async () => {
+    duas(); vi.stubEnv('RESEND_BASE_URL_TESTE', 'http://127.0.0.1:3195')
+    expect(await enviar()).toEqual({ enviados: 1, falhas: 0 })
+    expect(para()).toEqual(['x@bellaris.invalid'])
+    expect(reservas.map(r => r.p_tenant)).toEqual(['sim'])
   })
 })
 
@@ -99,7 +119,7 @@ describe('a falha', () => {
     ['fora do ar', () => new Response('x', { status: 503 })],
     ['cota do dia', () => erro(429, 'daily_quota_exceeded', 'You have exceeded your daily email sending quota.')],
     ['a chave errada', () => erro(401, 'validation_error', 'API key is invalid')],
-    ['o endereço de resposta errado', () => erro(422, 'validation_error', 'Invalid `reply_to` field.')],
+    ['o remetente recusado', () => erro(422, 'validation_error', 'Invalid `from` field.')],
     ['a rede caiu', () => { throw new TypeError('fetch failed') }],
   ])('%s: tenta de novo depois, e a próxima rede recebe', async (_n, falha) => {
     fila = [rede('a'), rede('b')]
