@@ -243,20 +243,23 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
       await expect(valor(p, 'mrr')).toHaveText(reais(45_000))
       await expect(nota(p, 'mrr')).toHaveText('cobrança ligada no Asaas · 1 com plano e sem cobrança')
       await expect(valor(p, 'recebido')).toHaveText(reais(30_000))
-      // Em dia: A, D e E (plano ativo, ligadas).
-      await expect(valor(p, 'em-dia')).toHaveText('3')
       await expect(valor(p, 'em-teste')).toHaveText('2')
       await expect(nota(p, 'em-teste')).toHaveText('1 acabam em 7 dias')
       await expect(valor(p, 'em-atraso')).toHaveText('1')
+      // Precisam de atenção: C (atraso), H (suspensa), F e G (teste acabando ou vencido), I (desligada).
+      const atencao = p.locator('table[aria-label="Precisam de atenção"] tbody tr')
+      await expect(atencao).toHaveCount(5)
+      for (const l of 'CHFGI') await expect(atencao.filter({ hasText: `${GRUPO} ${l}` })).toHaveCount(1)
+
+      // Os outros quatro números foram para a Receita (o Heitor, 28/12: "seguir com o plano").
+      await p.goto(`${SIS()}/relatorios?${grupoNaUrl()}`)
+      // Em dia: A, D e E (plano ativo, ligadas).
+      await expect(valor(p, 'em-dia')).toHaveText('3')
       await expect(valor(p, 'suspensas')).toHaveText('1')
       await expect(nota(p, 'suspensas')).toHaveText('1 desligadas à mão')
       await expect(valor(p, 'novas')).toHaveText('7')
       await expect(valor(p, 'canceladas')).toHaveText('1')
       await expect(nota(p, 'canceladas')).toHaveText('2 no total')
-      // Precisam de atenção: C (atraso), H (suspensa), F e G (teste acabando ou vencido), I (desligada).
-      const atencao = p.locator('table[aria-label="Precisam de atenção"] tbody tr')
-      await expect(atencao).toHaveCount(5)
-      for (const l of 'CHFGI') await expect(atencao.filter({ hasText: `${GRUPO} ${l}` })).toHaveCount(1)
     })
   })
 
@@ -283,6 +286,7 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
       await p.goto(`${SIS()}/`)
       await expect(p.getByRole('heading', { name: 'Início', exact: true })).toBeVisible()
       await expect(p.getByText(`[sim] ${GRUPO}`)).toHaveCount(0)
+      await p.goto(`${SIS()}/relatorios`)
       await expect(valor(p, 'suspensas')).toHaveText(String(antes.ind.suspensas))
     })
 

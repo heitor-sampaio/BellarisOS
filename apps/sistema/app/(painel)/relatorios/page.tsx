@@ -5,6 +5,11 @@ import { reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
 import { cotacaoDoDolar, dolares, reaisEstimados } from '@estetica-os/nucleo/lib/planos/custo-do-copilot'
 import { montarRelatorio, porcentagem, type RelatorioDoBanco } from '@/lib/relatorios/comercial'
 
+/** Quantas redes há em cada situação: eram do Painel, antes do Início de 28/12/2026. */
+interface IndicadoresDasRedes {
+  ativas: number; suspensas: number; desligadas: number; novas_mes: number; canceladas: number; canceladas_mes: number
+}
+
 /**
  * Os relatórios comerciais: as assinaturas do BellarisOS (o Heitor, 02/12:
  * "quero saber MMR, LTV e todas as informações de controle comercial do
@@ -21,13 +26,13 @@ export default async function RelatoriosPage({ searchParams }: {
   await getPlatformContext({ verSistema: true })
   const params = await searchParams
   const comTeste = params.teste === '1'
-  const dados = await ler(
-    createAdminClient().rpc('plataforma_relatorio_comercial', {
-      p_somente_teste: comTeste,
-      p_grupo: comTeste && params.grupo ? params.grupo : null,
-    }),
-    'calcular o relatório comercial',
-  ) as RelatorioDoBanco | null
+  const quais = { p_somente_teste: comTeste, p_grupo: comTeste && params.grupo ? params.grupo : null }
+  const admin = createAdminClient()
+  const [dados, indicadores] = await Promise.all([
+    ler(admin.rpc('plataforma_relatorio_comercial', quais), 'calcular o relatório comercial') as Promise<RelatorioDoBanco | null>,
+    ler(admin.rpc('plataforma_indicadores', quais), 'calcular os indicadores da plataforma') as Promise<Partial<IndicadoresDasRedes> | null>,
+  ])
+  const i = indicadores ?? {}
   const r = montarRelatorio(dados ?? {
     agora: {
       mrr: 0, pagantes: 0, em_atraso: 0, mrr_em_atraso: 0, vencido: 0, cortesia: 0, sem_cobranca: 0,
@@ -87,6 +92,24 @@ export default async function RelatoriosPage({ searchParams }: {
           <p className="overline">Sem cobrança</p>
           <p className="sistema-kpi-valor">{a.cortesia + a.sem_cobranca}</p>
           <p className="sistema-kpi-nota">{a.cortesia} cortesia · {a.sem_cobranca} sem cobrança ({reaisDe(a.valor_sem_cobranca)})</p>
+        </div>
+        <div className="card sistema-kpi" data-kpi="em-dia">
+          <p className="overline">Em dia</p>
+          <p className="sistema-kpi-valor">{i.ativas ?? 0}</p>
+        </div>
+        <div className="card sistema-kpi" data-kpi="suspensas">
+          <p className="overline">Suspensas</p>
+          <p className="sistema-kpi-valor">{i.suspensas ?? 0}</p>
+          <p className="sistema-kpi-nota">{i.desligadas ?? 0} desligadas à mão</p>
+        </div>
+        <div className="card sistema-kpi" data-kpi="novas">
+          <p className="overline">Novas no mês</p>
+          <p className="sistema-kpi-valor">{i.novas_mes ?? 0}</p>
+        </div>
+        <div className="card sistema-kpi" data-kpi="canceladas">
+          <p className="overline">Canceladas no mês</p>
+          <p className="sistema-kpi-valor">{i.canceladas_mes ?? 0}</p>
+          <p className="sistema-kpi-nota">{i.canceladas ?? 0} no total</p>
         </div>
         <div className="card sistema-kpi" data-kpi="tokens">
           <p className="overline">Gasto com tokens no mês</p>

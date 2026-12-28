@@ -2606,12 +2606,19 @@ a.suporte-link-forte:hover { color: var(--brand); }
   .funil-cadastro li { grid-template-columns: minmax(0, 1fr) 28px 132px; gap: 4px 10px; }
   .funil-cadastro-trilho { grid-column: 1 / -1; grid-row: 2; }
 }
+/* Os motivos de cada rede na lista do Início. */
+.inicio-motivos { display: flex; flex-wrap: wrap; gap: 6px; }
+/* O resumo no topo da página da rede. */
+[data-resumo-da-rede] { margin: 0; padding: 14px 18px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+[data-resumo-da-rede] dd { margin: 2px 0 0; }
+
 /* Em teste / Saíram do teste: segmentado, porque as abas da tela já são a linha de cima. */
 .em-teste-abas { display: inline-flex !important; align-self: flex-start; }
 .em-teste-abas .seg-chip[aria-selected="true"] { background: var(--brand); color: var(--on-brand); }
 
 /* As abas da entrada do menu do Sistema: o desenho das abas da ficha e do Financeiro. */
 .sistema-abas { margin-bottom: 20px; }
+.suporte-pilha-larga > .sistema-abas { margin-bottom: 0; }
 .sistema-abas a {
   padding: 10px 18px;
   font-size: var(--text-base-sz); font-weight: var(--weight-bold); text-decoration: none;

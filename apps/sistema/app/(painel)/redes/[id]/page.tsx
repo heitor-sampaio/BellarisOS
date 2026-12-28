@@ -8,44 +8,68 @@ import { lerAssinatura } from '@estetica-os/nucleo/lib/redes/assinatura'
 import { usoDoCopilot, descreverUsoDoCopilot } from '@estetica-os/nucleo/lib/planos/uso-do-copilot'
 import { configDoAsaas } from '@/lib/asaas/cliente'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
+import { ContatoNaPagina } from '@/components/sistema/acompanhamento-da-rede'
+import { lerContatoDaRede } from '@/lib/redes/contato'
+import { reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
 import { BlocosDaRede } from '@/components/sistema/blocos-da-rede'
 import { urlDoHost } from '@estetica-os/nucleo/lib/plataforma/destino'
 
 /**
- * Uma rede, para ADMINISTRAR: os dados, a assinatura (plano, valor, teste,
- * cobrança no Asaas, faturas), o acesso (desligar/religar) e a equipe. Abrir
- * fica registrado, como no suporte.
+ * Uma rede, para ADMINISTRAR: a situação, o plano, o valor e o próximo
+ * vencimento no topo, e o resto em abas (`?aba=`): Assinatura (com os dados e o
+ * acesso), Contato (as anotações e os e-mails do teste), Equipe e Registro. Cada
+ * aba lê só o que mostra. Abrir fica registrado, como no suporte.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const quando = (iso: string | null) => iso
   ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
   : '—'
 
-export default async function RedeDoSistemaPage({ params }: { params: Promise<{ id: string }> }) {
+const dia = (iso: string) =>
+  new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
+
+const ABAS = [
+  { chave: 'assinatura', rotulo: 'Assinatura' },
+  { chave: 'contato',    rotulo: 'Contato' },
+  { chave: 'equipe',     rotulo: 'Equipe' },
+  { chave: 'registro',   rotulo: 'Registro' },
+] as const
+
+export default async function RedeDoSistemaPage({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ aba?: string }>
+}) {
   const ctx = await getPlatformContext({ verSistema: true })
   const { id } = await params
   if (!UUID.test(id)) notFound()
+  const pedida = (await searchParams).aba
+  const aba = ABAS.find(x => x.chave === pedida)?.chave ?? 'assinatura'
   const a = await lerAssinatura(id)
   if (!a) notFound()
 
   const admin = createAdminClient()
   const emTeste = a.rede.planStatus === 'trial'
-  const [planos, membros, cargos, registros, copilot] = await Promise.all([
+  const so = <T,>(chave: typeof aba, leitura: () => Promise<T>): Promise<T | null> => aba === chave ? leitura() : Promise.resolve(null)
+  const [planos, membros, cargos, registros, copilot, contato] = await Promise.all([
     ler(admin.from('platform_plans').select('id, nome, valor_centavos, ativo').order('ordem').order('nome'), 'carregar os planos'),
-    ler(admin.from('users').select('id, name, email, is_active, branch_id, role_id').eq('tenant_id', id).order('name'), 'carregar a equipe da rede'),
-    ler(admin.from('tenant_roles').select('id, label').eq('tenant_id', id), 'carregar os cargos'),
-    ler(admin.from('platform_audit_log').select('id, kind, at, dados, platform_staff(name)').eq('tenant_id', id)
-      .order('at', { ascending: false }).limit(15), 'carregar o registro da rede'),
+    so('equipe', () => ler(admin.from('users').select('id, name, email, is_active, branch_id, role_id').eq('tenant_id', id).order('name'), 'carregar a equipe da rede')),
+    so('equipe', () => ler(admin.from('tenant_roles').select('id, label').eq('tenant_id', id), 'carregar os cargos')),
+    so('registro', () => ler(admin.from('platform_audit_log').select('id, kind, at, dados, platform_staff(name)').eq('tenant_id', id)
+      .order('at', { ascending: false }).limit(100), 'carregar o registro da rede')),
     // O consumo do Copilot no mês (só quando o plano o inclui; no teste grátis, o do teste inteiro).
-    emTeste || (a.assinatura?.recursos && (a.assinatura.recursos.funcionalidades.includes('copilot') || a.assinatura.adicionais.copilot))
+    aba === 'assinatura' && (emTeste || (a.assinatura?.recursos && (a.assinatura.recursos.funcionalidades.includes('copilot') || a.assinatura.adicionais.copilot)))
       ? usoDoCopilot(admin, id, a.assinatura?.recursos ?? null, emTeste).then(descreverUsoDoCopilot)
       : Promise.resolve(null),
+    so('contato', () => lerContatoDaRede({ id, nome: a.rede.nome, email: a.rede.email, telefone: a.rede.telefone ?? null }, new Date())),
   ])
   await registrarVisitaDaRede(ctx, id)
   const nomeDoCargo = new Map(((cargos ?? []) as { id: string; label: string }[]).map(c => [c.id, c.label]))
   const asaas = configDoAsaas()
   const listaDePlanos = ((planos ?? []) as { id: string; nome: string; valor_centavos: number; ativo: boolean }[])
     .map(p => ({ id: p.id, nome: p.nome, valorCentavos: p.valor_centavos, ativo: p.ativo }))
+
+  const nomeDoPlano = a.assinatura?.planoId ? (listaDePlanos.find(p => p.id === a.assinatura!.planoId)?.nome ?? a.rede.planName) : null
+  const vencimento = a.assinatura?.proximoVencimento ? dia(`${a.assinatura.proximoVencimento}T12:00:00`)
+    : emTeste && a.rede.trialEndsAt ? `teste até ${dia(a.rede.trialEndsAt)}` : '—'
 
   return (
     <div className="suporte-pilha-larga">
@@ -58,8 +82,21 @@ export default async function RedeDoSistemaPage({ params }: { params: Promise<{ 
         <SituacaoDaRede ativa={a.rede.ativa} planStatus={a.rede.planStatus} />
       </div>
 
+      <dl className="card rede-resumo" data-resumo-da-rede>
+        {[['Plano', nomeDoPlano ?? 'Sem plano'], ['Por mês', a.assinatura ? reaisDe(a.assinatura.totalCentavos) : '—'], ['Próximo vencimento', vencimento]].map(([rotulo, valor]) => (
+          <div key={rotulo}><dt className="rede-resumo-rotulo">{rotulo}</dt> <dd className="rede-resumo-valor"><strong>{valor}</strong></dd></div>
+        ))}
+      </dl>
+
+      <nav className="tabs-bar sistema-abas" aria-label="Abas da rede">
+        {ABAS.map(x => (
+          <Link key={x.chave} href={x.chave === 'assinatura' ? `/redes/${id}` : `/redes/${id}?aba=${x.chave}`} scroll={false}
+            aria-current={x.chave === aba ? 'page' : undefined}>{x.rotulo}</Link>
+        ))}
+      </nav>
+
       {/* Em blocos de leitura; cada um abre o modal do que edita (2026-10-07). O Gerente vê travado. */}
-      <fieldset className="sistema-leitura" disabled={!ctx.podeEditar}>
+      {aba === 'assinatura' && <fieldset className="sistema-leitura" disabled={!ctx.podeEditar}>
         <BlocosDaRede
           tenantId={id}
           rede={{
@@ -68,17 +105,19 @@ export default async function RedeDoSistemaPage({ params }: { params: Promise<{ 
           }}
           dados={{ nome: a.rede.nome, documento: a.rede.documento ?? '', email: a.rede.email, telefone: a.rede.telefone ?? '' }}
           assinatura={a.assinatura}
-          nomeDoPlano={a.assinatura?.planoId ? (listaDePlanos.find(p => p.id === a.assinatura!.planoId)?.nome ?? a.rede.planName) : null}
+          nomeDoPlano={nomeDoPlano}
           faturas={a.faturas}
           planos={listaDePlanos}
           asaasPronto={asaas.temChave}
           copilot={copilot}
         />
-      </fieldset>
+      </fieldset>}
 
-      <section className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      {contato && <ContatoNaPagina rede={contato} podeEditar={ctx.podeEditar} />}
+
+      {aba === 'equipe' && <section className="card" style={{ padding: 0, overflow: 'hidden' }}>
         <h2 className="overline suporte-secao-titulo">Equipe ({(membros ?? []).length})</h2>
-        <table className="cards-mobile suporte-tabela">
+        <table className="cards-mobile suporte-tabela" aria-label="Equipe">
           <thead><tr><th>Membro</th><th>Cargo</th><th>Situação</th><th></th></tr></thead>
           <tbody>
             {((membros ?? []) as { id: string; name: string; email: string; is_active: boolean; branch_id: string | null; role_id: string | null }[]).map(m => (
@@ -92,9 +131,9 @@ export default async function RedeDoSistemaPage({ params }: { params: Promise<{ 
             ))}
           </tbody>
         </table>
-      </section>
+      </section>}
 
-      <section className="card suporte-secao">
+      {aba === 'registro' && <section className="card suporte-secao">
         <h2 className="overline">Registro</h2>
         {(registros ?? []).length === 0 ? <p className="suporte-texto-fraco">Nada registrado.</p> : (
           <ul className="suporte-lista suporte-lista-densa">
@@ -105,7 +144,7 @@ export default async function RedeDoSistemaPage({ params }: { params: Promise<{ 
             ))}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   )
 }

@@ -219,7 +219,19 @@ plano"). Cinco entradas, e o resto em abas dentro delas:
   plano também não a conta. Troca a regra de 02/12 ("não tira as redes de teste em nada,
   só não conta para as metricas") na parte das listas. A Auditoria ainda mostra os
   registros dela. As `[e2e]` só com `?teste=1` no endereço, sem botão.
-- Prova: `e2e/sistema-menu.spec.ts`, `apps/sistema/tests/menu.test.ts` e
+- **O Início** abre por "Precisam de atenção", uma linha por rede com os motivos
+  (`listaDeTrabalho`, `apps/sistema/lib/redes/lista-de-trabalho.ts`), nesta ordem: o
+  contato combinado para hoje ou atrasado (o da anotação mais nova, de qualquer rede), o
+  teste que termina em até 7 dias ou já terminou, o atraso, a suspensa e a desligada à mão.
+  Depois, quatro números: MRR, recebido no mês, em teste e em atraso. Em dia, suspensas,
+  novas e canceladas estão em Financeiro → Receita.
+- **A página da rede** tem a situação, o plano, o valor e o próximo vencimento no topo, e
+  quatro abas (`?aba=`): Assinatura (com os dados da rede e o acesso), Contato, Equipe e
+  Registro (os 100 últimos). O Contato tem as anotações e os e-mails do teste, e vale para
+  a rede em qualquer situação; quem a criou aparece na que está em teste ou saiu há até 30
+  dias. O ADMIN anota ali ou na janela de Em teste; o GERENTE lê.
+- Prova: `e2e/sistema-inicio-e-rede.spec.ts`, `apps/sistema/tests/lista-de-trabalho.test.ts`,
+  `e2e/sistema-menu.spec.ts`, `apps/sistema/tests/menu.test.ts` e
   `apps/sistema/tests/simulacao.test.ts`.
 
 **Administração do sistema (`apps/sistema`) e assinaturas (2026-10-03):**

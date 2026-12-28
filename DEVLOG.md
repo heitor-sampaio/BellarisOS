@@ -1791,8 +1791,11 @@ seguir com o plano". Desenho: `docs/superpowers/specs/2026-12-28-sistema-mais-si
   caminho pelo menu em `sistema-custos` e `sistema-uso-do-copilot`; a `[sim]` fora da lista em
   `sistema-relatorios-numeros`, `sistema-em-teste` e `sistema-uso-do-copilot`; o funil no endereço dele em
   `sistema-funil-do-cadastro`.
-- **Falta:** o Início como lista de trabalho e a página da rede em abas (entrega 2); o gasto único do Copilot e a busca na
-  Auditoria (entrega 3).
+- **O Início e a página da rede** (segunda entrega): o Início abre pelo que há para fazer, com o motivo em cada linha, e
+  quatro números; em dia, suspensas, novas e canceladas foram para a Receita. A página da rede ganhou o resumo no topo e
+  as abas Assinatura, Contato, Equipe e Registro, e a anotação passou a valer também para quem não está em teste.
+  Teste alterado pela regra nova: `sistema-relatorios-numeros` confere aqueles quatro números na Receita.
+- **Falta:** o gasto único do Copilot e a busca na Auditoria (entrega 3).
 
 ### 2026-12-28 — Os e-mails do teste grátis se editam em HTML
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type TransitionStartFunction } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { X } from 'lucide-react'
@@ -111,27 +111,29 @@ function ItemDaAnotacao({ anotacao: a, podeEditar }: { anotacao: Anotacao; podeE
   )
 }
 
+export interface RedeAcompanhada {
+  id: string; nome: string; email: string | null; telefone: string | null
+  /** Quem criou a rede; nulo na que já saiu do teste há mais de 30 dias. */
+  responsavel: { nome: string | null; email: string | null; telefone: string | null; emailConfirmado: boolean } | null
+  /** Os e-mails do teste que ela recebeu; nulo na rede criada pelo "Nova rede". */
+  emails: string | null
+  anotacoes: Anotacao[]
+}
+
 /**
- * O follow-up de uma rede em teste: o contato de quem criou a rede, as
- * anotações (da mais nova para a mais antiga) e o formulário da próxima (a nota
- * e a data do próximo contato). O GERENTE abre para ler, com o formulário
- * travado.
+ * O contato de uma rede: quem a criou, as anotações (da mais nova para a mais
+ * antiga) e o formulário da próxima (a nota e a data do próximo contato). O
+ * GERENTE lê, com o formulário travado. Está na janela da aba Em teste e na aba
+ * Contato da página da rede.
  */
-export function AcompanhamentoDaRede({ rede, podeEditar }: {
-  rede: {
-    id: string; nome: string; email: string | null; telefone: string | null
-    responsavel: { nome: string | null; email: string | null; telefone: string | null; emailConfirmado: boolean }
-    /** Os e-mails do teste que ela recebeu; nulo na rede criada pelo "Nova rede". */
-    emails: string | null
-    anotacoes: Anotacao[]
-  }
-  podeEditar: boolean
+export function ContatoDaRede({ rede, podeEditar, pendente, iniciar, aoSalvar }: {
+  rede: RedeAcompanhada; podeEditar: boolean
+  pendente: boolean; iniciar: TransitionStartFunction; aoSalvar?: () => void
 }) {
   const router = useRouter()
-  const [aberta, setAberta] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-  const [pendente, iniciar] = useTransition()
-  const titulo = `Acompanhamento: ${rede.nome}`
+  // Salvou, o formulário nasce de novo, vazio.
+  const [vez, setVez] = useState(0)
   const r = rede.responsavel
 
   function salvar(form: FormData) {
@@ -142,10 +144,75 @@ export function AcompanhamentoDaRede({ rede, podeEditar }: {
       })
       if (!res.ok) { setErro(res.error); return }
       toast.success('Anotação salva.')
-      setAberta(false)
+      setVez(v => v + 1)
+      aoSalvar?.()
       router.refresh()
     })
   }
+
+  return (
+    <>
+      <dl className="rede-dados">
+        {r && <>
+          <dt>Quem criou</dt>
+          <dd>{r.nome ?? '—'}</dd>
+          <dt>E-mail</dt>
+          <dd>
+            {r.email ? <a href={`mailto:${r.email}`}>{r.email}</a> : '—'}
+            {!r.emailConfirmado && <> <span className="sistema-selo" data-tom="aviso">não confirmado</span></>}
+          </dd>
+          <dt>Telefone</dt>
+          <dd>{r.telefone ? <a href={`tel:${r.telefone.replace(/[^\d+]/g, '')}`}>{r.telefone}</a> : '—'}</dd>
+        </>}
+        {(rede.email && rede.email !== r?.email) || (rede.telefone && rede.telefone !== r?.telefone) ? <>
+          <dt>Da rede</dt>
+          <dd>{[rede.email, rede.telefone].filter(Boolean).join(' · ')}</dd>
+        </> : null}
+        {rede.emails && <>
+          <dt>E-mails do teste</dt>
+          <dd data-emails-do-teste>{rede.emails}</dd>
+        </>}
+      </dl>
+
+      <fieldset className="sistema-leitura" disabled={!podeEditar}>
+        <form key={vez} action={salvar} onSubmit={enviarSemLimpar(salvar)} className="suporte-secao">
+          <label className="suporte-campo"><span className="field-label">Anotação</span>
+            <textarea className="field" name="nota" required maxLength={MAXIMO_DA_ANOTACAO} rows={3} />
+          </label>
+          <label className="suporte-campo"><span className="field-label">Próximo contato</span>
+            <input className="field" name="proximo" type="date" />
+          </label>
+          {erro && <p className="suporte-erro" role="alert">{erro}</p>}
+          <div className="sistema-janela-acoes">
+            <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? 'Salvando…' : 'Salvar anotação'}</button>
+          </div>
+        </form>
+      </fieldset>
+
+      {rede.anotacoes.length === 0 ? <p className="suporte-texto-fraco">Nenhuma anotação ainda.</p> : (
+        <ol className="em-teste-anotacoes" aria-label="Anotações">
+          {rede.anotacoes.map(a => <ItemDaAnotacao key={a.id} anotacao={a} podeEditar={podeEditar} />)}
+        </ol>
+      )}
+    </>
+  )
+}
+
+/** A mesma coisa, na página da rede. */
+export function ContatoNaPagina({ rede, podeEditar }: { rede: RedeAcompanhada; podeEditar: boolean }) {
+  const [pendente, iniciar] = useTransition()
+  return (
+    <section className="card suporte-secao" aria-label="Contato">
+      <ContatoDaRede rede={rede} podeEditar={podeEditar} pendente={pendente} iniciar={iniciar} />
+    </section>
+  )
+}
+
+/** O botão da linha em Em teste, que abre o contato numa janela. */
+export function AcompanhamentoDaRede({ rede, podeEditar }: { rede: RedeAcompanhada; podeEditar: boolean }) {
+  const [aberta, setAberta] = useState(false)
+  const [pendente, iniciar] = useTransition()
+  const titulo = `Acompanhamento: ${rede.nome}`
 
   return (
     <>
@@ -160,46 +227,7 @@ export function AcompanhamentoDaRede({ rede, podeEditar }: {
               <button type="button" className="btn-ghost" onClick={() => setAberta(false)} disabled={pendente} aria-label="Fechar"><X size={15} /></button>
             </div>
 
-            <dl className="rede-dados">
-              <dt>Quem criou</dt>
-              <dd>{r.nome ?? '—'}</dd>
-              <dt>E-mail</dt>
-              <dd>
-                {r.email ? <a href={`mailto:${r.email}`}>{r.email}</a> : '—'}
-                {!r.emailConfirmado && <> <span className="sistema-selo" data-tom="aviso">não confirmado</span></>}
-              </dd>
-              <dt>Telefone</dt>
-              <dd>{r.telefone ? <a href={`tel:${r.telefone.replace(/[^\d+]/g, '')}`}>{r.telefone}</a> : '—'}</dd>
-              {(rede.email && rede.email !== r.email) || (rede.telefone && rede.telefone !== r.telefone) ? <>
-                <dt>Da rede</dt>
-                <dd>{[rede.email, rede.telefone].filter(Boolean).join(' · ')}</dd>
-              </> : null}
-              {rede.emails && <>
-                <dt>E-mails do teste</dt>
-                <dd data-emails-do-teste>{rede.emails}</dd>
-              </>}
-            </dl>
-
-            <fieldset className="sistema-leitura" disabled={!podeEditar}>
-              <form action={salvar} onSubmit={enviarSemLimpar(salvar)} className="suporte-secao">
-                <label className="suporte-campo"><span className="field-label">Anotação</span>
-                  <textarea className="field" name="nota" required maxLength={MAXIMO_DA_ANOTACAO} rows={3} />
-                </label>
-                <label className="suporte-campo"><span className="field-label">Próximo contato</span>
-                  <input className="field" name="proximo" type="date" />
-                </label>
-                {erro && <p className="suporte-erro" role="alert">{erro}</p>}
-                <div className="sistema-janela-acoes">
-                  <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? 'Salvando…' : 'Salvar anotação'}</button>
-                </div>
-              </form>
-            </fieldset>
-
-            {rede.anotacoes.length === 0 ? <p className="suporte-texto-fraco">Nenhuma anotação ainda.</p> : (
-              <ol className="em-teste-anotacoes" aria-label="Anotações">
-                {rede.anotacoes.map(a => <ItemDaAnotacao key={a.id} anotacao={a} podeEditar={podeEditar} />)}
-              </ol>
-            )}
+            <ContatoDaRede rede={rede} podeEditar={podeEditar} pendente={pendente} iniciar={iniciar} aoSalvar={() => setAberta(false)} />
           </div>
         </JanelaModal>
       )}

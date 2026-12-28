@@ -2,11 +2,12 @@ import Link from 'next/link'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { lerTodas } from '@estetica-os/nucleo/lib/db'
-import { acompanharTestes, type AnotacaoDoBanco, type RedeEmTeste, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
+import { acompanharTestes, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
+import { contatoDaLinha, lerAnotacoes } from '@/lib/redes/contato'
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
 import { MostrarSimulacoes } from '@/components/sistema/mostrar-simulacoes'
-import { textoDosEmails, type EmailsDaRede } from '@/lib/redes/emails-do-teste'
+import type { EmailsDaRede } from '@/lib/redes/emails-do-teste'
 import { apareceNaLista, ehSimulacao } from '@/lib/redes/simulacao'
 
 /** O dia do instante em Brasília, dd/mm/aaaa. */
@@ -36,22 +37,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
     .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'))
     .filter(r => apareceNaLista(r.nome, params))
 
-  // As anotações só das redes da tela (em teste e as que saíram há até 30
-  // dias), em lotes: a lista de ids vai na URL do PostgREST.
-  const ids = redesDoBanco.map(r => r.id)
-  const lotes: string[][] = []
-  for (let i = 0; i < ids.length; i += 100) lotes.push(ids.slice(i, i + 100))
-  const notasDoBanco = (await Promise.all(lotes.map(lote => lerTodas((de, ate) => admin.from('platform_trial_notes')
-    .select('id, tenant_id, nota, proximo_contato, created_at, updated_at, platform_staff(name)')
-    .in('tenant_id', lote)
-    .order('created_at', { ascending: false }).order('id').range(de, ate), 'carregar as anotações')))).flat()
-  const anotacoes: AnotacaoDoBanco[] = (notasDoBanco as unknown as {
-    id: string; tenant_id: string; nota: string; proximo_contato: string | null; created_at: string
-    updated_at: string | null; platform_staff: { name: string } | null
-  }[]).map(n => ({
-    id: n.id, tenant_id: n.tenant_id, nota: n.nota, proximo_contato: n.proximo_contato,
-    created_at: n.created_at, updated_at: n.updated_at, autor: n.platform_staff?.name ?? null,
-  }))
+  const anotacoes = await lerAnotacoes(redesDoBanco.map(r => r.id))
   const emails = new Map((await lerTodas<EmailsDaRede & { tenant_id: string }>((de, ate) => admin.rpc('emails_do_teste_resumo')
     .order('tenant_id').range(de, ate), 'carregar os e-mails do teste')).map(e => [e.tenant_id, e]))
   const agora = new Date()
@@ -67,15 +53,6 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
     const s = q.toString()
     return s ? `/em-teste?${s}` : '/em-teste'
   }
-  const dadosDaJanela = (r: RedeEmTeste) => ({
-    id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, responsavel: r.responsavel,
-    emails: emails.has(r.id) ? textoDosEmails(emails.get(r.id)!, agora) : null,
-    anotacoes: r.anotacoes.map(a => ({
-      id: a.id, nota: a.nota, proximoContato: a.proximo_contato, em: a.created_at,
-      editadaEm: a.updated_at ?? null, autor: a.autor,
-    })),
-  })
-
   return (
     <div className="suporte-pilha-larga">
       <div className="suporte-cabecalho">
@@ -166,7 +143,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
                     <DiaDoContato dia={r.proximoContato} contato={r.contato} />
                   </td>
                   <td data-label="">
-                    <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={dadosDaJanela(r)} />
+                    <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={contatoDaLinha(r, emails.get(r.id), agora)} />
                   </td>
                 </tr>
               ))}
