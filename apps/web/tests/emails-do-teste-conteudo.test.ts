@@ -10,7 +10,7 @@ import { montarEmail, type DadosDoEmail } from '@/lib/emails-do-teste/conteudo'
  */
 const BASE = 'https://app.exemplo.test'
 const dados = (p: Partial<DadosDoEmail> = {}): DadosDoEmail => ({
-  nome: 'Helena Prado', temUnidade: true, base: BASE, sair: `${BASE}/emails/sair?t=abc.def`,
+  nome: 'Helena Prado', temUnidade: true, base: BASE, imagens: `${BASE}/imagens`, sair: `${BASE}/emails/sair?t=abc.def`,
   fimDoTeste: '2027-01-04T02:59:59Z', agora: new Date('2027-01-02T12:00:00Z'), ...p,
 })
 const SETE = [1, 2, 3, 4, 5, 6, 7] as const

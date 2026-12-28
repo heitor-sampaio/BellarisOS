@@ -1,3 +1,6 @@
+import { nomeParaSaudar } from '@estetica-os/nucleo/lib/nome-para-saudar'
+export { nomeParaSaudar }
+
 /**
  * A saudação da topbar e o nome dela. Era "Bom dia" a qualquer hora, e o
  * primeiro nome de "Dra. Lívia Ramos" saía "Dra." (simulação de um dia de
@@ -25,20 +28,6 @@ export function primeiroNome(nome: string): string {
   const partes = nome.trim().split(/\s+/).filter(p => p && !/^\(.*\)?$/.test(p))
   if (partes.length >= 2 && TITULOS.test(partes[0]!)) return `${partes[0]} ${partes[1]}`
   return partes[0] ?? nome
-}
-
-/**
- * O tratamento que vem antes do nome no cadastro ("Dona Ivone Becker", "Sr.
- * João"). Na saudação à CLIENTE ele não é nome: o link da ficha dizia "Olá,
- * Dona!" (D19 da simulação de 2026-10-29). A palavra inteira, com ou sem
- * ponto — "Donato" e "Drauzio" são nomes.
- */
-const TRATAMENTOS = /^(dona|dom|seu|sr|sra|srta|senhor|senhora|dr|dra|doutor|doutora|prof|profa|professor|professora)\.?$/i
-
-/** O primeiro nome para saudar a CLIENTE ("Olá, Ivone!"), sem o tratamento; vazio se não houver nome. */
-export function nomeParaSaudar(nome: string | null | undefined): string {
-  const partes = (nome ?? '').trim().split(/\s+/).filter(p => p && !/^\(.*\)?$/.test(p))
-  return partes.find(p => !TRATAMENTOS.test(p)) ?? ''
 }
 
 /**

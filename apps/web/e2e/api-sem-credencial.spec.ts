@@ -190,6 +190,12 @@ test('a escolha do plano menor (o sistema pede ao app da rede) exige o segredo',
   expect((await request.post('/api/interno/escolha-do-plano', { data, headers: { authorization: `Bearer ${'x'.repeat(40)}` } })).status()).toBe(401)
 })
 
+test('o teste dos e-mails (o Sistema pede ao app da rede) exige o segredo', async ({ request }) => {
+  const data = { numero: 1, texto: {}, para: 'x@x.invalid', nome: 'x', authId: 'x' }
+  expect((await request.post('/api/interno/email-do-teste', { data })).status()).toBe(401)
+  expect((await request.post('/api/interno/email-do-teste', { data, headers: { authorization: `Bearer ${'x'.repeat(40)}` } })).status()).toBe(401)
+})
+
 test('o token do Realtime no suporte exige a sessão de lá', async ({ request }) => {
   test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build')
   const r = await request.get(`${urlDaPlataforma('suporte')}/api/auth/token`, { maxRedirects: 0 })

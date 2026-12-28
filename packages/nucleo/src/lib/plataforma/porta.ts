@@ -8,7 +8,7 @@
  * vai para onde se disser. Estilo fica `'unsafe-inline'`: as telas usam
  * `style` em linha, e CSS injetado não executa nada.
  */
-export function politicaDeConteudo(o: { nonce: string; supabase: string; formulario: string[]; dev: boolean }): string {
+export function politicaDeConteudo(o: { nonce: string; supabase: string; formulario: string[]; imagens?: string[]; dev: boolean }): string {
   const supa = o.supabase.replace(/\/+$/, '')
   const realtime = supa.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
   return [
@@ -16,7 +16,7 @@ export function politicaDeConteudo(o: { nonce: string; supabase: string; formula
     `script-src 'self' 'nonce-${o.nonce}' 'strict-dynamic'${o.dev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    `img-src 'self' data: blob: ${supa}`,
+    `img-src 'self' data: blob: ${[supa, ...(o.imagens ?? [])].join(' ')}`,
     `connect-src 'self' ${supa} ${realtime}`,
     "object-src 'none'",
     "base-uri 'self'",

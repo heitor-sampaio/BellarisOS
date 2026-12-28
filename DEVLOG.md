@@ -1778,6 +1778,14 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-28 — A tela que edita os e-mails do teste grátis
+
+Aba E-mails no Sistema: a chave que liga e desliga a sequência (nasce desligada), os
+sete textos e as imagens editáveis com a prévia ao lado, "Enviar um teste para mim" e
+"Voltar ao original" (`docs/regras/plataforma.md`). Migration
+`20270217100001_editar_emails_do_teste`. O conteúdo e o HTML dos e-mails passaram ao
+núcleo, e o CSP do Sistema libera as imagens do app da rede.
+
 ### 2026-12-27 — Os e-mails do teste grátis
 
 Sete e-mails, um por dia, para quem cria a conta no site (`docs/regras/plataforma.md`,

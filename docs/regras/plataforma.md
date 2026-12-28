@@ -909,9 +909,21 @@ para ser enviada, um por dia, para quem tiver no periodo de teste. Cada dia
 explicando e mostrando em detalhes uma das principais funcionalidades"; "mesma
 sequencia, com o final conforme a rede"). O desenho aprovado está em
 `docs/superpowers/specs/2026-12-27-emails-do-teste-design.md`.
-- São sete, em ordem, e o texto mora em `apps/web/lib/emails-do-teste/conteudo.ts`.
+- São sete, em ordem, e o texto original mora em `packages/nucleo/src/lib/emails-do-teste/conteudo.ts`.
   Ali se fala "clínica". Mudou o nome de um botão ou de uma tela citada, muda o
   e-mail; as imagens são de `public/emails/`, da clínica de demonstração.
+- **Editam-se na aba E-mails do Sistema** (o Heitor, 27/12: "quero uma tela la no
+  admin do sistema onde eu possa editar esses templates de email"; desenho em
+  `docs/superpowers/specs/2026-12-27-editar-emails-do-teste-design.md`): o ADMIN
+  edita, o GERENTE vê, e tudo vai à Auditoria. O banco guarda só o que foi editado
+  (`platform_emails_textos`); "Voltar ao original" apaga a linha, e o gravado que não
+  serve cai no original (`textosEmVigor`). Não se editam a tela que o botão abre nem
+  o link de sair. A imagem trocada vai ao bucket PÚBLICO `emails-do-teste` com nome
+  novo a cada troca, e a antiga fica: o e-mail já entregue aponta para ela.
+- **A sequência só sai ligada** (`platform_settings.emails_do_teste_ligados`, a chave
+  da mesma aba, que nasce desligada). "Enviar um teste para mim" funciona com ela
+  desligada, com o que está na tela: o Sistema pede ao app da rede, que tem a chave
+  do Resend (`/api/interno/email-do-teste`).
 - Sem unidade, o botão é "Criar minha unidade" nos sete: nenhuma tela do `/admin`
   abre antes dela, nem a do plano.
 - O primeiro sai no cadastro (`after()`, a falha não aparece nele). Os outros, pelo
@@ -936,7 +948,7 @@ sequencia, com o final conforme a rede"). O desenho aprovado está em
 - O botão vai a `/login?para=<tela>`: `destinoPedido` só aceita `/admin/…` e
   `/setup`, e só para quem cairia no portal da rede.
 - A janela da rede em "Em teste" mostra "3 de 7, o último hoje às 9h".
-- Prova: `apps/web/tests/emails-do-teste-*.test.ts`, `e2e/emails-do-teste.spec.ts` e
+- Prova: `apps/web/tests/emails-do-teste-*.test.ts`, `e2e/emails-do-teste.spec.ts` (também a aba) e
   `e2e/rls-emails-do-teste.spec.ts`. O Resend dos testes é sempre o falso.
 
 **Os relatórios comerciais** (o Heitor, 02/12/2026: "quero saber MMR, LTV e

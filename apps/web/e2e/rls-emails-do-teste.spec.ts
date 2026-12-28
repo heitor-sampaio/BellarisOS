@@ -51,6 +51,7 @@ test('a sessão não lê, não grava e não executa nada disto', async () => {
   })
   for (const [tabela, linha] of [
     ['platform_emails_do_teste', { tenant_id: rede.tenantId, numero: 1 }], ['platform_emails_saidas', { auth_id: authId }],
+    ['platform_emails_textos', { numero: 7, conteudo: {} }],
   ] as const) {
     expect((await s.from(tabela).select('*')).data ?? []).toEqual([])
     expect((await s.from(tabela).insert(linha)).error, tabela).not.toBeNull()

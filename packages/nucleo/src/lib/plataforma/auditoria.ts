@@ -70,6 +70,11 @@ export type TipoDeRegistroDaPlataforma =
   | 'custo.lancado'
   | 'custo.editado'
   | 'custo.apagado'
+  | 'emails.editado'
+  | 'emails.original'
+  | 'emails.ligados'
+  | 'emails.desligados'
+  | 'emails.prova'
 
 /**
  * Os registros que ficam SÓ no sistema: a rede não os vê em Configurações →
@@ -190,6 +195,11 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'custo.lancado':      'Lançou um custo da plataforma',
   'custo.editado':      'Editou um custo da plataforma',
   'custo.apagado':      'Apagou um custo da plataforma',
+  'emails.editado':     'Editou um e-mail do teste grátis',
+  'emails.original':    'Voltou um e-mail do teste grátis ao original',
+  'emails.ligados':     'Ligou os e-mails do teste grátis',
+  'emails.desligados':  'Desligou os e-mails do teste grátis',
+  'emails.prova':       'Enviou a si mesmo um teste dos e-mails do teste grátis',
 }
 
 /**
@@ -228,7 +238,8 @@ export function rotuloDoRegistro(kind: string, dados: DadosDoRegistro): string {
   // O pedido da rede diz o que ela pediu (o tipo de `private.assinatura_rede_decidir`).
   const pedido = typeof dados?.tipo === 'string' ? ROTULO_DO_PEDIDO_DA_REDE[dados.tipo] : undefined
   if (kind === 'assinatura.pela_rede' && pedido) return pedido
-  return ROTULO_DO_REGISTRO[kind as TipoDeRegistroDaPlataforma] ?? kind
+  const rotulo = ROTULO_DO_REGISTRO[kind as TipoDeRegistroDaPlataforma] ?? kind
+  return kind.startsWith('emails.') && typeof dados?.numero === 'number' ? `${rotulo} (e-mail ${dados.numero})` : rotulo
 }
 
 /**

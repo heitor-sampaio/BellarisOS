@@ -148,7 +148,7 @@ const EXCECOES: readonly (readonly [string, string])[] = [
  * Heitor aprovou em 27/12: "No e-mail se fala 'clínica', como no site"). As
  * outras palavras seguem valendo neles.
  */
-const FALA_COM_O_MERCADO = 'apps/web/lib/emails-do-teste/conteudo.ts'
+const FALA_COM_O_MERCADO = 'packages/nucleo/src/lib/emails-do-teste/conteudo.ts'
 
 function errados(padrao: RegExp): string[] {
   const saida: string[] = []

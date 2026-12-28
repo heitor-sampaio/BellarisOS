@@ -44,8 +44,11 @@ export async function proxyDaPlataforma(
     const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
     let formulario: string[] = []
     if (host === 'suporte') { try { formulario = [new URL(urlDoAppDaRede()).origin] } catch { /* sem CLINICA_URL */ } }
+    // A prévia dos e-mails do teste mostra as imagens que o app da rede serve.
+    let imagens: string[] = []
+    if (host === 'sistema') { try { imagens = [new URL(urlDoAppDaRede()).origin] } catch { /* sem CLINICA_URL */ } }
     csp = politicaDeConteudo({
-      nonce, supabase: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', formulario, dev: process.env.NODE_ENV === 'development',
+      nonce, supabase: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', formulario, imagens, dev: process.env.NODE_ENV === 'development',
     })
     cabecalhos.set('x-nonce', nonce)
     cabecalhos.set('content-security-policy', csp)

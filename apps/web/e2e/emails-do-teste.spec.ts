@@ -20,7 +20,7 @@ const marca = Date.now().toString(36)
 const db = () => banco()
 const EMAIL = `e2e-emails-${marca}@bellaris.invalid`
 let resend: ResendFalso
-let admin: AtendenteDeTeste
+let admin: AtendenteDeTeste, gerente: AtendenteDeTeste
 let tenantId = '', authId = ''
 
 const recebidos = (email = EMAIL) => resend.emails.filter(e => e.para === email)
@@ -33,11 +33,16 @@ test.beforeAll(async () => {
   test.setTimeout(300_000) // abrir a sessão pode esperar o limite do Auth
   resend = await subirResendFalso()
   admin = await criarAtendente(`emt${marca}`, { papel: 'ADMIN' })
+  gerente = await criarAtendente(`emg${marca}`, { papel: 'GERENTE' })
+  // A sequência nasce desligada (27/12); a chave é da tela do Sistema.
+  expect((await db().from('platform_settings').update({ emails_do_teste_ligados: true }).eq('id', 1)).error).toBeNull()
 })
 test.afterAll(async () => {
   if (authId) await db().from('platform_emails_saidas').delete().eq('auth_id', authId)
   if (tenantId) expect(await apagarRedeCriada(tenantId)).toEqual([])
-  await admin?.limpar(); await resend?.fechar()
+  await db().from('platform_settings').update({ emails_do_teste_ligados: false }).eq('id', 1)
+  await db().from('platform_emails_textos').delete().eq('numero', 3)
+  await gerente?.limpar(); await admin?.limpar(); await resend?.fechar()
 })
 
 test('o cadastro segue com o Resend fora do ar, e o cron manda o que faltou, uma vez só', async ({ page }) => {
@@ -132,4 +137,61 @@ test('o cancelar do programa de e-mail tira com um pedido só', async ({ request
   expect(await naLista()).toBe(true)
   expect((await request.post(url, { form: { 'List-Unsubscribe': 'One-Click' }, maxRedirects: 0 })).status()).toBe(200)
   expect(await naLista()).toBe(false)
+})
+
+test('no Sistema, o ADMIN edita, vê a prévia, troca a imagem e se manda um teste', async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: admin.estado, viewport: { width: 1440, height: 1000 } })
+  const p = await ctx.newPage()
+  await p.goto(`${urlDaPlataforma('sistema')}/emails`)
+  await expect(p.getByRole('button', { name: 'Envio ligado' })).toBeVisible({ timeout: 20_000 })
+  const linha = p.getByRole('table', { name: 'E-mails do teste grátis' }).getByRole('row').nth(3)
+  await expect(linha).toContainText('Original')
+  if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/emails-lista.png` })
+  await linha.getByRole('link').click()
+  const previa = p.frameLocator('iframe[title="Prévia do e-mail"]')
+  await expect(p.getByRole('button', { name: 'Salvar', exact: true }), 'as ações à vista sem rolar').toBeInViewport()
+  if (process.env.FOTOS) { await expect(previa.locator('img').first()).toBeVisible(); await p.waitForTimeout(1000); await p.screenshot({ path: `${process.env.FOTOS}/emails-editar.png` }) }
+  await p.getByLabel('Abertura').fill('Abertura escrita no teste.')
+  await expect(previa.getByText('Abertura escrita no teste.')).toBeVisible()
+  await expect(p.getByText('Falta salvar')).toBeVisible()
+  await p.getByLabel('Arquivo da primeira imagem').setInputFiles({ name: 'x.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') })
+  await expect(previa.locator('img[src*="/storage/v1/object/public/emails-do-teste/"]')).toHaveCount(1, { timeout: 20_000 })
+  // Toda imagem da prévia carrega (a CSP do Sistema a deixa passar).
+  await expect.poll(() => previa.locator('img').evaluateAll(is => is.every(i => (i as HTMLImageElement).naturalWidth > 0)), { timeout: 20_000 }).toBe(true)
+  await p.getByRole('button', { name: 'Sem unidade' }).click()
+  await expect(previa.getByText('Criar minha unidade')).toBeVisible()
+  await p.getByRole('button', { name: 'Enviar um teste para mim' }).click()
+  await expect.poll(() => resend.emails.filter(e => e.assunto.startsWith('[Teste]')).length, { timeout: 20_000 }).toBe(1)
+  expect(resend.emails.find(e => e.assunto.startsWith('[Teste]'))!.html).toContain('Abertura escrita no teste.')
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(p.getByText('E-mail salvo.')).toBeVisible({ timeout: 20_000 })
+  await expect(p.getByText('Falta salvar')).toHaveCount(0)
+  expect((await db().from('platform_emails_textos').select('conteudo').eq('numero', 3).single()).data!.conteudo.abertura).toBe('Abertura escrita no teste.')
+  await p.getByRole('button', { name: 'Voltar ao original' }).click()
+  await p.getByRole('button', { name: 'Apagar edição' }).click()
+  await expect(p.getByLabel('Abertura')).not.toHaveValue('Abertura escrita no teste.', { timeout: 20_000 })
+  expect((await db().from('platform_emails_textos').select('numero').eq('numero', 3)).data).toEqual([])
+  const { data } = await db().from('platform_audit_log').select('kind').eq('staff_id', admin.staffId).like('kind', 'emails.%').order('at')
+  expect(data!.map(l => l.kind)).toEqual(['emails.prova', 'emails.editado', 'emails.original'])
+  await ctx.close()
+})
+
+test('quem só vê o Sistema não edita, e a chave desliga e liga', async ({ browser }) => {
+  const g = await browser.newContext({ storageState: gerente.estado })
+  const pg = await g.newPage()
+  await pg.goto(`${urlDaPlataforma('sistema')}/emails/3`)
+  await expect(pg.getByLabel('Assunto')).toBeDisabled({ timeout: 20_000 })
+  await expect(pg.getByRole('button', { name: 'Enviar um teste para mim' })).toBeDisabled()
+  await g.close()
+  const a = await browser.newContext({ storageState: admin.estado })
+  const p = await a.newPage()
+  const ligada = async () => (await db().from('platform_settings').select('emails_do_teste_ligados').eq('id', 1).single()).data!.emails_do_teste_ligados
+  await p.goto(`${urlDaPlataforma('sistema')}/emails`)
+  await p.getByRole('button', { name: 'Envio ligado' }).click({ timeout: 20_000 })
+  await expect.poll(ligada, { timeout: 20_000 }).toBe(false)
+  await p.getByRole('button', { name: 'Envio desligado' }).click()
+  await p.getByRole('button', { name: 'Ligar envio' }).click()
+  await expect.poll(ligada, { timeout: 20_000 }).toBe(true)
+  await a.close()
 })
