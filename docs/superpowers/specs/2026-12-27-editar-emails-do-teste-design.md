@@ -3,6 +3,15 @@
 O Heitor, 27/12/2026: "quero uma tela la no admin do sistema onde eu possa editar
 esses templates de email". Aprovado por ele no mesmo dia ("sim"), como abaixo.
 
+## O que mudou em 28/12: o editor é de HTML
+
+O Heitor: "ele ta muito engessado, quero que ele seja um editor html"; e, à proposta,
+"pode construir o editor de código assim". No lugar dos campos, o assunto e o HTML
+inteiro num editor de código, com as marcações (`{{saudacao}}`, `{{link_sair}}`…), a
+imagem posta onde está o cursor e a prévia ao lado. O Salvar recusa e-mail sem o link de
+sair e marcação errada. O que segue vale no resto. A regra em vigor é a de
+`docs/regras/plataforma.md`.
+
 ## O que é
 
 Aba "E-mails" no app do Sistema, com os sete e-mails do teste e a chave Ligada /

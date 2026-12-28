@@ -912,14 +912,22 @@ sequencia, com o final conforme a rede"). O desenho aprovado está em
 - São sete, em ordem, e o texto original mora em `packages/nucleo/src/lib/emails-do-teste/conteudo.ts`.
   Ali se fala "clínica". Mudou o nome de um botão ou de uma tela citada, muda o
   e-mail; as imagens são de `public/emails/`, da clínica de demonstração.
-- **Editam-se na aba E-mails do Sistema** (o Heitor, 27/12: "quero uma tela la no
-  admin do sistema onde eu possa editar esses templates de email"; desenho em
-  `docs/superpowers/specs/2026-12-27-editar-emails-do-teste-design.md`): o ADMIN
-  edita, o GERENTE vê, e tudo vai à Auditoria. O banco guarda só o que foi editado
-  (`platform_emails_textos`); "Voltar ao original" apaga a linha, e o gravado que não
-  serve cai no original (`textosEmVigor`). Não se editam a tela que o botão abre nem
-  o link de sair. A imagem trocada vai ao bucket PÚBLICO `emails-do-teste` com nome
-  novo a cada troca, e a antiga fica: o e-mail já entregue aponta para ela.
+- **Editam-se em HTML na aba E-mails do Sistema** (o Heitor, 27/12: "quero uma tela la
+  no admin do sistema onde eu possa editar esses templates de email"; 28/12, sobre os
+  campos: "ele ta muito engessado, quero que ele seja um editor html"): o assunto e o
+  HTML inteiro, com a prévia ao lado. O ADMIN edita, o GERENTE vê, e tudo vai à
+  Auditoria. O banco guarda só o que foi editado (`platform_emails_textos`, com
+  `assunto` e `html`); "Voltar ao original" apaga a linha, e o gravado que não serve cai
+  no original (`modelosEmVigor`).
+- **O que muda de uma clínica para outra é marcação** (`marcacoes.ts`): `{{saudacao}}`,
+  `{{nome}}`, `{{fim_do_teste}}`, `{{link_do_botao}}`, `{{link_sair}}`,
+  `{{assunto_de_amanha}}` e os trechos `{{#com_unidade}}` e `{{#sem_unidade}}`. O valor
+  entra escapado no HTML, e o nome só entra se for de gente (só letras). O Salvar recusa
+  (`validarModelo`) marcação que não existe ou sem fechar, e e-mail sem o link de sair
+  nos dois grupos. A versão em texto sai do HTML (`emTexto`).
+- "Inserir imagem" sobe ao bucket PÚBLICO `emails-do-teste` com nome novo, e a antiga
+  fica: o e-mail já entregue aponta para ela. O HTML pode citar imagem de qualquer
+  endereço `https`, e por isso o CSP do Sistema as libera (só imagem).
 - **A sequência só sai ligada** (`platform_settings.emails_do_teste_ligados`, a chave
   da mesma aba, que nasce desligada). "Enviar um teste para mim" funciona com ela
   desligada, com o que está na tela: o Sistema pede ao app da rede, que tem a chave

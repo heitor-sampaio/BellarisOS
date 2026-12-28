@@ -1778,6 +1778,14 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-28 — Os e-mails do teste grátis se editam em HTML
+
+O Heitor, sobre a tela de campos: "ele ta muito engessado, quero que ele seja um editor
+html". A aba E-mails passa a ter o assunto e o HTML inteiro num editor de código
+(CodeMirror, só no app do Sistema), com menu de marcações, "Inserir imagem" e a prévia ao
+lado (`docs/regras/plataforma.md`). Os sete originais viraram HTML com marcações e saem
+iguais aos aprovados. Sem migration: ninguém tinha editado nada no formato antigo.
+
 ### 2026-12-28 — A chave dos tokens de integração ganha nome que se explica
 
 O Heitor, sobre a `CREDENCIAIS_CHAVE` no Railway: "nao faço ideia do que é, precisa

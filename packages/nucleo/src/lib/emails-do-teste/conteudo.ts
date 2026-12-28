@@ -1,7 +1,8 @@
 import { diaNoFuso, diasEntreDias, textoDoFimDoTeste } from '../redes/dias-do-teste'
 import { TOTAL_DE_EMAILS } from '../redes/emails-do-teste'
 import { nomeParaSaudar } from '../nome-para-saudar'
-import { paginaDoEmail, textoDoEmail, type PartesDoEmail } from './html'
+import { paginaDoEmail } from './html'
+import { emTexto, preencher, type Valores } from './marcacoes'
 
 /**
  * Os sete e-mails do teste grátis (o Heitor, 27/12/2026: "Cada dia explicando e
@@ -16,14 +17,15 @@ export type DadosDoEmail = {
   agora: Date
   /** A origem do app (`CLINICA_URL`), sem barra no fim. */
   base: string
-  /** Onde moram as imagens trocadas pelo Sistema, sem barra no fim. */
-  imagens: string
   /** O link de sair da lista, já assinado. */
   sair: string
 }
 export type EmailPronto = { assunto: string; html: string; texto: string }
 
 type Foto = { arquivo: string; alt: string }
+/** O que se edita no Sistema: o assunto e o HTML inteiro, com as marcações. */
+export type ModeloDoEmail = { assunto: string; html: string }
+
 export type ConteudoDoEmail = {
   assunto: string
   abertura: string
@@ -38,10 +40,7 @@ export type ConteudoDoEmail = {
   falta: string
 }
 
-/** O que se edita no Sistema: tudo, menos a tela que o botão abre. */
-export type TextoDoEmail = Omit<ConteudoDoEmail, 'destino'>
-
-export const ORIGINAIS: Record<number, ConteudoDoEmail> = {
+const ORIGINAIS: Record<number, ConteudoDoEmail> = {
   1: {
     assunto: 'O dia da clínica numa tela só',
     abertura: 'Na agenda, cada profissional tem a sua coluna, e cada horário mostra a cliente, o procedimento e a sala.',
@@ -149,47 +148,56 @@ export const ORIGINAIS: Record<number, ConteudoDoEmail> = {
   },
 }
 
-/** As imagens que vêm com o app (`public/emails/`). */
-const DO_CODIGO = Object.fromEntries(Object.values(ORIGINAIS).flatMap(o => [[o.tela.arquivo, 1], [o.detalhe.foto.arquivo, 1]]))
-
-const CRIAR_UNIDADE = { rotulo: 'Criar minha unidade', destino: '/setup' }
-
 /** Só palavra de letras: o cadastro é aberto, e um nome com link iria à caixa de outra pessoa. */
-function saudacaoDoEmail(nome: string | null): string {
+function nomeDeGente(nome: string | null): string {
   const primeiro = nomeParaSaudar(nome)
-  return /^[\p{L}\p{M}'’-]{2,30}$/u.test(primeiro) ? `Oi, ${primeiro}.` : 'Oi!'
+  return /^[\p{L}\p{M}'’-]{2,30}$/u.test(primeiro) ? primeiro : ''
 }
 
-/** "Seu teste termina amanhã, 03/01/2027." — o dia de Brasília, o mesmo da tela de Assinatura. */
+/** "termina amanhã, 03/01/2027": o dia de Brasília, o mesmo da tela de Assinatura. */
 function fimDoTeste(fim: string, agora: Date): string {
   const ultimo = diaNoFuso(fim)
   const dias = Math.max(0, diasEntreDias(diaNoFuso(agora), ultimo))
   const [a, m, d] = ultimo.split('-')
-  return `Seu teste ${textoDoFimDoTeste(dias)},${dias > 1 ? ' em' : ''} ${d}/${m}/${a}.`
+  return `${textoDoFimDoTeste(dias)},${dias > 1 ? ' em' : ''} ${d}/${m}/${a}`
 }
 
-/** `textos`: os que estão em vigor (`textosEmVigor`); sem eles, os originais. */
-export function montarEmail(numero: number, dados: DadosDoEmail, textos: Record<number, ConteudoDoEmail> = ORIGINAIS): EmailPronto {
-  const c = textos[numero]
+/** O original de um e-mail, já em HTML. `base`: o endereço do app da rede, onde moram as imagens. */
+export function modeloOriginal(numero: number, base: string): ModeloDoEmail {
+  const c = ORIGINAIS[numero]
   if (!c) throw new Error(`E-mail do teste ${numero} não existe`)
-  const amanha = textos[numero + 1]
-  const url = (f: Foto) => `${f.arquivo in DO_CODIGO ? `${dados.base}/emails` : dados.imagens}/${f.arquivo}`
-  const ir = (destino: string) => `${dados.base}/login?para=${encodeURIComponent(destino)}`
-  const doDia = { rotulo: c.botao, url: ir(c.destino) }
-  const unidade = { rotulo: CRIAR_UNIDADE.rotulo, url: ir(CRIAR_UNIDADE.destino) }
-  const convite = dados.temUnidade ? c.convite : c.falta
-  const partes: PartesDoEmail = {
+  const ultimo = numero === TOTAL_DE_EMAILS
+  return { assunto: c.assunto, html: paginaDoEmail({
     assunto: c.assunto,
     dia: `E-mail ${numero} de ${TOTAL_DE_EMAILS}`,
-    abertura: `${saudacaoDoEmail(dados.nome)} ${c.abertura}`,
-    tela: { url: url(c.tela), alt: c.tela.alt },
+    abertura: `{{saudacao}} ${c.abertura}`,
+    tela: { url: `${base}/emails/${c.tela.arquivo}`, alt: c.tela.alt },
     passos: c.passos,
-    detalhe: { ...c.detalhe, foto: { url: url(c.detalhe.foto), alt: c.detalhe.foto.alt } },
-    convite: amanha ? convite : `${fimDoTeste(dados.fimDoTeste, dados.agora)} ${convite}`,
+    detalhe: { ...c.detalhe, foto: { url: `${base}/emails/${c.detalhe.foto.arquivo}`, alt: c.detalhe.foto.alt } },
+    antes: ultimo ? 'Seu teste {{fim_do_teste}}. ' : '',
+    com: { convite: c.convite, botao: c.botao },
     // Sem a unidade, nenhuma tela do /admin abre (nem a do plano): o botão é o de criá-la.
-    botoes: [dados.temUnidade ? doDia : unidade],
-    amanha: amanha ? `Amanhã: ${amanha.assunto.charAt(0).toLowerCase()}${amanha.assunto.slice(1)}.` : null,
-    sair: dados.sair,
+    sem: { convite: c.falta, botao: 'Criar minha unidade' },
+    amanha: ultimo ? null : 'Amanhã: {{assunto_de_amanha}}.',
+  }) }
+}
+
+/** `modelos`: os que estão em vigor (`modelosEmVigor`); o que faltar é o original. */
+export function montarEmail(numero: number, dados: DadosDoEmail, modelos: Record<number, ModeloDoEmail> = {}): EmailPronto {
+  const m = modelos[numero] ?? modeloOriginal(numero, dados.base)
+  const nome = nomeDeGente(dados.nome)
+  const valores: Valores = {
+    nome,
+    saudacao: nome ? `Oi, ${nome}.` : 'Oi!',
+    fim_do_teste: fimDoTeste(dados.fimDoTeste, dados.agora),
+    link_do_botao: `${dados.base}/login?para=${encodeURIComponent(dados.temUnidade ? ORIGINAIS[numero]!.destino : '/setup')}`,
+    link_sair: dados.sair,
+    assunto_de_amanha: '',
   }
-  return { assunto: c.assunto, html: paginaDoEmail(partes), texto: textoDoEmail(partes) }
+  if (numero < TOTAL_DE_EMAILS) {
+    const proximo = preencher((modelos[numero + 1] ?? modeloOriginal(numero + 1, dados.base)).assunto, valores, dados.temUnidade, false).trim()
+    valores.assunto_de_amanha = proximo.charAt(0).toLowerCase() + proximo.slice(1)
+  }
+  const html = preencher(m.html, valores, dados.temUnidade)
+  return { assunto: preencher(m.assunto, valores, dados.temUnidade, false).replace(/\s+/g, ' ').trim(), html, texto: emTexto(html) }
 }

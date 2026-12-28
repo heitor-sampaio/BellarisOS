@@ -33,7 +33,7 @@ vi.stubGlobal('fetch', async (url: string, o: { headers: Record<string, string>;
   return responder(p)
 })
 
-const { ORIGINAIS } = await import('@estetica-os/nucleo/lib/emails-do-teste/conteudo')
+const { modeloOriginal } = await import('@estetica-os/nucleo/lib/emails-do-teste/conteudo')
 const { enviarEmailsDoTeste, enviarProva } = await import('@/lib/emails-do-teste/enviar')
 const { lerTokenDeSaida } = await import('@/lib/emails-do-teste/saida')
 const rede = (id: string, p: Partial<RedeNaFila> = {}): RedeNaFila => ({
@@ -117,21 +117,20 @@ describe('a tela do Sistema', () => {
     expect([pedidos, reservas]).toEqual([[], []])
   })
   it('manda o texto editado', async () => {
-    const { destino: _, ...t } = structuredClone(ORIGINAIS[1]!)
-    textos = [{ numero: 1, conteudo: { ...t, assunto: 'Outro assunto' } }]
+    textos = [{ numero: 1, conteudo: { ...modeloOriginal(1, 'https://app.exemplo.test'), assunto: 'Outro assunto' } }]
     await enviar()
     expect(pedidos[0]!.corpo.subject).toBe('Outro assunto')
   })
   it('o teste vai a quem pediu, mesmo desligada, sem reserva e com chave própria', async () => {
     ligados = false
-    const { destino: _, ...t } = structuredClone(ORIGINAIS[2]!)
-    expect(await enviarProva({ numero: 2, para: 'eu@x.test', nome: 'Heitor', authId: 'auth-eu', temUnidade: false, texto: { ...t, assunto: 'Rascunho' }, agora })).toBeNull()
+    const t = modeloOriginal(2, 'https://app.exemplo.test')
+    expect(await enviarProva({ numero: 2, para: 'eu@x.test', nome: 'Heitor', authId: 'auth-eu', temUnidade: false, modelo: { ...t, assunto: 'Rascunho' }, agora })).toBeNull()
     expect(pedidos[0]!.corpo).toMatchObject({ to: ['eu@x.test'], subject: '[Teste] Rascunho' })
     expect(pedidos[0]!.corpo.html).toContain('Criar minha unidade')
     expect(pedidos[0]!.headers['Idempotency-Key']).toMatch(/^prova\//)
     expect([reservas, gravados]).toEqual([[], []])
     vi.stubEnv('RESEND_API_KEY', '')
-    expect(await enviarProva({ numero: 2, para: 'eu@x.test', nome: 'Heitor', authId: 'auth-eu', temUnidade: true, texto: t, agora })).toBe('Falta a chave do Resend no serviço BellarisOS.')
+    expect(await enviarProva({ numero: 2, para: 'eu@x.test', nome: 'Heitor', authId: 'auth-eu', temUnidade: true, modelo: t, agora })).toBe('Falta a chave do Resend no serviço BellarisOS.')
   })
 })
 

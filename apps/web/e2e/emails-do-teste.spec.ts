@@ -139,38 +139,86 @@ test('o cancelar do programa de e-mail tira com um pedido só', async ({ request
   expect(await naLista()).toBe(false)
 })
 
-test('no Sistema, o ADMIN edita, vê a prévia, troca a imagem e se manda um teste', async ({ browser }) => {
+/** O editor de código só desenha as linhas à vista: o conteúdo se escreve pelo teclado. */
+async function escreverHtml(p: Page, html: string) {
+  await p.getByLabel('HTML do e-mail').click()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.insertText(html)
+}
+
+// Mudou em 28/12: o Heitor pediu "quero que ele seja um editor html" no lugar dos campos.
+test('no Sistema, o ADMIN edita o HTML, vê a prévia, põe imagem e se manda um teste', async ({ browser }) => {
   const ctx = await browser.newContext({ storageState: admin.estado, viewport: { width: 1440, height: 1000 } })
   const p = await ctx.newPage()
   await p.goto(`${urlDaPlataforma('sistema')}/emails`)
   await expect(p.getByRole('button', { name: 'Envio ligado' })).toBeVisible({ timeout: 20_000 })
   const linha = p.getByRole('table', { name: 'E-mails do teste grátis' }).getByRole('row').nth(3)
   await expect(linha).toContainText('Original')
-  if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/emails-lista.png` })
   await linha.getByRole('link').click()
   const previa = p.frameLocator('iframe[title="Prévia do e-mail"]')
+  const codigo = p.getByLabel('HTML do e-mail')
+  await expect(codigo).toContainText('<!doctype html>', { timeout: 20_000 })
   await expect(p.getByRole('button', { name: 'Salvar', exact: true }), 'as ações à vista sem rolar').toBeInViewport()
-  if (process.env.FOTOS) { await expect(previa.locator('img').first()).toBeVisible(); await p.waitForTimeout(1000); await p.screenshot({ path: `${process.env.FOTOS}/emails-editar.png` }) }
-  await p.getByLabel('Abertura').fill('Abertura escrita no teste.')
-  await expect(previa.getByText('Abertura escrita no teste.')).toBeVisible()
+  await expect(previa.getByText('Oi, Helena.')).toBeVisible()
+  if (process.env.FOTOS) { await p.waitForTimeout(1000); await p.screenshot({ path: `${process.env.FOTOS}/emails-editar.png` }) }
+
+  // Sem o link de sair, a prévia mostra e o Salvar recusa.
+  await escreverHtml(p, '<h1>Título do teste</h1>')
+  await expect(previa.getByRole('heading', { name: 'Título do teste' })).toBeVisible()
   await expect(p.getByText('Falta salvar')).toBeVisible()
-  await p.getByLabel('Arquivo da primeira imagem').setInputFiles({ name: 'x.png', mimeType: 'image/png',
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(p.locator('.suporte-erro')).toContainText('Falta o link de sair da lista')
+  expect((await db().from('platform_emails_textos').select('numero').eq('numero', 3)).data).toEqual([])
+
+  await escreverHtml(p, '<a href="{{link_sair}}">Sair</a><p style="color:rgb(1, 2, 3)">Texto do teste</p>')
+  await expect(previa.getByText('Texto do teste')).toHaveCSS('color', 'rgb(1, 2, 3)')
+  // A marcação entra onde está o cursor (o fim) e a prévia já a mostra preenchida.
+  await p.getByRole('button', { name: 'Inserir marcação' }).click()
+  await p.getByRole('menuitem', { name: /Saudação com o nome/ }).click()
+  await expect(previa.getByText('Oi, Helena.')).toBeVisible()
+  // O trecho envolve o que está selecionado.
+  await p.keyboard.insertText('<b>SEM</b>')
+  for (let i = 0; i < 10; i++) await p.keyboard.press('Shift+ArrowLeft')
+  await p.getByRole('button', { name: 'Inserir marcação' }).click()
+  await p.getByRole('menuitem', { name: 'Trecho só para quem não tem unidade' }).click()
+  await expect(previa.getByText('SEM')).toHaveCount(0)
+  await p.getByRole('button', { name: 'Sem unidade' }).click()
+  await expect(previa.getByText('SEM')).toBeVisible()
+
+  await p.getByLabel('Arquivo da imagem').setInputFiles({ name: 'x.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') })
   await expect(previa.locator('img[src*="/storage/v1/object/public/emails-do-teste/"]')).toHaveCount(1, { timeout: 20_000 })
-  // Toda imagem da prévia carrega (a CSP do Sistema a deixa passar).
+  // A imagem da prévia carrega (a CSP do Sistema a deixa passar).
   await expect.poll(() => previa.locator('img').evaluateAll(is => is.every(i => (i as HTMLImageElement).naturalWidth > 0)), { timeout: 20_000 }).toBe(true)
-  await p.getByRole('button', { name: 'Sem unidade' }).click()
-  await expect(previa.getByText('Criar minha unidade')).toBeVisible()
+  await p.getByLabel('Assunto').fill('Oi, {{nome}}')
+  if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/emails-escrito.png` })
+
   await p.getByRole('button', { name: 'Enviar um teste para mim' }).click()
   await expect.poll(() => resend.emails.filter(e => e.assunto.startsWith('[Teste]')).length, { timeout: 20_000 }).toBe(1)
-  expect(resend.emails.find(e => e.assunto.startsWith('[Teste]'))!.html).toContain('Abertura escrita no teste.')
+  const prova = resend.emails.find(e => e.assunto.startsWith('[Teste]'))!
+  expect(prova.assunto).not.toContain('{{')
+  expect(prova.html).toContain('Texto do teste')
+  expect(prova.html).toContain('<b>SEM</b>')
+  expect(prova.html).toMatch(/href="[^"]+\/emails\/sair\?t=/)
+  expect(prova.html).not.toContain('{{')
+
   await p.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(p.getByText('E-mail salvo.')).toBeVisible({ timeout: 20_000 })
   await expect(p.getByText('Falta salvar')).toHaveCount(0)
-  expect((await db().from('platform_emails_textos').select('conteudo').eq('numero', 3).single()).data!.conteudo.abertura).toBe('Abertura escrita no teste.')
+  const { conteudo } = (await db().from('platform_emails_textos').select('conteudo').eq('numero', 3).single()).data!
+  expect(Object.keys(conteudo).sort()).toEqual(['assunto', 'html'])
+  expect(conteudo.assunto).toBe('Oi, {{nome}}')
+  // A imagem entrou onde o cursor ficou: no fim do trecho.
+  expect(conteudo.html).toMatch(/\{\{#sem_unidade\}\}<b>SEM<\/b><img [^>]+>\{\{\/sem_unidade\}\}$/)
+  // Outra visita abre o que foi salvo.
+  await p.reload()
+  await expect(codigo).toContainText('Texto do teste', { timeout: 20_000 })
+
   await p.getByRole('button', { name: 'Voltar ao original' }).click()
   await p.getByRole('button', { name: 'Apagar edição' }).click()
-  await expect(p.getByLabel('Abertura')).not.toHaveValue('Abertura escrita no teste.', { timeout: 20_000 })
+  await expect(codigo).toContainText('<!doctype html>', { timeout: 20_000 })
+  await expect(p.getByLabel('Assunto')).toHaveValue('Do atendimento ao prontuário, sem papel')
+  await expect(p.getByText('Falta salvar')).toHaveCount(0)
   expect((await db().from('platform_emails_textos').select('numero').eq('numero', 3)).data).toEqual([])
   const { data } = await db().from('platform_audit_log').select('kind').eq('staff_id', admin.staffId).like('kind', 'emails.%').order('at')
   expect(data!.map(l => l.kind)).toEqual(['emails.prova', 'emails.editado', 'emails.original'])
@@ -182,6 +230,7 @@ test('quem só vê o Sistema não edita, e a chave desliga e liga', async ({ bro
   const pg = await g.newPage()
   await pg.goto(`${urlDaPlataforma('sistema')}/emails/3`)
   await expect(pg.getByLabel('Assunto')).toBeDisabled({ timeout: 20_000 })
+  await expect(pg.getByLabel('HTML do e-mail')).toHaveAttribute('contenteditable', 'false')
   await expect(pg.getByRole('button', { name: 'Enviar um teste para mim' })).toBeDisabled()
   await g.close()
   const a = await browser.newContext({ storageState: admin.estado })

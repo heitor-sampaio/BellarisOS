@@ -7,7 +7,7 @@ import { registrarNaPlataforma } from '@estetica-os/nucleo/lib/plataforma/audito
 import { urlDoAppDaRede } from '@estetica-os/nucleo/lib/plataforma/destino'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { gravar, mensagemDoErro } from '@estetica-os/nucleo/lib/db'
-import { BUCKET_DOS_EMAILS, validarTexto } from '@estetica-os/nucleo/lib/emails-do-teste/textos'
+import { BUCKET_DOS_EMAILS, validarModelo } from '@estetica-os/nucleo/lib/emails-do-teste/modelo'
 
 /**
  * A aba E-mails do Sistema (o Heitor, 27/12: "quero uma tela la no admin do
@@ -29,12 +29,12 @@ async function comoAdmin(fazer: (ctx: Awaited<ReturnType<typeof getPlatformConte
 
 export async function salvarEmail(numero: number, entrada: unknown): Promise<Resultado> {
   return comoAdmin(async ctx => {
-    const r = validarTexto(numero, entrada)
+    const r = validarModelo(numero, entrada)
     if (!r.ok) return r
     await gravar(createAdminClient().from('platform_emails_textos').upsert({
-      numero, conteudo: r.texto, updated_at: new Date().toISOString(), updated_by: ctx.staffId,
+      numero, conteudo: r.modelo, updated_at: new Date().toISOString(), updated_by: ctx.staffId,
     }), 'salvar o e-mail')
-    await registrarNaPlataforma(ctx, 'emails.editado', { dados: { numero, assunto: r.texto.assunto } })
+    await registrarNaPlataforma(ctx, 'emails.editado', { dados: { numero, assunto: r.modelo.assunto } })
     return { ok: true }
   })
 }
@@ -60,12 +60,12 @@ export async function ligarEmails(ligar: boolean): Promise<Resultado> {
 /** O que está na tela, salvo ou não, para quem pediu. Quem manda é o app da rede, que tem a chave do Resend. */
 export async function enviarProvaDoEmail(numero: number, entrada: unknown, temUnidade: boolean): Promise<Resultado> {
   return comoAdmin(async ctx => {
-    const v = validarTexto(numero, entrada)
+    const v = validarModelo(numero, entrada)
     if (!v.ok) return v
     const r = await fetch(`${urlDoAppDaRede()}/api/interno/email-do-teste`, {
       method: 'POST',
       headers: { authorization: `Bearer ${process.env.INTERNO_SECRET}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ numero, texto: v.texto, temUnidade: temUnidade === true, para: ctx.email, nome: ctx.nome, authId: ctx.authId }),
+      body: JSON.stringify({ numero, modelo: v.modelo, temUnidade: temUnidade === true, para: ctx.email, nome: ctx.nome, authId: ctx.authId }),
       cache: 'no-store', signal: AbortSignal.timeout(30_000),
     })
     const corpo = await r.json().catch(() => null) as { ok?: boolean; error?: string } | null
