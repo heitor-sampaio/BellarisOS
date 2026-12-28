@@ -67,7 +67,7 @@ test.describe.serial('a plataforma em hosts próprios', () => {
   test('o sistema abre para o ADMIN, na raiz do host, com os links do próprio host', async ({ browser }) => {
     await com(browser, f!.admin.estado, async p => {
       await p.goto(`${urlDaPlataforma('sistema')}/`)
-      await expect(p.getByRole('heading', { name: 'Painel' })).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Início' })).toBeVisible()
       // Nada mais vive sob /sistema: os links são do host.
       await expect(p.locator('a[href^="/sistema"]')).toHaveCount(0)
       await p.getByRole('link', { name: 'Redes', exact: true }).first().click()

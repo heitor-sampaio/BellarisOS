@@ -81,6 +81,7 @@ test('a leitura entra uma vez por ciclo, e a repetida atualiza a mesma linha', a
 test('o ADMIN vê a Railway lida e o que falta', async ({ browser }) => {
   await com(browser, admin.estado, async p => {
     await p.goto(`${SIS()}/`)
+    await p.getByRole('link', { name: 'Financeiro', exact: true }).click()
     await p.getByRole('link', { name: 'Custos', exact: true }).click()
     await expect(p.getByRole('heading', { name: 'Custos', exact: true, level: 1 })).toBeVisible()
     await p.goto(`${SIS()}/custos?mes=${mes}`)

@@ -2606,13 +2606,29 @@ a.suporte-link-forte:hover { color: var(--brand); }
   .funil-cadastro li { grid-template-columns: minmax(0, 1fr) 28px 132px; gap: 4px 10px; }
   .funil-cadastro-trilho { grid-column: 1 / -1; grid-row: 2; }
 }
-/* As abas Em teste / Saíram do teste: o desenho das abas da ficha e do Financeiro. */
-.em-teste-aba {
-  padding: 10px 18px; margin-bottom: -1px;
+/* Em teste / Saíram do teste: segmentado, porque as abas da tela já são a linha de cima. */
+.em-teste-abas { display: inline-flex !important; align-self: flex-start; }
+.em-teste-abas .seg-chip[aria-selected="true"] { background: var(--brand); color: var(--on-brand); }
+
+/* As abas da entrada do menu do Sistema: o desenho das abas da ficha e do Financeiro. */
+.sistema-abas { margin-bottom: 20px; }
+.sistema-abas a {
+  padding: 10px 18px;
   font-size: var(--text-base-sz); font-weight: var(--weight-bold); text-decoration: none;
   color: var(--text-muted); border-bottom: 2px solid transparent; transition: color 0.1s;
 }
-.em-teste-aba[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.sistema-abas a:hover { color: var(--brand); }
+.sistema-abas a[aria-current="page"] { color: var(--brand); border-bottom-color: var(--brand); }
+.sistema-nav .suporte-nav-item[aria-current] { color: var(--on-brand); background: var(--brand); box-shadow: var(--shadow-nav-active); }
+/* No celular: a marca e o Sair numa linha, as entradas na de baixo, rolando de lado. */
+@media (max-width: 760px) {
+  .suporte-topo:has(.sistema-nav) { gap: 8px 12px; padding-block: 10px; }
+  .suporte-topo:has(.sistema-nav) .suporte-quem-nome { display: none; }
+  .sistema-nav { order: 1; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .sistema-nav::-webkit-scrollbar { display: none; }
+  .sistema-nav .suporte-nav-item { flex-shrink: 0; padding-inline: 10px; }
+  .sistema-abas a { padding-inline: 12px; }
+}
 
 /* ── O aviso da assinatura no topo (quem administra a rede) ───────────────── */
 .aviso-assinatura {

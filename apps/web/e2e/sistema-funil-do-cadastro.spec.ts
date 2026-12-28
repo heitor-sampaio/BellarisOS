@@ -72,6 +72,7 @@ test('do anúncio ao funil: a origem, a etapa e quem abriu e saiu', async ({ pag
       await p.reload()
       await expect(linha.locator('[data-etapa]')).toContainText('Preencheu os dados da rede')
 
+      await p.goto(`${SIS()}/em-teste/funil`)
       const chegaram = (chave: string) => p.locator(`[data-etapa-do-funil="${chave}"] [data-chegaram]`).innerText().then(Number)
       expect(await chegaram('rede')).toBeGreaterThanOrEqual(1)
       expect(await chegaram('abriu')).toBeGreaterThanOrEqual(await chegaram('cadastro'))

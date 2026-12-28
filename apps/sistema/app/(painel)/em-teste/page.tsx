@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
-import { ler, lerTodas } from '@estetica-os/nucleo/lib/db'
-import { acompanharTestes, fatosDoCadastro, type AnotacaoDoBanco, type RedeEmTeste, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
+import { lerTodas } from '@estetica-os/nucleo/lib/db'
+import { acompanharTestes, type AnotacaoDoBanco, type RedeEmTeste, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
-import { DIAS_DO_FUNIL, funilDoCadastro, inicioDoFunil } from '@/lib/redes/funil-do-cadastro'
+import { MostrarSimulacoes } from '@/components/sistema/mostrar-simulacoes'
 import { textoDosEmails, type EmailsDaRede } from '@/lib/redes/emails-do-teste'
-import { ehSimulacao } from '@/lib/redes/simulacao'
+import { apareceNaLista, ehSimulacao } from '@/lib/redes/simulacao'
 
 /** O dia do instante em Brasília, dd/mm/aaaa. */
 const diaCurto = (iso: string) =>
@@ -23,20 +23,18 @@ const diaCurto = (iso: string) =>
  * Os fatos vêm de `plataforma_redes_em_teste` (agregada no banco) e das
  * anotações; todo número e texto sai de `acompanharTestes`. O ADMIN anota,
  * edita e apaga; o GERENTE vê. A aba "Saíram do teste" (`?ver=saiu`) mostra
- * quem saiu nos últimos 30 dias, com a situação. As redes de teste ([e2e]) só
- * com `?teste=1`. As de simulação ([sim]) aparecem na lista, mas não contam
- * nos números do topo (`ehSimulacao`).
+ * quem saiu nos últimos 30 dias, com a situação. As redes do E2E só com
+ * `?teste=1`, as de simulação só com `?sim=1`, e estas nunca nos números do topo.
  */
-export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ teste?: string; ver?: string }> }) {
+export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ sim?: string; teste?: string; ver?: string }> }) {
   const ctx = await getPlatformContext({ verSistema: true })
   const params = await searchParams
-  const comTeste = params.teste === '1'
   const verSaidas = params.ver === 'saiu'
 
   const admin = createAdminClient()
   const redesDoBanco = (await lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
     .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'))
-    .filter(r => comTeste || !r.nome.startsWith('[e2e]'))
+    .filter(r => apareceNaLista(r.nome, params))
 
   // As anotações só das redes da tela (em teste e as que saíram há até 30
   // dias), em lotes: a lista de ids vai na URL do PostgREST.
@@ -60,14 +58,12 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
   const { redes, saidas } = acompanharTestes(redesDoBanco, anotacoes, agora)
   // Os números do topo sem as redes de simulação; a lista as mostra.
   const { resumo } = acompanharTestes(redesDoBanco.filter(r => !ehSimulacao(r.nome)), anotacoes, agora)
-  const abandonaram = (await ler(admin.rpc('plataforma_cadastros_abandonados', { p_desde: inicioDoFunil(agora).toISOString() }),
-    'contar quem abriu o cadastro e não enviou') as number | null) ?? 0
-  const funil = funilDoCadastro(redesDoBanco.filter(r => !ehSimulacao(r.nome)).map(fatosDoCadastro), abandonaram, agora)
   const lista = verSaidas ? saidas : redes
-  const link = (saiu: boolean, teste: boolean) => {
+  const link = (saiu: boolean) => {
     const q = new URLSearchParams()
     if (saiu) q.set('ver', 'saiu')
-    if (teste) q.set('teste', '1')
+    if (params.sim === '1') q.set('sim', '1')
+    if (params.teste === '1') q.set('teste', '1')
     const s = q.toString()
     return s ? `/em-teste?${s}` : '/em-teste'
   }
@@ -88,9 +84,7 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
           <p className="suporte-sub">{resumo.emTeste} {resumo.emTeste === 1 ? 'rede no teste grátis' : 'redes no teste grátis'}</p>
         </div>
         <div className="suporte-filtros">
-          <Link href={link(verSaidas, !comTeste)} className="filtro-toggle" aria-pressed={comTeste}>
-            Redes de teste
-          </Link>
+          <MostrarSimulacoes />
         </div>
       </div>
 
@@ -114,25 +108,11 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
         </div>
       </div>
 
-      <section className="card funil-cadastro" aria-labelledby="funil-do-cadastro">
-        <h2 id="funil-do-cadastro" className="overline">Do cadastro à assinatura, últimos {DIAS_DO_FUNIL} dias</h2>
-        <ol>
-          {funil.map(e => (
-            <li key={e.chave} data-etapa-do-funil={e.chave} data-maior-perda={e.maiorPerda || undefined}>
-              <span className="funil-cadastro-nome">{e.nome}</span>
-              <span className="funil-cadastro-trilho" aria-hidden="true"><span style={{ width: `${e.parte * 100}%` }} /></span>
-              <span className="funil-cadastro-numero" data-chegaram>{e.chegaram}</span>
-              <span className="funil-cadastro-perda" data-pararam>{e.textoDosQuePararam}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <div className="tabs-bar" role="tablist" aria-label="Redes em teste e que saíram">
-        <Link href={link(false, comTeste)} role="tab" aria-selected={!verSaidas} className="em-teste-aba">
+      <div className="seg-desktop em-teste-abas" role="tablist" aria-label="Redes em teste e que saíram">
+        <Link href={link(false)} role="tab" aria-selected={!verSaidas} className="seg-chip">
           Em teste ({redes.length})
         </Link>
-        <Link href={link(true, comTeste)} role="tab" aria-selected={verSaidas} className="em-teste-aba">
+        <Link href={link(true)} role="tab" aria-selected={verSaidas} className="seg-chip">
           Saíram do teste ({saidas.length})
         </Link>
       </div>

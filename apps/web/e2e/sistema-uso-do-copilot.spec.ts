@@ -69,6 +69,7 @@ test.afterAll(async () => {
 test('o ADMIN vê o mês: da rede que mais gasta para a que menos, com a cota e o custo', async ({ browser }) => {
   await comSessao(browser, admin.estado, async p => {
     await p.goto(`${SIS()}/`)
+    await p.getByRole('link', { name: 'Financeiro', exact: true }).click()
     await p.getByRole('link', { name: 'Copilot', exact: true }).click()
     await expect(p.getByRole('heading', { name: 'Uso do Copilot' })).toBeVisible()
     // As redes de teste só com o filtro, como na lista de redes.
@@ -122,11 +123,11 @@ test('o custo REAL da OpenAI no mês, e o rateio dele por rede (na proporção d
   expect(falsa.pedidos.some(x => x.caminho.endsWith('/organization/costs') && x.autorizacao === 'Bearer e2e-chave-admin-da-openai-falsa')).toBe(true)
 })
 
-// O Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
-// metricas". A rede de simulação ([sim]) aparece na tabela, mas os cartões e o
+// O Heitor, 28/12: "pode esconder as simulações" (era "não tira as redes de teste
+// em nada", 02/12). A [sim] só aparece com "Mostrar simulações", e os cartões e o
 // histórico (das redes) não a contam. O custo real e o estimado de "todas as
 // redes" são a fatura da OpenAI, que ela também gastou: continuam com ela.
-test('a rede [sim] aparece na tabela, mas fica fora dos tokens, das redes que usaram e do histórico', async ({ browser }) => {
+test('a rede [sim] só aparece com "Mostrar simulações", e fica fora dos tokens, das redes que usaram e do histórico', async ({ browser }) => {
   const cartao = (p: Page, rotulo: string) => p.locator('.sistema-kpi', { has: p.getByText(rotulo, { exact: true }) })
   const numeros = async (p: Page) => ({
     tokens: await cartao(p, 'Tokens no mês').textContent(),
@@ -150,8 +151,12 @@ test('a rede [sim] aparece na tabela, mas fica fora dos tokens, das redes que us
       .insert({ tenant_id: sim, mes: mes(), tokens: 7_777_777, pedidos: 77, custo_usd: 0.77 })
     expect(uso.error).toBeNull()
     await comSessao(browser, admin.estado, async p => {
+      const daSim = p.locator('[data-uso-por-rede] tbody tr', { hasText: `[sim] Copilot ${marca}` })
       await p.goto(`${SIS()}/copilot`)
-      await expect(p.locator('[data-uso-por-rede] tbody tr', { hasText: `[sim] Copilot ${marca}` })).toContainText('7.777.777')
+      expect(await numeros(p)).toEqual(antes)
+      await expect(daSim).toHaveCount(0)
+      await p.getByRole('link', { name: 'Mostrar simulações' }).click()
+      await expect(daSim).toContainText('7.777.777')
       expect(await numeros(p)).toEqual(antes)
     })
   } finally {

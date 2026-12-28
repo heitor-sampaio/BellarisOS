@@ -43,7 +43,7 @@ export default async function RelatoriosPage({ searchParams }: {
     <div className="suporte-pilha-larga">
       <div className="suporte-cabecalho">
         <div>
-          <h1 className="suporte-titulo">Relatórios</h1>
+          <h1 className="suporte-titulo">Receita</h1>
           <p className="suporte-sub">As assinaturas do BellarisOS</p>
         </div>
       </div>

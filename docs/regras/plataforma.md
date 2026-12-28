@@ -13,7 +13,7 @@ dela fica no app da rede:
 
 | App | Host | Quem entra | O que tem |
 |---|---|---|---|
-| `apps/sistema` | `admin.bellarisos.com` (`SISTEMA_URL`) | ADMIN (administra) e GERENTE (só vê) | painel, redes, redes em teste (o follow-up), planos, cobrança/Asaas, equipe, auditoria, configurações, webhook do Asaas, cron `assinaturas`, primeiro admin |
+| `apps/sistema` | `admin.bellarisos.com` (`SISTEMA_URL`) | ADMIN (administra) e GERENTE (só vê) | início, redes em teste (o follow-up), redes, financeiro, configurações (planos, equipe, webhooks, auditoria), cobrança/Asaas, webhook do Asaas, cron `assinaturas`, primeiro admin |
 | `apps/suporte` | `suporte.bellarisos.com` (`SUPORTE_URL`) | SUPORTE e ADMIN | chamados, redes (consulta e diagnóstico), reenviar acesso, reativar membro, a abertura do "entrar como" |
 
 Por que dois hosts: o app da rede desenha conteúdo de fora (WhatsApp, editor de
@@ -194,6 +194,33 @@ um muro que não depende de cada trava do código.
   `e2e/suporte-plataforma.spec.ts`, `e2e/sistema-portal.spec.ts` e
   `e2e/plataforma-primeiro-admin.spec.ts` — todos contra o build, com os três
   servidores (`docs/regras/e2e.md`).
+
+**O menu do Sistema** (o Heitor, 28/12/2026: "to achando o sistema de admin do
+sistema, meio bagunçado"; e, ao plano, "pode esconder as simulações e seguir com o
+plano"). Cinco entradas, e o resto em abas dentro delas:
+
+| Entrada | Abas |
+|---|---|
+| Início (`/`) | |
+| Em teste | Acompanhamento (`/em-teste`), Funil (`/em-teste/funil`), E-mails (`/emails`) |
+| Redes (`/redes`) | |
+| Financeiro | Receita (`/relatorios`), Custos (`/custos`), Copilot (`/copilot`) |
+| Configurações | Geral (`/configuracoes`), Planos, Equipe, Webhooks, Auditoria |
+
+- O menu mora em `apps/sistema/lib/menu.ts`; tela nova entra ali, e
+  `apps/sistema/tests/menu.test.ts` recusa a que ficar de fora. Os endereços de antes
+  não mudaram.
+- No celular, a marca e o Sair ficam numa linha e as entradas noutra, que rola de lado
+  com a aberta à vista. O app do suporte tem o menu dele, sem esta regra.
+- **A rede de simulação (`[sim]`) não aparece em lista nenhuma do Sistema** e segue
+  fora de todo número (`apareceNaLista`, `ehSimulacao`,
+  `apps/sistema/lib/redes/simulacao.ts`). "Mostrar simulações" (`?sim=1`) a traz de
+  volta em Redes, Em teste e Copilot; o Início não tem o botão. A contagem de redes por
+  plano também não a conta. Troca a regra de 02/12 ("não tira as redes de teste em nada,
+  só não conta para as metricas") na parte das listas. A Auditoria ainda mostra os
+  registros dela. As `[e2e]` só com `?teste=1` no endereço, sem botão.
+- Prova: `e2e/sistema-menu.spec.ts`, `apps/sistema/tests/menu.test.ts` e
+  `apps/sistema/tests/simulacao.test.ts`.
 
 **Administração do sistema (`apps/sistema`) e assinaturas (2026-10-03):**
 - **A rede BLOQUEADA é uma regra só** (`lib/redes/situacao.ts`, igual a
@@ -847,7 +874,7 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   ("hoje", "ontem", "há 7 dias", "Nunca") e o resumo do topo (contato para
   hoje, preenchido; em teste; terminam em 7 dias; nunca acessaram).
 - **O funil do cadastro** (o Heitor, 24/12: "faz o funil na aba Em teste"; o
-  desenho é decisão do Claude): dos últimos 30 dias, quantos abriram o
+  desenho é decisão do Claude), em Em teste → Funil desde 28/12: dos últimos 30 dias, quantos abriram o
   cadastro, se cadastraram, preencheram os dados da rede, criaram a unidade,
   cadastraram um cliente, fizeram um agendamento e assinaram. A etapa da rede é
   a mais adiantada que ela cumpriu, e a lista diz qual e há quanto tempo. Em
@@ -897,10 +924,9 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   (`REGISTROS_SO_DA_PLATAFORMA`, no núcleo; o filtro vai na consulta de
   `dadosDaAbaSuporte`, antes do limite de 50). O sistema os mostra no painel da
   rede.
-- As redes `[e2e]` só com `?teste=1`, como em Redes. As `[sim]` aparecem na
-  lista e ficam fora dos cartões do topo e do "N redes no teste grátis" (o
-  Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
-  metricas").
+- As redes `[e2e]` só com `?teste=1`, como em Redes. As `[sim]`, só com
+  "Mostrar simulações", e sempre fora dos cartões do topo e do "N redes no
+  teste grátis".
 - Prova: `apps/sistema/tests/redes-em-teste.test.ts` e
   `e2e/sistema-em-teste.spec.ts` (contra o build).
 
@@ -961,7 +987,7 @@ sequencia, com o final conforme a rede"). O desenho aprovado está em
 
 **Os relatórios comerciais** (o Heitor, 02/12/2026: "quero saber MMR, LTV e
 todas as informações de controle comercial do sistema em relação a assinantes
-e tudo mais"). Aba "Relatórios" do sistema (`/relatorios`), ADMIN e GERENTE
+e tudo mais"). Financeiro → Receita (`/relatorios`; era a aba "Relatórios"), ADMIN e GERENTE
 veem; ninguém grava nada ali.
 - **O MRR de uma rede** é `private.mrr_da_rede`: rede ligada, em dia ou em
   atraso, cobrança ligada no Asaas, `valor_total_centavos` (a regra do MRR do
@@ -1004,15 +1030,10 @@ veem; ninguém grava nada ali.
   nada, só não conta para as metricas") é `private.rede_do_relatorio`, a mesma
   nos números do Relatórios e do Painel: as reais, nem `[e2e]` nem `[sim]`.
   Com `?teste=1`, só as `[e2e]`; com `&grupo=…`, só as `[e2e]` que têm esse
-  texto no nome. A lista "Precisam de atenção" mostra as `[sim]`.
-- **A regra vale para o sistema inteiro: a rede `[sim]` aparece em toda
-  lista e fica fora de todo número** (`ehSimulacao`,
-  `apps/sistema/lib/redes/simulacao.ts`). Na aba Em teste, a lista a mostra e
-  os cartões do topo não a contam. No Uso do Copilot, a tabela a mostra; os
-  cartões e o histórico não a contam. O custo real da OpenAI e o estimado de
-  "todas as redes" continuam com ela, porque são a fatura, e ela também
-  gastou (decisão do Claude, 02/12). As `[e2e]` seguem só com "Redes de
-  teste" ligado.
+  texto no nome. A lista "Precisam de atenção" também não mostra as `[sim]`.
+- **A rede `[sim]` fica fora de todo número do Sistema**, menos o custo real da
+  OpenAI e o estimado de "todas as redes": são a fatura, e ela também gastou
+  (decisão do Claude, 02/12). Nas listas, vale "O menu do Sistema".
 - **Os números batem** com um cenário fechado de dez redes, cada número
   calculado à mão no spec: `e2e/sistema-relatorios-numeros.spec.ts` (o grupo
   isola o cenário das redes dos outros specs, e uma rede `[sim]` ligada e

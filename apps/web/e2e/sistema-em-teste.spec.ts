@@ -24,9 +24,8 @@ import { adiarRede, apagarRedeDeTeste, limpezaAdiada } from './apoio/limpeza-adi
  *   Heitor, 02/12, "4 - sim");
  * - a rede não vê o acompanhamento no registro da plataforma (o Heitor, 02/12:
  *   "3 - esconde da rede, fica só no sistema");
- * - a rede de simulação ([sim]) aparece na lista, mas não conta nos números
- *   (o Heitor, 02/12: "não tira as redes de teste em nada, só não conta para
- *   as metricas").
+ * - a rede de simulação ([sim]) só aparece com "Mostrar simulações" (o Heitor,
+ *   28/12: "pode esconder as simulações") e não conta nos números (02/12).
  */
 
 test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build (playwright.build.config.ts)')
@@ -258,9 +257,9 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
     })
   })
 
-  // O Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
-  // metricas" (era "tira as [sim] da aba Em teste também", no mesmo dia).
-  test('a rede [sim] em teste aparece na lista, mas não conta nos números da aba', async ({ browser }) => {
+  // O Heitor, 28/12: "pode esconder as simulações" (era "não tira as redes de teste em
+  // nada, só não conta para as metricas", 02/12).
+  test('a rede [sim] em teste só aparece com "Mostrar simulações", e não conta nos números da aba', async ({ browser }) => {
     const cartao = (p: Page, rotulo: string) =>
       p.locator('.sistema-kpi', { has: p.getByText(rotulo, { exact: true }) }).locator('.sistema-kpi-valor')
     const numeros = async (p: Page) => ({
@@ -286,6 +285,9 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
     try {
       await comSessao(browser, admin.estado, async p => {
         await p.goto(`${SIS()}/em-teste`)
+        expect(await numeros(p)).toEqual(antes)
+        await expect(daSim(p)).toHaveCount(0)
+        await p.getByRole('link', { name: 'Mostrar simulações' }).click()
         await expect(daSim(p)).toBeVisible()
         expect(await numeros(p)).toEqual(antes)
       })

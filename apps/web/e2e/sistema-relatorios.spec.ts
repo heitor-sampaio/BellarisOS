@@ -140,7 +140,7 @@ test.describe.serial('os relatórios comerciais', () => {
 
     await comSessao(browser, admin.estado, async p => {
       await p.goto(`${SIS()}/relatorios?teste=1`)
-      await expect(p.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Receita', exact: true })).toBeVisible()
 
       const plano = p.locator(`[data-plano="${PLANO}"]`)
       await expect(plano.locator('td[data-label="Pagantes"]')).toHaveText('2')
@@ -167,7 +167,7 @@ test.describe.serial('os relatórios comerciais', () => {
 
       // Sem ?teste=1, o plano [e2e] não aparece.
       await p.goto(`${SIS()}/relatorios`)
-      await expect(p.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Receita', exact: true })).toBeVisible()
       await expect(p.locator(`[data-plano="${PLANO}"]`)).toHaveCount(0)
     })
   })
@@ -175,7 +175,7 @@ test.describe.serial('os relatórios comerciais', () => {
   test('o GERENTE vê os relatórios', async ({ browser }) => {
     await comSessao(browser, gerente.estado, async p => {
       await p.goto(`${SIS()}/relatorios?teste=1`)
-      await expect(p.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Receita', exact: true })).toBeVisible()
       await expect(p.locator(`[data-plano="${PLANO}"] td[data-label="Pagantes"]`)).toHaveText('2')
     })
   })

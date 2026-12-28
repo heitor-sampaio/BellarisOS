@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { lerClaims, marcaDaPlataforma, getCachedStaff } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { sair } from '@/actions/acesso'
-import { NavDoSistema } from '@/components/sistema/nav-do-sistema'
+import { AbasDaSecao, NavDoSistema } from '@/components/sistema/nav-do-sistema'
 import { verificacaoDaSessao } from '@estetica-os/nucleo/lib/plataforma/verificacao-exigida'
 import { aceitaNoHost, papelAlcanca } from '@estetica-os/nucleo/lib/plataforma/destino'
 
@@ -45,6 +45,7 @@ export default async function SistemaLayout({ children }: { children: ReactNode 
         {verificado && staff?.papel === 'GERENTE' && (
           <p className="sistema-somente-leitura" role="note">Só para ver: o Gerente não edita.</p>
         )}
+        {verificado && <AbasDaSecao />}
         {children}
       </main>
     </div>

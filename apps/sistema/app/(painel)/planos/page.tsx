@@ -1,6 +1,7 @@
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
-import { ler } from '@estetica-os/nucleo/lib/db'
+import { ler, lerTodas } from '@estetica-os/nucleo/lib/db'
+import { redesPorPlano } from '@/lib/redes/simulacao'
 import { PlanosDoCatalogo } from '@/components/sistema/planos-do-catalogo'
 import { lerRecursos, TUDO_LIBERADO } from '@estetica-os/nucleo/lib/planos/recursos'
 import { comparativoDosPlanos } from '@/lib/planos/comparativo'
@@ -18,10 +19,10 @@ export default async function PlanosPage() {
   const admin = createAdminClient()
   const [planos, usos] = await Promise.all([
     ler(admin.from('platform_plans').select('id, nome, descricao, valor_centavos, ativo, ordem, recursos').order('ordem').order('nome'), 'carregar os planos'),
-    ler(admin.from('tenant_subscriptions').select('plan_id'), 'contar as redes por plano'),
+    lerTodas((de, ate) => admin.from('tenant_subscriptions')
+      .select('plan_id, tenants(name)').order('tenant_id').range(de, ate), 'contar as redes por plano'),
   ])
-  const quantas = new Map<string, number>()
-  for (const u of (usos ?? []) as { plan_id: string | null }[]) if (u.plan_id) quantas.set(u.plan_id, (quantas.get(u.plan_id) ?? 0) + 1)
+  const quantas = redesPorPlano(usos as unknown as Parameters<typeof redesPorPlano>[0])
   const lidos = ((planos ?? []) as { id: string; nome: string; valor_centavos: number; ativo: boolean; recursos: unknown }[])
     .map(p => ({ id: p.id, nome: p.nome, valorCentavos: p.valor_centavos, ativo: p.ativo, recursos: lerRecursos(p.recursos) ?? TUDO_LIBERADO }))
   const comparativo = comparativoDosPlanos([...lidos.filter(p => p.ativo), ...lidos.filter(p => !p.ativo)])

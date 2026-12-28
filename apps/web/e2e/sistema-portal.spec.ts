@@ -62,7 +62,7 @@ test.describe.serial('administração do sistema', () => {
   test('o ADMIN abre o sistema; sem seletor de portal — cada host é um serviço, com a sua sessão', async ({ browser }) => {
     await comSessao(browser, admin.estado, async p => {
       await p.goto(`${SIS()}/`)
-      await expect(p.getByRole('heading', { name: 'Painel' })).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Início' })).toBeVisible()
       await expect(p.getByText('Receita recorrente (MRR)')).toBeVisible()
       await p.goto(`${SIS()}/equipe`)
       await expect(p.getByRole('heading', { name: 'Equipe da plataforma' })).toBeVisible()

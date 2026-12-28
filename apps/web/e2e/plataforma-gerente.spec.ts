@@ -87,7 +87,7 @@ test.describe.serial('o Gerente da plataforma: vê o sistema, não edita', () =>
   test('o Gerente vê cada tela do sistema', async ({ browser }) => {
     await com(browser, gerente.estado, async p => {
       for (const [caminho, titulo] of [
-        ['/', 'Painel'], ['/redes', 'Redes'], ['/planos', 'Planos'], ['/equipe', 'Equipe da plataforma'],
+        ['/', 'Início'], ['/redes', 'Redes'], ['/planos', 'Planos'], ['/equipe', 'Equipe da plataforma'],
         ['/auditoria', 'Auditoria da plataforma'], ['/configuracoes', 'Configurações'],
       ] as const) {
         await p.goto(`${SIS()}${caminho}`)

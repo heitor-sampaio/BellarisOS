@@ -6,13 +6,15 @@ import { contemSemAcento, termoDaUrl } from '@estetica-os/nucleo/lib/texto'
 import { reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
 import { BuscaNaUrl } from '@estetica-os/nucleo/components/shared/busca-na-url'
 import { FiltroNaUrl } from '@/components/sistema/filtro-na-url'
+import { MostrarSimulacoes } from '@/components/sistema/mostrar-simulacoes'
+import { apareceNaLista } from '@/lib/redes/simulacao'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
 
 /**
  * Todas as redes, para ADMINISTRAR: situação, plano, valor e próximo
  * vencimento. A contagem vem de `suporte_resumo_redes` (agregada no banco); a
- * assinatura, de `tenant_subscriptions`. As redes de teste ([e2e]) só com
- * `?teste=1`.
+ * assinatura, de `tenant_subscriptions`. As redes de simulação só com
+ * `?sim=1`, as do E2E com `?teste=1` (`apareceNaLista`).
  */
 interface Rede {
   id: string; name: string; slug: string; email: string | null; plan_name: string | null
@@ -35,12 +37,11 @@ const quando = (iso: string | null) => iso
   : '—'
 
 export default async function RedesDoSistemaPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; teste?: string; situacao?: string }>
+  searchParams: Promise<{ q?: string; sim?: string; teste?: string; situacao?: string }>
 }) {
   const ctx = await getPlatformContext({ verSistema: true })
-  const { q, teste, situacao } = await searchParams
+  const { q, sim, teste, situacao } = await searchParams
   const termo = termoDaUrl(q)
-  const comTeste = teste === '1'
   const filtro = SITUACOES.some(s => s.valor === situacao) ? situacao ?? '' : ''
 
   const admin = createAdminClient()
@@ -51,7 +52,7 @@ export default async function RedesDoSistemaPage({ searchParams }: {
   const assinatura = new Map(((subs ?? []) as { tenant_id: string; valor_total_centavos: number; proximo_vencimento: string | null; cobranca: string }[])
     .map(s => [s.tenant_id, s]))
   const redes = ((todas ?? []) as Rede[])
-    .filter(r => comTeste || !r.name.startsWith('[e2e]'))
+    .filter(r => apareceNaLista(r.name, { sim, teste }))
     .filter(r => !filtro || (filtro === 'desligada' ? !r.is_active : r.is_active && r.plan_status === filtro))
     .filter(r => contemSemAcento([r.name, r.slug, r.email, r.plan_name], termo))
 
@@ -62,14 +63,13 @@ export default async function RedesDoSistemaPage({ searchParams }: {
           <h1 className="suporte-titulo">Redes</h1>
           <p className="suporte-sub">{redes.length} {redes.length === 1 ? 'rede' : 'redes'}</p>
         </div>
-        <div className="suporte-filtros">
-          <BuscaNaUrl inicial={termo} placeholder="Buscar rede, e-mail ou plano…" rotulo="Buscar rede" />
-          <FiltroNaUrl nome="situacao" valor={filtro} opcoes={SITUACOES} rotulo="Situação" />
-          <Link href={comTeste ? '/redes' : '/redes?teste=1'} className="filtro-toggle" aria-pressed={comTeste}>
-            Redes de teste
-          </Link>
-          {ctx.podeEditar && <Link href="/redes/nova" className="btn-primary">Nova rede</Link>}
-        </div>
+        {ctx.podeEditar && <Link href="/redes/nova" className="btn-primary">Nova rede</Link>}
+      </div>
+
+      <div className="suporte-filtros">
+        <BuscaNaUrl inicial={termo} placeholder="Buscar rede, e-mail ou plano…" rotulo="Buscar rede" />
+        <FiltroNaUrl nome="situacao" valor={filtro} opcoes={SITUACOES} rotulo="Situação" />
+        <MostrarSimulacoes />
       </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>

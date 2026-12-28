@@ -13,9 +13,8 @@ import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste 
  * histórico do MRR, as faturas e o Copilot em meses passados. A tela abre com
  * `?teste=1&grupo=<marcador>`, que conta SÓ elas: todo número abaixo é exato,
  * calculado à mão na tabela do cenário. E as redes [sim] (das simulações) não
- * entram nos números do Relatórios nem do Painel; a lista do Painel as mostra
- * (o Heitor, 02/12: "não tira as redes de teste em nada, só não conta para as
- * metricas").
+ * entram nos números do Relatórios nem do Painel; a lista do Início também não as mostra
+ * (o Heitor, 28/12: "pode esconder as simulações").
  *
  * O cenário (Mk = k meses atrás; M0 = o mês corrente):
  *
@@ -162,7 +161,7 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
   test('Relatórios: os números de agora', async ({ browser }) => {
     await comSessao(browser, async p => {
       await p.goto(`${SIS()}/relatorios?${grupoNaUrl()}`)
-      await expect(p.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Receita', exact: true })).toBeVisible()
 
       // MRR = A 300 + C 150 (em atraso conta; cortesia, sem cobrança e canceladas não).
       await expect(valor(p, 'mrr')).toHaveText(reais(45_000))
@@ -239,7 +238,7 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
   test('Painel: os números do cenário', async ({ browser }) => {
     await comSessao(browser, async p => {
       await p.goto(`${SIS()}/?${grupoNaUrl()}`)
-      await expect(p.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Início', exact: true })).toBeVisible()
       await expect(p.getByText('10 redes no BellarisOS')).toBeVisible()
       await expect(valor(p, 'mrr')).toHaveText(reais(45_000))
       await expect(nota(p, 'mrr')).toHaveText('cobrança ligada no Asaas · 1 com plano e sem cobrança')
@@ -261,7 +260,7 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
     })
   })
 
-  test('as redes [sim] aparecem na lista do Painel, mas não entram nos números', async ({ browser }) => {
+  test('as redes [sim] não aparecem na lista do Início nem entram nos números', async ({ browser }) => {
     type Ind = { total: number; em_teste: number; ativas: number; mrr_centavos: number; suspensas: number }
     type Rel = { agora: { mrr: number; pagantes: number; em_teste: number } }
     const ler = async () => ({
@@ -276,15 +275,14 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
     const depois = await ler()
     expect(depois.ind.total).toBe(antes.ind.total)
     expect(depois.ind.suspensas).toBe(antes.ind.suspensas)
-    // Suspensa, ela vai para "Precisam de atenção": a lista mostra a [sim], só
-    // os números não a contam (o Heitor, 02/12: "não tira as redes de teste em
-    // nada, só não conta para as metricas"). Em atraso desde muito antes, para
-    // ficar entre as 30 primeiras da lista.
+    // Suspensa, ela iria para "Precisam de atenção", mas a simulação não aparece ali
+    // (o Heitor, 28/12: "pode esconder as simulações"; era "não tira as redes de teste
+    // em nada", 02/12). Em atraso desde muito antes: seria a primeira da lista.
     await gravar('a [sim] no topo da lista', db().from('tenants').update({ em_atraso_desde: '2001-01-01' }).eq('id', sim))
     await comSessao(browser, async p => {
       await p.goto(`${SIS()}/`)
-      await expect(p.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible()
-      await expect(p.getByRole('table', { name: 'Precisam de atenção' }).getByText(`[sim] ${GRUPO}`)).toBeVisible()
+      await expect(p.getByRole('heading', { name: 'Início', exact: true })).toBeVisible()
+      await expect(p.getByText(`[sim] ${GRUPO}`)).toHaveCount(0)
       await expect(valor(p, 'suspensas')).toHaveText(String(antes.ind.suspensas))
     })
 
