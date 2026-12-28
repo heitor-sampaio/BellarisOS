@@ -3,7 +3,7 @@ import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { ler, lerTodas } from '@estetica-os/nucleo/lib/db'
 import { reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
-import { listaDeTrabalho, type ContatoCombinado, type RedeDaLista } from '@/lib/redes/lista-de-trabalho'
+import { listaDeTrabalho, type ContatoCombinado, type RedeDaLista, type WhatsappParado } from '@/lib/redes/lista-de-trabalho'
 
 /**
  * O INÍCIO (o Heitor, 28/12/2026): primeiro o que há para fazer, com o motivo em
@@ -31,13 +31,16 @@ export default async function InicioPage({ searchParams }: {
     if (comTeste) return grupo ? q.like('name', '[e2e]%').like('name', `%${grupo}%`) : q.like('name', '[e2e]%')
     return q.not('name', 'like', '[e2e]%').not('name', 'like', '[sim]%')
   }
-  const [ind, redes, contatos] = await Promise.all([
+  const [ind, redes, contatos, parados] = await Promise.all([
     ler(admin.rpc('plataforma_indicadores', { p_somente_teste: comTeste, p_grupo: grupo }), 'calcular os indicadores da plataforma') as Promise<Indicadores | null>,
     lerTodas<RedeDaLista>((de, ate) => redesDaLista().order('id').range(de, ate), 'listar as redes que precisam de atenção'),
     lerTodas<ContatoCombinado>((de, ate) => admin.from('platform_trial_notes').select('tenant_id, proximo_contato, created_at')
       .order('id').range(de, ate), 'carregar os contatos combinados'),
+    lerTodas<WhatsappParado>((de, ate) => admin.from('whatsapp_saude').select('tenant_id, motivos, whatsapp_numbers!inner(is_active, removido_em)')
+      .eq('situacao', 'parado').eq('whatsapp_numbers.is_active', true).is('whatsapp_numbers.removido_em', null)
+      .order('numero_id').range(de, ate), 'listar os números de WhatsApp parados'),
   ])
-  const lista = listaDeTrabalho(redes, contatos, new Date())
+  const lista = listaDeTrabalho(redes, contatos, new Date(), parados)
   const i = ind ?? {} as Indicadores
 
   return (

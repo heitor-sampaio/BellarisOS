@@ -227,7 +227,9 @@ plano"). Cinco entradas, e o resto em abas dentro delas:
 - **O Início** abre por "Precisam de atenção", uma linha por rede com os motivos
   (`listaDeTrabalho`, `apps/sistema/lib/redes/lista-de-trabalho.ts`), nesta ordem: o
   contato combinado para hoje ou atrasado (o da anotação mais nova, de qualquer rede), o
-  teste que termina em até 7 dias ou já terminou, o atraso, a suspensa e a desligada à mão.
+  teste que termina em até 7 dias ou já terminou, o atraso, a suspensa, a desligada à mão e
+  "WhatsApp oficial parado" com o motivo curto (o Heitor, 28/12; vem de `whatsapp_saude`, que o app
+  da rede grava: o Sistema não fala com a Meta. Prova: `e2e/sistema-inicio-whatsapp.spec.ts`).
   Depois, quatro números: MRR, recebido no mês, em teste e em atraso. Em dia, suspensas,
   novas e canceladas estão em Financeiro → Receita.
 - **A página da rede** tem a situação, o plano, o valor e o próximo vencimento no topo, e

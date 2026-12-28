@@ -27,7 +27,7 @@ import { modelosDaRede, urlsDasImagensDosModelos } from '@/lib/documentos/modelo
 import { envioPelaConversaLigado } from '@/lib/documentos/link-pela-conversa'
 import { normalizeFormSchema } from '@/lib/anamnesis'
 import type { IntegrationConfig } from '@/actions/integrations'
-import { listarNumerosWhatsApp, opcoesDeVinculoDoNumero } from '@/actions/integrations'
+import { gastoDoWhatsappNaTela, listarNumerosWhatsApp, opcoesDeVinculoDoNumero } from '@/actions/integrations'
 import { SettingsLgpd } from '@/components/admin/settings-lgpd'
 import { listDataRequests } from '@/actions/lgpd'
 import { pedidosDaAbaLgpd } from '@/lib/lgpd/pedidos-da-aba'
@@ -349,6 +349,7 @@ export async function Configuracoes({
   const [numerosDeWhatsApp, opcoesDeVinculo] = conteudo === 'integrations'
     ? await Promise.all([listarNumerosWhatsApp(), opcoesDeVinculoDoNumero()])
     : [[], { unidades: [], pessoas: [] }]
+  const gastoDoWhatsapp = numerosDeWhatsApp.some(n => n.provider === 'official') ? await gastoDoWhatsappNaTela() : null
   // Quantas conexões de WhatsApp o plano dá (o efetivo: plano + adicionais) e
   // quantas estão em uso — os ATIVOS, a mesma conta de conferirLimite.
   const usoDoWhatsapp = conteudo === 'integrations'
@@ -561,6 +562,7 @@ export async function Configuracoes({
           comAnuncios={temRecurso(ctx, 'anuncios')}
           numeros={numerosDeWhatsApp}
           usoDoWhatsapp={usoDoWhatsapp ?? { emUso: 0, limite: null }}
+          gastoDoWhatsapp={gastoDoWhatsapp}
           opcoesDeVinculo={opcoesDeVinculo}
           metaStep={metaStep}
           metaError={metaError === '1'}

@@ -1778,6 +1778,24 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-28 — A saúde e o gasto do WhatsApp oficial
+
+O Heitor: "quero desenvolver um sistema de monitoramento da saúde da conta do whatsapp conectada na api
+oficial". Saldo não existe na API da Meta; ele trocou por "uma conferencia se tem forma de pagamento
+cadastradada" e "um controle de custo baseado no que foi enviado". Regras: `docs/regras/whatsapp-push.md`
+§9.8.3. Desenho: `docs/superpowers/specs/2026-12-28-saude-do-whatsapp-design.md`.
+
+- Cada número oficial mostra a situação (Tudo certo, Atenção, Não está enviando, Não conferido), a
+  qualidade, o limite por dia, o pagamento e o gasto do mês. A leitura é de hora em hora
+  (`whatsapp-saude`), ao conectar, no "Conferir agora" e quando a Meta avisa sobre a conta.
+- As Admins da rede recebem no sino e no celular quando a situação muda, e quando o gasto passa de 80% e
+  de 100% do limite que ela definir. O limite não segura envio.
+- A campanha por template pausa com o motivo antes de gastar a primeira pessoa.
+- No Sistema, a rede com número parado aparece em "Precisam de atenção".
+- **Em aberto:** assinar no painel do app na Meta os campos `account_update`, `account_review_update`,
+  `phone_number_quality_update` e `business_capability_update` (com o Heitor); e confirmar, no primeiro
+  número oficial de verdade, se o token da conexão enxerga a forma de pagamento.
+
 ### 2026-12-28 — O Sistema em cinco entradas, sem as simulações
 
 O Heitor: "to achando o sistema de admin do sistema, meio bagunçado"; e, ao plano, "pode esconder as simulações e

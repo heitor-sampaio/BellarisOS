@@ -37,6 +37,8 @@ export interface GraphFalsa {
   falharMensagens(erro: { code: number; message: string } | null): void
   /** Os POST cujo caminho termina em `sufixo` (`/register`, `/subscribed_apps`) respondem 400 com este erro; `null` volta ao normal. */
   falharPost(sufixo: string, erro: { code: number; message: string } | null): void
+  /** Os GET cujo caminho termina em `sufixo` (e que pedem `campo`, se dado) falham assim; `null` volta ao normal. */
+  falharGet(sufixo: string, erro: { status: number; code?: number } | null, campo?: string): void
   fechar(): Promise<void>
 }
 
@@ -46,6 +48,7 @@ export async function subirGraphFalsa(porta = 0): Promise<GraphFalsa> {
   const respostasDePost = new Map<string, unknown>()
   let falha: { code: number; message: string } | null = null
   const falhasDePost = new Map<string, { code: number; message: string }>()
+  const falhasDeGet = new Map<string, { sufixo: string; campo?: string; status: number; code?: number }>()
   const estado: GraphFalsa = {
     url: '',
     chamadas: [],
@@ -54,6 +57,7 @@ export async function subirGraphFalsa(porta = 0): Promise<GraphFalsa> {
     responderPost: (sufixo, corpo) => { respostasDePost.set(sufixo, corpo) },
     falharMensagens: erro => { falha = erro },
     falharPost: (sufixo, erro) => { if (erro) falhasDePost.set(sufixo, erro); else falhasDePost.delete(sufixo) },
+    falharGet: (sufixo, erro, campo) => { const k = `${sufixo} ${campo ?? ''}`; if (erro) falhasDeGet.set(k, { sufixo, campo, ...erro }); else falhasDeGet.delete(k) },
     fechar: () => new Promise(resolve => servidor.close(() => resolve())),
   }
   const servidor = http.createServer((req, res) => {
@@ -75,6 +79,11 @@ export async function subirGraphFalsa(porta = 0): Promise<GraphFalsa> {
       if (recusa) {
         res.writeHead(400, { 'content-type': 'application/json' })
         return res.end(JSON.stringify({ error: { ...recusa[1], type: 'OAuthException', fbtrace_id: 'e2e' } }))
+      }
+      const negado = req.method === 'GET' ? [...falhasDeGet.values()].find(f => caminho.endsWith(f.sufixo) && (!f.campo || String(corpo.fields ?? '').includes(f.campo))) : undefined
+      if (negado) {
+        res.writeHead(negado.status, { 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ error: { message: 'x', type: 'OAuthException', ...(negado.code ? { code: negado.code } : {}), fbtrace_id: 'e2e' } }))
       }
       res.writeHead(200, { 'content-type': 'application/json' })
       if (req.method === 'GET') {

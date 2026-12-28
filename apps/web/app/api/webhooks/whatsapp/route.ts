@@ -1,11 +1,13 @@
-﻿import { type NextRequest, NextResponse } from 'next/server'
+﻿import { after, type NextRequest, NextResponse } from 'next/server'
 import { OfficialAPIProvider } from '@/lib/whatsapp/official'
-import { getNumeroPorPhoneNumberId } from '@/lib/whatsapp/factory'
+import { getNumeroPorPhoneNumberId, getNumerosOficiaisDaConta } from '@/lib/whatsapp/factory'
 import { resolveConversation, insertInboundMessage, updateMessageStatus } from '@/lib/inbox/resolve-conversation'
 import { tratarPreferenciasDaMeta } from '@/lib/campanhas/depois'
 import type { OfficialConfig } from '@/lib/whatsapp/types'
 import { ler } from '@/lib/db'
 import { decifrarSegredos } from '@/lib/integracoes/cofre'
+import { contasAvisadas } from '@/lib/whatsapp/avisos-de-conta'
+import { conferirSaudeSemParar } from '@/lib/whatsapp/saude'
 import { mudancasDaCoexistencia, tratarCoexistencia } from '@/lib/whatsapp/coexistencia'
 
 // -- GET: Meta webhook subscription verification ------------------------------
@@ -56,6 +58,22 @@ export async function GET(req: NextRequest) {
   return new Response('Forbidden', { status: 403 })
 }
 
+/**
+ * O aviso da Meta sobre a conta (restrição, revisão, qualidade, limite). Vem sem o número: acha os da
+ * conta e confere a assinatura com o segredo deles. O conteúdo não decide nada, só manda ler de novo.
+ */
+async function avisoDeConta(contas: string[], corpo: string, assinatura: string | null) {
+  const numeros = (await Promise.all(contas.map(getNumerosOficiaisDaConta))).flat()
+  if (!numeros.length) {
+    console.warn('[webhook/whatsapp] aviso de conta sem número oficial:', contas.join(', '))
+    return NextResponse.json({ ok: true })
+  }
+  const conferidos = numeros.filter(n => new OfficialAPIProvider(n.config as OfficialConfig).verifySignature(corpo, assinatura))
+  if (!conferidos.length) return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+  after(() => Promise.all(conferidos.map(n => conferirSaudeSemParar(n.id))))
+  return NextResponse.json({ ok: true })
+}
+
 // -- POST: Receive messages + status updates -----------------------------------
 export async function POST(req: NextRequest) {
   let rawText: string
@@ -74,7 +92,10 @@ export async function POST(req: NextRequest) {
 
   // Extract phoneNumberId from payload to identify tenant
   const phoneNumberId = p?.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id
-  if (!phoneNumberId) return NextResponse.json({ ok: true })
+  if (!phoneNumberId) {
+    const contas = contasAvisadas(body)
+    return contas.length ? avisoDeConta(contas, rawText, req.headers.get('x-hub-signature-256')) : NextResponse.json({ ok: true })
+  }
 
   // A CAIXA que recebeu, não "a config da rede".
   //

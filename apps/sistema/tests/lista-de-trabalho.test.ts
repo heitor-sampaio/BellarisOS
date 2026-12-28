@@ -57,3 +57,20 @@ describe('a lista de trabalho do Início', () => {
     ])).toEqual([])
   })
 })
+
+/** A situação vem do banco: o Sistema não fala com a Meta (o Heitor, 28/12/2026). */
+describe('o WhatsApp oficial parado', () => {
+  const parados = [{ tenant_id: 'a', motivos: [{ curto: 'sem forma de pagamento' }] }, { tenant_id: 'a', motivos: [{ curto: 'bloqueado pela Meta' }] },
+    { tenant_id: 'susp', motivos: [{ curto: 'x' }] }, { tenant_id: 'desl', motivos: [{ curto: 'x' }] }, { tenant_id: 'b', motivos: [] }]
+  const redes = [rede('a'), rede('b', { plan_status: 'past_due', em_atraso_desde: '2026-12-10' }), rede('c'),
+    rede('susp', { plan_status: 'suspended' }), rede('desl', { is_active: false })]
+
+  it('uma linha por rede, com os motivos curtos, depois dos outros; a bloqueada não ganha a linha', () => {
+    expect(listaDeTrabalho(redes, [], agora, parados).map(l => [l.id, l.motivos.map(m => m.texto)])).toEqual([
+      ['b', ['Em atraso desde 10/12/2026', 'WhatsApp oficial parado']],
+      ['susp', ['Suspensa']],
+      ['desl', ['Desligada à mão']],
+      ['a', ['WhatsApp oficial parado: sem forma de pagamento, bloqueado pela Meta']],
+    ])
+  })
+})

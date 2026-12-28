@@ -548,7 +548,7 @@ Sem forma de pagamento na conta, a Meta recusa todo template (código
   gravou. O que foi cobrado é o que a Meta marcou (`billable`), nunca uma
   regra nossa — a regra muda (em 01/10/2026 passou a cobrar resposta acima de
   1.000), o `billable` não erra. Só os REAIS são estimados, pela tabela.
-- **Configurações → Integrações**, na linha de cada número oficial: o mês na Meta
+- **Configurações → Integrações**, na linha de cada número oficial (§9.8.3): o mês na Meta
   (`metrics_whatsapp_cobranca`, contando só o ENTREGUE, via
   `lib/metrics/whatsapp`) e o aviso de pagamento recusado
   (`whatsapp_pagamento_recusado`: um 131042 nos últimos 7 dias sem template
@@ -561,6 +561,46 @@ Sem forma de pagamento na conta, a Meta recusa todo template (código
   faltava um cartão.
 - Prova: `e2e/whatsapp-cobranca.spec.ts` (rede própria, Graph falsa com
   `falharMensagens`) e `tests/whatsapp-cobranca.test.ts`.
+
+### 9.8.3 A saúde e o gasto do número oficial (2026-12-28)
+
+O Heitor, 28/12: "quero desenvolver um sistema de monitoramento da saúde da
+conta do whatsapp conectada na api oficial"; e, sem saldo para ler (a Meta não
+tem API de saldo, e o pré-pago só existe na Índia), "uma conferencia se tem forma
+de pagamento cadastradada" e "um controle de custo baseado no que foi enviado".
+Desenho: `docs/superpowers/specs/2026-12-28-saude-do-whatsapp-design.md`.
+
+- **A situação** (`lib/whatsapp/saude-regras.ts`, puro; a pior vale): "Não está
+  enviando" (a Meta bloqueou, sem forma de pagamento, pagamento recusado sem
+  template entregue depois, conexão recusada), "Atenção" (envio limitado,
+  qualidade média ou baixa), "Tudo certo", "Não conferido".
+- **Quem lê** é `conferirSaude` (`lib/whatsapp/saude.ts`), um campo por consulta:
+  `health_status`, `quality_rating`, `primary_funding_id` (da conta) e o nível do
+  limite. Chamam o job `whatsapp-saude` (de hora em hora), a conexão, o "Conferir
+  agora" (um por minuto) e o aviso de conta da Meta. A última leitura fica em
+  `whatsapp_saude`.
+- **O que não se leu não vira problema.** Campo recusado fica "Não conferido"; a
+  Meta fora do ar mantém o valor anterior, e a hora da tela não anda.
+  `primary_funding_id` ausente só é "sem pagamento" quando a resposta trouxe o
+  `id` da conta e nenhuma mensagem cobrada foi entregue nos últimos 7 dias
+  (a Meta também omite o campo que o token não enxerga; decisão do Claude).
+- **O aviso** vai às Admins da rede, no sino e no celular, só na troca de
+  situação: quem troca é quem avisa (`whatsapp_saude_gravar`, com a linha
+  travada; compara com `avisada`). "Não conferido" não avisa.
+- **O aviso de conta da Meta** (`account_update`, `account_review_update`,
+  `phone_number_quality_update`, `business_capability_update`) vem sem o número:
+  o webhook acha os números pela conta, confere a assinatura com o segredo deles e
+  manda ler de novo. O conteúdo não decide nada.
+- **A campanha por template** confere a situação gravada a cada envio e pausa com o
+  motivo, sem gastar a primeira pessoa; a leitura com mais de 1 h é refeita antes.
+  Continuada à mão, o problema de pagamento não a prende
+  (`campanha_rodadas.continuada_em`; decisão do Claude): se não foi resolvido, a
+  recusa 131042 pausa.
+- **O gasto** é o da §9.8.2 (`getGastoDoWhatsapp`): o mês, o anterior inteiro e por
+  categoria. O limite mensal (`whatsapp_gasto_limites`, só a Admin da rede) avisa em
+  80% e em 100%, uma vez cada por mês; outro valor recomeça. Nunca segura envio.
+- Prova: `tests/whatsapp-saude-regras.test.ts`, `e2e/whatsapp-saude.spec.ts`,
+  `e2e/whatsapp-saude-banco.spec.ts`, `e2e/campanha-whatsapp-saude.spec.ts`.
 
 ---
 
@@ -597,6 +637,8 @@ Sem forma de pagamento na conta, a Meta recusa todo template (código
 ❌ E2E que cria instância gerenciada contra a uazapi real (cada uma é cobrada) — é a falsa, UAZAPI_BASE_URL na porta 3197
 ❌ Decidir o motivo de uma falha por pedaço do texto do erro ("OAuth", "24", "10") — é o código, em falhaDoEnvio
 ❌ Escrever preço da Meta fora de TABELA_DA_META, ou contar "cobrado" por regra nossa em vez do pricing.billable do status
+❌ Tratar como problema o campo da Meta que não veio, ou decidir a situação do número pelo conteúdo do webhook de conta (ele só manda ler de novo)
+❌ Teste que chama /api/cron/whatsapp-saude sem ?rede= (leria os números de todas as redes na Meta de verdade)
 ❌ Gravar o pricing/erro do status por cima com nulo (o "read" chega sem pricing)
 ❌ Chamar a action de conectar (Meta, ou qualquer passo que a pessoa não pode repetir sozinha) sem try: o erro lançado escapa, o layout recarrega em silêncio e a tela parece ter dado certo
 ❌ Testar "a conexão da rede" (o padrão) quando a tela fala de UM número — é testWhatsAppConnection(provider, numeroId), e o resultado diz qual número respondeu

@@ -64,7 +64,7 @@ export async function continuarEnvio(rodadaId: string, config?: ConfigDoWhatsapp
   // A conta das falhas seguidas recomeça.
   await gravar(createAdminClient().from('campanha_destinatarios').update({ do_numero: false }).eq('rodada_id', r.id).eq('do_numero', true), 'recomeçar a conta das falhas')
   const voltou = await ler(createAdminClient().from('campanha_rodadas')
-    .update({ situacao: 'NA_FILA', motivo: null, pausada_por_sistema: false, falhas_seguidas: 0, espera_ate: null, espera_motivo: null, config: limpa, numero_id: limpa.numeroId })
+    .update({ situacao: 'NA_FILA', motivo: null, pausada_por_sistema: false, continuada_em: new Date().toISOString(), falhas_seguidas: 0, espera_ate: null, espera_motivo: null, config: limpa, numero_id: limpa.numeroId })
     .eq('id', r.id).eq('situacao', 'PAUSADA').select('id'), 'continuar o envio') as { id: string }[] | null
   if (!voltou?.length) return { error: 'Este envio não está pausado.' }
   after(() => rodarNumero(limpa.numeroId))

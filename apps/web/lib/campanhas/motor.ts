@@ -15,6 +15,7 @@ import { mandarParaACliente } from './mensagem'
 import { ESPERA_DO_EXCESSO_MS, FALHAS_SEGUIDAS_QUE_PAUSAM, falhaEhDaCliente } from './falhas'
 import { gravarPreferencia } from './preferencia'
 import { aplicarFalhaTardia } from './depois'
+import { motivoParaNaoEnviar } from '@/lib/whatsapp/saude'
 import { limiteDoNumero } from '@/lib/whatsapp/limite'
 import { proximaAbertura, sortearIntervalo } from './ritmo'
 import { pausarPorFalhas, pausarSozinha, type MotivoDaEspera, type Rodada } from './rodada'
@@ -92,7 +93,10 @@ export async function rodarNumero(numeroId: string): Promise<void> {
 
       // Só o template gasta o limite da Meta, e só com quem está fora da janela.
       const m = rodada.config.mensagem
-      const limite = numero.provider === 'official' && (m.tipo === 'modelo' || m.foraDaJanela) ? await limiteDoNumero(numeroId) : null
+      const usaTemplate = numero.provider === 'official' && (m.tipo === 'modelo' || !!m.foraDaJanela)
+      const parado = usaTemplate ? await motivoParaNaoEnviar(numeroId, !!rodada.continuada_em) : null
+      if (parado) { await pausarSozinha(rodada.id, parado); continue }
+      const limite = usaTemplate ? await limiteDoNumero(numeroId) : null
       const noLimite = !!limite && limite.limite >= 0 && limite.usadas >= limite.limite
 
       const vez = await rpc<{ id?: string; client_id?: string; fim?: boolean; limite?: boolean; aguarde?: boolean; esperar_ate?: string } | null>(admin, 'campanha_proxima', {

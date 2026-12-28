@@ -141,6 +141,15 @@ export async function getNumeroPorPhoneNumberId(
   return data ? numeroDaLinha(data) : null
 }
 
+/** Os números oficiais ligados numa conta da Meta (WABA), de todas as redes: o aviso de conta não diz qual. */
+export async function getNumerosOficiaisDaConta(wabaId: string): Promise<NumeroDeWhatsApp[]> {
+  const { createAdminClient } = await import('@/lib/supabase/admin')
+  const { data, error } = await createAdminClient().from('whatsapp_numbers').select(COLUNAS_DO_NUMERO)
+    .eq('provider', 'official').eq('waba_id', wabaId).eq('is_active', true).is('removido_em', null)
+  if (error) throw new Error(`achar os números da conta: ${error.message}`)
+  return linhas(data).map(numeroDaLinha)
+}
+
 /**
  * Por qual caixa sai o que começa AQUI.
  *

@@ -13,6 +13,7 @@ import {
   confirmMetaPageSelection, disconnectMetaMessaging,
 } from '@/actions/integrations'
 import type { IntegrationConfig, NumeroNaTela, OpcoesDeVinculo } from '@/actions/integrations'
+import { GastoDoWhatsapp, type GastoNaTela } from '@/components/admin/gasto-do-whatsapp'
 import { ListaDeNumeros, UsoDasConexoes } from '@/components/admin/lista-de-numeros'
 import { nomeDoProvedor } from '@/lib/whatsapp/nome-do-provedor'
 import type { WhatsAppConfig } from '@/lib/whatsapp/types'
@@ -1293,6 +1294,8 @@ interface SettingsIntegrationsProps {
   numeros:          NumeroNaTela[]
   /** Conexões de WhatsApp em uso (ativas) e o limite do plano (null = sem limite). */
   usoDoWhatsapp:    { emUso: number; limite: number | null }
+  /** O gasto com o WhatsApp oficial; nulo sem número oficial. */
+  gastoDoWhatsapp?:  GastoNaTela | null
   /** Unidades e pessoas, para os vínculos de cada caixa. */
   opcoesDeVinculo:  OpcoesDeVinculo
   metaStep?:        string
@@ -1370,7 +1373,7 @@ function SectionCard({
   )
 }
 
-export function SettingsIntegrations({ initialConfigs, comAnuncios = false, numeros, usoDoWhatsapp, opcoesDeVinculo, metaStep, metaError, metaErrorReason, configIdDoCadastro = null, appIdDaMeta = null }: SettingsIntegrationsProps) {
+export function SettingsIntegrations({ initialConfigs, comAnuncios = false, numeros, usoDoWhatsapp, gastoDoWhatsapp = null, opcoesDeVinculo, metaStep, metaError, metaErrorReason, configIdDoCadastro = null, appIdDaMeta = null }: SettingsIntegrationsProps) {
   const [section,    setSection]    = useState<Section>(
     // Volta do OAuth: abre a seção que pede a escolha. O de anúncios volta com
     // `select`, e caía na seção do WhatsApp com a conta a escolher escondida.
@@ -1453,6 +1456,7 @@ export function SettingsIntegrations({ initialConfigs, comAnuncios = false, nume
           dizer qual conexão estava no ar.
         */}
         <UsoDasConexoes {...usoDoWhatsapp} />
+        {gastoDoWhatsapp && <GastoDoWhatsapp gasto={gastoDoWhatsapp} />}
 
         {numeros.length > 0 && (
           <ListaDeNumeros

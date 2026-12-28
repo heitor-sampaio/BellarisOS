@@ -23,6 +23,11 @@ const vazio = (): CobrancaDoNumero['porCategoria'] => ({
   service: { entregues: 0, cobradas: 0 },
 })
 
+type LinhaDaCobranca = { whatsapp_number_id: string; categoria: string; entregues: number | string; cobradas: number | string }
+const lerPeriodo = (tenantId: string, de: Date, ate: Date) => ler(createAdminClient().rpc('metrics_whatsapp_cobranca', {
+  p_tenant: tenantId, p_from: de.toISOString(), p_to: ate.toISOString(),
+}), 'contar o que a Meta cobrou no mês') as Promise<LinhaDaCobranca[] | null>
+
 /** Um pagamento recusado vale como aviso por uma semana (sem template entregue depois). */
 const DIAS_DO_AVISO = 7
 
@@ -30,9 +35,7 @@ export async function getCobrancaDoWhatsapp(tenantId: string, agora = new Date()
   const admin = createAdminClient()
   const inicio = startOfMonthTZ(agora)
   const [linhas, recusas] = await Promise.all([
-    ler(admin.rpc('metrics_whatsapp_cobranca', {
-      p_tenant: tenantId, p_from: inicio.toISOString(), p_to: addMonthsTZ(inicio, 1).toISOString(),
-    }), 'contar o que a Meta cobrou no mês') as Promise<{ whatsapp_number_id: string; categoria: string; entregues: number | string; cobradas: number | string }[] | null>,
+    lerPeriodo(tenantId, inicio, addMonthsTZ(inicio, 1)),
     ler(admin.rpc('whatsapp_pagamento_recusado', {
       p_tenant: tenantId, p_desde: addDaysTZ(agora, -DIAS_DO_AVISO).toISOString(),
     }), 'ler os pagamentos recusados pela Meta') as Promise<{ whatsapp_number_id: string; recusado_em: string }[] | null>,
@@ -57,4 +60,23 @@ export async function getCobrancaDoWhatsapp(tenantId: string, agora = new Date()
   }
   for (const r of recusas ?? []) doNumero(r.whatsapp_number_id).pagamentoRecusadoEm = r.recusado_em
   return porNumero
+}
+
+/** O gasto da rede num mês, por todos os números oficiais (também os que já saíram). */
+export interface GastoDoMes { total: number; porCategoria: Record<CategoriaDeCobranca, { cobradas: number; valor: number }> }
+
+/** Este mês e o anterior inteiro (o Heitor, 28/12/2026: "um controle de custo baseado no que foi enviado"). */
+export async function getGastoDoWhatsapp(tenantId: string, agora = new Date()): Promise<{ mes: GastoDoMes; anterior: GastoDoMes }> {
+  const inicio = startOfMonthTZ(agora)
+  const somar = (linhas: LinhaDaCobranca[] | null): GastoDoMes => {
+    const porCategoria = Object.fromEntries((Object.keys(vazio()) as CategoriaDeCobranca[]).map(categoria => {
+      const cobradas = (linhas ?? []).filter(l => l.categoria === categoria).reduce((s, l) => s + Number(l.cobradas), 0)
+      return [categoria, { cobradas, valor: estimarCusto([{ categoria, cobradas }]) }]
+    })) as GastoDoMes['porCategoria']
+    return { total: Object.values(porCategoria).reduce((s, c) => s + c.valor, 0), porCategoria }
+  }
+  const [mes, anterior] = await Promise.all([
+    lerPeriodo(tenantId, inicio, addMonthsTZ(inicio, 1)), lerPeriodo(tenantId, addMonthsTZ(inicio, -1), inicio),
+  ])
+  return { mes: somar(mes), anterior: somar(anterior) }
 }

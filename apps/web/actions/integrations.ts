@@ -17,7 +17,12 @@ import { acompanharCatalogos } from '@/lib/templates/catalogo'
 import { rotuloDaConexao, validarNomeDaConexao } from '@/lib/whatsapp/rotulo'
 import { nomeDoNumeroNaMeta } from '@/lib/whatsapp/nome-na-meta'
 import { dispararHistoricoUazapi } from '@/lib/whatsapp/historico-uazapi'
-import { getCobrancaDoWhatsapp } from '@/lib/metrics/whatsapp'
+import { getCobrancaDoWhatsapp, getGastoDoWhatsapp, type GastoDoMes } from '@/lib/metrics/whatsapp'
+import { conferirSaude, conferirSaudeSemParar, lerSaudeDaRede } from '@/lib/whatsapp/saude'
+import { enderecoDoLugar, situacaoDe, type Motivo, type Qualidade, type Situacao } from '@/lib/whatsapp/saude-regras'
+import { gravarLimiteDeGasto, lerLimiteDeGasto } from '@/lib/whatsapp/gasto'
+import { limiteDoNumero } from '@/lib/whatsapp/limite'
+import { parseDinheiro, DINHEIRO_INVALIDO } from '@estetica-os/utils'
 import { marcarNumeroComoRemovido } from '@/lib/whatsapp/remover'
 import type { CobrancaDoNumero } from '@/lib/whatsapp/cobranca'
 
@@ -119,6 +124,7 @@ export async function salvarNumeroWhatsApp(
     // sem número (lib/templates/catalogo.ts).
     const { avisos } = await acompanharCatalogos(ctx.tenantId!,
       isActive && !anterior?.is_active ? [anterior!.waba_id as string | null] : [])
+    if (isActive) await conferirSaudeSemParar(anterior!.id as string)
     revalidatePath('/admin/settings')
     revalidatePath('/admin/templates')
     return { ok: true, numeroId: anterior!.id as string, avisos }
@@ -194,6 +200,7 @@ export async function salvarNumeroWhatsApp(
     // token que passa a receber). O que der errado não desfaz o salvar — a
     // credencial é da clínica —, mas vira aviso: sem isso, nada chega.
     if (isActive) avisos = [...avisos, ...await inscricaoDaCredencialManual(cleanConfig, graphBase)]
+    if (isActive) await conferirSaudeSemParar(id)
   }
 
   revalidatePath('/admin/settings')
@@ -240,6 +247,18 @@ export interface NumeroNaTela {
   config:    Record<string, unknown>
   /** O mês na Meta (só número oficial): o que ela cobrou e o pagamento recusado. */
   cobranca?: CobrancaDoNumero | null
+  /** A saúde na Meta (só número oficial), pela última leitura gravada. */
+  saude?: SaudeNaTela
+}
+
+export interface SaudeNaTela {
+  situacao:  Situacao
+  motivos:   (Motivo & { endereco: string | null })[]
+  qualidade: Qualidade | null
+  pagamento: boolean | null
+  /** Pessoas a cada 24 horas; nulo = a Meta ainda não disse. */
+  limite:    { total: number; usadas: number } | null
+  lidaEm:    string | null
 }
 
 export async function listarNumerosWhatsApp(): Promise<NumeroNaTela[]> {
@@ -249,9 +268,24 @@ export async function listarNumerosWhatsApp(): Promise<NumeroNaTela[]> {
   const { getNumerosDaRede } = await import('@/lib/whatsapp/factory')
   const numeros = await getNumerosDaRede(ctx.tenantId!)
   // Só a API oficial é cobrada pela Meta; sem número oficial, nem consulta.
-  const cobranca = numeros.some(n => n.provider === 'official')
-    ? await getCobrancaDoWhatsapp(ctx.tenantId!)
-    : new Map<string, CobrancaDoNumero>()
+  const oficiais = numeros.filter(n => n.provider === 'official')
+  const [cobranca, saude, limites] = oficiais.length
+    ? await Promise.all([
+        getCobrancaDoWhatsapp(ctx.tenantId!), lerSaudeDaRede(ctx.tenantId!),
+        Promise.all(oficiais.map(async n => [n.id, await limiteDoNumero(n.id, { soGuardado: true })] as const)).then(l => new Map(l)),
+      ])
+    : [new Map<string, CobrancaDoNumero>(), new Map<string, never>(), new Map<string, never>()] as const
+  // A situação é recalculada aqui: a recusa de pagamento de agora não espera a próxima leitura.
+  const saudeDe = (n: (typeof numeros)[number]): SaudeNaTela => {
+    const lida = n.isActive ? saude.get(n.id) : undefined
+    const { situacao, motivos } = situacaoDe(lida?.leitura ?? null, cobranca.get(n.id)?.pagamentoRecusadoEm ?? null)
+    const limite = limites.get(n.id)
+    return {
+      situacao, motivos: motivos.map(m => ({ ...m, endereco: enderecoDoLugar(m.lugar, n.wabaId) })),
+      qualidade: lida?.leitura?.qualidade ?? null, pagamento: lida?.leitura?.pagamento ?? null,
+      limite: limite?.conhecido ? { total: limite.limite, usadas: limite.usadas } : null, lidaEm: lida?.lida_em ?? null,
+    }
+  }
   return numeros.map(n => ({
     id: n.id, provider: n.provider, label: n.label, phone: n.phone,
     isActive: n.isActive, isDefault: n.isDefault, managed: n.managed,
@@ -259,7 +293,51 @@ export async function listarNumerosWhatsApp(): Promise<NumeroNaTela[]> {
     wabaId: n.wabaId, phoneNumberId: n.phoneNumberId,
     config: mascararSegredos(semSegredoDoCadastro(n.config as unknown as Record<string, unknown>)),
     cobranca: n.provider === 'official' ? (cobranca.get(n.id) ?? null) : undefined,
+    saude: n.provider === 'official' ? saudeDe(n) : undefined,
   }))
+}
+
+/** O gasto da rede com o WhatsApp oficial e o limite de aviso (em reais; nulo = sem limite). */
+export async function gastoDoWhatsappNaTela(): Promise<{ mes: GastoDoMes; anterior: GastoDoMes; limite: number | null }> {
+  const ctx = await getTenantContext()
+  assertPermission(ctx, 'settings', 'MANAGE')
+  const [gasto, limite] = await Promise.all([getGastoDoWhatsapp(ctx.tenantId!), lerLimiteDeGasto(ctx.tenantId!)])
+  return { ...gasto, limite }
+}
+
+/** O valor digitado, em reais; vazio tira o limite. Avisa em 80% e em 100%, e nunca segura envio. */
+export async function definirLimiteDeGasto(valor: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const ctx = await getTenantContext()
+  const recusaDaRede = recusaDaConfigDaRede(ctx)
+  if (recusaDaRede) return { ok: false, error: recusaDaRede }
+  assertPermission(ctx, 'settings', 'MANAGE')
+  const texto = String(valor ?? '').trim()
+  const reais = texto ? parseDinheiro(texto) : null
+  if (reais !== null && !Number.isFinite(reais)) return { ok: false, error: DINHEIRO_INVALIDO }
+  if (reais !== null && (reais <= 0 || reais > 10_000_000)) return { ok: false, error: 'O limite precisa ser maior que zero. Para não ter limite, deixe em branco.' }
+  await gravarLimiteDeGasto(ctx.tenantId!, reais)
+  revalidatePath('/admin/settings')
+  return { ok: true }
+}
+
+const UM_MINUTO = 60_000
+/** Pergunta à Meta agora, no máximo uma vez por minuto em cada número. */
+export async function conferirSaudeAgora(numeroId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const ctx = await getTenantContext()
+  assertPermission(ctx, 'settings', 'MANAGE')
+  if (typeof numeroId !== 'string' || !/^[0-9a-f-]{36}$/i.test(numeroId)) return { ok: false, error: 'Conexão não encontrada nesta rede.' }
+  const admin = createAdminClient()
+  const numero = await ler(admin.from('whatsapp_numbers').select('id').eq('id', numeroId).eq('tenant_id', ctx.tenantId!)
+    .eq('provider', 'official').eq('is_active', true).is('removido_em', null).maybeSingle(), 'buscar o número')
+  if (!numero) return { ok: false, error: 'Conexão não encontrada nesta rede.' }
+  const { error } = await admin.from('whatsapp_saude').upsert({ numero_id: numeroId, tenant_id: ctx.tenantId! }, { onConflict: 'numero_id', ignoreDuplicates: true })
+  if (error) return { ok: false, error: error.message }
+  const vez = await ler(admin.from('whatsapp_saude').update({ pedida_em: new Date().toISOString() }).eq('numero_id', numeroId)
+    .or(`pedida_em.is.null,pedida_em.lt.${new Date(Date.now() - UM_MINUTO).toISOString()}`).select('numero_id'), 'pedir a conferência') as unknown[] | null
+  if (!vez?.length) return { ok: false, error: 'Conferido agora há pouco. Espere um minuto.' }
+  await conferirSaude(numeroId)
+  revalidatePath('/admin/settings')
+  return { ok: true }
 }
 
 /**
@@ -305,6 +383,7 @@ export async function conectarWhatsAppPelaMeta(pedido: {
   await integracaoConectada('official', ctx, r.rotulo, r.numeroId)
   // Conectou: os templates que a conta já tem na Meta vêm junto.
   const catalogo = await acompanharCatalogos(ctx.tenantId!, [pedido.wabaId])
+  await conferirSaudeSemParar(r.numeroId)
   revalidatePath('/admin/settings')
   revalidatePath('/admin/templates')
   return { ok: true, numeroId: r.numeroId, avisos: [...r.avisos, ...catalogo.avisos] }

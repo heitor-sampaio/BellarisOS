@@ -5,8 +5,7 @@ import { imagemEhDaRede } from '@/lib/inbox/imagem'
 import { ESCOLHA_A_IMAGEM } from '@/lib/templates/imagem-no-envio'
 import { lerNumero } from '@/lib/whatsapp/factory'
 import { extrairVariaveis } from '@/lib/templates/core'
-import { notifyUser } from '@/lib/notifications/notify'
-import { adminsDaRede } from '@/lib/equipe/admin-da-rede'
+import { avisarAdminsDaRede } from '@/lib/notifications/avisar-admins'
 import { recusaDaConfig } from './recusas'
 import type { ConfigDoWhatsapp, MensagemDaCampanha, ModeloDaCampanha, SituacaoDaRodada } from './tipos'
 
@@ -15,6 +14,8 @@ export interface Rodada {
   id: string; tenant_id: string; campanha_id: string; numero_id: string; dia: string
   situacao: SituacaoDaRodada; motivo: string | null; pausada_por_sistema: boolean
   espera_ate: string | null; espera_motivo: MotivoDaEspera | null
+  /** Quando a pessoa mandou continuar um envio pausado. */
+  continuada_em: string | null
   config: ConfigDoWhatsapp; criada_em: string; terminada_em: string | null
 }
 export type MotivoDaEspera = 'horario' | 'maximo_do_dia' | 'limite_da_meta' | 'velocidade' | 'rede_bloqueada'
@@ -65,13 +66,12 @@ export async function pausarSozinha(rodadaId: string, motivo: string): Promise<v
     { tenant_id: string; campanha_id: string; notification_campaigns: { name: string } | null }[] | null
   const r = linhas?.[0]
   if (!r) return
-  const quem = await ler(admin.from('users').select('id').eq('is_active', true).in('id', [...await adminsDaRede(admin, r.tenant_id)]), 'listar as Admins da rede') as { id: string }[] | null
-  await Promise.allSettled((quem ?? []).map(u => notifyUser(admin, u.id, {
+  await avisarAdminsDaRede(r.tenant_id, {
     type: 'campanha.pausada',
     title: 'Envio da campanha pausado',
     body: `${r.notification_campaigns?.name ?? 'Campanha'}: ${motivo}`,
     data: { campanhaId: r.campanha_id, caminho: `/admin/notificacoes/${r.campanha_id}` },
-  })))
+  })
 }
 
 /**

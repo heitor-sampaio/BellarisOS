@@ -67,7 +67,7 @@ A situação é uma das quatro, a pior que valer:
   inteiro e, por categoria, quantas foram cobradas e quanto deram.
 - **Limite mensal de aviso**, opcional, em reais, um por rede. Avisa ao passar de 80% e de 100%, uma
   vez cada por mês. Mudar o valor no meio do mês recomeça os avisos.
-- Quem vê: Configurações em Gerenciar. Quem define o limite: a Admin da rede.
+- Quem vê e define o limite: a Admin da rede. A aba Integrações já é só dela (18/11).
 
 ## Os avisos
 

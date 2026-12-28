@@ -276,6 +276,7 @@
   .chip-brand   { background: var(--brand-soft); color: var(--brand); }
   .chip-success { background: var(--success-soft); color: var(--success); }
   .chip-warning { background: var(--warning-soft); color: var(--warning); }
+  .chip-danger  { background: var(--danger-soft); color: var(--danger); }
   .chip-muted   { background: var(--bg-app); color: var(--text-muted); border: 1px solid var(--border); }
   /* Em andamento, fora das mãos da clínica (o documento enviado, esperando o cliente). */
   .chip-info    { background: var(--info-soft); color: var(--info); }
@@ -3369,3 +3370,30 @@ body:has(.copilot-botao:not([data-subir="sim"])) main {
   .novidades-lista { gap: 4px; margin: 0 -8px 16px; }
   .novidades-item { padding: 10px; }
 }
+
+/* A saúde e o gasto do WhatsApp oficial (Configurações, Integrações; 28/12/2026). */
+.saude-do-numero { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radius-field-token); background: var(--surface); border: 1px solid var(--border); }
+.saude-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.saude-conferir { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+.saude-nota { font-size: var(--text-xs-sz); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.saude-erro { font-size: var(--text-sm-sz); color: var(--danger); font-weight: 600; }
+.saude-dados { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.saude-linha { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; font-size: var(--text-sm-sz); }
+.saude-linha dt { display: inline-flex; align-items: center; gap: 5px; align-self: start; color: var(--text-muted); }
+.saude-linha dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.saude-linha dd .saude-nota { display: block; margin-top: 2px; }
+.saude-motivo { display: flex; align-items: flex-start; gap: 7px; padding: 9px 11px; border-radius: 8px; font-size: var(--text-sm-sz); line-height: 1.45; background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger); overflow-wrap: anywhere; }
+.saude-motivo[data-tom="atencao"] { background: var(--warning-soft); border-color: var(--warning-border); color: var(--text); }
+.saude-motivo[data-tom="atencao"] > svg { color: var(--warning); }
+.saude-motivo > svg { flex-shrink: 0; margin-top: 3px; }
+.saude-motivo a { color: inherit; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+.saude-motivo a svg { display: inline; vertical-align: -1px; }
+.gasto-do-whatsapp { display: flex; flex-direction: column; gap: 12px; padding: 14px; margin-bottom: 14px; border-radius: var(--radius-field-token); background: var(--surface); border: 1px solid var(--border); }
+.gasto-topo { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; }
+.gasto-titulo { display: inline-flex; align-items: center; gap: 6px; }
+.gasto-valor { font-size: var(--text-name); font-weight: 800; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.gasto-categorias { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm-sz); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.gasto-categorias li { display: flex; justify-content: space-between; gap: 10px; }
+.gasto-limite { display: flex; align-items: flex-end; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.gasto-limite > div { width: 190px; min-width: 0; }
+@media (max-width: 640px) { .saude-linha { grid-template-columns: 112px minmax(0, 1fr); } }
