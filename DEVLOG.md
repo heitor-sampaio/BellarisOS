@@ -1792,9 +1792,9 @@ cadastradada" e "um controle de custo baseado no que foi enviado". Regras: `docs
   de 100% do limite que ela definir. O limite não segura envio.
 - A campanha por template pausa com o motivo antes de gastar a primeira pessoa.
 - No Sistema, a rede com número parado aparece em "Precisam de atenção".
-- **Em aberto:** assinar no painel do app na Meta os campos `account_update`, `account_review_update`,
-  `phone_number_quality_update` e `business_capability_update` (com o Heitor); e confirmar, no primeiro
-  número oficial de verdade, se o token da conexão enxerga a forma de pagamento.
+- Os quatro campos de webhook de conta já estavam assinados no app da Meta (conferido em 29/12).
+- **Em aberto:** confirmar, no primeiro número oficial de verdade,
+  se o token da conexão enxerga a forma de pagamento.
 
 ### 2026-12-28 — O Sistema em cinco entradas, sem as simulações
 
