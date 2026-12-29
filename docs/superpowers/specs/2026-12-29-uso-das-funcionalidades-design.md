@@ -1,7 +1,7 @@
 # O uso das funcionalidades
 
 Data: 2026-12-29. Para o Sistema (`apps/sistema`), com o registro no app da rede (`apps/web`).
-Situação: aguardando a aprovação do Heitor.
+Situação: aprovado pelo Heitor em 29/12 ("aprovado, pode escrever o plano e começar a construir").
 
 ## Por que
 
@@ -70,9 +70,9 @@ abrem e o que conta como uso. Um teste recusa funcionalidade do plano ou entrada
 
 ## De onde vem cada número
 
-**Abriram: registro novo.** O app da rede avisa o servidor quando a pessoa abre uma tela
-(`POST /api/uso`, com o endereço). O servidor confere a origem e a sessão, acha a funcionalidade pelo
-catálogo e grava uma linha por dia, pessoa e funcionalidade em `uso_do_sistema`. O endereço não é
+**Abriram: registro novo.** Quando a pessoa abre uma tela, o app da rede acha a funcionalidade pelo
+catálogo e manda só o nome dela ao servidor (`POST /api/uso`). O servidor confere a origem e a sessão e
+grava uma linha por dia, pessoa e funcionalidade em `uso_do_sistema`. O endereço não é mandado nem
 guardado, então o registro não diz qual cliente foi aberto.
 
 - A tela não espera o registro, e a falha dele não aparece para ninguém.
