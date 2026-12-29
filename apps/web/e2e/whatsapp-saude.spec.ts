@@ -139,12 +139,28 @@ async function cobradas(n: Numero, quantas: number, quando = new Date(), categor
     cobrada: true, cobranca_categoria: categoria, created_at: quando.toISOString() })))).error).toBeNull()
 }
 
-test('se a Meta cobrou uma mensagem há pouco, a falta do campo não vira "sem pagamento"', async ({ request }) => {
+test('se a Meta já cobrou deste número, a falta do campo não vira "sem pagamento"', async ({ request }) => {
   const n = await numero()
-  await cobradas(n, 1)
+  await cobradas(n, 1, new Date(Date.now() - 20 * 86_400_000))
   meta(n, { pagamento: false })
   await job(request)
   expect(await saude(n)).toMatchObject({ situacao: 'ok', leitura: { pagamento: null } })
+  // Apareceu uma vez e sumiu: aí a forma de pagamento foi tirada.
+  meta(n); await job(request)
+  meta(n, { pagamento: false }); await job(request)
+  expect(await saude(n)).toMatchObject({ situacao: 'parado', leitura: { pagamento: false } })
+})
+
+test('a resposta que não diz se envia não apaga o bloqueio', async ({ request }) => {
+  const n = await numero()
+  meta(n, { envio: 'BLOCKED' })
+  await job(request)
+  const antes = (await saude(n))!
+  for (const corpo of [{}, { id: n.fone }]) {
+    graph.responder(`/${n.fone}`, corpo)
+    await job(request)
+    expect(await saude(n)).toMatchObject({ situacao: 'parado', lida_em: antes.lida_em })
+  }
 })
 
 test('desligado, removido e rede bloqueada não são lidos', async ({ request }) => {
@@ -172,6 +188,13 @@ test('o aviso de conta da Meta manda ler de novo, e quem decide é a leitura', a
   meta(n, { envio: 'BLOCKED' })
   await avisoDaMeta(request, n, 'account_update')
   await expect.poll(async () => (await saude(n))?.situacao).toBe('parado')
+})
+
+test('o aviso de conta de uma rede bloqueada não lê nem avisa', async ({ request }) => {
+  const n = await numero({}, bloqueada.tenantId)
+  expect(await avisoDaMeta(request, n, 'account_update')).toBe(200)
+  await new Promise(r => setTimeout(r, 1500))
+  expect(chamadas(n)).toBe(0)
 })
 
 test('aviso com assinatura errada é recusado, e conta desconhecida responde 200, sem ler nada', async ({ request }) => {

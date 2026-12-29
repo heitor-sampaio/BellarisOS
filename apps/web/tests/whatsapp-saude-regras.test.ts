@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  classificarErro, enderecoDoLugar, faixaDoGasto, juntar, lerEnvio, lerQualidade, situacaoDe, type Leitura,
+  classificarErro, enderecoDoLugar, faixaDoGasto, juntar, lerEnvio, lerQualidade, pagamentoDe, situacaoDe, type Leitura,
 } from '@/lib/whatsapp/saude-regras'
 
 /** A saúde do WhatsApp oficial (o Heitor, 28/12): a pior situação vale, e o que não se leu não vira problema. */
@@ -84,6 +84,19 @@ describe('o que a Meta respondeu', () => {
     // Ninguém respondeu: o token recusado de antes continua recusado.
     const s = { tipo: 'sem_resposta' as const }
     expect(juntar(t.leitura, { envio: s, qualidade: s, pagamento: s })).toEqual({ leitura: t.leitura, completa: false })
+    // Sem o id da conta, o pagamento nunca é perguntado: isso não é a Meta aceitando a conexão.
+    expect(juntar(t.leitura, { envio: s, qualidade: s, pagamento: { tipo: 'recusou' } }).leitura.tokenRecusado).toBe(true)
+  })
+})
+
+describe('a forma de pagamento que não veio', () => {
+  it('só é "sem pagamento" sem prova de que o token não enxerga o campo', () => {
+    expect(pagamentoDe(true, false, false)).toBe(true)
+    expect(pagamentoDe(false, false, false)).toBe(false)
+    // A Meta já cobrou deste número e o campo nunca apareceu: o token não o enxerga.
+    expect(pagamentoDe(false, false, true)).toBeNull()
+    // Já apareceu e sumiu: foi tirada, mesmo com cobranças antigas.
+    expect(pagamentoDe(false, true, true)).toBe(false)
   })
 })
 

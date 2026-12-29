@@ -21,7 +21,7 @@ test.afterAll(async () => { await admin?.limpar(); await rede?.limpar(); await g
 
 const horasAtras = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
 /** Número com a saúde gravada e uma campanha de template, duas clientes, na fila. */
-async function cenario(situacao: string, tipo: string | null, lidaHa = 0) {
+async function cenario(situacao: string, tipo: string | null, lidaHa = 0, meta: { envio?: string; semPagamento?: boolean } = {}) {
   const fone = `7${Date.now()}${Math.floor(Math.random() * 1000)}`, waba = `5${Date.now()}${Math.floor(Math.random() * 1000)}`
   const { data: n, error } = await db().from('whatsapp_numbers').insert({ tenant_id: rede.tenantId, provider: 'official', label: `${PREFIXO} ${fone}`, is_active: true, is_default: false,
     phone_number_id: fone, waba_id: waba, config: { accessToken: 'x', phoneNumberId: fone, wabaId: waba, graphBase: graph.url } }).select('id').single<{ id: string }>()
@@ -29,8 +29,8 @@ async function cenario(situacao: string, tipo: string | null, lidaHa = 0) {
   const boa = { envio: { podeEnviar: 'AVAILABLE', bloqueios: [] }, qualidade: 'alta', pagamento: true, tokenRecusado: false }
   expect((await db().from('whatsapp_saude').insert({ numero_id: n!.id, tenant_id: rede.tenantId, situacao, avisada: situacao === 'nao_conferido' ? 'ok' : situacao,
     motivos: tipo ? [{ tipo, curto: 'x', texto: `Motivo ${tipo}.`, lugar: null }] : [], leitura: boa, lida_em: horasAtras(lidaHa), tentada_em: horasAtras(lidaHa) })).error).toBeNull()
-  graph.responder(`/${fone}`, { id: fone, health_status: { can_send_message: 'AVAILABLE', entities: [] }, quality_rating: 'GREEN', whatsapp_business_manager_messaging_limit: 'TIER_2K' })
-  graph.responder(`/${waba}`, { id: waba, primary_funding_id: '9' })
+  graph.responder(`/${fone}`, { id: fone, health_status: { can_send_message: meta.envio ?? 'AVAILABLE', entities: [] }, quality_rating: 'GREEN', whatsapp_business_manager_messaging_limit: 'TIER_2K' })
+  graph.responder(`/${waba}`, { id: waba, ...(meta.semPagamento ? {} : { primary_funding_id: '9' }) })
   const { data: t } = await db().from('message_templates').insert({ tenant_id: rede.tenantId, waba_id: waba, name: `t_${randomUUID().slice(0, 8)}`, language: 'pt_BR', body_text: 'Volte', status: 'APPROVED' }).select('id').single<{ id: string }>()
   const { data: cs } = await db().from('clients').insert([0, 1].map(i => ({ tenant_id: rede.tenantId, branch_id: rede.branchId, name: `S${i} ${PREFIXO}`, phone: `48996${String(++seq % 1_000_000).padStart(6, '0')}` }))).select('id')
   const { data: camp } = await db().from('notification_campaigns').insert({ tenant_id: rede.tenantId, name: `${PREFIXO} saúde`, status: 'ACTIVE', type: 'IMMEDIATE', title: 'Oi', body: 'C', notification_type: 'promotion', channels: ['whatsapp'] }).select('id').single<{ id: string }>()
@@ -79,8 +79,8 @@ const continuar = async (browser: import('@playwright/test').Browser, c: Cenario
   } finally { await ctx.close() }
 }
 
-test('continuada à mão: o pagamento já resolvido não a prende, o bloqueio pausa de novo', async ({ request, browser }) => {
-  const pagamento = await cenario('parado', 'pagamento_recusado'), bloqueio = await cenario('parado', 'bloqueado')
+test('continuada à mão: a dúvida do pagamento não a prende, o bloqueio que continua pausa de novo', async ({ request, browser }) => {
+  const pagamento = await cenario('parado', 'sem_pagamento', 0, { semPagamento: true }), bloqueio = await cenario('parado', 'bloqueado', 0, { envio: 'BLOCKED' })
   await cron(request)
   await espera(pagamento, 'PAUSADA'); await espera(bloqueio, 'PAUSADA')
   await continuar(browser, pagamento)
@@ -89,4 +89,13 @@ test('continuada à mão: o pagamento já resolvido não a prende, o bloqueio pa
   await continuar(browser, bloqueio)
   await espera(bloqueio, 'PAUSADA')
   expect(bloqueio.mandadas()).toBe(0)
+})
+
+test('resolvido na Meta, continuar pergunta de novo e o envio sai na hora', async ({ request, browser }) => {
+  const c = await cenario('parado', 'bloqueado')
+  await cron(request)
+  await espera(c, 'PAUSADA')
+  await continuar(browser, c)
+  await espera(c, 'CONCLUIDA')
+  expect(c.mandadas()).toBe(2)
 })

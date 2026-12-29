@@ -581,9 +581,10 @@ Desenho: `docs/superpowers/specs/2026-12-28-saude-do-whatsapp-design.md`.
   `whatsapp_saude`.
 - **O que não se leu não vira problema.** Campo recusado fica "Não conferido"; a
   Meta fora do ar mantém o valor anterior, e a hora da tela não anda.
-  `primary_funding_id` ausente só é "sem pagamento" quando a resposta trouxe o
-  `id` da conta e nenhuma mensagem cobrada foi entregue nos últimos 7 dias
-  (a Meta também omite o campo que o token não enxerga; decisão do Claude).
+  A Meta omite `primary_funding_id` na conta sem pagamento e também para o token que
+  não enxerga o campo: se ela já cobrou deste número e o campo nunca apareceu,
+  fica "Não conferido" (`pagamentoDe`; decisão do Claude). Resposta sem `id`, ou
+  que não diz se envia, vale como sem resposta.
 - **O aviso** vai às Admins da rede, no sino e no celular, só na troca de
   situação: quem troca é quem avisa (`whatsapp_saude_gravar`, com a linha
   travada; compara com `avisada`). "Não conferido" não avisa.
@@ -595,7 +596,7 @@ Desenho: `docs/superpowers/specs/2026-12-28-saude-do-whatsapp-design.md`.
   motivo, sem gastar a primeira pessoa; a leitura com mais de 1 h é refeita antes.
   Continuada à mão, o problema de pagamento não a prende
   (`campanha_rodadas.continuada_em`; decisão do Claude): se não foi resolvido, a
-  recusa 131042 pausa.
+  recusa 131042 pausa. Continuar pergunta à Meta na hora.
 - **O gasto** é o da §9.8.2 (`getGastoDoWhatsapp`): o mês, o anterior inteiro e por
   categoria. O limite mensal (`whatsapp_gasto_limites`, só a Admin da rede) avisa em
   80% e em 100%, uma vez cada por mês; outro valor recomeça. Nunca segura envio.

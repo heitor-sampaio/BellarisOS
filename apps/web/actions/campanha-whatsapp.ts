@@ -10,6 +10,7 @@ import { gravar, ler } from '@/lib/db'
 import { limparConfig, lerRodada, recusaDoWhatsappNaRede, type Rodada } from '@/lib/campanhas/rodada'
 import { falhasParaReenviar } from '@/lib/campanhas/reenvio'
 import { FILTROS, lerDestinatarios, type FiltroDosDestinatarios, type PaginaDeDestinatarios } from '@/lib/campanhas/destinatarios'
+import { conferirSaudeSemParar } from '@/lib/whatsapp/saude'
 import { rodarNumero } from '@/lib/campanhas/motor'
 import { revisar, type RevisaoDoWhatsapp } from '@/lib/campanhas/revisao'
 import { guardarImagemDaRede } from '@/lib/inbox/imagem'
@@ -61,6 +62,8 @@ export async function continuarEnvio(rodadaId: string, config?: ConfigDoWhatsapp
   const recusa = await recusaDoWhatsappNaRede(r.tenant_id, nova)
   if (recusa) return { error: recusa }
   const limpa = limparConfig(nova)
+  // O que a pessoa acabou de resolver na Meta não pode pausar de novo pela leitura de antes.
+  await conferirSaudeSemParar(limpa.numeroId)
   // A conta das falhas seguidas recomeça.
   await gravar(createAdminClient().from('campanha_destinatarios').update({ do_numero: false }).eq('rodada_id', r.id).eq('do_numero', true), 'recomeçar a conta das falhas')
   const voltou = await ler(createAdminClient().from('campanha_rodadas')

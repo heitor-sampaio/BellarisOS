@@ -14,6 +14,12 @@ export async function lerLimiteDeGasto(tenantId: string): Promise<number | null>
   return l ? Number(l.limite_centavos) / 100 : null
 }
 
+/** O quadro da aba de Integrações. Quem chama já conferiu a trava da aba (só a Admin da rede). */
+export async function lerGastoNaTela(tenantId: string) {
+  const [gasto, limite] = await Promise.all([getGastoDoWhatsapp(tenantId), lerLimiteDeGasto(tenantId)])
+  return { ...gasto, limite }
+}
+
 /** Nulo tira o limite. Outro valor recomeça os avisos; o mesmo valor, não. */
 export async function gravarLimiteDeGasto(tenantId: string, reais: number | null): Promise<void> {
   const tabela = () => createAdminClient().from('whatsapp_gasto_limites')

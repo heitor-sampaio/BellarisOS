@@ -17,10 +17,10 @@ import { acompanharCatalogos } from '@/lib/templates/catalogo'
 import { rotuloDaConexao, validarNomeDaConexao } from '@/lib/whatsapp/rotulo'
 import { nomeDoNumeroNaMeta } from '@/lib/whatsapp/nome-na-meta'
 import { dispararHistoricoUazapi } from '@/lib/whatsapp/historico-uazapi'
-import { getCobrancaDoWhatsapp, getGastoDoWhatsapp, type GastoDoMes } from '@/lib/metrics/whatsapp'
+import { getCobrancaDoWhatsapp } from '@/lib/metrics/whatsapp'
 import { conferirSaude, conferirSaudeSemParar, lerSaudeDaRede } from '@/lib/whatsapp/saude'
 import { enderecoDoLugar, situacaoDe, type Motivo, type Qualidade, type Situacao } from '@/lib/whatsapp/saude-regras'
-import { gravarLimiteDeGasto, lerLimiteDeGasto } from '@/lib/whatsapp/gasto'
+import { gravarLimiteDeGasto } from '@/lib/whatsapp/gasto'
 import { limiteDoNumero } from '@/lib/whatsapp/limite'
 import { parseDinheiro, DINHEIRO_INVALIDO } from '@estetica-os/utils'
 import { marcarNumeroComoRemovido } from '@/lib/whatsapp/remover'
@@ -295,14 +295,6 @@ export async function listarNumerosWhatsApp(): Promise<NumeroNaTela[]> {
     cobranca: n.provider === 'official' ? (cobranca.get(n.id) ?? null) : undefined,
     saude: n.provider === 'official' ? saudeDe(n) : undefined,
   }))
-}
-
-/** O gasto da rede com o WhatsApp oficial e o limite de aviso (em reais; nulo = sem limite). */
-export async function gastoDoWhatsappNaTela(): Promise<{ mes: GastoDoMes; anterior: GastoDoMes; limite: number | null }> {
-  const ctx = await getTenantContext()
-  assertPermission(ctx, 'settings', 'MANAGE')
-  const [gasto, limite] = await Promise.all([getGastoDoWhatsapp(ctx.tenantId!), lerLimiteDeGasto(ctx.tenantId!)])
-  return { ...gasto, limite }
 }
 
 /** O valor digitado, em reais; vazio tira o limite. Avisa em 80% e em 100%, e nunca segura envio. */

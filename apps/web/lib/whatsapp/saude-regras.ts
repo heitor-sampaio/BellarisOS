@@ -10,7 +10,11 @@ export type Resposta<T> = { tipo: 'valor'; valor: T } | { tipo: 'recusou' } | { 
 export interface Bloqueio { entidade: string; situacao: 'LIMITED' | 'BLOCKED'; codigo: number | null; texto: string }
 export interface Envio { podeEnviar: 'AVAILABLE' | 'LIMITED' | 'BLOCKED'; bloqueios: Bloqueio[] }
 export type Qualidade = 'alta' | 'media' | 'baixa' | 'sem_nota'
-export interface Leitura { envio: Envio | null; qualidade: Qualidade | null; pagamento: boolean | null; tokenRecusado: boolean }
+export interface Leitura {
+  envio: Envio | null; qualidade: Qualidade | null; pagamento: boolean | null; tokenRecusado: boolean
+  /** A forma de pagamento já apareceu numa leitura: o token enxerga o campo. */
+  viuPagamento?: boolean
+}
 export type TipoDoMotivo = 'token' | 'bloqueado' | 'sem_pagamento' | 'pagamento_recusado' | 'limitado' | 'qualidade_media' | 'qualidade_baixa'
 export type Lugar = 'pagamento' | 'qualidade' | 'conta'
 /** `curto` é o do Início do Sistema. */
@@ -58,6 +62,14 @@ export function lerQualidade(corpo: unknown): Qualidade | null {
   return typeof nota === 'string' && Object.hasOwn(NOTAS, nota) ? NOTAS[nota]! : null
 }
 
+/**
+ * A Meta omite o campo na conta sem forma de pagamento e também para o token que não o enxerga. Se ela já
+ * cobrou deste número e o campo nunca apareceu, é o token: não se sabe.
+ */
+export function pagamentoDe(veio: boolean, jaApareceu: boolean, jaCobrou: boolean): boolean | null {
+  return veio ? true : jaApareceu || !jaCobrou ? false : null
+}
+
 /** A leitura nova por cima da anterior. `completa`: ninguém ficou sem responder (é o que anda a hora da tela). */
 export function juntar(antes: Leitura | null, r: {
   envio: Resposta<Envio | null>; qualidade: Resposta<Qualidade | null>; pagamento: Resposta<boolean | null>
@@ -69,7 +81,8 @@ export function juntar(antes: Leitura | null, r: {
   return {
     leitura: {
       envio: campo(r.envio, base.envio), qualidade: campo(r.qualidade, base.qualidade), pagamento: campo(r.pagamento, base.pagamento),
-      tokenRecusado: todas.some(x => x.tipo === 'token') || (base.tokenRecusado && todas.every(x => x.tipo === 'sem_resposta')),
+      // Só uma resposta boa prova que a conexão voltou.
+      tokenRecusado: todas.some(x => x.tipo === 'token') || (base.tokenRecusado && !todas.some(x => x.tipo === 'valor')),
     },
     completa: todas.every(x => x.tipo !== 'sem_resposta'),
   }

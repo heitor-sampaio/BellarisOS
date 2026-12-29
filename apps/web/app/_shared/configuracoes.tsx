@@ -27,7 +27,8 @@ import { modelosDaRede, urlsDasImagensDosModelos } from '@/lib/documentos/modelo
 import { envioPelaConversaLigado } from '@/lib/documentos/link-pela-conversa'
 import { normalizeFormSchema } from '@/lib/anamnesis'
 import type { IntegrationConfig } from '@/actions/integrations'
-import { gastoDoWhatsappNaTela, listarNumerosWhatsApp, opcoesDeVinculoDoNumero } from '@/actions/integrations'
+import { lerGastoNaTela } from '@/lib/whatsapp/gasto'
+import { listarNumerosWhatsApp, opcoesDeVinculoDoNumero } from '@/actions/integrations'
 import { SettingsLgpd } from '@/components/admin/settings-lgpd'
 import { listDataRequests } from '@/actions/lgpd'
 import { pedidosDaAbaLgpd } from '@/lib/lgpd/pedidos-da-aba'
@@ -349,7 +350,7 @@ export async function Configuracoes({
   const [numerosDeWhatsApp, opcoesDeVinculo] = conteudo === 'integrations'
     ? await Promise.all([listarNumerosWhatsApp(), opcoesDeVinculoDoNumero()])
     : [[], { unidades: [], pessoas: [] }]
-  const gastoDoWhatsapp = numerosDeWhatsApp.some(n => n.provider === 'official') ? await gastoDoWhatsappNaTela() : null
+  const gastoDoWhatsapp = numerosDeWhatsApp.some(n => n.provider === 'official') ? await lerGastoNaTela(ctx.tenantId!) : null
   // Quantas conexões de WhatsApp o plano dá (o efetivo: plano + adicionais) e
   // quantas estão em uso — os ATIVOS, a mesma conta de conferirLimite.
   const usoDoWhatsapp = conteudo === 'integrations'

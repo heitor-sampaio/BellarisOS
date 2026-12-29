@@ -3,10 +3,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
 import { addDaysTZ } from '@/lib/datetime'
 import { avisarAdminsDaRede } from '@/lib/notifications/avisar-admins'
+import { redeEstaBloqueada } from '@/lib/redes/bloqueio'
 import { lerNumero } from './factory'
 import { guardarLimite } from './limite'
 import {
-  classificarErro, juntar, lerEnvio, lerQualidade, situacaoDe, type Leitura, type Motivo, type Resposta, type Situacao,
+  classificarErro, juntar, lerEnvio, lerQualidade, pagamentoDe, situacaoDe, type Leitura, type Motivo, type Resposta, type Situacao,
 } from './saude-regras'
 import type { NumeroDeWhatsApp, OfficialConfig } from './types'
 
@@ -17,8 +18,8 @@ import type { NumeroDeWhatsApp, OfficialConfig } from './types'
  */
 export const ABA_DAS_INTEGRACOES = '/admin/settings?tab=integrations'
 const GRAPH = 'https://graph.facebook.com/v25.0'
-/** Uma mensagem cobrada há menos disto prova que a conta tem como pagar. */
-const DIAS_DA_PROVA = 7
+/** Um pagamento recusado vale por uma semana (`lib/metrics/whatsapp`). */
+const DIAS_DA_RECUSA = 7
 
 export interface SaudeGravada { situacao: Situacao; motivos: Motivo[]; leitura: Leitura | null; lida_em: string | null }
 const COLUNAS = 'numero_id, situacao, motivos, leitura, lida_em'
@@ -31,33 +32,34 @@ async function perguntar(numero: NumeroDeWhatsApp, caminho: string, campo: strin
     const res = await fetch(`${base}/${caminho}?fields=id,${campo}`,
       { headers: { Authorization: `Bearer ${c.accessToken}` }, cache: 'no-store', signal: AbortSignal.timeout(8_000) })
     const corpo = await res.json().catch(() => null) as Record<string, unknown> | null
-    if (res.ok) return corpo ? { tipo: 'valor', valor: corpo } : { tipo: 'sem_resposta' }
+    // Toda resposta da Graph traz o id: sem ele, não foi ela que respondeu.
+    if (res.ok) return corpo?.id ? { tipo: 'valor', valor: corpo } : { tipo: 'sem_resposta' }
     return classificarErro(res.status, Number((corpo?.error as { code?: unknown } | undefined)?.code) || null)
   } catch { return { tipo: 'sem_resposta' } }
 }
 const com = <T,>(r: Resposta<Record<string, unknown>>, ler: (corpo: Record<string, unknown>) => T): Resposta<T> =>
   r.tipo === 'valor' ? { tipo: 'valor', valor: ler(r.valor) } : r
 
-async function cobrouHaPouco(numeroId: string): Promise<boolean> {
+async function jaCobrou(numeroId: string): Promise<boolean> {
   const linhas = await ler(createAdminClient().from('messages').select('id').eq('whatsapp_number_id', numeroId).eq('cobrada', true)
-    .in('status', ['delivered', 'read']).gte('created_at', addDaysTZ(new Date(), -DIAS_DA_PROVA).toISOString()).limit(1), 'procurar mensagem cobrada') as { id: string }[] | null
+    .in('status', ['delivered', 'read']).limit(1), 'procurar mensagem cobrada') as { id: string }[] | null
   return !!linhas?.length
 }
 
 /** O 131042 da última semana sem template entregue depois (a mesma régua do quadro do mês). */
 async function pagamentoRecusado(numero: NumeroDeWhatsApp): Promise<string | null> {
   const linhas = await ler(createAdminClient().rpc('whatsapp_pagamento_recusado', {
-    p_tenant: numero.tenantId, p_desde: addDaysTZ(new Date(), -DIAS_DA_PROVA).toISOString(),
+    p_tenant: numero.tenantId, p_desde: addDaysTZ(new Date(), -DIAS_DA_RECUSA).toISOString(),
   }), 'ler os pagamentos recusados pela Meta') as { whatsapp_number_id: string; recusado_em: string }[] | null
   return linhas?.find(l => l.whatsapp_number_id === numero.id)?.recusado_em ?? null
 }
 
-/** Lê a Meta, grava e avisa. Nulo: o número não é oficial, está desligado ou saiu da rede. */
+/** Lê a Meta, grava e avisa. Nulo: o número não é oficial, está desligado ou saiu da rede, ou a rede está bloqueada. */
 export async function conferirSaude(numeroId: string): Promise<{ situacao: Situacao; motivos: Motivo[] } | null> {
   const numero = await lerNumero(numeroId)
   if (!numero || numero.provider !== 'official' || !numero.isActive || numero.removido || !numero.phoneNumberId) return null
+  if (await redeEstaBloqueada(numero.tenantId)) return null
   const inicio = new Date()
-  const antes = await lerSaudeGravada(numeroId)
   const semConta: Resposta<Record<string, unknown>> = { tipo: 'recusou' }
   const [envio, qualidade, conta, limite] = await Promise.all([
     perguntar(numero, numero.phoneNumberId, 'health_status'),
@@ -67,13 +69,18 @@ export async function conferirSaude(numeroId: string): Promise<{ situacao: Situa
   ])
   if (limite.tipo === 'valor') await guardarLimite(numeroId, limite.valor.whatsapp_business_manager_messaging_limit)
 
-  // A Meta omite o campo tanto na conta sem pagamento quanto para o token que não o enxerga.
-  const temPagamento = conta.tipo !== 'valor' || !conta.valor.id ? null
-    : conta.valor.primary_funding_id ? true
-    : await cobrouHaPouco(numeroId) ? null : false
-  const { leitura, completa } = juntar(antes?.leitura ?? null, {
-    envio: com(envio, lerEnvio), qualidade: com(qualidade, lerQualidade), pagamento: com(conta, () => temPagamento),
+  // Lida só agora: outra leitura pode ter gravado enquanto a Meta respondia.
+  const antes = (await lerSaudeGravada(numeroId))?.leitura ?? null
+  const veio = conta.tipo === 'valor' && !!conta.valor.primary_funding_id
+  const viuPagamento = veio || !!antes?.viuPagamento
+  const temPagamento = conta.tipo === 'valor' ? pagamentoDe(veio, viuPagamento, !viuPagamento && await jaCobrou(numeroId)) : null
+  // Sem dizer se envia, a resposta não vale por uma: o bloqueio de antes continua.
+  const enviaAgora = com(envio, lerEnvio)
+  const { leitura, completa } = juntar(antes, {
+    envio: enviaAgora.tipo === 'valor' && !enviaAgora.valor ? { tipo: 'sem_resposta' } : enviaAgora,
+    qualidade: com(qualidade, lerQualidade), pagamento: com(conta, () => temPagamento),
   })
+  leitura.viuPagamento = viuPagamento
   const agora = situacaoDe(leitura, await pagamentoRecusado(numero))
 
   const { data, error } = await createAdminClient().rpc('whatsapp_saude_gravar', {
