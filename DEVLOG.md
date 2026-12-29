@@ -1778,6 +1778,16 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-29 — O uso das funcionalidades
+
+O Heitor: "saber quais funcionalidades do sistema são mais usadas pelos usuarios, pra saber o que é bom e o que é ruim,
+onde investir em dev ou nao". A aba Redes → Uso, no Sistema, mostra de cada funcionalidade quantas redes têm, abriram,
+usaram e voltaram a usar. Regras: `docs/regras/plataforma.md`, "O uso das funcionalidades".
+
+- O uso sai do que já se gravava desde 14/11 (Auditoria, mensagens, Copilot, caixa). A abertura das telas começa a
+  contar quando esta versão entra no ar, e a leitura por ela, 14 dias depois.
+- Migration `20270220100001`. Em aberto, para outra entrega: perguntar à pessoa se a funcionalidade ajudou.
+
 ### 2026-12-28 — A saúde e o gasto do WhatsApp oficial
 
 O Heitor: "quero desenvolver um sistema de monitoramento da saúde da conta do whatsapp conectada na api

@@ -2583,6 +2583,8 @@ a.suporte-link-forte:hover { color: var(--brand); }
   font-size: var(--text-2xs); font-weight: var(--weight-bold); white-space: nowrap; background: var(--brand-soft); color: var(--brand); }
 .sistema-selo[data-tom="aviso"]  { background: var(--warning-soft); color: var(--warning); }
 .sistema-selo[data-tom="perigo"] { background: var(--danger-soft); color: var(--danger); }
+.sistema-selo[data-tom="bom"]    { background: var(--success-soft); color: var(--success); }
+.sistema-selo[data-tom="neutro"] { background: var(--bg-app); color: var(--text-muted); }
 .em-teste-quem { display: block; margin-top: 2px; font-size: var(--text-xs-sz); color: var(--text-muted); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .em-teste-quem + .sistema-selo { margin-top: 4px; }
 .em-teste-contato { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }

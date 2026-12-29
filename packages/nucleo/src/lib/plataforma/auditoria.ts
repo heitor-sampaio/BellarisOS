@@ -32,6 +32,8 @@ export type TipoDeRegistroDaPlataforma =
   | 'rede.editada'
   | 'rede.desligada'
   | 'rede.religada'
+  | 'rede.interna'
+  | 'rede.interna_desfeita'
   | 'rede.suspensa_automatico'
   | 'rede.reativada_pagamento'
   | 'assinatura.alterada'
@@ -154,6 +156,8 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'rede.editada':       'Editou os dados da rede',
   'rede.desligada':     'Desligou a rede',
   'rede.religada':      'Religou a rede',
+  'rede.interna':       'Tirou a rede da conta do Uso (rede interna)',
+  'rede.interna_desfeita': 'Pôs a rede de volta na conta do Uso',
   'rede.suspensa_automatico': 'Rede suspensa por atraso (automático)',
   'rede.reativada_pagamento': 'Rede reativada pelo pagamento (automático)',
   'assinatura.alterada':        'Alterou o plano ou o valor da assinatura',

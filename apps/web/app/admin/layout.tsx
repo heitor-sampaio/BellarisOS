@@ -14,6 +14,7 @@ import { CopilotForaDoPlano } from '@/components/copilot/copilot-fora-do-plano'
 import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 import { copilotNaTela, copilotForaDoPlanoNaTela } from '@/lib/copilot/disponivel'
 import { AvisoDaUrl, UnidadesDesativadasProvider } from '@/components/shared/aviso-da-url'
+import { RegistroDeUso } from '@/components/shared/registro-de-uso'
 import { UmaUnidadeProvider } from '@/components/shared/uma-unidade'
 import { UnidadesAoAlcanceProvider } from '@/components/shared/unidades-ao-alcance'
 import { unidadesAtivasAoAlcance } from '@/lib/unidades/ao-alcance'
@@ -101,6 +102,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <SidebarProvider>
       {/* LO-06 (A7 da 43ª): a próxima navegação desenha o menu novo quando o cargo muda. */}
       {!ctx.suporte && <MenuEmDia assinatura={assinaturaDoMenu(ctx)} />}
+      {!ctx.suporte && <Suspense fallback={null}><RegistroDeUso pessoa={ctx.internalUserId} /></Suspense>}
       <AdminSidebar permissions={ctx.permissions} pessoa={{ atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }} plano={ctx.plano ?? null} adminDaRede={mexeNaConfigDaRede(ctx)} />
       <Topbar userName={ctx.userName || 'Usuário'} userRole={ctx.role} roleLabel={ctx.roleLabel} internalUserId={ctx.internalUserId} initialUnread={initialUnread} slug={null} permissions={ctx.permissions} pessoa={{ atende: ctx.providesServices, comissaoDeVenda: ctx.comissaoDeVenda }} plano={ctx.plano ?? null} agendaPropria={vistaPessoal(ctx, 'agenda') !== null} adminDaRede={mexeNaConfigDaRede(ctx)} unidadesDaBusca={unidadesDaBusca} suporte={ctx.suporte ?? null} assinatura={await avisoDaAssinatura(ctx)} saudacaoInicial={saudacao(new Date(), fuso)} />
       <main style={{

@@ -33,6 +33,10 @@ const RAIZ = path.resolve(WEB, '..', '..')
 // palavra do arquivo que testa) — senão só a completa o roda. O script avisa
 // no fim quais specs nenhuma área cobre.
 const AREAS = [
+  // O uso das funcionalidades (29/12): o registro no app da rede e a aba Uso do sistema.
+  { nome: 'uso das funcionalidades',
+    chaves: ['lib/uso/', 'registro-de-uso', 'api/uso', 'uso-retencao', 'uso_do_sistema', 'redes/uso', 'rede-interna'],
+    specs: /^(uso-registro|sistema-uso|api-sem)/ },
   // Os e-mails do teste grátis (o Heitor, 27/12): o envio, a saída da lista e o destino pelo login.
   { nome: 'e-mails do teste',
     chaves: ['emails-do-teste', 'emails_do_teste', 'emails/sair', 'destino-pedido', 'resend'],

@@ -203,7 +203,7 @@ plano"). Cinco entradas, e o resto em abas dentro delas:
 |---|---|
 | Início (`/`) | |
 | Em teste | Acompanhamento (`/em-teste`), Funil (`/em-teste/funil`), E-mails (`/emails`) |
-| Redes (`/redes`) | |
+| Redes | Redes (`/redes`), Uso (`/redes/uso`) |
 | Financeiro | Receita (`/relatorios`), Custos (`/custos`), Copilot (`/copilot`) |
 | Configurações | Geral (`/configuracoes`), Planos, Equipe, Webhooks, Auditoria |
 
@@ -3118,9 +3118,35 @@ escrita. Passam a ser regra:
 
 ---
 
+### O uso das funcionalidades (2026-12-29)
+
+O Heitor, 29/12: "planejar uma feature pra gente saber quais funcionalidades do sistema são mais usadas pelos
+usuarios, pra saber o que é bom e o que é ruim, onde investir em dev ou nao"; e, ao desenho, "aprovado". Desenho em
+`docs/superpowers/specs/2026-12-29-uso-das-funcionalidades-design.md`. A aba Redes → Uso (`/redes/uso`) mostra, de cada
+funcionalidade, quantas redes têm, abriram, usaram e voltaram, quantas pessoas, e a leitura; a linha abre as redes
+(`/redes/uso/<chave>`). ADMIN e GERENTE veem. Os cortes da leitura são decisão do Claude, aprovada no desenho.
+
+- **O catálogo** (`packages/nucleo/src/lib/uso/catalogo.ts`) diz as telas que abrem cada funcionalidade e o que conta
+  como uso. Funcionalidade do plano ou entrada de menu nova entra ali: `tests/uso-catalogo.test.ts` recusa a que
+  ficar de fora.
+- **Abriram**: `RegistroDeUso`, nos layouts da rede e da unidade, manda só a chave a `POST /api/uso`, que grava uma linha
+  por dia, pessoa e funcionalidade em `uso_do_sistema`. O endereço não sai do navegador. O portal da cliente grava no
+  layout dele, só com a rede. A sessão de suporte não grava. O cron `uso-retencao` apaga depois de 12 meses.
+- **Usaram**: a Auditoria, as mensagens escritas no Inbox, as perguntas ao Copilot e o caixa, somados por
+  `plataforma_uso()` (só o servidor). Conta o gesto, não o efeito: ficam de fora a baixa do atendimento, a comanda do
+  agendamento, a despesa da compra de estoque, o que nasce com a rede (1 minuto) ou com a unidade (20 segundos), e o
+  link de documento ou de ficha mandado pela conversa. Quando a mesma gravação nasce dos dois jeitos (a linha da
+  evolução ao concluir, o voucher da indicação, a entrega do voucher de produto), a regra tem um `quando`, e a função
+  olha o registro. Iniciar e concluir o atendimento não contam em nenhuma funcionalidade. O que se faz pelo Copilot conta só para ele; o que vem numa
+  importação, só para as Importações.
+- **Ficam fora**: `[sim]`, `[e2e]` e as redes internas (`platform_redes_internas`), que o ADMIN marca em Dados da
+  rede. Marcar fica no registro da plataforma.
+- A conta fica guardada por uma hora, e a tela diz quando foi feita. `usou_desde` olha 180 dias para trás.
+
 ## O que nunca fazer aqui
 
 ```
+❌ Contar como uso o que o sistema grava sozinho, ou mandar o endereço aberto (ou o nome de alguém) para o registro de uso — só a chave do catálogo
 ❌ Fila que escolhe as linhas num `in (select … limit … for update skip locked)` do próprio update — é `with … as materialized` (a escolha se refaz a cada linha)
 ❌ Excluir conta por um id que chega do navegador, ou fora da transação conta_excluir (o login apagado é o da sessão, depois da senha e do limite)
 ❌ Route handler com efeito (encerrar, deslogar, gravar) que roda no pedido RSC/prefetch do Next — responda 200 sem RSC e deixe a navegação inteira agir (pedidoInternoDoNext)

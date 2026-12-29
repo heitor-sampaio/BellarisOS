@@ -49,7 +49,7 @@ export default async function RedeDoSistemaPage({ params, searchParams }: {
   const admin = createAdminClient()
   const emTeste = a.rede.planStatus === 'trial'
   const so = <T,>(chave: typeof aba, leitura: () => Promise<T>): Promise<T | null> => aba === chave ? leitura() : Promise.resolve(null)
-  const [planos, membros, cargos, registros, copilot, contato] = await Promise.all([
+  const [planos, membros, cargos, registros, copilot, contato, interna] = await Promise.all([
     ler(admin.from('platform_plans').select('id, nome, valor_centavos, ativo').order('ordem').order('nome'), 'carregar os planos'),
     so('equipe', () => ler(admin.from('users').select('id, name, email, is_active, branch_id, role_id').eq('tenant_id', id).order('name'), 'carregar a equipe da rede')),
     so('equipe', () => ler(admin.from('tenant_roles').select('id, label').eq('tenant_id', id), 'carregar os cargos')),
@@ -60,6 +60,7 @@ export default async function RedeDoSistemaPage({ params, searchParams }: {
       ? usoDoCopilot(admin, id, a.assinatura?.recursos ?? null, emTeste).then(descreverUsoDoCopilot)
       : Promise.resolve(null),
     so('contato', () => lerContatoDaRede({ id, nome: a.rede.nome, email: a.rede.email, telefone: a.rede.telefone ?? null }, new Date())),
+    so('assinatura', () => ler(admin.from('platform_redes_internas').select('tenant_id').eq('tenant_id', id).maybeSingle(), 'ver se a rede é interna')),
   ])
   await registrarVisitaDaRede(ctx, id)
   const nomeDoCargo = new Map(((cargos ?? []) as { id: string; label: string }[]).map(c => [c.id, c.label]))
@@ -110,6 +111,7 @@ export default async function RedeDoSistemaPage({ params, searchParams }: {
           planos={listaDePlanos}
           asaasPronto={asaas.temChave}
           copilot={copilot}
+          interna={!!interna}
         />
       </fieldset>}
 

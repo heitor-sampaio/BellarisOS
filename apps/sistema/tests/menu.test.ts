@@ -12,7 +12,7 @@ describe('o menu do Sistema', () => {
     expect(MENU.map(s => [s.rotulo, s.abas.map(a => a.rotulo)])).toEqual([
       ['Início', []],
       ['Em teste', ['Acompanhamento', 'Funil', 'E-mails']],
-      ['Redes', []],
+      ['Redes', ['Redes', 'Uso']],
       ['Financeiro', ['Receita', 'Custos', 'Copilot']],
       ['Configurações', ['Geral', 'Planos', 'Equipe', 'Webhooks', 'Auditoria']],
     ])
@@ -41,7 +41,8 @@ describe('o menu do Sistema', () => {
     ['/em-teste', 'Em teste', 'Acompanhamento'],
     ['/em-teste/funil', 'Em teste', 'Funil'],
     ['/emails/3', 'Em teste', 'E-mails'],
-    ['/redes/abc', 'Redes', null],
+    ['/redes/abc', 'Redes', 'Redes'],
+    ['/redes/uso/agenda', 'Redes', 'Uso'],
     ['/copilot', 'Financeiro', 'Copilot'],
     ['/auditoria', 'Configurações', 'Auditoria'],
   ])('%s acende %s e a aba %s', (rota, secao, aba) => {

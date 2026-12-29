@@ -102,7 +102,7 @@ export default function PoliticaDePrivacidade() {
           <SubTitulo>Se você usa o sistema para trabalhar</SubTitulo>
           <Lista itens={[
             <><B>Conta:</B> nome, e-mail, telefone, foto, cargo, unidade e permissões.</>,
-            <><B>Uso:</B> registro de ações relevantes — quem confirmou, cancelou, remarcou, lançou ou alterou o quê, e quando. Esse registro existe para auditoria e para você conseguir reconstruir o que aconteceu.</>,
+            <><B>Uso:</B> registro de ações relevantes — quem confirmou, cancelou, remarcou, lançou ou alterou o quê, e quando. Esse registro existe para auditoria e para você conseguir reconstruir o que aconteceu. E as partes do sistema que você abre, para sabermos o que melhorar.</>,
             <><B>Aparelhos:</B> identificador para notificação, se você instalar o aplicativo ou autorizar avisos no navegador.</>,
           ]} />
         </Secao>

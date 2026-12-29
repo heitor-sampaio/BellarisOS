@@ -12,7 +12,10 @@ export const MENU: SecaoDoMenu[] = [
     { href: '/em-teste/funil', rotulo: 'Funil' },
     { href: '/emails', rotulo: 'E-mails' },
   ] },
-  { href: '/redes', rotulo: 'Redes', abas: [] },
+  { href: '/redes', rotulo: 'Redes', abas: [
+    { href: '/redes', rotulo: 'Redes' },
+    { href: '/redes/uso', rotulo: 'Uso' },
+  ] },
   { href: '/relatorios', rotulo: 'Financeiro', abas: [
     { href: '/relatorios', rotulo: 'Receita' },
     { href: '/custos', rotulo: 'Custos' },

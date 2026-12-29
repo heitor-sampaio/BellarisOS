@@ -18,6 +18,7 @@ import { pedidoVemDoApp } from '@/lib/app-nativo/pedido-do-app'
 import { copilotNaTela, copilotForaDoPlanoNaTela } from '@/lib/copilot/disponivel'
 import { getCachedRede } from '@/lib/cached-queries'
 import { AvisoDaUrl, UnidadesDesativadasProvider } from '@/components/shared/aviso-da-url'
+import { RegistroDeUso } from '@/components/shared/registro-de-uso'
 import { saudacao } from '@/lib/saudacao'
 import { menuDaUnidadeFor } from '@/lib/menu'
 import { Tour } from '@/components/shared/tour/tour'
@@ -110,6 +111,7 @@ export default async function BranchLayout({
     <SidebarProvider>
       {/* LO-06 (A7 da 43ª): a próxima navegação desenha o menu novo quando o cargo muda. */}
       {!ctx.suporte && <MenuEmDia assinatura={assinaturaDoMenu(ctx)} />}
+      {!ctx.suporte && <Suspense fallback={null}><RegistroDeUso pessoa={ctx.internalUserId} /></Suspense>}
       <BranchSidebar
         slug={branch.slug}
         branchName={branch.name}

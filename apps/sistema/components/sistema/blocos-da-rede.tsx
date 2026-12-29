@@ -18,6 +18,7 @@ import { centavosDe, campoDeReais, reaisDe } from '@estetica-os/nucleo/lib/redes
 import { AdicionaisDaRede } from '@/components/sistema/adicionais-da-rede'
 import { CondicoesDaRede } from '@/components/sistema/condicoes-da-rede'
 import { DadosDaRede } from '@/components/sistema/dados-da-rede'
+import { RedeInterna } from '@/components/sistema/rede-interna'
 import { AcessoDaRede } from '@/components/sistema/acesso-da-rede'
 import { oQuePodeUsar, recusaDoValorMensal } from '@/lib/redes/bloco-da-assinatura'
 
@@ -109,7 +110,7 @@ function Janela({ titulo, onFechar, travado, sobre, children, largura = 520 }: {
 
 type Aberta = null | 'plano' | 'adicionais' | 'condicoes' | 'teste' | 'em-dia' | 'cancelar' | 'cobranca' | 'dados'
 
-export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, faturas, planos, asaasPronto, copilot = null }: {
+export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, faturas, planos, asaasPronto, interna, copilot = null }: {
   tenantId: string
   rede: { planStatus: string | null; trialEndsAt: string | null; emAtrasoDesde: string | null; temDocumento: boolean; ativa: boolean; desligadaMotivo: string | null }
   dados: { nome: string; documento: string; email: string; telefone: string }
@@ -118,6 +119,8 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
   faturas: Fatura[]
   planos: { id: string; nome: string; valorCentavos: number; ativo: boolean }[]
   asaasPronto: boolean
+  /** Nossa: fora da conta do Uso. */
+  interna: boolean
   /** O consumo do Copilot no mês ("600 tokens · 100% da cota"); null sem o Copilot. */
   copilot?: string | null
 }) {
@@ -296,6 +299,7 @@ export function BlocosDaRede({ tenantId, rede, dados, assinatura, nomeDoPlano, f
           <dt>E-mail</dt><dd>{dados.email}</dd>
           <dt>Telefone</dt><dd>{dados.telefone || '—'}</dd>
         </dl>
+        <RedeInterna tenantId={tenantId} interna={interna} />
       </Bloco>
 
       {/* ── Acesso ───────────────────────────────────────────────── */}

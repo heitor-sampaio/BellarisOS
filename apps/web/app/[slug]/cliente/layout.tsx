@@ -1,4 +1,5 @@
 ﻿import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { getTenantContext } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ler } from '@/lib/db'
@@ -11,6 +12,7 @@ import { getCachedFichasDoLogin } from '@/lib/cached-queries'
 import { registrarEntradaNoPortal } from '@/lib/clientes/destino'
 import { ROTA_DO_SELETOR } from '@/lib/clientes/entrada'
 import { bonusDePrimeiroAcesso } from '@/lib/fidelidade/bonus'
+import { registrarUso } from '@/lib/uso/registrar'
 import { nomeDaRedeDoPortal } from '@/lib/clientes/nome-da-rede'
 import { RedeDoPortal } from '@/components/client-portal/rede-do-portal'
 
@@ -52,6 +54,9 @@ export default async function ClientPortalLayout({
   // unidade do ENDEREÇO, por onde ele entra (auditoria das regras, 18/11: nunca
   // a unidade de cadastro).
   await registrarEntradaNoPortal(ctx.clientId!, { unidadeId: (branch as { id: string } | null)?.id ?? null })
+
+  // O portal em uso, pela rede: nunca diz qual cliente.
+  if (cliente) after(() => registrarUso(cliente.tenant_id as string, null, 'portal'))
 
   const branchName = (branch as { name: string } | null)?.name ?? 'BellarisOS'
   // O nome da rede nas frases do portal (CA1: o NOME da rede no lugar de "clínica").
