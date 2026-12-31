@@ -1,18 +1,11 @@
 import Link from 'next/link'
 import { getPlatformContext } from '@estetica-os/nucleo/lib/plataforma/contexto'
-import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
-import { ler } from '@estetica-os/nucleo/lib/db'
-import { historicoDoCopilot, mesDeBrasilia, mesesAte, nomeDoMes } from '@estetica-os/nucleo/lib/planos/uso-do-copilot'
-import { cotacaoDoDolar, dolares, reaisEstimados } from '@estetica-os/nucleo/lib/planos/custo-do-copilot'
-import { custoRealDaOpenai } from '@estetica-os/nucleo/lib/planos/custo-real-da-openai'
+import { mesDeBrasilia, nomeDoMes } from '@estetica-os/nucleo/lib/planos/uso-do-copilot'
+import { dolares, reaisEstimados } from '@estetica-os/nucleo/lib/planos/custo-do-copilot'
 import { FiltroNaUrl } from '@/components/sistema/filtro-na-url'
 import { CustosDoMes, LancarCusto } from '@/components/sistema/custos-do-sistema'
-import { custosDoSupabase } from '@/lib/custos/ler-supabase'
-import { gastoDoCopilotPorMes } from '@/lib/custos/copilot'
-import { mesDoCiclo } from '@/lib/custos/railway'
-import { custoPeloServidor } from '@/lib/custos/servidor-do-supabase'
-import { faltaDe, montarCustos, semOsVaziosDoFim, SERVICOS_FIXOS, type Automatico, type Digitado } from '@/lib/custos/montar'
-import type { RelatorioDoBanco } from '@/lib/relatorios/comercial'
+import { lerCustos, mesesDosCustos } from '@/lib/custos/ler'
+import { faltaDe, semOsVaziosDoFim, SERVICOS_FIXOS } from '@/lib/custos/montar'
 
 /**
  * Os CUSTOS da plataforma (o Heitor, 26/12/2026: "alem dos custos com o
@@ -21,45 +14,13 @@ import type { RelatorioDoBanco } from '@/lib/relatorios/comercial'
  * meses. A Railway vem do serviço Custos Cron, o Supabase e a OpenAI são lidos
  * daqui, e o ADMIN digita o resto. O GERENTE vê.
  */
-const MESES = 12
-
-/** O projeto do BellarisOS no Supabase é o deste banco (`https://<ref>.supabase.co`). */
-const projetoDoSupabase = () => new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]!
-
-type LinhaDaRailway = { ciclo_fim: string; usd: number; origem: Automatico['origem']; lido_em: string }
-
 export default async function CustosPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const ctx = await getPlatformContext({ verSistema: true })
   const { mes: pedido } = await searchParams
   const atual = mesDeBrasilia()
-  const meses = mesesAte(atual, MESES)
+  const meses = mesesDosCustos(atual)
   const mes = meses.includes(pedido ?? '') ? pedido! : atual
-  const desde = [...meses].sort()[0]!
-  const cotacao = cotacaoDoDolar(process.env.COTACAO_DOLAR)
-  const admin = createAdminClient()
-
-  const [digitados, ciclos, servidor, relatorio, supabase, real, estimado] = await Promise.all([
-    ler(admin.from('platform_custos').select('id, mes, servico, centavos, moeda').gte('mes', desde).order('servico'), 'carregar os custos'),
-    ler(admin.from('platform_custos_railway').select('ciclo_fim, usd, origem, lido_em').gte('ciclo_fim', desde).order('ciclo_fim'), 'carregar a Railway'),
-    // Uma linha por dia, em 13 meses: cabe numa página.
-    ler(admin.from('platform_custos_servidor').select('dia, conexoes, lido_em').gte('dia', mesesAte(atual, MESES + 1).sort()[0]!).order('dia'), 'carregar o servidor do Supabase'),
-    ler(admin.rpc('plataforma_relatorio_comercial', { p_somente_teste: false, p_grupo: null }), 'contar as redes pagantes'),
-    custosDoSupabase(desde, projetoDoSupabase()),
-    custoRealDaOpenai(desde),
-    // A fatura da OpenAI é de todas as redes, as de teste também.
-    historicoDoCopilot(admin, atual, MESES, () => true),
-  ])
-
-  const railway: Record<string, Automatico> = {}
-  for (const c of (ciclos ?? []) as LinhaDaRailway[]) {
-    railway[mesDoCiclo(c.ciclo_fim)] = { usd: Number(c.usd), origem: c.origem, fecha: c.ciclo_fim, lidoEm: c.lido_em }
-  }
-  const supabaseCalculado = custoPeloServidor(((servidor ?? []) as { dia: string; conexoes: number; lido_em: string }[])
-    .map(l => ({ dia: l.dia, conexoes: l.conexoes, lidoEm: l.lido_em })), new Date())
-  const openai = gastoDoCopilotPorMes(real, estimado, atual)
-  const pagantes = Object.fromEntries(((relatorio as RelatorioDoBanco | null)?.meses ?? []).map(m => [`${m.mes}-01`, m.pagantes_fim]))
-
-  const custos = montarCustos({ meses, cotacao, agora: new Date(), pagantes, railway, supabase, supabaseCalculado, openai, digitados: (digitados ?? []) as Digitado[] })
+  const { custos, cotacao } = await lerCustos(atual, meses)
   const doMes = custos.find(c => c.mes === mes)!
   const opcoes = meses.map(m => ({ valor: m, rotulo: m === atual ? `Este mês (${nomeDoMes(m)})` : nomeDoMes(m) }))
   const emDolar = (v: number | null) => v === null ? '—' : dolares(v)

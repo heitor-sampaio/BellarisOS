@@ -5,8 +5,8 @@ import { criarOutraRede, type OutraRede } from './apoio/outra-rede'
 import { criarMembro, type MembroDeTeste } from './apoio/sessao'
 
 /**
- * O Início abre pelo que há para fazer, com o motivo em cada linha, e a página da
- * rede junta o que se sabe dela em abas (o Heitor, 28/12/2026: "seguir com o plano").
+ * O Início é o painel do estado do sistema (o Heitor, 31/12/2026: "um dashboard de
+ * resumo geral"), e a página da rede junta o que se sabe dela em abas (28/12/2026).
  */
 test.skip(!plataformaNoAr(), 'a plataforma roda em apps próprios: só contra o build (playwright.build.config.ts)')
 const SIS = () => urlDaPlataforma('sistema')
@@ -56,18 +56,27 @@ async function com(browser: Browser, quem: AtendenteDeTeste, fn: (p: Page) => Pr
 }
 const abas = (p: Page) => p.getByRole('navigation', { name: 'Abas da rede' })
 
-test('o Início abre pela lista, com os motivos, e quatro números', async ({ browser }) => {
+test('o Início abre pelos números, e a atenção abre as redes de cada motivo', async ({ browser }) => {
   await com(browser, admin, async p => {
     await p.goto(`${SIS()}/?teste=1&grupo=${encodeURIComponent(nome.replace('[e2e] ', ''))}`)
-    const lista = p.getByRole('table', { name: 'Precisam de atenção' })
-    const linha = lista.locator('tbody tr')
-    await expect(linha).toHaveCount(1)
-    await expect(linha).toContainText(nome)
-    await expect(linha).toContainText('Contato combinado para hoje')
-    await expect(linha).toContainText('Teste termina em 3 dias')
+    const motivo = (m: string) => p.locator(`[data-motivo="${m}"]`)
+    for (const [m, titulo, texto] of [
+      ['contato', '1 contato para hoje', 'Contato combinado para hoje'],
+      ['teste-acabando', '1 teste acabando', 'Teste termina em 3 dias'],
+    ] as const) {
+      await expect(motivo(m).locator('summary')).toContainText(titulo)
+      await expect(motivo(m).getByRole('link', { name: nome })).toBeHidden()
+      await motivo(m).locator('summary').click()
+      await expect(motivo(m).getByRole('link', { name: nome })).toHaveAttribute('href', `/redes/${outra.tenantId}`)
+      await expect(motivo(m)).toContainText(texto)
+    }
+    await expect(motivo('fatura')).toContainText('0 redes com fatura vencida')
     const kpis = p.locator('.sistema-kpis [data-kpi]')
-    expect(await kpis.evaluateAll(l => l.map(k => k.getAttribute('data-kpi')))).toEqual(['mrr', 'recebido', 'em-teste', 'em-atraso'])
-    expect((await lista.boundingBox())!.y).toBeLessThan((await kpis.first().boundingBox())!.y)
+    expect(await kpis.evaluateAll(l => l.map(k => k.getAttribute('data-kpi')))).toEqual(['mrr', 'em-teste', 'cadastros', 'acessaram'])
+    expect((await kpis.first().boundingBox())!.y).toBeLessThan((await motivo('contato').boundingBox())!.y)
+    for (const s of ['emails', 'whatsapp', 'webhooks', 'custos']) await expect(p.locator(`[data-saude="${s}"]`), s).toBeVisible()
+    await expect(p.locator('[data-etapa-do-funil]')).toHaveCount(4)
+    for (const k of ['recebido', 'custos', 'resultado']) await expect(p.locator(`[data-dinheiro="${k}"]`), k).toBeVisible()
 
     // Os outros quatro números moram na Receita.
     await p.goto(`${SIS()}/relatorios`)

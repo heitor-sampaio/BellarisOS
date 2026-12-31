@@ -224,20 +224,35 @@ plano"). Cinco entradas, e o resto em abas dentro delas:
   mais recentes que casam (`recentesQueCasam`, `apps/sistema/lib/auditoria.ts`). O registro
   sem rede aparece sempre; a rede escolhida pelo endereço mostra os dela mesmo se for `[sim]`.
   Prova: `e2e/sistema-auditoria.spec.ts`, `apps/sistema/tests/auditoria-busca.test.ts`.
-- **O Início** abre por "Precisam de atenção", uma linha por rede com os motivos
-  (`listaDeTrabalho`, `apps/sistema/lib/redes/lista-de-trabalho.ts`), nesta ordem: o
-  contato combinado para hoje ou atrasado (o da anotação mais nova, de qualquer rede), o
-  teste que termina em até 7 dias ou já terminou, o atraso, a suspensa, a desligada à mão e
-  "WhatsApp oficial parado" com o motivo curto (o Heitor, 28/12; vem de `whatsapp_saude`, que o app
-  da rede grava: o Sistema não fala com a Meta. Prova: `e2e/sistema-inicio-whatsapp.spec.ts`).
-  Depois, quatro números: MRR, recebido no mês, em teste e em atraso. Em dia, suspensas,
-  novas e canceladas estão em Financeiro → Receita.
+- **O Início** é o painel do estado do sistema (o Heitor, 31/12/2026: "O ideal dela é ser um
+  dashboard de resumo geral do estado do sistema"; e, ao desenho, "aprovado, pode escrever o
+  desenho e construir"). De cima para baixo: quatro números (MRR, em teste,
+  cadastros em 30 dias, acessaram em 7 dias), "Precisam de atenção", a saúde do sistema, o
+  funil em quatro etapas e o dinheiro do mês. Cada bloco usa a conta da aba dele e leva a ela.
+  - **Precisam de atenção** é uma linha por motivo, com a quantidade, que abre ali as redes
+    (`gruposDeAtencao`, `apps/sistema/lib/inicio/atencao.ts`; os motivos de cada rede saem de
+    `listaDeTrabalho`). A rede com dois motivos está nos dois. Contato para hoje, teste
+    acabando, teste que acabou, fatura vencida e chamado esperando aparecem também zerados;
+    em atraso ou suspensa sem fatura vencida, desligada à mão e WhatsApp parado, só quando há.
+    O chamado abre a página da rede: não há atalho para o app do suporte.
+  - **O teste que acabou sem assinar não é atraso**: o banco guarda os dois como `past_due`
+    (e `suspended`), e o que separa é a fatura. Sem nenhuma (a removida não conta), é teste
+    que acabou; com uma `OVERDUE`, é fatura vencida. No funil, em atraso só conta como
+    "Assinaram" se já pagou.
+  - **A saúde**: os e-mails do teste e os webhooks dos últimos 7 dias, a pior situação dos
+    números oficiais (`whatsapp_saude`, que o app da rede grava: o Sistema não fala com a
+    Meta) e a leitura dos custos. `apps/sistema/lib/inicio/saude.ts`.
+  - **Os custos carregam à parte** (`lerCustos`, a mesma leitura da aba Custos): dependem de
+    serviços de fora, e a falha deles não derruba o Início.
+  - **As redes internas** (`platform_redes_internas`) ficam fora do Início e da Receita, como
+    as `[sim]` (na Receita, regra do Claude: o MRR não pode divergir entre as duas telas).
 - **A página da rede** tem a situação, o plano, o valor e o próximo vencimento no topo, e
   quatro abas (`?aba=`): Assinatura (com os dados da rede e o acesso), Contato, Equipe e
   Registro (os 100 últimos). O Contato tem as anotações e os e-mails do teste, e vale para
   a rede em qualquer situação; quem a criou aparece na que está em teste ou saiu há até 30
   dias. O ADMIN anota ali ou na janela de Em teste; o GERENTE lê.
-- Prova: `e2e/sistema-inicio-e-rede.spec.ts`, `apps/sistema/tests/lista-de-trabalho.test.ts`,
+- Prova: `e2e/sistema-inicio-e-rede.spec.ts`, `e2e/sistema-inicio-whatsapp.spec.ts`,
+  `apps/sistema/tests/inicio.test.ts`, `apps/sistema/tests/lista-de-trabalho.test.ts`,
   `e2e/sistema-menu.spec.ts`, `apps/sistema/tests/menu.test.ts` e
   `apps/sistema/tests/simulacao.test.ts`.
 

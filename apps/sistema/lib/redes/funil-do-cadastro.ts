@@ -33,7 +33,8 @@ export type ChaveDaEtapa = (typeof ETAPAS)[number]['chave']
 /** Os cadastros que o funil conta: os dos últimos 30 dias. */
 export const DIAS_DO_FUNIL = 30
 
-const assinou = (r: FatosDoCadastro) => !!r.pagou_em || r.situacao === 'active' || r.situacao === 'past_due'
+/** Em atraso sem nunca ter pago é o teste que acabou sem assinar, não uma assinatura. */
+const assinou = (r: FatosDoCadastro) => !!r.pagou_em || r.situacao === 'active'
 
 /** A última etapa cumprida. Quem pulou uma (o cliente antes da unidade) conta pela mais adiantada. */
 function ondeParou(r: FatosDoCadastro): { chave: ChaveDaEtapa; em: string | null } {

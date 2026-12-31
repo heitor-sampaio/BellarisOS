@@ -239,17 +239,18 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
     await comSessao(browser, async p => {
       await p.goto(`${SIS()}/?${grupoNaUrl()}`)
       await expect(p.getByRole('heading', { name: 'Início', exact: true })).toBeVisible()
-      await expect(p.getByText('10 redes no BellarisOS')).toBeVisible()
+      await expect(p.getByText('10 redes, 7 novas em 7 dias')).toBeVisible()
       await expect(valor(p, 'mrr')).toHaveText(reais(45_000))
-      await expect(nota(p, 'mrr')).toHaveText('cobrança ligada no Asaas · 1 com plano e sem cobrança')
-      await expect(valor(p, 'recebido')).toHaveText(reais(30_000))
+      await expect(nota(p, 'mrr')).toHaveText('2 redes pagantes')
+      await expect(p.locator('[data-dinheiro="recebido"]')).toContainText(reais(30_000))
       await expect(valor(p, 'em-teste')).toHaveText('2')
       await expect(nota(p, 'em-teste')).toHaveText('1 acabam em 7 dias')
-      await expect(valor(p, 'em-atraso')).toHaveText('1')
-      // Precisam de atenção: C (atraso), H (suspensa), F e G (teste acabando ou vencido), I (desligada).
-      const atencao = p.locator('table[aria-label="Precisam de atenção"] tbody tr')
-      await expect(atencao).toHaveCount(5)
-      for (const l of 'CHFGI') await expect(atencao.filter({ hasText: `${GRUPO} ${l}` })).toHaveCount(1)
+      // Precisam de atenção, por motivo: C (fatura vencida), H (suspensa sem fatura), F (teste
+      // acabando), G (o teste acabou sem assinar), I (desligada).
+      for (const [motivo, l] of [['fatura', 'C'], ['atraso', 'H'], ['teste-acabando', 'F'], ['teste-acabou', 'G'], ['desligada', 'I']] as const) {
+        await expect(p.locator(`[data-motivo="${motivo}"] li`), motivo).toHaveCount(1)
+        await expect(p.locator(`[data-motivo="${motivo}"] li`), motivo).toContainText(`${GRUPO} ${l}`)
+      }
 
       // Os outros quatro números foram para a Receita (o Heitor, 28/12: "seguir com o plano").
       await p.goto(`${SIS()}/relatorios?${grupoNaUrl()}`)
@@ -261,6 +262,18 @@ test.describe.serial('as contas do Relatórios e do Painel', () => {
       await expect(valor(p, 'canceladas')).toHaveText('1')
       await expect(nota(p, 'canceladas')).toHaveText('2 no total')
     })
+  })
+
+  test('a rede interna fica fora do Início e da Receita', async ({ browser }) => {
+    await gravar('marcar a A como interna', db().from('platform_redes_internas').insert({ tenant_id: redes.A }))
+    try {
+      await comSessao(browser, async p => {
+        for (const rota of ['/', '/relatorios']) {
+          await p.goto(`${SIS()}${rota}?${grupoNaUrl()}`)
+          await expect(valor(p, 'mrr'), rota).toHaveText(reais(15_000))
+        }
+      })
+    } finally { await gravar('desmarcar', db().from('platform_redes_internas').delete().eq('tenant_id', redes.A!)) }
   })
 
   test('as redes [sim] não aparecem na lista do Início nem entram nos números', async ({ browser }) => {

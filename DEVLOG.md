@@ -1778,6 +1778,17 @@ pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 
+### 2026-12-31 — O Início do Sistema virou painel
+
+O Heitor: "ta estranho uma lista grande, com blocos no final e acho que faltam informações importantes também. O ideal
+dela é ser um dashboard de resumo geral do estado do sistema". Quatro números no topo, a atenção agrupada por motivo (que
+abre as redes ali), a saúde do sistema, o funil em quatro etapas e o dinheiro do mês. Regras: `docs/regras/plataforma.md`,
+"O Início"; desenho em `docs/superpowers/specs/2026-12-31-inicio-painel-design.md`.
+
+- **O engano que a tela antiga tinha**: contava como "Em atraso" o teste que acabou sem assinar (9 redes na produção,
+  nenhuma com fatura), e o funil contava as mesmas como "Assinaram". O que separa agora é a fatura.
+- Migration `20270222100001`: as redes internas saem dos números do Início e da Receita.
+
 ### 2026-12-31 — "Em teste" e "Saíram do teste" trocam na hora
 
 O Heitor: "essa visualizacao demora muito pra trocar, sem qualquer indicacao de que algo esta sendo processado". Cada

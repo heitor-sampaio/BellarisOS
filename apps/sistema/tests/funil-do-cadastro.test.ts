@@ -19,6 +19,10 @@ describe('a etapa em que a rede parou', () => {
     expect(etapaDaRede(r({ rede_em: '2026-12-21T15:00:00Z', unidade_em: '2026-12-24T14:00:00Z' }), AGORA))
       .toMatchObject({ chave: 'unidade', ha: 'hoje' })
   })
+  it('em atraso sem nunca ter pago é o teste que acabou, não uma assinatura (31/12/2026)', () => {
+    expect(etapaDaRede(r({ situacao: 'past_due' }), AGORA).chave).toBe('cadastro')
+    expect(etapaDaRede(r({ situacao: 'past_due', pagou_em: '2026-12-22T15:00:00Z' }), AGORA).chave).toBe('assinou')
+  })
   it('uma etapa pulada não segura a seguinte', () => {
     expect(etapaDaRede(r({ unidade_em: '2026-12-21T15:00:00Z', agendamento_em: '2026-12-22T15:00:00Z' }), AGORA).chave).toBe('agendamento')
   })

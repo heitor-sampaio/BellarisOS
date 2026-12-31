@@ -2609,8 +2609,38 @@ a.suporte-link-forte:hover { color: var(--brand); }
   .funil-cadastro li { grid-template-columns: minmax(0, 1fr) 28px 132px; gap: 4px 10px; }
   .funil-cadastro-trilho { grid-column: 1 / -1; grid-row: 2; }
 }
-/* Os motivos de cada rede na lista do Início. */
-.inicio-motivos { display: flex; flex-wrap: wrap; gap: 6px; }
+/* O Início do sistema: o painel do estado do sistema (31/12/2026). */
+.inicio-kpis > a { text-decoration: none; }
+.inicio-kpis > a.card:hover { border-color: var(--brand); }
+.inicio-par { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.inicio-par > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.inicio-bloco { padding: 0; overflow: hidden; }
+.inicio-bloco .suporte-secao-titulo { padding-bottom: 10px; }
+.inicio-bloco h2 a, .inicio-linha > a { color: inherit; text-decoration: none; }
+.inicio-bloco h2 a:hover, .inicio-linha > a:hover { color: var(--brand); }
+.inicio-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 8px 16px;
+  border-top: 1px solid var(--border); font-size: var(--text-sm-sz); color: var(--text); }
+.inicio-linha[data-vazio] { color: var(--text-muted); }
+.inicio-quantos { display: inline-block; min-width: 24px; font-weight: var(--weight-extrabold); font-variant-numeric: tabular-nums; }
+.inicio-valor { font-weight: var(--weight-extrabold); font-size: var(--text-sm-sz); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inicio-nota { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; text-align: right; font-size: var(--text-xs-sz); color: var(--text-muted); }
+.inicio-nota svg { flex-shrink: 0; transition: transform 150ms; }
+.inicio-motivo > summary { cursor: pointer; list-style: none; }
+.inicio-motivo > summary::-webkit-details-marker { display: none; }
+.inicio-motivo > summary:hover { background: var(--bg-app); }
+.inicio-motivo[open] > summary svg { transform: rotate(90deg); }
+.inicio-motivo ul { list-style: none; margin: 0; padding: 0 16px 10px 44px; }
+.inicio-motivo li { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 6px 0; }
+.inicio-funil { padding: 4px 16px 18px; }
+.inicio-funil li { grid-template-columns: 170px minmax(0, 1fr) 40px; }
+/* Numa coluna só, a saúde vem logo depois da atenção. */
+@media (max-width: 900px) {
+  .inicio-par { display: flex; flex-direction: column; align-items: stretch; }
+  .inicio-par > div { display: contents; }
+  .inicio-par > div:first-child > :last-child { order: 1; }
+  .inicio-par > div:last-child > :last-child { order: 2; }
+}
+@media (max-width: 640px) { .inicio-funil li { grid-template-columns: minmax(0, 1fr) 40px; } }
 /* O resumo no topo da página da rede. */
 [data-resumo-da-rede] { margin: 0; padding: 14px 18px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 [data-resumo-da-rede] dd { margin: 2px 0 0; }
