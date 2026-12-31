@@ -1784,6 +1784,10 @@ O Heitor: "essa visualizacao demora muito pra trocar, sem qualquer indicacao de 
 clique refazia a leitura inteira (1,7 s em média só na consulta das redes), com as duas listas já na página. A troca
 agora é no navegador, e o endereço acompanha (`AbasDoTeste`).
 
+No mesmo dia ("pode acelerar a consulta e colocar o aviso de carregando"): a migration `20270221100001` faz a consulta
+achar os logins pelo índice (1.553 ms para 181 ms na produção), a página ganhou o esqueleto e o "Mostrar simulações",
+o giro. O que as funções devolvem não mudou.
+
 ### 2026-12-29 — O uso das funcionalidades
 
 O Heitor: "saber quais funcionalidades do sistema são mais usadas pelos usuarios, pra saber o que é bom e o que é ruim,

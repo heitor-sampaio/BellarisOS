@@ -274,6 +274,38 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
     })
   })
 
+  // O Heitor, 31/12: "pode acelerar a consulta e colocar o aviso de carregando".
+  test('enquanto o servidor não responde, a página e o "Mostrar simulações" dizem que estão carregando', async ({ browser }) => {
+    await comSessao(browser, admin.estado, async p => {
+      let soltar = () => {}
+      const segurar = () => { const espera = new Promise<void>(ok => { soltar = ok }); return espera }
+      let espera = Promise.resolve()
+      // Segura só a navegação; a busca antecipada do Next (que traz o esqueleto) passa.
+      await p.route(u => u.pathname === '/em-teste', async r => {
+        const h = r.request().headers()
+        if (h['rsc'] && !h['next-router-prefetch']) await espera
+        await r.continue()
+      })
+
+      await p.goto(`${SIS()}/`, { waitUntil: 'networkidle' })
+      espera = segurar()
+      await p.getByRole('navigation', { name: 'Administração do sistema' }).getByRole('link', { name: 'Em teste' }).click()
+      await expect(p.getByRole('status', { name: 'Carregando' })).toBeVisible()
+      soltar()
+      await expect(p.getByRole('heading', { name: 'Em teste', exact: true })).toBeVisible()
+      await expect(p.getByRole('status', { name: 'Carregando' })).toHaveCount(0)
+
+      const mostrar = p.getByRole('link', { name: 'Mostrar simulações' })
+      espera = segurar()
+      await mostrar.click()
+      await expect(mostrar).toHaveAttribute('aria-busy', 'true')
+      soltar()
+      await expect(p).toHaveURL(/sim=1/)
+      await expect(mostrar).toHaveAttribute('aria-pressed', 'true')
+      await expect(mostrar).not.toHaveAttribute('aria-busy', 'true')
+    })
+  })
+
   // O Heitor, 02/12: "3 - esconde da rede, fica só no sistema".
   test('a rede não vê o acompanhamento em Configurações → Suporte; ele fica só no sistema', async ({ browser }) => {
     // Os três registros existem (anotou, editou, apagou) e o sistema os mostra.

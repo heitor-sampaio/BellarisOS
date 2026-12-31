@@ -33,13 +33,15 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
   const params = await searchParams
 
   const admin = createAdminClient()
-  const redesDoBanco = (await lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
-    .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'))
-    .filter(r => apareceNaLista(r.nome, params))
-
+  const [todas, resumoDosEmails] = await Promise.all([
+    lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
+      .order('entrou_em', { ascending: false }).order('id').range(de, ate), 'carregar as redes em teste'),
+    lerTodas<EmailsDaRede & { tenant_id: string }>((de, ate) => admin.rpc('emails_do_teste_resumo')
+      .order('tenant_id').range(de, ate), 'carregar os e-mails do teste'),
+  ])
+  const redesDoBanco = todas.filter(r => apareceNaLista(r.nome, params))
+  const emails = new Map(resumoDosEmails.map(e => [e.tenant_id, e]))
   const anotacoes = await lerAnotacoes(redesDoBanco.map(r => r.id))
-  const emails = new Map((await lerTodas<EmailsDaRede & { tenant_id: string }>((de, ate) => admin.rpc('emails_do_teste_resumo')
-    .order('tenant_id').range(de, ate), 'carregar os e-mails do teste')).map(e => [e.tenant_id, e]))
   const agora = new Date()
   const { redes, saidas } = acompanharTestes(redesDoBanco, anotacoes, agora)
   // Os números do topo sem as redes de simulação; a lista as mostra.

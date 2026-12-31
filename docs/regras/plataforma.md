@@ -924,7 +924,11 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   contato para hoje, depois quem saiu mais recentemente. O "Contato para hoje"
   do topo conta as duas abas; os outros três números são das redes em teste.
   As duas listas vêm na mesma leitura e a troca é só no navegador
-  (`AbasDoTeste`): a consulta leva mais de 1 s, e trocar de aba não a repete.
+  (`AbasDoTeste`): trocar de aba não a repete.
+  Enquanto a página lê, aparece o esqueleto (`em-teste/loading.tsx`), e o "Mostrar
+  simulações" gira. Consulta que liga `users.auth_id` (texto) a `auth.users` ou
+  `auth.sessions` converte o `auth_id` para uuid, nunca o `id` para texto: o
+  contrário varre a tabela inteira por rede (`tests/login-pelo-indice.test.ts`).
 - **As anotações** (`platform_trial_notes`, RLS ligada e zero políticas, como
   toda tabela da plataforma): a nota (até 2000 caracteres) e a data opcional
   do próximo contato, uma linha por contato. Editam-se (o texto e o próximo
