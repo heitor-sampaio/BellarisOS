@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     if (linhas.length) {
       await gravar(admin.from('platform_custos_railway').upsert(linhas, { onConflict: 'ciclo_inicio' }), 'gravar o consumo da Railway')
     }
-    // A leitura já entrou: o registro para a aba Infra não a desfaz.
+    // A leitura já entrou: o registro para a página Infra não a desfaz.
     try { await registrarTarefas(admin, [{ job: 'custos-railway', ok: true, ms: Date.now() - Date.parse(agora) }]) }
     catch (e) { console.error('[cron/custos-railway]', mensagemDoErro(e)) }
     return NextResponse.json({ ok: true, ciclos: linhas.length })

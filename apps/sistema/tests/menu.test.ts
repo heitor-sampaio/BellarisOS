@@ -3,18 +3,19 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { MENU, lugarNoMenu } from '@/lib/menu'
 
-/** O menu do Sistema (o Heitor, 28/12/2026: "seguir com o plano"): cinco entradas, o resto em abas. */
+/** O menu do Sistema (o Heitor, 28/12/2026: "seguir com o plano"), com a Infra no menu principal (31/12): seis entradas, o resto em abas. */
 const PAINEL = join(__dirname, '..', 'app', '(painel)')
 const enderecos = MENU.flatMap(s => s.abas.length ? s.abas.map(a => a.href) : [s.href])
 
 describe('o menu do Sistema', () => {
-  it('tem cinco entradas, com as abas de cada uma', () => {
+  it('tem seis entradas, com as abas de cada uma', () => {
     expect(MENU.map(s => [s.rotulo, s.abas.map(a => a.rotulo)])).toEqual([
       ['Início', []],
       ['Em teste', ['Acompanhamento', 'Funil', 'E-mails']],
       ['Redes', ['Redes', 'Uso']],
       ['Financeiro', ['Receita', 'Custos', 'Copilot']],
-      ['Configurações', ['Geral', 'Planos', 'Equipe', 'Webhooks', 'Infra', 'Auditoria']],
+      ['Infra', []],
+      ['Configurações', ['Geral', 'Planos', 'Equipe', 'Webhooks', 'Auditoria']],
     ])
   })
 
@@ -44,6 +45,7 @@ describe('o menu do Sistema', () => {
     ['/redes/abc', 'Redes', 'Redes'],
     ['/redes/uso/agenda', 'Redes', 'Uso'],
     ['/copilot', 'Financeiro', 'Copilot'],
+    ['/infra', 'Infra', null],
     ['/auditoria', 'Configurações', 'Auditoria'],
   ])('%s acende %s e a aba %s', (rota, secao, aba) => {
     const l = lugarNoMenu(rota)

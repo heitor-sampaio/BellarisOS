@@ -90,14 +90,55 @@ export async function entregarAoSistema(env, corpo, buscar = fetch) {
   }
 }
 
-async function enviarEmail(env, d, { chave: idempotencia, assunto, texto }) {
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replaceAll('&#60;', '&lt;').replaceAll('&#62;', '&gt;')
+const FONTE = "font-family:'Hanken Grotesk',Arial,Helvetica,sans-serif;"
+const TABELA = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"'
+/** Fundo e letra do selo: as cores do Rosé Vivo por extenso, porque programa de e-mail não lê `var(--token)`. */
+const TONS = { perigo: ['#fdecea', '#b42318'], aviso: ['#fbeed6', '#c98a1e'], bom: ['#e2f1ea', '#3f9b6f'] }
+
+/**
+ * O e-mail do aviso, na mesma moldura dos e-mails do teste. Mora aqui, e não no
+ * Sistema, porque também sai quando o Sistema está fora.
+ */
+export function htmlDoAviso({ titulo, itens, link }) {
+  const item = ({ nome, selo, tom, linhas }) => {
+    const [fundo, letra] = TONS[tom] ?? TONS.aviso
+    return `
+<tr><td style="border-top:1px solid #f0e6e3;padding:16px 0;">
+<table ${TABELA}><tr>
+<td style="${FONTE}font-size:16px;font-weight:800;color:#221619;">${esc(nome)}</td>
+<td align="right" valign="top"><span style="display:inline-block;padding:3px 10px;border-radius:999px;background-color:${fundo};${FONTE}font-size:12px;font-weight:700;color:${letra};white-space:nowrap;">${esc(selo)}</span></td>
+</tr></table>
+<div style="padding-top:4px;${FONTE}font-size:15px;line-height:1.6;color:#6b5d61;">${linhas.map(esc).join('<br>')}</div>
+</td></tr>`
+  }
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(titulo)}</title>
+<style>@media (max-width:480px){.miolo{padding:22px 18px !important}.titulo{font-size:22px !important}}</style></head>
+<body style="margin:0;padding:0;background-color:#f8f8f8;">
+<table ${TABELA}><tr><td align="center" style="padding:32px 12px;">
+<table ${TABELA} style="max-width:600px;">
+<tr><td style="padding:0 4px 18px 4px;${FONTE}font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#c34d6b;">BellarisOS &#10022;</td>
+<td align="right" style="padding:0 4px 18px 4px;${FONTE}font-size:13px;color:#6b5d61;">Infra</td></tr>
+<tr><td colspan="2" class="miolo" style="background-color:#ffffff;border:1px solid #f0e6e3;border-radius:12px;padding:32px;">
+<h1 class="titulo" style="margin:0 0 20px 0;${FONTE}font-size:26px;line-height:1.25;font-weight:800;letter-spacing:-0.6px;color:#221619;">${esc(titulo)}</h1>
+<table ${TABELA}>${itens.map(item).join('')}
+</table>${link ? `
+<a href="${esc(link)}" style="display:inline-block;margin-top:12px;padding:13px 27px;border:1px solid #c34d6b;border-radius:10px;background-color:#c34d6b;${FONTE}font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">Abrir a Infra</a>` : ''}
+</td></tr>
+<tr><td colspan="2" align="center" style="padding:22px 8px 0 8px;${FONTE}font-size:13px;line-height:1.7;color:#6b5d61;">Este e-mail é automático e não recebe respostas.</td></tr>
+</table></td></tr></table>
+</body></html>`
+}
+
+async function enviarEmail(env, d, { chave: idempotencia, assunto, texto, titulo, itens, link }) {
   try {
     const r = await d.buscar('https://api.resend.com/emails', {
       method: 'POST', signal: AbortSignal.timeout(15_000),
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json', 'Idempotency-Key': idempotencia },
       body: JSON.stringify({
         from: 'BellarisOS <nao-responda@bellarisos.com>', to: env.INFRA_AVISO_PARA.split(',').map(p => p.trim()).filter(Boolean),
-        subject: assunto, text: texto,
+        subject: assunto, text: texto, ...(itens?.length ? { html: htmlDoAviso({ titulo, itens, link }) } : {}),
       }),
     })
     if (r.ok) return true
@@ -135,6 +176,11 @@ export async function rodarInfra(env, deps = {}) {
       chave: `infra-sem-registro-${d.agora().toISOString().slice(0, 13)}`,
       assunto: 'BellarisOS: o monitoramento não consegue registrar',
       texto: [`O Sistema não registrou a conferência: ${r.erro}.`, ruins.length ? `Fora do ar agora:\n${ruins.join('\n')}` : 'Os serviços conferidos responderam.'].join('\n\n'),
+      titulo: 'O monitoramento não consegue registrar',
+      itens: [
+        { nome: 'Registro da conferência', selo: 'parado', tom: 'perigo', linhas: [`Motivo: ${r.erro}`, ...(ruins.length ? [] : ['Os serviços conferidos responderam'])] },
+        ...medidas.filter(m => !m.ok).map(m => ({ nome: SERVICOS.find(s => s.servico === m.servico).nome, selo: 'fora do ar', tom: 'perigo', linhas: [`Motivo: ${m.erro}`] })),
+      ],
     })
     return false
   }

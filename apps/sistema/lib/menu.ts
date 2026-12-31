@@ -1,6 +1,6 @@
 /**
- * O menu do Sistema: cinco entradas, e o resto em abas dentro delas (o Heitor,
- * 28/12/2026). Tela nova entra aqui: `tests/menu.test.ts` recusa a que ficar de fora.
+ * O menu do Sistema: seis entradas, e o resto em abas dentro delas (o Heitor,
+ * 28/12/2026; a Infra no menu principal, 31/12/2026). Tela nova entra aqui: `tests/menu.test.ts` recusa a que ficar de fora.
  */
 export type AbaDoMenu = { href: string; rotulo: string }
 export type SecaoDoMenu = AbaDoMenu & { abas: AbaDoMenu[] }
@@ -21,12 +21,12 @@ export const MENU: SecaoDoMenu[] = [
     { href: '/custos', rotulo: 'Custos' },
     { href: '/copilot', rotulo: 'Copilot' },
   ] },
+  { href: '/infra', rotulo: 'Infra', abas: [] },
   { href: '/configuracoes', rotulo: 'Configurações', abas: [
     { href: '/configuracoes', rotulo: 'Geral' },
     { href: '/planos', rotulo: 'Planos' },
     { href: '/equipe', rotulo: 'Equipe' },
     { href: '/webhooks', rotulo: 'Webhooks' },
-    { href: '/infra', rotulo: 'Infra' },
     { href: '/auditoria', rotulo: 'Auditoria' },
   ] },
 ]

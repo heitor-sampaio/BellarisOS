@@ -5,7 +5,7 @@ import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste 
 /**
  * O monitoramento da infra (o Heitor, 31/12/2026: "status dos serviços,
  * conferidos a cada 5 minutos"): a rodada que o cron entrega, a queda na
- * segunda falha seguida, o aviso e a aba Infra.
+ * segunda falha seguida, o aviso e a página Infra.
  *
  * As tabelas são da plataforma inteira: só no banco desta máquina, onde nenhum
  * cron roda. A limpeza apaga só as rodadas, as quedas e as tarefas daqui.

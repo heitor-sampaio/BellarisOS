@@ -55,7 +55,7 @@ const TIMEOUT_MS = 120_000
 
 let failed = 0
 
-/** O que rodou, para a aba Infra do Sistema dizer se cada tarefa está em dia. */
+/** O que rodou, para a página Infra do Sistema dizer se cada tarefa está em dia. */
 const rodadas = []
 
 /**

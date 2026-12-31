@@ -14,7 +14,7 @@ function useAbertoAVista(aberto: string | undefined) {
   return linha
 }
 
-/** As cinco entradas do Sistema, no topo. */
+/** As entradas do Sistema, no topo. */
 export function NavDoSistema() {
   const lugar = lugarNoMenu(usePathname())
   const linha = useAbertoAVista(lugar?.secao.href)

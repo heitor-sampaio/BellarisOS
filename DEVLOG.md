@@ -1781,9 +1781,10 @@ Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
 ### 2026-12-31 — O monitoramento da infra
 
 O Heitor: "eu quero um monitoramento de infra, com status dos serviços, conferidos a cada 5 minutos".
-O Automations Cron mede 13 serviços e o Sistema mostra na aba Infra (Configurações), com as 24 horas, o
+O Automations Cron mede 13 serviços e o Sistema mostra na página Infra (no menu principal, a pedido dele no mesmo dia), com as 24 horas, o
 tempo no ar em 30 dias, as tarefas agendadas e as quedas. A segunda falha seguida manda e-mail, e a volta
-também; o e-mail sai do cron, e por isso existe com o Sistema ou o banco fora. O Início ganhou a linha
+também; o e-mail sai do cron, e por isso existe com o Sistema ou o banco fora, no modelo da marca ("ta meio feio o
+email ne, da pra fazer um template bonitinho"). O Início ganhou a linha
 "Infra". Com a Railway inteira fora ninguém avisa: um monitor externo ficou como opção. Regras em
 `docs/regras/plataforma.md`; desenho em `docs/superpowers/specs/2026-12-31-monitor-de-infra-design.md`.
 

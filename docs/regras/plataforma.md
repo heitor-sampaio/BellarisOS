@@ -197,7 +197,8 @@ um muro que não depende de cada trava do código.
 
 **O menu do Sistema** (o Heitor, 28/12/2026: "to achando o sistema de admin do
 sistema, meio bagunçado"; e, ao plano, "pode esconder as simulações e seguir com o
-plano"). Cinco entradas, e o resto em abas dentro delas:
+plano"; e, em 31/12, "tira a infra de uma aba de configurações e deixa ela como pagina do
+menu principal"). Seis entradas, e o resto em abas dentro delas:
 
 | Entrada | Abas |
 |---|---|
@@ -205,6 +206,7 @@ plano"). Cinco entradas, e o resto em abas dentro delas:
 | Em teste | Acompanhamento (`/em-teste`), Funil (`/em-teste/funil`), E-mails (`/emails`) |
 | Redes | Redes (`/redes`), Uso (`/redes/uso`) |
 | Financeiro | Receita (`/relatorios`), Custos (`/custos`), Copilot (`/copilot`) |
+| Infra (`/infra`) | |
 | Configurações | Geral (`/configuracoes`), Planos, Equipe, Webhooks, Auditoria |
 
 - O menu mora em `apps/sistema/lib/menu.ts`; tela nova entra ali, e
@@ -3018,14 +3020,16 @@ abaixo (duas falhas, 3 s, 15 min, os prazos das tarefas) são do Claude.
   a cada 5 minutos: os quatro apps, o banco (uma função pública que lê uma tabela), login,
   arquivos, tempo real, WhatsApp Web, Meta, Asaas, OpenAI e Resend. Os de fora são chamados sem
   chave, e qualquer resposta abaixo de 500 é estar no ar. Nada gasta, grava nem envia.
-- **Quem grava e mostra** é o Sistema: `POST /api/cron/infra` e a aba Infra (Configurações). O
+- **Quem grava e mostra** é o Sistema: `POST /api/cron/infra` e a página Infra, no menu principal. O
   GERENTE vê. Tabelas `platform_infra_rodadas` (31 dias), `_quedas` (ficam) e `_tarefas`.
 - **Fora do ar é a segunda falha seguida** (`infra_registrar`); a primeira é "instável" e não
   avisa. A repetição de 30 segundos do script não conta como segunda. Lento (acima de 3 s)
   aparece na tela e não avisa.
 - **O e-mail sai do script, nunca do Sistema**: assim existe aviso com o Sistema ou o banco
   fora. Um na queda, um na volta; só fica como avisado depois que o Resend aceita. Quando o
-  Sistema não registra, o script espera 30 s, mede de novo e avisa direto, um por hora.
+  Sistema não registra, o script espera 30 s, mede de novo e avisa direto, um por hora. O modelo
+  (`htmlDoAviso`, no script, na moldura dos e-mails do teste) é o mesmo nos dois casos; o Sistema
+  manda só as peças (`montarAviso`), e o texto puro vai junto.
 - **Mais de 15 minutos sem conferência** aparece no topo da aba e no Início, e vira a queda
   "Conferência" na volta. O último resultado deixa de valer: os serviços ficam "sem conferir".
 - **As tarefas agendadas**: o cron conta ao Sistema o que rodou. Atrasada é a que não dá certo

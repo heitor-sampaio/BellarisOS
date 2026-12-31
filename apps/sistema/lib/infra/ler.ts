@@ -5,7 +5,7 @@ import type { Rodada } from './situacao'
 
 type Admin = ReturnType<typeof createAdminClient>
 
-/** A última rodada e os serviços com queda aberta: o que o Início e a aba Infra dizem numa linha. */
+/** A última rodada e os serviços com queda aberta: o que o Início e a página Infra dizem numa linha. */
 export async function lerSituacaoDaInfra(admin: Admin): Promise<{ rodada: Rodada | null; abertas: string[] }> {
   const [rodada, abertas] = await Promise.all([
     ler(admin.from('platform_infra_rodadas').select('em, avisa, medidas').order('em', { ascending: false }).limit(1).maybeSingle<Rodada>(), 'ler a última conferência da infra'),

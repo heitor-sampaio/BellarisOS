@@ -2642,7 +2642,7 @@ a.suporte-link-forte:hover { color: var(--brand); }
 }
 @media (max-width: 640px) { .inicio-funil li { grid-template-columns: minmax(0, 1fr) 40px; } }
 
-/* A aba Infra do Sistema: uma linha por serviço, com as 24 horas em barras. */
+/* A página Infra do Sistema: uma linha por serviço, com as 24 horas em barras. */
 .infra-geral { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 18px 20px; }
 .infra-geral p { margin: 0; font-size: var(--text-title); font-weight: var(--weight-extrabold); }
 .infra-geral[data-tom="bom"]    { background: var(--success-soft); color: var(--success); border-color: transparent; }

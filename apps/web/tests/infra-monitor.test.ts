@@ -78,6 +78,26 @@ describe('a entrega e o aviso', () => {
     expect((email[1]!.headers as Record<string, string>)['Idempotency-Key']).toBe('infra-1')
   })
 
+  it('o e-mail vai com o modelo e o texto puro; o que vem de fora é escapado', async () => {
+    const comItens = { ...aviso, titulo: 'App da rede está fora do ar', link: 'https://sis.test/infra', itens: [{ nome: 'App da rede', selo: 'fora do ar', tom: 'perigo', linhas: ['Motivo: <b>502</b>'] }] }
+    const b = falso((url, i) => url.includes('/api/cron/infra') && 'medidas' in JSON.parse(String(i.body)) ? Response.json({ ok: true, aviso: comItens }) : undefined)
+    await rodarInfra(ENV, deps(b))
+    const { html, text } = corpo(para(b, '/emails')[0]!)
+    expect(text).toBe('x')
+    expect(html).toContain('App da rede está fora do ar</h1>')
+    expect(html).toContain('Motivo: &lt;b&gt;502&lt;/b&gt;')
+    expect(html).toContain('href="https://sis.test/infra"')
+  })
+
+  it('sem o Sistema, o e-mail tem o mesmo modelo, com o que está fora e sem o botão', async () => {
+    const b = falso(url => url.includes('sis.test') ? new Response('', { status: 502 }) : undefined)
+    await rodarInfra(ENV, deps(b))
+    const { html } = corpo(para(b, '/emails')[0]!)
+    expect(html).toContain('O monitoramento não consegue registrar</h1>')
+    expect(html).toContain('Motivo: respondeu 502')
+    expect(html).not.toContain('href=')
+  })
+
   it('o Resend recusou: não confirma, e a próxima rodada tenta de novo', async () => {
     const b = falso(url => url.includes('/emails') ? new Response('', { status: 500 }) : url.includes('/api/cron/infra') ? Response.json({ ok: true, aviso }) : undefined)
     expect(await rodarInfra(ENV, deps(b))).toBe(false)

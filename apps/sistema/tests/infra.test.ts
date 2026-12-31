@@ -71,6 +71,24 @@ describe('o e-mail', () => {
     expect(a.chave).toBe(montarAviso([q({ id: 'b', servico: 'banco' }), q()], 'u')!.chave)
     expect(montarAviso([], 'u')).toBeNull()
   })
+  it('as peças do e-mail bonito: o título, um item por queda e o link', () => {
+    const a = montarAviso([q()], 'https://sis.test')!
+    expect(a.link).toBe('https://sis.test/infra')
+    expect(a.titulo).toBe('App da rede está fora do ar')
+    expect(a.itens).toEqual([{ nome: 'App da rede', selo: 'fora do ar', tom: 'perigo', linhas: ['Desde 31/12 às 11:10', 'Motivo: respondeu 502'] }])
+    const v = montarAviso([q({ ate: '2026-12-31T14:25:00Z' })], 'u')!
+    expect(v.titulo).toBe('App da rede voltou')
+    expect(v.itens).toEqual([{ nome: 'App da rede', selo: 'voltou', tom: 'bom', linhas: ['Voltou às 11:25 de 31/12', 'Ficou 15 min fora do ar', 'Motivo: respondeu 502'] }])
+    expect(montarAviso([q(), q({ id: 'b', servico: 'banco' })], 'u')!.titulo).toBe('2 serviços fora do ar')
+    expect(montarAviso([q(), q({ id: 'b', servico: 'banco', ate: '2026-12-31T14:25:00Z' })], 'u')!.titulo).toBe('1 caiu, 1 voltou')
+  })
+  it('as tarefas e a conferência falam do que são', () => {
+    const erro = 'Automações há 21 min sem rodar certo'
+    expect(montarAviso([q({ servico: 'tarefas', erro })], 'u')).toMatchObject({ titulo: 'Há tarefas agendadas atrasadas', itens: [{ selo: 'atrasadas' }] })
+    expect(montarAviso([q({ servico: 'tarefas', erro, ate: '2026-12-31T14:25:00Z' })], 'u')!.titulo).toBe('As tarefas agendadas voltaram ao horário')
+    expect(montarAviso([q({ servico: 'conferencia', erro: 'sem conferência', ate: '2026-12-31T14:25:00Z' })], 'u'))
+      .toMatchObject({ titulo: 'A conferência ficou parada', itens: [{ selo: 'ficou parada', tom: 'aviso', linhas: ['De 31/12 às 11:10 até 31/12 às 11:25', 'Nesse período nada foi conferido'] }] })
+  })
 })
 
 it('há quanto tempo', () => {
