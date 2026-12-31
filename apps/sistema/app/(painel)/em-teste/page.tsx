@@ -4,6 +4,7 @@ import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { lerTodas } from '@estetica-os/nucleo/lib/db'
 import { acompanharTestes, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
 import { contatoDaLinha, lerAnotacoes } from '@/lib/redes/contato'
+import { AbasDoTeste } from '@/components/sistema/abas-do-teste'
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
 import { MostrarSimulacoes } from '@/components/sistema/mostrar-simulacoes'
@@ -27,10 +28,9 @@ const diaCurto = (iso: string) =>
  * quem saiu nos últimos 30 dias, com a situação. As redes do E2E só com
  * `?teste=1`, as de simulação só com `?sim=1`, e estas nunca nos números do topo.
  */
-export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ sim?: string; teste?: string; ver?: string }> }) {
+export default async function EmTestePage({ searchParams }: { searchParams: Promise<{ sim?: string; teste?: string }> }) {
   const ctx = await getPlatformContext({ verSistema: true })
   const params = await searchParams
-  const verSaidas = params.ver === 'saiu'
 
   const admin = createAdminClient()
   const redesDoBanco = (await lerTodas<RedeEmTesteDoBanco>((de, ate) => admin.rpc('plataforma_redes_em_teste')
@@ -44,15 +44,66 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
   const { redes, saidas } = acompanharTestes(redesDoBanco, anotacoes, agora)
   // Os números do topo sem as redes de simulação; a lista as mostra.
   const { resumo } = acompanharTestes(redesDoBanco.filter(r => !ehSimulacao(r.nome)), anotacoes, agora)
-  const lista = verSaidas ? saidas : redes
-  const link = (saiu: boolean) => {
-    const q = new URLSearchParams()
-    if (saiu) q.set('ver', 'saiu')
-    if (params.sim === '1') q.set('sim', '1')
-    if (params.teste === '1') q.set('teste', '1')
-    const s = q.toString()
-    return s ? `/em-teste?${s}` : '/em-teste'
-  }
+  const tabela = (lista: typeof redes, verSaidas: boolean) => (
+    <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      {lista.length === 0 ? (
+        <p className="suporte-vazio">{verSaidas ? 'Nenhuma rede saiu do teste nos últimos 30 dias.' : 'Nenhuma rede em teste.'}</p>
+      ) : (
+        <table className="cards-mobile suporte-tabela">
+          <thead>
+            <tr>
+              <th>Rede</th>
+              {verSaidas ? <><th>Situação</th><th>Fim do teste</th></> : <th>Teste</th>}
+              <th>Etapa</th><th>Último acesso</th><th>Unidades</th><th>Equipe</th>
+              <th>Clientes</th><th>Agendamentos</th><th>Próximo contato</th><th><span className="sr-only">Anotações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {lista.map(r => (
+              <tr key={r.id} data-rede-em-teste={r.id}>
+                <td data-label="">
+                  <Link href={`/redes/${r.id}`} className="suporte-link-forte">{r.nome}</Link>
+                  <span className="em-teste-quem">
+                    {[r.responsavel.nome, r.responsavel.email ?? r.email, r.responsavel.telefone ?? r.telefone].filter(Boolean).join(' · ')}
+                  </span>
+                  {r.origem && <span className="em-teste-quem" data-origem>Veio de: {r.origem}</span>}
+                  {!r.responsavel.emailConfirmado && <span className="sistema-selo" data-tom="aviso">E-mail não confirmado</span>}
+                </td>
+                {verSaidas ? <>
+                  <td data-label="Situação" data-par>
+                    <SituacaoDaRede ativa={r.ativa} planStatus={r.situacao} />
+                    {r.pagouEm && <span className="em-teste-quem">pagou em {diaCurto(r.pagouEm)}</span>}
+                  </td>
+                  <td data-label="Fim do teste" data-par>{r.fimDoTeste ? diaCurto(r.fimDoTeste) : '—'}</td>
+                </> : (
+                  <td data-label="Teste" data-par>
+                    <span data-dia-do-teste>{r.textoDoDia}</span>
+                    <span className="em-teste-quem">{r.textoDoFim}</span>
+                  </td>
+                )}
+                <td data-label="Etapa" data-par data-etapa={r.etapa.chave}>
+                  {r.etapa.texto}
+                  {r.etapa.ha && <span className="em-teste-quem">{r.etapa.ha}</span>}
+                </td>
+                <td data-label="Último acesso" data-par data-ultimo-acesso>{r.textoDoUltimoAcesso}</td>
+                <td data-label="Unidades" data-par data-unidades>{r.unidades}</td>
+                <td data-label="Equipe" data-par>{r.membros}</td>
+                <td data-label="Clientes" data-par>{r.clientes}</td>
+                <td data-label="Agendamentos" data-par>{r.agendamentos}</td>
+                <td data-label="Próximo contato" data-par data-proximo-contato>
+                  <DiaDoContato dia={r.proximoContato} contato={r.contato} />
+                </td>
+                <td data-label="">
+                  <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={contatoDaLinha(r, emails.get(r.id), agora)} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+
   return (
     <div className="suporte-pilha-larga">
       <div className="suporte-cabecalho">
@@ -85,72 +136,10 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
         </div>
       </div>
 
-      <div className="seg-desktop em-teste-abas" role="tablist" aria-label="Redes em teste e que saíram">
-        <Link href={link(false)} role="tab" aria-selected={!verSaidas} className="seg-chip">
-          Em teste ({redes.length})
-        </Link>
-        <Link href={link(true)} role="tab" aria-selected={verSaidas} className="seg-chip">
-          Saíram do teste ({saidas.length})
-        </Link>
-      </div>
-
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        {lista.length === 0 ? (
-          <p className="suporte-vazio">{verSaidas ? 'Nenhuma rede saiu do teste nos últimos 30 dias.' : 'Nenhuma rede em teste.'}</p>
-        ) : (
-          <table className="cards-mobile suporte-tabela">
-            <thead>
-              <tr>
-                <th>Rede</th>
-                {verSaidas ? <><th>Situação</th><th>Fim do teste</th></> : <th>Teste</th>}
-                <th>Etapa</th><th>Último acesso</th><th>Unidades</th><th>Equipe</th>
-                <th>Clientes</th><th>Agendamentos</th><th>Próximo contato</th><th><span className="sr-only">Anotações</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map(r => (
-                <tr key={r.id} data-rede-em-teste={r.id}>
-                  <td data-label="">
-                    <Link href={`/redes/${r.id}`} className="suporte-link-forte">{r.nome}</Link>
-                    <span className="em-teste-quem">
-                      {[r.responsavel.nome, r.responsavel.email ?? r.email, r.responsavel.telefone ?? r.telefone].filter(Boolean).join(' · ')}
-                    </span>
-                    {r.origem && <span className="em-teste-quem" data-origem>Veio de: {r.origem}</span>}
-                    {!r.responsavel.emailConfirmado && <span className="sistema-selo" data-tom="aviso">E-mail não confirmado</span>}
-                  </td>
-                  {verSaidas ? <>
-                    <td data-label="Situação" data-par>
-                      <SituacaoDaRede ativa={r.ativa} planStatus={r.situacao} />
-                      {r.pagouEm && <span className="em-teste-quem">pagou em {diaCurto(r.pagouEm)}</span>}
-                    </td>
-                    <td data-label="Fim do teste" data-par>{r.fimDoTeste ? diaCurto(r.fimDoTeste) : '—'}</td>
-                  </> : (
-                    <td data-label="Teste" data-par>
-                      <span data-dia-do-teste>{r.textoDoDia}</span>
-                      <span className="em-teste-quem">{r.textoDoFim}</span>
-                    </td>
-                  )}
-                  <td data-label="Etapa" data-par data-etapa={r.etapa.chave}>
-                    {r.etapa.texto}
-                    {r.etapa.ha && <span className="em-teste-quem">{r.etapa.ha}</span>}
-                  </td>
-                  <td data-label="Último acesso" data-par data-ultimo-acesso>{r.textoDoUltimoAcesso}</td>
-                  <td data-label="Unidades" data-par data-unidades>{r.unidades}</td>
-                  <td data-label="Equipe" data-par>{r.membros}</td>
-                  <td data-label="Clientes" data-par>{r.clientes}</td>
-                  <td data-label="Agendamentos" data-par>{r.agendamentos}</td>
-                  <td data-label="Próximo contato" data-par data-proximo-contato>
-                    <DiaDoContato dia={r.proximoContato} contato={r.contato} />
-                  </td>
-                  <td data-label="">
-                    <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={contatoDaLinha(r, emails.get(r.id), agora)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <AbasDoTeste
+        emTeste={{ rotulo: `Em teste (${redes.length})`, conteudo: tabela(redes, false) }}
+        sairam={{ rotulo: `Saíram do teste (${saidas.length})`, conteudo: tabela(saidas, true) }}
+      />
     </div>
   )
 }

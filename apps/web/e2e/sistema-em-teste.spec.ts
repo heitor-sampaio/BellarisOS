@@ -243,6 +243,37 @@ test.describe.serial('o acompanhamento das redes em teste', () => {
     })
   })
 
+  // O Heitor, 31/12: "essa visualizacao demora muito pra trocar, sem qualquer
+  // indicacao de que algo esta sendo processado". As duas listas já vêm juntas.
+  test('trocar entre "Em teste" e "Saíram do teste" não vai ao servidor, e o endereço acompanha', async ({ browser }) => {
+    await comSessao(browser, admin.estado, async p => {
+      const aba = (nome: RegExp) => p.getByRole('tab', { name: nome })
+      await p.goto(`${SIS()}/em-teste?teste=1`, { waitUntil: 'networkidle' })
+      await expect(linha(p)).toHaveCount(0)
+
+      const pedidos: string[] = []
+      p.on('request', r => { if (new URL(r.url()).pathname === '/em-teste') pedidos.push(r.url()) })
+      await aba(/^Saíram do teste/).click()
+      await expect(linha(p)).toBeVisible()
+      expect(pedidos, 'pedidos ao servidor na troca').toEqual([])
+      await expect(p).toHaveURL(/[?&]ver=saiu/)
+      await aba(/^Em teste/).click()
+      await expect(aba(/^Em teste/)).toHaveAttribute('aria-selected', 'true')
+      await expect(linha(p)).toHaveCount(0)
+      await expect(p).not.toHaveURL(/ver=/)
+      // O voltar do navegador desfaz a troca.
+      await p.goBack()
+      await expect(aba(/^Saíram do teste/)).toHaveAttribute('aria-selected', 'true')
+      await expect(linha(p)).toBeVisible()
+      expect(pedidos, 'pedidos ao servidor na volta').toEqual([])
+
+      // Recarregar abre na mesma aba.
+      await p.reload()
+      await expect(aba(/^Saíram do teste/)).toHaveAttribute('aria-selected', 'true')
+      await expect(linha(p)).toBeVisible()
+    })
+  })
+
   // O Heitor, 02/12: "3 - esconde da rede, fica só no sistema".
   test('a rede não vê o acompanhamento em Configurações → Suporte; ele fica só no sistema', async ({ browser }) => {
     // Os três registros existem (anotou, editou, apagou) e o sistema os mostra.

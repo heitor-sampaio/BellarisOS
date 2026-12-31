@@ -923,6 +923,8 @@ fazer um followup nesse cliente se necessário"). A aba "Em teste" do sistema
   primeira vez e o fim do teste, e segue anotável. A lista põe primeiro o
   contato para hoje, depois quem saiu mais recentemente. O "Contato para hoje"
   do topo conta as duas abas; os outros três números são das redes em teste.
+  As duas listas vêm na mesma leitura e a troca é só no navegador
+  (`AbasDoTeste`): a consulta leva mais de 1 s, e trocar de aba não a repete.
 - **As anotações** (`platform_trial_notes`, RLS ligada e zero políticas, como
   toda tabela da plataforma): a nota (até 2000 caracteres) e a data opcional
   do próximo contato, uma linha por contato. Editam-se (o texto e o próximo

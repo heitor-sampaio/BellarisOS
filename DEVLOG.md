@@ -3,7 +3,7 @@
 Registro do desenvolvimento: o que existe hoje, como chegamos aqui e o que está
 em aberto. Documento único.
 
-**Última atualização: 2026-12-28.**
+**Última atualização: 2026-12-31.**
 
 > **Este arquivo se atualiza a cada entrega** — feature nova ou edição do que já
 > existe (CLAUDE.md §16). Não é para acumular até o fim de uma frente: foi assim
@@ -1777,6 +1777,12 @@ que atende em mais de uma unidade, e revogar consentimento / pedir exclusão
 pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
+
+### 2026-12-31 — "Em teste" e "Saíram do teste" trocam na hora
+
+O Heitor: "essa visualizacao demora muito pra trocar, sem qualquer indicacao de que algo esta sendo processado". Cada
+clique refazia a leitura inteira (1,7 s em média só na consulta das redes), com as duas listas já na página. A troca
+agora é no navegador, e o endereço acompanha (`AbasDoTeste`).
 
 ### 2026-12-29 — O uso das funcionalidades
 
