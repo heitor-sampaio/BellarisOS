@@ -1,3 +1,5 @@
+import { entregarAoSistema, rodarInfra } from './infra.mjs'
+
 /**
  * Disparador dos jobs agendados.
  *
@@ -26,7 +28,7 @@
  * notificação e a exportação de LGPD varrem a base inteira. De hora em hora é
  * de propósito.
  */
-const PADRAO = ['notification-campaigns', 'lgpd-exports', 'meta-capi', 'eventos-expirados', 'estoque-minimo', 'fidelidade', 'documentos-pdf', 'suporte-sessoes', 'copilot-retencao', 'uso-retencao', 'importacoes', 'crm-lembretes', 'emails-do-teste', 'whatsapp-saude', 'assinaturas', 'webhooks']
+export const PADRAO = ['notification-campaigns', 'lgpd-exports', 'meta-capi', 'eventos-expirados', 'estoque-minimo', 'fidelidade', 'documentos-pdf', 'suporte-sessoes', 'copilot-retencao', 'uso-retencao', 'importacoes', 'crm-lembretes', 'emails-do-teste', 'whatsapp-saude', 'assinaturas', 'webhooks']
 
 /**
  * Os jobs que moram no SISTEMA (apps/sistema, admin.*, 2026-10-06): a cobrança
@@ -52,6 +54,9 @@ const CRON_SECRET = process.env.CRON_SECRET
 const TIMEOUT_MS = 120_000
 
 let failed = 0
+
+/** O que rodou, para a aba Infra do Sistema dizer se cada tarefa está em dia. */
+const rodadas = []
 
 /**
  * Nova tentativa só quando a chamada NÃO chegou ao app: falha de rede antes da
@@ -123,7 +128,20 @@ async function principal() {
     process.exit(1)
   }
   for (const job of JOBS) {
-    if (!(await chamar(job))) failed++
+    // O monitoramento da infra roda aqui dentro (scripts/infra.mjs), não numa rota.
+    if (job === 'infra') {
+      if (!(await rodarInfra(process.env))) failed++
+      continue
+    }
+    const inicio = Date.now()
+    const ok = await chamar(job)
+    if (!ok) failed++
+    if (baseDoJob(job)) rodadas.push({ job, ok, ms: Date.now() - inicio })
+  }
+  // O registro que falha só atrasa a tela: as tarefas já rodaram.
+  if (process.env.SISTEMA_URL && rodadas.length) {
+    const { erro } = await entregarAoSistema(process.env, { tarefas: rodadas })
+    if (erro) console.warn(`[infra] as tarefas não foram registradas no Sistema: ${erro}`)
   }
   console.log(failed === 0 ? 'todos os jobs concluídos' : `${failed} job(s) falharam`)
   process.exit(failed === 0 ? 0 : 1)

@@ -125,7 +125,7 @@ const AREAS = [
     chaves: ['suporte', 'plataforma', 'chamado', 'ajuda', 'lib/supabase/middleware'],
     specs: /^(suporte|clinico|chamados)/ },
   { nome: 'administração do sistema e cobrança',
-    chaves: ['sistema', 'custos-railway', 'asaas', 'assinatura', 'lib/redes', 'conta-suspensa', 'primeiro-admin', 'plataforma', 'visita-do-cadastro', 'lib/cadastro/'],
+    chaves: ['sistema', 'custos-railway', 'scripts/infra', 'asaas', 'assinatura', 'lib/redes', 'conta-suspensa', 'primeiro-admin', 'plataforma', 'visita-do-cadastro', 'lib/cadastro/'],
     specs: /^(sistema|assinaturas|plataforma-primeiro)/ },
   { nome: 'anúncios',
     chaves: ['ads', 'anuncio', 'capi', 'oauth'],

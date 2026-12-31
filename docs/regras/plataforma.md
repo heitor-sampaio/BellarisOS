@@ -241,7 +241,7 @@ plano"). Cinco entradas, e o resto em abas dentro delas:
     "Assinaram" se já pagou.
   - **A saúde**: os e-mails do teste e os webhooks dos últimos 7 dias, a pior situação dos
     números oficiais (`whatsapp_saude`, que o app da rede grava: o Sistema não fala com a
-    Meta) e a leitura dos custos. `apps/sistema/lib/inicio/saude.ts`.
+    Meta), a leitura dos custos e a infra numa linha. `apps/sistema/lib/inicio/saude.ts`.
   - **Os custos carregam à parte** (`lerCustos`, a mesma leitura da aba Custos): dependem de
     serviços de fora, e a falha deles não derruba o Início.
   - **As redes internas** (`platform_redes_internas`) ficam fora do Início e da Receita, como
@@ -3007,6 +3007,34 @@ GERENTE vê.
 - **OpenAI:** a mesma leitura da aba Copilot (`custoRealDaOpenai`); sem a chave, o estimado, com a rede `[sim]` junto,
   porque é a fatura.
 - Prova: `apps/sistema/tests/custos-*.test.ts` e `e2e/sistema-custos.spec.ts`.
+
+### O monitoramento da infra (2026-12-31)
+
+O Heitor: "eu quero um monitoramento de infra, com status dos serviços, conferidos a cada 5
+minutos"; à proposta de usar o cron que já existe, com aviso por e-mail, "pode". Os limites
+abaixo (duas falhas, 3 s, 15 min, os prazos das tarefas) são do Claude.
+
+- **Quem mede** é o Automations Cron (`scripts/infra.mjs`, dentro do `cron.mjs`, job `infra`),
+  a cada 5 minutos: os quatro apps, o banco (uma função pública que lê uma tabela), login,
+  arquivos, tempo real, WhatsApp Web, Meta, Asaas, OpenAI e Resend. Os de fora são chamados sem
+  chave, e qualquer resposta abaixo de 500 é estar no ar. Nada gasta, grava nem envia.
+- **Quem grava e mostra** é o Sistema: `POST /api/cron/infra` e a aba Infra (Configurações). O
+  GERENTE vê. Tabelas `platform_infra_rodadas` (31 dias), `_quedas` (ficam) e `_tarefas`.
+- **Fora do ar é a segunda falha seguida** (`infra_registrar`); a primeira é "instável" e não
+  avisa. A repetição de 30 segundos do script não conta como segunda. Lento (acima de 3 s)
+  aparece na tela e não avisa.
+- **O e-mail sai do script, nunca do Sistema**: assim existe aviso com o Sistema ou o banco
+  fora. Um na queda, um na volta; só fica como avisado depois que o Resend aceita. Quando o
+  Sistema não registra, o script espera 30 s, mede de novo e avisa direto, um por hora.
+- **Mais de 15 minutos sem conferência** aparece no topo da aba e no Início, e vira a queda
+  "Conferência" na volta. O último resultado deixa de valer: os serviços ficam "sem conferir".
+- **As tarefas agendadas**: o cron conta ao Sistema o que rodou. Atrasada é a que não dá certo
+  há mais que o limite dela (`TAREFAS`, `apps/sistema/lib/infra/servicos.ts`). Job novo no cron
+  entra ali: `apps/web/tests/infra-monitor.test.ts` trava.
+- **O limite**: com a Railway inteira fora, o cron também para, e nada avisa. Isso só um
+  monitor de fora cobre.
+- Prova: `e2e/sistema-infra.spec.ts`, `apps/sistema/tests/infra.test.ts`,
+  `apps/web/tests/infra-monitor.test.ts`.
 
 ### O aviso de versão nova (2026-12-23)
 

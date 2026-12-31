@@ -9,6 +9,8 @@ import { reaisDe } from '@estetica-os/nucleo/lib/redes/valor'
 import { faltaDe, type MesDeCustos } from '@/lib/custos/montar'
 import { lerCustos } from '@/lib/custos/ler'
 import { gruposDeAtencao, type ChamadoAberto, type GrupoDeAtencao } from '@/lib/inicio/atencao'
+import { lerSituacaoDaInfra } from '@/lib/infra/ler'
+import { saudeDaInfra } from '@/lib/infra/situacao'
 import { acessosRecentes, novasNaSemana, resultadoDoMes } from '@/lib/inicio/numeros'
 import { saudeDosCustos, saudeDosEmails, saudeDosWebhooks, saudeDoWhatsapp, type Saude } from '@/lib/inicio/saude'
 import { fatosDoCadastro, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
@@ -57,7 +59,7 @@ export default async function InicioPage({ searchParams }: {
   const desde = new Date(agora.getTime() - SETE_DIAS).toISOString()
   const custos = custosDoMes()
 
-  const [ind, relatorio, todas, internas, contatos, faturas, chamados, numeros, emTeste, abandonaram, config, enviados, comFalha, webhooks, enviosComFalha] = await Promise.all([
+  const [ind, relatorio, todas, internas, contatos, faturas, chamados, numeros, emTeste, abandonaram, config, enviados, comFalha, webhooks, enviosComFalha, infra] = await Promise.all([
     ler(admin.rpc('plataforma_indicadores', quais), 'calcular os indicadores da plataforma') as Promise<Indicadores | null>,
     ler(admin.rpc('plataforma_relatorio_comercial', quais), 'contar as redes pagantes') as Promise<RelatorioDoBanco | null>,
     lerTodas<RedeDaLista & { created_at: string }>((de, ate) => admin.from('tenants')
@@ -85,6 +87,7 @@ export default async function InicioPage({ searchParams }: {
     contar(admin.from('platform_webhooks').select('id', { count: 'exact', head: true }).eq('ativo', true), 'contar os webhooks'),
     contar(admin.from('platform_webhook_envios').select('id', { count: 'exact', head: true })
       .eq('situacao', 'falhou').not('webhook_id', 'is', null).gte('created_at', desde), 'contar os webhooks que falharam'),
+    lerSituacaoDaInfra(admin),
   ])
 
   const interna = new Set(internas.map(i => i.tenant_id))
@@ -147,6 +150,7 @@ export default async function InicioPage({ searchParams }: {
         </div>
         <div>
           <Bloco titulo="Saúde do sistema">
+            <LinhaDeSaude chave="infra" nome="Infra" href="/infra" saude={saudeDaInfra(infra.rodada, infra.abertas, agora)} />
             <LinhaDeSaude chave="emails" nome="E-mails do teste" href="/emails"
               saude={saudeDosEmails({ ligados: config?.emails_do_teste_ligados ?? false, enviados, falhas: comFalha })} />
             <LinhaDeSaude chave="whatsapp" nome="WhatsApp oficial" saude={saudeDoWhatsapp(oficiais.map(n => n.whatsapp_saude?.situacao ?? null))} />

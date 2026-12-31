@@ -14,7 +14,7 @@ describe('o menu do Sistema', () => {
       ['Em teste', ['Acompanhamento', 'Funil', 'E-mails']],
       ['Redes', ['Redes', 'Uso']],
       ['Financeiro', ['Receita', 'Custos', 'Copilot']],
-      ['Configurações', ['Geral', 'Planos', 'Equipe', 'Webhooks', 'Auditoria']],
+      ['Configurações', ['Geral', 'Planos', 'Equipe', 'Webhooks', 'Infra', 'Auditoria']],
     ])
   })
 

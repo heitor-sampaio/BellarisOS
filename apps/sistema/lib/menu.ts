@@ -26,6 +26,7 @@ export const MENU: SecaoDoMenu[] = [
     { href: '/planos', rotulo: 'Planos' },
     { href: '/equipe', rotulo: 'Equipe' },
     { href: '/webhooks', rotulo: 'Webhooks' },
+    { href: '/infra', rotulo: 'Infra' },
     { href: '/auditoria', rotulo: 'Auditoria' },
   ] },
 ]

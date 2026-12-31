@@ -65,6 +65,7 @@ META_VERIFY_TOKEN=                 # handshake dos webhooks (/api/webhooks/whats
 META_ES_CONFIG_ID=                 # config_id do cadastro incorporado (lido no servidor)
 
 # Os e-mails do teste grátis (docs/regras/plataforma.md) — SÓ no serviço do app da rede.
+# (O Automations Cron a usa por referência, para o aviso de queda.)
 # Sem ela (ou sem a CLINICA_URL), nenhum sai. Quem liga e desliga é a aba E-mails do Sistema.
 # A outra chave do Resend (a dos e-mails de acesso) mora na configuração de e-mail do Supabase Auth.
 RESEND_API_KEY=                    # chave só de ENVIO, do domínio bellarisos.com
@@ -94,6 +95,11 @@ CUSTOS_PROJETO_ID=
 
 # Cron (as rotas /api/cron/* conferem; ver §14.1)
 CRON_SECRET=
+
+# O monitoramento da infra (docs/regras/plataforma.md). SÓ no serviço Automations Cron, além de
+# SUPORTE_URL, SITE_URL, UAZAPI_BASE_URL e NEXT_PUBLIC_SUPABASE_URL/ANON_KEY (os endereços a medir).
+INFRA_AVISO_PARA=                  # quem recebe o e-mail de queda (vários, separados por vírgula).
+                                   # Sem ela ou sem a RESEND_API_KEY, mede e mostra, mas não avisa.
 
 # App
 NEXT_PUBLIC_APP_URL=https://app.bellarisos.com
@@ -128,7 +134,7 @@ como build arg por estar declarada (`ARG`) no Dockerfile:
 | Sistema | `sistema` | admin.bellarisos.com | `ASAAS_*`, `PLATAFORMA_ADMIN_EMAIL` (só aqui), `CRON_SECRET`, `COTACAO_DOLAR`, `OPENAI_ADMIN_KEY`, `OPENAI_PROJECT_ID`, `SUPABASE_BILLING_TOKEN` e `SUPABASE_ORG_SLUG` (opcionais) |
 | Suporte | `suporte` | suporte.bellarisos.com | — |
 | Site | `site` | bellarisos.com e www.bellarisos.com | SÓ `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `CLINICA_URL` e `SITE_URL` — nada de service role, VAPID ou segredo (2026-10-17) |
-| Notification Cron / Automations Cron | `web` (imagem) | — | `APP_URL`, `SISTEMA_URL`, `CRON_SECRET` |
+| Notification Cron / Automations Cron | `web` (imagem) | — | `APP_URL`, `SISTEMA_URL`, `CRON_SECRET`; no Automations, também as do monitoramento da infra |
 | Custos Cron | `web` (imagem) | — (sem endereço) | `RAILWAY_API_TOKEN` (só aqui), `CUSTOS_WORKSPACE_ID`, `CUSTOS_PROJETO_ID`, `SISTEMA_URL`, `CRON_SECRET` |
 
 O COMUM, nos três apps: as chaves do Supabase, `CLINICA_URL`, `SISTEMA_URL`,
@@ -268,7 +274,7 @@ as duas variáveis; sem `SISTEMA_URL`, o `assinaturas` é PULADO com aviso (o si
 | Serviço | Ritmo | `CRON_JOBS` |
 |---|---|---|
 | **Notification Cron** | `0 * * * *` (hora em hora) | vazio = o padrão (`notification-campaigns` (a campanha Agendada: a numa data e hora sai na hora marcada; a de todo ano, no dia, a partir das 09:00 da rede — MK1, 2026-11-14: o gatilho de cliente da antiga "Automática" saiu para as Automações), `lgpd-exports`, `meta-capi`, `eventos-expirados`, `estoque-minimo`, `fidelidade`, `documentos-pdf`, `suporte-sessoes`, `copilot-retencao` (as conversas do Copilot com mais de 90 dias), `uso-retencao` (o registro de uso com mais de 12 meses), `importacoes` (a importação de contatos parada vira interrompida; o relatório de erros some em 7 dias), `crm-lembretes` (o retorno combinado, no sino de quem tem a oportunidade — A42 da 9ª; o retorno do dia a partir das 7h. O "Marque o ganho" (A45) saiu do cron em 18/11: é o modelo `marque-o-ganho` das Automações, no fato `lead.cliente_comprou`), `emails-do-teste` (o e-mail do dia de cada rede em teste, a partir das 9h de Brasília), `whatsapp-saude` (a situação de cada número oficial na Meta e o aviso do gasto — `whatsapp-push.md` §9.8.3), `assinaturas`) |
-| **Automations Cron** | `*/5 * * * *` (5 min) | `automacoes,webhooks` (o `automacoes` também retoma o envio das campanhas por WhatsApp, `retomarCampanhas`, desde 23/12; sem variável nova. Desde 17/12; o `SISTEMA_URL` dele é referência ao do Notification Cron) |
+| **Automations Cron** | `*/5 * * * *` (5 min) | `infra,automacoes,webhooks` (o `infra` é o monitoramento, desde 31/12: roda no próprio script, não numa rota; o `automacoes` também retoma o envio das campanhas por WhatsApp, `retomarCampanhas`, desde 23/12; sem variável nova. Desde 17/12; o `SISTEMA_URL` dele é referência ao do Notification Cron) |
 
 O segundo existe porque **granularidade de uma hora não serve a automação**:
 "esperar 30 minutos e mandar" viraria "em até 1h30". E os jobs do primeiro
@@ -293,6 +299,8 @@ Três detalhes de infraestrutura que não são óbvios e já custaram tempo:
   que for configurado no serviço.
 - Config-as-code **por serviço** foi depreciada pelo Railway — `railwayConfigFile`
   é recusado. Não há como dar um `railway.<algo>.toml` só para o cron.
+- Os serviços de cron só republicam quando muda um arquivo da lista deles (Watch Paths, no
+  painel). `scripts/infra.mjs` tem de estar nela: o `cron.mjs` o importa.
 - Start command **não é aplicado** a serviço cuja fonte é imagem pública. Com
   uma imagem como `alpine:3`, o container sobe o shell padrão, sai na hora e
   não executa nada, sem log e sem erro. A fonte precisa ser o repositório.
