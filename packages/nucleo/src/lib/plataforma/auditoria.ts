@@ -77,6 +77,10 @@ export type TipoDeRegistroDaPlataforma =
   | 'emails.ligados'
   | 'emails.desligados'
   | 'emails.prova'
+  | 'conversas.conectado'
+  | 'conversas.desconectado'
+  | 'conversas.removido'
+  | 'conversas.rede'
 
 /**
  * Os registros que ficam SÓ no sistema: a rede não os vê em Configurações →
@@ -87,6 +91,8 @@ export const REGISTROS_SO_DA_PLATAFORMA: readonly TipoDeRegistroDaPlataforma[] =
   'teste.anotado', 'teste.anotacao_editada', 'teste.anotacao_apagada',
   // Os webhooks do sistema (09/12/2026) avisam o marketing da plataforma: a rede não vê.
   'webhook.reenviado',
+  // As Conversas do Sistema (01/01/2027) são da plataforma: a rede não vê a quem a conversa foi ligada.
+  'conversas.rede',
 ]
 
 export async function registrarNaPlataforma(
@@ -204,6 +210,10 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistroDaPlataforma, string> = {
   'emails.ligados':     'Ligou os e-mails do teste grátis',
   'emails.desligados':  'Desligou os e-mails do teste grátis',
   'emails.prova':       'Enviou a si mesmo um teste dos e-mails do teste grátis',
+  'conversas.conectado':    'Abriu a conexão do WhatsApp das Conversas',
+  'conversas.desconectado': 'Desconectou o WhatsApp das Conversas',
+  'conversas.removido':     'Removeu o WhatsApp das Conversas',
+  'conversas.rede':         'Trocou a rede de uma conversa do WhatsApp',
 }
 
 /**

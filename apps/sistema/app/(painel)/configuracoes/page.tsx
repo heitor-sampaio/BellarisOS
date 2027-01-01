@@ -5,6 +5,9 @@ import { configDoAsaas } from '@/lib/asaas/cliente'
 import { ConfiguracoesDaPlataforma } from '@/components/sistema/configuracoes-da-plataforma'
 import { faltaPreencher } from '@estetica-os/nucleo/lib/privacidade/controlador'
 import { urlDoHost } from '@estetica-os/nucleo/lib/plataforma/destino'
+import { NumeroDasConversas } from '@/components/sistema/numero-das-conversas'
+import { lerNumero } from '@/lib/conversas/numero'
+import { telefoneDaTela } from '@/lib/conversas/ler'
 import { Dica } from '@estetica-os/nucleo/components/dica'
 
 /**
@@ -19,9 +22,10 @@ const quando = (iso: string | null | undefined) => iso
 export default async function ConfiguracoesDoSistemaPage() {
   const ctx = await getPlatformContext({ verSistema: true })
   const admin = createAdminClient()
-  const [cfg, ultimo] = await Promise.all([
+  const [cfg, ultimo, numero] = await Promise.all([
     ler(admin.from('platform_settings').select('dias_de_teste, dias_de_carencia, exigir_verificacao').eq('id', 1).maybeSingle(), 'ler as configurações'),
     ler(admin.from('asaas_events').select('recebido_em, evento').order('recebido_em', { ascending: false }).limit(1).maybeSingle(), 'ler o último webhook'),
+    lerNumero(),
   ])
   const asaas = configDoAsaas()
   const c = (cfg ?? { dias_de_teste: 14, dias_de_carencia: 7, exigir_verificacao: false }) as { dias_de_teste: number; dias_de_carencia: number; exigir_verificacao: boolean }
@@ -43,6 +47,12 @@ export default async function ConfiguracoesDoSistemaPage() {
         <fieldset className="sistema-leitura" disabled={!ctx.podeEditar}>
           <ConfiguracoesDaPlataforma diasDeTeste={c.dias_de_teste} diasDeCarencia={c.dias_de_carencia} exigirVerificacao={c.exigir_verificacao} />
         </fieldset>
+      </section>
+      <section className="card suporte-secao" id="whatsapp">
+        <h2 className="overline">WhatsApp das Conversas</h2>
+        <NumeroDasConversas podeEditar={ctx.podeEditar} numero={numero && {
+          conectado: numero.conectado, nome: numero.nome, historico: numero.historico, telefone: numero.telefone && telefoneDaTela(numero.telefone),
+        }} />
       </section>
       <section className="card suporte-secao">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

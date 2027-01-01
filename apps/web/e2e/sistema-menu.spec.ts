@@ -4,7 +4,7 @@ import { criarAtendente, plataformaNoAr, urlDaPlataforma, type AtendenteDeTeste 
 import { adiarRede, apagarRedeDeTeste, limpezaAdiada } from './apoio/limpeza-adiada'
 
 /**
- * O menu do Sistema em seis entradas (a Infra é a sexta: o Heitor, 31/12/2026) com abas dentro, e as redes de simulação
+ * O menu do Sistema em sete entradas (a Infra: o Heitor, 31/12/2026; as Conversas: 01/01/2027) com abas dentro, e as redes de simulação
  * escondidas das listas (o Heitor, 28/12/2026: "pode esconder as simulações e
  * seguir com o plano").
  */
@@ -26,11 +26,11 @@ async function com(browser: Browser, tela: { width: number; height: number }, fn
 const menu = (p: Page) => p.getByRole('navigation', { name: 'Administração do sistema' })
 const abas = (p: Page) => p.getByRole('navigation', { name: /^Abas de / })
 
-test('seis entradas, e as abas da entrada aberta', async ({ browser }) => {
+test('sete entradas, e as abas da entrada aberta', async ({ browser }) => {
   await com(browser, { width: 1366, height: 800 }, async p => {
     await p.goto(`${SIS()}/`)
     await expect(p.getByRole('heading', { name: 'Início', exact: true, level: 1 })).toBeVisible()
-    await expect(menu(p).getByRole('link')).toHaveText(['Início', 'Em teste', 'Redes', 'Financeiro', 'Infra', 'Configurações'])
+    await expect(menu(p).getByRole('link')).toHaveText(['Início', 'Em teste', 'Redes', 'Conversas', 'Financeiro', 'Infra', 'Configurações'])
     await expect(abas(p)).toHaveCount(0)
 
     await menu(p).getByRole('link', { name: 'Financeiro' }).click()

@@ -4,8 +4,10 @@ import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { lerTodas } from '@estetica-os/nucleo/lib/db'
 import { acompanharTestes, type RedeEmTesteDoBanco } from '@/lib/redes/em-teste'
 import { contatoDaLinha, lerAnotacoes } from '@/lib/redes/contato'
+import { contatoDoTelefone } from '@/lib/conversas/contato'
 import { AbasDoTeste } from '@/components/sistema/abas-do-teste'
 import { AcompanhamentoDaRede, DiaDoContato } from '@/components/sistema/acompanhamento-da-rede'
+import { BotaoConversar } from '@/components/sistema/botao-conversar'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
 import { MostrarSimulacoes } from '@/components/sistema/mostrar-simulacoes'
 import type { EmailsDaRede } from '@/lib/redes/emails-do-teste'
@@ -96,7 +98,10 @@ export default async function EmTestePage({ searchParams }: { searchParams: Prom
                   <DiaDoContato dia={r.proximoContato} contato={r.contato} />
                 </td>
                 <td data-label="">
-                  <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={contatoDaLinha(r, emails.get(r.id), agora)} />
+                  <div className="em-teste-acoes">
+                    {ctx.podeEditar && (contatoDoTelefone(r.responsavel.telefone, null) ?? contatoDoTelefone(r.telefone, null)) && <BotaoConversar rede={r.id} />}
+                    <AcompanhamentoDaRede podeEditar={ctx.podeEditar} rede={contatoDaLinha(r, emails.get(r.id), agora)} />
+                  </div>
                 </td>
               </tr>
             ))}

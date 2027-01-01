@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { createClient } from '@estetica-os/nucleo/lib/supabase/client'
 import { MENU, lugarNoMenu } from '@/lib/menu'
 
 /** No celular a linha rola de lado: o item aberto aparece inteiro. */
@@ -14,9 +15,27 @@ function useAbertoAVista(aberto: string | undefined) {
   return linha
 }
 
+/** As conversas não lidas, relidas quando o sinal das Conversas toca (e ao trocar de tela, se um aviso se perdeu). */
+function useNaoLidas(inicial: number, rota: string): number {
+  const [n, setN] = useState(inicial)
+  useEffect(() => {
+    let vivo = true
+    const reler = () => fetch('/api/conversas/nao-lidas', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null).then(d => { if (vivo && d) setN(d.naoLidas) }).catch(() => { /* fica o número de antes */ })
+    void reler()
+    const supabase = createClient()
+    const canal = supabase.channel(`menu-conversas-${Math.random().toString(36).slice(2, 7)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_chat_sinais' }, reler).subscribe()
+    return () => { vivo = false; void supabase.removeChannel(canal) }
+  }, [rota])
+  return n
+}
+
 /** As entradas do Sistema, no topo. */
-export function NavDoSistema() {
-  const lugar = lugarNoMenu(usePathname())
+export function NavDoSistema({ naoLidas: inicial }: { naoLidas: number }) {
+  const rota = usePathname()
+  const lugar = lugarNoMenu(rota)
+  const naoLidas = useNaoLidas(inicial, rota)
   const linha = useAbertoAVista(lugar?.secao.href)
   return (
     <nav ref={linha} className="suporte-nav sistema-nav" aria-label="Administração do sistema">
@@ -24,6 +43,7 @@ export function NavDoSistema() {
         <Link key={s.href} href={s.href} className="suporte-nav-item"
           aria-current={lugar?.secao !== s ? undefined : s.abas.length ? 'true' : 'page'}>
           {s.rotulo}
+          {s.href === '/conversas' && naoLidas > 0 && <span className="suporte-contador" aria-label={`${naoLidas} não lidas`}>{naoLidas}</span>}
         </Link>
       ))}
     </nav>

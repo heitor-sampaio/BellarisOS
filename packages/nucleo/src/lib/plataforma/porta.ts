@@ -17,6 +17,7 @@ export function politicaDeConteudo(o: { nonce: string; supabase: string; formula
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     `img-src 'self' data: blob: ${[supa, ...(o.imagens ?? [])].join(' ')}`,
+    `media-src 'self' blob: ${supa}`,
     `connect-src 'self' ${supa} ${realtime}`,
     "object-src 'none'",
     "base-uri 'self'",

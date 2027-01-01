@@ -2585,6 +2585,8 @@ a.suporte-link-forte:hover { color: var(--brand); }
 .sistema-selo[data-tom="perigo"] { background: var(--danger-soft); color: var(--danger); }
 .sistema-selo[data-tom="bom"]    { background: var(--success-soft); color: var(--success); }
 .sistema-selo[data-tom="neutro"] { background: var(--bg-app); color: var(--text-muted); }
+.em-teste-acoes { display: inline-grid; gap: 6px; }
+.em-teste-acoes > button { justify-content: center; }
 .em-teste-quem { display: block; margin-top: 2px; font-size: var(--text-xs-sz); color: var(--text-muted); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .em-teste-quem + .sistema-selo { margin-top: 4px; }
 .em-teste-contato { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -3452,3 +3454,83 @@ body:has(.copilot-botao:not([data-subir="sim"])) main {
 .gasto-limite { display: flex; align-items: flex-end; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
 .gasto-limite > div { width: 190px; min-width: 0; }
 @media (max-width: 640px) { .saude-linha { grid-template-columns: 112px minmax(0, 1fr); } }
+
+/* ── Conversas do Sistema (/conversas) ─────────────────────────────────────
+   A tela ocupa a altura que sobra do topo; cada coluna rola por si. */
+.suporte-shell:has(.conversas) { height: 100dvh; min-height: 0; display: flex; flex-direction: column; }
+.suporte-shell:has(.conversas) > .suporte-conteudo { flex: 1; min-height: 0; width: 100%; max-width: 1600px; display: flex; flex-direction: column; }
+.conversas-sem-numero { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 80px; }
+.conversas { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.conversas-aviso { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 14px;
+  border-radius: var(--radius-field-token); background: var(--warning-soft); color: var(--warning); font-size: var(--text-sm-sz); font-weight: var(--weight-bold); }
+.conversas-corpo { flex: 1; min-height: 0; padding: 0; overflow: hidden; display: grid; grid-template-columns: 320px minmax(0, 1fr) 260px; }
+.conversas-nenhuma { grid-column: 2 / -1; place-self: center; color: var(--text-muted); font-size: var(--text-sm-sz); }
+
+.conversas-lista { min-height: 0; overflow-y: auto; scrollbar-width: none; border-right: 1px solid var(--border); }
+.conversas-lista::-webkit-scrollbar { display: none; }
+.conversas-lista ul { list-style: none; margin: 0; padding: 0; }
+.conversas-lista-topo { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.conversas-lista-topo > :not(h1) { flex: none; width: 100%; max-width: none; }
+.conversas-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 10px 14px; text-decoration: none; border-bottom: 1px solid var(--border); }
+.conversas-item:hover { background: var(--bg-app); }
+.conversas-item[aria-current] { background: var(--brand-soft); }
+.conversas-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversas-item-nome { font-size: var(--text-sm-sz); font-weight: var(--weight-bold); color: var(--text); }
+.conversas-item-hora { font-size: var(--text-2xs); color: var(--text-muted); }
+.conversas-item-rede { grid-column: 1 / -1; font-size: var(--text-2xs); font-weight: var(--weight-bold); color: var(--brand); }
+.conversas-item-rede[data-sem] { color: var(--text-muted); font-weight: var(--weight-semibold); }
+.conversas-item-resumo { font-size: var(--text-xs-sz); color: var(--text-muted); }
+.conversas-mais { display: flex; width: fit-content; margin: 8px auto; text-decoration: none; }
+
+.conversas-meio { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.conversas-topo { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.conversas-topo > div { min-width: 0; flex: 1; }
+.conversas-topo h2 { margin: 0; font-size: var(--text-card-title); font-weight: var(--weight-extrabold); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversas-voltar, .conversas-ver-rede { display: none; }
+.conversas-ver-rede > span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversas-rolagem { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse; padding: 12px 16px; background: var(--bg-app); }
+.conversas-rolagem::-webkit-scrollbar { display: none; }
+.conversas-rolagem ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.conversas-rolagem section + ol { margin-top: 6px; }
+.conversas-dia { margin: 12px 0; text-align: center; font-size: var(--text-2xs); font-weight: var(--weight-bold); color: var(--text-muted); }
+.conversas-bolha { align-self: flex-start; max-width: min(75%, 560px); display: flex; flex-direction: column; gap: 4px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-row); background: var(--surface); color: var(--text); font-size: var(--text-sm-sz); }
+.conversas-bolha[data-saiu] { align-self: flex-end; background: var(--brand-soft); border-color: transparent; }
+.conversas-bolha p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.conversas-pe { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--text-2xs); color: var(--text-muted); }
+.conversas-pe [data-lida] { color: var(--info); }
+.conversas-citada { padding-left: 8px; border-left: 3px solid var(--brand); font-size: var(--text-xs-sz); color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.conversas-sem-arquivo { color: var(--text-muted); font-style: italic; }
+.conversas-foto { display: block; max-width: 100%; max-height: 320px; border-radius: var(--radius-field-token); }
+.conversas-foto[data-figurinha] { max-height: 120px; }
+.conversas-audio { width: 260px; max-width: 100%; height: 36px; }
+.conversas-documento { display: inline-flex; align-items: center; gap: 6px; color: var(--brand); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.conversas-falha { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: var(--text-xs-sz); color: var(--danger); font-weight: var(--weight-semibold); }
+.conversas-falha button { padding: 0; border: 0; background: none; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.conversas-escrever { border-top: 1px solid var(--border); padding-top: 10px; }
+.conversas-escrever > .suporte-erro { margin: 0 16px 8px; }
+.conversas-linha { display: flex; align-items: flex-end; gap: 8px; padding: 0 16px 12px; }
+.conversas-linha textarea { flex: 1; min-width: 0; height: auto; min-height: 36px; max-height: 160px; field-sizing: content; resize: none; }
+
+.conversas-rede { min-height: 0; overflow-y: auto; padding: 16px; border-left: 1px solid var(--border); }
+.conversas-rede-dentro, .conversas-busca-rede { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.conversas-rede-dentro .btn-ghost { justify-content: flex-start; text-align: left; }
+.conversas-rede-nome { font-size: var(--text-card-title); font-weight: var(--weight-extrabold); color: var(--text); overflow-wrap: anywhere; }
+.conversas-qr { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+
+@media (max-width: 1180px) {
+  .conversas-corpo { grid-template-columns: 300px minmax(0, 1fr); }
+  .conversas-rede { display: none; }
+  .conversas-ver-rede { display: inline-flex; }
+}
+/* No celular, uma coluna por vez: a lista, ou a conversa aberta. */
+@media (max-width: 760px) {
+  .suporte-shell:has(.conversas) > .suporte-conteudo { padding: 8px 8px max(8px, env(safe-area-inset-bottom)); }
+  .conversas-corpo { grid-template-columns: minmax(0, 1fr); }
+  .conversas-nenhuma, .conversas[data-aberta] .conversas-lista { display: none; }
+  .conversas-lista { border-right: 0; }
+  .conversas-voltar { display: inline-flex; }
+  .conversas-topo { padding: 8px 10px; }
+  .conversas-bolha { max-width: 86%; }
+  .conversas-linha { padding-inline: 10px; }
+}

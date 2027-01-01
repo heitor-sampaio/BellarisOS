@@ -38,6 +38,9 @@ describe('politicaDeConteudo', () => {
     expect(politicaDeConteudo(base)).toContain("form-action 'self';")
     expect(politicaDeConteudo({ ...base, formulario: ['https://app.bellarisos.com'] })).toContain("form-action 'self' https://app.bellarisos.com;")
   })
+  it('o áudio e o vídeo tocam do nosso servidor de arquivos e da prévia (Conversas do Sistema, 01/01/2027)', () => {
+    expect(politicaDeConteudo(base)).toContain("media-src 'self' blob: https://x.supabase.co;")
+  })
   it('no next dev, o eval que o React usa para depurar', () => {
     expect(politicaDeConteudo({ ...base, dev: true })).toMatch(/script-src[^;]*'unsafe-eval'/)
   })

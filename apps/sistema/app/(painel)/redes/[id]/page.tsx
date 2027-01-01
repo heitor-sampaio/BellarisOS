@@ -7,6 +7,9 @@ import { ler } from '@estetica-os/nucleo/lib/db'
 import { lerAssinatura } from '@estetica-os/nucleo/lib/redes/assinatura'
 import { usoDoCopilot, descreverUsoDoCopilot } from '@estetica-os/nucleo/lib/planos/uso-do-copilot'
 import { configDoAsaas } from '@/lib/asaas/cliente'
+import { BotaoConversar } from '@/components/sistema/botao-conversar'
+import { contatoDoTelefone } from '@/lib/conversas/contato'
+import { lerRede } from '@/lib/conversas/ler'
 import { SituacaoDaRede } from '@/components/sistema/situacao-da-rede'
 import { ContatoNaPagina } from '@/components/sistema/acompanhamento-da-rede'
 import { lerContatoDaRede } from '@/lib/redes/contato'
@@ -63,6 +66,8 @@ export default async function RedeDoSistemaPage({ params, searchParams }: {
     so('assinatura', () => ler(admin.from('platform_redes_internas').select('tenant_id').eq('tenant_id', id).maybeSingle(), 'ver se a rede é interna')),
   ])
   await registrarVisitaDaRede(ctx, id)
+  const doChat = ctx.podeEditar ? await lerRede(id) : null
+  const podeConversar = !!doChat && !!(contatoDoTelefone(doChat.responsavel_telefone, null) ?? contatoDoTelefone(doChat.telefone, null))
   const nomeDoCargo = new Map(((cargos ?? []) as { id: string; label: string }[]).map(c => [c.id, c.label]))
   const asaas = configDoAsaas()
   const listaDePlanos = ((planos ?? []) as { id: string; nome: string; valor_centavos: number; ativo: boolean }[])
@@ -80,7 +85,10 @@ export default async function RedeDoSistemaPage({ params, searchParams }: {
           <h1 className="suporte-titulo">{a.rede.nome}</h1>
           <p className="suporte-sub">desde {quando(a.rede.createdAt)}{ctx.podeEditar && <> · <a href={`${urlDoHost('suporte')}/redes/${id}`} className="suporte-voltar">ver no suporte (diagnóstico, membros, entrar como)</a></>}</p>
         </div>
-        <SituacaoDaRede ativa={a.rede.ativa} planStatus={a.rede.planStatus} />
+        <div className="suporte-filtros">
+          {podeConversar && <BotaoConversar rede={id} />}
+          <SituacaoDaRede ativa={a.rede.ativa} planStatus={a.rede.planStatus} />
+        </div>
       </div>
 
       <dl className="card rede-resumo" data-resumo-da-rede>

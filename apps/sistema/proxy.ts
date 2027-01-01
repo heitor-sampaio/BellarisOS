@@ -15,6 +15,8 @@ export async function proxy(request: NextRequest) {
     || caminho === '/api/interno/assinatura'
     // Cada uma se defende sozinha: o webhook pelo token do Asaas, o cron pelo CRON_SECRET.
     || caminho === '/api/webhooks/asaas'
+    // As Conversas: pelo token da instância, que vem no corpo.
+    || caminho === '/api/webhooks/uazapi'
     || caminho.startsWith('/api/cron/'))
 }
 
