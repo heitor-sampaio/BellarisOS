@@ -31,6 +31,8 @@ create table if not exists public.platform_chat_conversas (
   ultima_texto  text,
   ultima_tipo   text,
   ultima_saiu   boolean,
+  -- As conversas que se uniram a esta: o endereço delas abre aqui.
+  absorvidas    uuid[] not null default '{}',
   created_at    timestamptz not null default now()
 );
 create index if not exists platform_chat_conversas_aliases on public.platform_chat_conversas using gin (aliases);
@@ -59,6 +61,13 @@ create table if not exists public.platform_chat_mensagens (
 create unique index if not exists platform_chat_mensagens_externo on public.platform_chat_mensagens (externo_id) where externo_id is not null;
 create index if not exists platform_chat_mensagens_conversa on public.platform_chat_mensagens (conversa_id, em desc, id);
 
+-- O recibo que chegou antes de a mensagem dele ter o id gravado. Fica um dia.
+create table if not exists public.platform_chat_recibos (
+  externo_id text primary key,
+  situacao   text not null check (situacao in ('enviada', 'entregue', 'lida', 'falhou')),
+  em         timestamptz not null default now()
+);
+
 -- O sinal: uma linha sem dado. A plataforma a assina e recarrega pelo servidor.
 create table if not exists public.platform_chat_sinais (
   id int primary key default 1 check (id = 1),
@@ -69,7 +78,7 @@ insert into public.platform_chat_sinais (id) values (1) on conflict (id) do noth
 do $$
 declare t text;
 begin
-  foreach t in array array['platform_chat_numero', 'platform_chat_conversas', 'platform_chat_mensagens', 'platform_chat_sinais'] loop
+  foreach t in array array['platform_chat_numero', 'platform_chat_conversas', 'platform_chat_mensagens', 'platform_chat_recibos', 'platform_chat_sinais'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on table public.%I from anon, authenticated', t);
     execute format('drop policy if exists suporte_sem_escrita_ins on public.%I', t);
@@ -186,6 +195,9 @@ begin
       from (select sum(x.nao_lidas)::int nao_lidas, max(x.nome) nome, max(x.telefone) telefone
               from public.platform_chat_conversas x where x.id = any (v_achadas)) o
       where c.id = v_id;
+    update public.platform_chat_conversas c set absorvidas = c.absorvidas || v_achadas[2:]
+        || (select coalesce(array_agg(a), '{}') from public.platform_chat_conversas x, unnest(x.absorvidas) a where x.id = any (v_achadas[2:]))
+      where c.id = v_id;
     delete from public.platform_chat_conversas where id = any (v_achadas[2:]);
     update public.platform_chat_conversas c set ultima_em = m.em, ultima_texto = left(m.texto, 200), ultima_tipo = m.tipo, ultima_saiu = m.saiu
       from (select em, texto, tipo, saiu from public.platform_chat_mensagens where conversa_id = v_id order by em desc, id desc limit 1) m
@@ -201,6 +213,35 @@ begin
     from (select private.chat_rede_do_telefone(x.telefone) as rede from public.platform_chat_conversas x where x.id = v_id) r
     where c.id = v_id and c.tenant_id is null and not c.ligada_a_mao and r.rede is not null;
   return v_id;
+end $$;
+
+-- O recibo anda para a frente: o "entregue" que chega depois do "lida" não volta
+-- atrás. Sem a mensagem ainda, espera por ela.
+create or replace function public.chat_situacao(p_externo text, p_situacao text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_ordem constant text[] := array['enviando', 'falhou', 'enviada', 'entregue', 'lida'];
+begin
+  perform pg_advisory_xact_lock(hashtext('platform_chat'));
+  if not exists (select 1 from public.platform_chat_mensagens where externo_id = p_externo) then
+    delete from public.platform_chat_recibos where em < now() - interval '1 day';
+    insert into public.platform_chat_recibos as r (externo_id, situacao) values (p_externo, p_situacao)
+      on conflict (externo_id) do update set situacao = excluded.situacao
+        where array_position(v_ordem, excluded.situacao) > array_position(v_ordem, r.situacao);
+    return;
+  end if;
+  update public.platform_chat_mensagens set situacao = p_situacao
+    where externo_id = p_externo and saiu
+      and case when p_situacao = 'falhou' then situacao in ('enviando', 'enviada')
+        else array_position(v_ordem, p_situacao) > array_position(v_ordem, situacao) end;
+end $$;
+
+-- A mensagem ganhou o id: aplica o recibo que esperava por ela.
+create or replace function private.chat_recibo_guardado(p_externo text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_situacao text;
+begin
+  delete from public.platform_chat_recibos where externo_id = p_externo returning situacao into v_situacao;
+  if v_situacao is not null then perform public.chat_situacao(p_externo, v_situacao); end if;
 end $$;
 
 -- As mensagens que chegaram ou saíram do número. A repetida não entra de novo.
@@ -228,8 +269,8 @@ begin
           and x.em > now() - interval '10 minutes' order by x.em, x.id limit 1);
   end loop;
   with entrou as (
-    insert into public.platform_chat_mensagens (conversa_id, saiu, texto, tipo, situacao, externo_id, responde_a, importada, em)
-      select v_id, (m ->> 'saiu')::boolean, coalesce(m ->> 'texto', ''), coalesce(m ->> 'tipo', 'texto'),
+    insert into public.platform_chat_mensagens (conversa_id, saiu, texto, tipo, midia_nome, situacao, externo_id, responde_a, importada, em)
+      select v_id, (m ->> 'saiu')::boolean, coalesce(m ->> 'texto', ''), coalesce(m ->> 'tipo', 'texto'), nullif(m ->> 'arquivo', ''),
              case when (m ->> 'saiu')::boolean then coalesce(m ->> 'situacao', 'enviada') else 'recebida' end,
              nullif(m ->> 'externo_id', ''), nullif(m ->> 'responde_a', ''), coalesce((m ->> 'importada')::boolean, false),
              (m ->> 'em')::timestamptz
@@ -243,6 +284,7 @@ begin
       ultima_em = m.em, ultima_texto = left(m.texto, 200), ultima_tipo = m.tipo, ultima_saiu = m.saiu
     from (select x.em, x.texto, x.tipo, x.saiu from public.platform_chat_mensagens x where x.conversa_id = v_id order by x.em desc, x.id desc limit 1) m
     where c.id = v_id and v_novas > 0;
+  perform private.chat_recibo_guardado(m ->> 'externo_id') from jsonb_array_elements(p_mensagens) m where (m ->> 'saiu')::boolean;
   return query select v_id, v_novas;
 end $$;
 
@@ -251,13 +293,16 @@ create or replace function public.chat_escrever(
   p_conversa uuid, p_staff uuid, p_nome text, p_texto text, p_tipo text, p_path text, p_arquivo text, p_mime text
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v_id uuid;
+declare v_id uuid; v_conversa uuid;
 begin
   perform pg_advisory_xact_lock(hashtext('platform_chat'));
+  -- A conversa pode ter se unido a outra com a tela aberta.
+  select c.id into v_conversa from public.platform_chat_conversas c where c.id = p_conversa or p_conversa = any (c.absorvidas);
+  if v_conversa is null then raise exception 'Conversa não encontrada.'; end if;
   insert into public.platform_chat_mensagens (conversa_id, saiu, texto, tipo, situacao, staff_id, staff_nome, midia_path, midia_nome, midia_mime, em)
-    values (p_conversa, true, p_texto, p_tipo, 'enviando', p_staff, p_nome, p_path, p_arquivo, p_mime, clock_timestamp()) returning id into v_id;
+    values (v_conversa, true, p_texto, p_tipo, 'enviando', p_staff, p_nome, p_path, p_arquivo, p_mime, clock_timestamp()) returning id into v_id;
   update public.platform_chat_conversas set nao_lidas = 0, ultima_em = clock_timestamp(), ultima_texto = left(p_texto, 200), ultima_tipo = p_tipo, ultima_saiu = true
-    where id = p_conversa;
+    where id = v_conversa;
   return v_id;
 end $$;
 
@@ -282,23 +327,12 @@ begin
   update public.platform_chat_mensagens set externo_id = nullif(p_externo, ''), erro = null,
       situacao = case when v_eco.situacao in ('entregue', 'lida') then v_eco.situacao else 'enviada' end
     where id = p_id;
+  perform private.chat_recibo_guardado(p_externo);
   if v_eco.conversa_id <> v_minha.conversa_id then
     select array_agg(distinct a) into v_aliases
       from public.platform_chat_conversas c, unnest(c.aliases) a where c.id in (v_eco.conversa_id, v_minha.conversa_id);
     perform private.chat_conversa(jsonb_build_object('aliases', to_jsonb(v_aliases)));
   end if;
-end $$;
-
--- O recibo só avança: o "entregue" que chega depois do "lida" não volta atrás.
-create or replace function public.chat_situacao(p_externo text, p_situacao text) returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  perform pg_advisory_xact_lock(hashtext('platform_chat'));
-  update public.platform_chat_mensagens set situacao = p_situacao
-    where externo_id = p_externo and saiu
-      and case when p_situacao = 'falhou' then situacao in ('enviando', 'enviada')
-        else array_position(array['enviando', 'falhou', 'enviada', 'entregue', 'lida'], p_situacao)
-          > array_position(array['enviando', 'falhou', 'enviada', 'entregue', 'lida'], situacao) end;
 end $$;
 
 -- A edição muda a mensagem e, se for a última, a prévia na lista.
@@ -371,7 +405,7 @@ begin
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
   end loop;
-  foreach f in array array['chat_sinalizar()', 'chat_formas(text, boolean)', 'chat_travar()', 'chat_rede_do_telefone(text)', 'chat_conversa(jsonb)'] loop
+  foreach f in array array['chat_sinalizar()', 'chat_formas(text, boolean)', 'chat_travar()', 'chat_recibo_guardado(text)', 'chat_rede_do_telefone(text)', 'chat_conversa(jsonb)'] loop
     execute format('revoke execute on function private.%s from public, anon, authenticated', f);
   end loop;
 end $$;

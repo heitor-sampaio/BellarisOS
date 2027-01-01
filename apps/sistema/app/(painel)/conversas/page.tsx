@@ -43,10 +43,11 @@ export default async function ConversasPage({ searchParams }: {
       {aviso && <div className="conversas-aviso" role="status"><span>{aviso}</span>{ctx.podeEditar && configurar}</div>}
       <div className="card conversas-corpo">
         <ListaDeConversas {...lista} aberta={aberta?.id ?? null} q={q} proximas={quantas(p.lista) + PASSO} />
+        {/* A chave é a do endereço: se a conversa se une a outra, o que estava escrito fica. */}
         {aberta
-          ? <ConversaAbertaNaTela key={aberta.id} conversa={aberta} podeEditar={ctx.podeEditar} conectado={!!numero?.conectado}
+          ? <ConversaAbertaNaTela key={c} conversa={aberta} podeEditar={ctx.podeEditar} conectado={!!numero?.conectado}
               voltar={q ? `/conversas?q=${encodeURIComponent(q)}` : '/conversas'}
-              anteriores={`/conversas?${new URLSearchParams({ c: aberta.id, ...(q && { q }), msgs: String(quantas(p.msgs) + PASSO) })}`} />
+              anteriores={`/conversas?${new URLSearchParams({ c: c ?? aberta.id, ...(q && { q }), msgs: String(quantas(p.msgs) + PASSO) })}`} />
           : <p className="conversas-nenhuma">Escolha uma conversa</p>}
       </div>
     </div>

@@ -98,6 +98,30 @@ test('o eco que veio só com o identificador privado não deixa conversa fantasm
   expect((await mensagens(c)).filter(m => m.texto === 'para o lid')).toHaveLength(1)
 })
 
+test('o recibo que chega antes de o envio terminar vale quando ele termina', async () => {
+  const f = fone(`55193${s7}`)
+  const c = await gravar(f)
+  const id = await escrever(c, 'rápida')
+  for (const s of ['lida', 'entregue']) expect((await db().rpc('chat_situacao', { p_externo: `R${marca}`, p_situacao: s })).error).toBeNull()
+  await db().rpc('chat_enviada', { p_id: id, p_externo: `R${marca}` })
+  expect((await mensagens(c)).find(m => m.id === id)!.situacao).toBe('lida')
+  // E a que saiu pelo celular, com o recibo na frente da mensagem.
+  await db().rpc('chat_situacao', { p_externo: `RC${marca}`, p_situacao: 'entregue' })
+  await gravar(f, { externo_id: `RC${marca}`, saiu: true, texto: 'do celular' })
+  expect((await mensagens(c)).find(m => m.externo_id === `RC${marca}`)!.situacao).toBe('entregue')
+  expect((await db().from('platform_chat_recibos').select('externo_id').in('externo_id', [`R${marca}`, `RC${marca}`])).data).toEqual([])
+})
+
+test('escrever pelo endereço da conversa que foi unida cai na que ficou', async () => {
+  const f = `55192${s7}`, lid = `6${s7}00@lid`
+  const some = await gravar({ telefone: null, aliases: [lid] })
+  const fica = await gravar(fone(f))
+  expect(await gravar({ telefone: f, aliases: [f, lid] })).toBe(fica)
+  expect(await conversa(some)).toBeNull()
+  const id = await escrever(some, 'pelo endereço antigo')
+  expect((await mensagens(fica)).map(m => m.id)).toContain(id)
+})
+
 test('a edição da última mensagem chega à lista', async () => {
   const c = await gravar(fone(`55194${s7}`), { externo_id: `ED${marca}`, texto: 'errado' })
   expect((await db().rpc('chat_editar', { p_externo: `ED${marca}`, p_texto: 'certo' })).error).toBeNull()

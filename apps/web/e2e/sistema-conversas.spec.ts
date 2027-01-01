@@ -297,6 +297,42 @@ test('o contato que aparece primeiro sem telefone vira a mesma conversa quando o
   expect((await mensagensDe(cs[0]!.id)).map(m => m.texto).sort()).toEqual(['dois', 'três', 'um'])
 })
 
+test('a conversa aberta que se une a outra segue aberta, com o que estava escrito', async ({ browser }) => {
+  const lid = `3${sufixo}1234567@lid`, fone = SEM_9(0)
+  await com(browser, admin, async p => {
+    await postar(p, mensagem(fone, { text: 'pelo privado', chatid: lid, sender_pn: undefined, sender: lid }, { phone: '', name: 'Iara' }))
+    const antiga = (await conversaDe(lid))[0]!.id
+    await p.goto(`${SIS()}/conversas?c=${antiga}`)
+    const campo = p.getByLabel('Mensagem', { exact: true })
+    await campo.fill('rascunho')
+    await postar(p, mensagem(fone, { text: 'pelo telefone' }))
+    await postar(p, mensagem(fone, { text: 'pelos dois', chatid: lid }))
+    await expect(bolha(p, 'pelos dois')).toBeVisible()
+    await expect(bolha(p, 'pelo privado')).toBeVisible()
+    await expect(bolha(p, 'pelo telefone')).toBeVisible()
+    expect((await conversaDe(lid))[0]!.id).not.toBe(antiga)
+    await expect(campo).toHaveValue('rascunho')
+    await campo.press('Enter')
+    await expect(bolha(p, 'rascunho').getByLabel('Enviada')).toBeVisible()
+    await p.reload()
+    await expect(bolha(p, 'rascunho')).toBeVisible()
+  })
+})
+
+test('o documento que chega mostra o nome e baixa com ele', async ({ browser }) => {
+  await com(browser, admin, async p => {
+    await postar(p, mensagem(SEM_9(7), { mediaType: 'document', mimetype: 'application/pdf', fileURL: `${falsa.url}/arquivo`, content: { fileName: 'Contrato março.pdf' } }))
+    const c = (await conversaDe(SEM_9(7)))[0]!
+    await expect.poll(async () => (await mensagensDe(c.id)).at(-1)!.midia_path).not.toBeNull()
+    await p.goto(`${SIS()}/conversas?c=${c.id}`)
+    const link = p.getByRole('link', { name: 'Contrato março.pdf' })
+    await expect(link).toBeVisible()
+    const r = await p.request.get(`${SIS()}${await link.getAttribute('href')}`)
+    expect(r.status()).toBe(200)
+    expect(r.headers()['content-disposition']).toMatch(/mar(ç|%C3%A7)o\.pdf/i)
+  })
+})
+
 test('o nome que vem vazio na entrega sai do perfil ou é perguntado ao WhatsApp', async ({ page }) => {
   await postar(page, mensagem(SEM_9(2), { text: 'oi', senderName: 'Fê do perfil' }, { name: '' }))
   await expect.poll(async () => (await conversaDe(SEM_9(2)))[0]?.nome).toBe('Fê do perfil')

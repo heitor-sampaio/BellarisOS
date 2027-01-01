@@ -61,11 +61,15 @@ function redeDaTela(r: RedeDoBanco, agora: Date): RedeDaConversa {
   }
 }
 
-export async function lerConversa(id: string, limite: number): Promise<ConversaAberta | null> {
+export async function lerConversa(pedida: string, limite: number): Promise<ConversaAberta | null> {
   const admin = createAdminClient()
-  const c = await ler(admin.from('platform_chat_conversas').select('id, nome, telefone, nao_lidas, tenant_id').eq('id', id)
-    .maybeSingle<{ id: string; nome: string | null; telefone: string | null; nao_lidas: number; tenant_id: string | null }>(), 'ler a conversa')
+  const buscar = () => admin.from('platform_chat_conversas').select('id, nome, telefone, nao_lidas, tenant_id')
+  type Linha = { id: string; nome: string | null; telefone: string | null; nao_lidas: number; tenant_id: string | null }
+  // A que foi unida a outra abre a que ficou: o endereço antigo continua valendo.
+  const c = await ler(buscar().eq('id', pedida).maybeSingle<Linha>(), 'ler a conversa')
+    ?? await ler(buscar().contains('absorvidas', [pedida]).limit(1).maybeSingle<Linha>(), 'ler a conversa unida')
   if (!c) return null
+  const id = c.id
   const [linhas, rede] = await Promise.all([
     ler(admin.from('platform_chat_mensagens')
       .select('id, saiu, texto, tipo, midia_path, midia_nome, situacao, erro, externo_id, responde_a, staff_nome, em')

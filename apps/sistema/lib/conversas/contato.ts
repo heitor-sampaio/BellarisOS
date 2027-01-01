@@ -23,6 +23,6 @@ export function mensagemParaGravar(m: InboundMsg, { saiu, importada = false }: {
   const tipo: TipoDaMensagem = figurinha ? 'figurinha' : m.media?.kind ?? 'texto'
   return {
     externo_id: m.externalId, saiu, texto: m.media && /^\[\w+\]$/.test(m.content) ? '' : m.content, tipo,
-    responde_a: m.replyToExternalId ?? null, importada, em: m.timestamp,
+    arquivo: m.media?.fileName ?? null, responde_a: m.replyToExternalId ?? null, importada, em: m.timestamp,
   }
 }

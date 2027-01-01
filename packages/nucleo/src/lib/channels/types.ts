@@ -60,6 +60,8 @@ export interface InboundMedia {
   url?:      string
   mediaId?:  string
   mimeType?: string
+  /** O nome do arquivo, quando o canal o manda (documento). */
+  fileName?: string
 }
 
 export interface InboundMsg {

@@ -118,6 +118,21 @@ export function telefoneDoJid(jid: string | null | undefined): string | null {
 }
 
 /** Texto pode vir em quatro campos, e `content` às vezes é objeto. */
+/** `content` traz a mensagem original do WhatsApp na mídia: um objeto, ou ele serializado. Texto solto devolve nulo. */
+function conteudoOriginal(content: unknown): { fileName?: unknown } | null {
+  let c = content
+  if (typeof c === 'string' && c.trimStart().startsWith('{')) {
+    try { c = JSON.parse(c) } catch { return null }
+  }
+  return c && typeof c === 'object' ? c : null
+}
+
+/** Só o nome, sem pasta: quem escolhe é quem mandou o arquivo. */
+function nomeDoArquivo(nome: unknown): string | undefined {
+  if (typeof nome !== 'string') return undefined
+  return nome.split(/[\\/]/).at(-1)!.trim().slice(0, 200) || undefined
+}
+
 function primeiroTexto(...candidatos: unknown[]): string | undefined {
   for (const c of candidatos) {
     if (typeof c === 'string' && c.trim()) return c
@@ -543,12 +558,14 @@ export class UazapiProvider implements WhatsAppProvider {
     nome: Cru, comAnuncio: boolean,
   ): InboundMsg | null {
     const kind = m.mediaType ? TIPO_DE_MIDIA[String(m.mediaType).toLowerCase()] : undefined
+    const original = kind ? conteudoOriginal(m.content) : null
     const media: InboundMedia | undefined = kind
       ? {
           kind,
           url:      m.file ?? m.fileURL ?? m.mediaUrl ?? undefined,
           mediaId:  m.owner && m.messageid ? `${m.owner}:${m.messageid}` : ((m.id ?? undefined) as string | undefined),
           mimeType: m.mimetype ?? undefined,
+          fileName: kind === 'document' ? nomeDoArquivo(original?.fileName) : undefined,
         }
       : undefined
 
@@ -560,7 +577,7 @@ export class UazapiProvider implements WhatsAppProvider {
 
     // ⚠️ `content` é OBJETO em resposta de botão e de lista. Sem filtrar por
     // string, a conversa gravaria "[object Object]".
-    const texto = primeiroTexto(m.text, m.body, m.caption, m.content)
+    const texto = primeiroTexto(m.text, m.body, m.caption, original ? null : m.content)
       ?? (media ? (ehSticker ? '[sticker]' : `[${media.kind}]`) : undefined)
     if (!texto) return null
 

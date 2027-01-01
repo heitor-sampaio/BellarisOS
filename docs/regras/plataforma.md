@@ -3061,6 +3061,9 @@ aceitos com o desenho.
 - ⚠️ **Toda escrita nas três tabelas pega a mesma trava antes de tocar em qualquer linha**
   (`chat_travar`, gatilho BEFORE). Sem ela, receber e marcar como lida juntos dava deadlock, e a
   mensagem se perdia. Tabela nova do chat entra no mesmo laço da migration.
+- **A conversa que se une a outra** deixa o endereço em `absorvidas`: ele abre a que ficou, e quem
+  estava escrevendo não perde o texto. O recibo que chega antes da mensagem espera em
+  `platform_chat_recibos` (um dia).
 - **O 55 só se põe no telefone de cadastro** (`chat_formas(…, true)`). O do WhatsApp já vem com o
   país: o 51 9… do Peru viraria um número de Porto Alegre.
 - **A resposta dada pelo celular entra** (`UazapiProvider.parseEnviada`), e zera as não lidas. O

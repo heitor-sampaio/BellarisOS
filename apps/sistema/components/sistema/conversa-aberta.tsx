@@ -19,7 +19,7 @@ const SITUACAO = {
 function Arquivo({ m }: { m: MensagemDaTela }) {
   const src = `/api/conversas/midia/${m.id}`
   // O histórico vem sem o arquivo: fica o tipo.
-  if (!m.temArquivo) return <span className="conversas-sem-arquivo">{NOME_DO_TIPO[m.tipo]}</span>
+  if (!m.temArquivo) return <span className="conversas-sem-arquivo">{m.arquivo ?? NOME_DO_TIPO[m.tipo]}</span>
   // eslint-disable-next-line @next/next/no-img-element -- o endereço leva a um link assinado de outro host
   if (m.tipo === 'image' || m.tipo === 'figurinha') return <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={NOME_DO_TIPO[m.tipo]!} className="conversas-foto" data-figurinha={m.tipo === 'figurinha' || undefined} /></a>
   if (m.tipo === 'audio') return <audio controls preload="metadata" src={src} className="conversas-audio" />
