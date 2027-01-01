@@ -3056,8 +3056,13 @@ aceitos com o desenho.
   vê (`REGISTROS_SO_DA_PLATAFORMA`).
 - **Toda mensagem entra por uma função do banco** (`chat_gravar`, `chat_escrever`), que segura uma
   trava, não repete a entrega (`externo_id` único) e junta numa conversa o contato que apareceu com
-  e sem telefone. O eco do que se manda daqui vira a mesma mensagem (`chat_enviada`), e o recibo só
-  avança (`chat_situacao`). Não gravar nas tabelas por fora delas.
+  e sem telefone. O eco do que se manda daqui vira a mesma mensagem, mesmo quando a resposta do envio
+  se perdeu e ela consta como falha; o recibo só avança (`chat_situacao`).
+- ⚠️ **Toda escrita nas três tabelas pega a mesma trava antes de tocar em qualquer linha**
+  (`chat_travar`, gatilho BEFORE). Sem ela, receber e marcar como lida juntos dava deadlock, e a
+  mensagem se perdia. Tabela nova do chat entra no mesmo laço da migration.
+- **O 55 só se põe no telefone de cadastro** (`chat_formas(…, true)`). O do WhatsApp já vem com o
+  país: o 51 9… do Peru viraria um número de Porto Alegre.
 - **A resposta dada pelo celular entra** (`UazapiProvider.parseEnviada`), e zera as não lidas. O
   inbox da clínica continua descartando o que sai. Grupo, lista e canal ficam fora (C).
 - **A rede se reconhece pelo telefone** dela ou de alguém ativo da equipe, com e sem o 9, só quando
@@ -3067,7 +3072,7 @@ aceitos com o desenho.
   não manda "lido" ao contato (C).
 - **O envio que falha fica na conversa**, com o motivo e "Tentar de novo". Sem resposta em dois
   minutos, também.
-- **O histórico** traz até 180 dias, 500 conversas e 300 mensagens por conversa, já lido e sem as
+- **O histórico** vem sozinho na primeira conexão e, depois, pelo botão: até 180 dias, 500 conversas e 300 mensagens por conversa, já lido e sem as
   mídias; trazer de novo não repete.
 - **"Conversar"** (Em teste e página da rede) abre a conversa da rede, ou uma vazia com o telefone
   de quem a criou (senão, o da rede). Nada sai até alguém escrever.
@@ -3075,7 +3080,8 @@ aceitos com o desenho.
   bucket privado `platform-chat` e abrem por `/api/conversas/midia/[id]`, que leva a um link de uma
   hora; o documento sempre baixa.
 - O webhook é `/api/webhooks/uazapi` do Sistema, autenticado pelo token da instância no corpo.
-- Prova: `e2e/sistema-conversas.spec.ts`, `apps/sistema/tests/conversas.test.ts`,
+- Prova: `e2e/sistema-conversas.spec.ts`, `e2e/rls-conversas-do-sistema.spec.ts`,
+  `apps/sistema/tests/conversas.test.ts`,
   `apps/web/tests/uazapi-enviada-ao-vivo.test.ts`.
 
 ### O aviso de versão nova (2026-12-23)
