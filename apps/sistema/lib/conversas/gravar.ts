@@ -1,11 +1,22 @@
 import 'server-only'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
-import { gravar, tentar } from '@estetica-os/nucleo/lib/db'
+import { gravar, ler, tentar } from '@estetica-os/nucleo/lib/db'
 import type { InboundMsg } from '@estetica-os/nucleo/lib/channels/types'
 import type { UazapiProvider } from '@estetica-os/nucleo/lib/whatsapp/uazapi'
 import { contatoDaMensagem, mensagemParaGravar, type ContatoDoChat } from './contato'
 
 export const BUCKET_DO_CHAT = 'platform-chat'
+
+/** Uma falha passageira do banco não pode perder a mensagem: o WhatsApp não a entrega de novo. Só para o que pode repetir. */
+export async function insistir<T>(fazer: () => Promise<T>): Promise<T> {
+  for (const espera of [200, 1_000]) {
+    try { return await fazer() } catch (e) {
+      console.error('[conversas] de novo:', e instanceof Error ? e.message : e)
+      await new Promise(ok => setTimeout(ok, espera))
+    }
+  }
+  return fazer()
+}
 
 /** Grava as mensagens de um contato (`chat_gravar`) e diz quantas eram novas. */
 export async function gravarMensagens(contato: ContatoDoChat, mensagens: ReturnType<typeof mensagemParaGravar>[]) {
@@ -17,6 +28,14 @@ export async function gravarMensagens(contato: ContatoDoChat, mensagens: ReturnT
 /** A mensagem que chegou, ou a que saiu pelo celular. A mídia desce depois, para não segurar a entrega. */
 export async function gravarAoVivo(msg: InboundMsg, saiu: boolean): Promise<{ conversa: string | null; novas: number }> {
   return gravarMensagens(contatoDaMensagem(msg), [mensagemParaGravar(msg, { saiu })])
+}
+
+/** A entrega veio sem nome: pergunta ao WhatsApp, e só preenche a conversa que segue sem um. */
+export async function completarNome(msg: InboundMsg, conversa: string, provider: UazapiProvider): Promise<void> {
+  const admin = createAdminClient()
+  const c = await ler(admin.from('platform_chat_conversas').select('nome').eq('id', conversa).maybeSingle<{ nome: string | null }>(), 'ler o nome')
+  const nome = c && !c.nome && await provider.fetchDisplayName(msg.externalUserId)
+  if (nome) await gravar(admin.from('platform_chat_conversas').update({ nome }).eq('id', conversa).is('nome', null), 'gravar o nome')
 }
 
 /** Baixa a mídia e a guarda no nosso bucket: o link do WhatsApp expira. O que não desce fica só com o tipo. */

@@ -492,7 +492,7 @@ export class UazapiProvider implements WhatsAppProvider {
     const identidade = montarIdentidade([m.sender_pn, c?.phone, m.chatid, m.sender])
     if (!identidade) return null
 
-    return this.montarMensagem(m, raiz!, identidade, c?.name ?? m.senderName ?? m.pushName, true)
+    return this.montarMensagem(m, raiz!, identidade, c?.name || m.senderName || m.pushName, true)
   }
 
   /**
@@ -531,7 +531,7 @@ export class UazapiProvider implements WhatsAppProvider {
     const identidade = montarIdentidade([chat.phone, chat.wa_chatid, m.chatid, chat.wa_chatlid])
     if (!identidade) return null
     const daRede = m.fromMe === true
-    const nome = chat.wa_contactName ?? chat.wa_name ?? chat.name ?? (daRede ? undefined : (m.senderName ?? m.pushName))
+    const nome = chat.wa_contactName || chat.wa_name || chat.name || (daRede ? undefined : (m.senderName || m.pushName))
     const msg = this.montarMensagem(m, { message: m }, identidade, nome, false)
     return msg ? { msg, daRede } : null
   }

@@ -68,7 +68,8 @@ export interface Anexos {
   aoEscolher: (e: React.ChangeEvent<HTMLInputElement>) => void
 }
 
-export function useAnexos(onEnviar: (file: File, caption: string) => void): Anexos {
+/** `onEnviar` que responde `false` devolve o arquivo e a legenda ao painel. */
+export function useAnexos(onEnviar: (file: File, caption: string) => void | Promise<boolean>): Anexos {
   const [pendente,   setPendente]   = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [caption,    setCaption]    = useState('')
@@ -163,8 +164,13 @@ export function useAnexos(onEnviar: (file: File, caption: string) => void): Anex
 
   const confirmar = useCallback(() => {
     if (!pendente) return
-    onEnviar(pendente, caption.trim())
+    const envio = onEnviar(pendente, caption.trim())
     trocarPendente(null); setCaption(''); setErro(null)
+    void envio?.then(foi => {
+      // Outro arquivo escolhido nesse meio-tempo fica no lugar.
+      if (foi || urlRef.current) return
+      trocarPendente(pendente); setCaption(caption)
+    })
   }, [pendente, caption, onEnviar, trocarPendente])
 
   return {

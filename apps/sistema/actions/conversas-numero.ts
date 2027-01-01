@@ -11,9 +11,9 @@ import { cifrarSegredos } from '@estetica-os/nucleo/lib/integracoes/cofre'
 import { telefoneDoJid } from '@estetica-os/nucleo/lib/whatsapp/uazapi'
 import {
   conectarInstancia, conexaoGerenciadaDisponivel, configurarWebhook, criarInstancia, definirRitmo,
-  desconectarInstancia, removerInstancia, statusDaInstancia,
+  desconectarInstancia, RecusaDaUazapi, removerInstancia, statusDaInstancia,
 } from '@estetica-os/nucleo/lib/whatsapp/uazapi-admin'
-import { reservarHistorico, trazerHistorico } from '@/lib/conversas/historico'
+import { aoConectar, reservarHistorico, trazerHistorico } from '@/lib/conversas/historico'
 import { atualizarNumero, lerNumero } from '@/lib/conversas/numero'
 
 /** O número das Conversas: um só, conectado por QR code. Só o ADMIN mexe. */
@@ -53,6 +53,7 @@ export async function verConexao(): Promise<Resultado<{ conectado: boolean; qr: 
     const s = await statusDaInstancia(n.config.baseUrl!, n.config.token)
     if (s.connected && s.loggedIn) {
       await atualizarNumero({ conectado: true, telefone: telefoneDoJid(s.jid) ?? n.telefone, nome: s.nome ?? n.nome })
+      await aoConectar(n)
       revalidatePath('/configuracoes')
       return { ok: true, conectado: true, qr: null }
     }
@@ -84,7 +85,12 @@ export async function removerNumero(): Promise<Resultado> {
   try {
     const n = await lerNumero()
     if (!n) return { ok: false, error: 'O número já foi removido.' }
-    if (n.config.token) await removerInstancia(n.config.baseUrl!, n.config.token)
+    if (n.config.token) {
+      await removerInstancia(n.config.baseUrl!, n.config.token).catch(e => {
+        // A conexão que já não existe lá não pode prender o número aqui: ele é um só.
+        if (!(e instanceof RecusaDaUazapi && [401, 404].includes(e.status))) throw e
+      })
+    }
     await gravar(createAdminClient().from('platform_chat_numero').delete().eq('id', 1), 'remover o número')
     await registrarNaPlataforma(ctx, 'conversas.removido')
   } catch (e) {

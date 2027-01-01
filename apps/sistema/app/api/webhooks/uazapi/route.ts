@@ -2,8 +2,9 @@ import { after, NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { gravar } from '@estetica-os/nucleo/lib/db'
 import { UazapiProvider, telefoneDoJid } from '@estetica-os/nucleo/lib/whatsapp/uazapi'
-import { atualizarNumero, numeroPeloToken } from '@/lib/conversas/numero'
-import { gravarAoVivo, guardarMidia } from '@/lib/conversas/gravar'
+import { atualizarNumero, numeroPeloToken, type NumeroDoChat } from '@/lib/conversas/numero'
+import { completarNome, gravarAoVivo, guardarMidia, insistir } from '@/lib/conversas/gravar'
+import { aoConectar } from '@/lib/conversas/historico'
 
 /**
  * As entregas do número das Conversas do Sistema. Quem autentica é o token da
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
     // A edição vem com cara de mensagem nova: antes de tudo, senão vira outra bolha.
     const edicao = provider.parseEdit(corpo)
     if (edicao) {
-      await gravar(admin.from('platform_chat_mensagens').update({ texto: edicao.texto }).eq('externo_id', edicao.externalId), 'aplicar a edição')
+      await insistir(() => gravar(admin.rpc('chat_editar', { p_externo: edicao.externalId, p_texto: edicao.texto }), 'aplicar a edição'))
       return ok
     }
     // A que saiu pelo celular já vem com a situação no corpo: grava a mensagem e, depois, o recibo.
@@ -39,13 +40,14 @@ export async function POST(req: NextRequest) {
     const recibo = provider.parseStatus(corpo)
     const msg = enviada ?? (recibo ? null : provider.parseInbound(corpo))
     if (msg?.externalId) {
-      const { conversa, novas } = await gravarAoVivo(msg, !!enviada)
+      const { conversa, novas } = await insistir(() => gravarAoVivo(msg, !!enviada))
+      if (conversa && novas && !msg.displayName) after(() => completarNome(msg, conversa, provider).catch(e => console.error('[conversas] nome:', e)))
       if (conversa && novas && msg.media) {
         after(() => guardarMidia(msg, conversa, provider).catch(e => console.error('[conversas] mídia:', e)))
       }
     }
-    if (recibo) await gravar(admin.rpc('chat_situacao', { p_externo: recibo.externalId, p_situacao: SITUACAO[recibo.status] }), 'aplicar o recibo')
-    if (!msg && !recibo && !raiz.message) await aplicarConexao(raiz.status ?? corpo.status ?? raiz.instance?.status ?? corpo.instance?.status, raiz.instance?.owner)
+    if (recibo) await insistir(() => gravar(admin.rpc('chat_situacao', { p_externo: recibo.externalId, p_situacao: SITUACAO[recibo.status] }), 'aplicar o recibo'))
+    if (!msg && !recibo && !raiz.message) await aplicarConexao(numero, raiz.status ?? corpo.status ?? raiz.instance?.status ?? corpo.instance?.status, raiz.instance?.owner)
   } catch (e) {
     console.error('[webhook/uazapi]', e)
   }
@@ -53,11 +55,12 @@ export async function POST(req: NextRequest) {
 }
 
 /** Só muda com um "conectou" ou "desconectou" dito com todas as letras. */
-async function aplicarConexao(estado: Estado, dono: string | undefined): Promise<void> {
+async function aplicarConexao(numero: NumeroDoChat, estado: Estado, dono: string | undefined): Promise<void> {
   const texto = typeof estado === 'string' ? estado.toLowerCase() : null
   const conectou = texto ? texto === 'connected' : typeof estado === 'object' && estado?.connected === true
   const caiu = texto ? ['disconnected', 'close', 'closed'].includes(texto) : typeof estado === 'object' && estado?.connected === false
   if (!conectou && !caiu) return
   const telefone = telefoneDoJid((typeof estado === 'object' ? estado?.jid : null) ?? dono)
   await atualizarNumero({ conectado: conectou, ...(conectou && telefone && { telefone }) })
+  if (conectou) await aoConectar(numero)
 }

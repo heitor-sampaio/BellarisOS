@@ -1,11 +1,12 @@
 import 'server-only'
+import { after } from 'next/server'
 import { createAdminClient } from '@estetica-os/nucleo/lib/supabase/admin'
 import { gravar } from '@estetica-os/nucleo/lib/db'
 import { UazapiProvider, emMilissegundos } from '@estetica-os/nucleo/lib/whatsapp/uazapi'
 import type { InboundMsg } from '@estetica-os/nucleo/lib/channels/types'
 import { contatoDaMensagem, mensagemParaGravar } from './contato'
 import { gravarMensagens } from './gravar'
-import { HISTORICO_PARADO_MS, atualizarNumero, lerNumero } from './numero'
+import { HISTORICO_PARADO_MS, atualizarNumero, lerNumero, type NumeroDoChat } from './numero'
 
 /**
  * As conversas que o aparelho já tinha (até 180 dias), sem as mídias. Os
@@ -24,6 +25,12 @@ export async function reservarHistorico(): Promise<boolean> {
     .eq('id', 1).eq('conectado', true)
     .or(`historico_situacao.is.null,historico_situacao.neq.trazendo,historico_sinal_em.lt.${parada}`).select('id'), 'começar o histórico') as { id: number }[] | null
   return !!r?.length
+}
+
+/** Conectou agora: o histórico vem sozinho na primeira vez. Depois, só pelo botão. */
+export async function aoConectar(antes: NumeroDoChat): Promise<void> {
+  if (antes.conectado || antes.historico?.situacao === 'concluido') return
+  if (await reservarHistorico()) after(trazerHistorico)
 }
 
 export async function trazerHistorico(): Promise<void> {

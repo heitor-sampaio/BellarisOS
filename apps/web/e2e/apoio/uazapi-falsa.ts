@@ -49,6 +49,10 @@ export interface UazapiFalsa {
   modo: 'ok' | 'erro'
   /** Os próximos `/send/*` respondem esta recusa; `null` volta ao normal. */
   recusa: { status: number; error: string; /** A página do proxy, no lugar do JSON. */ html?: string } | null
+  /** O status com que o `DELETE /instance` recusa (401: a instância não existe mais); `null` aceita. */
+  recusaAoRemover: number | null
+  /** O nome que `/chat/details` devolve, por número. */
+  nomes: Map<string, string>
   /** O `messageid` do próximo envio aceito; depois dele, volta a ser um novo por chamada. */
   proximoId: string | null
   /** O que `/instance/wa_messages_limits` diz, por token da instância. */
@@ -73,6 +77,8 @@ export async function subirUazapiFalsa(porta = 0): Promise<UazapiFalsa> {
     chamadas: [],
     modo: 'ok',
     recusa: null,
+    recusaAoRemover: null,
+    nomes: new Map(),
     proximoId: null,
     limites: new Map(),
     conectadas: new Map(),
@@ -124,6 +130,9 @@ export async function subirUazapiFalsa(porta = 0): Promise<UazapiFalsa> {
       }
 
       if (caminho === '/instance/wa_messages_limits') return responder(200, estado.limites.get(token) ?? { can_send_new_messages: true })
+
+      if (caminho === '/instance' && req.method === 'DELETE' && estado.recusaAoRemover) return responder(estado.recusaAoRemover, { error: 'recusada (uazapi falsa)' })
+      if (caminho === '/chat/details') return responder(200, { name: '', wa_name: estado.nomes.get(String(corpo.number ?? '')) ?? '', wa_contactName: '' })
 
       const enviando = caminho.startsWith('/send/') || caminho === '/message/edit'
       if (enviando && estado.modo === 'erro') return responder(500, { error: 'fora do ar (uazapi falsa)' })

@@ -70,28 +70,29 @@ export function ConversaAbertaNaTela({ conversa: c, podeEditar, conectado, volta
     return () => document.removeEventListener('visibilitychange', ler)
   }, [podeEditar, c.id, c.naoLidas])
 
-  function enviar(oTexto: string, arquivo?: File) {
+  function enviar(oTexto: string, arquivo?: File): Promise<boolean> {
     setErro(null)
-    if (arquivo && arquivo.size > MAX_ARQUIVO) { setErro('O arquivo pode ter até 20 MB.'); return }
+    if (arquivo && arquivo.size > MAX_ARQUIVO) { setErro('O arquivo pode ter até 20 MB.'); return Promise.resolve(false) }
     const form = new FormData()
     form.set('conversa', c.id)
     form.set('texto', oTexto)
     if (arquivo) form.set('arquivo', arquivo)
-    iniciar(async () => {
+    return new Promise(pronto => iniciar(async () => {
       porSaindo(oTexto || arquivo?.name || '')
       rolagem.current?.scrollTo({ top: 0 })
       const r = await enviarMensagem(form).catch(() => ({ ok: false as const, error: 'Não consegui enviar. Tente de novo.' }))
+      pronto(r.ok)
       if (r.ok) return
       setErro(r.error)
       if (!arquivo) setTexto(t => t || oTexto)
-    })
+    }))
   }
   const anexos = useAnexos((arquivo, legenda) => enviar(legenda, arquivo))
   function enviarTexto() {
     const t = texto.trim()
     if (!t) return
     setTexto('')
-    enviar(t)
+    void enviar(t)
   }
 
   return (

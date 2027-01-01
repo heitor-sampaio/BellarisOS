@@ -88,6 +88,8 @@ test('sem número, a tela só oferece conectar; em Configurações, o QR conecta
 
     falsa.conectadas.set(token, { jid: '5519988887777:3@s.whatsapp.net', nome: 'BellarisOS' })
     await expect(bloco).toContainText('Conectado · (19) 98888-7777 (BellarisOS)', { timeout: 15_000 })
+    // O histórico vem sozinho ao conectar.
+    await expect(bloco).toContainText('Histórico: 0 conversas.', { timeout: 15_000 })
   })
 })
 
@@ -195,6 +197,12 @@ test('a foto sai com a legenda e a que chega abre daqui; o arquivo maior que 10 
     }
     await anexar('tela.png', 'image/png', PNG)
     await p.getByPlaceholder('Legenda (opcional)').fill('A tela nova')
+    // A conexão cai no envio: o arquivo e a legenda voltam para o campo.
+    await p.route('**/conversas**', r => r.request().method() === 'POST' ? r.abort() : r.continue())
+    await p.getByPlaceholder('Legenda (opcional)').press('Enter')
+    await expect(p.getByText('Não consegui enviar. Tente de novo.')).toBeVisible()
+    await expect(p.getByPlaceholder('Legenda (opcional)')).toHaveValue('A tela nova')
+    await p.unroute('**/conversas**')
     await p.getByPlaceholder('Legenda (opcional)').press('Enter')
     await expect(bolha(p, 'A tela nova').getByLabel('Enviada')).toBeVisible()
     const enviada = falsa.para('/send/media').at(-1)!.corpo
@@ -287,6 +295,14 @@ test('o contato que aparece primeiro sem telefone vira a mesma conversa quando o
   expect(cs).toHaveLength(1)
   expect(cs[0]).toMatchObject({ telefone: SEM_9(4), nome: 'Duda', nao_lidas: 3 })
   expect((await mensagensDe(cs[0]!.id)).map(m => m.texto).sort()).toEqual(['dois', 'três', 'um'])
+})
+
+test('o nome que vem vazio na entrega sai do perfil ou é perguntado ao WhatsApp', async ({ page }) => {
+  await postar(page, mensagem(SEM_9(2), { text: 'oi', senderName: 'Fê do perfil' }, { name: '' }))
+  await expect.poll(async () => (await conversaDe(SEM_9(2)))[0]?.nome).toBe('Fê do perfil')
+  falsa.nomes.set(SEM_9(1), 'Gil perguntado')
+  await postar(page, mensagem(SEM_9(1), { text: 'oi' }, { name: '' }))
+  await expect.poll(async () => (await conversaDe(SEM_9(1)))[0]?.nome).toBe('Gil perguntado')
 })
 
 test('a busca acha pelo nome sem acento, pelo telefone e pela rede', async ({ browser }) => {
@@ -393,7 +409,14 @@ test('número caído avisa e trava o envio; remover apaga a conexão e mantém a
     await bloco.getByRole('button', { name: 'Conectar de novo' }).click()
     await expect(bloco.getByAltText('QR code para conectar o WhatsApp')).toBeVisible()
     await bloco.getByRole('button', { name: 'Remover' }).click()
-    await p.getByRole('alertdialog').getByRole('button', { name: 'Remover' }).click()
+    const confirmar = p.getByRole('alertdialog').getByRole('button', { name: 'Remover' })
+    // O servidor fora: o número fica. A conexão que não existe mais lá: sai daqui também.
+    falsa.recusaAoRemover = 500
+    await confirmar.click()
+    await expect(bloco.getByRole('alert')).toBeAttached()
+    expect((await db().from('platform_chat_numero').select('id')).data).toHaveLength(1)
+    falsa.recusaAoRemover = 401
+    await confirmar.click()
     await expect(bloco).toContainText('Nenhum número conectado.')
     expect(falsa.para('/instance').at(-1)!.token).toBe(token)
     await p.goto(`${SIS()}/conversas?c=${c.id}`)

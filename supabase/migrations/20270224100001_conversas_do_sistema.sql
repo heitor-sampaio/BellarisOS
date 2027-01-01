@@ -98,10 +98,21 @@ begin
   update public.platform_chat_sinais set updated_at = clock_timestamp() where id = 1;
   return null;
 end $$;
+-- Toda escrita pega a mesma trava antes de tocar em qualquer linha. Sem ela,
+-- a mensagem que chega (linha do sinal, depois a conversa) e o "marcar como
+-- lida" (a conversa, depois o sinal) se travavam, e uma das duas se perdia.
+create or replace function private.chat_travar() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('platform_chat'));
+  return null;
+end $$;
 do $$
 declare t text;
 begin
   foreach t in array array['platform_chat_numero', 'platform_chat_conversas', 'platform_chat_mensagens'] loop
+    execute format('drop trigger if exists chat_travar on public.%I', t);
+    execute format('create trigger chat_travar before insert or update or delete on public.%I for each statement execute function private.chat_travar()', t);
     execute format('drop trigger if exists chat_sinalizar on public.%I', t);
     execute format('create trigger chat_sinalizar after insert or update or delete on public.%I for each statement execute function private.chat_sinalizar()', t);
   end loop;
@@ -110,11 +121,13 @@ end $$;
 insert into storage.buckets (id, name, public) values ('platform-chat', 'platform-chat', false) on conflict (id) do nothing;
 
 -- O telefone brasileiro com o 55, com e sem o nono dígito (o WhatsApp entrega
--- muitos sem ele, e o cadastro tem). O de outro país, só ele.
-create or replace function private.chat_formas(p_telefone text) returns text[]
+-- muitos sem ele, e o cadastro tem). O de outro país, só ele. O 55 só se põe no
+-- telefone de cadastro: o do WhatsApp já vem com o código do país, e o 51 9… do
+-- Peru viraria um número de Porto Alegre.
+create or replace function private.chat_formas(p_telefone text, p_cadastro boolean) returns text[]
 language sql immutable set search_path = '' as $$
   with d as (select regexp_replace(coalesce(p_telefone, ''), '\D', '', 'g') as n, coalesce(p_telefone, '') like '+%' as de_fora),
-       w as (select case when length(n) in (10, 11) and not de_fora then '55' || n else n end as n from d)
+       w as (select case when p_cadastro and length(n) in (10, 11) and not de_fora then '55' || n else n end as n from d)
   select case
     when length(n) < 8 then '{}'::text[]
     when n like '55%' and length(n) = 13 and substr(n, 5, 1) = '9' then array[n, substr(n, 1, 4) || substr(n, 6)]
@@ -127,11 +140,11 @@ $$;
 create or replace function private.chat_rede_do_telefone(p_telefone text) returns uuid
 language sql stable security definer set search_path = '' as $$
   with redes as (
-    select t.id from public.tenants t where private.chat_formas(t.phone) && private.chat_formas(p_telefone)
+    select t.id from public.tenants t where private.chat_formas(t.phone, true) && private.chat_formas(p_telefone, false)
       and t.name not like '[sim]%' and t.name not like '[e2e]%'
     union
     select t.id from public.users u join public.tenants t on t.id = u.tenant_id
-      where u.is_active and private.chat_formas(u.phone) && private.chat_formas(p_telefone)
+      where u.is_active and private.chat_formas(u.phone, true) && private.chat_formas(p_telefone, false)
         and t.name not like '[sim]%' and t.name not like '[e2e]%'
   )
   select case when count(*) = 1 then (array_agg(id))[1] end from redes
@@ -150,11 +163,12 @@ declare
 begin
   select array_agg(distinct a) into v_aliases from (
     select jsonb_array_elements_text(coalesce(p_contato -> 'aliases', '[]'::jsonb)) as a
-    union select unnest(private.chat_formas(v_telefone))
+    union select unnest(private.chat_formas(v_telefone, false))
   ) x where a <> '';
   if v_aliases is null then raise exception 'contato sem identidade'; end if;
 
-  select array_agg(c.id order by c.tenant_id is null, c.telefone is null, c.created_at, c.id) into v_achadas
+  -- Fica a ligada à mão: a escolha da pessoa vale mais que a do telefone.
+  select array_agg(c.id order by not c.ligada_a_mao, c.tenant_id is null, c.telefone is null, c.created_at, c.id) into v_achadas
     from public.platform_chat_conversas c where c.aliases && v_aliases;
   v_id := v_achadas[1];
   if v_id is null then
@@ -194,7 +208,7 @@ create or replace function public.chat_gravar(p_contato jsonb, p_mensagens jsonb
 returns table (conversa uuid, novas int)
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_id uuid; v_novas int; v_entraram int; v_saiu_ao_vivo boolean;
+  v_id uuid; v_novas int; v_entraram int; v_saiu_ao_vivo boolean; v_eco jsonb;
 begin
   perform pg_advisory_xact_lock(hashtext('platform_chat'));
   if not exists (select 1 from jsonb_array_elements(p_mensagens) m
@@ -202,6 +216,17 @@ begin
     return query select null::uuid, 0; return;
   end if;
   v_id := private.chat_conversa(p_contato);
+  -- O eco do que se mandou daqui, antes da resposta do envio ou no lugar dela:
+  -- é a mesma mensagem, mesmo que aqui já conste como falha.
+  for v_eco in select m from jsonb_array_elements(p_mensagens) m
+    where (m ->> 'saiu')::boolean and not coalesce((m ->> 'importada')::boolean, false) and nullif(m ->> 'externo_id', '') is not null
+      and not exists (select 1 from public.platform_chat_mensagens x where x.externo_id = m ->> 'externo_id') loop
+    update public.platform_chat_mensagens set externo_id = v_eco ->> 'externo_id', situacao = 'enviada', erro = null
+      where id = (select x.id from public.platform_chat_mensagens x
+        where x.conversa_id = v_id and x.staff_nome is not null and x.externo_id is null and x.situacao in ('enviando', 'falhou')
+          and x.tipo = coalesce(v_eco ->> 'tipo', 'texto') and x.texto = coalesce(v_eco ->> 'texto', '')
+          and x.em > now() - interval '10 minutes' order by x.em, x.id limit 1);
+  end loop;
   with entrou as (
     insert into public.platform_chat_mensagens (conversa_id, saiu, texto, tipo, situacao, externo_id, responde_a, importada, em)
       select v_id, (m ->> 'saiu')::boolean, coalesce(m ->> 'texto', ''), coalesce(m ->> 'tipo', 'texto'),
@@ -237,26 +262,55 @@ begin
 end $$;
 
 -- O WhatsApp aceitou. O eco pode ter chegado antes: fica a daqui, com quem respondeu.
+-- Veio numa conversa só com o @lid? É o mesmo contato, e as duas viram uma. Duas
+-- iguais seguidas podem ter pegado o eco uma da outra: trocam.
 create or replace function public.chat_enviada(p_id uuid, p_externo text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_eco text;
+declare
+  v_eco public.platform_chat_mensagens; v_minha public.platform_chat_mensagens; v_aliases text[];
 begin
   perform pg_advisory_xact_lock(hashtext('platform_chat'));
-  delete from public.platform_chat_mensagens where externo_id = nullif(p_externo, '') and id <> p_id returning situacao into v_eco;
+  select * into v_minha from public.platform_chat_mensagens where id = p_id;
+  if v_minha.id is null or v_minha.externo_id = p_externo then return; end if;
+  select * into v_eco from public.platform_chat_mensagens where externo_id = nullif(p_externo, '');
+  if v_eco.staff_nome is not null then
+    update public.platform_chat_mensagens set externo_id = null where id = p_id;
+    update public.platform_chat_mensagens set externo_id = v_minha.externo_id, situacao = v_minha.situacao where id = v_eco.id;
+  elsif v_eco.id is not null then
+    delete from public.platform_chat_mensagens where id = v_eco.id;
+  end if;
   update public.platform_chat_mensagens set externo_id = nullif(p_externo, ''), erro = null,
-      situacao = case when v_eco in ('entregue', 'lida') then v_eco else 'enviada' end
+      situacao = case when v_eco.situacao in ('entregue', 'lida') then v_eco.situacao else 'enviada' end
     where id = p_id;
+  if v_eco.conversa_id <> v_minha.conversa_id then
+    select array_agg(distinct a) into v_aliases
+      from public.platform_chat_conversas c, unnest(c.aliases) a where c.id in (v_eco.conversa_id, v_minha.conversa_id);
+    perform private.chat_conversa(jsonb_build_object('aliases', to_jsonb(v_aliases)));
+  end if;
 end $$;
 
 -- O recibo só avança: o "entregue" que chega depois do "lida" não volta atrás.
 create or replace function public.chat_situacao(p_externo text, p_situacao text) returns void
-language sql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('platform_chat'));
   update public.platform_chat_mensagens set situacao = p_situacao
     where externo_id = p_externo and saiu
       and case when p_situacao = 'falhou' then situacao in ('enviando', 'enviada')
         else array_position(array['enviando', 'falhou', 'enviada', 'entregue', 'lida'], p_situacao)
-          > array_position(array['enviando', 'falhou', 'enviada', 'entregue', 'lida'], situacao) end
-$$;
+          > array_position(array['enviando', 'falhou', 'enviada', 'entregue', 'lida'], situacao) end;
+end $$;
+
+-- A edição muda a mensagem e, se for a última, a prévia na lista.
+create or replace function public.chat_editar(p_externo text, p_texto text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid; v_conversa uuid;
+begin
+  perform pg_advisory_xact_lock(hashtext('platform_chat'));
+  update public.platform_chat_mensagens set texto = p_texto where externo_id = p_externo returning id, conversa_id into v_id, v_conversa;
+  update public.platform_chat_conversas set ultima_texto = left(p_texto, 200) where id = v_conversa
+    and v_id = (select x.id from public.platform_chat_mensagens x where x.conversa_id = v_conversa order by x.em desc, x.id desc limit 1);
+end $$;
 
 -- "Conversar" com a rede: a conversa dela, ou uma vazia com o telefone do responsável.
 create or replace function public.chat_abrir(p_tenant uuid, p_contato jsonb) returns uuid
@@ -267,7 +321,7 @@ begin
   select id into v_id from public.platform_chat_conversas where tenant_id = p_tenant order by ultima_em desc nulls last, created_at limit 1;
   if v_id is null then
     v_id := private.chat_conversa(p_contato);
-    update public.platform_chat_conversas set tenant_id = p_tenant where id = v_id and tenant_id is null;
+    update public.platform_chat_conversas set tenant_id = p_tenant where id = v_id and tenant_id is null and not ligada_a_mao;
   end if;
   return v_id;
 end $$;
@@ -313,11 +367,11 @@ do $$
 declare f text;
 begin
   foreach f in array array['chat_gravar(jsonb, jsonb)', 'chat_escrever(uuid, uuid, text, text, text, text, text, text)', 'chat_enviada(uuid, text)',
-    'chat_situacao(text, text)', 'chat_abrir(uuid, jsonb)', 'chat_lista(text, int, uuid)', 'chat_rede(uuid)'] loop
+    'chat_situacao(text, text)', 'chat_editar(text, text)', 'chat_abrir(uuid, jsonb)', 'chat_lista(text, int, uuid)', 'chat_rede(uuid)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
   end loop;
-  foreach f in array array['chat_sinalizar()', 'chat_formas(text)', 'chat_rede_do_telefone(text)', 'chat_conversa(jsonb)'] loop
+  foreach f in array array['chat_sinalizar()', 'chat_formas(text, boolean)', 'chat_travar()', 'chat_rede_do_telefone(text)', 'chat_conversa(jsonb)'] loop
     execute format('revoke execute on function private.%s from public, anon, authenticated', f);
   end loop;
 end $$;

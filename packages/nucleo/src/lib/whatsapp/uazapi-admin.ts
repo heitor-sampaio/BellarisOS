@@ -46,6 +46,11 @@ interface RespostaAdmin {
   proxy_managed_country?: string; proxy_url?: string
 }
 
+/** O servidor do WhatsApp recusou, com o status: 401 e 404 no token da instância dizem que ela não existe mais. */
+export class RecusaDaUazapi extends Error {
+  constructor(mensagem: string, readonly status: number) { super(mensagem) }
+}
+
 async function chamar(
   url: string,
   init: RequestInit,
@@ -62,14 +67,14 @@ async function chamar(
     // não diz nada a quem está olhando a tela.
     if (res.status === 401 || res.status === 403) {
       console.error(`${contexto} [credencial]:`, texto)
-      throw new Error('O servidor do WhatsApp Web recusou a credencial da instalação. Fale com o suporte do BellarisOS.')
+      throw new RecusaDaUazapi('O servidor do WhatsApp Web recusou a credencial da instalação. Fale com o suporte do BellarisOS.', res.status)
     }
     // O plano da conta tem limite de instâncias; sem traduzir, vira um HTTP nu
     // que ninguém liga à causa.
     if (res.status === 429) {
       throw new Error('O servidor do WhatsApp Web atingiu o limite de conexões ou de requisições. Tente de novo em instantes.')
     }
-    throw new Error(`${contexto}: ${body?.error ?? body?.message ?? texto ?? `HTTP ${res.status}`}`)
+    throw new RecusaDaUazapi(`${contexto}: ${body?.error ?? body?.message ?? texto ?? `HTTP ${res.status}`}`, res.status)
   }
   return body
 }
