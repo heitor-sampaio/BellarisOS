@@ -50,6 +50,8 @@ PLATAFORMA_ADMIN_EMAIL=
 
 # WhatsApp não oficial (uazapi). As caixas (uazapi e oficial) moram em
 # whatsapp_numbers, uma linha por número — não em env.
+# No serviço BellarisOS e, para as Conversas (01/01/2027), no Sistema, que também usa a
+# CHAVE_DOS_TOKENS_DE_INTEGRACAO: as três por referência ao BellarisOS, nunca um valor copiado.
 UAZAPI_BASE_URL=https://bellarisos.uazapi.com
 UAZAPI_ADMIN_TOKEN=
 UAZAPI_MAX_INSTANCIAS=0            # 0 = sem teto (toda a instalação)

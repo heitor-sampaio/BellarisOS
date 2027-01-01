@@ -368,6 +368,10 @@ vira o marcador `SEGREDO_GUARDADO`, e salvar com ele mantém o do banco
 (`mesclarSegredos` em `salvarNumeroWhatsApp` e `saveAdsConfig`). Chave nova de
 credencial entra na lista, senão volta para a tela.
 
+⚠️ O cliente da uazapi, a administração da instância, a identidade do contato e o cofre moram em
+`packages/nucleo` desde 01/01/2027, porque o Sistema tem o próprio chat (`plataforma.md`, "As
+Conversas do Sistema"); `apps/web/lib` só mantém os caminhos.
+
 ⚠️ **A credencial mora CIFRADA no banco** (2026-10-23, decisão do Heitor;
 `lib/integracoes/cofre.ts`). Cada segredo da mesma lista fechada
 (`ehChaveSecreta`) vai ao banco por `cifrarSegredos` — AES-256-GCM com a

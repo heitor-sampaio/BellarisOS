@@ -3,7 +3,7 @@
 Registro do desenvolvimento: o que existe hoje, como chegamos aqui e o que está
 em aberto. Documento único.
 
-**Última atualização: 2026-12-31.**
+**Última atualização: 2027-01-01.**
 
 > **Este arquivo se atualiza a cada entrega** — feature nova ou edição do que já
 > existe (CLAUDE.md §16). Não é para acumular até o fim de uma frente: foi assim
@@ -1777,6 +1777,21 @@ que atende em mais de uma unidade, e revogar consentimento / pedir exclusão
 pela LGPD.
 
 Detalhe em "5. Em aberto → Da simulação de 2026-11-05/06 (8ª)".
+
+### 2027-01-01 — As Conversas do Sistema
+
+O Heitor pediu "um chat whatsapp web no admin do sistema", com um número só para isso. O Sistema
+ganhou a entrada Conversas: a lista, a conversa (texto, arquivo até 20 MB, gravação de voz) e a
+rede ao lado, reconhecida pelo telefone. O número se conecta por QR code em Configurações, com o
+histórico de até 180 dias, e o botão "Conversar" está em Em teste e na página da rede.
+
+O cliente do WhatsApp Web, a identidade do contato e o cofre foram para `packages/nucleo`; o inbox
+da clínica usa os mesmos arquivos pelos caminhos antigos. Migration `20270224100001`. O Sistema
+precisa de três variáveis novas, por referência: `UAZAPI_BASE_URL`, `UAZAPI_ADMIN_TOKEN` e
+`CHAVE_DOS_TOKENS_DE_INTEGRACAO`. Regras em `docs/regras/plataforma.md`.
+
+Testes alterados, pela regra do pedido: o menu passou de seis para sete entradas
+(`apps/sistema/tests/menu.test.ts`, `e2e/sistema-menu.spec.ts`).
 
 ### 2026-12-31 — O monitoramento da infra
 

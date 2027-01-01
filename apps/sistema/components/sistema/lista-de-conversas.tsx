@@ -10,7 +10,7 @@ export function ListaDeConversas({ conversas, temMais, aberta, q, proximas }: {
     <section className="conversas-lista" aria-label="Lista de conversas">
       <div className="conversas-lista-topo">
         <h1 className="suporte-titulo">Conversas</h1>
-        <BuscaNaUrl inicial={q} placeholder="Nome, telefone ou rede" rotulo="Buscar conversa" />
+        <div className="conversas-busca"><BuscaNaUrl inicial={q} placeholder="Nome, telefone ou rede" rotulo="Buscar conversa" /></div>
       </div>
       <ul>
         {conversas.map(c => (

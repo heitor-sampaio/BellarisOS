@@ -198,13 +198,14 @@ um muro que não depende de cada trava do código.
 **O menu do Sistema** (o Heitor, 28/12/2026: "to achando o sistema de admin do
 sistema, meio bagunçado"; e, ao plano, "pode esconder as simulações e seguir com o
 plano"; e, em 31/12, "tira a infra de uma aba de configurações e deixa ela como pagina do
-menu principal"). Seis entradas, e o resto em abas dentro delas:
+menu principal"; as Conversas entraram em 01/01/2027). Sete entradas, e o resto em abas dentro delas:
 
 | Entrada | Abas |
 |---|---|
 | Início (`/`) | |
 | Em teste | Acompanhamento (`/em-teste`), Funil (`/em-teste/funil`), E-mails (`/emails`) |
 | Redes | Redes (`/redes`), Uso (`/redes/uso`) |
+| Conversas (`/conversas`) | |
 | Financeiro | Receita (`/relatorios`), Custos (`/custos`), Copilot (`/copilot`) |
 | Infra (`/infra`) | |
 | Configurações | Geral (`/configuracoes`), Planos, Equipe, Webhooks, Auditoria |
@@ -3039,6 +3040,43 @@ abaixo (duas falhas, 3 s, 15 min, os prazos das tarefas) são do Claude.
   monitor de fora cobre.
 - Prova: `e2e/sistema-infra.spec.ts`, `apps/sistema/tests/infra.test.ts`,
   `apps/web/tests/infra-monitor.test.ts`.
+
+### As Conversas do Sistema (2027-01-01)
+
+O Heitor: "eu quero ter um chat whatsapp web no admin do sistema também, vou conectar um
+numero só pra isso"; ao desenho (`docs/superpowers/specs/2027-01-01-conversas-no-sistema-design.md`),
+"aprovado, pode escrever o plano e começar a construir". Os itens com (C) são do Claude,
+aceitos com o desenho.
+
+- **Um número só, da plataforma** (C), por QR code em Configurações → Geral. Não é caixa de rede
+  nenhuma: mora em `platform_chat_numero` (o token cifrado), fora de `whatsapp_numbers` e do teto
+  de conexões. Remover apaga a conexão no servidor do WhatsApp e mantém as conversas (C).
+- **Quem pode**: o ADMIN lê, responde, liga à rede e conecta; o GERENTE só lê; o SUPORTE não
+  entra. Conectar, desconectar, remover e trocar a rede vão à Auditoria, sem o texto; a rede não
+  vê (`REGISTROS_SO_DA_PLATAFORMA`).
+- **Toda mensagem entra por uma função do banco** (`chat_gravar`, `chat_escrever`), que segura uma
+  trava, não repete a entrega (`externo_id` único) e junta numa conversa o contato que apareceu com
+  e sem telefone. O eco do que se manda daqui vira a mesma mensagem (`chat_enviada`), e o recibo só
+  avança (`chat_situacao`). Não gravar nas tabelas por fora delas.
+- **A resposta dada pelo celular entra** (`UazapiProvider.parseEnviada`), e zera as não lidas. O
+  inbox da clínica continua descartando o que sai. Grupo, lista e canal ficam fora (C).
+- **A rede se reconhece pelo telefone** dela ou de alguém ativo da equipe, com e sem o 9, só quando
+  é uma. Com nenhuma ou várias, fica sem rede; as `[sim]` e `[e2e]` não se ligam sozinhas (C). A
+  ligação feita à mão nunca é trocada (`ligada_a_mao`).
+- **Não lidas são da equipe toda**: zeram quando um ADMIN abre ou quando alguém responde. Ler aqui
+  não manda "lido" ao contato (C).
+- **O envio que falha fica na conversa**, com o motivo e "Tentar de novo". Sem resposta em dois
+  minutos, também.
+- **O histórico** traz até 180 dias, 500 conversas e 300 mensagens por conversa, já lido e sem as
+  mídias; trazer de novo não repete.
+- **"Conversar"** (Em teste e página da rede) abre a conversa da rede, ou uma vazia com o telefone
+  de quem a criou (senão, o da rede). Nada sai até alguém escrever.
+- **A sessão só lê o sinal** (`platform_chat_sinais`, para ADMIN e GERENTE). Os arquivos ficam no
+  bucket privado `platform-chat` e abrem por `/api/conversas/midia/[id]`, que leva a um link de uma
+  hora; o documento sempre baixa.
+- O webhook é `/api/webhooks/uazapi` do Sistema, autenticado pelo token da instância no corpo.
+- Prova: `e2e/sistema-conversas.spec.ts`, `apps/sistema/tests/conversas.test.ts`,
+  `apps/web/tests/uazapi-enviada-ao-vivo.test.ts`.
 
 ### O aviso de versão nova (2026-12-23)
 

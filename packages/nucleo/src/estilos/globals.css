@@ -3470,7 +3470,7 @@ body:has(.copilot-botao:not([data-subir="sim"])) main {
 .conversas-lista::-webkit-scrollbar { display: none; }
 .conversas-lista ul { list-style: none; margin: 0; padding: 0; }
 .conversas-lista-topo { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
-.conversas-lista-topo > :not(h1) { flex: none; width: 100%; max-width: none; }
+.conversas-busca { display: flex; }
 .conversas-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 10px 14px; text-decoration: none; border-bottom: 1px solid var(--border); }
 .conversas-item:hover { background: var(--bg-app); }
 .conversas-item[aria-current] { background: var(--brand-soft); }
